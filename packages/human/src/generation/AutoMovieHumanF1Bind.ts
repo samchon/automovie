@@ -8,9 +8,9 @@ import type {
 
 import { AutoMovieHumanJointTransition } from "../skeleton/AutoMovieHumanJointTransition";
 import { AutoMovieHumanSkinStep } from "../skeleton/AutoMovieHumanSkinStep";
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
+import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * F1's neutral reached from its built skin by weighted binds.
@@ -58,6 +58,14 @@ export namespace AutoMovieHumanF1Bind {
      * turn when absent.
      */
     largest?: number;
+
+    /**
+     * The turn the step along the bone is sized at, radians, when it differs
+     * from `largest`: the joint's whole range, so the turn spreads over the cap
+     * as the bone's own flesh does, while the contest against the trunk stays
+     * at `largest`.
+     */
+    alongLargest?: number;
 
     /**
      * Whether the share is also stepped along the moving chain's first segment
@@ -109,6 +117,9 @@ export namespace AutoMovieHumanF1Bind {
     owners:
       /^(?!(head|nose|plate|helix|antihelix|concha|nostril|ridge\.|root\.plate|cut\.concha|cut\.nostril|band\.nose))/,
     along: true,
+    // Shoulder flexion's 170.4 degrees (`AutoMovieHumanPoseChannels`); sized
+    // at the bind's own 36.5 degrees, the step wrinkled the deltoid's cap.
+    alongLargest: (170.4 * Math.PI) / 180,
   };
 
   /** The arms' chains, the stored side's and the twin's, as rivals of the legs. */
@@ -238,11 +249,13 @@ export namespace AutoMovieHumanF1Bind {
           Math.min(1, (turn[0][0] + turn[1][1] + turn[2][2] - 1) / 2),
         ),
       );
-      const width: number =
-        (4 *
-          Math.tan((joint.largest ?? theta) / 4) *
-          AutoMovieHumanSkinStep.SLOPE) /
+      const halfWidth = (angle: number): number =>
+        (4 * Math.tan(angle / 4) * AutoMovieHumanSkinStep.SLOPE) /
         (AutoMovieHumanJointTransition.STRETCH - 1);
+      const width: number = halfWidth(joint.largest ?? theta);
+      const alongWidth: number = halfWidth(
+        joint.alongLargest ?? joint.largest ?? theta,
+      );
       const own: boolean[] = Array.from(
         { length: count },
         (_: unknown, v: number): boolean => joint.owners.test(owner(v)),
@@ -304,7 +317,7 @@ export namespace AutoMovieHumanF1Bind {
                   -1,
                   Math.min(
                     1,
-                    F.dot(F.sub(p, sidePivot), axis) / (width * radius),
+                    F.dot(F.sub(p, sidePivot), axis) / (alongWidth * radius),
                   ),
                 ),
               )
