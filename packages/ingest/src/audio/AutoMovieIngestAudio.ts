@@ -6,7 +6,7 @@ import type {
 
 import { admitProductionTtsReceipt as admitAudioReceipt } from "./internal/admitProductionTtsReceipt";
 import { decodeProductionAudioAsset as decodeAudioAsset } from "./internal/decodeProductionAudioAsset";
-import { describeWaveAudioMetadata } from "./internal/waveAudioMetadata";
+import { describeWaveAudioMetadata } from "./internal/describeWaveAudioMetadata";
 
 /** Decodes production audio and admits generated speech receipts. */
 export namespace AutoMovieIngestAudio {

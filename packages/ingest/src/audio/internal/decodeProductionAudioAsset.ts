@@ -1,7 +1,7 @@
 import type { IAutoMovieDecodedProductionAudioAsset } from "@automovie/interface";
 
 import { resampleProductionAudio } from "./resampleProductionAudio";
-import { describeWaveAudioMetadata } from "./waveAudioMetadata";
+import { describeWaveAudioMetadata } from "./describeWaveAudioMetadata";
 
 /*
  * Decode one complete supported RIFF/WAVE file into mono samples at a
