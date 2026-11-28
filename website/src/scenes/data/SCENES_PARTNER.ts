@@ -488,7 +488,10 @@ export const SCENES_PARTNER: readonly IScene[] = [
           kind: "hold",
           hold: 1,
         }),
-        act("gesture", { kind: "wave", count: 4 }),
+        // Three waves leave the hurt time to let go of her hip before the
+        // fastest rescuer the takes cast reaches her: `borne` starts on the
+        // rescuer's clock, and a hold cannot be cut into it.
+        act("gesture", { kind: "wave", count: 3 }),
         act("wince"),
         act("touch", {
           target: { kind: "self", region: "hipRight" },

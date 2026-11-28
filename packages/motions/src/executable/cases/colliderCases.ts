@@ -118,11 +118,12 @@ export function* colliderCases(
 
     // The drawing against its colliders.
     for (const mesh of meshes) {
-      const segment: IAutoMoviePhysicalSegment | undefined = left.find(
+      const found: IAutoMoviePhysicalSegment | undefined = left.find(
         (s: IAutoMoviePhysicalSegment): boolean => s.bone === mesh.carrier,
       );
-      if (segment === undefined)
+      if (found === undefined)
         throw new Error(`The drawn ${mesh.joint} has no collider segment`);
+      const segment: IAutoMoviePhysicalSegment = found;
       function off(p: THREE.Vector3): number {
         return Math.min(
           ...segment.shapes.map((shape: IAutoMoviePhysicalShape): number =>

@@ -106,14 +106,16 @@ export function selfCases(
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
     for (const [label, params] of rows) {
       const name: string = `self-${label}${suffix}`;
-      const performance: AutoMovieMotionHumanPerformance.IView | null =
+      const attempted: AutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, () =>
           perform(
             body,
             AutoMovieMotionHumanChain.subject("a").act("touch", params),
           ),
         );
-      if (performance === null) continue;
+      // A refused case is already recorded in its place.
+      if (attempted === null) continue;
+      const performance: AutoMovieMotionHumanPerformance.IView = attempted;
       const kind: IAutoMovieMotionHumanTouchForm.Kind = params.kind ?? "pat";
       const form: IAutoMovieMotionHumanTouchForm.IForm =
         AutoMovieMotionHumanTouchForm.FORMS[kind];

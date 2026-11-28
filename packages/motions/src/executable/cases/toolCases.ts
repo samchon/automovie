@@ -70,7 +70,7 @@ export function toolCases(
             ? { kind: "prop", subject: "pot", point: "inside" }
             : { kind: "point", at: point, frame: "world" },
       };
-      const performance: AutoMovieMotionHumanPerformance.IView | null =
+      const attempted: AutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, () =>
           FamilyCaseKit.perform(
             "tool",
@@ -92,16 +92,22 @@ export function toolCases(
             props,
           ),
         );
-      if (performance === null) continue;
+      // A refused case is already recorded in its place.
+      if (attempted === null) continue;
+      const performance: AutoMovieMotionHumanPerformance.IView = attempted;
+      const used: IAutoMovieMotionHumanSegment | undefined = performance
+        .segments("a")
+        .find(
+          (s: IAutoMovieMotionHumanSegment): boolean => s.name === "useTool",
+        );
+      if (used === undefined)
+        throw new Error("The tool's performance has no useTool segment");
       const offer: IAutoMovieMotionHumanActionPlan.IOffer | undefined =
-        performance
-          .segments("a")
-          .find(
-            (s: IAutoMovieMotionHumanSegment): boolean => s.name === "useTool",
-          )!.plan.offers;
+        used.plan.offers;
       if (offer?.family !== "useTool")
         throw new Error("The tool's plan offers no tool");
-      const at: IAutoMovieVector3 = offer.tool.on;
+      const tooled: IAutoMovieMotionHumanActionPlan.ITooled = offer;
+      const at: IAutoMovieVector3 = tooled.tool.on;
       function tip(t: number): IAutoMovieVector3 {
         const bones: ReturnType<
           AutoMovieMotionHumanPerformance.IView["bones"]
@@ -117,7 +123,7 @@ export function toolCases(
           grip,
           AutoMovieEngineQuaternion.rotateVector(
             bones.get("rightHand")!.worldRotation,
-            offer.tool.offset,
+            tooled.tool.offset,
           ),
         );
       }

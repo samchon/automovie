@@ -116,6 +116,9 @@ export namespace support {
    * Parameter context: The action's context.
    * Parameter course: A staged route's waypoints, level feet and window reader; the
    * ordinary sequence when absent.
+   * Parameter braced: Whether both hands brace on a rigid aid frame throughout,
+   * as on a walker, so every key keeps the body's roll (`supportKey.solved`);
+   * unbraced when absent.
    * Returns: The plan.
    * When there is no stance, a stance's seconds are not
    * positive, or a key posture leaves a contact more than `MISS` off its
@@ -124,6 +127,7 @@ export namespace support {
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
     course?: supportCourse.ICourse,
+    braced: boolean = false,
   ): IAutoMovieMotionHumanActionPlan {
     const body: IAutoMovieMotionHumanBody = context.body;
     // Each contact marked by the stance it was set down in.
@@ -351,6 +355,7 @@ export namespace support {
             miss: MISS,
             seconds,
             move,
+            braced,
           });
         } else if (
           i > 0 &&
@@ -378,6 +383,9 @@ export namespace support {
               MISS,
               heels(union, midway),
               form,
+              false,
+              stance.prefer !== undefined,
+              braced,
             ),
             seconds,
             name: `bear${i}`,
@@ -415,6 +423,8 @@ export namespace support {
             heels(stance.contacts, place),
             form,
             held,
+            stance.prefer !== undefined,
+            braced,
           ),
           seconds,
           name: stance.event ?? `stance${i}`,

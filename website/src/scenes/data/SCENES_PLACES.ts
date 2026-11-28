@@ -284,7 +284,10 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("climbLadder", { ladder: "ladder", rungs: LADDER.rungs }),
       ]),
       person("fin", "m2", 2, -1, 0, [
-        act("walk", { to: to(2, 0) }),
+        // Stop 0.285 m before the kerb's near side (`KERB`), so every cast's
+        // toes stand short of it: the step over refuses a foot that already
+        // stands over the obstacle.
+        act("walk", { to: to(2, -0.1) }),
         act("stepOver", { obstacle: "kerb" }),
         act("walk", { to: to(0.5, 0.85), face: 180 }),
         act("touch", {

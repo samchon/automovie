@@ -1,6 +1,18 @@
-
-import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -12,13 +24,18 @@ import { supportContact } from "./supportContact";
  * placement (`supportKey.solved`): each foot whose contact has a floor target
  * holds its heel where its toes and that target put it, or, on the ball or the
  * toe with the heel above the floor, its lowest bearing socket on the target's
- * height.
+ * height. A foot already planted on its target keeps the heading it stands
+ * at. A foot set down anew takes the heading of the stance's stated posture,
+ * which carries the stance's turn, or keeps the key before's when the stance
+ * states none.
  * Parameter body: The body.
  * Parameter from: The key before, the seed.
  * Parameter preferred: The posture kept nearest.
  * Parameter contacts: The stance's contacts.
  * Parameter points: Each contact's target point, or null for one without a place.
  * Parameter miss: How far a contact may miss its target, millimetres.
+ * Parameter stated: Whether `preferred` is the stance's own stated posture,
+ * placed and turned for this stance.
  * Returns: The heel targets of the fit.
  */ export function supportKeyHeels(
   body: IAutoMovieMotionHumanBody,
@@ -27,6 +44,7 @@ import { supportContact } from "./supportContact";
   contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
   points: readonly (IAutoMovieVector3 | null)[],
   miss: number,
+  stated: boolean,
 ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] {
   const feet: IHeel[] = [];
   for (const [k, contact] of contacts.entries()) {
@@ -67,10 +85,11 @@ import { supportContact } from "./supportContact";
       ? bones
       : poseBones(body, resolveHumanPosture(body, preferred), undefined, names);
   return feet.map((foot: IHeel): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
-    const heel: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-      foot.frame,
-      bones.get(foot.frame.bone)!,
-    );
+    const heel: IAutoMovieVector3 =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+        foot.frame,
+        bones.get(foot.frame.bone)!,
+      );
     const toes: IAutoMovieVector3 = bones.get(foot.toes)!.worldPosition;
     const current: ReturnType<typeof HumanFoot.sockets> = HumanFoot.sockets(
       body,
@@ -90,6 +109,23 @@ import { supportContact } from "./supportContact";
       planted || intended === bones
         ? current
         : HumanFoot.sockets(body, intended, foot.side);
+    // A planted foot keeps its heading. A foot set down anew under a stated
+    // stance posture takes that posture's heading, which carries the
+    // stance's turn: the swing otherwise leaves the foot at whatever heading
+    // its lift key solved, so a turning walk sets its feet down unturned and
+    // a later stance bearing on the foot has to hold that heading. A stance
+    // without a stated posture prefers the unturned entry, so its step keeps
+    // the heading the swing carried.
+    const heading: IAutoMovieVector3 =
+      planted || !stated || intended === bones
+        ? AutoMovieEngineVector3.subtract(heel, toes)
+        : AutoMovieEngineVector3.subtract(
+            AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+              foot.frame,
+              intended.get(foot.frame.bone)!,
+            ),
+            intended.get(foot.toes)!.worldPosition,
+          );
     const lowest: (typeof sole)[number] = sole.reduce(
       (
         a: (typeof sole)[number],
@@ -114,9 +150,9 @@ import { supportContact } from "./supportContact";
       bone: foot.frame.bone,
       point: foot.frame.point,
       goal: {
-        x: foot.target.x + heel.x - toes.x,
+        x: foot.target.x + heading.x,
         y: foot.target.y,
-        z: foot.target.z + heel.z - toes.z,
+        z: foot.target.z + heading.z,
       },
       axes: ["x", "y", "z"],
     };

@@ -3,12 +3,18 @@ import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureRecord,
 } from "@automovie/interface";
-import { AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderDelivery,
+  AutoMovieRenderMp4SrgbColour,
+  AutoMovieRenderVideo,
+} from "@automovie/render";
 import {
   AutoMovieCliCaptureHost,
   AutoMovieCliFfmpeg,
   AutoMovieCliProduction,
   AutoMovieCliRender,
+  type IAutoMovieCliCaptureSessionInput,
 } from "automovie";
 import path from "node:path";
 
@@ -103,6 +109,22 @@ export async function motionCapture(): Promise<void> {
     backend,
     env: process.env,
   });
+  // The video renderer reads the delivery rules and colour profile the capture
+  // host's render surface omits, so it draws through the capture host's
+  // sessions with the render package's own video, delivery and profile owners,
+  // as `automovie render` does.
+  const videoHost: AutoMovieCliRender.IRenderVideoInputHost = {
+    render: {
+      AutoMovieRenderVideo,
+      AutoMovieRenderDelivery,
+      AutoMovieRenderMp4SrgbColour,
+    },
+    session(
+      input: IAutoMovieCliCaptureSessionInput,
+    ): Promise<AutoMovieCliRender.IRenderVideoSession> {
+      return host.session(input);
+    },
+  };
 
   // Process boundary: the capture host is closed whether the captures complete or fail.
   try {
@@ -174,7 +196,7 @@ export async function motionCapture(): Promise<void> {
         const written: Awaited<
           ReturnType<typeof AutoMovieCliRender.renderVideo>
         > = await AutoMovieCliRender.renderVideo({
-          host,
+          host: videoHost,
           root: ROOT,
           subject: capture.name,
           props,

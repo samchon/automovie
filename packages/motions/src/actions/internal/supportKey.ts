@@ -47,6 +47,11 @@ export namespace supportKey {
    * measured quiet-foot normals.
    * Parameter held: Whether the preceding transfer already established this
    * stance's preference and exact contact set.
+   * Parameter stancePrefer: Whether `preferred` is the stance's own stated
+   * posture (`prefer`), placed and turned for this stance; a foot set down
+   * anew then takes its heading (`supportKeyHeels`).
+   * Parameter braced: Whether both hands brace on a rigid aid frame through the
+   * plan, so the fit keeps the preferred posture's roll (`BRACED`).
    * Returns: The posture.
    * A `reach` refusal on `stances` when a placed contact
    * misses by more than `miss`.
@@ -64,6 +69,8 @@ export namespace supportKey {
       typeof supportContact.prepareForm
     > = supportContact.prepareForm(body),
     held: boolean = false,
+    stancePrefer: boolean = false,
+    braced: boolean = false,
   ): IAutoMovieMotionHumanPosture {
     const points: ContactPoint[] = contacts.map(at);
     const forms: supportContact.IForm[] = contacts.map(
@@ -81,7 +88,15 @@ export namespace supportKey {
         (f: supportContact.IForm): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
           f.target,
       ),
-      ...supportKeyHeels(body, from, preferred, contacts, points, miss),
+      ...supportKeyHeels(
+        body,
+        from,
+        preferred,
+        contacts,
+        points,
+        miss,
+        stancePrefer,
+      ),
     ];
     const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
       ...holding,
@@ -90,8 +105,9 @@ export namespace supportKey {
     // Select the less violated of the previous solution and the geometrically
     // placed preference before the one SQP solve. This is a seed selection,
     // not a retry: both candidates are measured on the same full merit rows.
-    const variables: readonly IAutoMovieMotionHumanJacobian.IVariable[] =
-      HumanFitVariables.BODY;
+    const variables: readonly IAutoMovieMotionHumanJacobian.IVariable[] = braced
+      ? BRACED
+      : HumanFitVariables.BODY;
     const merit: HumanBodyFitMerit.IMerit = HumanBodyFitMerit({
       body,
       posture: preferred,
@@ -171,6 +187,8 @@ export namespace supportKey {
         start: seed,
         targets: on,
         bearing,
+        // An unbraced fit keeps the default variable set, unchanged.
+        ...(braced ? { variables } : {}),
       });
     }
     function misses(r: IAutoMovieMotionHumanBodyFitTypes.IResult): boolean {
@@ -379,6 +397,22 @@ export namespace supportKey {
       };
     };
   }
+
+  /*
+   * The whole-body variables of a plan whose hands brace on a rigid aid frame:
+   * every body variable but the root's roll. Unbraced, a lift key raises the
+   * swing foot most cheaply by rolling the whole body about the stance foot
+   * (7 degrees at the stock walker's lifts), which swings a shoulder 0.14 m
+   * off the frame's rail. Walker users instead load and steady the trunk
+   * through both arms on the frame (Bachschmidt, Harris and Simoneau 2001,
+   * IEEE Trans Neural Syst Rehabil Eng 9:96), so a braced key lifts the foot
+   * by the legs and keeps the trunk level.
+   */
+  const BRACED: readonly IAutoMovieMotionHumanJacobian.IVariable[] =
+    HumanFitVariables.BODY.filter(
+      (v: IAutoMovieMotionHumanJacobian.IVariable): boolean =>
+        !(v.kind === "heading" && v.axis === "roll"),
+    );
 
   /*
    * The solver's measured miss of one target.

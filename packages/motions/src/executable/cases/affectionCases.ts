@@ -108,9 +108,11 @@ export function affectionCases(
           AutoMovieMotionHumanChain.subject("b").stand({ hold: 8 }),
         );
       }
-      const performance: AutoMovieMotionHumanPerformance.IView | null =
+      const attempted: AutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, run);
-      if (performance === null) continue;
+      // A refused case is already recorded in its place.
+      if (attempted === null) continue;
+      const performance: AutoMovieMotionHumanPerformance.IView = attempted;
       const kind: IAutoMovieMotionHumanTouchForm.Kind = params.kind ?? "pat";
       const effector: IAutoMovieMotionHumanTouchEffector.IEffector =
         touch.EFFECTORS[params.effector ?? "palm"];
@@ -291,7 +293,7 @@ export function affectionCases(
 
     {
       const name: string = `affection-high-five${suffix}`;
-      const performance: AutoMovieMotionHumanPerformance.IView | null =
+      const attempted: AutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(
           out,
           name,
@@ -312,7 +314,9 @@ export function affectionCases(
               }).node,
             }),
         );
-      if (performance !== null) {
+      // A refused case is already recorded in its place.
+      if (attempted !== null) {
+        const performance: AutoMovieMotionHumanPerformance.IView = attempted;
         const meet: number = TouchVerdicts.event(performance, "a", "meet");
         const palm: IAutoMovieMotionHumanTouchEffector.IEffector = {
           surface: "palm",

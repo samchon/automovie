@@ -162,6 +162,9 @@ export function supportStep(props: supportStep.IProps): number {
       props.miss,
       props.heels(union, place),
       form,
+      false,
+      props.stance.prefer !== undefined,
+      props.braced,
     );
   }
   // The set-down key, solved once the first lift is known, places each
@@ -318,6 +321,9 @@ export function supportStep(props: supportStep.IProps): number {
           ),
         ],
         form,
+        false,
+        false,
+        props.braced,
       ),
       seconds,
       name: lift,
@@ -473,5 +479,11 @@ export namespace supportStep {
      * The move's seconds.
      */
     move: number;
+
+    /*
+     * Whether both hands brace on a rigid aid frame, so the step's keys keep
+     * the body's roll (`supportKey.solved`).
+     */
+    braced: boolean;
   }
 }
