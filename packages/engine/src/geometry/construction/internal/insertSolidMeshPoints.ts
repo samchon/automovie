@@ -483,7 +483,7 @@ function cavity(
   const selected: Map<number, Pick<Hit, "index" | "lift">> = new Map();
   const boundary: Map<string, Boundary> = new Map();
   const pending: Boundary[] = [];
-  function add(hit: Pick<Hit, "index" | "lift">): IAutoMovieResult<void> {
+  function add(hit: Pick<Hit, "index" | "lift">): IAutoMovieResult<undefined> {
     const previousHit: Pick<Hit, "index" | "lift"> | undefined = selected.get(
       hit.index,
     );
@@ -531,7 +531,7 @@ function cavity(
     return { success: true, value: undefined };
   }
   for (const hit of hits) {
-    const added: IAutoMovieResult<void> = add(hit);
+    const added: IAutoMovieResult<undefined> = add(hit);
     if (!added.success) return added;
   }
   for (let cursor: number = 0; cursor < pending.length; cursor++) {
@@ -555,7 +555,7 @@ function cavity(
         reason: "interior cavity neighbour lost its shared original endpoint",
       };
     const lift: number = triangle.lifts[at]! - edge.first;
-    const added: IAutoMovieResult<void> = add({
+    const added: IAutoMovieResult<undefined> = add({
       index: next,
       lift,
     });

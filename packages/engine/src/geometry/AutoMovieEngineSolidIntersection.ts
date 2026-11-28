@@ -102,7 +102,7 @@ export namespace AutoMovieEngineSolidIntersection {
   export function beyond(
     surface: IAutoMovieSolidSurface,
     u: number,
-  ): IAutoMovieResult<void> {
+  ): IAutoMovieResult<undefined> {
     return AutoMovieEngineSolidIntersectionTrace.beyond(surface, u);
   }
 

@@ -124,7 +124,7 @@ export function legalizeSolidMesh(
     count(segment.a, segment.b, 1);
   }
   const sides: Map<string, Side[]> = new Map();
-  function attach(triangle: number): IAutoMovieResult<void> {
+  function attach(triangle: number): IAutoMovieResult<undefined> {
     for (let corner: number = 0; corner < 3; corner++) {
       const name: string = edge(result[triangle]!, corner);
       const owners: Side[] = sides.get(name) ?? [];
@@ -158,7 +158,7 @@ export function legalizeSolidMesh(
     }
   }
   for (let triangle: number = 0; triangle < result.length; triangle++) {
-    const attached: IAutoMovieResult<void> = attach(triangle);
+    const attached: IAutoMovieResult<undefined> = attach(triangle);
     if (!attached.success) return attached;
   }
 
@@ -212,7 +212,7 @@ export function legalizeSolidMesh(
     result[first] = made[0];
     result[second] = made[1];
     for (const triangle of [first, second]) {
-      const attached: IAutoMovieResult<void> = attach(triangle);
+      const attached: IAutoMovieResult<undefined> = attach(triangle);
       if (!attached.success) return attached;
     }
     for (const triangle of [first, second])

@@ -457,7 +457,7 @@ export namespace AutoMovieEngineSolidBodyMerge {
     /*
      * Existing clipping reason that triggers the returned-failure rollback.
      */
-    const clipped: IAutoMovieResult<void> = AutoMovieEngineSolidClip.trim(
+    const clipped: IAutoMovieResult<undefined> = AutoMovieEngineSolidClip.trim(
       body,
       rail,
       blendFace,

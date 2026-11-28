@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
-import { AIR_DENSITY } from "./airDensity";
+import { AIR_DENSITY } from "./AIR_DENSITY";
 
 /*
  * Private implementation of the projectile operation and its related readers.

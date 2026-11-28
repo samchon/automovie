@@ -323,8 +323,8 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
       /*
        * Original ordered part-domain then host-domain observation.
        */
-      const partDomain: IAutoMovieResult<void> = beyond(part, p.s);
-      const domain: IAutoMovieResult<void> = !partDomain.success
+      const partDomain: IAutoMovieResult<undefined> = beyond(part, p.s);
+      const domain: IAutoMovieResult<undefined> = !partDomain.success
         ? partDomain
         : beyond(host.faces[p.face]!, p.y);
       if (!domain.success)
@@ -424,7 +424,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
   export function beyond(
     surface: IAutoMovieSolidSurface,
     u: number,
-  ): IAutoMovieResult<void> {
+  ): IAutoMovieResult<undefined> {
     /*
      * Current borrowed surface interval, without a cached copy.
      */

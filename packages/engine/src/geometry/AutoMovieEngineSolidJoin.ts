@@ -211,9 +211,9 @@ export namespace AutoMovieEngineSolidJoin {
           "rails",
           `no rail at t ${p.t} (host width ${input.width.host(p.t)} mm): ${missing(p.t)}`,
         );
-      const partDomain: IAutoMovieResult<void> =
+      const partDomain: IAutoMovieResult<undefined> =
         AutoMovieEngineSolidIntersection.beyond(input.part, c.rail.s);
-      const domain: IAutoMovieResult<void> = !partDomain.success
+      const domain: IAutoMovieResult<undefined> = !partDomain.success
         ? partDomain
         : AutoMovieEngineSolidIntersection.beyond(
             host.faces[c.rail.hostFace]!,

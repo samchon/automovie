@@ -236,7 +236,7 @@ export namespace AutoMovieEngineSolidClip {
     rail: IAutoMovieSolidClip.IRailPoint[],
     blend: number,
     kind: IAutoMovieSolidCycle.ICycle["kind"],
-  ): IAutoMovieResult<void> {
+  ): IAutoMovieResult<undefined> {
     const n: number = rail.length;
     function along(
       a: IAutoMovieSolidClip.IRailPoint,
@@ -326,7 +326,7 @@ export namespace AutoMovieEngineSolidClip {
         if (first === undefined) pending.set(face, run);
         else {
           pending.delete(face);
-          const paired: IAutoMovieResult<void> = clipPair(
+          const paired: IAutoMovieResult<undefined> = clipPair(
             body,
             face,
             first,
@@ -581,7 +581,7 @@ export namespace AutoMovieEngineSolidClip {
       a: IAutoMovieSolidClip.IRailPoint,
       b: IAutoMovieSolidClip.IRailPoint,
     ) => IAutoMovieSolidCycle.INeighbour,
-  ): IAutoMovieResult<void> {
+  ): IAutoMovieResult<undefined> {
     const f: IAutoMovieSolidBody.IFace = body.faces[face]!;
     const period: number | undefined = f.surface.period;
     const [e1, x1, e2, x2]: IAutoMovieSolidClip.IRailPoint[] = [

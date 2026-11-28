@@ -6,7 +6,7 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AIR_DENSITY } from "./internal/airDensity";
+import { AIR_DENSITY } from "./internal/AIR_DENSITY";
 import { projectileAt as projectileAtImplementation } from "./internal/projectileAt";
 import { projectileTrajectory as projectileTrajectoryImplementation } from "./internal/projectileTrajectory";
 import { solveBallisticLaunch as solveBallisticLaunchImplementation } from "./internal/solveBallisticLaunch";
