@@ -46,7 +46,7 @@ export async function digestCaptureSource(
         ]),
         ...git(root, ["ls-files", "-z", "--others", "--exclude-standard"]),
       ]),
-    ].sort();
+    ].sort(compareOrdinal);
   } catch {
     return null;
   }
@@ -236,7 +236,12 @@ function entryFiles(manifest: IPackageManifest): string[] {
         .filter((target: string): boolean => !target.includes("*"))
         .map((target: string): string => path.posix.normalize(target)),
     ),
-  ].sort();
+  ].sort(compareOrdinal);
+}
+
+/* Order strings by UTF-16 code unit, independent of locale. */
+function compareOrdinal(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /* The names in a folder, or none when it does not exist. */
