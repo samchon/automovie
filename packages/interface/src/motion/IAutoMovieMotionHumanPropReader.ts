@@ -63,25 +63,26 @@ export interface IAutoMovieMotionHumanPropReader {
    * The selected launch and two displayed frames from one collision search
    * bounded by the later film second.
    *
-   * A catch reads the flight it is about to take with its own hands left out:
-   * those hands are this action's to place, so the pose they have before it
-   * (a carrier's) is no obstacle to the ball they reach for. The placed
-   * capture's hands are left out the same way over their fitted approach when
-   * the film is admitted, so the plan and the admission read one flight.
+   * The flight is read with the hands the reading action declares it takes
+   * the prop with (`IAutoMovieMotionHumanActionLaw.catches`) left out of what
+   * the prop meets: those hands are this action's to place, so the pose they
+   * have before it (a carrier's) is no obstacle to the ball they reach for.
+   * They are left out from the launch through `seconds`, wider than the
+   * admitted capture's own window (its fitted approach, from the reception's
+   * start to the capture), because that start is the plan's output and does
+   * not exist while the plan reads its flight. The admission sweeps the flight
+   * again over the planned hands, so nothing the wider window leaves out goes
+   * unread.
    *
    * @param seconds The later film second, at interception.
    * @param before An earlier film second on the same launch to read for its
    *   approach.
-   * @param reserved The reading performer's hands that take the prop at
-   *   `seconds`, left out of what the flight meets from its launch through
-   *   `seconds`; none when absent.
    * @returns The launch identity and both world frames, if this flight owns
    *   both samples.
    */
   flightApproach?(
     seconds: number,
     before: number,
-    reserved?: readonly AutoMovieHumanSide[],
   ): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined;
 
   /**

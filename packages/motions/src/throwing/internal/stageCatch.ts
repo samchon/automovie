@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanCatchObject,
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPropReader,
@@ -23,10 +24,10 @@ import { catchObject } from "./catchObject";
  * prop must reach the base law's interception point on its actual flight before
  * this law gives its grip custody of the prop. An authored `intercept` reads
  * that flight at release plus its seconds, including any intervening rebound,
- * and uses the same arm planner. The flight is read with the catching hands
- * left out of what it meets, since this plan places them and the admitted
- * capture's hands are left out alike, so the stock pose of a carrier's hand
- * deflects no ball it is about to take. The interception second is the flight's
+ * and uses the same arm planner. The law declares the ball and its catching
+ * hands (`catches`), so the flight it reads leaves those hands out of what the
+ * ball meets, as the admitted capture's are left out: the stock pose of a
+ * carrier's hand deflects no ball it is about to take. The interception second is the flight's
  * provisional planning horizon, so a long pass is caught after the thrower's
  * action has ended. Final flight admission checks that the launch survives and
  * its frame matches the grip.
@@ -35,6 +36,9 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
   ...catchObject,
   name: "stageCatch",
   family: catchObject.name,
+  catches: (
+    params: IAutoMovieMotionHumanCatchObject.IStageParams,
+  ): IAutoMovieMotionHumanActionLaw.ICatch => caught(params),
   plan: (
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCatchObject.IStageParams>,
   ): IAutoMovieMotionHumanCatchObject.IPlan => {
@@ -75,10 +79,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
 
     const released: number = source.start + launch.seconds;
     const specified: number | undefined = context.params.intercept;
-    const hands: readonly AutoMovieHumanSide[] =
-      context.params.hands === "one"
-        ? [context.params.hand ?? "right"]
-        : ["left", "right"];
+    const hands: readonly AutoMovieHumanSide[] = caught(context.params).hands;
     const sphereHands: boolean =
       specified !== undefined &&
       launch.sphere !== undefined &&
@@ -106,16 +107,11 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
           fix: "give positive seconds after release, within the catcher's window",
         });
       const previous: number = at - Math.min((at - released) / 2, 1e-4);
-      // The flight as the catch takes it: its hands, which this plan places,
-      // are no obstacle on the way, as the admitted capture's are not. They
-      // are reserved from the release through the interception, wider than
-      // the admission's [handContactFrom, capture], because the reception's
-      // start is this plan's own output and the hands' pose before it is the
-      // carrier's, which the plan replaces. The final admission sweeps the
-      // flight again over the planned arm, so nothing this leaves out goes
-      // unread.
+      // The flight as the catch takes it: its declared hands (`catches`),
+      // which this plan places, are no obstacle on the way, as the admitted
+      // capture's are not.
       const reading: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
-        reader.flightApproach?.(at, previous, hands);
+        reader.flightApproach?.(at, previous);
       approach = reading;
       if (reading === undefined || reading.launch !== launch)
         throw new AutoMovieMotionHumanRefusal({
@@ -173,7 +169,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
     const approached:
       | IAutoMovieMotionHumanPropReader.IFlightApproach
       | undefined =
-      approach ?? reader.flightApproach?.(placedAt, placedAt, hands);
+      approach ?? reader.flightApproach?.(placedAt, placedAt);
     if (
       (approached === undefined
         ? reader.launchAt?.(placedAt)
@@ -246,3 +242,17 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
     };
   },
 };
+
+/*
+ * The ball a staged catch takes and its catching hands, from its parameters:
+ * the one named hand, the right by default, or both.
+ */
+function caught(
+  params: IAutoMovieMotionHumanCatchObject.IStageParams,
+): IAutoMovieMotionHumanActionLaw.ICatch {
+  return {
+    prop: params.ball,
+    hands:
+      params.hands === "one" ? [params.hand ?? "right"] : ["left", "right"],
+  };
+}

@@ -2,6 +2,7 @@ import { AutoMovieArchetypeWaterPoloBall } from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSegment,
@@ -14,6 +15,7 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanPerformancePlaceProp } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePlaceProp";
 import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
 import { HumanPropFlight } from "../../../../../packages/motions/src/perform/internal/HumanPropFlight";
+import { stageCatch } from "../../../../../packages/motions/src/throwing/internal/stageCatch";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { vclose } from "../../internal/vclose";
 
@@ -37,15 +39,19 @@ const PAST: number = 0.3;
  *
  * 1. A ball thrown straight through a standing performer's resting right hand
  *    is deflected there, read through that performer's own prop reader, when
- *    nothing is reserved.
- * 2. The same approach with the performer's right hand reserved
- *    (`flightApproach`'s `reserved`) passes the hand and lies on its free
- *    course at the read, and so does its `sample` of the same flight.
- * 3. Reserving only the left hand leaves the right one an obstacle: the ball
+ *    the reading action declares no catch.
+ * 2. The same approach read by an action that declares it takes the ball with
+ *    the right hand (`IAutoMovieMotionHumanActionLaw.catches`) passes the hand
+ *    and lies on its free course at the read, and so does its `sample` of the
+ *    same flight.
+ * 3. Declaring only the left hand leaves the right one an obstacle: the ball
  *    has still not passed the hand at the read.
+ * 4. The hands come from the plan's law: a one-hand `stageCatch` of the ball
+ *    with the right hand declares that catch from its parameters, and its
+ *    reader passes the hand as in scenario 2.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the unreserved deflection, the reserved free course and the other hand's reservation.
- * @evidence contracts/development/testing.md#behavioral-verification Reads a typed launch's approach against a placed standing performer through the performance's own prop reader (`HumanPerformancePlaceProp`), with and without reserved hands, and reads the ball's frame there.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the undeclared deflection, the declared free course, the other hand's declaration and the law's own declaration.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads a typed launch's approach against a placed standing performer through the performance's own prop reader (`HumanPerformancePlaceProp`), given each declared catch, the last from `stageCatch.catches`, and reads the ball's frame there.
  * @evidence contracts/development/testing.md#independent-expectations The aim is the performer's right hand bone and its middle knuckle's midpoint, read from the placed bones; the free course is the launch's own projectile in closed form.
  */
 export async function test_motions_perform_prop_flight_reserved_hands(): Promise<void> {
@@ -100,21 +106,26 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
     flights: new Map(),
     flying: new Map(),
   };
-  // The standing performer's own reader of the ball, as a catch of theirs
-  // reads it while it is planned.
-  const reader: IAutoMovieMotionHumanPropReader = HumanPerformancePlaceProp(
-    self,
-    "actor",
-    false,
-    actor,
-    0,
-    (_: string, otherwise: string): string => otherwise,
-  )("ball");
+  // The standing performer's own reader of the ball, as an action of theirs
+  // that declares a catch (or none) reads it while it is planned.
   const read: number = LAUNCH + (RUN + PAST) / SPEED;
   function at(
-    reserved?: readonly AutoMovieHumanSide[],
+    catching?: IAutoMovieMotionHumanActionLaw.ICatch,
   ): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined {
-    return reader.flightApproach!(read, read - 1e-3, reserved);
+    return HumanPerformancePlaceProp(
+      self,
+      "actor",
+      false,
+      actor,
+      0,
+      (_: string, otherwise: string): string => otherwise,
+      catching,
+    )("ball").flightApproach!(read, read - 1e-3);
+  }
+  function hands(
+    sides: readonly AutoMovieHumanSide[],
+  ): IAutoMovieMotionHumanActionLaw.ICatch {
+    return { prop: "ball", hands: sides };
   }
   // A ball still short of where the hand stands has not passed it.
   function passed(
@@ -124,7 +135,7 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
   }
 
   TestValidator.predicate(
-    "an unreserved hand in the way deflects the ball before the read",
+    "an undeclared hand in the way deflects the ball before the read",
     at() !== undefined && !passed(at()),
   );
 
@@ -140,15 +151,36 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
     AutoMovieEngineVector3.scale(gravity, (elapsed * elapsed) / 2),
   );
   const taken: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
-    at(["right"]);
+    at(hands(["right"]));
   TestValidator.predicate(
-    "the reserved hand lets the ball keep its free course past the hand",
+    "the declared hand lets the ball keep its free course past the hand",
     taken !== undefined &&
       vclose(taken.frame.position, free, 1e-9) &&
       vclose(taken.sample(read).position, free, 1e-9),
   );
   TestValidator.predicate(
-    "reserving the other hand leaves the right one in the way",
-    at(["left"]) !== undefined && !passed(at(["left"])),
+    "declaring the other hand leaves the right one in the way",
+    at(hands(["left"])) !== undefined && !passed(at(hands(["left"]))),
+  );
+
+  // The plan's own law declares the catch from its parameters.
+  const declared: IAutoMovieMotionHumanActionLaw.ICatch | undefined =
+    stageCatch.catches?.({
+      partner: "pass",
+      ball: "ball",
+      hands: "one",
+      hand: "right",
+      intercept: read - LAUNCH,
+    });
+  const planned: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
+    at(declared);
+  TestValidator.predicate(
+    "a one-hand stageCatch declares its hand, and its reader passes it",
+    declared !== undefined &&
+      declared.prop === "ball" &&
+      declared.hands.length === 1 &&
+      declared.hands[0] === "right" &&
+      planned !== undefined &&
+      vclose(planned.frame.position, free, 1e-9),
   );
 }

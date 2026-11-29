@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
@@ -32,6 +33,8 @@ import { HumanSegmentShown } from "./HumanSegmentShown";
  * Parameter person: The performer's placed record.
  * Parameter laid: The overlays the action is laid on.
  * Parameter named: The parameter an id was named through, for a refusal.
+ * Parameter catching: The flying prop the action declares it takes and its
+ * hands (`IAutoMovieMotionHumanActionLaw.catches`); none when it takes none.
  * Returns: The reader by prop.
  * When no prop has the subject.
  */
@@ -42,6 +45,7 @@ export function HumanPerformancePlaceProp(
   person: IAutoMovieMotionHumanSegment.IPerson,
   laid: number,
   named: (id: string, otherwise: string) => string,
+  catching?: IAutoMovieMotionHumanActionLaw.ICatch,
 ): (subject: string) => IAutoMovieMotionHumanPropReader {
   return (subject: string): IAutoMovieMotionHumanPropReader => {
     const found: IAutoMovieMotionHumanProp | undefined =
@@ -101,20 +105,19 @@ export function HumanPerformancePlaceProp(
         HumanPerformanceRest(self, subject, seconds),
       launchAt: (seconds: number): IAutoMovieMotionPropLaunch | undefined =>
         HumanPropFlight.active(self, subject, seconds)?.published,
-      // A catch's own hands are this action's to place: left out of the
-      // flight from its launch (a sweep starts there) through the
-      // interception.
+      // The hands the action declares it takes this prop with are its own to
+      // place: left out of the flight from its launch (a sweep starts there)
+      // through the interception (`IAutoMovieMotionHumanPropReader`).
       flightApproach: (
         seconds: number,
         before: number,
-        reserved: readonly AutoMovieHumanSide[] = [],
       ): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =>
         HumanPropFlight.approach(
           self,
           subject,
           seconds,
           before,
-          reserved.map(
+          (catching?.prop === subject ? catching.hands : []).map(
             (side: AutoMovieHumanSide): HumanPropCatchHands.IApproach => ({
               subject: own,
               side,

@@ -361,6 +361,7 @@ export namespace HumanPerformancePlace {
         person,
         laid,
         named,
+        law.catches?.(params as never),
       ),
       meeting: HumanPerformanceMeeting.reader(
         self,

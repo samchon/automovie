@@ -149,6 +149,20 @@ export interface IAutoMovieMotionHumanActionLaw<P = object> {
    * @returns The plant, or undefined.
    */
   plants?(params: P): IAutoMovieMotionHumanActionLaw.IPlant | undefined;
+
+  /**
+   * The flying prop this action takes and the hands it takes it with (a
+   * catch's), read from its own parameters before it is planned. The prop's
+   * flight, as this action reads it while it plans
+   * (`IAutoMovieMotionHumanPropReader.flightApproach`), leaves those hands out
+   * of what the prop meets, since the plan places them; the admitted capture's
+   * hands are left out alike over their fitted approach. Undefined when these
+   * parameters take nothing; absent when the action never does.
+   *
+   * @param params The action's resolved parameters.
+   * @returns The prop and the hands, or undefined.
+   */
+  catches?(params: P): IAutoMovieMotionHumanActionLaw.ICatch | undefined;
 }
 
 /**
@@ -229,6 +243,18 @@ export namespace IAutoMovieMotionHumanActionLaw {
 
     /** The least lean of the prop from upright at the plant, degrees. */
     lean: number;
+  }
+
+  /**
+   * A flying prop an action takes, and the hands it takes it with
+   * (`IAutoMovieMotionHumanActionLaw.catches`).
+   */
+  export interface ICatch {
+    /** The taken prop's subject id. */
+    prop: string;
+
+    /** The hands that take it, the ones its flight leaves out. */
+    hands: readonly AutoMovieHumanSide[];
   }
 
   /**
