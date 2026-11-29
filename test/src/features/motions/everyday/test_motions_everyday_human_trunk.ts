@@ -104,8 +104,9 @@ namespace part_human_trunk_pelvis_limit {
   const ROUNDING: number = 1e-9;
 
   /**
-   * Rounding of a straight knee, degrees: cos at 1 keeps only half the digits
-   * of its argument, so a cosine one rounding off 1 reads about a microdegree.
+   * Rounding of a straight knee, degrees: `acos` at 1 keeps only half the
+   * digits of its argument, so a cosine one rounding off 1 reads about a
+   * microdegree.
    */
   const STRAIGHT: number = 1e-5;
 

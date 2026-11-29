@@ -155,7 +155,7 @@ export namespace IAutoMovieMotionHumanTrunk {
    * A turn of the trunk about the vertical, over a window.
    *
    * The yaw is a twist shared by the lumbar and thoracic joints, 0.4 and 0.6
-   * (provisional, pending a measured split of axial rotation), each within its
+   * (provisional; missing: a measured split of axial rotation), each within its
    * range. Where a joint reaches its range, the rest goes to the other. A
    * target's yaw is the azimuth of its origin from the hips' facing, and its
    * `away` is ignored.
@@ -332,8 +332,8 @@ export namespace IAutoMovieMotionHumanTrunk {
    * A trunk inclined forward by an angle shared by the lumbopelvic rhythm: the
    * pelvis pitch it takes and the spine and chest flexion added to the given
    * joints. A backward inclination is the pelvis alone, since leaning back is a
-   * pelvic tilt. Result returned by HumanTrunk.incline. The pelvis pitch,
-   * degrees, and the joints with the flexion added.
+   * pelvic tilt. It holds the pelvis pitch, degrees, and the joints with the
+   * flexion added.
    */
   export type IInclineResult = {
     /**
@@ -346,8 +346,7 @@ export namespace IAutoMovieMotionHumanTrunk {
   };
 
   /**
-   * A trunk or head region's world point and outward unit normal on a posture,
-   * returned by HumanTrunk.region.
+   * A trunk or head region's world point and outward unit normal on a posture.
    */
   export type IRegionResult = {
     /** Selected trunk surface point in world metres. */
@@ -357,8 +356,8 @@ export namespace IAutoMovieMotionHumanTrunk {
   };
 
   /**
-   * Where a ray meets the trunk or head colliders of a posture, returned by
-   * HumanTrunk.surface. Only the pelvis, spine, chest, neck and head are
+   * Where a ray meets the trunk or head colliders of a posture. Only the
+   * pelvis, spine, chest, neck and head are
    * tested, so an already placed limb does not hide the trunk surface used by a
    * hand rest.
    */

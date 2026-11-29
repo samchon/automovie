@@ -38,9 +38,16 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  * their instants (Flash and Hogan 1985): continuous in position, rate and
  * acceleration at every interior key and at rest only at the first and the
  * last, so a body moving through several keys does not stop at each. A law
- * that wants a stop at a key gives two keys of the same posture. A planted lean is `AutoMovieMotionHumanTrunk.lean`'s, a head
- * roll `AutoMovieMotionHumanLook.tilt`'s, and a ballistic arc
- * `AutoMovieMotionHumanFlight.ballistic`'s.
+ * that wants a stop at a key gives two keys of the same posture.
+ *
+ * Use it when no mechanism owner states the movement: a stage pose, a startle,
+ * a body tipping off its feet. Prefer the owner that names the mechanism, since
+ * it keeps contacts and ranges for you: a planted lean is
+ * `AutoMovieMotionHumanTrunk.lean`'s, a head roll
+ * `AutoMovieMotionHumanLook.tilt`'s, a moving hand or foot
+ * `AutoMovieMotionHumanReach`'s or `AutoMovieMotionHumanFoot`'s, and a
+ * ballistic arc `AutoMovieMotionHumanFlight.ballistic`'s. Skill and seed
+ * change nothing here: a key is exactly what the law states.
  */
 export namespace AutoMovieMotionHumanPose {
   /**
@@ -54,26 +61,37 @@ export namespace AutoMovieMotionHumanPose {
    * round. The path never leaves a joint's range: each joint axis's extrema
    * on every segment are found at preparation (bracketed on a grid and refined
    * by Brent's method), and a path that passes the range is refused, never
-   * clamped.
-   * A limb goal stands still: each limb either holds the same goal in every
-   * key or none, since a moving goal is `AutoMovieMotionHumanReach`'s or
+   * clamped. A limb goal stands still: each limb either holds the same goal in
+   * every key or none, since a moving goal is `AutoMovieMotionHumanReach`'s or
    * `AutoMovieMotionHumanFoot`'s.
+   *
+   * Use it for a held stage pose, a sequence of shapes the law states outright,
+   * or a whole-body movement through named attitudes; for angles over whatever
+   * the body already does use `add`, and to move the body off its feet with
+   * the joints untouched use `root`. Root positions are metres and angles
+   * degrees, in the world, as a posture holds them.
    *
    * The part is a primitive on `channels` (every channel when absent) from
    * the first key's instant to the last's; the channels it claims are the
-   * keys' alone over that window.
+   * keys' alone over that window. It reports no defaults and emits no events.
    *
    * @param context The occurrence's context.
    * @param props The phases, the keys, the channels and the support.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `keys` for fewer
-   *   than two keys; on `keys[i].at` for an instant not after the one before;
-   *   on `keys[i].posture.limbs` (or `.rotation`, `.digits`) for a limb goal,
-   *   whole-body rotation or digit goal that differs from the first key's;
-   *   on keys[i].posture for the key nearest a second where a joint axis's
-   *   path passes its range, with the overshoot in degrees and the range as
-   *   easible.
-   * @throws {Error} While resting on a `support` is pending in lane M1.
+   *   than two keys (fix: give at least two keys at rising instants); on
+   *   `keys[i].at` for an instant not after the one before (fix: order the
+   *   keys by their instants); on `keys[i].posture.limbs` (or `.rotation`,
+   *   `.digits`) for a limb goal, whole-body rotation or digit goal that
+   *   differs from the first key's (fix: hold the same goals in every key and
+   *   move a limb with `AutoMovieMotionHumanReach` or
+   *   `AutoMovieMotionHumanFoot`); on `keys[i].posture` for the key nearest a
+   *   second where a joint axis's path passes its range, with the overshoot in
+   *   degrees and the range as feasible (fix: keep the keys' angles farther
+   *   from the range's end, space the keys farther apart, or stop at the key
+   *   with a second key of the same posture).
+   * @throws {Error} Always when `support` is given: resting a key posture on
+   *   a support is declared but not implemented, and no law may pass it.
    */
   export function keys<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -168,13 +186,24 @@ export namespace AutoMovieMotionHumanPose {
    * before it holds, a bone it holds none for read as zero. The part is one
    * `layer`-stage modifier on the channels of the angles' bones, named
    * `pose.add` with its window's instants and its bones; its influence weighs
-   * the angles, so they leave and return to the posture before it.
+   * the angles, so they leave and return to the posture before it. It claims
+   * no channel, reports no defaults and emits no events.
+   *
+   * Use it to flavour an action another owner drives: a flinch over a walk, a
+   * curled hand over a reach. For a whole pose stated outright use `keys`; for
+   * a head roll use `AutoMovieMotionHumanLook.tilt`. Angles are degrees in
+   * each bone's clinical axes; the sum is not checked against the range, so
+   * keep the added angles within what the posture beneath leaves. Skill and
+   * seed change nothing here.
    *
    * @param _context The occurrence's context, which the angles do not read.
    * @param props The phases, the window and the angles.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} As the phases' influence refuses its
-   *   window (`to`, `rise`, `fall`, `peak`).
+   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as the phases'
+   *   influence refuses its window: on `to` when it does not follow `from`, on
+   *   `rise` or `fall` when the ramps exceed the window, on `peak` outside 0
+   *   to 1 (fix: close the window after it opens, with ramps that fit and a
+   *   peak from 0 to 1).
    */
   export function add<Instant extends string>(
     _context: IAutoMovieMotionHumanActionContext,
@@ -217,15 +246,23 @@ export namespace AutoMovieMotionHumanPose {
    * the keys at their instants, at rest only at the first and the last. The
    * joints and limb goals stay as the posture before it holds them.
    *
+   * Use it for a fall, a tip, a lift or a carry, where nothing plants the
+   * feet; a body travelling on its feet is `AutoMovieMotionHumanStep`'s, and a
+   * free flight under gravity `AutoMovieMotionHumanFlight.ballistic`'s.
+   * Positions are metres. Skill and seed change nothing here.
+   *
    * The part is a primitive on the root and the trunk (whose channel owns the
-   * pitch and the roll) from the first key's instant to the last's.
+   * pitch and the roll) from the first key's instant to the last's. It reports
+   * no defaults and emits no events.
    *
    * @param context The occurrence's context; its entry posture is the `entry`
    *   frame.
    * @param props The phases, the keys and the frame.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `keys` for fewer
-   *   than two keys; on `keys[i].at` for an instant not after the one before.
+   *   than two keys (fix: give at least two keys at rising instants); on
+   *   `keys[i].at` for an instant not after the one before (fix: order the
+   *   keys by their instants).
    */
   export function root<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

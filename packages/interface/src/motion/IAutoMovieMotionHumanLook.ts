@@ -13,7 +13,7 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  *
  * The feet stay planted where they are (the stand law places the body), and the
  * gaze goal is the eyes' lines on the target, recruited eyes, head and trunk in
- * that order ({@link HumanGaze}); the target is tracked while the action lasts.
+ * that order; the target is tracked while the action lasts.
  * Use the gaze layer to look while doing something else; this action is for a
  * gaze that is the whole performance or that must turn the trunk.
  *

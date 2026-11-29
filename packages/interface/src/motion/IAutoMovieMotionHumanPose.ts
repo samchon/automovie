@@ -12,8 +12,9 @@ import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
  * (`AutoMovieMotionHumanPose`).
  *
  * Every command's props carry the act's phases; its instants name the keys or
- * the window. Between two keys, every value moves by the phases' minimum-jerk
- * share between the keys' instants (Flash and Hogan 1985).
+ * the window. Keyed values move on the minimum-jerk path through every key at
+ * its instant (Flash and Hogan 1985), continuous in rate and acceleration at
+ * interior keys and at rest only at the first and the last.
  */
 export namespace IAutoMovieMotionHumanPose {
   /**
@@ -46,15 +47,23 @@ export namespace IAutoMovieMotionHumanPose {
     /** The act's phases, whose instants the keys name. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
-    /** The keys, at least two, their instants rising. */
+    /**
+     * The keys, at least two, their instants rising; two keys of the same
+     * posture make a stop.
+     */
     keys: readonly IKey<Instant>[];
 
-    /** The channels the keys write; every channel when absent. */
+    /**
+     * The channels the keys write, which the part claims exclusively over its
+     * window; every channel when absent. Name fewer to let other parts drive
+     * the rest, such as the arms over a keyed trunk.
+     */
     channels?: readonly AutoMovieMotionHumanChannel[];
 
     /**
      * The surface the keys rest on: each written posture is moved along +Y so
-     * that its lowest point lies on the surface. None when absent.
+     * that its lowest point lies on the surface. None when absent. Declared but
+     * not implemented: a command given it throws, so leave it out.
      */
     support?: IAutoMovieMotionFrameTarget;
   }

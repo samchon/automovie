@@ -34,6 +34,12 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  * into the knees, a bow from the hips, a counterbalance under a limb held out,
  * and the one lean an act needs to keep its goals within reach.
  *
+ * Use it whenever the trunk moves over planted feet. A body leaving its feet
+ * (a fall, a tip, a carry) is `AutoMovieMotionHumanPose.root`'s; the gaze and
+ * a head roll are `AutoMovieMotionHumanLook`'s; angles added to a few joints
+ * with no trunk geometry are `AutoMovieMotionHumanPose.add`'s. Skill and seed
+ * change nothing here: every value is stated or read from the defaults.
+ *
  * Every command takes the act's phases and an influence over two of their
  * instants. Its angle, depth or shift at a second is the stated value times
  * the influence's weight there, minimum-jerk on each ramp (Flash and Hogan
@@ -54,13 +60,19 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  * `trunk.share.thoracic` and `trunk.share.cervical` (Esola et al. 1996, Spine
  * 21:71), and the reach a goal may use from `reach.margin` when the goal
  * states none; each part reports the defaults it read. The turn's split (0.4
- * lumbar, 0.6 thoracic) is provisional, pending a measured split of axial
+ * lumbar, 0.6 thoracic) is provisional; missing: a measured split of axial
  * rotation between the lumbar and thoracic spine.
  */
 export namespace AutoMovieMotionHumanTrunk {
   /**
    * Leans the trunk along a direction by an angle, or by the least lean that
    * keeps goals within reach.
+   *
+   * Use it for a lean over planted feet: a recoil from a threat (`toward` a
+   * target with `away`, `share: "hips"`), a lean toward a listener, a lean
+   * that lets the hands reach a table (`within`). For a deep forward bend
+   * from the hips use `bow`; for sinking into the knees use `crouch`; for a
+   * body tipping off its feet use `AutoMovieMotionHumanPose.root`.
    *
    * With `toward` and `angle`, the lean is shared between the pelvis and the
    * spine as `share` says (`rhythm` when absent: the lumbopelvic rhythm of
@@ -73,17 +85,23 @@ export namespace AutoMovieMotionHumanTrunk {
    * as their `from`, `at`, `until` and `to`; the act's `within` solves them.
    *
    * The stated lean is a primitive on the root and the trunk, and on the head
-   * when the spine share gives the cervical joint a weight.
+   * when the spine share gives the cervical joint a weight; another part may
+   * not claim those channels over the window. A lean with a spine share
+   * reports the defaults `trunk.share.lumbar`, `trunk.share.thoracic` and
+   * `trunk.share.cervical`. The part names no events.
    *
    * @param context The occurrence's context.
    * @param props The phases, the window, the direction and angle, the share,
    *   the hips' travel and the goals kept within reach.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `toward` or `angle`
-   *   when only one of the two is given, or when neither is given with no
-   *   goals; on `angle` when it is not positive, or when the share's joints
-   *   cannot take it from the posture at the window's opening (with `feasible`
-   *   the largest angle they take along that direction).
+   *   when only one of the two is given (fix: give both, or neither with
+   *   goals in `within`), or when neither is given with no goals (fix: give a
+   *   direction and an angle, or the goals); on `angle` when it is not
+   *   positive (fix: give a positive angle and point `toward` where the lean
+   *   goes), or when the share's joints cannot take it from the posture at the
+   *   window's opening, with `feasible` the largest angle they take along that
+   *   direction (fix: lean less, or use `share: "hips"`).
    */
   export function lean<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -168,6 +186,10 @@ export namespace AutoMovieMotionHumanTrunk {
    * every goal of an act within reach: the lean
    * `AutoMovieMotionHumanAuthoring.act` adds once over every part's `leans`.
    *
+   * A law rarely calls it: `act` calls it with the goals every part listed.
+   * To ask for such a lean, give the goals to `lean`'s `within`, or let the
+   * reaching part list them. For a stated angle use `lean` with `toward`.
+   *
    * A goal's hinge at a second of its hold is the least that brings its hand
    * within its margin of the arm's reach (`IAutoMovieMotionGoal.margin`: a
    * share of the arm's length, or the reach at the elbow's least flexion; the
@@ -186,16 +208,18 @@ export namespace AutoMovieMotionHumanTrunk {
    * goal is refused there if the hips' flexion cannot give it.
    *
    * The part is one `aim`-stage modifier on the root and the trunk, named
-   * `trunk.within`, and lists no `leans` of its own. A part with no goals has
-   * no modifier.
+   * `trunk.within`, and lists no `leans` of its own; it reports the default
+   * `reach.margin` when a goal states no margin, and names no events. A part
+   * with no goals has no modifier.
    *
    * @param context The occurrence's context.
    * @param props The goals, each over its window, in part order.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on
-   *   `leans[i].goal.effector` for an effector other than a hand; `reach` on
+   *   `leans[i].goal.effector` for an effector other than a hand (fix: lean
+   *   for a hand goal, or state the lean with `toward` and `angle`); `reach` on
    *   `leans[i].goal.target` when no hinge within the hips' remaining flexion
-   *   brings that hand within its reach.
+   *   brings that hand within its reach (fix: step or kneel closer first).
    */
   export function within(
     context: IAutoMovieMotionHumanActionContext,
@@ -303,6 +327,11 @@ export namespace AutoMovieMotionHumanTrunk {
   /**
    * Turns the trunk about the vertical by a yaw, or toward a target.
    *
+   * Use it for a twist of the trunk over planted feet: a wind-up, a turn
+   * toward a neighbour, the trunk's part of a throw. For a turn of the whole
+   * body on its feet use a step; for a gaze that recruits the trunk as it
+   * needs, use `AutoMovieMotionHumanLook.at`.
+   *
    * The yaw is a twist shared by the lumbar and thoracic joints, 0.4 and 0.6,
    * each within its range; where one reaches its range, the other takes the
    * rest. A target's yaw is the azimuth of its origin from the hips' facing,
@@ -311,7 +340,8 @@ export namespace AutoMovieMotionHumanTrunk {
    * back within their ranges, half each, so the head keeps facing where it did
    * (the head-righting reflex).
    *
-   * The part is a primitive on the trunk, and on the head with `righting`.
+   * The part is a primitive on the trunk, and on the head with `righting`; it
+   * reports no defaults and names no events.
    *
    * @param context The occurrence's context.
    * @param props The phases, the window, the yaw or target and the righting.
@@ -319,7 +349,7 @@ export namespace AutoMovieMotionHumanTrunk {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `by.degrees` or
    *   `by.target` when the lumbar and thoracic joints cannot take the yaw
    *   from the posture at the window's opening, with `feasible` the yaw they
-   *   take on that side.
+   *   take on that side (fix: turn less, or turn the feet with a step first).
    */
   export function turn<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -404,6 +434,13 @@ export namespace AutoMovieMotionHumanTrunk {
    * Lowers the hips into the knees, inclining the trunk forward over them by
    * the lumbopelvic rhythm.
    *
+   * Use it for a squat, a crouch, the dip before a jump or a load taken into
+   * the legs: give the depth as a knee flexion (`{ type: "knee", degrees }`,
+   * about 100 for a parallel squat and 150 for a deep one, Escamilla 2001) so
+   * one depth fits every body, or in metres when a height is what matters.
+   * For a bow with straight legs use `bow`; for kneeling, sitting or lying use
+   * `AutoMovieMotionHumanBase`.
+   *
    * The legs are planted where the posture at the window's opening puts the
    * feet, so the knees bend under the sinking hips whatever the action before
    * left: a stance with leg goals, or legs held by joint angles alone. The
@@ -419,17 +456,22 @@ export namespace AutoMovieMotionHumanTrunk {
    * inclination stops where the lumbar and thoracic joints' reach ends once the
    * pelvis has no room.
    *
-   * The part is a primitive on the root, the trunk and the planted legs.
+   * The part is a primitive on the root, the trunk and the planted legs; it
+   * reports no defaults and names no events. A balance shift over the feet is
+   * `AutoMovieMotionHumanBalance.keep`'s, added as its own part.
    *
    * @param context The occurrence's context.
    * @param props The phases, the window, the depth, the inclination, the
    *   hips' travel back and the planted legs.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `depth` or `pitch`
-   *   when it is negative; on `depth.degrees` when a knee depth is not
-   *   positive, or when its thigh leaves the hip's flexion range no room, with
-   *   the deepest knee flexion the heels allow; on `back` or `legs` given with
-   *   a knee depth, which places the hips by the legs' geometry and plants both.
+   *   when it is negative (fix: give 0 or more); on `depth.degrees` when a
+   *   knee depth is not positive (fix: give the knee's flexion in positive
+   *   degrees), or when its thigh leaves the hip's flexion range no room, with
+   *   `feasible` the deepest knee flexion the heels allow (fix: crouch less
+   *   deep, or raise the heels with `heels: "up"`); on `back` or `legs` given
+   *   with a knee depth, which places the hips by the legs' geometry and plants
+   *   both (fix: omit them, or give the depth in metres).
    */
   export function crouch<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -549,21 +591,26 @@ export namespace AutoMovieMotionHumanTrunk {
    * on a partner's shoulder, the back of the head or a temple against a
    * partner.
    *
+   * Use it when the head itself makes a contact. For a gaze with no contact use
+   * `AutoMovieMotionHumanLook.at`; for a head roll use
+   * `AutoMovieMotionHumanLook.tilt`.
+   *
    * The head point is the goal's `IHead` effector (the forehead, the crown,
    * the mouth, the chin or the back of the head), held to the goal's frame
    * from `at` to `until`; a site on another performer is read `live`, a
    * reaction delay earlier. The spine and neck chain is solved under its
-   * joints' limits by the engine's chain reach, cold-started from the posture
-   * before it at each second, and the chain leaves and returns to that posture
-   * on minimum-jerk ramps over `from`–`at` and `until`–`to`.
+   * joints' limits by a chain reach, cold-started from the posture before it
+   * at each second, and the chain leaves the posture before it from `from` to
+   * `at` and returns to it from `until` to `to` on minimum-jerk ramps. Skill
+   * and seed change nothing here.
    *
    * The part is a primitive on the trunk and the head.
    *
    * @param context The occurrence's context.
    * @param props The phases, the head goal and its instants.
    * @returns The part.
-   * @throws {Error} Until the engine's chain reach lands
-   *   (`AutoMovieEngineMotionChain.reach`, lane L39): the member is pending.
+   * @throws {Error} Always: this member is declared but not implemented, and
+   *   no law may call it.
    */
   export function head<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -581,14 +628,22 @@ export namespace AutoMovieMotionHumanTrunk {
    * them, the hips move `back`, the legs keep their goals, and the head stays
    * on the trunk's line.
    *
-   * The part is a primitive on the root and the trunk.
+   * Use it for a bow, a forward hinge with straight knees, or a lean over a
+   * table at the hips. For a lean shared with the spine use `lean`; for a bend
+   * into the knees use `crouch`. A look during the bow is
+   * `AutoMovieMotionHumanLook.at`'s. Skill and seed change nothing here.
+   *
+   * The part is a primitive on the root and the trunk; it reports no defaults
+   * and names no events.
    *
    * @param context The occurrence's context.
    * @param props The phases, the window, the pitch and the hips' travel back.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `angle` when it is
-   *   not positive, or when it passes the hip flexion the planted legs leave
-   *   on the posture at the window's opening, with `feasible` that flexion.
+   *   not positive (fix: give a positive pitch), or when it passes the hip
+   *   flexion the planted legs leave on the posture at the window's opening,
+   *   with `feasible` that flexion (fix: bow less, or stand the feet nearer
+   *   under the hips).
    */
   export function bow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -668,17 +723,24 @@ export namespace AutoMovieMotionHumanTrunk {
    * the least shift that puts the centre of mass of the posture at `at` over
    * the feet where they bear.
    *
+   * Use it when a limb held out ahead would tip a standing body: a kick, a
+   * load at arm's length, a long reach. For a lean the law states use `lean`;
+   * for a general centre-of-mass hold over the feet use
+   * `AutoMovieMotionHumanBalance.keep`. Skill and seed change nothing here.
+   *
    * The shift is solved once, on the posture so far at `at`: every primitive
    * of the act, so the limb another part holds out is counted. The part is a
    * `balance`-stage modifier on the root, named `trunk.counterbalance` and
-   * its window's instants; its influence weighs the shift.
+   * its window's instants; its influence weighs the shift. It reports no
+   * defaults and names no events.
    *
    * @param context The occurrence's context.
    * @param props The phases, the window and the instant of fullest extension.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `balance` when no place
    *   of the hips the search reaches brings the centre of mass inside the
-   *   feet.
+   *   feet (fix: pitch the trunk less, hold the limbs nearer, or give the body
+   *   a support or a step).
    */
   export function counterbalance<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

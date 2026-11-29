@@ -40,6 +40,11 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
  * no flip detection, and each eye is solved exactly against the head it rides
  * at every second, so the eyes hold the target while the head catches up, as
  * the vestibulo-ocular reflex does.
+ *
+ * Use it for where a performer looks and for the head's own roll. Pointing a
+ * hand, a finger or a held prop at a target is a reach, not a look. A twist of
+ * the trunk with no target is `AutoMovieMotionHumanTrunk.turn`'s. Skill and
+ * seed change nothing here: the timings follow the shift's amplitude.
  */
 export namespace AutoMovieMotionHumanLook {
   /**
@@ -53,12 +58,16 @@ export namespace AutoMovieMotionHumanLook {
    * (provisional, after Zangemeister and Stark 1981). The measure is pure: it
    * reads the posture and the target and plans nothing.
    *
+   * Use it to size an act's phases around a look before calling `at`: a turn
+   * phase as long as the slowest part, or a refusal of a target outside the
+   * field a performer attends to. It returns no part.
+   *
    * @param context The occurrence's context.
    * @param props The target, the recruit, the second and the posture the
    *   shift starts from.
    * @returns The direction, degrees, and the parts' turn times, seconds.
    * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanFrame.at`
-   *   refuses the target.
+   *   refuses the target (fix: name a target the act can read).
    */
   export function measure(
     context: IAutoMovieMotionHumanActionContext,
@@ -71,6 +80,12 @@ export namespace AutoMovieMotionHumanLook {
    * Looks at a frame target over a window: the eyes, then the head, then the
    * trunk turn onto it as `recruit` allows, and turn back by the window's
    * close.
+   *
+   * Use it for a glance, a look that follows a moving thing, or the gaze of a
+   * whole action; give `fall: 0` for a look that holds to the act's end, and
+   * `recruit: "eyes"` or `"head"` to keep the trunk out. For a head roll with
+   * no target use `tilt`; for a nod or a shake use
+   * `AutoMovieMotionHumanRepeat.of` with an aim stroke on the head.
    *
    * Each part turns in and back on its own time, the shift's measure (`measure`)
    * at the window's opening on the posture the act was entered in; a stated
@@ -98,9 +113,12 @@ export namespace AutoMovieMotionHumanLook {
    * @param props The phases, the window, the target, the recruit, the
    *   tracking, the reaction delay and the hanging arms.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} As the phases' influence refuses its
-   *   window (`to`, `rise`, `fall`, `peak`), and as
-   *   `AutoMovieMotionHumanFrame.at` refuses the target.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as the phases'
+   *   influence refuses its window: on `to` when it does not follow `from`, on
+   *   `rise` or `fall` when the ramps exceed the window, on `peak` outside 0
+   *   to 1 (fix: close the window after it opens, with ramps that fit and a
+   *   peak from 0 to 1); and as `AutoMovieMotionHumanFrame.at` refuses the
+   *   target (fix: name a target the act can read).
    */
   export function at<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -254,15 +272,24 @@ export namespace AutoMovieMotionHumanLook {
    * posture before it holds. A nod or a shake is `AutoMovieMotionHumanRepeat.of`
    * with an `aim` stroke on the head.
    *
+   * Use it for a quizzical or listening tilt, alone or over a look from `at`;
+   * a lean of the whole trunk to the side is `AutoMovieMotionHumanTrunk.lean`.
+   * `roll` is in degrees, positive toward the performer's left shoulder; the
+   * cervical range bounds it, about 45 degrees either way. Skill and seed
+   * change nothing here.
+   *
    * The part is one `layer`-stage modifier on the head, named `look.tilt` with
    * its window's instants, so it adds to a look's aim; its influence weighs the
-   * roll.
+   * roll. It claims no channel, reports no defaults and emits no events.
    *
    * @param _context The occurrence's context, which a roll does not read.
    * @param props The phases, the window and the roll.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} As the phases' influence refuses its
-   *   window (`to`, `rise`, `fall`, `peak`).
+   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as the phases'
+   *   influence refuses its window: on `to` when it does not follow `from`, on
+   *   `rise` or `fall` when the ramps exceed the window, on `peak` outside 0
+   *   to 1 (fix: close the window after it opens, with ramps that fit and a
+   *   peak from 0 to 1).
    */
   export function tilt<Instant extends string>(
     _context: IAutoMovieMotionHumanActionContext,
