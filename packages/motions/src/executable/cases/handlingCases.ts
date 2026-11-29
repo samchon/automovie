@@ -245,7 +245,6 @@ export function handlingCases(
           Math.min(
             ...HumanGrip.bones("right", digit).map(
               (bone: AutoMovieHumanoidBone): number => {
-                const c = HumanGrip.chain(body, "right", digit);
                 const r: IAutoMovieResolvedBone = bones.get(bone)!;
                 const shape = body.profile.segments
                   .find((s) => s.bone === bone)!
@@ -276,7 +275,7 @@ export function handlingCases(
                     AutoMovieEngineVector3.subtract(centre(closed), axis),
                     AutoMovieEngineVector3.add(centre(closed), axis),
                   ).distance -
-                  c.radius -
+                  (shape.kind === "capsule" ? shape.radius : 0) -
                   0.035
                 );
               },

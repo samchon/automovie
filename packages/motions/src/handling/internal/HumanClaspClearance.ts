@@ -160,7 +160,7 @@ function placedDigits(
                 ),
               )
             : bones.get(next)!.worldPosition,
-        radius: chain.radius,
+        radius: chain.radii[index]!,
       });
     }
   }

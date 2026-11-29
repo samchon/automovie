@@ -155,18 +155,20 @@ export namespace HumanHeldUse {
         side,
         digit,
       );
-      const phalanges: IAutoMovieResolvedBone[] = [];
-      for (const name of HumanGrip.bones(side, digit)) {
-        const phalanx: IAutoMovieResolvedBone | undefined = bones.get(name);
-        if (phalanx !== undefined) phalanges.push(phalanx);
-      }
-      for (const phalanx of phalanges)
+      // A joint centre closes the phalanx before it and opens its own, so it
+      // takes the wider of their radii; the tip ends the distal phalanx.
+      let distal: IAutoMovieResolvedBone | undefined;
+      for (let index: number = 0; index < chain.bones.length; ++index) {
+        const phalanx: IAutoMovieResolvedBone | undefined = bones.get(
+          chain.bones[index]!,
+        );
+        if (phalanx === undefined) continue;
         digits.push({
           point: local(phalanx.worldPosition),
-          radius: chain.radius,
+          radius: Math.max(chain.radii[index]!, chain.radii[index - 1] ?? 0),
         });
-      const distal: IAutoMovieResolvedBone | undefined =
-        phalanges[phalanges.length - 1];
+        distal = phalanx;
+      }
       if (distal !== undefined)
         digits.push({
           point: local(
@@ -178,7 +180,7 @@ export namespace HumanHeldUse {
               ),
             ),
           ),
-          radius: chain.radius,
+          radius: chain.radii.at(-1)!,
         });
     }
     const holding: RegExp = new RegExp(

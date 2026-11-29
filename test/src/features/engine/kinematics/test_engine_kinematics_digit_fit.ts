@@ -34,11 +34,14 @@ import { throwsError } from "../../internal/throwsError";
  * 1. From rest, the fit reaches T within 1e-5 m and reports that residual.
  * 2. No joints and a zero rate are refused.
  * 3. With no collider the curl flexes every joint, the gap positive.
- * 4. A 0.2 m sphere on the finger's base keeps the chain where it is, the gap not
- *    positive; a zero step is refused.
- * 5. A thicker chain stops earlier on a small sphere in its path, and per-phalanx
- *    radii equal to a uniform radius stop at the same angles.
- * 6. A 0.5 mm pin where the fingertip passes at 60 degrees of proximal flexion,
+ * 4. A 0.2 m sphere centred on the finger's base keeps the chain where it is,
+ *    and the gap is the proximal phalanx's own: its segment starts at the
+ *    centre, so it lies 0.2 m inside, less that phalanx's radius (10 mm, wider
+ *    than the 8 and 6 mm of the phalanges after it); a zero step is refused.
+ * 5. A chain without one positive radius per bone is refused.
+ * 6. A thicker chain stops earlier on a small sphere in its path: each phalanx
+ *    closes on its own radius.
+ * 7. A 0.5 mm pin where the fingertip passes at 60 degrees of proximal flexion,
  *    far beyond the steps the curl skips unread from rest, still stops the
  *    proximal joint short of 60 degrees with the chain touching it.
  *
@@ -127,7 +130,11 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
   );
 
   // 3.
-  const chain = { bones, tip: { x: 0, y: 0, z: 0 }, radius: 0.008 };
+  const chain = {
+    bones,
+    tip: { x: 0, y: 0, z: 0 },
+    radii: [0.01, 0.008, 0.006],
+  };
   const free = AutoMovieEngineKinematicsChains.curlChainUntilContact({
     skeleton,
     pose: rest,
@@ -175,7 +182,7 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
   TestValidator.predicate(
     "blocked",
     blocked.chains[0]!.flexion.every((f: number): boolean => f === 0) &&
-      blocked.chains[0]!.gap <= 0,
+      Math.abs(blocked.chains[0]!.gap - (-0.2 - 0.01)) <= 1e-12,
   );
   TestValidator.predicate(
     "step",
@@ -192,9 +199,25 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
     ),
   );
 
-  // 5. Each phalanx closes on its own radius. A small sphere where the distal
+  // 5.
+  for (const radii of [[0.01, 0.008], [0.01, 0, 0.006]])
+    TestValidator.predicate(
+      `radii ${JSON.stringify(radii)}`,
+      throwsError(
+        (): unknown =>
+          AutoMovieEngineKinematicsChains.curlChainUntilContact({
+            skeleton,
+            pose: rest,
+            chains: [{ ...chain, radii }],
+            colliders: [],
+          }),
+        "one positive radius for each of its bones",
+      ),
+    );
+
+  // 6. Each phalanx closes on its own radius: a small sphere where the distal
   // joint passes at 45 degrees of proximal flexion stops a thicker chain
-  // earlier, and per-phalanx radii equal to a uniform radius close alike.
+  // earlier.
   const crossing: IAutoMovieVector3 = world(
     {
       ...rest,
@@ -209,14 +232,11 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
     },
     "leftIndexDistal",
   ).worldPosition;
-  function curled(
-    radius: number,
-    radii?: readonly number[],
-  ): readonly number[] {
+  function curled(radii: readonly number[]): readonly number[] {
     return AutoMovieEngineKinematicsChains.curlChainUntilContact({
       skeleton,
       pose: rest,
-      chains: [{ ...chain, radius, ...(radii === undefined ? {} : { radii }) }],
+      chains: [{ ...chain, radii }],
       colliders: [
         {
           shape: {
@@ -239,19 +259,11 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
       restFrames: AutoMovieEngineHumanoidRestFrame,
     }).chains[0]!.flexion;
   }
-  const thin: readonly number[] = curled(0.008);
-  const thick: readonly number[] = curled(0.012);
-  const perPhalanx: readonly number[] = curled(0.008, [0.012, 0.012, 0.012]);
-  TestValidator.predicate(
-    "per-phalanx radii are the radii the curl stops on",
-    thick[0]! < thin[0]! &&
-      perPhalanx.every(
-        (flexion: number, i: number): boolean =>
-          Math.abs(flexion - thick[i]!) <= 1e-9,
-      ),
-  );
+  const thin: readonly number[] = curled([0.008, 0.008, 0.008]);
+  const thick: readonly number[] = curled([0.012, 0.012, 0.012]);
+  TestValidator.predicate("a thicker chain stops earlier", thick[0]! < thin[0]!);
 
-  // 6. A step is skipped unread only where the gap already read clears it, so
+  // 7. A step is skipped unread only where the gap already read clears it, so
   // a thin pin far along the fingertip's path still stops the finger.
   const far: IAutoMovieVector3 = world(
     {
@@ -270,7 +282,7 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
   const pinned = AutoMovieEngineKinematicsChains.curlChainUntilContact({
     skeleton,
     pose: rest,
-    chains: [{ ...chain, radius: 0.004 }],
+    chains: [{ ...chain, radii: [0.004, 0.004, 0.004] }],
     colliders: [
       {
         shape: {

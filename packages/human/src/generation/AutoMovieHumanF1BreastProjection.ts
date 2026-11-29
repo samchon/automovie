@@ -28,12 +28,11 @@ import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
  * disc's rim round the upper pole and a crease down its side. So both owners
  * take the same scale. The breast's family takes it as its course's axial scale
  * about the chest wall's foot (`AutoMovieHumanNativeProjectionCourse`, its
- * `origin`). The trunk takes it as a relief along `a` whose height is `(lambda
- *
- * - 1. W h` (`reliefs`). Here `w`is 1 on and inside the port loop and turns to 0 by
- *        the quintic smoothstep over`MARGIN` of the loop's own radius outside
- *        it. At the loop both owners move every point alike, so the band
- *        between them is laid between surfaces that moved together.
+ * `origin`). The trunk takes it as a relief along `a` of height `(lambda - 1) w
+ * h` (`reliefs`), where `w` is 1 on and inside the port loop and falls to 0 by
+ * the quintic smoothstep over `MARGIN` of the loop's own radius outside it. At
+ * the loop both owners move every point alike, so the band between them is laid
+ * between surfaces that moved together.
  *
  * The chest wall's foot is the loop's point lowest along `a`, so `h` is
  * nonnegative on the loop. A scale keeps the base where the chest sets it and
@@ -102,10 +101,14 @@ export namespace AutoMovieHumanF1BreastProjection {
         "breast projection: f1's original trunk source is absent",
       );
     const reader: IAutoMovieLoftViewFullSource.IReader = Full.create(trunk);
-    const [root, tip] = original.body.breast.centres as unknown as [
-      AutoMovieVector3Tuple,
-      AutoMovieVector3Tuple,
-    ];
+    // The breast's course runs from its root on the chest wall to its tip.
+    const centres: AutoMovieVector3Tuple[] = original.body.breast.centres;
+    if (centres.length < 2)
+      throw new Error(
+        "breast projection: f1's breast course has fewer than two centres",
+      );
+    const root: AutoMovieVector3Tuple = centres[0]!;
+    const tip: AutoMovieVector3Tuple = centres[1]!;
     const a: AutoMovieVector3Tuple = F.unit(F.sub(tip, root));
     function height(s: number, t: number): number {
       return F.dot(F.sub(reader.point(s, t) as AutoMovieVector3Tuple, root), a);

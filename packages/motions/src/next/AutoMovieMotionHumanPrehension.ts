@@ -320,9 +320,9 @@ export namespace AutoMovieMotionHumanPrehension {
    * carried into the rest hand's frame by the planned grasp (the hand's world
    * wrist and rotation), so the angles depend only on where the object sits in
    * the hand, which a grip keeps fixed, and are computed once per grasp. Each
-   * chain reads the profile's phalanx capsules and distal core tip. Its uniform
-   * radius is the minimum of those three capsule radii, so wider phalanges
-   * remain an approximation to their drawn surface. Missing digit capsules are
+   * chain reads the profile's phalanx capsules and distal core tip, each
+   * phalanx closing at its own capsule's radius, so a proximal phalanx wider
+   * than the distal one stops at its own surface. Missing digit capsules are
    * refused rather than replaced with guessed thickness.
    */
   export import Grip = HumanGripSource;
