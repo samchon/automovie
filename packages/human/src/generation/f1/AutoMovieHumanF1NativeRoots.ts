@@ -106,7 +106,7 @@ export namespace AutoMovieHumanF1NativeRoots {
       new Map();
     const rootFailures: string[] = [];
     const parentSource: IAutoMovieViewPart = H.source(family("trunk"));
-    const trunkMap: Runs.IMap = Trunk.map(bone.frames);
+    const trunkMap: Runs.IMap = Trunk.map(bone.frames, bone.point("axisCrown"));
     /*
      * Reuse original calibration and resolve a current candidate from the same
      * wall/field invocation.

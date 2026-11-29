@@ -91,7 +91,7 @@ export namespace AutoMovieHumanF1NativeBuild {
       Placement.frame("pelvis").origin,
     );
     const unmoved: boolean = rootMove.every((x: number): boolean => x === 0);
-    const trunkMap: Runs.IMap = Trunk.map(bone.frames);
+    const trunkMap: Runs.IMap = Trunk.map(bone.frames, bone.point("axisCrown"));
     const trunkCourse: IAutoMovieViewAxis.IAxis = LengthCourse.trunk(
       bone.body.trunk,
       bone.frames,

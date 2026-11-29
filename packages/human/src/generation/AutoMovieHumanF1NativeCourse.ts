@@ -65,6 +65,9 @@ export namespace AutoMovieHumanF1NativeCourse {
    * @returns The course in material stations; the placed course itself at f1's trunk.
    */
   export function trunk(placed: IAutoMovieHumanConicLoft.IFamily, frames: IAutoMovieHumanF1Placement.IFrames): IAutoMovieViewAxis.IAxis {
-    return Material.create(H.axis(placed), Trunk.map(frames));
+    return Material.create(
+      H.axis(placed),
+      Trunk.map(frames, placed.centres[1]! as [number, number, number]),
+    );
   }
 }

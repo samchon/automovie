@@ -53,6 +53,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
       shank: AutoMovieHumanF1SegmentLengthsData.norm(AutoMovieHumanF1SegmentLengthsData.joint("foot").offset),
       pelvisToThorax: AutoMovieHumanF1SegmentLengthsData.norm(AutoMovieHumanF1SegmentLengthsData.joint("thorax").offset),
       thoraxToHead: AutoMovieHumanF1SegmentLengthsData.norm(AutoMovieHumanF1SegmentLengthsData.joint("head").offset),
+      headHeight: T.POINTS["axisCrown"]!.local[1]!,
       handLength: F.dot(AutoMovieHumanF1SegmentLengthsData.joint("middle.proximal").offset, hand[0]),
       handBreadth: F.dot(F.sub(AutoMovieHumanF1SegmentLengthsData.joint("index.proximal").offset, AutoMovieHumanF1SegmentLengthsData.joint("pinky.proximal").offset), hand[1]),
       footLength: F.dot(T.POINTS["footEnd"]!.local, foot[0]),
@@ -160,6 +161,9 @@ export namespace AutoMovieHumanF1SegmentLengths {
     const { hand, foot } = axes();
     if (placed.frame === "hand") return Scaling.spread(hand[0], hand[1], k.handLength, k.handBreadth)(placed.local);
     if (placed.frame === "foot") return Scaling.spread(foot[0], foot[1], k.footLength, k.footBreadth)(placed.local);
+    // The crown follows the head's height along the trunk's course; the rest of the head is rigid (`AutoMovieHumanF1TrunkLength`).
+    if (name === "axisCrown")
+      return k.headHeight === 1 ? placed.local : [placed.local[0], placed.local[1] * k.headHeight, placed.local[2]];
     const end: RegExpMatchArray | null = name.match(/^([a-z]+)End$/);
     if (end !== null && placed.frame.endsWith(".distal")) {
       const ratio: number = TOES.includes(end[1]!) ? k.footLength : (k.phalanges[end[1]!]?.[2] ?? 1);
@@ -216,6 +220,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
       shank: r("shank"),
       pelvisToThorax: r("pelvisToThorax"),
       thoraxToHead: r("thoraxToHead"),
+      headHeight: r("headHeight"),
       handLength: r("handLength"),
       handBreadth: r("handBreadth"),
       footLength: r("footLength"),
