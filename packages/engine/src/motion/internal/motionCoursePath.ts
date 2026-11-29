@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionCourse } from "@automovie/interface";
 
-import { refuseCourse } from "./motionCourseFailure";
 import { motionCourseRatio } from "./motionCourseRatio";
+import { refuseCourse } from "./refuseCourse";
 
 /*
  * A course's path: its legs measured, eased where it asks, and laid end to end
@@ -185,9 +185,10 @@ export namespace motionCoursePath {
     course.legs.forEach(
       (leg: IAutoMovieMotionCourse.Leg, index: number): void => {
         const measure: IMeasure = measures[index]!;
-        if (leg.kind === "turn")
-          measure.start = measure.end = Math.sign(leg.angle) / leg.radius;
-        else if (leg.kind === "clothoid") {
+        if (leg.kind === "turn") {
+          measure.start = Math.sign(leg.angle) / leg.radius;
+          measure.end = measure.start;
+        } else if (leg.kind === "clothoid") {
           measure.start = before;
           measure.end = leg.curvature;
         }

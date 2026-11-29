@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { refuseCourse } from "./motionCourseFailure";
 import { motionCoursePath } from "./motionCoursePath";
+import { refuseCourse } from "./refuseCourse";
 import { speedProfile } from "./speedProfile";
 
 /*

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionCourse } from "@automovie/interface";
 
-import { catchCourse } from "./internal/motionCourseFailure";
+import { catchCourse } from "./internal/catchCourse";
 import { motionCourseLegs } from "./internal/motionCourseLegs";
 import { motionCourseTimed } from "./internal/motionCourseTimed";
 

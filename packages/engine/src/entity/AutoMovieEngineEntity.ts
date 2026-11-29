@@ -708,7 +708,12 @@ function slotOf(
       return slot("socket", 1);
     case "hook":
       return slot("load", 1);
-    default:
+    case "surface":
+    case "ledge":
+    case "stack-top":
+    case "aperture":
+    case "circular-aperture":
+    case "hinge":
       return null;
   }
 }

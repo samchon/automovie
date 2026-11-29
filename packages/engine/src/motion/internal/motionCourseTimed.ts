@@ -7,7 +7,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { limitMonotoneTangents } from "./limitMonotoneTangents";
-import { refuseCourse } from "./motionCourseFailure";
+import { refuseCourse } from "./refuseCourse";
 
 /*
  * A timed course interpolates the samples with continuous position and
