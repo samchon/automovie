@@ -26,7 +26,15 @@ import type { IAutoMovieMotionHumanAuditMeasure } from "./IAutoMovieMotionHumanA
  * declared and is not read.
  */
 export namespace IAutoMovieMotionHumanAuditContact {
-  /** What the reading found. */
+  /**
+   * What the reading found.
+   *
+   * Each measure names its worst step. Two readings within a nanometre per
+   * second, or a nanometre for `afloat`, of each other tie, and a tie names the
+   * reading first in a stated order: the earlier second, then the left foot
+   * before the right, then the sole's socket order. Two feet that slide alike
+   * are thus named the same way whatever the rounding of their positions.
+   */
   export interface IResult {
     /**
      * The fastest a socket on the floor travels outside every declared window,

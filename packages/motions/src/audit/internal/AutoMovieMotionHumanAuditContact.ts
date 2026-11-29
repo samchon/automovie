@@ -281,9 +281,10 @@ export namespace AutoMovieMotionHumanAuditContact {
 /*
  * Whether a reading at a second replaces the worst so far. Any positive reading
  * replaces none. Beyond that, a reading must exceed the worst by more than
- * `TIE`; within it, the readings tie and the earlier second wins. The feet are
- * read left before right and each in time and socket order, so a tie at the
- * same second keeps the reading already taken.
+ * `TIE`; within it, the readings tie and the earlier second wins. Seconds are
+ * the grid's own instants, so they compare exactly. The feet are read left
+ * before right and each in time and socket order, so a tie at the same second
+ * keeps the reading already taken.
  */
 function worse(
   value: number,
@@ -294,7 +295,7 @@ function worse(
   if (value > worst.value + AutoMovieMotionHumanAuditContact.TIE) return true;
   return (
     value >= worst.value - AutoMovieMotionHumanAuditContact.TIE &&
-    seconds < worst.seconds - 1e-9
+    seconds < worst.seconds
   );
 }
 

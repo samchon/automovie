@@ -4,16 +4,13 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieCaptureCellRecord,
-  IAutoMovieInspectionCamera,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionTrail,
-  IAutoMovieResult,
   IAutoMovieVector3,
   IAutoMovieRetainedWorldRootComparison as Root,
 } from "@automovie/interface";
 
-import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import { decodeRecordedCamera } from "../../scene/inspection/internal/decodeRecordedCamera";
+import { recordedProjectionKey } from "../../scene/inspection/internal/recordedProjectionKey";
 
 /*
  * Compare one source-authorized root across two retained captures without
@@ -279,7 +276,7 @@ async function admitSide(
     success: true,
     fps: record.fps,
     witness,
-    projection: cameraKey(row.camera),
+    projection: recordedProjectionKey(row.camera),
   };
 }
 
@@ -353,22 +350,6 @@ function sameSource(recorded: Root.ISource, sealed: unknown): boolean {
 /* The fraction of a declared interval an output second lies at. */
 function phaseOf(interval: Root.IPhaseInterval, seconds: number): number {
   return (seconds - interval.from) / (interval.to - interval.from);
-}
-
-/*
- * The exact projection key of a row's recorded camera, or null when the row
- * records no camera, the text is not a camera, or the camera predates its
- * projection identity.
- */
-function cameraKey(camera: string | null): string | null {
-  if (camera === null) return null;
-  const decoded: IAutoMovieResult<IAutoMovieInspectionCamera> =
-    decodeRecordedCamera(camera);
-  return decoded.success
-    ? AutoMovieRenderInspectionCamera.projectionKey(
-        decoded.value.projectionIdentity,
-      )
-    : null;
 }
 
 /*

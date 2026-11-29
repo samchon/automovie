@@ -2,8 +2,6 @@ import type { AutoMovieEngineCaptureRecord as CaptureRecord } from "@automovie/e
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieDeliveryContentAudit,
-  IAutoMovieInspectionCamera,
-  IAutoMovieResult,
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -81,7 +79,7 @@ export async function readRetainedFrames(
     if (
       source.type === "drawn" &&
       (cameras === null ||
-        recordedKey(row.camera, cameras) !== source.projectionKey)
+        cameras.recordedProjectionKey(row.camera) !== source.projectionKey)
     )
       continue;
     const rows: CaptureRecord.IRetainedStill[] = byFrame.get(index) ?? [];
@@ -165,23 +163,6 @@ function recordedInspection(
       request.inspection,
     ).filter(([key]: [string, string]): boolean => key !== "shade"),
   ).toString();
-}
-
-/*
- * The exact projection key of a row's recorded camera, read by Render's own
- * camera decoder, or null when the row records no camera, its text is not a
- * camera, or the camera predates its projection identity.
- */
-function recordedKey(
-  camera: string | null,
-  cameras: AutoMovieCliCaptureTypes.IRetainedProjectionKeys,
-): string | null {
-  if (camera === null) return null;
-  const decoded: IAutoMovieResult<IAutoMovieInspectionCamera> =
-    cameras.decodeRecorded(camera);
-  return decoded.success
-    ? cameras.projectionKey(decoded.value.projectionIdentity)
-    : null;
 }
 
 async function readPicture(

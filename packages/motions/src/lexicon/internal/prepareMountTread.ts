@@ -40,8 +40,9 @@ import type { prepareMountSeat } from "./prepareMountSeat";
  * A supplied abscissa instead checks the exact placed foot once against the
  * finite metal. On both paths a heel below the plane, as a heels-down foot's,
  * clears when it is outside the plate: the interval search casts each cell
- * below the plane against the plate as one more obstruction. Both paths require the actual plate and an actual foot or toe collider to
- * share a positive face patch within the existing `HumanFoot.BEARING` band.
+ * below the plane against the plate as one more obstruction. Both paths
+ * require the actual plate and an actual foot or toe collider to share a
+ * positive face patch within the existing `HumanFoot.BEARING` band.
  * Parameter input: The posed foot and the matched physical parts in tread axes.
  * Returns: The admitted ankle, anatomical ball, paired patch witness and
  * certified iron clearance range for each supported choice.

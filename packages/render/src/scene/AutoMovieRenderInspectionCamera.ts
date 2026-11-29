@@ -29,6 +29,7 @@ import { measureCameraOcclusionPixels } from "./inspection/internal/measureCamer
 import { observeCameraInspection } from "./inspection/internal/observeCameraInspection";
 import { observePlacedCamera } from "./inspection/internal/observePlacedCamera";
 import { projectedRasterKey } from "./inspection/internal/projectedRasterKey";
+import { recordedProjectionKey as recordedProjectionKeyImplementation } from "./inspection/internal/recordedProjectionKey";
 import { resolveInspectionView as resolveViewImplementation } from "./inspection/internal/resolveInspectionView";
 import { stationInspectionViews } from "./inspection/internal/stationInspectionViews";
 
@@ -662,5 +663,19 @@ export namespace AutoMovieRenderInspectionCamera {
     text: string,
   ): IAutoMovieResult<IAutoMovieInspectionCamera> {
     return decodeRecordedCamera(text);
+  }
+
+  /**
+   * Calculate the equality key of a capture row's recorded camera: its text
+   * read by `decodeRecorded`, then keyed by `projectionKey` of its projection
+   * identity.
+   *
+   * @param camera A drawn cell's recorded `camera`, or null when the row
+   *   records none.
+   * @returns The canonical key, or null when the row records no camera, its
+   *   text is not a camera, or the camera predates its projection identity.
+   */
+  export function recordedProjectionKey(camera: string | null): string | null {
+    return recordedProjectionKeyImplementation(camera);
   }
 }
