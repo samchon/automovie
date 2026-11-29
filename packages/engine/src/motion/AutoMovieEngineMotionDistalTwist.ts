@@ -40,8 +40,8 @@ export namespace AutoMovieEngineMotionDistalTwist {
    * (and, for a distal effector, abduction) axis
    * (`decomposeJointRotationOnBasis`), and each component of a vector turned
    * about `u` by `-r` is `alpha + beta cos r + gamma sin r`. Asking the
-   * effector's twist to stand at its clinical zero is therefore one equation `A
-   * + B cos r + C sin r = 0`, solved in closed form: at most two forearm
+   * effector's twist to stand at its clinical zero is therefore one equation,
+   * `A + B cos r + C sin r = 0`, solved in closed form: at most two forearm
    * twists, the circle the hand turns on as the forearm twists crossing the
    * rotations the wrist's two angles make. Of those inside the forearm's range,
    * the range's two ends and the start, the one whose effector, clamped to its
@@ -643,7 +643,16 @@ function solveProjection(
     }
     for (const t of new Set<number>(basin)) {
       if (t === chosen) continue;
-      const m: number = missed(t);
+      // A candidate the chord bound puts beyond the best miss and a second
+      // tie width (the candidates' own rounding reserve below) can neither
+      // win nor tie, so its projection is not read.
+      let demand: IAutoMovieQuaternion | undefined;
+      if (chord !== undefined) {
+        demand = effectorOf(at(t));
+        const outside: number = least + 2 * TIE;
+        if (chord(demand) > outside * outside) continue;
+      }
+      const m: number = missed(t, demand);
       if (
         m < least ||
         (m === least && Math.abs(t - start) < Math.abs(chosen - start))
@@ -663,9 +672,17 @@ function solveProjection(
     // Dowell and Jarratt (1971) close the bracket from its two known scores.
     const direction: number = Math.sign(chosen - start);
     const travel: number = Math.abs(chosen - start);
+    // Each read's projection, by its distance, for the boundary's below.
+    const projections: Map<
+      number,
+      AutoMovieEngineMotionDistalTwist.IProjection | undefined
+    > = new Map();
     const { high: inBand } = bracketedCrossing({
-      f: (distance: number): number =>
-        missed(start + direction * distance) - ceiling,
+      f: (distance: number): number => {
+        const m: number = missed(start + direction * distance);
+        if (paired) projections.set(distance, latestProjection);
+        return m - ceiling;
+      },
       past: (error: number): boolean => error <= 0,
       low: 0,
       high: travel,
@@ -674,9 +691,14 @@ function solveProjection(
     });
     if (inBand === travel)
       return { joint: at(chosen), projection: chosenProjection };
+    // A boundary short of the travel is a distance the crossing read (it
+    // reads its known ends without the function), so its projection is that
+    // read's, the same projection of the same twist.
     const boundary: number = start + direction * inBand;
-    if (paired) missed(boundary);
-    return { joint: at(boundary), projection: latestProjection };
+    return {
+      joint: at(boundary),
+      projection: paired ? projections.get(inBand) : latestProjection,
+    };
   }
 
   // A candidate that clamps to a twist already read is the same pose: the
