@@ -51,6 +51,7 @@ export namespace AutoMovieHumanF1NativeRoots {
       maps,
       generated,
       skinPoint,
+      rootMove,
       targets,
       measured,
     }: IContext = context;
@@ -269,9 +270,13 @@ export namespace AutoMovieHumanF1NativeRoots {
               : prepared.axis
             : translated(
                 priorAxis,
-                F.sub(
-                  skinPoint(priorAxis.at(0).origin),
-                  priorAxis.at(0).origin,
+                // f1's skin datum moved with the pelvis: the leg's root is the pelvis's.
+                F.add(
+                  F.sub(
+                    skinPoint(priorAxis.at(0).origin),
+                    priorAxis.at(0).origin,
+                  ),
+                  rootMove,
                 ),
               );
 
@@ -566,6 +571,12 @@ interface IContext {
    * Existing qualified skin field used only by the retained leg/split owner.
    */
   skinPoint: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
+
+  /**
+   * How far the person's pelvis stands from f1's, mm: the leg's skin root moves
+   * with it.
+   */
+  rootMove: AutoMovieVector3Tuple;
   /*
    * Sole native source-target and exact site-protection constructors.
    */

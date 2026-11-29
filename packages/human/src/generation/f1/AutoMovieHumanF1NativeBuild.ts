@@ -14,14 +14,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanConicLoft as H } from "../AutoMovieHumanConicLoft";
+import { AutoMovieHumanCourseRuns as Runs } from "../AutoMovieHumanCourseRuns";
+import { AutoMovieHumanF1NativeCalibration as Calibration } from "../AutoMovieHumanF1NativeCalibration";
+import { AutoMovieHumanF1NativeCourse as LengthCourse } from "../AutoMovieHumanF1NativeCourse";
+import { AutoMovieHumanF1Placement as Placement } from "../AutoMovieHumanF1Placement";
+import { AutoMovieHumanF1TrunkLength as Trunk } from "../AutoMovieHumanF1TrunkLength";
 import { AutoMovieHumanNativeFamily as Native } from "../AutoMovieHumanNativeFamily";
 import { AutoMovieHumanNativeFeatureLaw } from "../AutoMovieHumanNativeFeatureLaw";
 import { AutoMovieHumanNativeSourceLaw } from "../AutoMovieHumanNativeSourceLaw";
 import { AutoMovieHumanSegmentFrame as F } from "../AutoMovieHumanSegmentFrame";
-import { AutoMovieHumanF1NativeCalibration as Calibration } from "../AutoMovieHumanF1NativeCalibration";
-import { AutoMovieHumanF1NativeCourse as LengthCourse } from "../AutoMovieHumanF1NativeCourse";
-import { AutoMovieHumanCourseRuns as Runs } from "../AutoMovieHumanCourseRuns";
-import { AutoMovieHumanF1TrunkLength as Trunk } from "../AutoMovieHumanF1TrunkLength";
 import { AutoMovieHumanF1NativeRoots } from "./AutoMovieHumanF1NativeRoots";
 
 /*
@@ -33,16 +34,12 @@ export namespace AutoMovieHumanF1NativeBuild {
    * The actual complete-source or two-family tape request, never a padded
    * partial figure.
    */
-  export type Request =
-    | IRequestAll
-    | IRequestTapes;
+  export type Request = IRequestAll | IRequestTapes;
   /*
    * Complete assembly or the two exact tape-family definitions from that same
    * builder.
    */
-  export type Result =
-    | IResultAll
-    | IResultTapes;
+  export type Result = IResultAll | IResultTapes;
   /*
    * Build the shared original source definitions and dependent complete
    * assembly without lofting.
@@ -69,9 +66,7 @@ export namespace AutoMovieHumanF1NativeBuild {
       : { wall: fields.wall, roots: fields.roots };
     for (const [group, entries] of Object.entries(groups))
       for (const [name, value] of Object.entries(entries))
-        if (
-          value.depth <= 0 || value.breadth <= 0
-        )
+        if (value.depth <= 0 || value.breadth <= 0)
           throw new Error(
             "positive native calipers required at " + group + "." + name,
           );
@@ -89,6 +84,12 @@ export namespace AutoMovieHumanF1NativeBuild {
     );
     const trunkAxis: IAutoMovieViewAxis.IAxis = H.axis(original.body.trunk);
     // The person's trunk course in f1's material stations: the trunk's length stretches it between the hip centres and suprasternale.
+    // How far the pelvis moved: a person's legs stand the figure on the floor (`AutoMovieHumanF1SegmentLengths.stand`).
+    const rootMove: AutoMovieVector3Tuple = F.sub(
+      Placement.frame("pelvis", bone.frames).origin,
+      Placement.frame("pelvis").origin,
+    );
+    const unmoved: boolean = rootMove.every((x: number): boolean => x === 0);
     const trunkMap: Runs.IMap = Trunk.map(bone.frames);
     const trunkCourse: IAutoMovieViewAxis.IAxis = LengthCourse.trunk(
       bone.body.trunk,
@@ -122,8 +123,10 @@ export namespace AutoMovieHumanF1NativeBuild {
      * The same wall-only prior for a datum placed at the person: its material station is the trunk map's preimage of its station on the
      * person's course, and the wall's ratio there scales it in the person's section.
      */
-    function personSkinPoint(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-      if (trunkMap === Runs.identity) return skinPoint(point);
+    function personSkinPoint(
+      point: AutoMovieVector3Tuple,
+    ): AutoMovieVector3Tuple {
+      if (trunkMap === Runs.identity && unmoved) return skinPoint(point);
       const origin: AutoMovieVector3Tuple = trunkCourse.at(0).origin;
       const along: AutoMovieVector3Tuple = F.unit(
         F.sub(trunkCourse.at(1).origin, origin),
@@ -396,6 +399,7 @@ export namespace AutoMovieHumanF1NativeBuild {
         maps,
         generated,
         skinPoint,
+        rootMove,
         targets,
         measured,
       });
@@ -414,13 +418,14 @@ export namespace AutoMovieHumanF1NativeBuild {
       [ARM.at(-1)![1], ratio(fullFields.arm.wrist, zero.arm.wrist)],
       [EXTREMITIES.hand, handScale],
     ]);
-    const handFeatures: IAutoMovieLoftRelief[] = AutoMovieHumanNativeFeatureLaw.resolve(
-      original.body.hand.reliefs ?? [],
-      bone.body.hand.reliefs ?? [],
-      (net: IAutoMovieLoftRelief): AutoMovieVector2Tuple =>
-        handProfile((net.stations.start + net.stations.end) / 2),
-      identity,
-    );
+    const handFeatures: IAutoMovieLoftRelief[] =
+      AutoMovieHumanNativeFeatureLaw.resolve(
+        original.body.hand.reliefs ?? [],
+        bone.body.hand.reliefs ?? [],
+        (net: IAutoMovieLoftRelief): AutoMovieVector2Tuple =>
+          handProfile((net.stations.start + net.stations.end) / 2),
+        identity,
+      );
     const handCourse: IAutoMovieViewAxis.IAxis = course(
       original.body.hand,
       bone.body.hand,
@@ -532,9 +537,10 @@ export namespace AutoMovieHumanF1NativeBuild {
         : {
             ...original.crotchProfile,
             knots: original.crotchProfile.knots.map(
-              (
-                { alongM, depthM }: IAutoMovieHumanF1.ICrotchProfile["knots"][number],
-              ): IAutoMovieHumanF1.ICrotchProfile["knots"][number] => ({
+              ({
+                alongM,
+                depthM,
+              }: IAutoMovieHumanF1.ICrotchProfile["knots"][number]): IAutoMovieHumanF1.ICrotchProfile["knots"][number] => ({
                 alongM: alongM * hip[0],
                 depthM: depthM * Math.sqrt(hip[0] * hip[1]),
               }),
@@ -570,8 +576,7 @@ export namespace AutoMovieHumanF1NativeBuild {
           nostril,
         ],
         station: (name: string, from: number, length?: number): number => {
-          const map: ICreateMap | undefined =
-            maps.get(name);
+          const map: ICreateMap | undefined = maps.get(name);
           if (map === undefined)
             throw new Error("native material map absent for " + name);
           return length === undefined
@@ -589,13 +594,22 @@ export namespace AutoMovieHumanF1NativeBuild {
   }
 
   /** The `scope: "all"` variant of `Request`. */
-  export interface IRequestAll { scope: "all"; fields: IAutoMovieHumanF1NativeLaw.IFields }
+  export interface IRequestAll {
+    scope: "all";
+    fields: IAutoMovieHumanF1NativeLaw.IFields;
+  }
 
   /** The `scope: "tapes"` variant of `Request`. */
-  export interface IRequestTapes { scope: "tapes"; fields: IAutoMovieHumanF1NativeLaw.ITapeFields }
+  export interface IRequestTapes {
+    scope: "tapes";
+    fields: IAutoMovieHumanF1NativeLaw.ITapeFields;
+  }
 
   /** The `scope: "all"` variant of `Result`. */
-  export interface IResultAll { scope: "all"; assembly: IAutoMovieHumanF1.IAssembly }
+  export interface IResultAll {
+    scope: "all";
+    assembly: IAutoMovieHumanF1.IAssembly;
+  }
 
   /** The `scope: "tapes"` variant of `Result`. */
   export interface IResultTapes {
@@ -610,7 +624,11 @@ export namespace AutoMovieHumanF1NativeBuild {
 
   type ISize = IAutoMovieHumanF1NativeLaw.ISize;
 
-  interface ICreateMapsEntry { forward: (s: number) => number }
+  interface ICreateMapsEntry {
+    forward: (s: number) => number;
+  }
 
-  interface ICreateMap { forward: (s: number) => number }
+  interface ICreateMap {
+    forward: (s: number) => number;
+  }
 }
