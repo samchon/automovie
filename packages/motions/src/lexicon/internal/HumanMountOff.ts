@@ -6,6 +6,7 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -16,7 +17,9 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRise,
+  IAutoMovieMotionPropDrive,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -45,6 +48,7 @@ import { HumanMount } from "./HumanMount";
 import { HumanMountOffSupports } from "./HumanMountOffSupports";
 import { HumanMountPush } from "./HumanMountPush";
 import { HumanSwungLeg } from "./HumanSwungLeg";
+import { prepareMountHang } from "./prepareMountHang";
 import { prepareMountOffFloor } from "./prepareMountOffFloor";
 
 /*
@@ -763,7 +767,7 @@ export namespace HumanMountOff {
       relax: 0,
       end: handRelease,
     };
-    return courseArmGoal({
+    const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
       context,
       plan: released,
       side: "left",
@@ -771,6 +775,45 @@ export namespace HumanMountOff {
       beside: AutoMovieMotionHumanArm.together(),
       with: [{ side: "right", span: release }],
     });
+
+    // An iron its rider's leg had swung out (`prepareMountHang`) hangs back
+    // against the barrel as its foot leaves it, over that foot's flight.
+    const reader: IAutoMovieMotionHumanPropReader | undefined =
+      sat?.astride === true && seat?.support.kind === "prop"
+        ? context.prop(seat.support.subject)
+        : undefined;
+    const travels: Readonly<Record<string, number>> =
+      reader?.state?.(context.start) ?? {};
+    const returns: IAutoMovieMotionPropDrive[] = [];
+    for (const side of ["left", "right"] as const) {
+      // The tread the foot bears on at entry.
+      const footing:
+        | IAutoMovieMotionHumanEntryState.ISupport["support"]
+        | undefined = entry.supports.find(
+        (bearing: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+          bearing.part === `${side}Foot`,
+      )?.support;
+      const tread: string | undefined =
+        footing?.kind === "prop" ? footing.point : undefined;
+      const swing: IAutoMovieAffordance | undefined =
+        reader === undefined || tread === undefined
+          ? undefined
+          : prepareMountHang.swing(reader.prop.affordances ?? [], tread);
+      const hung: number = swing === undefined ? 0 : (travels[swing.id] ?? 0);
+      if (swing === undefined || hung === 0) continue;
+      returns.push(
+        prepareMountHang.drive(
+          reader!.prop.subject,
+          swing.id,
+          flight[side],
+          duration,
+          [hung, 0],
+        ),
+      );
+    }
+    return returns.length === 0
+      ? coursed
+      : { ...coursed, drives: [...(coursed.drives ?? []), ...returns] };
   }
 }
 

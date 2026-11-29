@@ -132,14 +132,18 @@ export namespace prepareMountMaterialSeat {
    * Parameter source: The body and its prop reader.
    * Parameter seat: The authored seat and its named treads.
    * Parameter final: The intended terminal pelvis frame.
+   * Parameter state: Travels to pose the carrier's articulations at, over
+   * those it holds at the mount's start, such as its irons swung out by the
+   * rider's legs (`prepareMountHang`); the carrier as it stands when absent.
    * Returns: The bound geometry, or undefined for unqualified seats.
    */
   export function context(
     source: MountContext,
     seat: IAutoMovieMotionHumanSeated.ISeat,
     final: () => HumanMountOnFrame.Frame,
+    state?: Readonly<Record<string, number>>,
   ): IContext | undefined {
-    const body: IBound | undefined = bind(source, seat, final, true);
+    const body: IBound | undefined = bind(source, seat, final, true, state);
     if (body === undefined) return undefined;
     const frame: IAutoMovieRigidTransform =
       body.frame ?? HumanPropFrame.parent(body.seat.frame, body.named);
@@ -173,6 +177,7 @@ function bind(
   seat: IAutoMovieMotionHumanSeated.ISeat,
   final: () => HumanMountOnFrame.Frame,
   shared: boolean = false,
+  state?: Readonly<Record<string, number>>,
 ): IBound | undefined {
   const carrier: string | undefined = seat.carrier;
   const name: string | undefined = seat.point;
@@ -199,7 +204,23 @@ function bind(
       (shared && prop.prop.point !== undefined))
   )
     return undefined;
-  const { affordances, shapes } = snapshot?.posed ?? prop.prop;
+  // Stated travels re-pose the carrier over the travels it holds at the start;
+  // a carrier that cannot be posed has no material at them.
+  const posed:
+    | {
+        affordances?: readonly IAutoMovieAffordance[];
+        shapes?: readonly IAutoMoviePhysicalShape[];
+      }
+    | undefined =
+    state === undefined
+      ? (snapshot?.posed ?? prop.prop)
+      : prop.prop.articulate?.({
+          ...(prop.state?.(context.start) ?? {}),
+          ...state,
+        });
+  const affordances: readonly IAutoMovieAffordance[] | undefined =
+    posed?.affordances;
+  const shapes: readonly IAutoMoviePhysicalShape[] | undefined = posed?.shapes;
   if (affordances === undefined || shapes === undefined) return undefined;
 
   const surface: IAutoMovieAffordance | undefined = affordances.find(

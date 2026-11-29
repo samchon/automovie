@@ -306,6 +306,33 @@ export function prepareCoupledMount(
  */
 export namespace prepareCoupledMount {
   /*
+   * Whether one side's tread admits the settled rider's level foot: the same
+   * finite bearing check the fit makes before it publishes any support, its
+   * ball on the tread inside the iron and clear of every other solid of the
+   * mount.
+   * Parameter body: The measured rider.
+   * Parameter support: The named material prepared for this mount.
+   * Parameter preferred: The settled posture, with the admitted seat root.
+   * Parameter side: The tread's side.
+   * Returns: Whether the tread has a bearing foothold.
+   */
+  export function foothold(
+    body: IAutoMovieMotionHumanBody,
+    support: prepareMountMaterialSeat.IContext,
+    preferred: IAutoMovieMotionHumanPosture,
+    side: AutoMovieHumanSide,
+  ): boolean {
+    return (
+      tread(
+        body,
+        support,
+        resolveHumanPosture(body, { ...preferred, limbs: {} }),
+        side,
+      ) !== undefined
+    );
+  }
+
+  /*
    * Positional tolerance for PolygonMan's mounted surface fit, metres.
    */
   export const PRECISION: number = HumanFitVariables.resolution({

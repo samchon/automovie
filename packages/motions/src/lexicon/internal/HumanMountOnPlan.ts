@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanSit,
+  IAutoMovieMotionPropDrive,
   IAutoMovieRigidTransform,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
@@ -42,7 +43,8 @@ import { HumanMountPlace } from "./HumanMountPlace";
 import { HumanMountPush } from "./HumanMountPush";
 import { HumanMountTrack } from "./HumanMountTrack";
 import { HumanSwungLeg } from "./HumanSwungLeg";
-import { prepareCoupledMount } from "./prepareCoupledMount";
+import type { prepareCoupledMount } from "./prepareCoupledMount";
+import { prepareMountHang } from "./prepareMountHang";
 import { prepareMountMaterialSeat } from "./prepareMountMaterialSeat";
 import { prepareMountTransfer } from "./prepareMountTransfer";
 
@@ -145,10 +147,18 @@ export function HumanMountOnPlan(
   }
   const nominal = course(goal);
   const end: HumanMountOnFrame.Frame = nominal(climb);
-  const seating: prepareCoupledMount.IResult | undefined =
+  // The rider's legs hang the irons that hang on leathers before the seat is
+  // fitted in them (`prepareMountHang`).
+  const seating: prepareMountHang.IResult | undefined =
     material === undefined
       ? undefined
-      : prepareCoupledMount(body, material, { ...end, limbs: {} });
+      : prepareMountHang(
+          body,
+          material,
+          { ...end, limbs: {} },
+          (state: Readonly<Record<string, number>>) =>
+            prepareMountMaterialSeat.context(context, seat, finalFrame, state),
+        );
   // A seat without a material bearing sits on the nominal frame; only a
   // material seat that cannot hold the rider is refused.
   if (seating !== undefined && !seating.success)
@@ -160,7 +170,7 @@ export function HumanMountOnPlan(
       reason: seating.reason,
       fix: "use a seat and treads whose physical bearing areas fit this rider",
     });
-  const seatedKey: prepareCoupledMount.IKey | undefined = seating?.value;
+  const seatedKey: prepareCoupledMount.IKey | undefined = seating?.value.key;
   const placedFrame =
     seatedKey === undefined
       ? nominal
@@ -854,8 +864,28 @@ export function HumanMountOnPlan(
     },
   };
 
+  // Each hanging iron swings out as its foot comes into it, over that foot's
+  // flight, and holds once the foot is in it.
+  const hung: prepareMountHang.IHung | undefined = seating?.value;
+  const drives: IAutoMovieMotionPropDrive[] =
+    hung === undefined || material === undefined
+      ? []
+      : (["left", "right"] as const).flatMap(
+          (side: AutoMovieHumanSide): IAutoMovieMotionPropDrive[] =>
+            hung.irons[side].map(
+              (articulation: string): IAutoMovieMotionPropDrive =>
+                prepareMountHang.drive(
+                  material.subject,
+                  articulation,
+                  [flight[side][0], landsAt(side)],
+                  duration,
+                  [0, hung.state[articulation]!],
+                ),
+            ),
+        );
+
   // The swung legs and the hands are laid as courses over the climb (`HumanMountOnCourses`).
-  return HumanMountOnCourses({
+  const planned: IAutoMovieMotionHumanActionPlan = HumanMountOnCourses({
     body,
     plan: mounted,
     pose: context.entry.pose,
@@ -867,6 +897,9 @@ export function HumanMountOnPlan(
     swing: (side: AutoMovieHumanSide): HumanSwungLeg.Swing | null =>
       side === push && keys !== null ? null : swingOf(side),
   });
+  return drives.length === 0
+    ? planned
+    : { ...planned, drives: [...(planned.drives ?? []), ...drives] };
 }
 
 /*

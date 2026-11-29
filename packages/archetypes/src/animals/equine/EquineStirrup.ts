@@ -18,6 +18,12 @@ import { QuadrupedBarrel } from "../quadruped/QuadrupedBarrel";
  * arch's side stock fits inside the base's rim outside the full clear tread.
  * The leather's two runs pass outside the barrel and close around the eye's
  * lower rail. The authored drop places the tread, including the iron.
+ *
+ * The iron hangs on its leather. The `<side>StirrupSwing` hinge, where the
+ * leather leaves the barrel, swings its free run, the iron and its tread out
+ * from the barrel, as a rider's leg pushes them; the `<side>StirrupLevel`
+ * hinge at the eye follows it back, so the iron and its tread hang plumb. At
+ * rest both hang as laid, against the barrel.
  * Parameter builder: The equid being built, with the saddle tree already laid.
  * Parameter props: The placed tread, the saddle edge and the torso section.
  */
@@ -56,15 +62,23 @@ export function EquineStirrup(
     ...metal,
     round: true,
   };
+  // The iron hangs plumb from its eye, and the leather's free run swings with
+  // the iron from where it leaves the barrel; the bar stays on the saddle.
+  const plumb: string[] = [];
+  const swung: string[] = [];
+  function iron(id: string): string {
+    plumb.push(id);
+    return id;
+  }
 
   builder.box(
-    prefix,
+    iron(prefix),
     AutoMovieEngineVector3.create(width, TREAD.thickness, TREAD.depth),
     point(0, -TREAD.thickness / 2),
     metal,
   );
   builder.box(
-    `${prefix}-base`,
+    iron(`${prefix}-base`),
     AutoMovieEngineVector3.create(2 * half, TREAD.thickness / 2, TREAD.depth),
     point(0, (-3 * TREAD.thickness) / 4),
     metal,
@@ -84,7 +98,7 @@ export function EquineStirrup(
     }
     let previous: IAutoMovieVector3 = branch(half, from);
     builder.rod(
-      `${prefix}-foot-${end}`,
+      iron(`${prefix}-foot-${end}`),
       branchRadius,
       branch(half, -radius),
       previous,
@@ -97,7 +111,7 @@ export function EquineStirrup(
         from + rise * Math.sin(angle),
       );
       builder.rod(
-        `${prefix}-arch-${end}-${index}`,
+        iron(`${prefix}-arch-${end}-${index}`),
         branchRadius,
         previous,
         next,
@@ -106,7 +120,7 @@ export function EquineStirrup(
       previous = next;
     }
     builder.rod(
-      `${prefix}-eye-${end}`,
+      iron(`${prefix}-eye-${end}`),
       radius,
       point(end * eye, lower),
       point(end * eye, above),
@@ -114,14 +128,14 @@ export function EquineStirrup(
     );
   }
   builder.rod(
-    `${prefix}-bearing`,
+    iron(`${prefix}-bearing`),
     radius,
     point(-eye, lower),
     point(eye, lower),
     round,
   );
   builder.rod(
-    `${prefix}-crown`,
+    iron(`${prefix}-crown`),
     radius,
     point(-eye, above),
     point(eye, above),
@@ -154,17 +168,24 @@ export function EquineStirrup(
     placed(route[0]!, wrap),
     round,
   );
+  // The run below the leather's last touch of the barrel hangs free and swings;
+  // the runs wrapped on the barrel above it stay.
+  const free: number = route.length - 1;
   for (const end of [-1, 1])
-    for (let index: number = 1; index < route.length; ++index)
-      builder.rod(
+    for (let index: number = 1; index < route.length; ++index) {
+      const id: string =
         end === -1 && index === 1
           ? `leather-${side}`
-          : `leather-${side}-${end}-${index}`,
+          : `leather-${side}-${end}-${index}`;
+      if (index === free) swung.push(id);
+      builder.rod(
+        id,
         LEATHER_RADIUS,
         placed(route[index - 1]!, end * wrap),
         placed(route[index]!, end * wrap),
         leather,
       );
+    }
 
   // The two hanging runs meet on the underside of the round lower eye rail.
   const under: readonly ISection[] = tangents(wrap, Math.PI, 2 * Math.PI);
@@ -173,13 +194,47 @@ export function EquineStirrup(
   }
   for (let index: number = 1; index < under.length; ++index)
     builder.rod(
-      `leather-${side}-turn-${index}`,
+      iron(`leather-${side}-turn-${index}`),
       LEATHER_RADIUS,
       turn(under[index - 1]!),
       turn(under[index]!),
       leather,
     );
 
+  // The leather's free run swings out about the fore-and-aft line where it
+  // leaves the barrel (the bar itself when it never touches it). The hinge's
+  // +Y is its axis, so a positive swing carries the iron away from the barrel.
+  const swing: AutoMovieArchetypeEquine.Affordance = `${side}StirrupSwing`;
+  const level: AutoMovieArchetypeEquine.Affordance = `${side}StirrupLevel`;
+  builder.affordance({
+    id: swing,
+    kind: "hinge",
+    frame: AutoMovieArchetypeFrame.facing(
+      placed(route[free - 1]!, 0),
+      AutoMovieEngineVector3.create(0, 0, sign),
+      AutoMovieEngineVector3.create(sign, 0, 0),
+    ),
+    extent: null,
+    travel: HANG,
+    parts: swung,
+  });
+  // The iron hangs plumb from its eye as the leather swings: it turns back
+  // about the eye's fore-and-aft line as far as the leather swings out.
+  builder.affordance({
+    id: level,
+    kind: "hinge",
+    frame: AutoMovieArchetypeFrame.facing(
+      point(0, lower),
+      AutoMovieEngineVector3.create(0, 0, sign),
+      AutoMovieEngineVector3.create(sign, 0, 0),
+    ),
+    extent: null,
+    travel: HANG,
+    reverse: HANG,
+    parts: plumb,
+    rides: swing,
+    follows: { type: "ratio", id: swing, ratio: -1 },
+  });
   builder.affordance({
     id: `${side}Stirrup`,
     kind: "stirrup",
@@ -189,6 +244,7 @@ export function EquineStirrup(
     width,
     depth: TREAD.depth,
     length: drop,
+    rides: level,
   });
 }
 
@@ -241,6 +297,13 @@ const TREAD = { depth: 0.05, thickness: 0.01 };
  * One coarse round stock section with the thickness of the existing tread.
  */
 const STEEL_RADIUS: number = TREAD.thickness / 2;
+
+/*
+ * How far a ridden foot may carry its iron out from the barrel, degrees of the
+ * leather's swing about where it leaves it: an authored, provisional bound,
+ * not a read figure, far beyond the swing a stock rider's foot needs.
+ */
+const HANG: number = 35;
 
 /*
  * The existing coarse leather's round radius, metres.

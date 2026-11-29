@@ -118,6 +118,13 @@ export namespace AutoMovieArchetypeEquine {
    *   mounting.
    * - `leftStirrup`, `rightStirrup`: the stirrups' treads on `+X` and `-X`, each
    *   hanging its drop below the saddle.
+   * - `leftStirrupSwing`, `rightStirrupSwing`: hinges where the leathers leave
+   *   the barrel, about which each leather's free run and its iron swing out,
+   *   in degrees outward; `leftStirrupLevel`, `rightStirrupLevel`: hinges at
+   *   the irons' eyes that follow their swings back, so each iron and its tread
+   *   hang plumb (`EquineStirrup`). A mounting rider's legs set the swings, as
+   *   far as each foot needs to bear in its iron clear of the barrel; at rest
+   *   the irons hang against the barrel.
    * - `leftRein`, `rightRein`: the reins where the hands hold them above the
    *   withers, each frame at the middle of the held run, which runs forward to
    *   the mouth.
@@ -154,6 +161,10 @@ export namespace AutoMovieArchetypeEquine {
     | "cantle"
     | "leftStirrup"
     | "rightStirrup"
+    | "leftStirrupSwing"
+    | "rightStirrupSwing"
+    | "leftStirrupLevel"
+    | "rightStirrupLevel"
     | "leftRein"
     | "rightRein"
     | "lead"

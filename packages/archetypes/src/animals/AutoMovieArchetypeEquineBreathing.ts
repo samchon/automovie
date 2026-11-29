@@ -190,9 +190,9 @@ export namespace AutoMovieArchetypeEquineBreathing {
             };
       }
       // The barrel swells by the growth on both semi-axes; its grown cell replaces the rest one, so the drawn and physical solid stay one.
-      const barrel: QuadrupedBarrel.IBar | null = QuadrupedBarrel.read(trunk);
+      const barrel: QuadrupedBarrel.IBar = QuadrupedBarrel.read(trunk)!;
       const cell: AutoMovieArchetypeConvexCell.ICell | null =
-        barrel === null || growth === 0
+        growth === 0
           ? null
           : AutoMovieArchetypeConvexCell.of(
               QuadrupedBarrel.points(
@@ -203,10 +203,8 @@ export namespace AutoMovieArchetypeEquineBreathing {
       const parts: IAutoMovieModelPart[] = base.archetype.parts.map(
         (part: IAutoMovieModelPart): IAutoMovieModelPart => {
           if (part.id === "trunk")
-            return cell === null
-              ? widened(part, growth, 0)
-              : { ...part, geometry: cell.geometry };
-          if (NOSTRILS.has(part.id)) return widened(part, 0, flare);
+            return cell === null ? part : { ...part, geometry: cell.geometry };
+          if (NOSTRILS.has(part.id)) return widened(part, flare);
           if (carriers.parts[part.id] === "trunk" && part.transform !== null)
             return { ...part, transform: outward(part.transform) };
           return part;
@@ -273,16 +271,13 @@ export namespace AutoMovieArchetypeEquineBreathing {
   }
 
   /*
-   * A part with its capsule or cylinder radius grown by a length and by a
-   * fraction, or a box's cross-section likewise.
+   * A round part, a nostril, with its radius grown by a fraction.
    */
   function widened(
     part: IAutoMovieModelPart,
-    by: number,
     fraction: number,
   ): IAutoMovieModelPart {
-    if (part.geometry.type !== "primitive" || (by === 0 && fraction === 0))
-      return part;
+    if (part.geometry.type !== "primitive" || fraction === 0) return part;
     const shape: IAutoMoviePrimitiveShape = part.geometry.shape;
     if (
       shape.type === "capsule" ||
@@ -293,7 +288,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
         ...part,
         geometry: {
           ...part.geometry,
-          shape: { ...shape, radius: shape.radius * (1 + fraction) + by },
+          shape: { ...shape, radius: shape.radius * (1 + fraction) },
         },
       };
     return part;

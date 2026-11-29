@@ -16,6 +16,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { seated } from "../../../../../../packages/motions/src/everyday/internal/seated";
 import { prepareCoupledMount } from "../../../../../../packages/motions/src/lexicon/internal/prepareCoupledMount";
+import { prepareMountHang } from "../../../../../../packages/motions/src/lexicon/internal/prepareMountHang";
 import { prepareMountMaterialSeat } from "../../../../../../packages/motions/src/lexicon/internal/prepareMountMaterialSeat";
 import { HumanPropFrame } from "../../../../../../packages/motions/src/perform/internal/HumanPropFrame";
 import { HumanColliders } from "../../../../../../packages/motions/src/posture/internal/HumanColliders";
@@ -30,8 +31,10 @@ import { humanFixtureBody } from "../../../internal/fixtures/humanFixtureBody";
  * Scenarios:
  *
  * 1. Missing material treads return the left tread's bearing refusal.
- * 2. The stock saddle and irons admit a seated key whose displayed pelvis and feet
- *    bear on their material and whose posed body clears the mount.
+ * 2. The stock irons hang on their leathers: the rider's legs swing each out
+ *    within its leather's travel, and the saddle and the hung irons admit a
+ *    seated key whose displayed pelvis and feet bear on their material and
+ *    whose posed body clears the mount and its hung tack.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes actual seated pelvis support, bilateral plate support and room for each articulated collider against the mount.
  * @evidence contracts/development/testing.md#behavioral-verification Solves the stored rider on the real tack, poses its body and queries pelvis manifold, toe basis and every body-obstacle shape pair.
@@ -86,13 +89,45 @@ export async function test_motions_mounted_seated_key(): Promise<void> {
       withoutBearing.reason === "the left tread has no bearing foothold",
   );
 
-  const result: prepareCoupledMount.IResult = prepareCoupledMount(
+  // The stock irons hang on their leathers: the rider's legs swing them out
+  // from the barrel, and the seated key is fitted in the irons as hung.
+  function rebind(
+    state: Readonly<Record<string, number>>,
+  ): prepareMountMaterialSeat.IContext | undefined {
+    return prepareMountMaterialSeat.context(
+      { body, start: 0, prop: () => reader },
+      seat,
+      () => neutral,
+      state,
+    );
+  }
+  const result: prepareMountHang.IResult = prepareMountHang(
     body,
     material,
     preferred,
+    rebind,
   );
   if (!result.success) throw new Error(result.reason);
-  const key: prepareCoupledMount.IKey = result.value;
+  const key: prepareCoupledMount.IKey = result.value.key;
+  TestValidator.predicate(
+    "each iron swings out within its leather's travel",
+    (["left", "right"] as const).every((side) => {
+      const [swing] = result.value.irons[side];
+      const travel: number | undefined = horse.affordances.find(
+        (a) => a.id === swing,
+      )?.travel;
+      return (
+        swing !== undefined &&
+        travel !== undefined &&
+        result.value.state[swing]! >= 0 &&
+        result.value.state[swing]! <= travel
+      );
+    }),
+  );
+  const hung: prepareMountMaterialSeat.IContext | undefined = rebind(
+    result.value.state,
+  );
+  if (hung === undefined) throw new Error("Missing hung material saddle");
   const bones = poseBones(
     body,
     resolveHumanPosture(body, key.posture),
@@ -118,14 +153,14 @@ export async function test_motions_mounted_seated_key(): Promise<void> {
         AutoMovieEnginePhysics.physicalShapePairDistance(
           part.pose,
           skin,
-          material.frame,
-          material.seat.deck,
+          hung.frame,
+          hung.seat.deck,
         ),
       ),
     ),
   );
   const down = AutoMovieEngineQuaternion.rotateVector(
-    material.seat.frame.rotation,
+    hung.seat.frame.rotation,
     {
       x: 0,
       y: -1,
@@ -137,8 +172,8 @@ export async function test_motions_mounted_seated_key(): Promise<void> {
       AutoMovieEnginePhysics.physicalShapeContactManifold(
         part.pose,
         skin,
-        material.frame,
-        material.seat.deck,
+        hung.frame,
+        hung.seat.deck,
         down,
         precision,
       ).some(
@@ -147,10 +182,7 @@ export async function test_motions_mounted_seated_key(): Promise<void> {
           Math.abs(
             AutoMovieEngineVector3.dot(
               down,
-              AutoMovieEngineVector3.subtract(
-                pointB,
-                material.seat.frame.position,
-              ),
+              AutoMovieEngineVector3.subtract(pointB, hung.seat.frame.position),
             ),
           ) <= precision,
       ),
@@ -166,7 +198,7 @@ export async function test_motions_mounted_seated_key(): Promise<void> {
       point,
       AutoMovieEngineQuaternion.rotateVector(rotation!, contact!),
     );
-    const tread = material.treads[side];
+    const tread = hung.treads[side];
     const placed = HumanPropFrame.relative(tread.frame, {
       ...frame,
       position: ball,
@@ -200,12 +232,12 @@ export async function test_motions_mounted_seated_key(): Promise<void> {
     for (const actor of part.shapes)
       TestValidator.predicate(
         `${part.bone} clears the posed horse and its tack`,
-        material.shapes.every(
+        hung.shapes.every(
           (obstacle: IAutoMoviePhysicalShape) =>
             AutoMovieEnginePhysics.physicalShapePairDistance(
               part.pose,
               actor,
-              material.frame,
+              hung.frame,
               obstacle,
             ) >= -precision,
         ),
