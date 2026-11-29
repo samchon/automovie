@@ -74,8 +74,8 @@ export namespace IAutoMovieConstructionState {
    */
   export interface IOverride {
     /**
-     * Return the chain with the pending endpoint replacement, or a premise
-     * string.
+     * Return the chain with the pending endpoint replacement, or the premise
+     * it broke.
      */
     apply(chain: IAutoMovieLoftChain): IAutoMovieResult<IAutoMovieLoftChain>;
 
