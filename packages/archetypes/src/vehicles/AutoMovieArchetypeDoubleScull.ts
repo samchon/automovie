@@ -20,8 +20,9 @@ export namespace AutoMovieArchetypeDoubleScull {
    * The bow points along local `+Z` and the reference waterline is `Y = 0`. The
    * rowers face aft. Each seat slides towards the bow from its catch position.
    * Separate sweep and dip joints carry the corresponding oar's handle and
-   * blade tip. Opposite lock heights separate the crossing handles in the
-   * model's reference geometry.
+   * blade tip. The locks stand at a sculling shell's height of work above the
+   * seat, the left 15 mm above the right, so the left handle crosses over the
+   * right.
    *
    * Hull and oar dimensions use catalogue figures. The cockpit, rail, blade
    * thickness and intervening hull sections are staging estimates.
@@ -123,6 +124,29 @@ const DECK: string = "#a32725";
 const CARBON: string = "#282d34";
 
 const WALL: number = 0.009;
+
+/*
+ * The two sides' heights of work above the seat, metres (`scull`).
+ */
+const WORK: Readonly<IWork> = {
+  high: 0.17,
+  low: 0.155,
+};
+
+/*
+ * The two sides' heights of work (`WORK`).
+ */
+interface IWork {
+  /*
+   * The higher lock's, the left scull's, metres.
+   */
+  high: number;
+
+  /*
+   * The lower lock's, the right scull's, metres.
+   */
+  low: number;
+}
 const RIM: number = 0.13;
 const FLOOR: number = -0.14;
 const SEAT: Readonly<ISeat> = {
@@ -325,9 +349,13 @@ function scull(
   const bladeLength: number = 0.44;
   const gripLength: number = 0.115;
   const bladeEnd: number = length - inboard;
+  // The height of work, the swivel above the seat: 0.14 to 0.18 m in a
+  // sculling shell, one side 1 to 2 cm higher so the crossing handles pass
+  // one over the other (Nolte, Rowing Faster, 2nd ed., 2011, rigging; FISA
+  // rigging charts).
   const pivot: IAutoMovieVector3 = AutoMovieArchetypeDoubleScullData.v(
     sign * 0.795,
-    SEAT.y + (sign < 0 ? 0.26 : 0.16),
+    SEAT.y + (sign < 0 ? WORK.high : WORK.low),
     z,
   );
   function at(distance: number): IAutoMovieVector3 {

@@ -5,8 +5,10 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAquatic,
@@ -14,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropDrive,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -29,6 +32,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { precisionStrokePeak } from "../../lexicon/internal/precisionStrokePeak";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { poseBones } from "../../posture/internal/poseBones";
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AquaticCrew } from "./AquaticCrew";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
@@ -43,12 +48,17 @@ export namespace AquaticScull {
    * Lay three repeated cycles for one person on their own traveling seat, with
    * anatomically bound handles and footplates. The sequence landmarks use
    * Cuijpers et al. at 26 strokes a minute (doi:10.1111/sms.12800, corrected by
-   * doi:10.1111/sms.13507). Oar angles are authored for the shot.
+   * doi:10.1111/sms.13507). Oar angles are authored for the shot. These are
+   * the stroke's goals, its arms not yet coursed (`plan` courses them), read
+   * alone by a check of the stroke's pose at an instant.
+   * Parameter context: The action's context.
+   * Parameter station: The rower's station.
+   * Returns: The goal plan and the pace its course is admitted against.
    */
-  export function plan(
+  export function goals(
     context: AquaticPosture.Context,
     station: IAutoMovieMotionHumanAquatic.Station,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IGoals {
     const { body, entry, params, start } = context;
     if (params.support === undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -106,20 +116,43 @@ export namespace AquaticScull {
           fix: "supply an oarlock and blade tip with reachable immersed travel",
         });
       const atWater: number = (-Math.asin(immersion) * 180) / Math.PI;
+      // The handles cross at the middle of the stroke, the left over the
+      // right on its higher lock and slightly ahead, away from the body, on
+      // the drive and the recovery alike (left over right, left hand leading:
+      // Nolte, Rowing Faster, 2nd ed., 2011, sculling technique): the left
+      // scull keeps `LEAD` of the stroke back where the handles cross, none
+      // at the catch and the finish.
+      const lead: number = title === "Left" ? LEAD : 0;
+      // Over as well as ahead: where the handles cross, the left hand rides
+      // just above the right, each scull's dip turned by `CROSS` so the left
+      // handle rises and the right falls through the handles' overlap, none
+      // at the catch and the finish.
+      const cross: number = title === "Left" ? -CROSS : CROSS;
       return [
-        [sweep, (drive: number): number => 35 - 62 * drive] as const,
+        [
+          sweep,
+          (drive: number): number =>
+            35 - 62 * (drive - lead * Math.sin(Math.PI * drive)),
+        ] as const,
         [
           dip,
           (drive: number, lift: number): number =>
-            atWater - 2 * Math.sin(Math.PI * drive) + 6.3 * lift,
+            atWater + (cross - 2) * Math.sin(Math.PI * drive) + FEATHER * lift,
         ] as const,
       ];
     });
     const offset: number = (params.phase ?? 0) % 1;
     const duration: number = 3 * PERIOD;
+    // The seat rides with the legs; the oars with the handle.
     const parts = [
-      [slideName, (drive: number): number => drive * travel],
-      ...oars,
+      [slideName, (phase: IStroke): number => phase.legs * travel],
+      ...oars.map(
+        ([articulation, value]) =>
+          [
+            articulation,
+            (phase: IStroke): number => value(phase.drive, phase.lift),
+          ] as const,
+      ),
     ] as const;
     const drives: IAutoMovieMotionPropDrive[] = parts.map(
       ([articulation, value]): IAutoMovieMotionPropDrive => ({
@@ -127,10 +160,7 @@ export namespace AquaticScull {
         articulation,
         from: 0,
         to: 1,
-        travel: (seconds: number): number => {
-          const phase = stroke(seconds / PERIOD + offset);
-          return value(phase.drive, phase.lift);
-        },
+        travel: (seconds: number): number => value(phaseAt(seconds)),
       }),
     );
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
@@ -160,20 +190,176 @@ export namespace AquaticScull {
     events.push({ name: "relax", share: 1 });
     function contactsAt(
       seconds: number,
-      { drive, lift }: IStroke,
+      phase: IStroke,
     ): AquaticProp.IContacts {
       return AquaticProp.at(
         prop,
         start + seconds,
-        Object.fromEntries(
-          parts.map(([id, value]) => [id, value(drive, lift)]),
-        ),
+        Object.fromEntries(parts.map(([id, value]) => [id, value(phase)])),
       );
     }
     function handleAt(live: AquaticProp.IContacts, title: "Left" | "Right") {
       return live.require(`${station}${title}Handle`, "handle").world;
     }
-    const goals: IAutoMovieMotionHumanActionPlan = {
+    function shaped(
+      t: number,
+      phase: IStroke,
+      channels?: readonly AutoMovieMotionHumanChannel[],
+    ): IAutoMovieMotionHumanPosture {
+      const { legs, trunk, arms, lift }: IStroke = phase;
+      const live: AquaticProp.IContacts = contactsAt(t, phase);
+      const seat: AquaticProp.IContact = live.require(seatName, "seat");
+      // The trunk swings from its catch lean forward through vertical to its
+      // layback at the finish, where a sculler sits back past the drawn-in
+      // hands (`LAYBACK`; Kleshnev, The Biomechanics of Rowing, 2016).
+      const lean: number = 29 - (29 + LAYBACK) * trunk + 4 * lift;
+      const shape: IAutoMovieMotionHumanPosture = AquaticPosture.key(
+        entry.posture,
+        ExerciseKey.from(
+          body,
+          {
+            spine: [lean * 0.6, 0, 0],
+            chest: [lean * 0.4, 0, 0],
+            neck: -lean * 0.4,
+          },
+          {
+            hip: 79 - 22 * legs,
+            knee: 113 - 94 * legs,
+            shoulder: 72 - 63 * arms,
+            raise: 29,
+            elbow: 14 + 84 * arms,
+          },
+        ),
+      );
+      const posture: IAutoMovieMotionHumanPosture = {
+        ...shape,
+        ...humanPostureHeading.angles(seat.world.rotation),
+      };
+      posture.root = seated.root(body, seatPoint(seat), posture);
+      for (const [side, title] of SIDES) {
+        if (channels === undefined || channels.includes(`${side}Leg`)) {
+          const foot = stretcher(
+            context,
+            side,
+            live.require(`${station}${title}Foot`, "surface").world,
+          );
+          posture.limbs[`${side}Leg`] = {
+            ...AutoMovieMotionHumanLeg.goal(body, posture, side, foot, false),
+            contact: foot.contact,
+          };
+        }
+        if (channels === undefined || channels.includes(`${side}Arm`)) {
+          // A sculler draws the handles past the trunk with the elbows out
+          // and the forearms level with the handles, never down into the
+          // body (Nolte, Rowing Faster, 2nd ed., 2011, sculling technique):
+          // the elbow is hinted out to its side and behind the wrist at the
+          // handle's own height.
+          const held: IAutoMovieHumanLimbGoal = AquaticProp.hold(
+            body,
+            posture,
+            side,
+            handleAt(live, title),
+          );
+          posture.limbs[`${side}Arm`] = {
+            ...held,
+            bend: AutoMovieEngineVector3.add(
+              held.point,
+              AutoMovieEngineQuaternion.rotateVector(
+                humanPostureHeading(posture),
+                {
+                  x: side === "left" ? ELBOW.out : -ELBOW.out,
+                  y: -ELBOW.drop,
+                  z: -ELBOW.back,
+                },
+              ),
+            ),
+          };
+        }
+      }
+      return posture;
+    }
+
+    // Each segment moves the handle by what it carries the shoulders along
+    // the handle's own line, read on this shell and body: the legs by the
+    // seat's slide, the trunk by its swing, the arms the rest.
+    function still(drive: number, legs: number, trunk: number): IStroke {
+      return { drive, legs, trunk, arms: 0, lift: 0 };
+    }
+    function grips(drive: number): IAutoMovieVector3 {
+      const live: AquaticProp.IContacts = contactsAt(0, still(drive, 0, 0));
+      return AutoMovieEngineVector3.lerp(
+        handleAt(live, "Left").translation,
+        handleAt(live, "Right").translation,
+        0.5,
+      );
+    }
+    const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
+      new Set<AutoMovieHumanoidBone>(["leftUpperArm", "rightUpperArm"]);
+    function shoulders(legs: number, trunk: number): IAutoMovieVector3 {
+      const bones: ReturnType<typeof poseBones> = poseBones(
+        body,
+        resolveHumanPosture(
+          body,
+          shaped(0, still(0, legs, trunk), ["leftLeg", "rightLeg"]),
+        ),
+        undefined,
+        shoulderBones,
+      );
+      return AutoMovieEngineVector3.lerp(
+        bones.get("leftUpperArm")!.worldPosition,
+        bones.get("rightUpperArm")!.worldPosition,
+        0.5,
+      );
+    }
+    const handle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      grips(1),
+      grips(0),
+    );
+    const reach: number = AutoMovieEngineVector3.length(handle);
+    function carried(from: IAutoMovieVector3, to: IAutoMovieVector3): number {
+      return Math.max(
+        0,
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(to, from),
+          handle,
+        ) /
+          (reach * reach),
+      );
+    }
+    const opened: IAutoMovieVector3 = shoulders(0, 0);
+    const pushed: IAutoMovieVector3 = shoulders(1, 0);
+    const legShare: number = carried(opened, pushed);
+    const trunkShare: number = carried(pushed, shoulders(1, 1));
+    const whole: number = Math.max(1, legShare + trunkShare);
+    const shares: Readonly<Record<Segment, number>> = {
+      legs: legShare / whole,
+      trunk: trunkShare / whole,
+      arms: 1 - (legShare + trunkShare) / whole,
+    };
+    // The oar sweeps an arc, so the handle's way along its line is no
+    // linear share of the sweep: the stroke's share of that way is turned
+    // back into the sweep on the shell's own handle, read on a table of it.
+    const origin: IAutoMovieVector3 = grips(0);
+    const along: number[] = Array.from(
+      { length: ARC + 1 },
+      (_: unknown, i: number): number => carried(origin, grips(i / ARC)),
+    );
+    function sweepOf(share: number): number {
+      if (share <= 0) return 0;
+      for (let i: number = 1; i <= ARC; ++i)
+        if (along[i]! >= share) {
+          const low: number = along[i - 1]!;
+          const span: number = along[i]! - low;
+          return (i - 1 + (span > 0 ? (share - low) / span : 1)) / ARC;
+        }
+      return 1;
+    }
+    function phaseAt(t: number): IStroke {
+      const phase: IStroke = stroke(t / PERIOD + offset, shares);
+      return { ...phase, drive: sweepOf(phase.drive) };
+    }
+
+    const written: IAutoMovieMotionHumanActionPlan = {
       duration,
       contacts,
       drives,
@@ -183,96 +369,149 @@ export namespace AquaticScull {
         channels?: readonly AutoMovieMotionHumanChannel[],
       ): IAutoMovieMotionHumanPosture {
         const t: number = Math.max(0, Math.min(duration, seconds));
-        const phase: IStroke = stroke(t / PERIOD + offset);
-        const { drive, lift }: IStroke = phase;
-        const live: AquaticProp.IContacts = contactsAt(t, phase);
-        const seat: AquaticProp.IContact = live.require(seatName, "seat");
-        const lean: number = 29 - 42 * drive + 4 * lift;
-        const shape: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-          entry.posture,
-          ExerciseKey.from(
-            body,
-            {
-              spine: [lean * 0.6, 0, 0],
-              chest: [lean * 0.4, 0, 0],
-              neck: -lean * 0.4,
-            },
-            {
-              hip: 79 - 22 * drive,
-              knee: 113 - 94 * drive,
-              shoulder: 72 - 63 * drive,
-              raise: 29,
-              elbow: 14 + 84 * drive,
-            },
-          ),
-        );
-        const posture: IAutoMovieMotionHumanPosture = {
-          ...shape,
-          ...humanPostureHeading.angles(seat.world.rotation),
-        };
-        posture.root = seated.root(body, seatPoint(seat), posture);
-        for (const [side, title] of SIDES) {
-          if (channels === undefined || channels.includes(`${side}Leg`)) {
-            const foot = stretcher(
-              context,
-              side,
-              live.require(`${station}${title}Foot`, "surface").world,
-            );
-            posture.limbs[`${side}Leg`] = {
-              ...AutoMovieMotionHumanLeg.goal(body, posture, side, foot, false),
-              contact: foot.contact,
-            };
-          }
-          if (channels === undefined || channels.includes(`${side}Arm`))
-            posture.limbs[`${side}Arm`] = AquaticProp.hold(
-              body,
-              posture,
-              side,
-              handleAt(live, title),
-            );
-        }
-        return posture;
+        return shaped(t, phaseAt(t), channels);
       },
     };
 
-    // Both hands follow their handles from the first instant to the end as
-    // one admitted course of the two arms (courseArmGoal), not a fit of
-    // each arm afresh at every second, where the forearm went into the
-    // trunk at the finish and the fit turned the forearm half a turn as the
-    // handles swept: the hold fitted instant by instant on the branch and
-    // swivel the instant before chose, clear of the body, at the strokes'
-    // own pace (the handles' fastest speed, precisionStrokePeak).
+    // The strokes' own pace, the handles' fastest speed
+    // (precisionStrokePeak), which the arms' one admitted course over the
+    // handles (`plan`) is held to.
     const fastest: number = precisionStrokePeak.paired(duration, (seconds) => {
-      const live: AquaticProp.IContacts = contactsAt(
-        seconds,
-        stroke(seconds / PERIOD + offset),
-      );
+      const live: AquaticProp.IContacts = contactsAt(seconds, phaseAt(seconds));
       return [
         AquaticProp.wrist(body, "left", handleAt(live, "Left")).point,
         AquaticProp.wrist(body, "right", handleAt(live, "Right")).point,
       ];
     });
+    return { plan: written, pace: fastest };
+  }
+
+  /*
+   * Lay the stroke's arms on its goals (`goals`) as one admitted course.
+   * Parameter context: The action's context.
+   * Parameter station: The rower's station.
+   * Returns: The coursed plan.
+   */
+  export function plan(
+    context: AquaticPosture.Context,
+    station: IAutoMovieMotionHumanAquatic.Station,
+  ): IAutoMovieMotionHumanActionPlan {
+    // Both hands follow their handles from the first instant to the end as
+    // one admitted course of the two arms (courseArmGoal), not a fit of each
+    // arm afresh at every second, where the forearm went into the trunk at
+    // the finish and the fit turned the forearm half a turn as the handles
+    // swept: the hold fitted instant by instant on the branch and swivel the
+    // instant before chose, clear of the body, at the strokes' own pace.
+    const { plan: laid, pace: fastest }: IGoals = goals(context, station);
     function pace(): number {
       return fastest;
     }
+    // The hands hold their handles from the first instant, so each arm's
+    // course starts on its own hold there, as the seated stroke shows it, not
+    // on the entered arm: a standing entry's hanging arm swept to the handle
+    // at that instant passes through the seated thighs.
+    const first: IAutoMoviePose = resolveHumanPosture(
+      context.body,
+      laid.posture(0),
+    );
     return courseArmGoal({
       context,
-      plan: goals,
+      plan: laid,
       side: "left",
-      rest: AutoMovieMotionHumanArm.angles(entry.pose, "left"),
-      span: { start: 0, ready: 0, relax: duration, end: duration },
+      rest: AutoMovieMotionHumanArm.angles(first, "left"),
+      span: { start: 0, ready: 0, relax: laid.duration, end: laid.duration },
       pace,
       with: [
         {
           side: "right",
-          rest: AutoMovieMotionHumanArm.angles(entry.pose, "right"),
+          rest: AutoMovieMotionHumanArm.angles(first, "right"),
         },
       ],
     });
   }
+
+  /*
+   * The stroke before its arms are coursed (`goals`).
+   */
+  export interface IGoals {
+    /*
+     * The plan whose posture writes each arm's goal on its handle.
+     */
+    plan: IAutoMovieMotionHumanActionPlan;
+
+    /*
+     * The handles' fastest speed over the plan, metres a second: the pace the
+     * arms' course is admitted against (`precisionStrokePeak`).
+     */
+    pace: number;
+  }
 }
 
 const PERIOD: number = 60 / 26;
+
+/*
+ * The samples of the handle's way over its sweep.
+ */
+const ARC: number = 64;
+
+/*
+ * Where a sculler's elbow is hinted from the wrist in the rower's heading
+ * frame, metres: out to its side, barely below the handle, and back toward
+ * the body (provisional).
+ */
+const ELBOW: Readonly<IElbow> = {
+  out: 0.3,
+  drop: 0.04,
+  back: 0.14,
+};
+
+/*
+ * A sculler's elbow hint from the wrist, metres (`ELBOW`).
+ */
+interface IElbow {
+  /*
+   * Out to the arm's own side.
+   */
+  out: number;
+
+  /*
+   * Below the handle.
+   */
+  drop: number;
+
+  /*
+   * Back toward the body.
+   */
+  back: number;
+}
+
+/*
+ * The share of the stroke the left handle keeps back where the handles cross,
+ * so the leading left hand passes clear ahead of the right (provisional).
+ */
+const LEAD: number = 0.09;
+
+/*
+ * The turn of each scull's dip where the handles cross, degrees: the left
+ * handle raised and the right lowered by it, so the hands pass one over the
+ * other (provisional).
+ */
+const CROSS: number = 2;
+
+/*
+ * The dip the blade is lifted by over the recovery, degrees: the blade is
+ * carried just clear of the water, so the handle falls only a few
+ * centimetres on its inboard and the hands stay over the rising knees
+ * (provisional).
+ */
+const FEATHER: number = 3.5;
+
+/*
+ * The trunk's lean back past vertical at the finish, degrees (provisional): a
+ * deeper layback carries the shoulders back past the drawn-in arms, the upper
+ * arm into the trunk.
+ */
+const LAYBACK: number = 13;
 const EXTRACTION: number = 0.44;
 const SIDES = [
   ["left", "Left"],
@@ -282,19 +521,97 @@ const SIDES = [
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
- * One complete periodic drive with lift and an unloaded return.
+ * One complete periodic drive with lift and an unloaded return, its segments
+ * in sequence: the drive opens the legs, then swings the trunk, then draws the
+ * arms; the recovery reverses it, the hands away first, then the body over,
+ * then the slide, so the hands are past the knees before the knees rise. The
+ * order and the overlap of the segments are the rowing technique's (Soper &
+ * Hume 2004, doi:10.2165/00007256-200434120-00003; Kleshnev, The Biomechanics
+ * of Rowing, 2016, on the legs-trunk overlap of the rowing styles); the windows
+ * are provisional. The handle travels each segment's share of its way, the
+ * share the segment carries the shoulders along it on the actual shell.
  */
-function stroke(total: number): IStroke {
+function stroke(
+  total: number,
+  shares: Readonly<Record<Segment, number>>,
+): IStroke {
   const at: number = total - Math.floor(total);
-  const recovery: number = Math.max(0, (at - EXTRACTION) / (1 - EXTRACTION));
+  if (at <= EXTRACTION) {
+    const share: number = at / EXTRACTION;
+    return blend(
+      shares,
+      progress(share, DRIVE.legs),
+      progress(share, DRIVE.trunk),
+      progress(share, DRIVE.arms),
+      0,
+    );
+  }
+  const recovery: number = (at - EXTRACTION) / (1 - EXTRACTION);
+  // The blade is lifted clear as the hands go away and comes down to the
+  // water with the slide, so the hands rise again over the rising knees.
+  return blend(
+    shares,
+    1 - progress(recovery, RECOVERY.legs),
+    1 - progress(recovery, RECOVERY.trunk),
+    1 - progress(recovery, RECOVERY.arms),
+    progress(recovery, RECOVERY.arms) * (1 - progress(recovery, RECOVERY.legs)),
+  );
+}
+
+/*
+ * A segment's minimum-jerk progress over its window of a phase.
+ */
+function progress(share: number, window: readonly [number, number]): number {
+  const [from, to] = window;
+  return AutoMovieEngineMotionSampling.minimumJerkShare(
+    Math.min(1, Math.max(0, (share - from) / (to - from))),
+  );
+}
+
+/*
+ * The stroke from its segments: the handle travels the segments' shares of it.
+ */
+function blend(
+  shares: Readonly<Record<Segment, number>>,
+  legs: number,
+  trunk: number,
+  arms: number,
+  lift: number,
+): IStroke {
   return {
-    drive:
-      at <= EXTRACTION
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(at / EXTRACTION)
-        : 1 - AutoMovieEngineMotionSampling.minimumJerkShare(recovery),
-    lift: Math.sin(Math.PI * recovery),
+    drive: shares.legs * legs + shares.trunk * trunk + shares.arms * arms,
+    legs,
+    trunk,
+    arms,
+    lift,
   };
 }
+
+/*
+ * Each segment's window of the drive, shares of it: the legs first, the trunk
+ * swinging through the middle, and the arms straight until the legs are
+ * nearly down, drawing only through the drive's last two-fifths
+ * (provisional).
+ */
+const DRIVE: Readonly<Record<Segment, readonly [number, number]>> = {
+  legs: [0, 0.75],
+  trunk: [0.2, 0.9],
+  arms: [0.6, 1],
+};
+
+/*
+ * Each segment's window of the recovery, shares of it (provisional).
+ */
+const RECOVERY: Readonly<Record<Segment, readonly [number, number]>> = {
+  arms: [0, 0.4],
+  trunk: [0.1, 0.6],
+  legs: [0.3, 1],
+};
+
+/*
+ * The segments of a stroke.
+ */
+type Segment = "legs" | "trunk" | "arms";
 
 /*
  * The anatomical seat socket bears in the middle of the moving seat surface.
@@ -399,9 +716,26 @@ function admitRail(
  */
 interface IStroke {
   /*
-   * Drive progress: 0 at the catch, 1 at extraction, back to 0 over recovery.
+   * The handle's progress: 0 at the catch, 1 at extraction, back to 0 over
+   * recovery; its share of the handle's way from `stroke`, the oar's sweep
+   * once the plan reads it on its shell.
    */
   drive: number;
+
+  /*
+   * The legs' and the seat's progress, the same way.
+   */
+  legs: number;
+
+  /*
+   * The trunk's swing, the same way.
+   */
+  trunk: number;
+
+  /*
+   * The arms' draw, the same way.
+   */
+  arms: number;
 
   /*
    * Blade lift out of the water over recovery, in [0, 1].

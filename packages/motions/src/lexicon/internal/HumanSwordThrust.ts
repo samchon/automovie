@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanSword,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -85,7 +86,7 @@ export namespace HumanSwordThrust {
 
         // A thrust states no edge, so the blade is turned about its own line
         // the way the arm holds it with the least strain.
-        const landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+        const least: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
           StrikingRoll.hand(
             context,
             s.tool,
@@ -100,7 +101,7 @@ export namespace HumanSwordThrust {
             StrikingRoll.reachable(
               context,
               s.tool,
-              landed,
+              least,
               0,
               a.posture,
               HumanSword.FIX,
@@ -193,132 +194,204 @@ export namespace HumanSwordThrust {
         const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(a.target, a.reach),
         );
-        const reached: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          landed.point,
-          travel,
-        );
-        // Drawn that deep, the hand must still hold the tool on its line as
-        // the entry's body stands; the landing does (`StrikingRoll.reachable`
-        // above), so the chamber is the deepest draw the arm holds within the
-        // held-tool bound, found to that bound's own resolution by bisection
-        // between the landing and the hilt's depth.
-        function drawnAt(
-          depth: number,
-        ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-          return {
-            point: AutoMovieEngineVector3.subtract(
-              reached,
-              AutoMovieEngineVector3.scale(line, depth),
-            ),
-            rotation: landed.rotation,
-          };
-        }
-        function holds(depth: number): boolean {
-          return (
-            StrikingRoll.miss(
-              context,
-              s.tool,
-              drawnAt(depth),
-              0,
-              context.entry.posture,
-            ) <= StrikingRoll.MISS
+        function lay(
+          landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+        ): IAutoMovieMotionHumanActionPlan {
+          const reached: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            landed.point,
+            travel,
           );
-        }
-        let deepest: number = chamberDepth(s.shoulder, hilt, reached, line);
-        if (!holds(deepest)) {
-          let held: number = 0;
-          while (deepest - held > StrikingRoll.MISS) {
-            const middle: number = (held + deepest) / 2;
-            if (holds(middle)) held = middle;
-            else deepest = middle;
+          // Drawn that deep, the hand must still hold the tool on its line as
+          // the entry's body stands; the landing does (`StrikingRoll.reachable`
+          // above), so the chamber is the deepest draw the arm holds within the
+          // held-tool bound, found to that bound's own resolution by bisection
+          // between the landing and the hilt's depth.
+          function drawnAt(
+            depth: number,
+          ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+            return {
+              point: AutoMovieEngineVector3.subtract(
+                reached,
+                AutoMovieEngineVector3.scale(line, depth),
+              ),
+              rotation: landed.rotation,
+            };
           }
-          deepest = held;
-        }
-        const drawn: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-          drawnAt(deepest);
-
-        // The arm sets from its entry hold to the guard, the chamber, over
-        // its own travel there, the hand's or the elbow's
-        // (`HumanSwordTiming.setting`).
-        const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-          HumanSword.held(context, s.tool.side);
-        const armTravel: number = HumanSwordTiming.setting(
-          context,
-          s.tool,
-          entered,
-          drawn,
-          landed,
-          a.posture,
-        );
-
-        // A one-handed thrust recovers along its line to the guard
-        // (`StrikingBlade.coursed`); a supported one back to the entry hold.
-        const clock: IAutoMovieMotionClock = HumanSword.timed(
-          context,
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
-              a.target,
-              StrikingHeld.point(s.tool, drawn),
-            ),
-          ),
-          s.skill(HumanSword.SPEED.thrust),
-          0,
-          carried,
-          armTravel,
-          HumanSword.taken(context.params)
-            ? 0
-            : HumanSwordTiming.travel(
+          function holds(depth: number): boolean {
+            return (
+              StrikingRoll.miss(
+                context,
                 s.tool,
-                landed,
-                s.support === null ? drawn : entered,
-              ),
-        );
+                drawnAt(depth),
+                0,
+                context.entry.posture,
+              ) <= StrikingRoll.MISS
+            );
+          }
+          let deepest: number = chamberDepth(s.shoulder, hilt, reached, line);
+          if (!holds(deepest)) {
+            let held: number = 0;
+            while (deepest - held > StrikingRoll.MISS) {
+              const middle: number = (held + deepest) / 2;
+              if (holds(middle)) held = middle;
+              else deepest = middle;
+            }
+            deepest = held;
+          }
+          const drawn: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+            drawnAt(deepest);
 
-        // The landing follows a target that moves after the start.
-        const follow: HumanSwordFollow.IFollower = HumanSwordFollow(
-          context,
-          a.target,
-          clock.at("stroke"),
-        );
-        const planned: IAutoMovieMotionHumanActionPlan = StrikingBlade.coursed(
-          context,
-          {
-            tool: s.tool,
-            clock,
-            path: (
-              progress: number,
-            ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
-              point: AutoMovieEngineVector3.lerp(
-                drawn.point,
-                landed.point,
-                progress,
+          // The arm sets from its entry hold to the guard, the chamber, over
+          // its own travel there, the hand's or the elbow's
+          // (`HumanSwordTiming.setting`).
+          const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+            HumanSword.held(context, s.tool.side);
+          const armTravel: number = HumanSwordTiming.setting(
+            context,
+            s.tool,
+            entered,
+            drawn,
+            landed,
+            a.posture,
+          );
+
+          // A one-handed thrust recovers along its line to the guard
+          // (`StrikingBlade.coursed`); a supported one back to the entry hold.
+          const clock: IAutoMovieMotionClock = HumanSword.timed(
+            context,
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(
+                a.target,
+                StrikingHeld.point(s.tool, drawn),
               ),
-              rotation: AutoMovieEngineQuaternion.slerp(
-                drawn.rotation,
-                landed.rotation,
-                Math.min(1, progress),
-              ),
-            }),
-            back: 0,
-            follow: follow.at,
-            support: s.support,
-            advance: a.advance,
-            travel: a.travel,
-            line: a.line,
-            stay: HumanSword.taken(context.params),
-            stop: HumanSword.stopped(
-              context,
-              HumanSword.weak(s.tool, drawn),
-              HumanSword.weak(s.tool, landed),
-              a.target,
-              a.line,
             ),
-          },
-          armTravel,
-        );
-        return planned;
+            s.skill(HumanSword.SPEED.thrust),
+            0,
+            carried,
+            armTravel,
+            HumanSword.taken(context.params)
+              ? 0
+              : HumanSwordTiming.travel(
+                  s.tool,
+                  landed,
+                  s.support === null ? drawn : entered,
+                ),
+          );
+
+          // The landing follows a target that moves after the start.
+          const follow: HumanSwordFollow.IFollower = HumanSwordFollow(
+            context,
+            a.target,
+            clock.at("stroke"),
+          );
+          const planned: IAutoMovieMotionHumanActionPlan =
+            StrikingBlade.coursed(
+              context,
+              {
+                tool: s.tool,
+                clock,
+                path: (
+                  progress: number,
+                ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
+                  point: AutoMovieEngineVector3.lerp(
+                    drawn.point,
+                    landed.point,
+                    progress,
+                  ),
+                  rotation: AutoMovieEngineQuaternion.slerp(
+                    drawn.rotation,
+                    landed.rotation,
+                    Math.min(1, progress),
+                  ),
+                }),
+                back: 0,
+                follow: follow.at,
+                support: s.support,
+                advance: a.advance,
+                travel: a.travel,
+                line: a.line,
+                stay: HumanSword.taken(context.params),
+                stop: HumanSword.stopped(
+                  context,
+                  HumanSword.weak(s.tool, drawn),
+                  HumanSword.weak(s.tool, landed),
+                  a.target,
+                  a.line,
+                ),
+              },
+              armTravel,
+            );
+          return planned;
+        }
+
+        // The arm lays the thrust from its chamber to its landing on one
+        // elbow path, continued frame by frame and kept clear, and a roll
+        // whose course cannot be laid is refused there: its path loses its
+        // admitted arc on the way, the forearm's twist run out
+        // (`HumanLimbVanishedRefusal`), or no configuration keeps the hand on
+        // its site with the arm clear. A thrust states no edge, so any turn of
+        // the blade about its own line is the same thrust: the least-strained
+        // roll is laid first, then the blade turned about the stroke's line
+        // through the target, the nearest turn first, until one course is
+        // laid; where none is, the least-strained roll's own refusal stands.
+        let first: AutoMovieMotionHumanRefusal | undefined;
+        for (const turn of HumanSwordThrust.TURNS)
+          try {
+            return lay(turned(least, a.target, line, turn));
+          } catch (error) {
+            if (
+              !(error instanceof AutoMovieMotionHumanRefusal) ||
+              error.kind !== "reach"
+            )
+              throw error;
+            first ??= error;
+          }
+        throw first!;
       },
     };
+
+  /*
+   * The turns of the blade about the stroke's line a thrust lays, degrees,
+   * the least-strained roll's own first, then by distance from it.
+   */
+  export const TURNS: readonly number[] = [
+    0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180,
+  ];
+}
+
+/*
+ * A hand frame turned about a line through a point: its point carried round
+ * the line and its rotation turned with it, so a tool held on the line stays
+ * on it.
+ * Parameter frame: The hand frame.
+ * Parameter through: A point of the line, world metres.
+ * Parameter axis: The line's unit direction.
+ * Parameter degrees: The turn.
+ * Returns: The turned frame.
+ */
+function turned(
+  frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+  through: IAutoMovieVector3,
+  axis: IAutoMovieVector3,
+  degrees: number,
+): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+  if (degrees === 0) return frame;
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    axis,
+    degrees,
+  );
+  return {
+    point: AutoMovieEngineVector3.add(
+      through,
+      AutoMovieEngineQuaternion.rotateVector(
+        turn,
+        AutoMovieEngineVector3.subtract(frame.point, through),
+      ),
+    ),
+    rotation: AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
+    ),
+  };
 }
 
 /*
