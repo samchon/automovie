@@ -126,6 +126,14 @@ export namespace FamilyConicFit {
   const DENSE_MM: number = 0.25;
 
   /**
+   * How far inside (0, 1) every share of an admissible candidate stands raw, the room the stored rounding needs (as stored, a share
+   * need only stand inside (0, 1)), as `ADMISSIBLE_MARGIN` is the tangent meetings'. Held only strictly inside, a share the fit's step held at its wall (`descend`) left a grown start no room:
+   * rounded as stored, the spline between its new knots dipped past 0 (f1's eye, share field 8 at 4.5 mm), and every grown start of
+   * the eye was refused there.
+   */
+  const SHARE_ROOM: number = 1e-3;
+
+  /**
    * A section number as a family's text stores it: millimetres to 0.01, shares and angles to 1e-4. A share lives in the open interval
    * (0, 1), so it is stored at the nearest step inside it: rounded plainly, a share within 5e-5 of an end was stored on that end and the
    * chain refused. The face's wall, fitted at three knots, held a share 5e-5 short of 1 at its crown end, and every start grown from it
@@ -717,13 +725,16 @@ export namespace FamilyConicFit {
       const least: number = Math.min(...leastMeetings(t, layout));
       return Number.isFinite(least) ? least : -Infinity;
     }
-    // Every share strictly inside (0, 1) as the engine reads it, unclamped: the share barrier (`EDGE`) is a residual, not a wall, and f1's
+    // Every share at least `SHARE_ROOM` inside (0, 1) as the engine reads it, unclamped: the share barrier (`EDGE`) is a residual, not a wall, and f1's
     // slit cutter, fitted on the corrected trunk, stored a shoulder whose spline between knots fell to -0.010 ("shoulder outside (0, 1)").
     const shares: number[] = units
       .map((unit: C.Unit, f: number): number => (unit === "share" ? f : -1))
       .filter((f: number): boolean => f >= 0);
-    function inside(t: number[]): boolean {
-      return shares.every((f: number): boolean => t[f]! > 0 && t[f]! < 1);
+    // The room is the raw candidate's: as stored, a share needs only stand inside (0, 1), as the engine reads it. Checked against the
+    // room again, a share the fit held on the room's wall was rounded onto it (f1's wall at its crown end, 0.9990) and every grown start
+    // was refused there.
+    function inside(t: number[], room: number = SHARE_ROOM): boolean {
+      return shares.every((f: number): boolean => t[f]! > room && t[f]! < 1 - room);
     }
     function admissible(values: number[][]): boolean {
       return judge(values).admitted;
@@ -754,7 +765,7 @@ export namespace FamilyConicFit {
         if (!plain) admitted = false;
         else if (admitted) {
           const r: number[] = theta(rounded, b);
-          admitted = C.chain(r, layout).fault === null && meeting(r) >= margin && inside(r);
+          admitted = C.chain(r, layout).fault === null && meeting(r) >= margin && inside(r, 0);
         }
       });
       return { admitted, raw, fault, margins: read };
@@ -782,7 +793,7 @@ export namespace FamilyConicFit {
       }
       out.push(phases[0]! + 2 * Math.PI - phases[K - 1]!);
       for (const least of leastMeetings(t, layout)) out.push(least - margin);
-      for (const f of shares) out.push(t[f]!, 1 - t[f]!);
+      for (const f of shares) out.push(t[f]! - SHARE_ROOM, 1 - SHARE_ROOM - t[f]!);
       return out.every(Number.isFinite) ? out : null;
     }
     let mu: number = 0;
@@ -1148,7 +1159,7 @@ export namespace FamilyConicFit {
                   at: `${s.toFixed(2)} ${form} arc ${worst.arc} ${side}`,
                 };
               const outside: number[] = shares.filter(
-                (f: number): boolean => !(t[f]! > 0 && t[f]! < 1),
+                (f: number): boolean => !(t[f]! > SHARE_ROOM && t[f]! < 1 - SHARE_ROOM),
               );
               if (fault !== null || !(value >= margin) || outside.length > 0) {
                 const key: number = Math.floor(s / 20) * 20;
@@ -1731,7 +1742,7 @@ export namespace FamilyConicFit {
       if (
         !shares.every(
           (f: number): boolean =>
-            t[f]! > 0 && t[f]! < 1 && r[f]! > 0 && r[f]! < 1,
+            t[f]! > SHARE_ROOM && t[f]! < 1 - SHARE_ROOM && r[f]! > 0 && r[f]! < 1,
         )
       )
         return -Infinity;
@@ -1982,7 +1993,7 @@ export namespace FamilyConicFit {
       if (
         !shares.every(
           (f: number): boolean =>
-            t[f]! > 0 && t[f]! < 1 && r[f]! > 0 && r[f]! < 1,
+            t[f]! > SHARE_ROOM && t[f]! < 1 - SHARE_ROOM && r[f]! > 0 && r[f]! < 1,
         )
       )
         return false;
