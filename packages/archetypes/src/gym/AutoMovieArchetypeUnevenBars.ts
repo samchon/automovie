@@ -111,7 +111,17 @@ export namespace AutoMovieArchetypeUnevenBars {
   }
 
   /* The competition uneven bars dimensions and named grips. */
-  /** The central grip of the low and high rails. */
+  /**
+   * The affordance ids:
+   *
+   * - `lowBar`: the low rail, on `-Z`, its top at `lowHeight`.
+   * - `highBar`: the high rail, on `+Z`, its top at `highHeight`.
+   *
+   * Each is a bar the hands grip anywhere along its whole `length`, the rail's
+   * diameter (`diameter`) across the grip, and any turn about it is the same
+   * grasp. Each frame is unrotated at the rail's middle on its axis, so `+X`
+   * runs along the rail and `+Y` up.
+   */
   export type Affordance = "lowBar" | "highBar";
 
   /**

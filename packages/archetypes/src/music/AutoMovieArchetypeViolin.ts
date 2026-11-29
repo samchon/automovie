@@ -48,7 +48,19 @@ export namespace AutoMovieArchetypeViolin {
     | "upperBout"
     | "waist";
 
-  /** The named playing and carrying contacts. */
+  /**
+   * The affordance ids. The violin lies on its back with its neck toward `+X`:
+   *
+   * - `neck`: the neck from the body to the nut, a bar the left hand grips in a
+   *   power grip across the neck's thickness, framed at its middle with `+Y` up
+   *   and `+X` toward the nut; its flat fingerboard makes the grasp repeat
+   *   after half a turn.
+   * - `string1` to `string4`: each string from the nut, at the neck's thickness
+   *   above the top, to the bridge, at the bridge's height. Each is a bar
+   *   framed at its middle with `+Y` up and `+X` along it toward the nut.
+   *   `string1` is the E on the `-Z` edge, and the strings are spaced as the
+   *   luthiers' table gives at the nut and the bridge.
+   */
   export type Affordance = "neck" | `string${number}`;
 
   /** The identifier and dimension overrides for this instrument. */

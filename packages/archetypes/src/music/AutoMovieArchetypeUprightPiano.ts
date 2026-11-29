@@ -45,7 +45,28 @@ export namespace AutoMovieArchetypeUprightPiano {
     | "octave"
     | "width";
 
-  /** The named playing and carrying contacts. */
+  /**
+   * The affordance ids. The keyboard faces `+Z`, and a player facing it along
+   * `-Z` has the bass at the left, on `-X`:
+   *
+   * - `key1` to `key88`: each key, numbered from the bottom A, a button framed
+   *   unrotated at the middle of its top with `+Y` up. A press moves the key's
+   *   part down by the drawn `dip`. A black key's site sits higher, on its
+   *   raised top, and nearer the case, at the middle of its shorter run.
+   * - `keybed`: the plane of the white keys' tops at the keys' middle, an
+   *   unrotated surface frame with `+Y` up, the 52 white keys wide along `X`
+   *   and the key length deep along `Z`, where the player's hands rest.
+   * - `lid`: the fallboard's hinge on the case's front just above the keys' back
+   *   ends, its `+Y` axis along `X`. The fallboard stands upright at rest, and
+   *   a travel of up to 90 degrees lays it flat over the keys.
+   * - `damperPedalHinge`: the damper pedal's hinge at the case's front, 0.09 m to
+   *   `+X` (the player's right) and 67 mm above the floor, its `+Y` axis along
+   *   `X`. Its travel of about 7 degrees lowers the pedal's front by 12 mm.
+   * - `damperPedal`: the pedal's plate, 95 mm in front of the case, where the
+   *   player's right foot presses, an unrotated frame with `+Y` up that rides
+   *   `damperPedalHinge`. The plate is 47 mm wide along `X` and 115 mm deep
+   *   along `Z`.
+   */
   export type Affordance =
     | "damperPedal"
     | "damperPedalHinge"

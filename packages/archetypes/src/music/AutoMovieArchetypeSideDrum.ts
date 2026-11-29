@@ -34,7 +34,14 @@ export namespace AutoMovieArchetypeSideDrum {
    */
   export type Dimension = "depth" | "diameter" | "mass";
 
-  /** The named playing and carrying contacts. */
+  /**
+   * The affordance ids, each an unrotated frame with `+Y` up:
+   *
+   * - `head`: the batter head's centre on top of the shell, the surface the
+   *   sticks strike; it spans the drum's `diameter` along `X` and `Z`.
+   * - `sling`: a hook on the shell's `+X` side at its top edge, where a sling or
+   *   a carrier holds the drum.
+   */
   export type Affordance = "head" | "sling";
 
   /** The identifier and dimension overrides for this instrument. */

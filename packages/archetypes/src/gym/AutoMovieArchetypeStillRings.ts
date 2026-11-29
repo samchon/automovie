@@ -17,8 +17,8 @@ import { AutoMovieArchetypeStillRingsData } from "./internal/AutoMovieArchetypeS
 export namespace AutoMovieArchetypeStillRings {
   /**
    * A competition still-rings frame. Each ring has its own grip and fore-aft
-   * travel around its cable attachment. The model stands on the floor and the two
-   * rings sit side by side along X.
+   * travel around its cable attachment. The model stands on the floor and the
+   * two rings sit side by side along X.
    *
    * @param params Fixed dimensions within the admitted bands and its model id.
    * @param seed Draws unspecified dimensions within their bands; absent selects
@@ -185,7 +185,21 @@ export namespace AutoMovieArchetypeStillRings {
    * Companion dimensions and independently posed contacts of
    * {@link createStillRings}.
    */
-  /** One grip and the fore-aft pivot that carries it on each side. */
+  /**
+   * The affordance ids:
+   *
+   * - `leftPivot`, `rightPivot`: each ring's cable attachment under the beam, on
+   *   `+X` and `-X` half the `spacing` from the middle, the lower inner edge's
+   *   height plus the `suspension` above the floor. Each is a hinge whose `+Y`
+   *   axis runs along `X`, so the cable, strap and ring swing fore and aft, up
+   *   to 80 degrees either way.
+   * - `leftGrip`, `rightGrip`: the bottom of each ring, the tube's axis at the
+   *   ring's lowest point, where a hand closes round the tube's diameter
+   *   (`diameter`); any turn about it is the same grasp. Each frame is
+   *   unrotated at rest, with `+X` along the ring's bottom, and rides its
+   *   side's pivot, so it moves as the ring swings. The grip is one of the
+   *   ring's 12 straight sections long.
+   */
   export type Affordance =
     | "leftGrip"
     | "rightGrip"

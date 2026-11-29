@@ -15,7 +15,8 @@ export namespace AutoMovieArchetypeRhythmicBall {
    * `grip` gives throws and catches its centre and diameter. `palm` marks the
    * lower pole where the upward-facing hand can bear the ball in a held pose.
    *
-   * @param params Fixed dimensions inside their admitted bands and its model id.
+   * @param params Fixed dimensions inside their admitted bands and its model
+   *   id.
    * @param seed Draws unspecified dimensions within their bands; absent selects
    *   their midpoints.
    * @returns The ball with its handling and palm contacts.
@@ -70,7 +71,15 @@ export namespace AutoMovieArchetypeRhythmicBall {
   }
 
   /* The rhythmic ball dimensions and its handling contacts. */
-  /** The centre and lower surface of the ball. */
+  /**
+   * The affordance ids:
+   *
+   * - `grip`: the ball's centre, one radius above the floor, an unrotated frame
+   *   where a hand closes round the ball's whole diameter; any turn is the same
+   *   grasp.
+   * - `palm`: the ball's lowest point at the model's origin, where it rests on an
+   *   open palm. Its `+Y` points down, out of the ball.
+   */
   export type Affordance = "grip" | "palm";
 
   /** Diameter in metres and mass in kilograms. */

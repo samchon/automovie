@@ -34,7 +34,16 @@ export namespace AutoMovieArchetypeBugle {
    */
   export type Dimension = "bell" | "length" | "mass";
 
-  /** The named playing and carrying contacts. */
+  /**
+   * The affordance ids. The bugle lies flat with its two straight runs of tube
+   * along `X`, the bell's run on `-Z` and the mouthpiece's run on `+Z`:
+   *
+   * - `grip`: the middle of the mouthpiece's run, where one hand holds the bugle
+   *   in a power grip round the tube. Its `+Y` points up and its `+X` along the
+   *   run; any turn about the tube is the same grasp.
+   * - `mouthpiece`: the mouthpiece's rim at that run's `-X` end, a socket the
+   *   player's lips meet, its `+Y` pointing back out along `-X`.
+   */
   export type Affordance = "grip" | "mouthpiece";
 
   /** The identifier and dimension overrides for this instrument. */
