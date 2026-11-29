@@ -1,68 +1,161 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionEvent,
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSeated,
+  IAutoMovieMotionHumanSupport,
   IAutoMovieMotionHumanTravelCar,
-  IAutoMovieRigidTransform,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { stand } from "../../actions/internal/stand";
+import { standUpright } from "../../actions/internal/standUpright";
+import { support } from "../../actions/internal/support";
+import { supportContact } from "../../actions/internal/supportContact";
+import type { supportCourse } from "../../actions/internal/supportCourse";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { sit } from "../../everyday/internal/sit";
+import { seated } from "../../everyday/internal/seated";
+import { sitPlace } from "../../everyday/internal/sitPlace";
+import { getUp } from "../../floor/internal/getUp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
+import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HumanMountRider } from "./HumanMountRider";
 
 /*
- * Getting into a car through its door: the person stands in the doorway with
- * the back to the seat, sits down onto it sideways with the legs still outside,
- * then swings round on the seat to face the way the seat faces, and the head is
- * ducked under the door's top throughout. Register `HumanTravelCar.getIn` to
- * use it.
+ * Getting into a car through its door, leg first: standing beside the door,
+ * the person puts the leg nearer the car in over the sill while the other leg
+ * stands, lowers the pelvis onto the seat, then brings the trailing leg in as
+ * the pelvis swivels to face the way the seat faces, the head ducked under the
+ * door's top throughout. Register `HumanTravelCar.getIn` to use it.
  *
- * People get into a car seat by sitting first and bringing the legs in after,
- * and lower the head under the roof's edge as they go (the "sit-then-swing"
- * entry of the ergonomics of vehicle ingress; Giacomin and Quattrocolo 1997,
- * Appl Ergon 28:261, describe it; the timing and the angles here are
- * provisional, not read from them). The sitting is `sit` onto the seat turned
- * to face out of the door; the swing turns the seated body about the seat's
- * middle by the minimum-jerk profile (Flash and Hogan 1985) over `SWING`
- * seconds. The duck is a forward flexion of the spine added wherever the crown,
- * inside the door's plane or within `HEAD` of it, would come nearer than
- * `CLEAR` to the opening's top; it is solved at `SAMPLES` instants at plan time
- * and grows and fades over `LEAD` seconds around each, so the head goes down
- * before it reaches the edge.
+ * Most drivers enter leg first: 26 of the 30 drivers Chateauroux and Wang
+ * (2010) recorded led with one leg, the other 4 sat down with both legs out
+ * (as Shippen and May 2016, Applied Ergonomics, summarise). Komaris et al.
+ * (2020, International Biomechanics 7:9) describe the leading knee raised and
+ * flexed and its foot landing under the steering wheel while the other foot
+ * pivots on the ground, until the buttocks reach the seat 1.2 to 1.9 s after
+ * the descent begins (their table 6). The leading leg is the one nearer the
+ * car, read from the door's side of the seat, so the entry mirrors between
+ * left- and right-hand drive. The movement is a support sequence (`support`):
+ * both feet settled (`STAND`), the trailing foot stepped to its pivot beside
+ * the sill (`STAND`, event `pivot`), a single-leg stance on it with the leading
+ * foot lifted (`STEP`, event `leadIn`), the pelvis lowered onto the seat's
+ * socket as the leading foot lands on the cabin floor (`LOWER`, event
+ * `seated`), and both feet onto their rests as the seated body swivels to the
+ * seat's heading (`SWING`, event `swung`). The trailing foot pivots about its
+ * ball on the door's plane under the seat's socket, and leaving it rises
+ * `SILL` clear of the pivot, passes `SILL` above the sill and comes down onto
+ * its rest from `SILL` above. Seated, the body stays
+ * nearest a chair's sitting posture (`SEATED`). A foot steps to the rest the
+ * seat declares on its side (`IAutoMovieMotionHumanSeated.ISeat.footrests`);
+ * with none it comes in free, for the action after to place. The hand on the
+ * side away from the door takes what the seat declares for it
+ * (`IAutoMovieMotionHumanSeated.ISeat.handholds`, a driver's steering wheel
+ * rim) as the pelvis comes down, placed and turned as a ride holding it is
+ * (`HumanMountRider.wrist`), and keeps it; the other arm hangs. The duck is a
+ * forward flexion of the spine added wherever the crown, inside the door's
+ * plane or within `HEAD` of it, would come nearer than `CLEAR` to the
+ * opening's top; it is solved at `SAMPLES` instants at plan time and grows and
+ * fades over `LEAD` seconds around each, so the head goes down before it
+ * reaches the edge, and it leaves the inner hand where the entry puts it as
+ * it reaches for its hold and holds it.
  *
  * Refused: an opening narrower than the body's chest (`reach` on `aperture`,
  * with the width needed), and one so low that even `DUCK` degrees of flexion
  * leave the crown above its top (`reach` on `aperture`, with the height
- * needed). First pass: the legs are carried round with the body and are not
- * lifted over the sill, and the door's leaf is taken as open.
+ * needed). First pass: the door's leaf is taken as open, and the body is not
+ * checked against the door frame beyond the crown's duck.
  *
  * The crown is read by one reader prepared for the entry
  * (`HumanTrunk.preparePoint`). Each sampled instant's search resolves the
- * sitting posture there once and bisects the flexion on one forward-kinematics
+ * entry's posture there once and bisects the flexion on one forward-kinematics
  * reader, each trial changing the spine's flexion alone; a refusal reports the
  * excess the full duck leaves.
  */
 export namespace HumanTravelCar {
   /*
-   * Seconds the seated body takes to swing round to face the seat's way
-   * (provisional).
+   * Seconds the body stands settled on both feet before the leading leg lifts,
+   * and seconds the trailing foot's step to its pivot takes (provisional, not
+   * read from a study: Komaris et al. time the entry from the descent, not
+   * these steps before it; a quarter second, short of a walking step).
    */
-  export const SWING: number = 1.2;
+  export const STAND: number = 0.25;
+
+  /*
+   * Seconds the body takes onto a single-leg stance with the leading foot
+   * lifted, and seconds the pelvis then takes down onto the seat while that
+   * foot comes over the sill onto the cabin floor: together 1.8 s, inside the
+   * 1.2 to 1.9 s that Komaris et al. (2020, International Biomechanics 7:9,
+   * table 6) measured from the start of the descent to the buttocks' first
+   * contact with the seat (the split between the two is provisional; the
+   * lowering takes the longer share, as it carries the foot's course over the
+   * sill).
+   */
+  export const STEP: number = 0.4;
+
+  /*
+   * See `STEP`.
+   */
+  export const LOWER: number = 1.4;
+
+  /*
+   * Seconds the trailing leg takes in over the sill once the pelvis is seated,
+   * the seated body swivelling to the seat's heading as it comes: the support
+   * sequence's own time for a move into a stance (`support.SECONDS`).
+   */
+  export const SWING: number = support.SECONDS;
+
+  /*
+   * The hip's and the knee's flexion the seated stances stay nearest, degrees:
+   * the thighs level and the lower legs upright, as in the seated reference
+   * posture of ISO 7250-1.
+   */
+  export const SEATED: number = 90;
+
+  /*
+   * How far above the sill, and above both ends of the step, a foot's toes
+   * pass as it steps across the door's plane, metres (provisional: about four
+   * times the 12.9 mm mean minimum toe clearance of a walking swing, Winter
+   * 1992, since a sill is stepped over deliberately).
+   */
+  export const SILL: number = 0.05;
+
+  /*
+   * The share of the turn from the entry's heading to the seat's the body has
+   * made as the pelvis lands; the rest comes as the seated body swivels while
+   * the trailing leg swings in (provisional, not read from a study: the
+   * studies time the phases but publish no pelvis heading; half, so the seat
+   * is reached facing between the door and the seat's way).
+   */
+  export const LANDING: number = 0.5;
+
+  /*
+   * How far from the seat's front edge toward its rest the leading foot first
+   * lands on the cabin floor, a share of the way (provisional, not read from a
+   * study: Komaris et al. place it under the steering wheel, short of the
+   * pedal, without a distance).
+   */
+  export const LAND: number = 0.6;
 
   /*
    * The least gap kept between the crown and the opening's top, metres
@@ -97,8 +190,9 @@ export namespace HumanTravelCar {
   export const SAMPLES: number = 48;
 
   /*
-   * Get into a car seat through its door: sit sideways, swing in, the head
-   * ducked under the opening's top.
+   * Get into a car seat through its door leg first: the nearer leg in, the
+   * pelvis lowered onto the seat, the trailing leg in, the head ducked under
+   * the opening's top.
    */
   export const getIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTravelCar.IParams> =
     {
@@ -147,82 +241,338 @@ export namespace HumanTravelCar {
           0
         )
           out = AutoMovieEngineVector3.scale(out, -1);
-        const outward: number = (Math.atan2(out.x, out.z) * 180) / Math.PI;
 
-        // Sit down sideways, facing out of the door.
-        const aside: IAutoMovieMotionHumanSeated.ISeat = {
-          ...seat,
-          at: {
-            ...AutoMovieEngineVector3.add(
-              centre,
-              AutoMovieEngineVector3.scale(out, depth / 2),
-            ),
-            y: seat.at.y,
+        // The leg nearer the car leads: standing beside the door facing the
+        // seat's way, it is the leg on the side away from the door (the seat
+        // frame's +X is the sitter's left).
+        const left: IAutoMovieVector3 = HumanFrame.point(
+          { origin: { x: 0, y: 0, z: 0 }, yaw: seat.yaw },
+          { x: 1, y: 0, z: 0 },
+        );
+        const lead: AutoMovieHumanSide =
+          left.x * out.x + left.z * out.z > 0 ? "right" : "left";
+        const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+        const [leadFloor, trailFloor]: IAutoMovieVector3[] =
+          supportContact.onFloors(body, context.entry.posture, [
+            `${lead}Foot`,
+            `${trail}Foot`,
+          ]);
+        const inside: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> =
+          seat.footrests ?? {};
+        const socket: IAutoMovieVector3 = seated.point(body, seat);
+        const turnTo: number = AutoMovieEngineMath.wrapDegrees(
+          seat.yaw - context.entry.posture.yaw,
+        );
+        function bear(
+          part: IAutoMovieMotionHumanSupport.Part,
+          at: IAutoMovieVector3,
+        ): IAutoMovieMotionHumanSupport.IContact {
+          return {
+            part,
+            kind: "bear",
+            target: { kind: "point", frame: "world", at, normal: UP },
+          };
+        }
+        // A foot steps to its rest when the seat declares one; otherwise it
+        // comes in free, for the ride after to place.
+        function feet(
+          sides: readonly AutoMovieHumanSide[],
+        ): IAutoMovieMotionHumanSupport.IContact[] {
+          return sides.flatMap(
+            (
+              side: AutoMovieHumanSide,
+            ): IAutoMovieMotionHumanSupport.IContact[] =>
+              inside[side] === undefined
+                ? []
+                : [bear(`${side}Foot`, inside[side]!)],
+          );
+        }
+        // The leading foot first lands on the cabin floor short of its rest,
+        // under the wheel (Komaris et al. 2020), at the lowest declared rest's
+        // height, and moves onto the rest with the trailing leg.
+        const rests: readonly IAutoMovieVector3[] = Object.values(inside);
+        const landing: IAutoMovieMotionHumanSupport.IContact[] =
+          inside[lead] === undefined
+            ? []
+            : [
+                bear(`${lead}Foot`, {
+                  ...AutoMovieEngineVector3.lerp(seat.at, inside[lead]!, LAND),
+                  y: Math.min(
+                    ...rests.map((rest: IAutoMovieVector3): number => rest.y),
+                  ),
+                }),
+              ];
+        function free(
+          sides: readonly AutoMovieHumanSide[],
+        ): IAutoMovieMotionHumanSupport.Part[] {
+          return sides
+            .filter(
+              (side: AutoMovieHumanSide): boolean => inside[side] === undefined,
+            )
+            .map(
+              (side: AutoMovieHumanSide): IAutoMovieMotionHumanSupport.Part =>
+                `${side}Foot`,
+            );
+        }
+        const standing: IAutoMovieMotionHumanSupport.IStance["prefer"] =
+          getUp.quiet(body);
+        // Seated on the car's seat as on a chair (`sit`): the trunk upright,
+        // the arms hanging relaxed, the thighs level and the knees at a right
+        // angle, the seated reference posture of ISO 7250-1 (the subject
+        // erect, thighs horizontal, lower legs vertical); the feet's rests
+        // and the seat's socket then fit the legs.
+        const sitting: IAutoMovieMotionHumanSupport.IStance["prefer"] = {
+          pitch: sitPlace.BACKS.upright.pitch,
+          roll: 0,
+          joints: {
+            ...stand.relaxed(body),
+            ...standUpright.of(body).joints,
+            leftUpperLeg: [SEATED, 0, 0],
+            rightUpperLeg: [SEATED, 0, 0],
+            leftLowerLeg: [SEATED, 0, 0],
+            rightLowerLeg: [SEATED, 0, 0],
           },
-          yaw: outward,
-          depth,
         };
-        const down: IAutoMovieMotionHumanActionPlan = sit.plan({
-          ...context,
-          params: {
-            seat: aside,
-            ...(context.params.hold === undefined
-              ? {}
-              : { hold: context.params.hold }),
-          },
-        });
-        const sat: number = down.duration;
-        const duration: number = sat + SWING;
-        const end: IAutoMovieMotionHumanPosture = down.posture(sat);
-        const turn: number = ((((seat.yaw - outward) % 360) + 540) % 360) - 180;
-        const pivot: IAutoMovieVector3 = { ...centre, y: seat.at.y };
-        const seatedFrame: IAutoMovieRigidTransform = {
-          position: pivot,
-          rotation: HumanFrame.turn(0),
-        };
-        /*
-         * Move the actual seated endpoint around the fixed seat pivot.
-         */
-        function swung(u: number): IAutoMovieMotionHumanPosture {
-          return carryHumanPosture(end, seatedFrame, {
-            position: pivot,
-            rotation: HumanFrame.turn(
-              turn *
-                AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u)),
+        const trailing: IAutoMovieMotionHumanSupport.IContact = bear(
+          `${trail}Foot`,
+          trailFloor,
+        );
+        // The trailing foot pivots on the ground beside the sill about its
+        // ball, the toe joint its bearing contact holds, where it bears the
+        // body as the leading leg goes in and the pelvis comes down: that
+        // joint under the seat's socket on the door's plane, the heel out on
+        // the ground and the toes under the sill.
+        const under: IAutoMovieVector3 = { ...socket, y: trailFloor.y };
+        const pivot: IAutoMovieMotionHumanSupport.IContact = bear(
+          `${trail}Foot`,
+          AutoMovieEngineVector3.subtract(
+            under,
+            AutoMovieEngineVector3.scale(
+              out,
+              (under.x - through.at.x) * out.x +
+                (under.z - through.at.z) * out.z,
             ),
+          ),
+        );
+        // The inner hand steadies the pelvis as it comes down on what the
+        // seat declares for it (a driver's steering wheel rim,
+        // `IAutoMovieMotionHumanSeated.ISeat.handholds`) and keeps it; the
+        // outer arm hangs. The hand takes the hold placed and turned as a
+        // ride holding the same affordance is (`HumanMountRider.wrist`): the
+        // palm against the point's outward normal, the fingers across the
+        // handle's axis on the side the seated body faces, so the ride after
+        // continues the elbow the entry leaves.
+        const hold: IAutoMovieMotionHumanSeated.IHandhold | undefined =
+          seat.handholds?.[lead];
+        const held: IAutoMovieMotionHumanSupport.IContact[] = [];
+        if (hold !== undefined) {
+          const normal: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(hold.rotation, UP);
+          const wrist: ReturnType<typeof HumanMountRider.wrist> =
+            HumanMountRider.wrist(
+              body,
+              { ...context.entry.posture, yaw: seat.yaw, pitch: 0, roll: 0 },
+              {
+                point: hold.position,
+                normal,
+                axis: AutoMovieEngineQuaternion.rotateVector(hold.rotation, {
+                  x: 1,
+                  y: 0,
+                  z: 0,
+                }),
+                ...(hold.aperture === undefined
+                  ? {}
+                  : { radius: hold.aperture / 2 }),
+              },
+            );
+          const rotation: IAutoMovieQuaternion = HumanHand.rotation(lead, {
+            fingers: wrist.fingers,
+            palm: AutoMovieEngineVector3.scale(normal, -1),
+          });
+          // The contact holds the hand's grip datum, so the target is that
+          // datum where the ride's wrist and turn carry it.
+          held.push({
+            part: `${lead}Hand`,
+            kind: "grip",
+            target: {
+              kind: "point",
+              frame: "world",
+              at: AutoMovieEngineVector3.add(
+                wrist.point,
+                AutoMovieEngineQuaternion.rotateVector(
+                  rotation,
+                  HumanHand.offset(body, lead, "grip").point,
+                ),
+              ),
+            },
+            rotation,
           });
         }
-        const undocked: IAutoMovieMotionHumanActionPlan["posture"] = (
-          t: number,
-          channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-          resolution?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[2],
-          projection?: Parameters<
-            IAutoMovieMotionHumanActionPlan["posture"]
-          >[3],
-        ): IAutoMovieMotionHumanPosture =>
-          t <= sat
-            ? down.posture(t, channels, resolution, projection)
-            : swung((t - sat) / SWING);
+        const stances: IAutoMovieMotionHumanSupport.IStance[] = [
+          {
+            contacts: [bear(`${lead}Foot`, leadFloor), trailing],
+            seconds: STAND,
+            prefer: standing,
+          },
+          // The trailing foot steps beside the sill while the leading foot
+          // still stands, so one foot always bears.
+          {
+            contacts: [bear(`${lead}Foot`, leadFloor), pivot],
+            seconds: STAND,
+            event: "pivot",
+            prefer: standing,
+          },
+          {
+            contacts: [pivot],
+            free: [`${lead}Foot`],
+            seconds: STEP,
+            turn: LANDING * turnTo,
+            event: "leadIn",
+            prefer: standing,
+          },
+          {
+            contacts: [...landing, pivot, bear("seat", socket), ...held],
+            free: free([lead]),
+            seconds: LOWER,
+            turn: LANDING * turnTo,
+            event: "seated",
+            prefer: sitting,
+          },
+          {
+            contacts: [...feet([lead, trail]), bear("seat", socket), ...held],
+            free: free([lead, trail]),
+            seconds: SWING,
+            turn: turnTo,
+            event: "swung",
+            prefer: sitting,
+          },
+        ];
+        // A foot stepping across the door's plane passes over its sill.
+        function point(
+          contact: IAutoMovieMotionHumanSupport.IContact,
+        ): IAutoMovieVector3 | undefined {
+          const target: IAutoMovieMotionHumanSupport.IContact["target"] =
+            contact.target;
+          return target !== undefined &&
+            target !== "on" &&
+            target.kind === "point" &&
+            target.frame === "world"
+            ? target.at
+            : undefined;
+        }
+        function across(at: IAutoMovieVector3): number {
+          return (at.x - through.at.x) * out.x + (at.z - through.at.z) * out.z;
+        }
+        const course: supportCourse.ICourse = {
+          via: (
+            previous: IAutoMovieMotionHumanSupport.IContact,
+            next: IAutoMovieMotionHumanSupport.IContact,
+          ): readonly IAutoMovieVector3[] | undefined => {
+            // The one step that crosses the threshold is the trailing foot's
+            // from its pivot, whose ball stands on the door's plane, onto the
+            // cabin's side; every other step stays on one side of it.
+            if (previous !== pivot) return undefined;
+            const from: IAutoMovieVector3 | undefined = point(previous);
+            const to: IAutoMovieVector3 | undefined = point(next);
+            if (from === undefined || to === undefined || across(to) >= 0)
+              return undefined;
+            // The foot rises off its pivot over the sill, then comes down onto
+            // where it lands from above, as an ordinary step does, so its sole
+            // never travels within either floor's band.
+            return [
+              { ...from, y: from.y + SILL },
+              { ...from, y: Math.max(from.y, to.y, through.at.y) + SILL },
+              { ...to, y: to.y + SILL },
+            ];
+          },
+        };
+        const entered: IAutoMovieMotionHumanActionPlan = support.plan(
+          { ...context, params: { stances } },
+          course,
+        );
+        const duration: number = entered.duration;
+        const undocked: IAutoMovieMotionHumanActionPlan["posture"] =
+          entered.posture;
 
         // The duck each sampled instant needs, by bisection on the spine's added flexion.
         const top: number = through.at.y + through.height - CLEAR;
+        // The duck bends the trunk over what the hand reaches for and holds,
+        // not the hand: from the key the reach leaves to the hold's end, a
+        // hand the posture states in joints (reaching, or on its hold at a
+        // key's own instant) stays where the entry puts it, its arm fitted
+        // there under the ducked trunk, as the limb goals between the keys of
+        // the hold already keep it. Moved with the trunk, the reaching hand
+        // would come to its hold and jump onto it.
+        const holding: IAutoMovieMotionHumanContactWindow | undefined =
+          entered.contacts.find(
+            (window: IAutoMovieMotionHumanContactWindow): boolean =>
+              window.part === `${lead}Hand`,
+          );
+        const reaches: number =
+          holding === undefined
+            ? 0
+            : Math.max(
+                0,
+                ...entered.events
+                  .map((event: { share: number }): number => event.share)
+                  .filter((share: number): boolean => share < holding.from),
+              );
+        const arm: AutoMovieHumanLimb = `${lead}Arm`;
         function ducked(
           posture: IAutoMovieMotionHumanPosture,
           degrees: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture {
+          if (degrees === 0) return posture;
           const spine: readonly [number, number, number] = posture.joints
             .spine ?? [0, 0, 0];
-          return degrees === 0
-            ? posture
-            : {
-                ...posture,
-                joints: {
-                  ...posture.joints,
-                  spine: [spine[0] + degrees, spine[1], spine[2]],
+          const bent: IAutoMovieMotionHumanPosture = {
+            ...posture,
+            joints: {
+              ...posture.joints,
+              spine: [spine[0] + degrees, spine[1], spine[2]],
+            },
+          };
+          if (
+            holding === undefined ||
+            t < reaches * duration ||
+            t > holding.to * duration ||
+            posture.limbs[arm] !== undefined
+          )
+            return bent;
+          const hand: AutoMovieHumanoidBone = `${lead}Hand`;
+          const elbow: AutoMovieHumanoidBone = `${lead}LowerArm`;
+          const pose: IAutoMoviePose = resolveHumanPosture(body, posture);
+          const bones: ReturnType<typeof poseBones> = poseBones(
+            body,
+            pose,
+            undefined,
+            new Set([hand, elbow]),
+          );
+          const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
+            body,
+            pose,
+            arm,
+          );
+          return {
+            ...bent,
+            limbs: {
+              ...bent.limbs,
+              // The posture's own arm angles and swivel keep the upper arm's
+              // near-free twist, as a held limb's goal keeps its keys'
+              // (`prepareSupportHeldFrames`).
+              [arm]: {
+                point: bones.get(hand)!.worldPosition,
+                rotation: bones.get(hand)!.worldRotation,
+                bend: bones.get(elbow)!.worldPosition,
+                reference: {
+                  upper: posture.joints[`${lead}UpperArm`] ?? [0, 0, 0],
+                  lower: posture.joints[elbow] ?? [0, 0, 0],
                 },
-              };
+                ...(seed === null ? {} : { seed }),
+              },
+            },
+          };
         }
         const crownOf: ReturnType<typeof HumanTrunk.preparePoint> =
           HumanTrunk.preparePoint(body, "crown");
@@ -320,33 +670,94 @@ export namespace HumanTravelCar {
           return most;
         }
 
-        // The sitting's events and contacts on the longer clock, and the seat borne through the swing.
-        function share(was: number): number {
-          return (was * sat) / duration;
-        }
-        const events: IAutoMovieMotionEvent[] = [
-          ...down.events.map(
-            (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
-              ...e,
-              share: share(e.share),
-            }),
-          ),
-          { name: "swung", share: 1 },
-        ];
+        // A foot left on its rest bears on the car's own rest when the seat
+        // names its carrier and that rest, and on the rest's place in the
+        // world when the car stays put and names no carrier.
+        // A window that runs to the entry's end ends at share 1 exactly: the
+        // last key's seconds over the plan's duration, which are the same.
         const contacts: IAutoMovieMotionHumanContactWindow[] =
-          down.contacts.map(
+          entered.contacts.flatMap(
             (
-              c: IAutoMovieMotionHumanContactWindow,
-            ): IAutoMovieMotionHumanContactWindow =>
-              c.part === "seat" && c.to >= 1 - 1e-9
-                ? { ...c, from: share(c.from), to: 1 }
-                : { ...c, from: share(c.from), to: share(c.to) },
+              window: IAutoMovieMotionHumanContactWindow,
+            ): IAutoMovieMotionHumanContactWindow[] => {
+              // The seat and the leading foot's landing on the cabin floor
+              // bear on the car when the seat names it.
+              if (seat.carrier !== undefined && window.part === "seat")
+                return [
+                  {
+                    ...window,
+                    support: {
+                      kind: "prop",
+                      subject: seat.carrier,
+                      ...(seat.point === undefined
+                        ? {}
+                        : { point: seat.point }),
+                    },
+                  },
+                ];
+              // The inner hand holds the car's affordance the seat names, a
+              // grip on a fixture that does not take the car up.
+              if (seat.carrier !== undefined && window.part === `${lead}Hand`) {
+                const point: string | undefined = seat.handholdPoints?.[lead];
+                return [
+                  {
+                    ...window,
+                    support: {
+                      kind: "prop",
+                      subject: seat.carrier,
+                      carries: false,
+                      ...(point === undefined ? {} : { point }),
+                    },
+                  },
+                ];
+              }
+              if (
+                seat.carrier !== undefined &&
+                window.part === `${lead}Foot` &&
+                window.from > 0 &&
+                window.to < 1 &&
+                landing.length !== 0
+              )
+                return [
+                  {
+                    ...window,
+                    support: { kind: "prop", subject: seat.carrier },
+                  },
+                ];
+              const side: AutoMovieHumanSide | undefined =
+                window.part === "leftFoot"
+                  ? "left"
+                  : window.part === "rightFoot"
+                    ? "right"
+                    : undefined;
+              if (
+                side === undefined ||
+                window.to < 1 ||
+                inside[side] === undefined
+              )
+                return [window];
+              // A seat on a car that stays put keeps the foot's window where
+              // the entry laid it, on its rest in the world.
+              if (seat.carrier === undefined) return [window];
+              const rest: string | undefined = seat.footrestPoints?.[side];
+              return rest === undefined
+                ? []
+                : [
+                    {
+                      ...window,
+                      support: {
+                        kind: "prop",
+                        subject: seat.carrier,
+                        point: rest,
+                      },
+                    },
+                  ];
+            },
           );
         const plan: IAutoMovieMotionHumanActionPlan = {
           duration,
-          events,
+          events: entered.events,
           contacts,
-          ...(down.contact === undefined ? {} : { contact: down.contact }),
           base: { kind: "seated", seat },
           posture: (
             t: number,
@@ -364,28 +775,20 @@ export namespace HumanTravelCar {
             return ducked(
               undocked(at, channels, resolution, projection),
               duck(at),
+              at,
             );
           },
         };
-        HumanPreparedPlayback.attach(plan, body, {
-          mode: "posture",
-          phases: [
-            {
-              from: sat,
-              to: duration,
-              sample: (
-                t: number,
-              ): IAutoMovieMotionHumanPlayback.ISample | undefined =>
-                t > sat
-                  ? { posture: ducked(swung((t - sat) / SWING), duck(t)) }
-                  : undefined,
-            },
-          ],
-        });
         return plan;
       },
     };
 }
+
+/*
+ * The world's up, the normal of every floor, rest and seat point the entry
+ * bears on.
+ */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
  * The record of `IGetInDuckNeed`'s site.
