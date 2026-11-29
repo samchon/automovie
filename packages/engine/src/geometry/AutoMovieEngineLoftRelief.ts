@@ -3,6 +3,8 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
+import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
+
 /**
  * Evaluation of a relief's height field over its window.
  *
@@ -133,6 +135,116 @@ export namespace AutoMovieEngineLoftRelief {
   }
 
   /**
+   * The unit direction a relief's height moves its base point along at a
+   * chart point: its direction field's (`bearing`) where it declares one, else
+   * `direction`'s.
+   *
+   * @param relief Relief whose direction is read.
+   * @param s Base station, mm.
+   * @param t Base phase, radians, any real value.
+   * @returns The world direction.
+   */
+  export function along(
+    relief: IAutoMovieLoftRelief,
+    s: number,
+    t: number,
+  ): AutoMovieVector3Tuple {
+    return relief.bearing === undefined
+      ? direction(relief, t)[0]
+      : bearing(relief, s, t)[0]!;
+  }
+
+  /**
+   * The direction of a relief that declares a direction field
+   * (`IAutoMovieLoftRelief.bearing`), with its first and second derivatives in
+   * station and phase.
+   *
+   * With `a = axis`, `b = turn`, `c = a x b`, `g = cos(phi) a + sin(phi) b`
+   * and `g' = -sin(phi) a + cos(phi) b`, the direction is `e = cos(psi) g +
+   * sin(psi) c`, so for `x`, `y` either of station and phase
+   *
+   * ```text
+   * e_x  = -sin(psi) psi_x g + cos(psi) phi_x g' + cos(psi) psi_x c
+   * e_xy = (-cos(psi) (psi_x psi_y + phi_x phi_y) - sin(psi) psi_xy) g
+   *      + (cos(psi) phi_xy - sin(psi) (psi_x phi_y + psi_y phi_x)) g'
+   *      + (cos(psi) psi_xy - sin(psi) psi_x psi_y) c
+   * ```
+   *
+   * each angle's partials from its own net, so the skin's jet keeps its exact
+   * second order. The base's own normal is not the field: the walls are C2
+   * across their layers (`AutoMovieEngineStationHermite`'s quintic) and only C1
+   * in phase at a conic chain's joins (`AutoMovieEngineLoftSectionNative`), so
+   * the normal's second derivatives, which a height along it puts into the
+   * skin's, do not exist there, and the skin would crease at every layer.
+   *
+   * @param relief Relief whose direction is read; it declares `bearing` and
+   *   `turn`.
+   * @param s Base station, mm.
+   * @param t Base phase, radians, any real value.
+   * @returns `[e, e_s, e_t, e_ss, e_st, e_tt]`, world vectors per mm and per
+   *   radian.
+   * @throws AutoMovieEngineLoftAdmissionError when the relief has no `turn` or
+   *   a net of another size than its heights.
+   */
+  export function bearing(
+    relief: IAutoMovieLoftRelief,
+    s: number,
+    t: number,
+  ): AutoMovieVector3Tuple[] {
+    const declared: IAutoMovieLoftRelief.IBearing | undefined = relief.bearing;
+    const b: AutoMovieVector3Tuple | undefined = relief.turn;
+    const size: number = relief.rows * relief.columns;
+    if (declared === undefined || b === undefined)
+      throw new AutoMovieEngineLoftAdmissionError(
+        `relief ${relief.name}: a direction field needs its turn direction`,
+      );
+    if (
+      declared.turn.length !== size ||
+      (declared.tilt !== undefined && declared.tilt.length !== size)
+    )
+      throw new AutoMovieEngineLoftAdmissionError(
+        `relief ${relief.name}: a direction field's nets hold ${size} values each`,
+      );
+    const a: AutoMovieVector3Tuple = relief.axis;
+    const c: AutoMovieVector3Tuple = [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
+    // Read inside the window as the heights are; outside it the height is zero and the direction unread.
+    const phi: number[] = field(relief, declared.turn, s, t);
+    const psi: number[] =
+      declared.tilt === undefined
+        ? [0, 0, 0, 0, 0, 0]
+        : field(relief, declared.tilt, s, t);
+    const [cf, sf, cp, sp] = [
+      Math.cos(phi[0]!),
+      Math.sin(phi[0]!),
+      Math.cos(psi[0]!),
+      Math.sin(psi[0]!),
+    ];
+    const g: AutoMovieVector3Tuple = combine([cf, a], [sf, b]);
+    const h: AutoMovieVector3Tuple = combine([-sf, a], [cf, b]);
+    // Partials in order: station 1, phase 2; second partials ss 3, st 4, tt 5.
+    const first = (x: number): AutoMovieVector3Tuple =>
+      combine([-sp * psi[x]!, g], [cp * phi[x]!, h], [cp * psi[x]!, c]);
+    const second = (x: number, y: number, xy: number): AutoMovieVector3Tuple =>
+      combine(
+        [-cp * (psi[x]! * psi[y]! + phi[x]! * phi[y]!) - sp * psi[xy]!, g],
+        [cp * phi[xy]! - sp * (psi[x]! * phi[y]! + psi[y]! * phi[x]!), h],
+        [cp * psi[xy]! - sp * psi[x]! * psi[y]!, c],
+      );
+    return [
+      combine([cp, g], [sp, c]),
+      first(1),
+      first(2),
+      second(1, 1, 3),
+      second(1, 2, 4),
+      second(2, 2, 5),
+    ];
+  }
+
+  /**
    * Phase width of a finite window, radians, in `(0, 2 pi]`; equal endpoints
    * mean one turn.
    */
@@ -180,6 +292,18 @@ export namespace AutoMovieEngineLoftRelief {
       }
     return out;
   }
+}
+
+/*
+ * A sum of scaled vectors.
+ */
+function combine(
+  ...terms: [number, AutoMovieVector3Tuple][]
+): AutoMovieVector3Tuple {
+  const out: AutoMovieVector3Tuple = [0, 0, 0];
+  for (const [k, v] of terms)
+    for (let i: number = 0; i < 3; i++) out[i] += k * v[i]!;
+  return out;
 }
 
 /*
