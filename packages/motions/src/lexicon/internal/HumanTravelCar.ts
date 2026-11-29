@@ -28,6 +28,7 @@ import { standUpright } from "../../actions/internal/standUpright";
 import { support } from "../../actions/internal/support";
 import { supportContact } from "../../actions/internal/supportContact";
 import type { supportCourse } from "../../actions/internal/supportCourse";
+import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
@@ -72,25 +73,27 @@ import { HumanMountRider } from "./HumanMountRider";
  * side away from the door takes what the seat declares for it
  * (`IAutoMovieMotionHumanSeated.ISeat.handholds`, a driver's steering wheel
  * rim) as the pelvis comes down, placed and turned as a ride holding it is
- * (`HumanMountRider.wrist`), and keeps it; the other arm hangs. The duck is a
- * forward flexion of the spine added wherever the crown, inside the door's
- * plane or within `HEAD` of it, would come nearer than `CLEAR` to the
- * opening's top; it is solved at `SAMPLES` instants at plan time and grows and
- * fades over `LEAD` seconds around each, so the head goes down before it
- * reaches the edge, and it leaves the inner hand where the entry puts it as
- * it reaches for its hold and holds it.
+ * (`HumanMountRider.wrist`), and keeps it; the other arm hangs. The duck bows
+ * the trunk, the neck and the head (`BOW`), each by one share of the flexion
+ * its range leaves, wherever the crown, inside the door's plane or within
+ * `HEAD` of it, would come nearer than `CLEAR` to the opening's top; it is
+ * solved at `SAMPLES` instants at plan time and grows and fades over `LEAD`
+ * seconds around each, so the head goes down before it reaches the edge, and
+ * it leaves the inner hand where the entry puts it as it reaches for its hold
+ * and holds it.
  *
  * Refused: an opening narrower than the body's chest (`reach` on `aperture`,
- * with the width needed), and one so low that even `DUCK` degrees of flexion
- * leave the crown above its top (`reach` on `aperture`, with the height
- * needed). First pass: the door's leaf is taken as open, and the body is not
- * checked against the door frame beyond the crown's duck.
+ * with the width needed), and one so low that the crown stays above its top
+ * even with the bowing joints flexed to the end of their range (`reach` on
+ * `aperture`, with the height needed). First pass: the door's leaf is taken
+ * as open, and the body is not checked against the door frame beyond the
+ * crown's duck.
  *
  * The crown is read by one reader prepared for the entry
  * (`HumanTrunk.preparePoint`). Each sampled instant's search resolves the
- * entry's posture there once and bisects the flexion on one forward-kinematics
- * reader, each trial changing the spine's flexion alone; a refusal reports the
- * excess the full duck leaves.
+ * entry's posture there once and bisects the duck's share, each trial changing
+ * the bowing joints' flexion alone; a refusal reports the excess the full duck
+ * leaves.
  */
 export namespace HumanTravelCar {
   /*
@@ -171,10 +174,19 @@ export namespace HumanTravelCar {
   export const HEAD: number = 0.1;
 
   /*
-   * The most the spine flexes forward to duck, degrees (provisional, inside the
-   * spine's 80 of flexion).
+   * The joints a duck bows, lumbar to the head: people getting into a car
+   * flex the trunk and the neck and drop the head under the roof's edge. A duck
+   * flexes each by one share of the flexion its range leaves
+   * (`AutoMovieMotionHumanRange.limit`), so the deepest duck takes them all
+   * to the end of their range.
    */
-  export const DUCK: number = 60;
+  export const BOW: readonly AutoMovieHumanoidBone[] = [
+    "spine",
+    "chest",
+    "upperChest",
+    "neck",
+    "head",
+  ];
 
   /*
    * Seconds before and after an instant that needs a duck over which the duck
@@ -494,15 +506,19 @@ export namespace HumanTravelCar {
         const undocked: IAutoMovieMotionHumanActionPlan["posture"] =
           entered.posture;
 
-        // The duck each sampled instant needs, by bisection on the spine's added flexion.
+        // The duck each sampled instant needs, by bisection on the share of
+        // the bowing joints' remaining flexion it takes (`bowed`).
         const top: number = through.at.y + through.height - CLEAR;
         // The duck bends the trunk over what the hand reaches for and holds,
         // not the hand: from the key the reach leaves to the hold's end, a
         // hand the posture states in joints (reaching, or on its hold at a
-        // key's own instant) stays where the entry puts it, its arm fitted
-        // there under the ducked trunk, as the limb goals between the keys of
-        // the hold already keep it. Moved with the trunk, the reaching hand
-        // would come to its hold and jump onto it.
+        // key's own instant) is fitted under the ducked trunk, as the limb
+        // goals between the keys of the hold already keep it. It leaves the
+        // key where the ducked trunk carries it and comes, by a minimum-jerk
+        // share, to where the entry puts it as the hold begins, keeping it
+        // there: pinned at once, it would jump at the key wherever the duck
+        // has begun; moved with the trunk throughout, it would come to its
+        // hold and jump onto it.
         const holding: IAutoMovieMotionHumanContactWindow | undefined =
           entered.contacts.find(
             (window: IAutoMovieMotionHumanContactWindow): boolean =>
@@ -520,19 +536,11 @@ export namespace HumanTravelCar {
         const arm: AutoMovieHumanLimb = `${lead}Arm`;
         function ducked(
           posture: IAutoMovieMotionHumanPosture,
-          degrees: number,
+          share: number,
           t: number,
         ): IAutoMovieMotionHumanPosture {
-          if (degrees === 0) return posture;
-          const spine: readonly [number, number, number] = posture.joints
-            .spine ?? [0, 0, 0];
-          const bent: IAutoMovieMotionHumanPosture = {
-            ...posture,
-            joints: {
-              ...posture.joints,
-              spine: [spine[0] + degrees, spine[1], spine[2]],
-            },
-          };
+          if (share === 0) return posture;
+          const bent: IAutoMovieMotionHumanPosture = bowed(posture, share);
           if (
             holding === undefined ||
             t < reaches * duration ||
@@ -554,6 +562,34 @@ export namespace HumanTravelCar {
             pose,
             arm,
           );
+          // The share of the way from where the ducked trunk carries the
+          // hand to where the entry puts it, 1 once the hold has begun.
+          const along: number =
+            t >= holding.from * duration
+              ? 1
+              : AutoMovieEngineMotionSampling.minimumJerkShare(
+                  (t - reaches * duration) /
+                    ((holding.from - reaches) * duration),
+                );
+          const carried: ReturnType<typeof poseBones> | undefined =
+            along === 1
+              ? undefined
+              : poseBones(
+                  body,
+                  resolveHumanPosture(body, bent),
+                  undefined,
+                  new Set([hand, elbow]),
+                );
+          function toward(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+            const entry: IAutoMovieVector3 = bones.get(bone)!.worldPosition;
+            return carried === undefined
+              ? entry
+              : AutoMovieEngineVector3.lerp(
+                  carried.get(bone)!.worldPosition,
+                  entry,
+                  along,
+                );
+          }
           return {
             ...bent,
             limbs: {
@@ -562,9 +598,16 @@ export namespace HumanTravelCar {
               // near-free twist, as a held limb's goal keeps its keys'
               // (`prepareSupportHeldFrames`).
               [arm]: {
-                point: bones.get(hand)!.worldPosition,
-                rotation: bones.get(hand)!.worldRotation,
-                bend: bones.get(elbow)!.worldPosition,
+                point: toward(hand),
+                rotation:
+                  carried === undefined
+                    ? bones.get(hand)!.worldRotation
+                    : AutoMovieEngineQuaternion.slerp(
+                        carried.get(hand)!.worldRotation,
+                        bones.get(hand)!.worldRotation,
+                        along,
+                      ),
+                bend: toward(elbow),
                 reference: {
                   upper: posture.joints[`${lead}UpperArm`] ?? [0, 0, 0],
                   lower: posture.joints[elbow] ?? [0, 0, 0],
@@ -585,7 +628,7 @@ export namespace HumanTravelCar {
             (crown.x - through.at.x) * out.x + (crown.z - through.at.z) * out.z;
           return beyond > HEAD ? -Infinity : crown.y - top;
         }
-        const needs: IGetInNeedsItem[] = [];
+        const needs: IGetInDuckNeed[] = [];
         for (let k: number = 0; k <= SAMPLES; ++k) {
           const t: number = (k / SAMPLES) * duration;
           const resolution: ReturnType<typeof prepareHumanPoseResolution> =
@@ -597,24 +640,11 @@ export namespace HumanTravelCar {
           );
           if (over(posture, resolution) <= 0) continue;
 
-          // This sample's positive trials change only spine flexion. The raw
-          // input is private to this synchronous search and never returned.
-          const spine: readonly [number, number, number] = posture.joints
-            .spine ?? [0, 0, 0];
-          const angles: [number, number, number] = [
-            spine[0],
-            spine[1],
-            spine[2],
-          ];
-          const trial: IAutoMovieMotionHumanPosture = {
-            ...posture,
-            joints: { ...posture.joints, spine: angles },
-          };
-          function overAt(degrees: number): number {
-            angles[0] = spine[0] + degrees;
-            return over(trial, resolution);
+          // This sample's trials change only the bowing joints' flexion.
+          function overAt(share: number): number {
+            return over(bowed(posture, share), resolution);
           }
-          const excess: number = overAt(DUCK);
+          const excess: number = overAt(1);
           if (excess > 0)
             throw new AutoMovieMotionHumanRefusal({
               kind: "reach",
@@ -626,17 +656,17 @@ export namespace HumanTravelCar {
                 maximum: null,
                 unit: "m",
               },
-              reason: `the door's opening is ${through.height.toFixed(3)} m high, and the crown stays ${(excess * 1000).toFixed(0)} mm above its top even ducked ${DUCK} degrees at ${t.toFixed(2)} s`,
+              reason: `the door's opening is ${through.height.toFixed(3)} m high, and the crown stays ${(excess * 1000).toFixed(0)} mm above its top even with the trunk, the neck and the head flexed to the end of their range at ${t.toFixed(2)} s`,
               fix: "get in by a higher door, or into a lower seat",
             });
           let low: number = 0;
-          let high: number = DUCK;
+          let high: number = 1;
           for (let i: number = 0; i < 16; ++i) {
             const middle: number = (low + high) / 2;
             if (overAt(middle) > 0) low = middle;
             else high = middle;
           }
-          needs.push({ at: t, degrees: high });
+          needs.push({ at: t, share: high });
         }
         // A duck is held in full over the interval on either side of its instant and grows and fades over `LEAD` beyond it.
         const spacing: number = duration / SAMPLES;
@@ -655,7 +685,7 @@ export namespace HumanTravelCar {
             if (need.at - t > radius) break;
             most = Math.max(
               most,
-              need.degrees *
+              need.share *
                 AutoMovieEngineMotionSampling.minimumJerkShare(
                   Math.min(
                     1,
@@ -791,11 +821,33 @@ export namespace HumanTravelCar {
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
- * The record of `IGetInDuckNeed`'s site.
+ * A sampled instant's duck: the share of the bowing joints' remaining flexion
+ * it takes (`HumanTravelCar.BOW`).
  */
-type IGetInDuckNeed = { at: number; degrees: number };
+type IGetInDuckNeed = { at: number; share: number };
 
 /*
- * The record of `IGetInNeedsItem`'s site.
+ * The trunk's and neck's joints a duck bows, as people getting into a car flex
+ * the trunk and the neck and drop the head: each flexes the duck's share of
+ * the flexion its range has left (`AutoMovieMotionHumanRange.limit`).
  */
-type IGetInNeedsItem = { at: number; degrees: number };
+function bowed(
+  posture: IAutoMovieMotionHumanPosture,
+  share: number,
+): IAutoMovieMotionHumanPosture {
+  const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
+  for (const bone of HumanTravelCar.BOW) {
+    const limit: number | null = AutoMovieMotionHumanRange.limit(
+      bone,
+      "flexion",
+    );
+    if (limit === null) continue;
+    const angles: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
+    joints[bone] = [
+      angles[0] + share * Math.max(0, limit - angles[0]),
+      angles[1],
+      angles[2],
+    ];
+  }
+  return { ...posture, joints };
+}
