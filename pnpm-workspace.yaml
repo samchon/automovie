@@ -67,20 +67,3 @@ allowBuilds:
   onnxruntime-node: false
   protobufjs: false
   sharp: false
-minimumReleaseAgeExclude:
-  - "@nestia/e2e@14.3.1"
-  - "@ttsc/darwin-arm64@0.37.1 || 0.38.1"
-  - "@ttsc/darwin-x64@0.37.1 || 0.38.1"
-  - "@ttsc/evidence@0.37.1 || 0.38.1"
-  - "@ttsc/lint@0.37.1 || 0.38.1"
-  - "@ttsc/linux-arm64@0.37.1 || 0.38.1"
-  - "@ttsc/linux-arm@0.37.1 || 0.38.1"
-  - "@ttsc/linux-x64@0.37.1 || 0.38.1"
-  - "@ttsc/unplugin@0.37.1 || 0.38.1"
-  - "@ttsc/win32-arm64@0.37.1 || 0.38.1"
-  - "@ttsc/win32-x64@0.37.1 || 0.38.1"
-  - "@typia/interface@15.4.1 || 15.5.0"
-  - "@typia/utils@15.4.1 || 15.5.0"
-  - ttsc@0.37.1 || 0.38.1
-  - typia@15.4.1 || 15.5.0
-  - "@wrtnlabs/evidence@0.11.1"
