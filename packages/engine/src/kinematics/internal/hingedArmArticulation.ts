@@ -183,6 +183,28 @@ export function hingedArmArticulation(
         posed,
       );
 
+      // A score that bounds its overshoot from below (`floor`) keeps the
+      // overshoot itself unread until a comparison or a legality test asks
+      // for it (`hingedSwivelAhead`).
+      if (scored.floor !== undefined)
+        return {
+          upper,
+          lower,
+          shortfall: stop.shortfall,
+          swivel: angle,
+          branch: stop.branch,
+          get overshoot(): number {
+            return scored.overshoot;
+          },
+          floor: scored.floor,
+          positive: scored.positive,
+          deviation: scored.deviation,
+          exact: scored.exact,
+          known: undefined,
+          tiebreak: scored.tiebreak,
+          second: undefined,
+        };
+
       // Every candidate has the same members, its lazy readings absent until
       // read (`hingedSwivelAhead` reads an absent one as undefined), rather
       // than a copy of the score's own record.
@@ -547,6 +569,24 @@ export function hingedArmArticulation(
       )
     )
   ) {
+    // A placed pole (`IProps.placed`) is the answer where it is legal, as a
+    // continued placed fit's is: the pole itself on each branch, the better
+    // of the legal ones, before any local search walks from it. The pole
+    // search below would follow the score downhill from a legal pole and
+    // leave the place the law's own search chose for one the score prefers,
+    // the hand's rotation among it, which that search already weighed.
+    if (props.placed === true) {
+      let held: IScored | null = null;
+      for (const stop of stops) {
+        if (stop.shortfall !== shortfall) continue;
+        const branch: ISweep = record(stop);
+        const target: number | null = props.pole(branch.posed);
+        if (target === null) continue;
+        const at: IScored = branch.probe(target);
+        if (legal(at) && (held === null || better(at, held))) held = at;
+      }
+      if (held !== null) return answer(held);
+    }
     const poled: IScored | null = hingedSwivelPole.search<IScored>({
       branches: stops
         .filter((s: IBranch): boolean => s.shortfall === shortfall)
