@@ -38,6 +38,10 @@ import { vclose } from "../../internal/vclose";
  *    its frame (a quarter turn and a translation, computed by hand) when it
  *    closes, passes its one via point at the window's middle, leaves the
  *    entry at rest, and refuses a window that closes before it opens.
+ * 6. `settle` with a body carried at a constant rate before it follows that
+ *    body until it opens, leaves it without a jump in place or rate, fades
+ *    its movement by the window's progress (half at the middle, computed by
+ *    hand), and still reaches its posture.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each held property and each refused entry.
  * @evidence contracts/development/testing.md#behavioral-verification Builds bases on typed synthetic contexts and reads the plans and refusals.
@@ -213,6 +217,58 @@ export async function test_motions_authoring_base(): Promise<void> {
         backwards.kind === "parameter" &&
         backwards.axis === "to" &&
         !backwards.fix.includes(". "),
+    );
+
+    // 6. Settling away from a moving body: a body carried at 0.8 m/s along
+    // +X until it is set down.
+    const velocity: number = 0.8;
+    function carried(s: number): IAutoMovieMotionHumanPosture {
+      const root: IAutoMovieVector3 = context.entry.posture.root;
+      return {
+        ...context.entry.posture,
+        root: { x: root.x + velocity * s, y: root.y, z: root.z },
+      };
+    }
+    const setDown: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.settle(
+      context,
+      {
+        phases,
+        posture,
+        frame: { type: "world", transform: frame },
+        via: [
+          {
+            type: "world",
+            transform: { position: over, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+        ],
+        before: carried,
+        from: "start",
+        to: "contact",
+      },
+    );
+    TestValidator.predicate(
+      `${name}: settle follows the body before it until it opens`,
+      vclose(setDown.posture(opening).root, carried(opening).root),
+    );
+    const soon: number = opening + 1e-3;
+    TestValidator.predicate(
+      `${name}: settle leaves a moving body without a jump in place or rate`,
+      vclose(setDown.posture(soon).root, carried(soon).root, 1e-5),
+    );
+    // At the middle the share is one half, so half of the carried body's
+    // travel since the opening is still added to the via point.
+    const middle: number = (opening + closing) / 2;
+    TestValidator.predicate(
+      `${name}: settle fades the leaving body's movement by the same progress`,
+      vclose(setDown.posture(middle).root, {
+        x: over.x + 0.5 * velocity * (middle - opening),
+        y: over.y,
+        z: over.z,
+      }),
+    );
+    TestValidator.predicate(
+      `${name}: settle still reaches its posture when leaving a moving body`,
+      vclose(setDown.posture(closing).root, { x: 2.2, y: 1.4, z: -1.1 }),
     );
 
     for (const [command, accepted, build] of commands) {

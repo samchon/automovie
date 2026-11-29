@@ -139,7 +139,18 @@ export namespace IAutoMovieMotionHumanBase {
      */
     via?: readonly IAutoMovieMotionFrameTarget[];
 
-    /** The instant the body leaves the entry posture. */
+    /**
+     * The body before the settle, at a second since the action's start: the
+     * base's posture before `from`, and the posture the body leaves, whose
+     * movement fades out over the window (a body carried on its bearer until
+     * it is set down). The entry posture, held still, when absent.
+     *
+     * @param seconds Seconds since the action's start, at most `to`.
+     * @returns The posture at that second.
+     */
+    before?: (seconds: number) => IAutoMovieMotionHumanPosture;
+
+    /** The instant the body leaves the posture it had before. */
     from: Instant;
 
     /**

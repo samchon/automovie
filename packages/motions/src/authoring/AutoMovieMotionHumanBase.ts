@@ -429,17 +429,22 @@ export namespace AutoMovieMotionHumanBase {
    *   second, so a site on a moving entity carries the body with it;
    * - `via`: points the root passes through on the way, in order (absent: a
    *   direct course);
-   * - `from`: the instant the body leaves its entry posture;
+   * - `before`: the body before the settle, read live at every second up to
+   *   `to` (a body riding its bearer until it is set down); the entry posture
+   *   held still when absent;
+   * - `from`: the instant the body leaves that posture;
    * - `to`: the instant it holds the target posture, later than `from`.
    *
-   * Result: the whole posture at every second. Before `from`, the entry
-   * posture. Between `from` and `to` every joint blends from the entry to the
-   * target by minimum-jerk progress, and the root follows a minimum-jerk
-   * spline through the entry root, the via points and the target root, at rest
-   * at both ends, the via points evenly spaced in time and each read at its
-   * own second. The frame's movement during the window is added by the same
-   * progress, so the root meets the moving target exactly at `to`. From `to`
-   * the body rides the frame. No contact windows: the commands that bear the
+   * Result: the whole posture at every second. Before `from`, the posture
+   * before the settle. Between `from` and `to` every joint blends from it to
+   * the target by minimum-jerk progress, and the root follows a minimum-jerk
+   * spline through its root at `from`, the via points and the target root at
+   * `to`, at rest at both ends, the via points evenly spaced in time and each
+   * read at its own second. Both ends are read live: the leaving posture's
+   * movement since `from` fades out and the frame's movement since `to` fades
+   * in by the same progress, so the body leaves a moving bearer without a jump
+   * and meets the moving target exactly at `to`. From `to` the body rides the
+   * frame. No contact windows: the commands that bear the
    * body (a seat, a hold, a bearing) declare theirs. No event, no defaults.
    *
    * Refusals: `parameter` (axis `to`) when `to` does not fall after `from`;
@@ -481,6 +486,11 @@ export namespace AutoMovieMotionHumanBase {
         fix: "name a closing instant later than the opening one",
       });
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    // The posture left from, live: the law's own `before`, or the entry held.
+    function leaving(seconds: number): IAutoMovieMotionHumanPosture {
+      return props.before === undefined ? entry : props.before(seconds);
+    }
+    const start: IAutoMovieMotionHumanPosture = leaving(from);
     function target(seconds: number): IAutoMovieMotionHumanPosture {
       return expressed(
         props.posture,
@@ -492,7 +502,7 @@ export namespace AutoMovieMotionHumanBase {
     // displacement added on top, so preparation reads no sample.
     const via: readonly IAutoMovieMotionFrameTarget[] = props.via ?? [];
     const times: number[] = [from];
-    const points: IAutoMovieVector3[] = [entry.root];
+    const points: IAutoMovieVector3[] = [start.root];
     via.forEach((point: IAutoMovieMotionFrameTarget, i: number): void => {
       const seconds: number = from + ((i + 1) * (to - from)) / (via.length + 1);
       times.push(seconds);
@@ -539,17 +549,30 @@ export namespace AutoMovieMotionHumanBase {
       events: [],
       contacts: [],
       posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        if (seconds <= from) return entry;
+        if (seconds <= from) return leaving(seconds);
         const now: IAutoMovieMotionHumanPosture = target(seconds);
         if (seconds >= to) return now;
         const share: number = props.phases.share(props.from, props.to, seconds);
         const along: IAutoMovieVector3 = path(seconds);
+        // Both ends are read live: the leaving posture's movement since `from`
+        // fades out as the target's movement since `to` fades in.
+        const left: IAutoMovieMotionHumanPosture = leaving(seconds);
+        const fade: number = 1 - share;
         return {
-          ...mixHumanPosture(entry, now, share),
+          ...mixHumanPosture(left, now, share),
           root: {
-            x: along.x + share * (now.root.x - landed.root.x),
-            y: along.y + share * (now.root.y - landed.root.y),
-            z: along.z + share * (now.root.z - landed.root.z),
+            x:
+              along.x +
+              fade * (left.root.x - start.root.x) +
+              share * (now.root.x - landed.root.x),
+            y:
+              along.y +
+              fade * (left.root.y - start.root.y) +
+              share * (now.root.y - landed.root.y),
+            z:
+              along.z +
+              fade * (left.root.z - start.root.z) +
+              share * (now.root.z - landed.root.z),
           },
         };
       },
