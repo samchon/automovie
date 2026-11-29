@@ -48,7 +48,7 @@ When a law needs a mechanism no owner provides, add it to the owner, or create t
 
 ## Migration in flight
 
-Campaign #4329 is building this layer, so the tree is partway there. `src/authoring/index.ts` lists the owners published so far, starting with `AutoMovieMotionHumanAuthoring` (`law`, `act`); a file in the folder that it does not route is still in progress. `src/index.ts` does not yet export `authoring/`, and owners such as `Grip`, `Reach` and `Clearance` do not exist yet. Read `src/authoring/index.ts` before writing a law.
+Campaign #4329 is building this layer, so the tree is partway there. `src/authoring/index.ts` lists the owners published so far, starting with `AutoMovieMotionHumanAuthoring` (`law`, `act`); a file in the folder that it does not route is still in progress. `src/index.ts` exports `authoring/`, and a member whose owner has not landed yet throws an error naming itself. Read `src/authoring/index.ts` before writing a law.
 
 Most family laws still hold the local code above. Migrate one mechanism at a time across a folder, replacing every local copy with the owner. Do not add a law in the old style while its owners are missing; build the owner first.
 
