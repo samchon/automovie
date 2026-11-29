@@ -10,7 +10,10 @@ import { WornPropDrawData } from "./WornPropDrawData";
  * builders.
  */
 export namespace WornPropDraw {
-  /** Saved watch, hat, spectacles and cycling helmet selectors. */
+  /**
+   * The worn props' kinds, documented on `AutoMovieArchetypeWearable.Kind`:
+   * `watch`, `hat`, `spectacles` and `helmet` (a cycling helmet).
+   */
   export type Kind = "watch" | "hat" | "spectacles" | "helmet";
 
   /** The four accepted selectors in gallery order. */

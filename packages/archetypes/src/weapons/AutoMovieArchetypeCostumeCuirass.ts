@@ -28,7 +28,10 @@ export namespace AutoMovieArchetypeCostumeCuirass {
     return createCostumeCuirassImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The catalogued cuirasses, each the Metropolitan Museum object of that id:
+   * `met22359` and `met23084`.
+   */
   export type Model = "met22359" | "met23084";
 
   /**

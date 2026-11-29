@@ -169,7 +169,12 @@ export namespace AutoMovieArchetypeNecklace {
     return builder.build(d.mass);
   }
 
-  /** Selects a chain with a small pendant or a ribbon with a medal disc. */
+  /**
+   * The kinds:
+   *
+   * - `chain`: a chain with a small pendant.
+   * - `ribbon`: a ribbon with a medal disc.
+   */
   export type Kind = "chain" | "ribbon";
 
   /** Both admitted closed-loop kinds in gallery order. */

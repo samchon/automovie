@@ -141,7 +141,13 @@ export namespace AutoMovieArchetypeControl {
     return builder.build(lever.mass);
   }
 
-  /** The kinds of control. */
+  /**
+   * The kinds of panel control:
+   *
+   * - `lever`: a ball lever whose hub turns on a shaft, one of the maker's five
+   *   levers.
+   * - `dial`: a selector dial with a handle standing proud of the panel.
+   */
   export type Kind = "lever" | "dial";
 
   /** Every kind, for a caller that reads one at run time. */
@@ -265,6 +271,11 @@ export namespace AutoMovieArchetypeControl {
     mass: number;
   }
 
+  /**
+   * The parameters a lever and a dial share. `height`, in metres, overrides
+   * the control's height; out of its band it is refused, and when absent it
+   * is drawn from the seed.
+   */
   interface ISharedParams extends Partial<Record<"height", number>> {
     /** Which control. */
     kind: Kind;

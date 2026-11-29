@@ -124,7 +124,7 @@ export namespace AutoMovieArchetypeTent {
     return builder.build(d.mass);
   }
 
-  /** The kinds: UNHCR's relief family tent. */
+  /** The kinds: `reliefFamily`, UNHCR's relief family tent. */
   export type Kind = "reliefFamily";
 
   /** Every kind, for a caller that reads one at run time. */

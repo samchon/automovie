@@ -28,7 +28,10 @@ export namespace AutoMovieArchetypeStageRoundProp {
     return createStageRoundPropImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The read round shot: `sixPounder`, the 6-pdr. field gun's, the default, and
+   * `twelvePounder`, the 12-pdr. field gun's.
+   */
   export type Model = "sixPounder" | "twelvePounder";
 
   /**

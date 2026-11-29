@@ -68,7 +68,10 @@ export namespace AutoMovieArchetypeClub {
     return variants[kind](params, seed);
   }
 
-  /** The kinds of club. */
+  /**
+   * The kinds of club: a maple baseball `bat` (`AutoMovieArchetypeBaseballBat`)
+   * and a practice `baton` (`AutoMovieArchetypePracticeBaton`).
+   */
   export type Kind = "bat" | "baton";
 
   /** Every kind, for a caller that reads one at run time. */

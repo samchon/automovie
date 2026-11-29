@@ -27,7 +27,10 @@ export namespace AutoMovieArchetypeCostumeGreave {
     return createCostumeGreaveImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The catalogued greaves, each the Metropolitan Museum object of that id:
+   * `met22970` and `met22276`.
+   */
   export type Model = "met22970" | "met22276";
 
   /**

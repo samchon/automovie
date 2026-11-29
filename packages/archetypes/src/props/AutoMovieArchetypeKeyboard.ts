@@ -26,7 +26,11 @@ export namespace AutoMovieArchetypeKeyboard {
     return createKeyboardImplementation(params, seed);
   }
 
-  /** The two saved kinds. */
+  /**
+   * The kinds: `keyboard`, a full-size desktop keyboard
+   * (`AutoMovieArchetypeDesktopKeyboard`), and `laptop`
+   * (`AutoMovieArchetypeLaptop`).
+   */
   export type Kind = KeyboardHardware.Kind;
 
   /**

@@ -161,7 +161,14 @@ export namespace AutoMovieArchetypeRunnerSled {
     mass: "kg",
   };
 
-  /** Paricon's Flexible Flyer steel-runner sleds by their length in inches. */
+  /**
+   * Paricon's Flexible Flyer steel-runner sleds by their length, each 20.5 in
+   * wide and 6.5 in tall:
+   *
+   * - `flexibleFlyer54`: the 54 in sled, 13 lb; the default.
+   * - `flexibleFlyer48`: the 48 in sled, 12 lb.
+   * - `flexibleFlyer60`: the 60 in sled, 14 lb.
+   */
   export type Model = "flexibleFlyer54" | "flexibleFlyer48" | "flexibleFlyer60";
 
   /**

@@ -210,7 +210,10 @@ export namespace AutoMovieArchetypeShield {
     return builder.build(d.mass!);
   }
 
-  /** The kinds of shield. */
+  /**
+   * The kinds of shield: a fist-held `buckler`, a `round` shield and a
+   * `strapped` shield worn on the forearm.
+   */
   export type Kind = "buckler" | "round" | "strapped";
 
   /** Every kind, for a caller that reads one at run time. */
@@ -293,7 +296,10 @@ export namespace AutoMovieArchetypeShield {
     strapped: never;
   }
 
-  /** The read bucklers: the Wallace Collection's A315 and A316. */
+  /**
+   * The read bucklers, a buckler's only: `a315` and `a316`, the Wallace
+   * Collection's A315 and A316.
+   */
   export type Model = IKindModels[Kind];
 
   /**

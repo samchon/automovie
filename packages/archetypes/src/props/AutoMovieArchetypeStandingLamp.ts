@@ -29,7 +29,12 @@ export namespace AutoMovieArchetypeStandingLamp {
     return createStandingLampImplementation(params, seed);
   }
 
-  /** Selects the freestanding table or floor construction and its bands. */
+  /**
+   * The kinds, each with its own construction and bands:
+   *
+   * - `tableLamp`: a freestanding table lamp.
+   * - `floorLamp`: a freestanding floor lamp.
+   */
   export type Kind = "tableLamp" | "floorLamp";
 
   /**

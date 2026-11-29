@@ -101,7 +101,14 @@ export namespace AutoMovieArchetypeBoat {
     },
   } satisfies Readonly<Record<Kind, unknown>>;
 
-  /** Saved branch for a fixed-seat rowboat, tandem canoe, or Navy pulling boat. */
+  /**
+   * The kinds:
+   *
+   * - `rowboat`: a fixed-seat rowboat with oars, `AutoMovieArchetypeRowboat`.
+   * - `canoe`: a tandem canoe, `AutoMovieArchetypeCanoe`.
+   * - `launch`: a Navy pulling boat with five thwarts,
+   *   `AutoMovieArchetypePullingBoat`.
+   */
   export type Kind = "rowboat" | "canoe" | "launch";
 
   /** Every kind, for a caller that reads one at run time. */
@@ -290,9 +297,12 @@ export namespace AutoMovieArchetypeBoat {
   > = BoatRecipe.UNITS;
 
   /**
-   * The read hulls: the rowboats' Thames skiff, Whitehall skiff and Glen-L 17
-   * ft Whitehall, and the canoes' Prospector 16, Discovery 169, Spirit II and
-   * Minnesota II (`BOAT_MODELS`).
+   * The read hulls, each picked whole:
+   *
+   * - `thamesSkiff`, `whitehallSkiff`, `whitehall17`: the rowboats' Thames skiff,
+   *   Whitehall skiff and Glen-L 17 ft Whitehall.
+   * - `prospector16`, `discovery169`, `spiritII`, `minnesotaII`: the canoes'
+   *   Prospector 16, Discovery 169, Spirit II and Minnesota II.
    */
   export type Model =
     | "thamesSkiff"

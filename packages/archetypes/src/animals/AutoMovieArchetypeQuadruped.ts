@@ -38,11 +38,11 @@ export namespace AutoMovieArchetypeQuadruped {
    * one ride (`AutoMovieArchetypeQuadruped.ride`), and differs from the others
    * only by its species' data, its proportions, its gaits and its tack.
    *
-   * The four equids retain their existing producers and tack. A `dog` is
-   * createDog's coarse Husky cohort prototype with required authored mass and
-   * optional authored collar. A bare adult domestic cat supplies a level walk.
-   * Ox, single-hump camel and Boso sika are coherent coarse cohort references,
-   * with identifying parts and optional authored equipment. Source limitations
+   * The four equids retain their existing producers and tack. A `dog` is a
+   * coarse Husky cohort prototype with required authored mass and optional
+   * authored collar. A bare adult domestic cat supplies a level walk. Ox,
+   * single-hump camel and Boso sika are coherent coarse cohort references, with
+   * identifying parts and optional authored equipment. Source limitations
    * remain with each body/gait owner; fixed cohort means are not measured
    * population variation or complete animal dynamics.
    *
@@ -74,7 +74,17 @@ export namespace AutoMovieArchetypeQuadruped {
       return AutoMovieArchetypeHorse.create(params, seed);
     return AutoMovieArchetypeQuadruped.PRODUCERS[params.kind](params, seed);
   }
-  /** The kinds. */
+  /**
+   * The animal species `create` builds, each by its own producer.
+   *
+   * - `horse`, `pony`, `donkey` and `mule`: the equids, which share the horse
+   *   tack contract (`EQUIDS`).
+   * - `dog`: a coarse Husky cohort prototype with an optional collar.
+   * - `cat`: a bare adult domestic cat.
+   * - `ox`: a coarse cohort ox with optional equipment.
+   * - `camel`: a single-hump camel with optional equipment.
+   * - `deer`: a Boso sika deer.
+   */
   export type Kind =
     | "horse"
     | "pony"
@@ -98,8 +108,10 @@ export namespace AutoMovieArchetypeQuadruped {
   ];
 
   /**
-   * The affordance ids of every kind: each kind's own, as its producer lists
-   * them.
+   * The affordance ids of every kind, each kind building its own subset: the
+   * equids' tack contacts, documented on `AutoMovieArchetypeEquine.Affordance`,
+   * and the other kinds' equipment contacts, documented on
+   * `AutoMovieArchetypeQuadrupedEquipment.Affordance`.
    */
   export type Affordance =
     | AutoMovieArchetypeEquine.Affordance
@@ -246,14 +258,14 @@ export namespace AutoMovieArchetypeQuadruped {
 
   /**
    * Each kind's species. Every equid stands at the horse's angles
-   * (`createHorse.STANCE`; no pony's, donkey's or mule's were found) and rides
-   * the horse's measured gaits, `AutoMovieArchetypeEquineGait.TABLE`, scaled to
-   * its height by dynamic similarity, which Bullimore and Burn 2006 (J Exp Biol
-   * 209:455, abstract) found to hold across trotting horses of 86 to 714 kg:
-   * relative stride length and duty factor at equal Froude number were not
-   * related to body mass. For the donkey and the mule the table is provisional:
-   * no study gives their duty factors, limb phases or transitions (the searches
-   * are in the sources record).
+   * (`AutoMovieArchetypeHorse.STANCE`; no pony's, donkey's or mule's were
+   * found) and rides the horse's measured gaits,
+   * `AutoMovieArchetypeEquineGait.TABLE`, scaled to its height by dynamic
+   * similarity, which Bullimore and Burn 2006 (J Exp Biol 209:455, abstract)
+   * found to hold across trotting horses of 86 to 714 kg: relative stride
+   * length and duty factor at equal Froude number were not related to body
+   * mass. For the donkey and the mule the table is an estimate: no study gives
+   * their duty factors, limb phases or transitions.
    */
   export const SPECIES: Readonly<Record<Kind, ISpecies>> =
     QuadrupedRecipe.SPECIES;
@@ -304,7 +316,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * and falling and its head nodding with the stride, its four limbs stepping
    * in the gait's order, and its gait and lead changing with the speed or as
    * the course's legs name them. Every kind is ridden by this one function,
-   * from its species' data (`createQuadruped.species`).
+   * from its species' data (`species`).
    *
    * The stride's timing is the selected declared table's
    * (`AutoMovieArchetypeQuadrupedGait.timing`) at the course's speed and the
@@ -316,7 +328,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * of it while the body passes over, then swings forward, lifted clear of the
    * ground and of any authored pole its hoof crosses, with its carpus or hock
    * folded; a gait that states its swing height by landmark
-   * (`AutoMovieArchetypeQuadrupedGait.IElevation`) lifts the toe to that point
+   * (`IAutoMovieGaitTable.IGait.elevation`) lifts the toe to that point
    * of the cannon. A planted foot stays at its recorded world footprint on
    * level straight and curved legs, including signed backing and gait changes.
    * A route pause holds the hoof clock and emits no new touchdown inside its
@@ -328,42 +340,39 @@ export namespace AutoMovieArchetypeQuadruped {
    * nodding parts turn with the head.
    *
    * The gait of each stride is the one a course leg names, else the one `gait`
-   * names, else the one the speed calls for at the species' change points
-   * (`QuadrupedChange`), going up above a change point by the species'
-   * hysteresis and coming down below it by as much, so a speed hovering at the
-   * boundary does not flip the gait every stride. A change is decided at the
-   * left fore's landing, the stride's start, and takes the next stride: each
-   * foot's landing moves from the old gait's phase to the new one's, so a
-   * planted foot stays planted, and the ride names `gait:<from>-<to>` there. A
-   * leg may name a `lead` for a leaded gait, whose right lead mirrors the left;
-   * a change of lead is a flying change, taken the same way and named
-   * `lead:<from>-<to>`.
+   * names, else the one the speed calls for at the species' change points,
+   * going up above a change point by the species' hysteresis and coming down
+   * below it by as much, so a speed hovering at the boundary does not flip the
+   * gait every stride. A change is decided at the left fore's landing, the
+   * stride's start, and takes the next stride: each foot's landing moves from
+   * the old gait's phase to the new one's, so a planted foot stays planted, and
+   * the ride names `gait:<from>-<to>` there. A leg may name a `lead` for a
+   * leaded gait, whose right lead mirrors the left; a change of lead is a
+   * flying change, taken the same way and named `lead:<from>-<to>`.
    *
-   * A leg's `equineFootwork` names a horse's technique
-   * (`EquineFootwork.Technique`). A lateral figure turns the body off the
-   * travel heading (`EquineLateral`), each planted hoof then centred between
-   * its neutral points at landing and release; a jump moves the takeoff
-   * stride's landings, holds the hoof clock through a ballistic flight and
-   * lifts the body over the authored obstacles (`EquineJump`), naming
-   * `jumpApproach`, `jumpTakeoff` (final hind liftoff), `jumpLanding` (first
-   * fore landing) and `jumpRecovery`; a baulk names `baulkStop` and
-   * `baulkSettle` at its halt.
+   * A leg's `equineFootwork` names a horse's technique. A lateral figure turns
+   * the body off the travel heading, each planted hoof then centred between its
+   * neutral points at landing and release; a jump moves the takeoff stride's
+   * landings, holds the hoof clock through a ballistic flight and lifts the
+   * body over the authored obstacles, naming `jumpApproach`, `jumpTakeoff`
+   * (final hind liftoff), `jumpLanding` (first fore landing) and
+   * `jumpRecovery`; a baulk names `baulkStop` and `baulkSettle` at its halt.
    *
-   * Requested gaits and speeds are admitted before timing is read
-   * (`QuadrupedRideAdmission`). Virtual landing clocks use the course
-   * boundary's state while their spatial samples remain held by the original
-   * plan. An explicit standing departure starts with all four neutral hoof
-   * anchors, each releasing for the first gait swing without a virtual pre-roll
-   * touchdown. An optional authoring table is admitted and copied before
-   * planning; it supplies only this ride's clocks and pose ranges.
+   * Requested gaits and speeds are admitted before timing is read. Virtual
+   * landing clocks use the course boundary's state while their spatial samples
+   * remain held by the original plan. An explicit standing departure starts
+   * with all four neutral hoof anchors, each releasing for the first gait swing
+   * without a virtual pre-roll touchdown. An optional authoring table is
+   * admitted and copied before planning; it supplies only this ride's clocks
+   * and pose ranges.
    *
    * Limb roots remain fixed in their parent's local frame. Four unchanged foot
    * goals and cylinder/capsule soles constrain one body-root height; the gait's
    * bob is its soft preference, while the horizontal course is kept. The shared
    * generic FK must reproduce every solved origin and endpoint.
    *
-   * @param animal The animal, as `createQuadruped` or its kind's producer
-   *   builds it.
+   * @param animal The animal, as `AutoMovieArchetypeQuadruped.create` or its
+   *   kind's producer builds it.
    * @param route The course its root follows, or a planned course such as a
    *   timed one (`AutoMovieArchetypeCourse.timed`), ridden as one leg whose
    *   strides take the gait its speed calls for, or a planned course with
@@ -406,7 +415,7 @@ export namespace AutoMovieArchetypeQuadruped {
 
   /**
    * A timed path with named-gait cues over film-second intervals, as a rider's
-   * aid asks for a gait (`QuadrupedTimedCues`).
+   * aid asks for a gait.
    */
   export type IRideCued = QuadrupedTimedCues.ICued;
 

@@ -35,7 +35,10 @@ export namespace AutoMovieArchetypeSurfboard {
     return createSurfboardImplementation(params, seed);
   }
 
-  /** The boards read: the Lost Driver 2.0's 5'10, 6'0 and 6'2. */
+  /**
+   * The boards read, Lost's Driver 2.0 by length: `5'10`, the default, `6'0`
+   * and `6'2`.
+   */
   export type Model = "5'10" | "6'0" | "6'2";
 
   /**

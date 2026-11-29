@@ -14,7 +14,12 @@ import { AutoMovieArchetypePoolEdgeData } from "./internal/AutoMovieArchetypePoo
 
 /** Constructs the pool edge archetype from its recipe. */
 export namespace AutoMovieArchetypePoolEdge {
-  /** Select the deck edge alone or include the starting platform. */
+  /**
+   * The kinds:
+   *
+   * - `deckEdge`: the pool's deck edge alone.
+   * - `startingPlatform`: the deck edge with a starting platform on it.
+   */
   export type Kind = "deckEdge" | "startingPlatform";
 
   /**

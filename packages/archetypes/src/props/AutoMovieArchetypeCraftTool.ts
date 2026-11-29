@@ -29,7 +29,14 @@ export namespace AutoMovieArchetypeCraftTool {
     return createCraftToolImplementation(params);
   }
 
-  /** The four tools. */
+  /**
+   * The four tools:
+   *
+   * - `paintbrush`: an artist's long-handled paintbrush.
+   * - `baton`: a conductor's baton.
+   * - `needle`: a hand-sewing needle.
+   * - `knittingNeedle`: a straight knitting needle.
+   */
   export type Kind = "paintbrush" | "baton" | "needle" | "knittingNeedle";
 
   /** Every kind. */

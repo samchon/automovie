@@ -31,7 +31,11 @@ export namespace AutoMovieArchetypeSphericalBall {
       kind !== "rugby" && kind !== "americanFootball" && kind !== "puck",
   );
 
-  /** The applicable sport profile. */
+  /**
+   * The sport profile, which sets the size, mass and finish: every ball kind of
+   * `AutoMovieArchetypeBall.Kind` but the oval `rugby` and `americanFootball`
+   * and the `puck`. Omission selects `football`.
+   */
   export type Kind = Exclude<
     AutoMovieArchetypeBall.Kind,
     "rugby" | "americanFootball" | "puck"

@@ -12,7 +12,10 @@ import { buildTennisRacketHead } from "./internal/buildTennisRacketHead";
 
 /** Canonical producer and authoring contract for Racket. */
 export namespace AutoMovieArchetypeRacket {
-  /** The kinds. */
+  /**
+   * The kinds of racket, by sport: `tennis`, `badminton`, `squash`,
+   * `tableTennis` (a paddle) and `padel`.
+   */
   export type Kind =
     | "tennis"
     | "badminton"

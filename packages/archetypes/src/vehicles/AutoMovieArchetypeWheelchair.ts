@@ -56,8 +56,12 @@ export namespace AutoMovieArchetypeWheelchair {
   }
 
   /**
-   * The kinds: a self-propelled chair on 24-inch rear wheels with handrims, or
-   * a transport chair on 14-inch ones, pushed.
+   * The kinds:
+   *
+   * - `selfPropelled`: a self-propelled chair on 24-inch rear wheels with
+   *   handrims.
+   * - `transport`: a transport chair on 14-inch rear wheels, pushed by an
+   *   attendant.
    */
   export type Kind = "selfPropelled" | "transport";
 
@@ -318,15 +322,14 @@ export namespace AutoMovieArchetypeWheelchair {
     return handrimContactsImplementation(ride, holds);
   }
 
+  /**
+   * The parameters both kinds of chair share: the id and an override for any
+   * of the chair's dimensions, in that dimension's unit. An override out of its
+   * band is refused, and each dimension left out comes from the chosen model
+   * or is drawn from the seed.
+   */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** The model's id, unique in a scene; `wheelchair` when absent. */
     id?: string;
   }
-
-  /*
-   * A kind's models from its rows.
-   * Parameter kind: The kind.
-   * Parameter wheel: The rear wheel's size, inches.
-   * Returns: The models by name.
-   */
 }

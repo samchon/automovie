@@ -29,7 +29,11 @@ export namespace AutoMovieArchetypeStageShaftToken {
     return createStageShaftTokenImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The read shafts by kind: an arrow's `westminster`, the Westminster Abbey
+   * arrow, and `az472`, Mary Rose arrow AZ472/19; a bolt's `nmm11461` and
+   * `met33754`, NMM 11461 and Met 33754.
+   */
   export type Model = "westminster" | "az472" | "nmm11461" | "met33754";
 
   /**

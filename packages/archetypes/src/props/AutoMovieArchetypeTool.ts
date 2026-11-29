@@ -36,7 +36,15 @@ export namespace AutoMovieArchetypeTool {
   }
 
   /* Compatibility tables and types for saved tool recipes. */
-  /** The original kind for the saved tool recipe. */
+  /**
+   * The kinds, each built by its own producer: `hammer`
+   * (`AutoMovieArchetypeHammer`), `saw`, a hand saw
+   * (`AutoMovieArchetypeHandSaw`), `screwdriver`
+   * (`AutoMovieArchetypeScrewdriver`), `spoon` (`AutoMovieArchetypeSpoon`),
+   * `fork` (`AutoMovieArchetypeFork`), `ladle` (`AutoMovieArchetypeLadle`),
+   * `knife`, a table knife (`AutoMovieArchetypeTableKnife`), and `primingWire`,
+   * a gun crew's priming wire (`AutoMovieArchetypeStagePrimingWire`).
+   */
   export type Kind = HandToolDraw.Kind;
 
   /** The original kinds for the saved tool recipe. */

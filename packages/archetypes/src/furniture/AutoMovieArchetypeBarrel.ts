@@ -20,12 +20,12 @@ export namespace AutoMovieArchetypeBarrel {
    *
    * @param params Kind, optional drum model, scene ID and applicable fixed
    *   values. The ID defaults to `barrel`.
-   * @param seed Numeric seed for omitted values. Without it the drum defaults to
-   *   `DWG20459` and the keg uses its band midpoints.
+   * @param seed Numeric seed for omitted values. Without it the drum defaults
+   *   to `DWG20459` and the keg uses its band midpoints.
    * @returns The barrel with opposed top rim grips and an upward stacking
    *   surface.
-   * @throws {AutoMovieArchetypeRefusal} If a variant, model or fixed dimension is
-   *   inadmissible.
+   * @throws {AutoMovieArchetypeRefusal} If a variant, model or fixed dimension
+   *   is inadmissible.
    */
   export function create(
     params: AutoMovieArchetypeBarrel.IParams,
@@ -112,7 +112,12 @@ export namespace AutoMovieArchetypeBarrel {
     return builder.build(d.mass!, { rests: "steel" });
   }
 
-  /** Selects a 55 gallon steel drum or 50 litre keg proxy. */
+  /**
+   * The kinds of barrel:
+   *
+   * - `steelDrum`: a 55 gallon steel drum.
+   * - `keg`: a 50 litre keg.
+   */
   export type Kind = "steelDrum" | "keg";
 
   /** Barrel kinds accepted by `create`. */

@@ -173,7 +173,12 @@ export namespace AutoMovieArchetypeBin {
   }
 
   /* Companion types and constants of {@link createBin}. */
-  /** The kinds of container. */
+  /**
+   * The kinds of container:
+   *
+   * - `wheelieBin`: a two-wheeled bin with a haul handle behind its body.
+   * - `dumpster`: a front-load dumpster, narrower at the base than at the lid.
+   */
   export type Kind = "wheelieBin" | "dumpster";
 
   /** Every kind, for a caller that reads one at run time. */
@@ -189,8 +194,12 @@ export namespace AutoMovieArchetypeBin {
   export type Affordance = "lid" | "front" | "handle";
 
   /**
-   * The models read: SULO's 240 and 360 litre wheeled bins and Wastequip's 2
-   * and 3 yd front-load containers.
+   * The models read, each picked whole:
+   *
+   * - `240L`, `360L`: SULO's 240 and 360 litre wheeled bins, for the `wheelieBin`
+   *   kind.
+   * - `2yd`, `3yd`: Wastequip's 2 and 3 cubic yard front-load containers, for the
+   *   `dumpster` kind.
    */
   export type Model = "240L" | "360L" | "2yd" | "3yd";
 
@@ -252,6 +261,7 @@ export namespace AutoMovieArchetypeBin {
     model?: "2yd" | "3yd";
   }
 
+  /** The parameters both kinds of container share. */
   interface ISharedParams {
     /** Which container. */
     kind: Kind;

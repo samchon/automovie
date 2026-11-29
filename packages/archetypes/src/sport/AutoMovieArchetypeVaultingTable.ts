@@ -10,7 +10,12 @@ import { AutoMovieArchetypeVaultingTableData } from "./internal/AutoMovieArchety
 
 /** Constructs the vaulting table archetype from its recipe. */
 export namespace AutoMovieArchetypeVaultingTable {
-  /** The kinds: the men's table and the women's. */
+  /**
+   * The kinds:
+   *
+   * - `men`: the men's table, its top 1.34 to 1.36 m up.
+   * - `women`: the women's table, its top 1.24 to 1.26 m up.
+   */
   export type Kind = "men" | "women";
 
   /** The affordance ids: `surface`, the top the hands come down on. */

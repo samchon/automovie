@@ -252,7 +252,12 @@ export namespace AutoMovieArchetypeMotorcycle {
     return builder.build(d.mass, { rests: "rubber", ground: "asphalt" });
   }
 
-  /** The kinds of machine. */
+  /**
+   * The kinds of machine:
+   *
+   * - `motorcycle`: a motorcycle.
+   * - `scooter`: a scooter.
+   */
   export type Kind = "motorcycle" | "scooter";
 
   /** Every kind, for a caller that reads one at run time. */
@@ -352,8 +357,11 @@ export namespace AutoMovieArchetypeMotorcycle {
   }
 
   /**
-   * The read machines: the Honda CB500 Hornet and the Yamaha MT-07, and the
-   * Honda PCX125 scooter.
+   * The read machines, each picked whole:
+   *
+   * - `cb500Hornet`: the Honda CB500 Hornet motorcycle.
+   * - `mt07`: the Yamaha MT-07 motorcycle.
+   * - `pcx125`: the Honda PCX125 scooter.
    */
   export type Model = "cb500Hornet" | "mt07" | "pcx125";
 
@@ -480,6 +488,12 @@ export namespace AutoMovieArchetypeMotorcycle {
     depth: number;
   }
 
+  /**
+   * The parameters a motorcycle and a scooter share: the kind, model and id,
+   * and an override for any of the machine's dimensions, in that dimension's
+   * unit. An override out of its band is refused, and each dimension left out
+   * comes from the chosen model or is drawn from the seed.
+   */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** Which machine. */
     kind: Kind;

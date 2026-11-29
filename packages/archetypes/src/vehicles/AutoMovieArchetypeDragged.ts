@@ -35,7 +35,14 @@ export namespace AutoMovieArchetypeDragged {
     return createDraggedImplementation(params);
   }
 
-  /** The kinds of ground-drawn load. */
+  /**
+   * The kinds of ground-drawn load:
+   *
+   * - `plough`: a walking mouldboard plough with two handles.
+   * - `harrow`: a harrow dragged on its tines.
+   * - `log`: a chained log.
+   * - `sledge`: a sledge on runners with a bed to load.
+   */
   export type Kind = "plough" | "harrow" | "log" | "sledge";
 
   /**

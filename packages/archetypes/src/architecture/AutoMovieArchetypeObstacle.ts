@@ -34,7 +34,17 @@ export namespace AutoMovieArchetypeObstacle {
     return AutoMovieArchetypeObstacle.PRODUCERS[kind](params, seed);
   }
 
-  /** The kinds of obstacle. */
+  /**
+   * The kinds of obstacle, each built by its own producer:
+   *
+   * - `crosstie`: a timber railway crosstie, `AutoMovieArchetypeCrosstie`.
+   * - `sandbag`: a laid sandbag, `AutoMovieArchetypeSandbag`.
+   * - `jerseyBarrier`: a concrete Jersey barrier,
+   *   `AutoMovieArchetypeJerseyBarrier`.
+   * - `crowdBarrier`: a steel crowd barrier, `AutoMovieArchetypeCrowdBarrier`.
+   * - `ropeAndPosts`: two stanchions and a rope,
+   *   `AutoMovieArchetypeRopeStanchions`.
+   */
   export type Kind =
     | "crosstie"
     | "sandbag"
@@ -177,6 +187,11 @@ export namespace AutoMovieArchetypeObstacle {
     /** A stanchion base's thickness, metres. */
     plate: number;
   }
+  /**
+   * The parameters every obstacle shares: its id and an override for any of
+   * its dimensions, in that dimension's unit. An override out of its band is
+   * refused, and each dimension left out is drawn from the seed.
+   */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** The model's id, unique in a scene; `obstacle` when absent. */
     id?: string;

@@ -14,8 +14,8 @@ export namespace AutoMovieArchetypeBall {
    *   choices the author supplied.
    * @param seed The seed used by the selected producer.
    * @returns The original model and its contacts.
-   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or dimension
-   *   cannot be realized.
+   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or
+   *   dimension cannot be realized.
    */
   export function create(
     params: AutoMovieArchetypeBall.IParams,
@@ -65,7 +65,15 @@ export namespace AutoMovieArchetypeBall {
     return variants[kind].build(params, seed);
   }
 
-  /** The kinds of ball. */
+  /**
+   * The kinds of ball, by sport, each with its rule's size and mass:
+   * `football`, `futsal`, `basketball`, `volleyball`, `handball`, `tennis`,
+   * `tableTennis`, `padel`, `squash`, `baseball`, `softball`, `golf`,
+   * `cricket`, `bowling`, `pool`, `fieldHockey` and `lacrosse` are spheres
+   * (`AutoMovieArchetypeSphericalBall`); `rugby` and `americanFootball` are
+   * oval (`AutoMovieArchetypeOvalBall`); `puck` is an ice hockey puck
+   * (`AutoMovieArchetypePuck`).
+   */
   export type Kind =
     | "football"
     | "futsal"

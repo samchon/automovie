@@ -29,7 +29,12 @@ export namespace AutoMovieArchetypeShowcase {
     return createShowcaseImplementation(params, seed);
   }
 
-  /** Econoco Full Vision catalogue IDs for the 48 and 70 inch cases. */
+  /**
+   * Econoco Full Vision display cases by catalogue id:
+   *
+   * - `PW/SC482`: the 48 in case.
+   * - `PW/SC702`: the 70 in case.
+   */
   export type Model = "PW/SC482" | "PW/SC702";
 
   /** Catalogue-owned length along X in metres and empty case mass in kilograms. */

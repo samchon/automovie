@@ -27,7 +27,12 @@ export namespace AutoMovieArchetypeWearable {
     return createWearableImplementation(params, seed);
   }
 
-  /** Saved selectors for wristwatch, hat, spectacles and cycling helmet. */
+  /**
+   * The kinds, each built by its own producer: `watch`, a wristwatch
+   * (`AutoMovieArchetypeWatch`), `hat` (`AutoMovieArchetypeHat`), `spectacles`
+   * (`AutoMovieArchetypeSpectacles`) and `helmet`, a cycling helmet
+   * (`AutoMovieArchetypeCyclingHelmet`).
+   */
   export type Kind = WornPropDraw.Kind;
 
   /** Accepted saved selectors in gallery order. */

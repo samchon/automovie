@@ -14,7 +14,10 @@ import { HandheldDeviceData } from "./HandheldDeviceData";
  * producers.
  */
 export namespace HandheldDevice {
-  /** Saved handheld selectors, including `walkieTalkie` for the named radio. */
+  /**
+   * The handheld devices' kinds, documented on `AutoMovieArchetypeDevice.Kind`:
+   * `phone`, `camera`, `remote`, `tablet` and `walkieTalkie`, the radio.
+   */
   export type Kind = "phone" | "camera" | "remote" | "tablet" | "walkieTalkie";
 
   /** Saved kind order used by the Device entry and stock gallery. */

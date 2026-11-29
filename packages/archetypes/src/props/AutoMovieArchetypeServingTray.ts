@@ -26,7 +26,13 @@ export namespace AutoMovieArchetypeServingTray {
     return createServingTrayImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * IKEA's serving trays read, each fixing its outside size:
+   *
+   * - `smorling`: SMÖRLING, 0.36 by 0.2 m and 3 cm tall; the default.
+   * - `grilltider`: GRILLTIDER, 0.4 by 0.3 m and 2 cm tall.
+   * - `smula`: SMULA, 0.52 by 0.35 m and 3 cm tall.
+   */
   export type Model = "smorling" | "grilltider" | "smula";
 
   /**

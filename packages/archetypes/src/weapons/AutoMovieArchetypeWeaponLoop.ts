@@ -37,8 +37,10 @@ export namespace AutoMovieArchetypeWeaponLoop {
   }
 
   /**
-   * The kinds: a belt loop a baton hangs through, a back sleeve a bat stands
-   * in.
+   * The kinds:
+   *
+   * - `belt`: a belt loop a baton hangs through.
+   * - `back`: a back sleeve a bat stands in.
    */
   export type Kind = "belt" | "back";
 
@@ -82,7 +84,10 @@ export namespace AutoMovieArchetypeWeaponLoop {
     back: never;
   }
 
-  /** The read baton rings: Safariland's 692S, Rothco's and High Speed Gear's. */
+  /**
+   * The read baton rings, a belt loop's only: `safariland692s`, Safariland's
+   * 692S, `rothco`, Rothco's, and `highSpeedGear`, High Speed Gear's.
+   */
   export type Model = IKindModels[Kind];
 
   /**

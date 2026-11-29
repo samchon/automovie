@@ -149,7 +149,10 @@ export namespace AutoMovieArchetypePolearm {
     return builder.build(d.mass!);
   }
 
-  /** The kinds of polearm. */
+  /**
+   * The kinds of polearm: a plain `staff`, a `spear` with a catalogued head and
+   * a `lance`.
+   */
   export type Kind = "staff" | "spear" | "lance";
 
   /** Every kind, for a caller that reads one at run time. */
@@ -184,8 +187,9 @@ export namespace AutoMovieArchetypePolearm {
   }
 
   /**
-   * The catalogued spearheads that state their weight: Met 1989.220 and Museum
-   * Wales' medieval iron head.
+   * The catalogued spearheads that state their weight, a spear's only:
+   * `met1989`, the Met's 1989.220, and `walesIron`, Museum Wales' medieval iron
+   * head.
    */
   export type Model = IKindModels[Kind];
 

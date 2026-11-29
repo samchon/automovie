@@ -56,8 +56,13 @@ export namespace AutoMovieArchetypeScenicContainer {
   export const PRODUCERS: Readonly<IProducers> = implementation.PRODUCERS;
 
   /**
-   * Saved selectors for two basket forms, a plank coffer, molded crate and
-   * fictional cargo pod.
+   * The kinds, from ancient to fictional future:
+   *
+   * - `coilBasket`: a coiled basket.
+   * - `woodenFishBasket`: a wooden fish basket.
+   * - `plankCoffer`: a plank coffer.
+   * - `moldedCrate`: a molded crate.
+   * - `cargoPod`: a fictional cargo pod.
    */
   export type Kind =
     | "coilBasket"

@@ -51,7 +51,10 @@ export namespace AutoMovieArchetypeDrinkware {
   export const BREAKING: Readonly<Record<number, number>> =
     DrinkwareRecipe.BREAKING;
 
-  /** The kinds of vessel. */
+  /**
+   * The kinds of drinking vessel: a `mug`, a `cup`, a tumbler `glass`, a
+   * stemmed `wineGlass`, a `beerBottle`, a `waterBottle` and a `wineBottle`.
+   */
   export type Kind =
     | "mug"
     | "cup"

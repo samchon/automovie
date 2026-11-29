@@ -97,7 +97,14 @@ export namespace AutoMovieArchetypeBaseballBat {
    */
   export type Affordance = "grip" | "strike";
 
-  /** The recorded baseball bat profiles. */
+  /**
+   * The four measured maple bats, each fixing its length and mass:
+   *
+   * - `s154`: 35.2 in, 33.9 oz; the default.
+   * - `s155`: 35.1 in, 34 oz.
+   * - `t153`: 35.2 in, 34 oz.
+   * - `t156`: 35.1 in, 34.5 oz.
+   */
   export type Model = "s154" | "s155" | "t153" | "t156";
 
   /** The identifier, recorded model choice and adjustable dimensions. */

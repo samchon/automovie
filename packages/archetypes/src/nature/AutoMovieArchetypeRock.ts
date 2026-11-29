@@ -15,7 +15,12 @@ import { irregularRockForm } from "./internal/irregularRockForm";
 
 /** Constructs the rock archetype from its recipe. */
 export namespace AutoMovieArchetypeRock {
-  /** The kinds: the Udden-Wentworth cobble and boulder classes. */
+  /**
+   * The kinds, by the Udden-Wentworth size classes:
+   *
+   * - `cobble`: a cobble, small enough to close one hand round (`grip`).
+   * - `boulder`: a boulder, sat or stood on (`top`) and leaned behind (`side`).
+   */
   export type Kind = "cobble" | "boulder";
 
   /** The drawn forms: a seeded irregular convex stone, or the earlier ball. */

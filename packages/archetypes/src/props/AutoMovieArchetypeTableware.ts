@@ -146,7 +146,13 @@ export namespace AutoMovieArchetypeTableware {
     return builder.build(d.mass!);
   }
 
-  /** Selects a round plate, rectangular serving platter or round saucer. */
+  /**
+   * The kinds:
+   *
+   * - `plate`: a round plate.
+   * - `platter`: a rectangular serving platter.
+   * - `saucer`: a round saucer.
+   */
   export type Kind = "plate" | "platter" | "saucer";
 
   /** Admitted shapes in plate, platter and saucer gallery order. */

@@ -30,7 +30,10 @@ export namespace AutoMovieArchetypeDumbbell {
     return createDumbbellImplementation(params, seed);
   }
 
-  /** The kinds of dumbbell. */
+  /**
+   * The kinds of dumbbell: `fixed`, a fixed-weight dumbbell whose steel heads
+   * grow with its mass.
+   */
   export type Kind = "fixed";
 
   /** Every kind, for a caller that reads one at run time. */

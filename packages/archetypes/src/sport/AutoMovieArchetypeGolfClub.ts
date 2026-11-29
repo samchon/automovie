@@ -6,7 +6,13 @@ import { createGolfClub as createGolfClubImplementation } from "./internal/creat
 
 /** Public operations for Auto Movie Archetype Golf Club. */
 export namespace AutoMovieArchetypeGolfClub {
-  /** The kinds: a driver, a mid iron (a 7-iron) and a putter. */
+  /**
+   * The kinds:
+   *
+   * - `driver`: a driver.
+   * - `iron`: a mid iron, a 7-iron.
+   * - `putter`: a putter.
+   */
   export type Kind = "driver" | "iron" | "putter";
 
   /**

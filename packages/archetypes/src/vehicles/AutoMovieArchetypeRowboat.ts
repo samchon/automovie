@@ -28,7 +28,11 @@ export namespace AutoMovieArchetypeRowboat {
     return createRowboatImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The read rowboat hulls, each picked whole: `thamesSkiff`, a Thames skiff,
+   * `whitehallSkiff`, a Whitehall skiff, and `whitehall17`, the Glen-L 17 ft
+   * Whitehall.
+   */
   export type Model = "thamesSkiff" | "whitehallSkiff" | "whitehall17";
 
   /**

@@ -91,7 +91,12 @@ export namespace AutoMovieArchetypeSwitch {
     return builder.build(d.mass);
   }
 
-  /** The kinds of control. */
+  /**
+   * The kinds of wall control:
+   *
+   * - `rocker`: a rocker light switch.
+   * - `button`: a round call button.
+   */
   export type Kind = "rocker" | "button";
 
   /** Every kind, for a caller that reads one at run time. */

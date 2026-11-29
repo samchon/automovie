@@ -9,7 +9,12 @@ import { AutoMovieArchetypeHammerThrowData } from "./internal/AutoMovieArchetype
 
 /** Canonical producer and authoring contract for Hammer Throw. */
 export namespace AutoMovieArchetypeHammerThrow {
-  /** The categories. */
+  /**
+   * The categories:
+   *
+   * - `men`: the men's hammer, at most 1215 mm long and 7.26 kg.
+   * - `women`: the women's hammer, at most 1195 mm long and 4 kg.
+   */
   export type Kind = "men" | "women";
 
   /**

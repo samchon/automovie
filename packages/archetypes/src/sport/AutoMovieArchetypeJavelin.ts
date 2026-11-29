@@ -10,7 +10,12 @@ import { AutoMovieArchetypeJavelinData } from "./internal/AutoMovieArchetypeJave
 
 /** Canonical producer and authoring contract for Javelin. */
 export namespace AutoMovieArchetypeJavelin {
-  /** The categories. */
+  /**
+   * The categories:
+   *
+   * - `men`: the men's javelin, 800 g.
+   * - `women`: the women's javelin, 600 g.
+   */
   export type Kind = "men" | "women";
 
   /**

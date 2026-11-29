@@ -26,7 +26,13 @@ export namespace AutoMovieArchetypeTrafficCone {
     return createTrafficConeImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The MUTCD's traffic cone classes (2009 MUTCD Section 6F.64), each fixing
+   * the cone's `height`:
+   *
+   * - `cone 18 in`: the 18 in cone; the default.
+   * - `cone 28 in`: the 28 in cone.
+   */
   export type Model = "cone 18 in" | "cone 28 in";
 
   /**

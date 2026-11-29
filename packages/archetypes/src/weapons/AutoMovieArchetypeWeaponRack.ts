@@ -84,8 +84,8 @@ export namespace AutoMovieArchetypeWeaponRack {
   > = WeaponRackRecipe.UNITS;
 
   /**
-   * The read stands: Medieval Extreme's and Gladney's six-slot floor sword
-   * stands.
+   * The read six-slot floor sword stands: `medievalExtreme`, Medieval
+   * Extreme's, and `gladney`, Gladney's.
    */
   export type Model = "medievalExtreme" | "gladney";
 

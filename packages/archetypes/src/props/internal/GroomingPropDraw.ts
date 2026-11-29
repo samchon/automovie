@@ -11,7 +11,10 @@ import { GroomingPropDrawData } from "./GroomingPropDrawData";
 
 /** Admits personal-care measurements and builds the shared handle and head. */
 export namespace GroomingPropDraw {
-  /** Saved selectors for the tissue, comb, toothbrush, tube, razor and lipstick. */
+  /**
+   * The care items' kinds, documented on `AutoMovieArchetypeCareItem.Kind`:
+   * `tissue`, `comb`, `toothbrush`, `tube`, `razor` and `lipstick`.
+   */
   export type Kind =
     | "tissue"
     | "comb"

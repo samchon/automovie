@@ -104,9 +104,15 @@ export namespace AutoMovieArchetypeBow {
   } satisfies Readonly<Record<Kind, unknown>>;
 
   /**
-   * The kinds: a longbow, after the Mary Rose bow X1-3's approximations, an
-   * Olympic recurve, after Hoyt's Grand Prix bows, and a Korean traditional
-   * horse bow.
+   * The kinds:
+   *
+   * - `longbow`: a longbow, after the Mary Rose bow X1-3's approximations.
+   * - `recurve`: an Olympic recurve, after Hoyt's Grand Prix bows.
+   * - `horseBow`: a Korean traditional horse bow.
+   * - `crossbow`: a crossbow with a stock, a stirrup and a cranequin
+   *   (`AutoMovieArchetypeStageStockBowProp`).
+   *
+   * The hand bows are built by `AutoMovieArchetypeStageHandBowProp`.
    */
   export type Kind = "longbow" | "recurve" | "horseBow" | "crossbow";
 

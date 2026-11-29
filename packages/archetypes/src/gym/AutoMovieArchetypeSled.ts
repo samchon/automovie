@@ -15,17 +15,18 @@ export namespace AutoMovieArchetypeSled {
    * A push sled: a weighted base on the floor with two upright poles a pusher
    * leans into.
    *
-   * The base runs forward along `+Z` from its back edge at the origin, centred on
-   * `X`, and the pusher stands behind it at `-Z`, facing `+Z`. The two poles rise
-   * from the base's back corners; `left` and `right` are the upper reach of each,
-   * the pusher's left and right hand's handle (`left` at `+X`, the pusher's left
-   * as it faces `+Z`), taken from behind (`-Z`) with the pole's axis along `+X`
-   * of the frame; `deck` is the base's top, where plates are loaded.
+   * The base runs forward along `+Z` from its back edge at the origin, centred
+   * on `X`, and the pusher stands behind it at `-Z`, facing `+Z`. The two poles
+   * rise from the base's back corners; `left` and `right` are the upper reach
+   * of each, the pusher's left and right hand's handle (`left` at `+X`, the
+   * pusher's left as it faces `+Z`), taken from behind (`-Z`) with the pole's
+   * axis along `+X` of the frame; `deck` is the base's top, where plates are
+   * loaded.
    *
    * @param params The sled model and any dimension the author fixes.
    * @param seed The seed that draws the model when it is not given and every
-   *   dimension left free inside its band; absent, the first model and the middle
-   *   of each band.
+   *   dimension left free inside its band; absent, the first model and the
+   *   middle of each band.
    * @returns The sled.
    * @throws {AutoMovieArchetypeRefusal} For a model Rogue does not list or a
    *   fixed dimension outside its band.
@@ -146,7 +147,13 @@ export namespace AutoMovieArchetypeSled {
     mass: "kg",
   };
 
-  /** Rogue's sleds. */
+  /**
+   * Rogue's push sleds, each picked whole:
+   *
+   * - `Slice`: Rogue's Slice sled; the default.
+   * - `Echo Dog`: Rogue's Echo Dog sled, 36.5 in long, 25 in wide and 37.5 in
+   *   tall.
+   */
   export type Model = "Slice" | "Echo Dog";
 
   /**

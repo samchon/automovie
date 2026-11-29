@@ -127,7 +127,12 @@ export namespace AutoMovieArchetypeLoad {
     return builder.build(d.mass + load);
   }
 
-  /** Selects crate or sack geometry, grip height and mass rules. */
+  /**
+   * The kinds of load, each with its own geometry, grip height and mass rule:
+   *
+   * - `crate`: a rigid crate.
+   * - `sack`: a filled sack.
+   */
   export type Kind = "crate" | "sack";
 
   /** Load kinds accepted by `create`. */

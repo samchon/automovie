@@ -101,7 +101,15 @@ export namespace AutoMovieArchetypeStorage {
     },
   };
 
-  /** Selects hinged, sliding or open geometry for a saved storage recipe. */
+  /**
+   * The kinds of storage, each built by its own producer:
+   *
+   * - `wardrobe`: a two-door wardrobe, `AutoMovieArchetypeHingedCabinet`.
+   * - `chest`: a chest of drawers, `AutoMovieArchetypeDrawerUnit`.
+   * - `filingCabinet`: a filing cabinet, `AutoMovieArchetypeDrawerUnit`.
+   * - `locker`: a single-tier steel locker, `AutoMovieArchetypeHingedCabinet`.
+   * - `bookcase`: an open bookcase, `AutoMovieArchetypeBookcase`.
+   */
   export type Kind =
     | "wardrobe"
     | "chest"

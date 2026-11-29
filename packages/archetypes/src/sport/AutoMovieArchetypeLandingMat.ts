@@ -88,7 +88,12 @@ export namespace AutoMovieArchetypeLandingMat {
     return builder.build(d.mass!);
   }
 
-  /** The kinds of mat. */
+  /**
+   * The kinds of mat:
+   *
+   * - `highJump`: a high jump landing mat.
+   * - `poleVault`: a pole vault landing mat.
+   */
   export type Kind = "highJump" | "poleVault";
 
   /** Every kind, for a caller that reads one at run time. */

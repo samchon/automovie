@@ -191,7 +191,11 @@ export function createCohortQuadruped<Cohort extends string>(
  * Shared construction inputs of the non-equid cohort producers.
  */
 export namespace createCohortQuadruped {
-  /** Contacts the non-equid producers may build. */
+  /**
+   * The affordance ids the non-equid producers (dog, cat, deer, camel, ox and
+   * the like) may build, documented on
+   * `AutoMovieArchetypeQuadrupedEquipment.Affordance`.
+   */
   export type Affordance = AutoMovieArchetypeQuadrupedEquipment.Affordance;
 
   /*

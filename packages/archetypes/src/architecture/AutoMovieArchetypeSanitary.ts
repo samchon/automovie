@@ -31,7 +31,16 @@ export namespace AutoMovieArchetypeSanitary {
     return AutoMovieArchetypeSanitary.PRODUCERS[kind](params, seed);
   }
 
-  /** The kinds of fixture. */
+  /**
+   * The kinds of plumbing fixture, each built by its own producer:
+   *
+   * - `washbasin`: a pedestal washbasin with a mixer tap,
+   *   `AutoMovieArchetypeWashbasin`.
+   * - `toilet`: a close-coupled toilet, `AutoMovieArchetypeToilet`.
+   * - `bathtub`: a recessed bath, `AutoMovieArchetypeBathtub`.
+   * - `shower`: a transfer shower with a folding seat,
+   *   `AutoMovieArchetypeShower`.
+   */
   export type Kind = "washbasin" | "toilet" | "bathtub" | "shower";
 
   /** Every kind, for a caller that reads one at run time. */

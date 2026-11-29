@@ -164,12 +164,17 @@ export namespace AutoMovieArchetypeCart {
   } satisfies Readonly<Record<Kind, unknown>>;
 
   /**
-   * The read models by kind, picked whole (`CART_MODELS`): a cart's multi-use
-   * cart and the Dennett gig; a rickshaw's Edo-Tokyo Museum 89210382 and
-   * 90360001 and the Powerhouse 245268; a chariot's six from the tomb of
-   * Tutankhamun by Carter's object numbers; a carriage's Brewster, Miner,
-   * Stevens and Peters broughams. A trolley, a wheelbarrow, a limber and a
-   * wagon have none.
+   * The read models by kind, each picked whole; a trolley, a wheelbarrow, a
+   * limber and a wagon have none:
+   *
+   * - `multiUse`, `dennettGig`: a cart's multi-use cart and the Dennett gig.
+   * - `edo89210382`, `edo90360001`, `powerhouse245268`: a rickshaw's Edo-Tokyo
+   *   Museum 89210382 and 90360001 and the Powerhouse Museum's 245268.
+   * - `carter120`, `carter121`, `carter122`, `carter161`, `carter332`,
+   *   `carter333`: a chariot's six from the tomb of Tutankhamun, by Carter's
+   *   object numbers.
+   * - `brewster`, `minerStevens`, `peters`: a carriage's Brewster, Miner and
+   *   Stevens, and Peters broughams.
    */
   export type Model =
     | "multiUse"
@@ -196,7 +201,18 @@ export namespace AutoMovieArchetypeCart {
    */
   export type Shaft = "in89" | "in93";
 
-  /** The kinds of carrier. */
+  /**
+   * The kinds of carrier:
+   *
+   * - `trolley`: a shopping trolley, `AutoMovieArchetypeShoppingTrolley`.
+   * - `wheelbarrow`: a wheelbarrow, `AutoMovieArchetypeWheelbarrow`.
+   * - `cart`: a horse's two-wheeled cart, `AutoMovieArchetypeHorseCart`.
+   * - `rickshaw`: a runner's rickshaw, `AutoMovieArchetypeRickshaw`.
+   * - `chariot`: a pair's chariot, `AutoMovieArchetypeChariot`.
+   * - `limber`: an artillery limber, `AutoMovieArchetypeLimber`.
+   * - `wagon`: a four-wheeled wagon, `AutoMovieArchetypeWagon`.
+   * - `carriage`: a closed carriage, `AutoMovieArchetypeCarriage`.
+   */
   export type Kind =
     | "trolley"
     | "wheelbarrow"

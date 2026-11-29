@@ -17,10 +17,11 @@ import { HorseRecipe } from "./horse/HorseRecipe";
 import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 
 /**
- * The equid model `createHorse`, `createPony`, `createDonkey`, `createMule` and
- * `createFoal` share: one build, one tack set, one dimension set and one mass
- * law, so every equid offers the same contacts and is ridden, driven and packed
- * the same way.
+ * The equid model `AutoMovieArchetypeHorse`, `AutoMovieArchetypePony`,
+ * `AutoMovieArchetypeDonkey`, `AutoMovieArchetypeMule` and
+ * `AutoMovieArchetypeFoal` share: one build, one tack set, one dimension set
+ * and one mass law, so every equid offers the same contacts and is ridden,
+ * driven and packed the same way.
  *
  * - Build: an equid is the shared quadruped body
  *   (`AutoMovieArchetypeQuadrupedBody`) laid from a profile (`IProfile`): its
@@ -28,10 +29,10 @@ import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
  *   proportions. `equid` builds the model from a profile and `rig` gives its
  *   joints at rest.
  * - Breed: a horse cohort whose profile replaces the warmblood one (`Breed`); a
- *   pony's breeds are `createPony.Breed`, read figures rather than a profile
- *   change.
+ *   pony's breeds are `AutoMovieArchetypePony.Breed`, read figures rather than
+ *   a profile change.
  * - Tack: what the equid wears (`Tack`) decides which contacts (`Affordance`) it
- *   offers; each tack's parts and contacts are laid by `EquineTack`.
+ *   offers and which tack parts it carries.
  * - Dimensions: the withers height scales every bone; the girth follows the
  *   height by the profile and the mass follows both by `mass`, unless a model
  *   was weighed whole.
@@ -124,9 +125,9 @@ export namespace AutoMovieArchetypeEquine {
    *   the barrel, about which each leather's free run and its iron swing out,
    *   in degrees outward; `leftStirrupLevel`, `rightStirrupLevel`: hinges at
    *   the irons' eyes that follow their swings back, so each iron and its tread
-   *   hang plumb (`EquineStirrup`). A mounting rider's legs set the swings, as
-   *   far as each foot needs to bear in its iron clear of the barrel; at rest
-   *   the irons hang against the barrel.
+   *   hang plumb. A mounting rider's legs set the swings, as far as each foot
+   *   needs to bear in its iron clear of the barrel; at rest the irons hang
+   *   against the barrel.
    * - `leftRein`, `rightRein`: the reins where the hands hold them above the
    *   withers, each frame at the middle of the held run, which runs forward to
    *   the mouth.
@@ -139,20 +140,18 @@ export namespace AutoMovieArchetypeEquine {
    * - `tie`: under a pack saddle, the pads' back on the spine, where a following
    *   animal's lead is made fast in a pack string.
    * - `fixedHead`, `leapingHead`: on a side saddle, the upper pommel the right
-   *   thigh goes over and the lower one over the left thigh
-   *   (`EquineSideSaddle`).
+   *   thigh goes over and the lower one over the left thigh.
    * - `leftHandle`, `rightHandle`, `pad`: on a vaulting surcingle, its two
-   *   handles and the back pad's top (`EquineSurcingle`).
-   * - `mane`: under a riding saddle, a handful of mane on the crest a rider grips
-   *   (`EquineMane`).
+   *   handles and the back pad's top.
+   * - `mane`: under a riding saddle, a handful of mane on the crest a rider
+   *   grips.
    * - `pillion`: under a riding saddle with a pillion pad (`tack` `double`), the
-   *   passenger's seat astride on the loins behind the cantle
-   *   (`EquineSaddle.pillion`).
+   *   passenger's seat astride on the loins behind the cantle.
    * - `horn`, `leftHandhold`, `rightHandhold`, `leftStrap`, `rightStrap`,
    *   `hippodrome`: on a trick saddle (`tack` `trick`), its tall horn, the
    *   handholds on each side of the pommel, the foot straps on each side for
    *   the drags and the hippodrome strap across the seat a standing rider's
-   *   feet go under (`EquineSaddle.trick`).
+   *   feet go under.
    *
    * A tack lacks the ids of the others; the `lead` is the riding saddle's and
    * the pack saddle's.
@@ -207,7 +206,7 @@ export namespace AutoMovieArchetypeEquine {
    * - `breechingDrop`: in harness, the breeching's seat below the point of
    *   buttock.
    * - `croupClearance`: under a pack saddle, the croup piece's end above the
-   *   tail's root, a packer's hand's breadth (`EquinePack.BANDS`).
+   *   tail's root, a packer's hand's breadth.
    */
   export type Dimension =
     | "withersHeight"
@@ -298,8 +297,8 @@ export namespace AutoMovieArchetypeEquine {
    *
    * @param dimensions The equid's dimensions, as
    *   `AutoMovieArchetype.dimensions` gives them.
-   * @param body The body's proportions; the horse's (`createHorse.BODY`) when
-   *   absent.
+   * @param body The body's proportions; the horse's
+   *   (`AutoMovieArchetypeHorse.BODY`) when absent.
    * @returns The rest rig.
    */
   export function rig(
@@ -324,9 +323,10 @@ export namespace AutoMovieArchetypeEquine {
 
   /**
    * An equid of a profile with its tack: the shared quadruped body from the
-   * profile's proportions, under the chosen tack as `createHorse` describes it.
-   * A saddle's read weight is added on top of the equid's drawn mass, and every
-   * tack part whose weight no maker states is massless.
+   * profile's proportions, under the chosen tack as
+   * `AutoMovieArchetypeHorse.create` describes it. A saddle's read weight is
+   * added on top of the equid's drawn mass, and every tack part whose weight no
+   * maker states is massless.
    *
    * @param profile The equid's name, bands and body.
    * @param params The tack, the seat and reins by their read sizes, and any

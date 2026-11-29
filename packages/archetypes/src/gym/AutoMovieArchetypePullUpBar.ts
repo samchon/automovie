@@ -92,7 +92,12 @@ export namespace AutoMovieArchetypePullUpBar {
     return builder.build(d.mass!);
   }
 
-  /** The kinds of bar. */
+  /**
+   * The kinds of bar:
+   *
+   * - `gym`: a gym's pull-up bar.
+   * - `horizontalBar`: gymnastics' horizontal bar.
+   */
   export type Kind = "gym" | "horizontalBar";
 
   /** Every kind, for a caller that reads one at run time. */

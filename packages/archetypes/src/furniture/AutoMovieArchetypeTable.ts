@@ -38,7 +38,20 @@ export namespace AutoMovieArchetypeTable {
     return createTableImplementation(params, seed);
   }
 
-  /** Selects the support geometry and available dimension choices. */
+  /**
+   * The kinds of table, each selecting its support geometry and dimension
+   * choices:
+   *
+   * - `dining`: a dining table.
+   * - `desk`: a desk.
+   * - `counter`: a counter whose top reaches past its base at the front.
+   * - `coffee`: a low coffee table.
+   * - `bar`: a bar counter, its base set back 0.305 m under the front.
+   * - `serviceCounter`: a service counter in Delfield's 30, 36 or 50 in lengths.
+   * - `workbench`: a workbench.
+   * - `pupilDesk`: a pupil's desk in Smith System's 19 to 31 in heights.
+   * - `altar`: an altar top on two pedestals.
+   */
   export type Kind =
     | "dining"
     | "desk"

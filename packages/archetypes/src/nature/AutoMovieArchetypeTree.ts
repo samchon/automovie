@@ -15,35 +15,36 @@ export namespace AutoMovieArchetypeTree {
   /**
    * A standing tree: a mature white oak or an old-growth Douglas-fir.
    *
-   * It stands on the ground at the origin, `+Y` up: a trunk of the drawn diameter
-   * at breast height from the ground to its crown base, and above it the crown,
-   * drawn as a ball as deep as the crown is tall, a construction detail no act
-   * reads. `trunk` is the bole's `+Z` face at breast height, facing out, where a
-   * person leans on it or hides behind it.
+   * It stands on the ground at the origin, `+Y` up: a trunk of the drawn
+   * diameter at breast height from the ground to its crown base, and above it
+   * the crown, drawn as a ball as deep as the crown is tall, a construction
+   * detail no act reads. `trunk` is the bole's `+Z` face at breast height,
+   * facing out, where a person leans on it or hides behind it.
    *
-   * Its mass is green aboveground biomass: Jenkins et al. 2003's dry biomass for
-   * the kind's species group (hard maple/oak/hickory/beech, Douglas-fir) from the
-   * drawn diameter at breast height, times one plus the drawn green moisture
-   * content; their hardwood or softwood component ratios give the trunk its stem
-   * wood and bark and the crown the rest, so the balance stands where the wood
-   * is. It stands rooted in soil, which no measured pair covers, so its body
-   * carries no friction.
+   * Its mass is green aboveground biomass: Jenkins et al. 2003's dry biomass
+   * for the kind's species group (hard maple/oak/hickory/beech, Douglas-fir)
+   * from the drawn diameter at breast height, times one plus the drawn green
+   * moisture content; their hardwood or softwood component ratios give the
+   * trunk its stem wood and bark and the crown the rest, so the balance stands
+   * where the wood is. It stands rooted in soil, which no measured pair covers,
+   * so its body carries no friction.
    *
-   * Asked for `branches`, it also draws that many lower branches, horizontal rods
-   * from the trunk turned `DIVERGENCE` apart and `branchGap` apart in height from
-   * `branchHeight`, published as `branch<k>` bars and `seat<k>` astride seats
-   * with the load each bears before its root ruptures (`cantilever` on the wood's
-   * `RUPTURE`), and the trunk as the `bole` bar. Their mass share comes from the
-   * crown's by their wood volume against the trunk's. Without branches the tree
-   * is drawn exactly as before.
+   * Asked for `branches`, it also draws that many lower branches, horizontal
+   * rods from the trunk turned `DIVERGENCE` apart and `branchGap` apart in
+   * height from `branchHeight`, published as `branch<k>` bars and `seat<k>`
+   * astride seats with the load each bears before its root ruptures
+   * (`cantilever` on the wood's `RUPTURE`), and the trunk as the `bole` bar.
+   * Their mass share comes from the crown's by their wood volume against the
+   * trunk's. Without branches the tree is drawn exactly as before.
    *
-   * @param params The kind, the branch count and any dimension the author fixes.
+   * @param params The kind, the branch count and any dimension the author
+   *   fixes.
    * @param seed The seed that draws every dimension left free inside its band;
    *   absent, each takes the middle of its band.
    * @returns The tree.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
-   * @throws {RangeError} For a branch count that is not a whole number from 0 to
-   *   `MAX_BRANCHES`.
+   * @throws {RangeError} For a branch count that is not a whole number from 0
+   *   to `MAX_BRANCHES`.
    */
   export function create(
     params: AutoMovieArchetypeTree.IParams,
@@ -202,7 +203,12 @@ export namespace AutoMovieArchetypeTree {
     return builder.build(dry * (1 + d.moisture));
   }
 
-  /** The kinds: a white oak and a Douglas-fir. */
+  /**
+   * The kinds:
+   *
+   * - `whiteOak`: a white oak.
+   * - `douglasFir`: a Douglas-fir.
+   */
   export type Kind = "whiteOak" | "douglasFir";
 
   /** Every kind, for a caller that reads one at run time. */

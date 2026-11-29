@@ -92,7 +92,15 @@ export namespace AutoMovieArchetypeStreetFixture {
     return variants[kind](params, seed);
   }
 
-  /** The kinds of fixture. */
+  /**
+   * The kinds of street fixture, each built by its own producer:
+   *
+   * - `trafficCone`: a traffic cone, `AutoMovieArchetypeTrafficCone`.
+   * - `bollard`: a steel pipe bollard, `AutoMovieArchetypeBollard`.
+   * - `hydrant`: a fire hydrant, `AutoMovieArchetypeFireHydrant`.
+   * - `lampPost`: a street lamp post, `AutoMovieArchetypeLampPost`.
+   * - `signPost`: a STOP sign on its post, `AutoMovieArchetypeSignPost`.
+   */
   export type Kind =
     | "trafficCone"
     | "bollard"

@@ -111,8 +111,14 @@ export namespace AutoMovieArchetypeHolster {
   } satisfies Readonly<Record<Kind, unknown>>;
 
   /**
-   * The kinds: a handgun's belt holster, a sword's scabbard, a knife's or a
-   * dagger's sheath, and an archer's quiver.
+   * The kinds, each built by its own producer:
+   *
+   * - `holster`: a handgun's belt holster, `AutoMovieArchetypeStageHolster`.
+   * - `scabbard`: a sword's scabbard, `AutoMovieArchetypeStageBladeCarrier`.
+   * - `sheath`: a knife's or a dagger's sheath,
+   *   `AutoMovieArchetypeStageBladeCarrier`.
+   * - `quiver`: an archer's quiver, `AutoMovieArchetypeStageQuiver`.
+   * - `pouch`: a worn pouch with a lid and slots, `AutoMovieArchetypeStagePouch`.
    */
   export type Kind = "holster" | "scabbard" | "sheath" | "quiver" | "pouch";
 
@@ -375,6 +381,12 @@ export namespace AutoMovieArchetypeHolster {
     sheath: Readonly<Record<SheathBlade, Fitted>>;
   }
 
+  /**
+   * The parameters every carrier shares: the id and an override for any of
+   * the carrier's dimensions, in that dimension's unit. An override out of its
+   * band is refused, and each dimension left out comes from the fitted blade
+   * or is drawn from the seed.
+   */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** The model's id, unique in a scene; `holster` when absent. */
     id?: string;

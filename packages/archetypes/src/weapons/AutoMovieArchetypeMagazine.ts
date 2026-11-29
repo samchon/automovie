@@ -102,8 +102,10 @@ export namespace AutoMovieArchetypeMagazine {
   }
 
   /**
-   * The kinds: a pistol's double-stack magazine and a rifle's 30-round
-   * magazine.
+   * The kinds:
+   *
+   * - `pistol`: a pistol's double-stack magazine.
+   * - `rifle`: a rifle's 30-round magazine.
    */
   export type Kind = "pistol" | "rifle";
 

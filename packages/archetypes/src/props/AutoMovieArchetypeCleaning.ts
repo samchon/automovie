@@ -14,10 +14,10 @@ export namespace AutoMovieArchetypeCleaning {
   /**
    * A thing a hand wipes or scrubs with: a cloth folded flat or a sponge.
    *
-   * It lies flat on a surface centred over the origin. `grip` is the hold at its
-   * middle, pinched for a cloth and closed round for a sponge, its thickness the
-   * aperture; `face` its underside, facing down, the side that meets what is
-   * wiped.
+   * It lies flat on a surface centred over the origin. `grip` is the hold at
+   * its middle, pinched for a cloth and closed round for a sponge, its
+   * thickness the aperture; `face` its underside, facing down, the side that
+   * meets what is wiped.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -84,7 +84,12 @@ export namespace AutoMovieArchetypeCleaning {
     return builder.build(d.mass);
   }
 
-  /** The kinds: a cloth folded in four, a kitchen sponge. */
+  /**
+   * The kinds:
+   *
+   * - `cloth`: a cleaning cloth folded in four.
+   * - `sponge`: a kitchen sponge.
+   */
   export type Kind = "cloth" | "sponge";
 
   /** Every kind, for a caller that reads one at run time. */

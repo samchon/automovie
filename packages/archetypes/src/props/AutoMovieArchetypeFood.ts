@@ -225,7 +225,7 @@ export namespace AutoMovieArchetypeFood {
     return builder.build(d.mass!);
   }
 
-  /** The kinds. */
+  /** The kinds of food: a loaf of `bread`, an `apple` and a `drumstick`. */
   export type Kind = "bread" | "apple" | "drumstick";
 
   /** Every kind, for a caller that reads one at run time. */

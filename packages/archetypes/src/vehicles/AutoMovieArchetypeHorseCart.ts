@@ -28,7 +28,10 @@ export namespace AutoMovieArchetypeHorseCart {
     return createHorseCart(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The read carts, each picked whole: `multiUse`, a multi-use cart, and
+   * `dennettGig`, the Dennett gig.
+   */
   export type Model = "multiUse" | "dennettGig";
 
   /**

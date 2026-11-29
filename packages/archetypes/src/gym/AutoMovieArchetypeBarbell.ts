@@ -10,7 +10,12 @@ import { AutoMovieArchetypeBarbellData } from "./internal/AutoMovieArchetypeBarb
 
 /** Constructs the barbell archetype from its recipe. */
 export namespace AutoMovieArchetypeBarbell {
-  /** The kinds of bar. */
+  /**
+   * The kinds of bar, by the IWF's rules:
+   *
+   * - `mens`: the men's bar, 2.2 m long, 28 mm thick and 20 kg.
+   * - `womens`: the women's bar, 2.01 m long, 25 mm thick and 15 kg.
+   */
   export type Kind = "mens" | "womens";
 
   /**

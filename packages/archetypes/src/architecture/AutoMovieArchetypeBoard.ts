@@ -127,7 +127,14 @@ export namespace AutoMovieArchetypeBoard {
     return builder.build(d.mass!);
   }
 
-  /** The kinds of board. */
+  /**
+   * The kinds of wall board:
+   *
+   * - `whiteboard`: a marker whiteboard with a tray, hung at the classroom
+   *   standard's height.
+   * - `blackboard`: a chalk blackboard with a tray.
+   * - `noticeBoard`: a cork notice board, without a tray.
+   */
   export type Kind = "whiteboard" | "blackboard" | "noticeBoard";
 
   /** Every kind, for a caller that reads one at run time. */

@@ -26,7 +26,10 @@ export namespace AutoMovieArchetypeSmoking {
     return createSmokingImplementation(params, seed);
   }
 
-  /** The original kind for the saved smoking prop recipe. */
+  /**
+   * The kinds: `cigarette` (`AutoMovieArchetypeCigarette`) and `lighter`, a
+   * pocket lighter (`AutoMovieArchetypeLighter`).
+   */
   export type Kind = SmokingPropDraw.Kind;
 
   /** The original kinds for the saved smoking prop recipe. */

@@ -28,7 +28,10 @@ export namespace AutoMovieArchetypeCarriage {
     return createCarriage(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The read broughams, each picked whole: `brewster`, Brewster's,
+   * `minerStevens`, Miner and Stevens', and `peters`, Peters'.
+   */
   export type Model = "brewster" | "minerStevens" | "peters";
 
   /**

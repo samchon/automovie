@@ -8,7 +8,11 @@ import { TOOL_BANDS } from "../constants/TOOL_BANDS";
 
 /** Admits shared hand-tool measurements and prepares their straight grips. */
 export namespace HandToolDraw {
-  /** Saved tool selectors for hand tools, cutlery and the stage priming wire. */
+  /**
+   * The hand tools' kinds, documented on `AutoMovieArchetypeTool.Kind`: the
+   * tools `hammer`, `saw` and `screwdriver`, the cutlery `spoon`, `fork`,
+   * `ladle` and `knife`, and the stage `primingWire`.
+   */
   export type Kind =
     | "hammer"
     | "saw"

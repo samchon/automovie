@@ -90,7 +90,12 @@ export namespace AutoMovieArchetypeSledgehammer {
   }
 
   /* Kinds, dimensions and contacts of {@link createSledgehammer}. */
-  /** A blunt sledgehammer, or a pickaxe whose point strikes. */
+  /**
+   * The kinds:
+   *
+   * - `sledgehammer`: a blunt sledgehammer with a flat face.
+   * - `pickaxe`: a pickaxe whose point strikes.
+   */
   export type Kind = "sledgehammer" | "pickaxe";
 
   /**

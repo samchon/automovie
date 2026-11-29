@@ -108,7 +108,13 @@ export namespace AutoMovieArchetypeBar {
     return builder.build(d.mass!);
   }
 
-  /** The kinds of bar: a gymnastics high bar, a wall grab bar, a level handrail. */
+  /**
+   * The kinds of bar:
+   *
+   * - `high`: a gymnastics high bar on two posts.
+   * - `grab`: a grab bar standing off a wall behind it.
+   * - `rail`: a level handrail on posts.
+   */
   export type Kind = "high" | "grab" | "rail";
 
   /** Every kind, for a caller that reads one at run time. */

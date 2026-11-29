@@ -123,7 +123,12 @@ export namespace AutoMovieArchetypeScenicStandard {
   }
 
   /* Author controls for a carried scenic standard. */
-  /** A carried textile-shaped panel or a circular emblem. */
+  /**
+   * The head's silhouette:
+   *
+   * - `banner`: a textile-shaped panel.
+   * - `roundel`: a circular emblem.
+   */
   export type Kind = "banner" | "roundel";
 
   /** The recognized silhouette choices. */

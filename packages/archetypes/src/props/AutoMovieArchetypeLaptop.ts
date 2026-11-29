@@ -37,7 +37,12 @@ export namespace AutoMovieArchetypeLaptop {
     });
   }
 
-  /** The two manufacturer models the producer admits. */
+  /**
+   * Apple's MacBook Air models read:
+   *
+   * - `air13`: the 13-inch, 30.41 by 21.5 cm and 1.24 kg; the default.
+   * - `air15`: the 15-inch, 34.04 by 23.76 cm and 1.51 kg.
+   */
   export type Model = "air13" | "air15";
 
   /** The model's lengths in metres and mass in kilograms. */

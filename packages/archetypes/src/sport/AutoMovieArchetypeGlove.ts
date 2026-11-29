@@ -6,7 +6,12 @@ import { createGlove as createGloveImplementation } from "./internal/createGlove
 
 /** Public operations for Auto Movie Archetype Glove. */
 export namespace AutoMovieArchetypeGlove {
-  /** The kinds. */
+  /**
+   * The kinds of baseball glove:
+   *
+   * - `fielder`: a fielder's glove.
+   * - `catcher`: a catcher's mitt.
+   */
   export type Kind = "fielder" | "catcher";
 
   /**

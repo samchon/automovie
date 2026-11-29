@@ -116,7 +116,7 @@ export namespace AutoMovieArchetypeVessel {
     },
   };
 
-  /** Saved selectors for a bowl, ashtray, saucepan, stockpot or vase. */
+  /** The kinds: a `bowl`, an `ashtray`, a `saucepan`, a `stockpot` and a `vase`. */
   export type Kind = "bowl" | "ashtray" | "saucepan" | "stockpot" | "vase";
 
   /** The five admitted selectors in gallery order. */

@@ -14,8 +14,8 @@ export namespace AutoMovieArchetypeStick {
    *   choices the author supplied.
    * @param seed The seed used by the selected producer.
    * @returns The original model and its contacts.
-   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or dimension
-   *   cannot be realized.
+   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or
+   *   dimension cannot be realized.
    */
   export function create(
     params: AutoMovieArchetypeStick.IParams,
@@ -28,7 +28,14 @@ export namespace AutoMovieArchetypeStick {
     return AutoMovieArchetypeStick.PRODUCERS[kind](params, seed);
   }
 
-  /** The kinds of stick. */
+  /**
+   * The kinds of stick, each built by its own producer:
+   *
+   * - `iceHockey`: an ice hockey stick, `AutoMovieArchetypeIceHockeyStick`.
+   * - `fieldHockey`: a field hockey stick, `AutoMovieArchetypeFieldHockeyStick`.
+   * - `lacrosse`: a lacrosse crosse, `AutoMovieArchetypeLacrosseCrosse`.
+   * - `cricketBat`: a cricket bat, `AutoMovieArchetypeCricketBat`.
+   */
   export type Kind = "iceHockey" | "fieldHockey" | "lacrosse" | "cricketBat";
 
   /** Every kind, for a caller that reads one at run time. */

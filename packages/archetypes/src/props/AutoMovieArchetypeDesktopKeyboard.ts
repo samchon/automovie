@@ -27,7 +27,13 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
   }
 
   /* The parameters and contact identifiers of {@link AutoMovieArchetypeDesktopKeyboard}. */
-  /** The `model` choices this producer admits. */
+  /**
+   * Apple's Magic Keyboards read, both 418.7 by 114.9 mm and 10.9 mm thick:
+   *
+   * - `numericKeypad`: the Magic Keyboard with Numeric Keypad, 0.39 kg; the
+   *   default.
+   * - `touchId`: the Magic Keyboard with Touch ID and Numeric Keypad, 0.369 kg.
+   */
   export type Model = "numericKeypad" | "touchId";
 
   /**

@@ -11,8 +11,12 @@ import { AutoMovieArchetypeHurdleData } from "./internal/AutoMovieArchetypeHurdl
 /** Constructs the hurdle archetype from its recipe. */
 export namespace AutoMovieArchetypeHurdle {
   /**
-   * The races: the men's 110 m and the women's 100 m sprint hurdles, and the
-   * men's and the women's 400 m hurdles.
+   * The races, each fixing the top bar's height:
+   *
+   * - `men110`: the men's 110 m sprint hurdles, 1.067 m.
+   * - `women100`: the women's 100 m sprint hurdles, 0.838 m.
+   * - `men400`: the men's 400 m hurdles, 0.914 m.
+   * - `women400`: the women's 400 m hurdles, 0.762 m.
    */
   export type Kind = "men110" | "women100" | "men400" | "women400";
 

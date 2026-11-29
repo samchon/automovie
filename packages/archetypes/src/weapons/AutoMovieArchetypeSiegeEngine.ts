@@ -53,7 +53,12 @@ export namespace AutoMovieArchetypeSiegeEngine {
     return createSiegeEngineImplementation(params, seed);
   }
 
-  /** The kinds: a counterweight trebuchet and a mangonel, a traction trebuchet. */
+  /**
+   * The kinds:
+   *
+   * - `trebuchet`: a counterweight trebuchet.
+   * - `mangonel`: a mangonel, a traction trebuchet pulled by a crew.
+   */
   export type Kind = "trebuchet" | "mangonel";
 
   /** Every kind, for a caller that reads one at run time. */

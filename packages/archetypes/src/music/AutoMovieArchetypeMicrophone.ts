@@ -171,7 +171,12 @@ export namespace AutoMovieArchetypeMicrophone {
     return builder.build(d.mass!);
   }
 
-  /** The kinds. */
+  /**
+   * The kinds:
+   *
+   * - `handheld`: a handheld microphone.
+   * - `boomStand`: a tripod boom stand whose boom clip a microphone seats in.
+   */
   export type Kind = "handheld" | "boomStand";
 
   /** Every kind, for a caller that reads one at run time. */

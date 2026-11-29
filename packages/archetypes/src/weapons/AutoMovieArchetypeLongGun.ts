@@ -39,7 +39,10 @@ export namespace AutoMovieArchetypeLongGun {
     return createLongGunImplementation(params, seed);
   }
 
-  /** The kinds of long gun. */
+  /**
+   * The kinds of long gun: a `carbine`, a `shotgun`, a `musket`, a bolt-action
+   * `rifle` and a `leverAction` rifle.
+   */
   export type Kind = "carbine" | "shotgun" | "musket" | "rifle" | "leverAction";
 
   /** Every kind, for a caller that reads one at run time. */
@@ -156,8 +159,10 @@ export namespace AutoMovieArchetypeLongGun {
   }
 
   /**
-   * The read models: Colt's carbines R0977HB heavy barrel, R0979 and CR6921;
-   * the Short Land musket; the M1903 and the Kar 98k.
+   * The read models by kind: a carbine's `r0977hb` (Colt's R0977HB heavy
+   * barrel), `r0979` and `cr6921`; the musket's `shortLand`, the Short Land
+   * musket; the rifle's `m1903` and `kar98k`, the M1903 and the Kar 98k. A
+   * shotgun and a lever-action rifle have none.
    */
   export type Model = IKindModels[Kind];
 

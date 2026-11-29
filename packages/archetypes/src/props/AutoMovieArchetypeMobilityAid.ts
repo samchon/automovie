@@ -58,7 +58,14 @@ export namespace AutoMovieArchetypeMobilityAid {
     },
   };
 
-  /** The kinds: an offset cane, a walking frame and an infusion stand. */
+  /**
+   * The kinds, each built by its own producer:
+   *
+   * - `cane`: an offset walking cane, `AutoMovieArchetypeCane`.
+   * - `walker`: a walking frame, `AutoMovieArchetypeWalker`.
+   * - `infusionStand`: a wheeled infusion stand,
+   *   `AutoMovieArchetypeInfusionStand`.
+   */
   export type Kind = "cane" | "walker" | "infusionStand";
 
   /** Every kind, for a caller that reads one at run time. */

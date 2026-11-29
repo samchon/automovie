@@ -27,7 +27,15 @@ export namespace AutoMovieArchetypeBollard {
     return createBollardImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * Reliance Foundry's R-1007 steel pipe bollards, each fixing the pipe's
+   * diameter and the bollard's mass:
+   *
+   * - `R-1007-04`: a 4.50 in pipe, 76 lb; the default.
+   * - `R-1007-06`: a 6.625 in pipe, 133 lb.
+   * - `R-1007-08`: an 8.625 in pipe, 200 lb.
+   * - `R-1007-10`: a 10.750 in pipe, 284 lb.
+   */
   export type Model = "R-1007-04" | "R-1007-06" | "R-1007-08" | "R-1007-10";
 
   /**

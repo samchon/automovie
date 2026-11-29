@@ -56,7 +56,15 @@ export namespace AutoMovieArchetypeFieldGoal {
   /** Goals of the same rectangular frame family, in catalogue order. */
   export const KINDS: readonly Kind[] = FieldGoalRecipe.KINDS;
 
-  /** The sport that supplies the geometry and bands. */
+  /**
+   * The sport whose goal supplies the geometry and bands:
+   *
+   * - `footballGoal`: a football goal; the default.
+   * - `fieldHockeyGoal`: a field hockey goal.
+   * - `iceHockeyGoal`: an ice hockey goal, of round pipe.
+   * - `lacrosseGoal`: a lacrosse goal, of round pipe.
+   * - `handballGoal`: a handball goal.
+   */
   export type Kind =
     | "footballGoal"
     | "fieldHockeyGoal"

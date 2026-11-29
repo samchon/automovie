@@ -111,8 +111,16 @@ export namespace AutoMovieArchetypeBed {
   };
 
   /**
-   * Saved choices for raised platform beds, loose mattress, hospital bed,
-   * gurney, crib or bunk.
+   * The kinds of bed, each built by its own producer:
+   *
+   * - `single`, `double`: a platform bed 0.90 or 1.35 m wide,
+   *   `AutoMovieArchetypePlatformBed`.
+   * - `mattress`: a mattress laid on the floor, `AutoMovieArchetypeMattress`.
+   * - `hospital`: a wheeled hospital bed with siderails,
+   *   `AutoMovieArchetypeHospitalBed`.
+   * - `gurney`: a stretcher on casters, `AutoMovieArchetypeGurney`.
+   * - `crib`: a full-size crib with top rails, `AutoMovieArchetypeCrib`.
+   * - `bunk`: a bunk bed with a guardrail, `AutoMovieArchetypeBunkBed`.
    */
   export type Kind =
     | "single"
@@ -220,8 +228,13 @@ export namespace AutoMovieArchetypeBed {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = BedRecipe.BANDS;
 
+  /**
+   * The parameters every bed shares: its id and an override for any of its
+   * dimensions, in that dimension's unit. An override out of its band is
+   * refused, and each dimension left out is drawn from the seed.
+   */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
-    /** Scene object ID. Defaults to `bed`. */
+    /** The model's id, unique in a scene; `bed` when absent. */
     id?: string;
   }
 }

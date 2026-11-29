@@ -10,7 +10,12 @@ import { AutoMovieArchetypeShotData } from "./internal/AutoMovieArchetypeShotDat
 
 /** Canonical producer and authoring contract for Shot. */
 export namespace AutoMovieArchetypeShot {
-  /** The categories. */
+  /**
+   * The categories:
+   *
+   * - `men`: the men's shot, 110 to 130 mm across and 7.26 kg.
+   * - `women`: the women's shot, 95 to 110 mm across and 4 kg.
+   */
   export type Kind = "men" | "women";
 
   /** The affordance ids: `grip`, the shot as a hand holds it, at its centre. */

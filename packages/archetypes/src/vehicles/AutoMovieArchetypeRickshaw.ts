@@ -28,7 +28,11 @@ export namespace AutoMovieArchetypeRickshaw {
     return createRickshaw(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The read rickshaws, each picked whole: `edo89210382` and `edo90360001`,
+   * Edo-Tokyo Museum objects 89210382 and 90360001, and `powerhouse245268`, the
+   * Powerhouse Museum's 245268.
+   */
   export type Model = "edo89210382" | "edo90360001" | "powerhouse245268";
 
   /**

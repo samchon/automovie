@@ -29,7 +29,12 @@ export namespace AutoMovieArchetypeOvalBall {
   /** The sport profiles sharing this shape and its contacts. */
   export const KINDS: readonly Kind[] = ["rugby", "americanFootball"];
 
-  /** The applicable sport profile. */
+  /**
+   * The sport profile:
+   *
+   * - `rugby`: a rugby ball; the default.
+   * - `americanFootball`: an American football.
+   */
   export type Kind = "rugby" | "americanFootball";
 
   /** The identifier, dimensions and choices of this shape. */

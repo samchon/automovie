@@ -34,8 +34,11 @@ export namespace AutoMovieArchetypeDevice {
   }
 
   /**
-   * Saved selectors for phone, camera, remote, tablet and the `walkieTalkie`
-   * radio route.
+   * The kinds, each built by its own producer: `phone`
+   * (`AutoMovieArchetypePhone`), `camera`, a compact camera
+   * (`AutoMovieArchetypeCamera`), `remote`, a remote control
+   * (`AutoMovieArchetypeRemote`), `tablet` (`AutoMovieArchetypeTablet`) and
+   * `walkieTalkie`, a two-way radio (`AutoMovieArchetypeRadio`).
    */
   export type Kind = HandheldDevice.Kind;
 

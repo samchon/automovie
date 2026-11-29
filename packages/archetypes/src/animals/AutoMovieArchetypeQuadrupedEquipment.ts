@@ -37,8 +37,21 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
   }
 
   /**
-   * Contact vocabulary shared with the producer; lead belongs to
-   * AutoMovieArchetypeQuadrupedLead.
+   * The affordance ids the equipment adds to a quadruped:
+   *
+   * - `lead`: the middle of the lead rope's held run, where a handler's hand
+   *   holds it; `AutoMovieArchetypeQuadrupedLead` fits the collar and lead that
+   *   carry it.
+   * - `leftLoad`, `rightLoad`: under a pack saddle, the middle of each side's pad
+   *   on `+X` and `-X`, facing out, where a side load rests.
+   * - `hitch`: in harness, the middle between the tugs, an unrotated hook where a
+   *   cart's shafts are held and its `coupling` is drawn from.
+   * - `head`: an ox's poll on the top of its head, a surface facing up as wide as
+   *   the head, which a roper's loop targets.
+   * - `horns`: the middle between an ox's horn bases on the skull, a surface
+   *   facing up as wide as the bases are apart, a head loop's target.
+   * - `hind`: the middle between an ox's hocks, a surface as wide as the hocks
+   *   are apart, where a heel loop closes.
    */
   export type Affordance =
     | "lead"

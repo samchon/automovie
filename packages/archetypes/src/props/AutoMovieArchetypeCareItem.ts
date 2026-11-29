@@ -90,8 +90,12 @@ export namespace AutoMovieArchetypeCareItem {
 
   /* Compatibility tables and types for saved grooming prop recipes. */
   /**
-   * Saved selectors for tissues, combs, toothbrushes, tubes, razors and
-   * lipstick.
+   * The kinds, each built by its own producer: `tissue`
+   * (`AutoMovieArchetypeTissue`), `comb` (`AutoMovieArchetypeComb`),
+   * `toothbrush` (`AutoMovieArchetypeToothbrush`), `tube`, a squeeze tube
+   * (`AutoMovieArchetypeSqueezeTube`), `razor`, a shaving razor
+   * (`AutoMovieArchetypeShavingRazor`), and `lipstick`
+   * (`AutoMovieArchetypeLipstick`).
    */
   export type Kind = GroomingPropDraw.Kind;
 

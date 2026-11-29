@@ -35,7 +35,15 @@ export namespace AutoMovieArchetypeRadio {
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeRadio}. */
-  /** Recorded CP200d battery options with their whole body depth and mass. */
+  /**
+   * The Motorola CP200d's battery options, each fixing the radio's body depth
+   * and whole mass:
+   *
+   * - `nimh1400`: the 1400 mAh NiMH battery, 42 mm deep and 406 g; the default.
+   * - `liIon1600`: the 1600 mAh Li-ion battery, 39 mm and 341 g.
+   * - `liIon2250`: the 2250 mAh Li-ion battery, 44 mm and 346 g.
+   * - `liIon2900`: the 2900 mAh Li-ion battery, 44 mm and 348 g.
+   */
   export type Model = "nimh1400" | "liIon1600" | "liIon2250" | "liIon2900";
 
   /**

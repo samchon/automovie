@@ -88,7 +88,15 @@ export namespace AutoMovieArchetypeInstrument {
     return createViolinBowImplementation(params);
   }
 
-  /** The kinds of instrument. */
+  /**
+   * The kinds of instrument, each built by its own producer:
+   *
+   * - `uprightPiano`: an upright piano, `AutoMovieArchetypeUprightPiano`.
+   * - `guitar`: a steel-string guitar, `AutoMovieArchetypeGuitar`.
+   * - `violin`: a violin, `AutoMovieArchetypeViolin`.
+   * - `sideDrum`: a side drum, `AutoMovieArchetypeSideDrum`.
+   * - `bugle`: a bugle, `AutoMovieArchetypeBugle`.
+   */
   export type Kind =
     | "uprightPiano"
     | "guitar"

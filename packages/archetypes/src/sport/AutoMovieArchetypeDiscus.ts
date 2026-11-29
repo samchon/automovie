@@ -9,7 +9,12 @@ import { AutoMovieArchetypeDiscusData } from "./internal/AutoMovieArchetypeDiscu
 
 /** Canonical producer and authoring contract for Discus. */
 export namespace AutoMovieArchetypeDiscus {
-  /** The categories. */
+  /**
+   * The categories:
+   *
+   * - `men`: the men's discus, 219 to 221 mm across and 2 kg.
+   * - `women`: the women's discus, 180 to 182 mm across and 1 kg.
+   */
   export type Kind = "men" | "women";
 
   /**

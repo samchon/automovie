@@ -47,7 +47,12 @@ export namespace AutoMovieArchetypePracticeBaton {
    */
   export type Affordance = "grip" | "strike";
 
-  /** The recorded digital prop profiles. */
+  /**
+   * The recorded practice batons, each fixing its length:
+   *
+   * - `mp24`: a 24 in baton; the default.
+   * - `mp26`: a 26 in baton.
+   */
   export type Model = "mp24" | "mp26";
 
   /** The identifier, recorded model choice and adjustable dimensions. */

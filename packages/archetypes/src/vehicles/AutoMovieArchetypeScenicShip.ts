@@ -36,8 +36,11 @@ export namespace AutoMovieArchetypeScenicShip {
   }
 
   /**
-   * The exposed rowing benches, square-rigged deck, and powered workboat
-   * silhouettes.
+   * The ship's profile:
+   *
+   * - `oared`: an oared ship with exposed rowing benches.
+   * - `squareSail`: a square-rigged ship's deck.
+   * - `wheelhouse`: a powered workboat with a wheelhouse forward.
    */
   export type Kind = "oared" | "squareSail" | "wheelhouse";
 

@@ -10,7 +10,12 @@ import { AutoMovieArchetypeParallelBarsData } from "./internal/AutoMovieArchetyp
 
 /** Constructs the parallel bars archetype from its recipe. */
 export namespace AutoMovieArchetypeParallelBars {
-  /** The kinds of bars. */
+  /**
+   * The kinds of bars:
+   *
+   * - `dipStation`: a gym's dip station.
+   * - `parallelBars`: gymnastics' parallel bars.
+   */
   export type Kind = "dipStation" | "parallelBars";
 
   /**

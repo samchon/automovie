@@ -11,7 +11,38 @@ import { AutoMovieArchetypeMaterialData } from "./internal/AutoMovieArchetypeMat
  * the separate restitution catalogue to inspect specimen measurements.
  */
 export namespace AutoMovieArchetypeMaterial {
-  /** Names the physical material declared by a model or surface. */
+  /**
+   * The physical material a model or surface declares. It selects the friction
+   * pairs in `FRICTION` and the struck sound in `ACOUSTIC`.
+   *
+   * - `rubber`: natural or synthetic rubber, such as a tyre or a mat.
+   * - `wood`: timber, plywood and other wood products.
+   * - `steel`: steel and other ferrous structural metal.
+   * - `leather`: tanned hide, such as a strap, a saddle or a glove.
+   * - `teflon`: PTFE, the low-friction polymer.
+   * - `sole`: the underside of a shoe.
+   * - `hoof`: an animal's hoof or its horseshoe.
+   * - `ice`: frozen water.
+   * - `concrete`: cast concrete, mortar and grout.
+   * - `asphalt`: road paving.
+   * - `stone`: natural stone, such as granite or cobbles.
+   * - `brick`: fired clay brick.
+   * - `glass`: glass.
+   * - `ceramic`: fired ceramic, such as porcelain or tile.
+   * - `plastic`: moulded polymer other than PTFE.
+   * - `paper`: paper and card.
+   * - `fabric`: woven or knitted cloth.
+   * - `foam`: soft cellular padding.
+   * - `skin`: the skin of a living body, such as a quadruped's coat.
+   * - `wax`: wax, such as a candle.
+   * - `food`: edible matter.
+   * - `aluminium`: aluminium and its alloys.
+   * - `lead`: lead.
+   * - `iron`: cast or wrought iron.
+   * - `composite`: an actually mixed construction, whose producer declares how it
+   *   sounds.
+   * - `felt`: pressed fibre felt, such as a tennis ball's cover.
+   */
   export type Kind =
     | "rubber"
     | "wood"

@@ -101,8 +101,14 @@ export namespace AutoMovieArchetypeLight {
   };
 
   /**
-   * Saved selectors for a candle, period scene torch, pendant, standing table
-   * or floor lamp, and raised-bail lantern.
+   * The kinds of light, each built by its own producer:
+   *
+   * - `candle`: a candle, `AutoMovieArchetypeCandle`.
+   * - `fireTorch`: a period scene torch, `AutoMovieArchetypeFireTorch`.
+   * - `pendant`: a pendant lamp, `AutoMovieArchetypePendantLamp`.
+   * - `tableLamp`, `floorLamp`: a standing table or floor lamp,
+   *   `AutoMovieArchetypeStandingLamp`.
+   * - `lantern`: a lantern with a raised bail, `AutoMovieArchetypeLantern`.
    */
   export type Kind =
     | "candle"

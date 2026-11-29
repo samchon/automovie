@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeFireRing {
     return builder.build(d.mass);
   }
 
-  /** The kinds: a 30 in campground fire ring. */
+  /** The kinds: `campground`, a 30 in campground fire ring. */
   export type Kind = "campground";
 
   /** Every kind, for a caller that reads one at run time. */

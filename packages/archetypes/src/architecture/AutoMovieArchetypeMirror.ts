@@ -125,7 +125,12 @@ export namespace AutoMovieArchetypeMirror {
     return builder.build(d.mass!);
   }
 
-  /** The kinds of mirror. */
+  /**
+   * The kinds of mirror:
+   *
+   * - `wall`: a framed mirror hung on a wall, one of Bobrick's standard sizes.
+   * - `cheval`: a standing mirror on two feet on the floor.
+   */
   export type Kind = "wall" | "cheval";
 
   /** Every kind, for a caller that reads one at run time. */

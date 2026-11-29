@@ -15,7 +15,12 @@ import { AutoMovieArchetypeHighJumpData } from "./internal/AutoMovieArchetypeHig
 
 /** Constructs the high jump archetype from its recipe. */
 export namespace AutoMovieArchetypeHighJump {
-  /** The kinds: the high jump and the pole vault. */
+  /**
+   * The kinds:
+   *
+   * - `highJump`: a high jump's uprights and crossbar.
+   * - `poleVault`: a pole vault's standards, crossbar and planting box.
+   */
   export type Kind = "highJump" | "poleVault";
 
   /**

@@ -155,8 +155,9 @@ export namespace AutoMovieArchetypeProjectile {
   } satisfies Readonly<Record<Kind, unknown>>;
 
   /**
-   * The kinds: a musket ball, an arrow, a crossbow bolt, a field gun's round
-   * shot, a hand grenade, a musket's paper cartridge and a hand-thrown stone.
+   * The kinds: a musket `ball`, an `arrow`, a crossbow `bolt`, a field gun's
+   * `roundShot`, a hand `grenade`, a musket's paper `cartridge` and a
+   * hand-thrown `stone`.
    */
   export type Kind =
     | "ball"
@@ -312,9 +313,10 @@ export namespace AutoMovieArchetypeProjectile {
   }
 
   /**
-   * The read objects: the Westminster Abbey arrow and Mary Rose arrow AZ472/19;
-   * the bolts NMM 11461 and Met 33754; the 6-pdr. and 12-pdr. field guns'
-   * shot.
+   * The read objects by kind: an arrow's `westminster`, the Westminster Abbey
+   * arrow, and `az472`, Mary Rose arrow AZ472/19; a bolt's `nmm11461` and
+   * `met33754`, NMM 11461 and Met 33754; a round shot's `sixPounder` and
+   * `twelvePounder`, the 6-pdr. and 12-pdr. field guns' shot.
    */
   export type Model = IKindModels[Kind];
 

@@ -27,7 +27,13 @@ export namespace AutoMovieArchetypeFoodPortion {
     return createFoodPortionImplementation(params);
   }
 
-  /** A steak, a piece cut from it, or a morsel. */
+  /**
+   * The kinds:
+   *
+   * - `steak`: a whole steak cut at the table.
+   * - `piece`: a bite-sized piece cut from it.
+   * - `morsel`: a morsel taken with chopsticks or a serving spoon.
+   */
   export type Kind = "steak" | "piece" | "morsel";
 
   /** Every kind. */

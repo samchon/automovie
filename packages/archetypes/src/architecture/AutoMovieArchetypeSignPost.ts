@@ -32,7 +32,13 @@ export namespace AutoMovieArchetypeSignPost {
     return createSignPostImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The MUTCD's STOP sign sizes by road class (2009 MUTCD Table 2B-1), each
+   * fixing the octagon's across-flats size (`head`):
+   *
+   * - `STOP 30 in`: the 30 in sign; the default.
+   * - `STOP 36 in`: the 36 in sign.
+   */
   export type Model = "STOP 30 in" | "STOP 36 in";
 
   /**

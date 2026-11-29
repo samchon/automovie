@@ -38,7 +38,17 @@ export namespace AutoMovieArchetypeLongTool {
   }
 
   /* Compatibility tables and types for saved long implement recipes. */
-  /** The original kind for the saved long implement recipe. */
+  /**
+   * The kinds, each built by its own producer: `broom`
+   * (`AutoMovieArchetypeBroom`), `mop` (`AutoMovieArchetypeMop`), `shovel`
+   * (`AutoMovieArchetypeShovel`), `forestAxe` (`AutoMovieArchetypeForestAxe`),
+   * `fishingRod` (`AutoMovieArchetypeFishingRod`), a field gun's
+   * `spongeRammer`, `worm` and `trailHandspike`
+   * (`AutoMovieArchetypeStageSpongeRammer`, `AutoMovieArchetypeStageWorm`,
+   * `AutoMovieArchetypeStageTrailHandspike`), and the throwers `sling`
+   * (`AutoMovieArchetypeStageSling`) and `atlatl`
+   * (`AutoMovieArchetypeStageAtlatl`).
+   */
   export type Kind = LongImplementDraw.Kind;
 
   /** The original kinds for the saved long implement recipe. */

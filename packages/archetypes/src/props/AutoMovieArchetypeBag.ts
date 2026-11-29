@@ -46,7 +46,17 @@ export namespace AutoMovieArchetypeBag {
    */
   export const WALL: number = BagRecipe.WALL;
 
-  /** The kinds of bag. */
+  /**
+   * The kinds of bag:
+   *
+   * - `tote`: an open-topped tote with a shoulder strap.
+   * - `backpack`: a backpack with two shoulder straps.
+   * - `suitcase`: a suitcase with a top handle and a telescopic handle.
+   * - `briefcase`: a briefcase with a top handle.
+   * - `toolbox`: a toolbox with a top handle.
+   * - `handbag`: a handbag with a top handle.
+   * - `duffel`: a duffel bag with a top handle.
+   */
   export type Kind =
     | "tote"
     | "backpack"
@@ -152,7 +162,12 @@ export namespace AutoMovieArchetypeBag {
   /** A model's read figures, by dimension. */
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
-  /** The suitcases read: the two cabin limits, Lufthansa's and IATA's guide. */
+  /**
+   * The suitcases read, each a cabin baggage limit:
+   *
+   * - `lufthansa`: Lufthansa's, 0.55 by 0.4 by 0.23 m.
+   * - `iata`: IATA's guide, 0.56 by 0.45 by 0.25 m.
+   */
   export type Model = "lufthansa" | "iata";
 
   /**
@@ -192,6 +207,12 @@ export namespace AutoMovieArchetypeBag {
     clearance: number;
   }
 
+  /**
+   * The parameters every bag shares: its kind, catalogue choices, id and load,
+   * and an override for any of its dimensions, in that dimension's unit. An
+   * override out of its band is refused, and each dimension left out comes
+   * from the chosen model or is drawn from the seed.
+   */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** Which bag. */
     kind: Kind;

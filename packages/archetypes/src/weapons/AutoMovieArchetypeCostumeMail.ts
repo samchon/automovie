@@ -28,7 +28,10 @@ export namespace AutoMovieArchetypeCostumeMail {
     return createCostumeMailImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The catalogued mail shirts, each the Metropolitan Museum object of that id:
+   * `met34324`, `met22415`, `met633538` and `met27635`.
+   */
   export type Model = "met34324" | "met22415" | "met633538" | "met27635";
 
   /**

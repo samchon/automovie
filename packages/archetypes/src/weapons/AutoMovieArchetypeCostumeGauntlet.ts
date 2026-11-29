@@ -28,7 +28,10 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
     return createCostumeGauntletImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The catalogued gauntlets, each the Metropolitan Museum object of that id:
+   * `met23255`, `met23256` and `met23199`.
+   */
   export type Model = "met23255" | "met23256" | "met23199";
 
   /**

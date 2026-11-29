@@ -27,7 +27,10 @@ export namespace AutoMovieArchetypeCostumeVambrace {
     return createCostumeVambraceImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The catalogued vambraces, each the Metropolitan Museum object of that id:
+   * `met24896` and `met35850`.
+   */
   export type Model = "met24896" | "met35850";
 
   /**

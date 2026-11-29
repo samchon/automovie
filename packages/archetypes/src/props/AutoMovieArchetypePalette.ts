@@ -28,7 +28,13 @@ export namespace AutoMovieArchetypePalette {
     return createPaletteImplementation(params);
   }
 
-  /** A painter's palette, a piece of cloth or a ribbon. */
+  /**
+   * The kinds:
+   *
+   * - `palette`: a painter's hand palette held on the thumb.
+   * - `cloth`: a piece of cloth pinched at its edge while it is sewn.
+   * - `ribbon`: a ribbon stretched for a ceremonial cut.
+   */
   export type Kind = "palette" | "cloth" | "ribbon";
 
   /** Both kinds. */

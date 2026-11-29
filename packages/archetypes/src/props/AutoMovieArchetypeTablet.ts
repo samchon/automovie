@@ -29,7 +29,12 @@ export namespace AutoMovieArchetypeTablet {
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeTablet}. */
-  /** Wi-Fi and cellular configurations of the recorded 10th-generation iPad. */
+  /**
+   * The 10th-generation iPad's configurations, both 179.5 by 248.6 by 7 mm:
+   *
+   * - `wifi`: the Wi-Fi model, 477 g; the default.
+   * - `cellular`: the Wi-Fi + Cellular model, 481 g.
+   */
   export type Model = "wifi" | "cellular";
 
   /**

@@ -29,7 +29,12 @@ export namespace AutoMovieArchetypeStageHandBowProp {
     return createStageHandBowPropImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The read bows by kind: a longbow's `s1`, `s2` and `s3`, the Mary Rose bow
+   * X1-3's approximations S1, S2 and S3; a recurve's `hoyt68` and `hoyt70`,
+   * Hoyt's 68 and 70 in recurves on a 25 in Grand Prix riser; a horse bow's
+   * `warrior` and `zenith`, the Freddie Warrior and Zenith bows.
+   */
   export type Model =
     | "s1"
     | "s2"

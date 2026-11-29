@@ -37,7 +37,18 @@ export namespace AutoMovieArchetypeSeat {
     return createSeat(params, seed);
   }
 
-  /** Selects the geometry, dimension bands and available seat contacts. */
+  /**
+   * The kinds of seat, each selecting its geometry, dimension bands and seat
+   * contacts:
+   *
+   * - `dining`: a dining chair.
+   * - `office`: an office chair.
+   * - `armchair`: an armchair.
+   * - `stool`: a stool.
+   * - `barStool`: a bar stool.
+   * - `bench`: a bench.
+   * - `sofa`: a sofa.
+   */
   export type Kind =
     | "dining"
     | "office"
@@ -124,11 +135,17 @@ export namespace AutoMovieArchetypeSeat {
   /** The applicable dimension bands and sources for each kind. */
   export const BANDS: typeof SEAT_BANDS = SEAT_BANDS;
 
+  /**
+   * The parameters every seat shares: its kind, id and place count, and an
+   * override for any of its dimensions, in that dimension's unit. An override
+   * out of its band is refused, and each dimension left out is drawn from the
+   * seed.
+   */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
-    /** Furniture kind with its available contacts and bands. */
+    /** Which seat, which sets its contacts and dimension bands. */
     kind: Kind;
 
-    /** Scene ID, defaulting to `seat`. */
+    /** The model's id, unique in a scene; `seat` when absent. */
     id?: string;
 
     /**

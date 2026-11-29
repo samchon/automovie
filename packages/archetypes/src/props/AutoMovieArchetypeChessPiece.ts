@@ -25,7 +25,10 @@ export namespace AutoMovieArchetypeChessPiece {
     return createChessPieceImplementation(params);
   }
 
-  /** Selects the king, queen, bishop, knight, rook or pawn size. */
+  /**
+   * The piece, which sets its size: `king`, `queen`, `bishop`, `knight`, `rook`
+   * or `pawn`.
+   */
   export type Kind = "king" | "queen" | "bishop" | "knight" | "rook" | "pawn";
 
   /** The six admitted piece kinds in descending model height. */

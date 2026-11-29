@@ -90,7 +90,12 @@ export namespace AutoMovieArchetypeTray {
     },
   };
 
-  /** The kinds. */
+  /**
+   * The kinds:
+   *
+   * - `tray`: a low serving tray with end grips.
+   * - `basket`: a deep carry basket with an overhead handle.
+   */
   export type Kind = "tray" | "basket";
 
   /** Every kind, for a caller that reads one at run time. */

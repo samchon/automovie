@@ -204,7 +204,14 @@ export namespace AutoMovieArchetypeKendoArmour {
     return builder.build(d.mass);
   }
 
-  /** The pieces of the armour. */
+  /**
+   * The pieces of the armour (bogu):
+   *
+   * - `men`: the helmet with its grille and throat flap.
+   * - `do`: the breastplate.
+   * - `kote`: a padded glove.
+   * - `tare`: the waist protector.
+   */
   export type Kind = "men" | "do" | "kote" | "tare";
 
   /** Every kind, for a caller that reads one at run time. */

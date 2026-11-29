@@ -6,7 +6,12 @@ import { createExerciseMat as createExerciseMatImplementation } from "./internal
 
 /** Public operations for Auto Movie Archetype Exercise Mat. */
 export namespace AutoMovieArchetypeExerciseMat {
-  /** The kinds. */
+  /**
+   * The kinds of mat:
+   *
+   * - `yoga`: a thin yoga mat in a read length.
+   * - `gym`: a thicker gym mat of one size.
+   */
   export type Kind = "yoga" | "gym";
 
   /** The affordance ids: `surface`, the mat's top. */

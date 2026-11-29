@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeRack {
     return createRackImplementation(params, seed);
   }
 
-  /** The kinds of rack. */
+  /** The kinds of rack: `squat`, a squat rack of two uprights with bar hooks. */
   export type Kind = "squat";
 
   /** Every kind, for a caller that reads one at run time. */

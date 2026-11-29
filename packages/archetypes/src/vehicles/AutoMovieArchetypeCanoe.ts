@@ -29,7 +29,11 @@ export namespace AutoMovieArchetypeCanoe {
     return createCanoeImplementation(params, seed);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The read canoe hulls, each picked whole: `prospector16`, the Prospector 16,
+   * `discovery169`, the Discovery 169, `spiritII`, the Spirit II, and
+   * `minnesotaII`, the Minnesota II.
+   */
   export type Model =
     | "prospector16"
     | "discovery169"

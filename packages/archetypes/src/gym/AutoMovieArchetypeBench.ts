@@ -122,7 +122,7 @@ export namespace AutoMovieArchetypeBench {
     return builder.build(d.mass!);
   }
 
-  /** The kinds of bench. */
+  /** The kinds of bench: `flat`, a flat weight bench on four legs. */
   export type Kind = "flat";
 
   /** Every kind, for a caller that reads one at run time. */

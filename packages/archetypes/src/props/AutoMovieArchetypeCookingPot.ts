@@ -31,8 +31,10 @@ export namespace AutoMovieArchetypeCookingPot {
   }
 
   /**
-   * Selects the single-handle saucepan or the stockpot with two attached
-   * handles.
+   * The kinds:
+   *
+   * - `saucepan`: a saucepan with a single long handle.
+   * - `stockpot`: a stockpot with two attached side handles.
    */
   export type Kind = "saucepan" | "stockpot";
 

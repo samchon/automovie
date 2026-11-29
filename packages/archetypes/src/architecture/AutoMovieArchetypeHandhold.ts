@@ -10,7 +10,12 @@ import { AutoMovieArchetypeHandholdData } from "./internal/AutoMovieArchetypeHan
 
 /** Constructs the handhold archetype from its recipe. */
 export namespace AutoMovieArchetypeHandhold {
-  /** The kinds of handhold. */
+  /**
+   * The kinds of handhold:
+   *
+   * - `pole`: an upright pole from the floor to the overhead rail.
+   * - `strap`: a strap loop hanging from the overhead rail.
+   */
   export type Kind = "pole" | "strap";
 
   /**
@@ -71,8 +76,7 @@ export namespace AutoMovieArchetypeHandhold {
    * from a short run of the overhead rail along `X` above the origin, its
    * loop's foot the strap's length below the rail; its `rail` contact is the
    * overhead rail, a bar, and `strap` the loop's foot, a handle. Standing on
-   * the moving floor has no motion law yet (#3491), so the hold is built for
-   * static use.
+   * the moving floor is not modelled, so the hold is built for static use.
    *
    * @param params The kind, a strap's model and any dimension the author fixes.
    * @param seed The seed that draws a strap's model when it is not given and

@@ -55,7 +55,14 @@ export namespace AutoMovieArchetypeGoal {
   }
 
   /* Companion types, names and bands of {@link createGoal}. */
-  /** The kinds of goal. */
+  /**
+   * The kinds of goal: the rectangular goals `footballGoal`, `fieldHockeyGoal`,
+   * `iceHockeyGoal`, `lacrosseGoal` and `handballGoal`
+   * (`AutoMovieArchetypeFieldGoal`), a `basketballHoop`
+   * (`AutoMovieArchetypeBasketballHoop`), a `volleyballNet`
+   * (`AutoMovieArchetypeVolleyballNet`) and a `tennisNet`
+   * (`AutoMovieArchetypeTennisNet`).
+   */
   export type Kind =
     | "footballGoal"
     | "fieldHockeyGoal"

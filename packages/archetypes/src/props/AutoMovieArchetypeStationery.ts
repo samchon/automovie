@@ -28,7 +28,12 @@ export namespace AutoMovieArchetypeStationery {
     return createStationeryImplementation(params, seed);
   }
 
-  /** Saved selectors for a book, paper sheet, pen, clipboard and folded map. */
+  /**
+   * The kinds, each built by its own producer: `book`
+   * (`AutoMovieArchetypeBook`), `paper`, a loose sheet, and `map`, a folded map
+   * (both `AutoMovieArchetypePaper`), `pen` (`AutoMovieArchetypePen`) and
+   * `clipboard` (`AutoMovieArchetypeClipboard`).
+   */
   export type Kind = StationeryDraw.Kind;
 
   /** Saved stationery selectors in gallery order. */

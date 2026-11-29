@@ -46,7 +46,10 @@ export namespace AutoMovieArchetypeCar {
     return createCar(params, seed);
   }
 
-  /** The classes of car. */
+  /**
+   * The classes of car: a `sedan`, a `hatchback`, a `van` with a sliding side
+   * door and a `pickup` with a bed.
+   */
   export type Kind = "sedan" | "hatchback" | "van" | "pickup";
 
   /** Every class, for a caller that reads one at run time. */
@@ -403,9 +406,14 @@ export namespace AutoMovieArchetypeCar {
   }
 
   /**
-   * The read models: a hatchback's Jazz and Civic grades, a sedan's Corolla and
-   * Camry, a van's Transit Custom L1 and L2, a pickup's Ranger 4x2 and 4x4
-   * (`CAR_MODELS`).
+   * The read models, each picked whole for its class:
+   *
+   * - `jazzElegance`, `jazzAdvance`, `jazzCrosstarAdvance`, `jazzAdvanceSport`,
+   *   `civicElegance`, `civicSport`, `civicAdvance`: a hatchback's Honda Jazz
+   *   and Civic grades.
+   * - `corolla`, `camry`: a sedan's Toyota Corolla and Camry.
+   * - `transitL1`, `transitL2`: a van's Ford Transit Custom L1 and L2.
+   * - `ranger4x2`, `ranger4x4`: a pickup's Ford Ranger 4x2 and 4x4.
    */
   export type Model =
     | "jazzElegance"
@@ -481,6 +489,12 @@ export namespace AutoMovieArchetypeCar {
     length: number;
   }
 
+  /**
+   * The parameters every car class shares: its class, model, tyre, driving
+   * side and id, and an override for any of its dimensions, in that
+   * dimension's unit. An override out of its band is refused, and each
+   * dimension left out comes from the chosen model or is drawn from the seed.
+   */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** Which class. */
     kind: Kind;

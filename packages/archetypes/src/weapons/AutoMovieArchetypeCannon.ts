@@ -101,8 +101,12 @@ export namespace AutoMovieArchetypeCannon {
   }
 
   /**
-   * The kinds of cannon: the 6-pdr field gun, a 32-pounder naval gun on its
-   * truck carriage, a mortar on its bed, and a swivel gun on its yoke.
+   * The kinds of cannon:
+   *
+   * - `fieldGun`: the 6-pdr field gun.
+   * - `navalGun`: a 32-pounder naval gun on its truck carriage.
+   * - `mortar`: a mortar on its bed.
+   * - `swivelGun`: a swivel gun on its yoke.
    */
   export type Kind = "fieldGun" | "navalGun" | "mortar" | "swivelGun";
 

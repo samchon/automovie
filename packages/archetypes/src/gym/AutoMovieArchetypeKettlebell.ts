@@ -15,9 +15,10 @@ export namespace AutoMovieArchetypeKettlebell {
    * hand or both.
    *
    * It stands on the floor at the origin, the body a ball whose lowest point is
-   * the origin, the handle a level bar along `X` at the top joined to the body by
-   * two uprights. A competition bell has one size for every mass, so the mass
-   * does not change the shape. `grip` is the handle's bar, taken from above.
+   * the origin, the handle a level bar along `X` at the top joined to the body
+   * by two uprights. A competition bell has one size for every mass, so the
+   * mass does not change the shape. `grip` is the handle's bar, taken from
+   * above.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -94,7 +95,10 @@ export namespace AutoMovieArchetypeKettlebell {
     return builder.build(d.mass!);
   }
 
-  /** The kinds of kettlebell. */
+  /**
+   * The kinds of kettlebell: `competition`, a competition bell of one size for
+   * every mass.
+   */
   export type Kind = "competition";
 
   /** Every kind, for a caller that reads one at run time. */

@@ -26,8 +26,10 @@ export namespace AutoMovieArchetypePlatformBed {
   }
 
   /**
-   * Platform size with a 1.90 metre mattress length and width of 0.90 or 1.35
-   * metres.
+   * The platform's size, both with a 1.90 m mattress length:
+   *
+   * - `single`: a mattress 0.90 m wide.
+   * - `double`: a mattress 1.35 m wide.
    */
   export type Kind = "single" | "double";
 

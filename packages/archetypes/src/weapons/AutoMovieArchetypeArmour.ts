@@ -21,7 +21,12 @@ import { assembleCostumeArmour as assembleCostumeArmourImplementation } from "./
 
 /** Creates catalogue armour pieces and binds separate pieces to a wearer. */
 export namespace AutoMovieArchetypeArmour {
-  /** Selects the shell, catalogue and body measurements for one piece. */
+  /**
+   * The piece of armour, which selects its shell, its catalogue models and the
+   * body measurements it fits: an `openHelmet`, a `closedHelmet`, a
+   * `brimmedHelmet`, a `cuirass`, a `mail` shirt, a `gauntlet`, a `vambrace`
+   * (forearm) or a `greave` (lower leg).
+   */
   export type Kind =
     | "openHelmet"
     | "closedHelmet"

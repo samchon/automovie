@@ -30,7 +30,16 @@ export namespace AutoMovieArchetypeAppliance {
     return AutoMovieArchetypeAppliance.PRODUCERS[kind](params, seed);
   }
 
-  /** The kinds of appliance. */
+  /**
+   * The kinds of appliance, each built by its own producer:
+   *
+   * - `refrigerator`: a fridge-freezer, `AutoMovieArchetypeRefrigerator`.
+   * - `cooker`: a freestanding range with a four-zone hob,
+   *   `AutoMovieArchetypeRange`.
+   * - `microwave`: a countertop microwave, `AutoMovieArchetypeMicrowave`.
+   * - `washingMachine`: a front-loading washing machine,
+   *   `AutoMovieArchetypeWashingMachine`.
+   */
   export type Kind = "refrigerator" | "cooker" | "microwave" | "washingMachine";
 
   /** Every kind, for a caller that reads one at run time. */

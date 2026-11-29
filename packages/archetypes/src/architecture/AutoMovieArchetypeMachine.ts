@@ -30,7 +30,14 @@ export namespace AutoMovieArchetypeMachine {
     return AutoMovieArchetypeMachine.PRODUCERS[kind](params, seed);
   }
 
-  /** The kinds of machine. */
+  /**
+   * The kinds of machine, each built by its own producer:
+   *
+   * - `vendingMachine`: a snack vending machine,
+   *   `AutoMovieArchetypeVendingMachine`.
+   * - `payStation`: a parking pay station, `AutoMovieArchetypePayStation`.
+   * - `atm`: a cash machine, `AutoMovieArchetypeAtm`.
+   */
   export type Kind = "vendingMachine" | "payStation" | "atm";
 
   /** Every kind, for a caller that reads one at run time. */

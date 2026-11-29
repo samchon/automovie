@@ -12,7 +12,11 @@ import { StationeryDrawData } from "./StationeryDrawData";
  * stationery producers.
  */
 export namespace StationeryDraw {
-  /** Saved selectors for the book, loose sheet, pen, clipboard and folded map. */
+  /**
+   * The stationery kinds, documented on `AutoMovieArchetypeStationery.Kind`:
+   * `book`, `paper` (a loose sheet), `pen`, `clipboard` and `map` (a folded
+   * map).
+   */
   export type Kind = "book" | "paper" | "pen" | "clipboard" | "map";
 
   /** Saved selectors used by the stationery gallery and replay entry. */

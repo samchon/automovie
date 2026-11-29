@@ -6,7 +6,12 @@ import { createKerb as createKerbImplementation } from "./internal/createKerb";
 
 /** Public operations for Auto Movie Archetype Kerb. */
 export namespace AutoMovieArchetypeKerb {
-  /** The kinds: a road kerb unit and a single free-standing step. */
+  /**
+   * The kinds:
+   *
+   * - `kerb`: a road kerb unit, its upstand the step's height.
+   * - `step`: a single free-standing step, its riser the step's height.
+   */
   export type Kind = "kerb" | "step";
 
   /**

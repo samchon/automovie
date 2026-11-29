@@ -193,7 +193,13 @@ export namespace AutoMovieArchetypeUmbrella {
   /** A model's read figures, by dimension. */
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
-  /** The stick umbrellas read: BLUNT's Classic and Exec. */
+  /**
+   * BLUNT's stick umbrellas read:
+   *
+   * - `classic`: the Classic, 84 cm long with a 120 cm canopy, 660 g; the
+   *   default.
+   * - `exec`: the Exec, 95.5 cm long with a 138 cm canopy, 910 g.
+   */
   export type Model = "classic" | "exec";
 
   /**

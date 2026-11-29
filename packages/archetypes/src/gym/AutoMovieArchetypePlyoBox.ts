@@ -74,7 +74,7 @@ export namespace AutoMovieArchetypePlyoBox {
     return builder.build(d.mass!, { rests: "wood" });
   }
 
-  /** The kinds of box. */
+  /** The kinds of box: `wood`, a closed wooden plyometric box. */
   export type Kind = "wood";
 
   /** Every kind, for a caller that reads one at run time. */

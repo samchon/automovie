@@ -94,7 +94,12 @@ export namespace AutoMovieArchetypeRake {
   }
 
   /* Kinds, dimensions and contacts of {@link createRake}. */
-  /** A tined rake, or a bladed hoe. */
+  /**
+   * The kinds:
+   *
+   * - `rake`: a garden rake with tines.
+   * - `hoe`: a hoe with a blade.
+   */
   export type Kind = "rake" | "hoe";
 
   /**
