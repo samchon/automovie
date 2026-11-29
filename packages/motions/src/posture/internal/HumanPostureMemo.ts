@@ -320,6 +320,7 @@ const GOAL: Write<IAutoMovieHumanLimbGoal> = fields<IAutoMovieHumanLimbGoal>({
   family: (out: IWriter, value: IAutoMovieHumanLimbGoal.IFamily): void => {
     out.text += `#${identity(out.memo, value)}`;
   },
+  touch: FLAG,
 });
 const DIGIT: Write<IAutoMovieHumanDigitGoal> = fields<IAutoMovieHumanDigitGoal>(
   {
