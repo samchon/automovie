@@ -1,0 +1,309 @@
+import { AutoMovieEngineScheduleCut } from "@automovie/engine";
+import type {
+  IAutoMovieIntent,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+
+import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+
+/**
+ * The objects of a composition that wait on its actions' instants
+ * (`IPlaygroundComposition.Seconds`): a vehicle departing once its occupants
+ * are in, a door closing after them.
+ *
+ * Such an object holds at its start, and its joint keys at those instants are
+ * not yet met, until the actions it waits on are placed. Every read of it
+ * before an instant sees it stationary, so a composition with those instants
+ * left unplaced places the waited-on actions as they will play; their instants
+ * are read from that composition (`placed`) and the composition is built again
+ * with them. The order is explicit: an object waiting on an action's instant
+ * resolves after that action is placed, and an action that itself waits, by its
+ * `sync` or its `until`, on such an object's cue tracks (`<subject>:course`,
+ * `<subject>:gaits`) is left out of the first composition (`held`); one the
+ * object waits on, or one placed before it in its performer's chain, is a cycle
+ * and is refused (`check`).
+ */
+export namespace playgroundObjectInstants {
+  /**
+   * The subjects of the objects that wait on an action's instant.
+   *
+   * @param composition The composition.
+   * @returns Their subjects; empty when none waits.
+   */
+  export function waiting(composition: IPlaygroundComposition): Set<string> {
+    return new Set(
+      (composition.objects ?? [])
+        .filter(
+          (object: IPlaygroundComposition.IObject): boolean =>
+            instants(object).length !== 0,
+        )
+        .map(
+          (object: IPlaygroundComposition.IObject): string => object.subject,
+        ),
+    );
+  }
+
+  /**
+   * Refuse a composition whose waiting object waits on an action that is placed
+   * only after that object: the action, or one before it in its performer's
+   * chain, syncs to or is cut on the object's own cue tracks.
+   *
+   * @param composition The composition.
+   * @param waits The waiting objects' subjects (`waiting`).
+   * @throws {Error} When an object waits on an anchor the composition does not
+   *   place, or on an action that waits on the object, naming both.
+   */
+  export function check(
+    composition: IPlaygroundComposition,
+    waits: ReadonlySet<string>,
+  ): void {
+    for (const object of composition.objects ?? []) {
+      if (!waits.has(object.subject)) continue;
+      for (const instant of instants(object)) {
+        const found: IFound | undefined = anchored(composition, instant.of);
+        if (found === undefined)
+          throw new Error(
+            `The object ${object.subject} waits on ${instant.of}.${instant.event}, and the composition places no action anchored ${instant.of}`,
+          );
+        const before: IPlaygroundComposition.IAction[] =
+          found.performer.actions.slice(0, found.index + 1);
+        const cycle: IPlaygroundComposition.IAction | undefined = before
+          .flatMap(flatten)
+          .find((action: IPlaygroundComposition.IAction): boolean =>
+            waitsOn(action, waits).some(
+              (subject: string): boolean => subject === object.subject,
+            ),
+          );
+        if (cycle !== undefined)
+          throw new Error(
+            `The object ${object.subject} waits on ${instant.of}.${instant.event}, which is placed after ${found.performer.subject}'s ${cycle.anchor ?? cycle.name}, and that waits on ${object.subject}'s own cue tracks`,
+          );
+      }
+    }
+  }
+
+  /**
+   * The composition the waited-on actions are placed in: every action that
+   * syncs to or is cut on a waiting object's cue tracks stated without that
+   * timing, those tracks not being published while the object holds.
+   *
+   * @param composition The composition.
+   * @param waits The waiting objects' subjects (`waiting`).
+   * @returns The composition with that timing left out.
+   */
+  export function held(
+    composition: IPlaygroundComposition,
+    waits: ReadonlySet<string>,
+  ): IPlaygroundComposition {
+    function strip(
+      action: IPlaygroundComposition.IAction,
+    ): IPlaygroundComposition.IAction {
+      const tracks: string[] = waitsOn(action, waits);
+      const { until, sync, over, ...rest } = action;
+      return {
+        ...rest,
+        ...(until === undefined || tracks.length !== 0 ? {} : { until }),
+        ...(sync === undefined || tracks.length !== 0 ? {} : { sync }),
+        ...(over === undefined ? {} : { over: over.map(strip) }),
+      };
+    }
+    return {
+      ...composition,
+      performers: composition.performers.map(
+        (
+          performer: IPlaygroundComposition.IPerformer,
+        ): IPlaygroundComposition.IPerformer => ({
+          ...performer,
+          actions: performer.actions.map(strip),
+        }),
+      ),
+    };
+  }
+
+  /**
+   * The composition with every waiting object's instants placed: each the
+   * latest of its action instants as the held composition's performance places
+   * them.
+   *
+   * @param composition The composition.
+   * @param performance The performance built from `held`.
+   * @returns The composition with film seconds for every instant.
+   * @throws {Error} When an action has no such event, listing its events.
+   */
+  export function placed(
+    composition: IPlaygroundComposition,
+    performance: AutoMovieMotionHumanPerformance,
+  ): IPlaygroundComposition {
+    const segments: IAutoMovieMotionHumanSegment[] =
+      composition.performers.flatMap(
+        (
+          performer: IPlaygroundComposition.IPerformer,
+        ): IAutoMovieMotionHumanSegment[] => [
+          ...performance.segments(performer.subject),
+        ],
+      );
+    function second(at: IPlaygroundComposition.Seconds): number {
+      if (typeof at === "number") return at;
+      return Math.max(
+        ...at.map((instant: IPlaygroundComposition.IInstant): number => {
+          const segment: IAutoMovieMotionHumanSegment | undefined =
+            segments.find(
+              (s: IAutoMovieMotionHumanSegment): boolean => s.id === instant.of,
+            );
+          if (segment === undefined)
+            throw new Error(
+              `No action anchored ${instant.of} is placed for an object to wait on`,
+            );
+          const duration: number = segment.plan.duration;
+          const share: number | undefined =
+            instant.event === "start"
+              ? 0
+              : instant.event === "end"
+                ? 1
+                : segment.plan.events.find(
+                    (event: { name: string }): boolean =>
+                      event.name === instant.event,
+                  )?.share;
+          if (share === undefined)
+            throw new Error(
+              `The action ${instant.of} has no event ${instant.event}; its events are start, ${segment.plan.events.map((event: { name: string }): string => event.name).join(", ")}, end`,
+            );
+          return segment.start + share * duration + (instant.offset ?? 0);
+        }),
+      );
+    }
+    return {
+      ...composition,
+      objects: (composition.objects ?? []).map(
+        (
+          object: IPlaygroundComposition.IObject,
+        ): IPlaygroundComposition.IObject =>
+          instants(object).length === 0
+            ? object
+            : {
+                ...object,
+                ...(object.course === undefined
+                  ? {}
+                  : {
+                      course: {
+                        ...object.course,
+                        ...(object.course.at === undefined
+                          ? {}
+                          : { at: second(object.course.at) }),
+                      },
+                    }),
+                ...(object.joints === undefined
+                  ? {}
+                  : {
+                      joints: Object.fromEntries(
+                        Object.entries(object.joints).map(
+                          ([id, keys]: [
+                            string,
+                            readonly IPlaygroundComposition.IJointKey[],
+                          ]): [string, IPlaygroundComposition.IJointKey[]] => [
+                            id,
+                            keys.map(
+                              (
+                                key: IPlaygroundComposition.IJointKey,
+                              ): IPlaygroundComposition.IJointKey => ({
+                                ...key,
+                                seconds: second(key.seconds),
+                              }),
+                            ),
+                          ],
+                        ),
+                      ),
+                    }),
+              },
+      ),
+    };
+  }
+
+  /*
+   * Every action instant an object's course or joint keys wait on.
+   */
+  function instants(
+    object: IPlaygroundComposition.IObject,
+  ): IPlaygroundComposition.IInstant[] {
+    const at: IPlaygroundComposition.Seconds | undefined = object.course?.at;
+    return [
+      ...(at === undefined || typeof at === "number" ? [] : at),
+      ...Object.values(object.joints ?? {}).flatMap(
+        (
+          keys: readonly IPlaygroundComposition.IJointKey[],
+        ): IPlaygroundComposition.IInstant[] =>
+          keys.flatMap(
+            (
+              key: IPlaygroundComposition.IJointKey,
+            ): readonly IPlaygroundComposition.IInstant[] =>
+              typeof key.seconds === "number" ? [] : key.seconds,
+          ),
+      ),
+    ];
+  }
+
+  /*
+   * The waiting objects whose cue tracks an action syncs to or is cut on.
+   */
+  function waitsOn(
+    action: IPlaygroundComposition.IAction,
+    waits: ReadonlySet<string>,
+  ): string[] {
+    const cut: IAutoMovieIntent.IUntil | undefined =
+      action.until === undefined
+        ? undefined
+        : AutoMovieEngineScheduleCut.normalize(action.until);
+    const tracks: string[] = [
+      ...(typeof action.sync?.of === "string" ? [action.sync.of] : []),
+      ...(cut?.type === "anchor-event" ? [cut.of] : []),
+    ];
+    return [...waits].filter((subject: string): boolean =>
+      tracks.some((track: string): boolean => track.startsWith(`${subject}:`)),
+    );
+  }
+
+  /*
+   * An action and the actions performed over it, in order.
+   */
+  function flatten(
+    action: IPlaygroundComposition.IAction,
+  ): IPlaygroundComposition.IAction[] {
+    return [action, ...(action.over ?? []).flatMap(flatten)];
+  }
+
+  /*
+   * The performer and chain index of the action anchored so.
+   */
+  function anchored(
+    composition: IPlaygroundComposition,
+    anchor: string,
+  ): IFound | undefined {
+    for (const performer of composition.performers) {
+      const index: number = performer.actions.findIndex(
+        (action: IPlaygroundComposition.IAction): boolean =>
+          flatten(action).some(
+            (part: IPlaygroundComposition.IAction): boolean =>
+              part.anchor === anchor,
+          ),
+      );
+      if (index >= 0) return { performer, index };
+    }
+    return undefined;
+  }
+
+  /*
+   * Where an anchored action stands.
+   */
+  interface IFound {
+    /*
+     * Its performer.
+     */
+    performer: IPlaygroundComposition.IPerformer;
+
+    /*
+     * Its index in the performer's chain.
+     */
+    index: number;
+  }
+}

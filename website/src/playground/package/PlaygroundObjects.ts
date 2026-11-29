@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieAffordance,
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
@@ -21,7 +22,11 @@ import { playgroundVehicleCourse } from "./playgroundVehicleCourse";
  * object that carries it: a parameter value `{ "$seat": "<object subject>" }`
  * or `{ "$aperture": "<object subject>" }`, with an optional `"id"` for the
  * affordance, is replaced by that object's seat or opening before the chain is
- * built.
+ * built. A seat names its object as its carrier whenever the sit reads anything
+ * of that object: an object that travels a `course`, so a sit on it moves with
+ * it, or a seat that declares the rests and holds its sitter takes
+ * (`IAutoMovieAffordance.footrests`, `handholds`), so what bears on them bears
+ * on the object (`IAutoMovieMotionHumanSeated.ISeat.carrier`).
  */
 export namespace PlaygroundObjects {
   type IPlacement = IAutoMovieMotionHumanObject.Placement;
@@ -32,7 +37,8 @@ export namespace PlaygroundObjects {
    * @param objects The placed objects.
    * @param performers The performers who author floor-aid routes.
    * @param gaits Receives each ridden animal's own gait changes as the cue
-   *   track `<subject>:gaits`.
+   *   track `<subject>:gaits`, and each course ride's other instants (`depart`,
+   *   `stop` and the rest) as the cue track `<subject>:course`.
    * @returns One prop per object; undefined when there are none.
    * @throws {Error} When objects are placed but the installed package cannot
    *   place them, or a producer is not exported.
@@ -54,6 +60,8 @@ export namespace PlaygroundObjects {
           playgroundVehicleCourse(object, rest);
         if (travel !== undefined && travel.gaits.length > 0)
           gaits[`${object.subject}:gaits`] = travel.gaits;
+        if (travel !== undefined && travel.instants.length > 0)
+          gaits[`${object.subject}:course`] = travel.instants;
         const placed: IPlacement = placement(object);
         const aid: IAutoMovieMotionHumanAidWalk | undefined =
           playgroundAidWalkAction(object, performers);
@@ -143,10 +151,27 @@ export namespace PlaygroundObjects {
           throw new Error(
             `A seat names the object ${subject}, which the composition does not place; it places ${objects.map((o: IPlaygroundComposition.IObject): string => o.subject).join(", ") || "none"}`,
           );
+        // A seat names its object whenever the sit reads anything of it: a
+        // course the sit moves with, or rests and holds the seat declares.
+        const id: string | undefined =
+          typeof record["id"] === "string" ? record["id"] : undefined;
+        const rest: SceneArchetype.Model = model(object);
+        const declared: IAutoMovieAffordance | undefined = (
+          rest.affordances ?? []
+        ).find(
+          (affordance: IAutoMovieAffordance): boolean =>
+            affordance.kind === "seat" &&
+            (id === undefined || affordance.id === id),
+        );
         return motions.AutoMovieMotionHumanObject.seat(
-          model(object),
+          rest,
           placement(object),
-          typeof record["id"] === "string" ? record["id"] : undefined,
+          id,
+          object.course !== undefined ||
+            declared?.footrests !== undefined ||
+            declared?.handholds !== undefined
+            ? object.subject
+            : undefined,
         );
       }
       if (typeof record["$aperture"] === "string")

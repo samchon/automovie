@@ -47,22 +47,53 @@ interface ICarRider {
   enter: number;
 }
 
-/** The car's boarding marks and road course use a shared, authored film clock. */
+/**
+ * Seconds a car door takes to swing shut once its occupant is in (the authored
+ * close this scene's doors have always taken).
+ */
+const DOOR_CLOSE: number = 0.8;
+
+/**
+ * Seconds each occupant sits on in the stopped car before the shot ends, so the
+ * car stands still at the end (an authored tail).
+ */
+const SETTLE: number = 1;
+
+/**
+ * The longest a ride of the trip can last before the car's `stop` cuts it,
+ * seconds: an upper bound the cut always falls inside.
+ */
+const RIDE_BOUND: number = 12;
+
+/**
+ * The car's boarding: the doors open on an authored clock, and the doors shut
+ * and the car departs once both occupants are in (each `getIn`'s end), the
+ * rides lasting until the car stops.
+ */
 function carRide(): IScene {
-  const depart: number = 13.1;
+  // The instant the last occupant is in, and after it the doors shut.
+  function inside(offset: number): IPlaygroundComposition.IInstant[] {
+    return ["drv", "pas"].map(
+      (subject: string): IPlaygroundComposition.IInstant => ({
+        of: `${subject}:getIn`,
+        event: "end",
+        offset,
+      }),
+    );
+  }
   const door: IPlaygroundComposition.IJointKey[] = [
     { seconds: 0, value: 0 },
     { seconds: 0.6, value: 0 },
     { seconds: 3.15, value: 45 },
-    { seconds: 12.3, value: 45 },
-    { seconds: depart, value: 0 },
+    { seconds: inside(0), value: 45 },
+    { seconds: inside(DOOR_CLOSE), value: 0 },
   ];
   const car: IPlaygroundComposition.IObject = {
     ...object("car", "createCar", "sedan", 0, 0),
     joints: { driverDoor: door, passengerDoor: door },
     course: {
       ...TWO_WHEELS,
-      at: depart,
+      at: inside(DOOR_CLOSE),
       cruise: 0.6,
       legs: [
         { kind: "straight", length: 1.1 },
@@ -111,21 +142,11 @@ function carRide(): IScene {
         start,
         approach,
         enter,
-      }: ICarRider): SceneBuild.Performer =>
-        person(subject, body, start.x, start.z, approach, [
-          act("openDoor", {
-            door: "car",
-            handle: role + "DoorHandle",
-            duration: 3.15,
-          }),
-          act("walk", { to: to(0.75 * side, -0.2), face: enter }),
-          act("getIn", {
-            seat: seat("car", role + "Seat"),
-            through: { $aperture: "car", id: role + "Aperture" },
-          }),
-          act("ride", {
+      }: ICarRider): SceneBuild.Performer => {
+        const ride = (duration: number) =>
+          ({
             on: "car",
-            duration: 9,
+            duration,
             seat: role + "Seat",
             placeFeet: true,
             ...(role === "driver"
@@ -139,8 +160,28 @@ function carRide(): IScene {
                     right: "passengerRightRest",
                   },
                 }),
+          }) as const;
+        return person(subject, body, start.x, start.z, approach, [
+          act("openDoor", {
+            door: "car",
+            handle: role + "DoorHandle",
+            duration: 3.15,
           }),
-        ]),
+          act("walk", { to: to(0.75 * side, -0.2), face: enter }),
+          act(
+            "getIn",
+            {
+              seat: seat("car", role + "Seat"),
+              through: { $aperture: "car", id: role + "Aperture" },
+            },
+            { anchor: `${subject}:getIn` },
+          ),
+          act("ride", ride(RIDE_BOUND), {
+            until: { type: "anchor-event", of: "car:course", event: "stop" },
+          }),
+          act("ride", ride(SETTLE)),
+        ]);
+      },
     ),
     [car],
   );

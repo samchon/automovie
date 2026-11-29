@@ -8,6 +8,7 @@ import type { IPlaygroundComposition } from "../structures/IPlaygroundCompositio
 import { PlaygroundBodies } from "./PlaygroundBodies";
 import { PlaygroundChain } from "./PlaygroundChain";
 import { PlaygroundObjects } from "./PlaygroundObjects";
+import { playgroundObjectInstants } from "./playgroundObjectInstants";
 
 /**
  * Builds the `AutoMovieMotionHumanPerformance` of a composition, which
@@ -38,16 +39,37 @@ export namespace PlaygroundPerformance {
   }
 
   /**
-   * Build a composition.
+   * Build a composition. An object that waits on an action's instant
+   * (`IPlaygroundComposition.Seconds`) is placed after that action: the
+   * composition is first built with it holding at its start and the timing that
+   * waits on its own cue tracks left out (`playgroundObjectInstants.held`), its
+   * instants are read from that performance, and the composition is built again
+   * with them placed. Every read of the object before an instant sees it
+   * stationary in both, so the action it waits on plays as it was placed.
    *
    * @param composition The composition.
    * @returns The performance and its figures.
    * @throws {AutoMovieMotionHumanRefusal} When the package refuses the
    *   composition.
    * @throws {Error} When the composition needs an operator, a row or a prop the
-   *   installed packages lack.
+   *   installed packages lack, or an object waits on an action instant the
+   *   composition does not place or on an action that waits on it.
    */
   export function build(composition: IPlaygroundComposition): IBuilt {
+    const waits: Set<string> = playgroundObjectInstants.waiting(composition);
+    if (waits.size === 0) return once(composition);
+    playgroundObjectInstants.check(composition, waits);
+    const held: IBuilt = once(
+      playgroundObjectInstants.held(composition, waits),
+    );
+    return once(playgroundObjectInstants.placed(composition, held.performance));
+  }
+
+  /*
+   * Build a composition whose objects wait on no unplaced instant, or hold
+   * while they do.
+   */
+  function once(composition: IPlaygroundComposition): IBuilt {
     const built: PlaygroundChain.IBuilt = PlaygroundChain.build(composition);
     const figures: IFigure[] = [];
     const input: IAutoMovieMotionHumanPerformance.IInput = {

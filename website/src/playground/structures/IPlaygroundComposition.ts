@@ -45,7 +45,10 @@ export interface IPlaygroundComposition {
   /**
    * Named cue tracks an action syncs to or reads, such as a trumpet's `charge`;
    * none when absent. Each ridden animal also publishes its own gait changes as
-   * the track `<subject>:gaits`.
+   * the track `<subject>:gaits`, and each object travelling a course its ride's
+   * other instants (the course's `depart`, `stop` and the rest it names,
+   * `AutoMovieArchetypeCourse.IPlan.instants`, and any its support adds) as the
+   * track `<subject>:course`.
    */
   cues?: Readonly<Record<string, readonly IPlaygroundComposition.ICue[]>>;
 }
@@ -125,10 +128,21 @@ export namespace IPlaygroundComposition {
      */
     fixed?: boolean;
 
-    /** A native vehicle course starting at this placement. */
-    course?: Omit<AutoMovieArchetypeCourse.ICourse, "start">;
+    /**
+     * A native vehicle course starting at this placement. It begins at a film
+     * second, or at the latest of action instants (`IInstant`): a car departs
+     * once its last occupant is in. Until it begins the vehicle holds at its
+     * start.
+     */
+    course?: Omit<AutoMovieArchetypeCourse.ICourse, "start" | "at"> & {
+      /** When it begins; film second 0 when absent. */
+      at?: IPlaygroundComposition.Seconds;
+    };
 
-    /** Native joint states named at film seconds, interpolated between keys. */
+    /**
+     * Native joint states named at film seconds or action instants,
+     * interpolated between keys; a door closing once its occupant is in.
+     */
     joints?: Record<string, readonly IJointKey[]>;
 
     /** The performer whose opening aidWalk action moves this floor aid. */
@@ -150,11 +164,42 @@ export namespace IPlaygroundComposition {
 
   /** A film-time value in an articulation's own unit. */
   export interface IJointKey {
-    /** Film seconds. */
-    seconds: number;
+    /**
+     * When: a film second, or the latest of action instants; the keys in
+     * increasing order once their instants are placed.
+     */
+    seconds: IPlaygroundComposition.Seconds;
 
     /** The articulation's travel, in its own unit. */
     value: number;
+  }
+
+  /**
+   * When an object's course begins or a joint key falls: a film second, or the
+   * latest of the action instants named, each `offset` seconds after its
+   * action's event. An object that waits on an action's instant holds at its
+   * start, and its keys at such instants are not yet met, until that action is
+   * placed; every read of it before the instant therefore sees it stationary,
+   * so the action it waits on is placed as it will play. An object waiting on
+   * an action that waits, by its `sync` or its `until`, on that object's own
+   * cue tracks is refused, naming both.
+   */
+  export type Seconds = number | readonly IInstant[];
+
+  /**
+   * An instant of an action the composition places, as `sync` names one: the
+   * action's `anchor`, one of its events or `start` or `end`, and seconds after
+   * it.
+   */
+  export interface IInstant {
+    /** The anchor of the action placed. */
+    of: string;
+
+    /** One of its events, or `start` or `end`. */
+    event: string;
+
+    /** Seconds after the event; negative is before. 0 when absent. */
+    offset?: number;
   }
 
   /**

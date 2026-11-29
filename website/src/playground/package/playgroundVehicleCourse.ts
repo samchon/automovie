@@ -17,7 +17,9 @@ import type { IPlaygroundComposition } from "../structures/IPlaygroundCompositio
  * Adapt an authored vehicle or ridden-animal course to the performance's native
  * moving prop and its articulation tracks. Root, grips and the take share one
  * sampled native ride. Prop tracks retain the final wheel and control
- * positions.
+ * positions. A course or a joint key at action instants the composition has not
+ * placed yet has not begun or is not yet met: the vehicle holds at its start,
+ * and its course publishes no instants.
  *
  * @param object The vehicle and its placed course.
  * @param model The same stationary archetype passed to the prop.
@@ -45,8 +47,13 @@ export function playgroundVehicleCourse(
     throw new Error(
       `The vehicle course of "${object.subject}" must start at a level moving prop's floor placement.`,
     );
+  // A course waiting on an action instant not yet placed has not begun: the
+  // vehicle holds at its start (`IPlaygroundComposition.Seconds`), every
+  // second read as the course's first.
+  const begins: number | undefined = placed(object.course.at ?? 0);
   const course: AutoMovieArchetypeCourse.ICourse = {
     ...object.course,
+    at: begins ?? 0,
     start: { x: object.x, z: object.z, heading: object.yaw },
   };
   const ride: Pick<
@@ -58,20 +65,34 @@ export function playgroundVehicleCourse(
   let previous: number | undefined;
   let sample: AutoMovieArchetypeRide.ISample<string, string>;
   function at(seconds: number): AutoMovieArchetypeRide.ISample<string, string> {
-    if (seconds !== previous) {
-      sample = ride.at(seconds);
-      previous = seconds;
+    const read: number = begins === undefined ? 0 : seconds;
+    if (read !== previous) {
+      sample = ride.at(read);
+      previous = read;
     }
     return sample;
   }
-  const keyed: [string, readonly IPlaygroundComposition.IJointKey[]][] =
-    Object.entries(object.joints ?? {});
+  // A key at an action instant not yet placed is not yet met.
+  const keyed: [string, readonly IPlacedKey[]][] = Object.entries(
+    object.joints ?? {},
+  ).map(
+    ([id, keys]: [string, readonly IPlaygroundComposition.IJointKey[]]): [
+      string,
+      IPlacedKey[],
+    ] => [
+      id,
+      keys.flatMap((key: IPlaygroundComposition.IJointKey): IPlacedKey[] => {
+        const seconds: number | undefined = placed(key.seconds);
+        return seconds === undefined ? [] : [{ seconds, value: key.value }];
+      }),
+    ],
+  );
   for (const [id, keys] of keyed) {
     model.travel(id);
     if (
       keys[0]?.seconds !== 0 ||
       keys.some(
-        (key: IPlaygroundComposition.IJointKey, index: number): boolean =>
+        (key: IPlacedKey, index: number): boolean =>
           index > 0 && key.seconds <= keys[index - 1]!.seconds,
       )
     )
@@ -82,10 +103,7 @@ export function playgroundVehicleCourse(
   const articulations: string[] = [
     ...new Set([
       ...Object.keys(at(0).archetype.state),
-      ...keyed.map(
-        ([id]: [string, readonly IPlaygroundComposition.IJointKey[]]): string =>
-          id,
-      ),
+      ...keyed.map(([id]: [string, readonly IPlacedKey[]]): string => id),
     ]),
   ];
   function state(seconds: number): Partial<Record<string, number>> {
@@ -93,10 +111,10 @@ export function playgroundVehicleCourse(
       ...at(seconds).archetype.state,
       ...Object.fromEntries(
         keyed.map(
-          ([id, keys]: [string, readonly IPlaygroundComposition.IJointKey[]]): [
-            string,
-            number,
-          ] => [id, jointValue(keys, seconds)],
+          ([id, keys]: [string, readonly IPlacedKey[]]): [string, number] => [
+            id,
+            jointValue(keys, seconds),
+          ],
         ),
       ),
     };
@@ -143,7 +161,7 @@ export function playgroundVehicleCourse(
         at(seconds).placement,
         posed(seconds, given).affordance(id).frame,
       ),
-    gaits: ride.instants
+    gaits: (begins === undefined ? [] : ride.instants)
       .filter(
         (
           instant: AutoMovieArchetypeRide.IRide<
@@ -163,6 +181,30 @@ export function playgroundVehicleCourse(
           seconds: instant.seconds,
         }),
       ),
+    // The course's own instants, once it has begun.
+    instants:
+      begins === undefined
+        ? []
+        : ride.instants
+            .filter(
+              (
+                instant: AutoMovieArchetypeRide.IRide<
+                  string,
+                  string
+                >["instants"][number],
+              ): boolean => !instant.label.startsWith("gait:"),
+            )
+            .map(
+              (
+                instant: AutoMovieArchetypeRide.IRide<
+                  string,
+                  string
+                >["instants"][number],
+              ): IPlaygroundComposition.ICue => ({
+                name: instant.label,
+                seconds: instant.seconds,
+              }),
+            ),
     tracks: articulations.map(
       (articulation: string): IAutoMovieMotionHumanProp.ITrack => ({
         articulation,
@@ -196,22 +238,50 @@ export namespace playgroundVehicleCourse {
      */
     gaits: IPlaygroundComposition.ICue[];
 
+    /**
+     * The ride's named instants other than its gait changes at their film
+     * seconds: the course's `depart`, `stop` and the rest its plan names, and
+     * any its support adds, such as a crank's top dead centres; none while it
+     * waits on an action instant not yet placed.
+     */
+    instants: IPlaygroundComposition.ICue[];
+
     /** Each articulation's travel over the film. */
     tracks: IAutoMovieMotionHumanProp.ITrack[];
   }
 }
 
+/*
+ * A joint key at its placed film second.
+ */
+interface IPlacedKey {
+  /*
+   * Film seconds.
+   */
+  seconds: number;
+
+  /*
+   * The articulation's travel.
+   */
+  value: number;
+}
+
+/*
+ * A film second as placed: the second itself, or none for action instants the
+ * composition has not placed yet (`PlaygroundPerformance` places them).
+ */
+function placed(at: IPlaygroundComposition.Seconds): number | undefined {
+  return typeof at === "number" ? at : undefined;
+}
+
 /** Interpolate adjacent named values and hold the final one after its key. */
-function jointValue(
-  keys: readonly IPlaygroundComposition.IJointKey[],
-  seconds: number,
-): number {
+function jointValue(keys: readonly IPlacedKey[], seconds: number): number {
   const later: number = keys.findIndex(
-    (key: IPlaygroundComposition.IJointKey): boolean => key.seconds > seconds,
+    (key: IPlacedKey): boolean => key.seconds > seconds,
   );
   if (later < 1) return (later === -1 ? keys.at(-1) : keys[0])!.value;
-  const a: IPlaygroundComposition.IJointKey = keys[later - 1]!;
-  const b: IPlaygroundComposition.IJointKey = keys[later]!;
+  const a: IPlacedKey = keys[later - 1]!;
+  const b: IPlacedKey = keys[later]!;
   return (
     a.value +
     ((seconds - a.seconds) / (b.seconds - a.seconds)) * (b.value - a.value)

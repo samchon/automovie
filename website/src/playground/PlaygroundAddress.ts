@@ -300,12 +300,32 @@ export namespace PlaygroundAddress {
             ? numeric(leg.length)
             : leg.kind === "turn" && numeric(leg.radius) && numeric(leg.angle)),
       ) &&
-      ["acceleration", "deceleration", "startSpeed", "endSpeed", "at"].every(
+      ["acceleration", "deceleration", "startSpeed", "endSpeed"].every(
         (field: string): boolean =>
           value[field] === undefined || numeric(value[field]),
       ) &&
+      (value.at === undefined || seconds(value.at)) &&
       (value.speeds === undefined ||
         (Array.isArray(value.speeds) && value.speeds.every(numeric)))
+    );
+  }
+
+  /**
+   * Admit a film second or the action instants it is the latest of
+   * (`IPlaygroundComposition.Seconds`).
+   */
+  function seconds(value: unknown): boolean {
+    return (
+      numeric(value) ||
+      (Array.isArray(value) &&
+        value.length !== 0 &&
+        value.every(
+          (instant: unknown): boolean =>
+            record(instant) &&
+            typeof instant.of === "string" &&
+            typeof instant.event === "string" &&
+            (instant.offset === undefined || numeric(instant.offset)),
+        ))
     );
   }
 
@@ -337,7 +357,7 @@ export namespace PlaygroundAddress {
               Array.isArray(keys) &&
               keys.every(
                 (key: unknown) =>
-                  record(key) && numeric(key.seconds) && numeric(key.value),
+                  record(key) && seconds(key.seconds) && numeric(key.value),
               ),
           ))) &&
       (value.worn === undefined ||
