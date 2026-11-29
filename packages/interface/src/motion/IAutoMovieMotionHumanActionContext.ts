@@ -4,6 +4,8 @@ import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution"
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
+import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
+import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
@@ -146,6 +148,21 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * @throws {Error} When no such prop exists.
    */
   prop(subject: string): IAutoMovieMotionHumanPropReader;
+
+  /**
+   * Any entity of the performance as every law reads it: its root, links and
+   * sites at film seconds, the cycles its plan publishes (a horse's stride, a
+   * crank, an oar stroke) and the claims on it. A phrase phase-locks to an
+   * entity's cycle through it (`IAutoMovieMotionHumanPhases.ICycleSpan`). Like
+   * `prop`, it may be read at plan time. The performance fills it; a context
+   * built outside a performance has none, and a law that needs an entity then
+   * refuses with `participant`.
+   *
+   * @param id The entity: a performer's or a prop's subject.
+   * @returns Its reader.
+   * @throws {Error} When no such entity exists.
+   */
+  entity?(id: string): IAutoMovieMotionEntityReader;
 
   /**
    * The meeting of an action this performer does with others: the one record
@@ -297,6 +314,21 @@ export namespace IAutoMovieMotionHumanActionContext {
      * the ground.
      */
     support?: IAutoMovieMotionHumanContactWindow.Support;
+
+    /**
+     * The carrier's root frame at an instant, with its motion.
+     *
+     * The origin is the carrier's posture root and the rotation its yaw, pitch
+     * and roll. The motion is the carrying plan's own closed form where the
+     * plan states it (`IAutoMovieMotionHumanActionPlan.root`), and otherwise a
+     * central difference of its posture at plan time. Absent on a carrier a law
+     * builds itself; `AutoMovieMotionHumanFrame` reads the posture then.
+     *
+     * @param seconds Seconds of the overlay's own clock.
+     * @returns The frame and its motion; its last frame, at rest, once the
+     *   carrier has ended.
+     */
+    frame?(seconds: number): IAutoMovieMotionFrameSample;
   }
 
   /** A person's root on the floor plan: where it is and which way it faces. */

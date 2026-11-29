@@ -1,0 +1,225 @@
+import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
+import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
+import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
+import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
+import type { IAutoMovieMotionHumanModifier } from "./IAutoMovieMotionHumanModifier";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrimitive";
+import type { IAutoMovieMotionHumanStrikingRecord } from "./IAutoMovieMotionHumanStrikingRecord";
+import type { IAutoMovieMotionPropDrive } from "./IAutoMovieMotionPropDrive";
+import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
+import type { IAutoMovieMotionPropMount } from "./IAutoMovieMotionPropMount";
+import type { IAutoMovieMotionPropWear } from "./IAutoMovieMotionPropWear";
+import type { IAutoMovieMotionSlot } from "./IAutoMovieMotionSlot";
+import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
+import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
+import type { IAutoMovieMotionWieldedTool } from "./IAutoMovieMotionWieldedTool";
+
+/**
+ * Contracts of an authored human action law and the parts it composes
+ * (`AutoMovieMotionHumanAuthoring`).
+ *
+ * A law written on them contains no motion math: its plan asks the authoring
+ * owners (`AutoMovieMotionHumanPhases`, `AutoMovieMotionHumanReach`,
+ * `AutoMovieMotionHumanGrip` and the rest) for parts, and returns them with
+ * its phases and base as one act, which `AutoMovieMotionHumanAuthoring.act`
+ * composes into the plan the performance reads.
+ */
+export namespace IAutoMovieMotionHumanAuthoring {
+  /**
+   * What one authoring command contributes to an action: the channel writers
+   * it claims, the weighted modifiers it stacks, the events it names, the
+   * slots it occupies, the defaults it consumed, the goals the trunk keeps in
+   * reach for it and the attachments it records.
+   *
+   * Every command of the authoring owners returns one part. A law passes the
+   * parts its commands returned to `AutoMovieMotionHumanAuthoring.act` and
+   * never builds one by hand.
+   */
+  export interface IPart {
+    /**
+     * Exclusive channel writers; the composition refuses two claiming one
+     * channel over overlapping windows.
+     */
+    primitives: readonly IAutoMovieMotionHumanPrimitive[];
+
+    /** Weighted writers, run after every primitive by stage and then list order. */
+    modifiers: readonly IAutoMovieMotionHumanModifier[];
+
+    /** Events the part names (a contact, a release, a closure), as shares of the duration. */
+    events: readonly IAutoMovieMotionEvent[];
+
+    /**
+     * The slots the part occupies and when, in seconds since the action's
+     * start; the performance refuses a slot held twice at once.
+     */
+    claims: readonly IAutoMovieMotionSlot.IClaim[];
+
+    /** The defaults the part read, each with the value used. */
+    defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
+
+    /**
+     * Goals the trunk keeps within reach for the part, each over its window:
+     * the act solves one lean over every part's goals, the least that keeps
+     * each within reach at every second of its window
+     * (`AutoMovieMotionHumanTrunk.lean`). None for a part that needs no lean.
+     */
+    leans: readonly ILean[];
+
+    /** The props the part holds, wears, mounts, drives or wields, as the plan records them. */
+    attachments: readonly Attachment[];
+
+    /**
+     * The striking surfaces the part offers to the performance's joint
+     * contact resolution; none when absent.
+     */
+    weapons?: readonly IWeapon[];
+  }
+
+  /**
+   * A striking surface a part offers: the capsules it sweeps on the act's
+   * free course, and what it does once the performance commits its stop.
+   *
+   * The free course is the act's posture without the modifiers that ride the
+   * weapon after its stop, so the capsules show the strike as thrown. After
+   * the performance commits the stops, the act passes each weapon its own
+   * contacts and prepares every modifier again, so a ride re-plans on the
+   * committed stop; a modifier's `prepare` is therefore idempotent.
+   */
+  export interface IWeapon {
+    /** The names of the act's modifiers that ride the weapon after its stop. */
+    rides: readonly string[];
+
+    /**
+     * The capsules the weapon sweeps.
+     *
+     * @param course The act's posture without the `rides` modifiers, at any
+     *   second since the action's start.
+     * @returns The capsules, each with an id unique in the act.
+     */
+    capsules(
+      course: IAutoMovieMotionHumanPrimitive.Reader,
+    ): readonly IAutoMovieMotionWeaponPath[];
+
+    /**
+     * Receives the weapon's committed contacts, in time order.
+     *
+     * @param events The contacts whose weapon is one of its capsules.
+     */
+    stop(events: readonly IAutoMovieMotionWeaponContact[]): void;
+
+    /**
+     * The strike's record, when the weapon is a strike; the plan reports it
+     * (`IAutoMovieMotionHumanActionPlan.record`). One weapon of an act at most
+     * carries one.
+     *
+     * @returns The record.
+     */
+    record?(): IAutoMovieMotionHumanStrikingRecord.IRecord;
+  }
+
+  /**
+   * A goal the trunk keeps within reach over a window of the action: the
+   * lean leaves 0 at `from`, holds the least lean that reaches the goal from
+   * `at` to `until`, and is back at 0 at `to`, minimum-jerk on both ramps.
+   * Every second is since the action's start, in the order
+   * `from <= at <= until <= to`.
+   */
+  export interface ILean {
+    /** The goal. */
+    goal: IAutoMovieMotionHumanEffectorGoal;
+
+    /** The second the lean leaves 0, as the reach toward the goal opens. */
+    from: number;
+
+    /** The second the goal must be within reach. */
+    at: number;
+
+    /** The last second the goal is held within reach; `to` when absent. */
+    until?: number;
+
+    /** The second the lean is back at 0. */
+    to: number;
+  }
+
+  /** What an authored action is made of. */
+  export interface IAct {
+    /** The action's phases; their clock is the plan's clock. */
+    phases: IAutoMovieMotionHumanPhases<string>;
+
+    /** The posture every unclaimed channel keeps, as long as the phases. */
+    base: IAutoMovieMotionHumanActionPlan;
+
+    /** The parts, in any order; modifiers keep their list order within a stage. */
+    parts: readonly IPart[];
+
+    /**
+     * The decisive instant, when the action has one: one of the phases'
+     * instants, which the plan reports as its contact.
+     */
+    decisive?: string;
+  }
+
+  /**
+   * An authored law: an action law whose plan returns an act.
+   *
+   * Everything else carries over from the action law (its name, family,
+   * declared cuts, yields, overlay and carrier flags, balance and readers),
+   * so an authored law declares what a written one does.
+   *
+   * @template P The law's parameters.
+   */
+  export interface ILaw<P extends object>
+    extends Omit<IAutoMovieMotionHumanActionLaw<P>, "plan"> {
+    /**
+     * Plans one occurrence: the commands' parts and the phases.
+     *
+     * @param context The occurrence's context.
+     * @returns The act `AutoMovieMotionHumanAuthoring.act` composes.
+     */
+    plan(context: IAutoMovieMotionHumanActionContext<P>): IAct;
+  }
+
+  /**
+   * A prop a part attaches to the performer or drives, each kind the plan
+   * record of the same name with its tag: a hand's hold (`holds`), a worn
+   * prop (`wears`), a prop mounted on another (`mounts`), a driven
+   * articulation (`drives`), and the wielded tool (`wields`), one per act.
+   */
+  export type Attachment = IHold | IWear | IMount | IDrive | ITool;
+
+  /** A hand's hold on a prop (`IAutoMovieMotionHumanActionPlan.holds`). */
+  export interface IHold extends IAutoMovieMotionPropHold {
+    /** The variant's tag. */
+    type: "hold";
+  }
+
+  /** A prop worn on a body (`IAutoMovieMotionHumanActionPlan.wears`). */
+  export interface IWear extends IAutoMovieMotionPropWear {
+    /** The variant's tag. */
+    type: "wear";
+  }
+
+  /** A prop mounted on another prop's point (`IAutoMovieMotionHumanActionPlan.mounts`). */
+  export interface IMount extends IAutoMovieMotionPropMount {
+    /** The variant's tag. */
+    type: "mount";
+  }
+
+  /** A prop articulation the performer drives (`IAutoMovieMotionHumanActionPlan.drives`). */
+  export interface IDrive extends IAutoMovieMotionPropDrive {
+    /** The variant's tag. */
+    type: "drive";
+  }
+
+  /**
+   * The tool the performer wields (`IAutoMovieMotionHumanActionPlan.wields`);
+   * an act wields one at most.
+   */
+  export interface ITool extends IAutoMovieMotionWieldedTool {
+    /** The variant's tag. */
+    type: "tool";
+  }
+}

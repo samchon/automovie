@@ -1,4 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
  * A balancing shift an action computes only when given; absent on the params,
@@ -44,6 +47,101 @@ export interface IAutoMovieMotionHumanBalance {
 
 /** Companion types of {@link IAutoMovieMotionHumanBalance}. */
 export namespace IAutoMovieMotionHumanBalance {
+  /** A posture whose support polygon is asked (`AutoMovieMotionHumanBalance.support`). */
+  export interface ISupportProps {
+    /** The posture. */
+    posture: IAutoMovieMotionHumanPosture;
+  }
+
+  /** A support polygon: the convex hull of the bearing contacts. */
+  export interface IPolygon {
+    /** The hull's points, world metres, in order. */
+    points: IAutoMovieVector3[];
+  }
+
+  /** A posture whose centre of mass is asked. */
+  export interface ICentre {
+    /** The posture. */
+    posture: IAutoMovieMotionHumanPosture;
+    /** The centre of mass's velocity, world metres per second; at rest when absent. */
+    velocity?: IAutoMovieVector3;
+  }
+
+  /** A centre of mass and its extrapolation (Hof, Gazendam and Sinke 2005). */
+  export interface ICentred {
+    /** The centre of mass, world metres. */
+    centre: IAutoMovieVector3;
+    /** The extrapolated centre `x + v / omega`, world metres. */
+    extrapolated: IAutoMovieVector3;
+    /** The pendulum's eigenfrequency `sqrt(g / l)`, radians per second, for the leg length `l`. */
+    omega: number;
+  }
+
+  /**
+   * The extrapolated centre kept inside the support over a window.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IKeep<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** What shifts to keep it: the hips or the trunk; the hips when absent. */
+    by?: Part;
+    /** The instant the balance is first kept. */
+    from: Instant;
+    /** The instant it is last kept. */
+    to: Instant;
+  }
+
+  /** A force leaned into. */
+  export type Force = ILoad | IForce | IWeight;
+
+  /** A partner's load borne through a frame (a climber on a steadied ladder), leaned into about the ankles. */
+  export interface ILoad {
+    type: "load";
+    /** The partner whose weight loads the frame. */
+    subject: string;
+    /** The frame the load comes through. */
+    through: IAutoMovieMotionFrameTarget;
+  }
+
+  /** A stated force applied at a frame (pushing a cart), leaned into about the ankles. */
+  export interface IForce {
+    type: "force";
+    /** The force on the body, newtons, world. */
+    newtons: IAutoMovieVector3;
+    /** Where it acts. */
+    at: IAutoMovieMotionFrameTarget;
+  }
+
+  /**
+   * A carried weight as a share of body mass hung at the holding hands,
+   * leaned against about the hips (carry's lean, Winter's segment tables).
+   */
+  export interface IWeight {
+    type: "weight";
+    /** The weight's share of body mass. */
+    share: number;
+    /** Where it hangs: the holding hands' frames. */
+    at: readonly IAutoMovieMotionFrameTarget[];
+  }
+
+  /**
+   * A sustained force leaned into over a window.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ILeanInto<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The force. */
+    force: Force;
+    /** The instant the lean starts. */
+    from: Instant;
+    /** The instant it ends. */
+    to: Instant;
+  }
+
   /**
    * A placed action's prepared balance, shared by its posture and audit. The
    * numeric bounds use seconds since that action's own time zero.

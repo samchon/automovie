@@ -36,6 +36,22 @@ import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
  * variation every function returns its input and reads no draw.
  */
 export namespace IAutoMovieMotionHumanVariation {
+  /**
+   * A measured quantity for a performer: interpolated between novice and
+   * expert by skill, then scattered by a keyed draw
+   * (`AutoMovieMotionHumanVariation.quantity`).
+   */
+  export interface IQuantity {
+    /** The quantity's key; the draw is keyed by seed, performer, action, instance and this key. */
+    key: string;
+    /** The novice's value. */
+    novice: number;
+    /** The expert's value. */
+    expert: number;
+    /** The scatter's standard deviation as a share of the value; none when absent. */
+    scatter?: number;
+  }
+
   /** What the slots of one action instance draw from. */
   export interface ISource {
     /**

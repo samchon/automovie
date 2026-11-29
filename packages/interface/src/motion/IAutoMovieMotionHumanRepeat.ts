@@ -1,0 +1,130 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
+import type { IAutoMovieMotionHumanMeeting } from "./IAutoMovieMotionHumanMeeting";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanTrace } from "./IAutoMovieMotionHumanTrace";
+
+/**
+ * Contracts of a repeated stroke (`AutoMovieMotionHumanRepeat`): a wave, a
+ * hammer, a saw, a stir, a screwdriver's twist, a handshake's pump.
+ */
+export namespace IAutoMovieMotionHumanRepeat {
+  /** One cycle's movement. */
+  export type Stroke = IBetween | ITrace | IAim | ITwist | IPivot | ISlide | IMeeting;
+
+  /** Between two goals and back. */
+  export interface IBetween {
+    type: "between";
+    /** The goal each cycle starts and ends at. */
+    from: IAutoMovieMotionHumanEffectorGoal;
+    /** The goal each cycle turns at. */
+    to: IAutoMovieMotionHumanEffectorGoal;
+  }
+
+  /** Once round a closed path (a stir, a circle wiped). */
+  export interface ITrace {
+    type: "trace";
+    /** The point that follows the path. */
+    effector: IAutoMovieMotionHumanEffector;
+    /** The path, closed. */
+    path: IAutoMovieMotionHumanTrace.Path;
+    /** Its frame. */
+    frame: IAutoMovieMotionFrameTarget;
+  }
+
+  /** A held axis aimed from one side to the other and back (a hose's sweep). */
+  export interface IAim {
+    type: "aim";
+    /** The aimed axis's owner: a held prop's site or a hand. */
+    effector: IAutoMovieMotionHumanEffector;
+    /** The axis, a unit vector in the effector's frame. */
+    axis: IAutoMovieVector3;
+    /** The two targets swept between. */
+    between: readonly [IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTarget];
+  }
+
+  /** A twist about a held axis and back (a screwdriver). */
+  export interface ITwist {
+    type: "twist";
+    /** The held prop's site whose axis turns. */
+    effector: IAutoMovieMotionHumanEffector;
+    /** The twist each cycle, degrees, within the forearm's rotation. */
+    angle: number;
+  }
+
+  /** A face swung about a joint and back onto a goal (a hammer). */
+  export interface IPivot {
+    type: "pivot";
+    /** Where the face lands each cycle. */
+    goal: IAutoMovieMotionFrameTarget;
+    /** The joint the swing turns about. */
+    about: "wrist" | "elbow";
+    /** How far it swings out, degrees. */
+    angle: number;
+  }
+
+  /** Along a line and back (a saw). */
+  export interface ISlide {
+    type: "slide";
+    /** The point the stroke slides through. */
+    goal: IAutoMovieMotionFrameTarget;
+    /**
+     * The line: the held tool's grip-to-face line read through the frame, or
+     * a unit vector in the goal's frame.
+     */
+    along: "line" | IAutoMovieVector3;
+    /** The travel each way, metres. */
+    travel: number;
+  }
+
+  /** A meeting's shared point oscillated (a handshake's pump). */
+  export interface IMeeting {
+    type: "meeting";
+    /** The shared meeting. */
+    meeting: IAutoMovieMotionHumanMeeting.IShared;
+    /** The amplitude, metres. */
+    amplitude: number;
+  }
+
+  /**
+   * A stroke repeated a whole number of times over a window.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IOf<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The stroke. */
+    stroke: Stroke;
+    /** How many cycles; a positive whole number. */
+    count: number;
+    /** The instant the first cycle starts. */
+    from: Instant;
+    /** The instant the last cycle ends. */
+    to: Instant;
+    /** The amplitude's shape over the cycles; `flat` when absent. */
+    envelope?: "flat" | "sine2";
+    /** A prefix naming each cycle's decisive point `<prefix><n>`; no events when absent. */
+    events?: string;
+  }
+
+  /** How long a stroke repeated at a pace lasts. */
+  export interface ILength {
+    /** The stroke. */
+    stroke: Stroke;
+    /** How many cycles. */
+    count: number;
+    /** The pace, metres per second; the defaults key `repeat.speed` when absent. */
+    speed?: number;
+  }
+
+  /** Where a stroke starts. */
+  export interface IStart {
+    /** The stroke. */
+    stroke: Stroke;
+  }
+}

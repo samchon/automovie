@@ -5,9 +5,11 @@ import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel"
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
 import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRotation";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
+import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
+import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanEvaluation } from "./IAutoMovieMotionHumanEvaluation";
 import type { IAutoMovieMotionHumanFlight } from "./IAutoMovieMotionHumanFlight";
 import type { IAutoMovieMotionHumanFollow } from "./IAutoMovieMotionHumanFollow";
@@ -22,6 +24,7 @@ import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
 import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
 import type { IAutoMovieMotionPropMount } from "./IAutoMovieMotionPropMount";
 import type { IAutoMovieMotionPropWear } from "./IAutoMovieMotionPropWear";
+import type { IAutoMovieMotionSlot } from "./IAutoMovieMotionSlot";
 import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
 import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
 import type { IAutoMovieMotionWieldedTool } from "./IAutoMovieMotionWieldedTool";
@@ -188,6 +191,20 @@ export interface IAutoMovieMotionHumanActionPlan {
   ): IAutoMovieMotionHumanPosture;
 
   /**
+   * The root's frame and its motion in closed form, for a plan that knows its
+   * root's derivatives (a course, a glide, a carried ride).
+   *
+   * Its transform equals the posture's root and heading at the same second. An
+   * action carried over this plan reads its carrier's motion here instead of a
+   * central difference of `posture`
+   * (`IAutoMovieMotionHumanActionContext.ICarrier.frame`).
+   *
+   * @param seconds Seconds since the action's start, within its duration.
+   * @returns The root frame and its velocity, acceleration and spin.
+   */
+  root?(seconds: number): IAutoMovieMotionFrameSample;
+
+  /**
    * Solve what the posture reads of other performers, props and committed
    * stops. While the schedule is resolved the posture reads them as the placed
    * performance shows them; once every action is placed, every stop committed
@@ -263,6 +280,22 @@ export interface IAutoMovieMotionHumanActionPlan {
    * flight ends (`AutoMovieMotionHumanPerformance.flights`).
    */
   launches?: readonly IAutoMovieMotionPropLaunch[];
+
+  /**
+   * The slots this action occupies and when, in seconds since its start: a
+   * seat, a handle, a ladder's steadying stand. The performance shifts them to
+   * film seconds and refuses one slot held by two holders at once; none when
+   * absent.
+   */
+  claims?: readonly IAutoMovieMotionSlot.IClaim[];
+
+  /**
+   * The defaults this action's plan consumed, each with the value used and
+   * whether the law overrode it, in the order its parts read them: the report a
+   * reviewer reads to see which numbers the law did not state; none when
+   * absent.
+   */
+  defaults?: readonly IAutoMovieMotionHumanDefault.IUse[];
 
   /**
    * Hands this action drives with no contact window, such as a wave or a point.

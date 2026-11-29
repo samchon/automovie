@@ -1,5 +1,8 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 
 /**
  * A foot on the floor as a rigid rocker: where its ankle and its sole points
@@ -26,6 +29,68 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * `heading` is the foot's yaw about +Y in degrees (0 faces +Z).
  */
 export namespace IAutoMovieMotionHumanFoot {
+  /**
+   * A foot planted on a surface frame over a window, bearing on a point.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IPlant<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The foot. */
+    side: AutoMovieHumanSide;
+    /** The surface frame it plants on, +Y its outward normal. */
+    target: IAutoMovieMotionFrameTarget;
+    /** The point that bears; the sole when absent. */
+    point?: "ball" | "heel" | "sole" | "toe";
+    /** The instant the plant opens. */
+    from: Instant;
+    /** The instant it releases. */
+    to: Instant;
+  }
+
+  /**
+   * A heel lifted about the ball with the ball fixed (the forefoot rocker), or
+   * a toe lifted about the heel.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IRock<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The foot. */
+    side: AutoMovieHumanSide;
+    /** The point held fixed while the foot rocks about it. */
+    point: "ball" | "heel";
+    /** The rock, degrees. */
+    angle: number;
+    /** The instant the rock starts. */
+    from: Instant;
+    /** The instant the foot is back flat. */
+    to: Instant;
+  }
+
+  /**
+   * A planted foot turned about the vertical through its ball or heel (a punch's
+   * pivot, a round kick's support foot, a turn on the spot).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IPivot<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The foot. */
+    side: AutoMovieHumanSide;
+    /** The point it turns about. */
+    point: "ball" | "heel";
+    /** The turn about +Y, degrees, mirrored by side. */
+    yaw: number;
+    /** The instant the turn starts. */
+    from: Instant;
+    /** The instant it is complete. */
+    to: Instant;
+  }
+
   /** A foot's world placement. */
   export interface IPlacement {
     /** The ankle joint, world metres. */

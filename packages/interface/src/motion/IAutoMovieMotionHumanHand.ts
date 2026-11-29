@@ -1,7 +1,14 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
+import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
+import type { IAutoMovieCurlChainUntilContact } from "../pose/IAutoMovieCurlChainUntilContact";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
  * A hand brought to a target: which wrist point and hand rotation put a chosen
@@ -66,6 +73,140 @@ import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
  * side of that across its instants (`test_human_motion_core_hand_rotation`).
  */
 export namespace IAutoMovieMotionHumanHand {
+  /**
+   * A named hand shape held over a window (`AutoMovieMotionHumanHand.shape`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IShaping<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The hand. */
+    side: AutoMovieHumanSide;
+    /** The shape. */
+    shape: Shape;
+    /** Extra flexion of every finger joint over the shape, degrees; 0 when absent. */
+    curl?: number;
+    /** The instant the shape starts forming. */
+    from: Instant;
+    /** The instant it is gone; held to the action's end when absent. */
+    to?: Instant;
+  }
+
+  /** A closure's inputs (`AutoMovieMotionHumanHand.closed`). */
+  export interface IClosed {
+    /** The hand. */
+    side: AutoMovieHumanSide;
+    /** The grip kind. */
+    grip: AutoMovieGripKind;
+    /** The hand's goal at the grasp: the wrist joint and the rotation from rest. */
+    hand: IWrist;
+    /** The object's colliders in the world at the grasp. */
+    colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[];
+    /** The digit angles the closure starts from; the rest hand when absent. */
+    from?: IAutoMovieMotionHumanPosture["joints"];
+  }
+
+  /** A plane a pinched item rests on. */
+  export interface IPlane {
+    /** A point on the plane, world metres. */
+    point: IAutoMovieVector3;
+    /** Its outward unit normal, pointing up. */
+    normal: IAutoMovieVector3;
+  }
+
+  /** A pinch's inputs (`AutoMovieMotionHumanHand.pinch`). */
+  export interface IPinch {
+    /** The hand. */
+    side: AutoMovieHumanSide;
+    /** The pinched box. */
+    box: IAutoMoviePhysicalShape.IBox;
+    /** The plane the box rests on; none in the air. */
+    support?: IPlane;
+  }
+
+  /** A solved pinch. */
+  export interface IPinched {
+    /** The item's frame relative to the wrist, square to the pads' opposition axis. */
+    item: IAutoMovieRigidTransform;
+    /** The digit angles. */
+    joints: IAutoMovieMotionHumanPosture["joints"];
+  }
+
+  /**
+   * The digits closed on a site at an instant and held.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IClose<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The hand. */
+    side: AutoMovieHumanSide;
+    /** The site closed on, of a prop or a performer. */
+    target: IAutoMovieMotionFrameTarget.ISite;
+    /** The grip kind; the affordance's own when absent. */
+    grip?: AutoMovieGripKind;
+    /** The instant the digits are closed. */
+    at: Instant;
+    /** The instant they open; held to the action's end when absent. */
+    until?: Instant;
+  }
+
+  /** A hand's rotation asked from a named facing (`AutoMovieMotionHumanHand.facing`). */
+  export interface IFacingProps {
+    /** The hand. */
+    side: AutoMovieHumanSide;
+    /** Where the fingers point and the palm turns. */
+    facing: IFacing;
+  }
+
+  /**
+   * A digit tip pressed down by a travel while the arm holds its hover.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IPress<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The hand. */
+    side: AutoMovieHumanSide;
+    /** The pressing digit's surface. */
+    digit: DigitSurface;
+    /** The pressed point's frame; the tip travels along its −Y. */
+    target: IAutoMovieMotionFrameTarget;
+    /** How far the tip goes down, metres. */
+    travel: number;
+    /** The instant the tip is fully down. */
+    at: Instant;
+    /** The instant it lifts; at once when absent. */
+    until?: Instant;
+  }
+
+  /** One note of a fingered sequence. */
+  export interface INote {
+    /** The key's or string's contact frame. */
+    target: IAutoMovieMotionFrameTarget;
+    /** The second the note sounds, since the action's start. */
+    seconds: number;
+  }
+
+  /** A sequence to finger. */
+  export interface IFingering {
+    /** The hand. */
+    side: AutoMovieHumanSide;
+    /** The notes in time order. */
+    notes: readonly INote[];
+  }
+
+  /** One note's assigned digit. */
+  export interface IAssignment {
+    /** The note's index in the sequence. */
+    note: number;
+    /** The digit that plays it. */
+    digit: DigitSurface;
+  }
+
   /** A surface of the hand brought to a target. */
   export type Surface = (readonly [
     "palm",

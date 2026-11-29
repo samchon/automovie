@@ -1,11 +1,11 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineTransform, AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieEngineTransform, AutoMovieEngineKinematics } from "@automovie/engine";
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTrunk, IAutoMovieMotionHumanTurnHumanPosture, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
-import { addHumanTrunkInclination } from "./addHumanTrunkInclination";
 import { authoredHumanTrunkPose } from "./authoredHumanTrunkPose";
 
 /*
@@ -91,121 +91,45 @@ export namespace HumanTrunk {
   }
 
   /*
-   * Shares of a forward trunk inclination taken by the pelvis, the lumbar spine
-   * and the thorax: at full forward bending about 40 degrees of lumbar flexion
-   * against 70 of hip flexion (Esola et al. 1996, Spine 21:71), so the pelvis
-   * takes 0.64 and the spine 0.36, split 0.28 lumbar and 0.08 thoracic.
+   * The lumbopelvic rhythm's shares and the hip room now live in the trunk's
+   * one solver (`HumanTrunkPose`); these names forward to it until their
+   * readers move to the public `AutoMovieMotionHumanTrunk`.
    */
-  export const RHYTHM: Readonly<IRHYTHMItem> = {
-    pelvis: 0.64,
-    lumbar: 0.28,
-    thorax: 0.08,
-  };
+  export const RHYTHM: typeof HumanTrunkPose.RHYTHM = HumanTrunkPose.RHYTHM;
+  export const HIP_MARGIN: number = HumanTrunkPose.HIP_MARGIN;
+  export const HIP_FLEXION: number = HumanTrunkPose.HIP_FLEXION;
 
   /*
-   * A trunk inclined forward by an angle shared by the lumbopelvic rhythm: the
-   * pelvis pitch it takes and the spine and chest flexion added to the given
-   * joints. A backward inclination is the pelvis alone, since leaning back is a
-   * pelvic tilt.
-   * Parameter joints: The posture's joints.
-   * Parameter inclination: Forward inclination of the trunk, degrees.
-   * Parameter pelvisLimit: The most the pelvis may take, degrees (`pelvisLimit`);
-   * the spine takes the rest.
-   * Returns: The pelvis pitch, degrees, and the joints with the flexion added.
+   * `HumanTrunkPose.incline`.
    */
   export function incline(
     joints: IAutoMovieMotionHumanPosture["joints"],
     inclination: number,
     pelvisLimit: number = Infinity,
   ): IAutoMovieMotionHumanTrunk.IInclineResult {
-    if (inclination <= 0) return { pitch: inclination, joints };
-    const pelvis: number = pelvisPitch(inclination, pelvisLimit);
-    const spine: number = inclination - pelvis;
-    const out: IAutoMovieMotionHumanPosture["joints"] = { ...joints };
-    const share: number = RHYTHM.lumbar / (RHYTHM.lumbar + RHYTHM.thorax);
-    addHumanTrunkInclination(out, "spine", share, spine);
-    addHumanTrunkInclination(out, "chest", 1 - share, spine);
-    return { pitch: pelvis, joints: out };
+    return HumanTrunkPose.incline(joints, inclination, pelvisLimit);
   }
 
   /*
-   * The pelvis's share of a trunk inclination, in degrees.
+   * `HumanTrunkPose.pelvisPitch`.
    */
   export function pelvisPitch(
     inclination: number,
     pelvisLimit: number = Infinity,
   ): number {
-    return inclination <= 0
-      ? inclination
-      : Math.max(0, Math.min(RHYTHM.pelvis * inclination, pelvisLimit));
+    return HumanTrunkPose.pelvisPitch(inclination, pelvisLimit);
   }
 
   /*
-   * How far short of the hip's flexion range a tilted pelvis stops, degrees
-   * (provisional: a margin off the joint's end stop, read from no measured
-   * source).
-   */
-  export const HIP_MARGIN: number = 10;
-
-  /*
-   * The hip flexion a forward-tilted pelvis leaves room for, degrees:
-   * `HIP_MARGIN` short of the hip's flexion range in `AutoMovieEngineDefaultHumanoidRom`.
-   */
-  export const HIP_FLEXION: number =
-    AutoMovieEngineDefaultHumanoidRom.leftUpperLeg!.flexion!.max - HIP_MARGIN;
-
-  /*
-   * The most the pelvis may tilt forward before a planted leg's hip flexion
-   * passes `HIP_FLEXION`: each thigh's angle from vertical, with the knee
-   * bending forward, from the law of cosines on the hip-to-ankle distance,
-   * subtracted from that limit. Squatting and sitting fold the thighs, so the
-   * trunk's inclination then comes more from the spine than from the pelvis, as
-   * it does when the hips are already flexed.
-   * Parameter body: The body.
-   * Parameter root: The rig origin with the pelvis level, world metres.
-   * Parameter yaw: The heading, degrees.
-   * Parameter ankles: The planted ankles, world metres.
-   * Returns: Degrees, at least 0.
+   * `HumanTrunkPose.pelvisLimit`.
    */
   export function pelvisLimit(
-    body: Pick<IAutoMovieMotionHumanBody, "rest"> & {
-      measure: Pick<IAutoMovieMotionHumanBody["measure"], "thigh" | "shank">;
-    },
+    body: Parameters<typeof HumanTrunkPose.pelvisLimit>[0],
     root: IAutoMovieVector3,
     yaw: number,
     ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>,
   ): number {
-    const m: Pick<IAutoMovieMotionHumanBody["measure"], "thigh" | "shank"> =
-      body.measure;
-    const turn: number = (yaw * Math.PI) / 180;
-    const forwardX: number = Math.sin(turn);
-    const forwardZ: number = Math.cos(turn);
-    let thighs: number = 0;
-    for (const side of ["left", "right"] as const) {
-      const rest: IAutoMovieVector3 = body.rest.get(`${side}UpperLeg`)!;
-      const hipX: number = root.x + rest.x * forwardZ + rest.z * forwardX;
-      const hipY: number = root.y + rest.y;
-      const hipZ: number = root.z - rest.x * forwardX + rest.z * forwardZ;
-      const ankle: IAutoMovieVector3 = ankles[side];
-      const d: number = Math.min(
-        m.thigh + m.shank,
-        Math.hypot(ankle.x - hipX, ankle.y - hipY, ankle.z - hipZ),
-      );
-      const opening: number = Math.acos(
-        Math.max(
-          -1,
-          Math.min(
-            1,
-            (m.thigh * m.thigh + d * d - m.shank * m.shank) / (2 * m.thigh * d),
-          ),
-        ),
-      );
-      const along: number =
-        (ankle.x - hipX) * forwardX + (ankle.z - hipZ) * forwardZ;
-      const toward: number = Math.atan2(along, hipY - ankle.y);
-      thighs = Math.max(thighs, ((toward + opening) * 180) / Math.PI);
-    }
-    return Math.max(0, HIP_FLEXION - thighs);
+    return HumanTrunkPose.pelvisLimit(body, root, yaw, ankles);
   }
 
   /*
@@ -446,15 +370,6 @@ export namespace HumanTrunk {
     return { point: hit.point, normal: hit.normal };
   }
 }
-
-/*
- * The record of `IRHYTHMItem`'s site.
- */
-type IRHYTHMItem = {
-  pelvis: number;
-  lumbar: number;
-  thorax: number;
-};
 
 /*
  * The bones a trunk ray is tested against: the midline ones, none with a side.

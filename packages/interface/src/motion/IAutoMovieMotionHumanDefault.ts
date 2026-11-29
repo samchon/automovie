@@ -1,0 +1,270 @@
+/**
+ * A value a mechanism uses when the law states none: a movement time, a give's
+ * stiffness, a clearance margin, a contact's tolerance. Each value has a
+ * basis: derived from the body or a measurement by a named formula, cited
+ * from a study, or provisional with the measurement that would settle it. A
+ * plan reports every default it consumed (`IAutoMovieMotionHumanAuthoring.IPart.defaults`,
+ * gathered into `IAutoMovieMotionHumanActionPlan.defaults`), one entry per fact,
+ * beside its warnings and refusals, and a law overrides one only with a
+ * citation.
+ */
+export namespace IAutoMovieMotionHumanDefault {
+  /**
+   * The keys, one closed union, grouped by the mechanism that reads them.
+   *
+   * - `contact.*`: the tolerances a held contact keeps: a point's distance, a
+   *   turn's angle (the engine's ROM tolerance) and a touch's distance.
+   * - `reach.*`: the recourse ladder an out-of-reach goal climbs, the trunk's
+   *   lean, a redirected reach's delay and the margin a goal is judged within
+   *   reach by.
+   * - `clearance.*`, `duck.*`: the margins kept from obstacles and a partner,
+   *   and the time a duck grows and fades around the instant an edge passes.
+   * - `partner.*`, `handover.*`: a partner's reaction time and a hand-over's
+   *   overlap and shared hold.
+   * - `give.*`: a compliant contact's natural frequency, damping and depth.
+   * - `grip.*`: the preshape's peak, the closure, the opening, the load phase
+   *   and the grasped widths of operated parts.
+   * - `place.*`, `lift.*`, `carry.*`: a set-down's straight last stretch, the
+   *   angle within which a destination counts as facing up, a lift's height and
+   *   a carrying elbow's flexion.
+   * - `drive.*`: an operated part's press, turn, slide and swing.
+   * - `step.*`, `balance.*`: a step's length, its first share and its foot
+   *   clearance, and the balance margin.
+   * - `trunk.share.*`, `gaze.*`: how a trunk turn and a gaze are shared along
+   *   the spine and between the eyes and the head.
+   * - `repeat.*`: a repeated stroke's speed.
+   * - `secondary.*`: a secondary motion's frequency and damping.
+   */
+  export type Key =
+    | "contact.point"
+    | "contact.turn"
+    | "contact.touch"
+    | "reach.recourse"
+    | "reach.lean"
+    | "reach.redirectDelay"
+    | "reach.margin"
+    | "clearance.margin"
+    | "clearance.partner"
+    | "partner.reaction"
+    | "handover.overlap"
+    | "handover.hold"
+    | "give.frequency"
+    | "give.damping"
+    | "give.depth"
+    | "grip.preshapePeak"
+    | "grip.closure"
+    | "grip.open"
+    | "grip.load"
+    | "grip.width.button"
+    | "grip.width.knob"
+    | "grip.width.slider"
+    | "grip.width.hinge"
+    | "place.setback"
+    | "place.upward"
+    | "lift.height"
+    | "carry.elbow"
+    | "drive.press"
+    | "drive.turn"
+    | "drive.slide"
+    | "drive.swing"
+    | "step.length"
+    | "step.firstShare"
+    | "step.clearance"
+    | "balance.margin"
+    | "trunk.share.lumbar"
+    | "trunk.share.thoracic"
+    | "trunk.share.cervical"
+    | "gaze.eyeShare"
+    | "gaze.headShare"
+    | "duck.margin"
+    | "duck.lead"
+    | "repeat.speed"
+    | "secondary.frequency"
+    | "secondary.damping";
+
+  /**
+   * The unit a default's value is stated in: metres, metres per second,
+   * seconds, degrees, hertz, kilograms, or empty for a share, a ratio or a
+   * ladder.
+   */
+  export type Unit = "m" | "m/s" | "s" | "degrees" | "Hz" | "kg" | "";
+
+  /**
+   * One rung of the recourse ladder an out-of-reach goal climbs, tried in
+   * order until the goal is within reach: stoop or squat, lean the trunk, turn
+   * the base, or step.
+   */
+  export type Recourse = "lower" | "lean" | "turn" | "step";
+
+  /**
+   * A default's value: a number in the entry's unit, or the recourse ladder
+   * (`reach.recourse`).
+   */
+  export type Value = number | readonly Recourse[];
+
+  /** A default's value, its unit, its basis and how it scales. */
+  export interface IEntry {
+    /** The key. */
+    key: Key;
+
+    /** The value, in `unit`; at the scaling's reference where one is declared. */
+    value: Value;
+
+    /** The unit of `value`. */
+    unit: Unit;
+
+    /** Where the value comes from. */
+    source: Source;
+
+    /**
+     * How the value scales with the occurrence: with the body, or linearly
+     * with a load's mass. The value is used as stated when absent.
+     */
+    scaling?: Scaling;
+  }
+
+  /**
+   * A default's basis: derived from the body or a measurement by a formula, a
+   * study, or a pending measurement.
+   */
+  export type Source = IDerived | ICited | IProvisional;
+
+  /** A value derived from the body or a measurement. */
+  export interface IDerived {
+    /** The variant. */
+    type: "derived";
+
+    /**
+     * The formula and what it reads, such as "Fitts 1954 aimed time,
+     * motionHumanTiming.aimed" or "0.41 x stature".
+     */
+    formula: string;
+
+    /**
+     * The defaults the derivation read, in the order the formula reads them;
+     * empty when it reads only the body or a measurement.
+     */
+    from: readonly Key[];
+  }
+
+  /** A value taken from a study. */
+  export interface ICited {
+    /** The variant. */
+    type: "cited";
+
+    /** Author, year and table or figure. */
+    citation: string;
+  }
+
+  /** A value pending a measurement. */
+  export interface IProvisional {
+    /** The variant. */
+    type: "provisional";
+
+    /** The measurement that would settle it. */
+    missing: string;
+  }
+
+  /** How a default's value scales with the occurrence. */
+  export type Scaling = IBody | ILoad;
+
+  /**
+   * Scaled by the body the value is read for: a length by the body's stature
+   * relative to the reference body the value was measured on.
+   */
+  export interface IBody {
+    /** The variant. */
+    type: "body";
+  }
+
+  /**
+   * Linear in a load's mass between two measured points and clamped at both:
+   * a lighter load than `from` takes `from`'s value, a heavier one than `to`
+   * takes `to`'s.
+   */
+  export interface ILoad {
+    /** The variant. */
+    type: "load";
+
+    /** The lighter measured point. */
+    from: IPoint;
+
+    /** The heavier measured point. */
+    to: IPoint;
+  }
+
+  /** One measured point of a load scaling. */
+  export interface IPoint {
+    /** The load's mass, kilograms. */
+    mass: number;
+
+    /** The value at that mass, in the entry's unit. */
+    value: number;
+  }
+
+  /** What a mechanism asks for when it reads a default. */
+  export interface IValue {
+    /** The key. */
+    key: Key;
+
+    /**
+     * The load's mass, kilograms, for an entry scaled by load; ignored by
+     * other entries.
+     */
+    load?: number;
+  }
+
+  /**
+   * A default as read: its value for this occurrence and the use the reading
+   * command adds to its part.
+   */
+  export interface IValued {
+    /** The value used, in the entry's unit, scaled and overridden as declared. */
+    value: Value;
+
+    /** The consumption to report. */
+    use: IUse;
+  }
+
+  /**
+   * One consumption, as a plan reports it: one entry per fact, read alone
+   * without the entry table.
+   */
+  export interface IUse {
+    /** The key. */
+    key: Key;
+
+    /** The value used, in `unit`. */
+    value: Value;
+
+    /** The entry's unit. */
+    unit: Unit;
+
+    /**
+     * The basis of this value: the entry's source, the override's citation,
+     * or the derivation that scaled it.
+     */
+    source: Source;
+
+    /** Whether the act's override replaced the entry. */
+    overridden: boolean;
+  }
+
+  /** A law's override of one default, with the citation that justifies it. */
+  export interface IOverride {
+    /** The key. */
+    key: Key;
+
+    /** The value the act uses instead, in the entry's unit. */
+    value: Value;
+
+    /** The citation that justifies the override; never empty. */
+    citation: string;
+  }
+
+  /** An act's overrides. */
+  export interface IOverrides {
+    /** The overrides, each key at most once. */
+    overrides: readonly IOverride[];
+  }
+}

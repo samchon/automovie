@@ -1,4 +1,9 @@
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanGuard } from "./IAutoMovieMotionHumanGuard";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 
 /**
  * Fighting-stance footwork: steps that keep the stance, the foot on the side of
@@ -17,6 +22,53 @@ import type { IAutoMovieMotionHumanGuard } from "./IAutoMovieMotionHumanGuard";
  * different support schedule.
  */
 export namespace IAutoMovieMotionHumanStep {
+  /**
+   * Travel to a root frame in whole steps over a window
+   * (`AutoMovieMotionHumanStep.toward`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IToward<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The root frame to arrive at; its heading is the facing on arrival. */
+    target: IAutoMovieMotionFrameTarget;
+    /** The instant the first step lifts. */
+    from: Instant;
+    /** The instant the last step lands. */
+    to: Instant;
+  }
+
+  /**
+   * A push caught with capture steps.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ICapture<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The impulse, newton-seconds, world. */
+    impulse: IAutoMovieVector3;
+    /** The instant it acts. */
+    at: Instant;
+  }
+
+  /** The base poses to try for a set of goals (`AutoMovieMotionHumanStep.stance`). */
+  export interface IStanceProps {
+    /** The goals every candidate must bring within reach. */
+    goals: readonly IAutoMovieMotionHumanEffectorGoal[];
+    /** The candidates in the order tried. */
+    candidates: readonly ("stay" | "step")[];
+  }
+
+  /** The chosen base pose. */
+  export interface IStance {
+    /** The candidate chosen. */
+    candidate: "stay" | "step";
+    /** The root frame of the stance, world. */
+    root: IAutoMovieRigidTransform;
+  }
+
   /** Parameters. */
   export interface IParams {
     /** The direction in the stance's own frame. */

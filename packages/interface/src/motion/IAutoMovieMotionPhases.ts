@@ -68,6 +68,20 @@ export interface IAutoMovieMotionPhases<Instant extends string = string> {
   influence(
     props: IAutoMovieMotionPhases.IInfluence<Instant>,
   ): IAutoMovieMotionInfluence;
+
+  /**
+   * A scalar keyed at instants, such as a joint angle that drives a shape (a
+   * handspring's arch, a bow's depth): the first key's value until its
+   * instant, the last key's from its instant, and minimum-jerk between two
+   * consecutive keys (Flash and Hogan 1985), at rest at every key. Two keys
+   * at one instant step from the first value to the second there.
+   *
+   * @param props The keys, in time order.
+   * @returns The scalar at a second since the action's start.
+   * @throws When there is no key, or a key falls before the one listed
+   *   before it.
+   */
+  shape(props: IAutoMovieMotionPhases.IShape<Instant>): (seconds: number) => number;
 }
 
 /** The phases' lengths and specifications. */
@@ -141,6 +155,29 @@ export namespace IAutoMovieMotionPhases {
      * first phase that would repeat `start` at 0.
      */
     event?: boolean;
+  }
+
+  /**
+   * A scalar keyed at instants of the phases.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IShape<Instant extends string = string> {
+    /** The keys in time order; at least one. */
+    keys: readonly IKey<Instant>[];
+  }
+
+  /**
+   * One key of a shape: a value at an instant.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IKey<Instant extends string = string> {
+    /** The instant the value is reached at. */
+    at: Instant;
+
+    /** The value, in the scalar's own unit (degrees for an angle). */
+    value: number;
   }
 
   /**

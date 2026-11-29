@@ -1,0 +1,149 @@
+import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
+import { motionHumanTiming } from "../../../../../packages/motions/src/compose/internal/motionHumanTiming";
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
+
+/** The walk to a ladder's base and the steady hold on it, seconds. */
+const WALK: number = 1.2;
+const STEADY: number = 2;
+
+/** The grip's reach and target width, metres. */
+const GRIP: IAutoMovieMotionHumanPhases.IAimed = {
+  type: "aimed",
+  reach: 0.4,
+  target: 0.03,
+};
+
+/** The release's free-space travel, metres. */
+const RELEASE: IAutoMovieMotionHumanPhases.ITransport = {
+  type: "transport",
+  reach: 0.4,
+};
+
+/** The phase names in order, with `start` and `end`. */
+const INSTANTS = ["start", "walk", "grip", "steady", "release", "end"] as const;
+
+/**
+ * Named phases lay out an action whose shape is not a single reach on one
+ * clock: each name opens its phase, a still or fixed phase keeps its length
+ * under the manner, a timed moving phase is never shorter than its own time,
+ * a silent phase is an instant but no event, and an added name is one more
+ * name for its instant.
+ *
+ * Scenarios, steadying a ladder (walk 1.2 s, an aimed grip, a 2 s steady hold,
+ * a transported release):
+ *
+ * 1. With every phase still, the instants are the running sum of the lengths:
+ *    `start` and `walk` at 0, `grip` at 1.2, `steady` at 1.2 plus the grip's
+ *    aimed time, `release` 2 s later and `end` after the release's transport
+ *    time.
+ * 2. With the grip and the release moving and the walk fixed, at a novice's
+ *    and an elite's manner alike, the instants lie in order, the walk and the
+ *    steady hold keep their 1.2 s and 2 s, and the grip and the release are no
+ *    shorter than their own times.
+ * 3. Progress between two named instants is minimum-jerk: 0 at the opening, 1
+ *    at the close and one half at the midpoint.
+ * 4. With the walk silent and `steady` also named `braced`, the events are
+ *    `grip`, `steady`, `braced` and `release` at their instants' shares, with
+ *    no `walk` at 0; `braced` reads as `steady` everywhere.
+ * 5. The same context lays out the same instants twice.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the running sum, the still, fixed and timed phases, the progress, the events and names, and the repeat.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds the phases from a performer's context and reads their instants, progress and events.
+ * @evidence contracts/development/testing.md#independent-expectations The running sums are added by hand from the lengths and the movement-time laws' own values; minimum-jerk progress is one half at a window's midpoint by its symmetry.
+ */
+export async function test_motions_authoring_phases_sequence(): Promise<void> {
+  const body = await humanFixtureBody("m-average");
+  const grip: number = motionHumanTiming.aimed(GRIP.reach, GRIP.target);
+  const release: number = motionHumanTiming.transport(RELEASE.reach);
+  const lay = (
+    level: "novice" | "trained" | "elite",
+    still: boolean,
+  ): IAutoMovieMotionHumanPhases<(typeof INSTANTS)[number] | "braced"> =>
+    AutoMovieMotionHumanPhases.sequence(
+      {
+        ...motionActionContext(body, {}),
+        skill: HumanSkill.resolve({ level }, "unit"),
+      },
+      {
+        phases: [
+          { name: "walk", length: WALK, still, fixed: true, event: false },
+          { name: "grip", length: GRIP, still },
+          { name: "steady", length: STEADY, still: true },
+          { name: "release", length: RELEASE, still },
+        ],
+        names: { steady: "braced" },
+      },
+    );
+
+  const held = lay("trained", true);
+  const sums: readonly number[] = [
+    0,
+    0,
+    WALK,
+    WALK + grip,
+    WALK + grip + STEADY,
+    WALK + grip + STEADY + release,
+  ];
+  TestValidator.predicate(
+    "still phases: the instants are the running sum of the lengths",
+    INSTANTS.every((name, i: number): boolean =>
+      nclose(held.at(name), sums[i]!),
+    ) && nclose(held.duration, sums.at(-1)!),
+  );
+
+  for (const level of ["novice", "elite"] as const) {
+    const phases = lay(level, false);
+    const at = phases.at;
+    TestValidator.predicate(
+      `${level}: the instants lie in order`,
+      at("start") === 0 &&
+        at("walk") === 0 &&
+        at("walk") < at("grip") &&
+        at("grip") < at("steady") &&
+        at("steady") < at("release") &&
+        at("release") < at("end") &&
+        nclose(at("end"), phases.duration),
+    );
+    TestValidator.predicate(
+      `${level}: the fixed walk and the steady hold keep their lengths, the timed phases their bound`,
+      nclose(at("grip") - at("walk"), WALK) &&
+        nclose(at("release") - at("steady"), STEADY) &&
+        at("steady") - at("grip") >= grip - 1e-9 &&
+        at("end") - at("release") >= release - 1e-9,
+    );
+    const middle: number = (at("grip") + at("steady")) / 2;
+    TestValidator.predicate(
+      `${level}: progress is minimum-jerk between two named instants`,
+      phases.share("grip", "steady", at("grip")) === 0 &&
+        phases.share("grip", "steady", at("steady")) === 1 &&
+        nclose(phases.share("grip", "steady", middle), 0.5),
+    );
+    const events = phases.events();
+    TestValidator.equals(
+      `${level}: the events are the named phases and the added name, the silent walk left out`,
+      events.map((event) => event.name).sort(),
+      ["braced", "grip", "release", "steady"],
+    );
+    TestValidator.predicate(
+      `${level}: each event lies at its instant's share; the added name reads as its instant`,
+      events.every((event): boolean =>
+        nclose(event.share, at(event.name as never) / phases.duration),
+      ) &&
+        at("braced") === at("steady") &&
+        phases.share("grip", "braced", middle) ===
+          phases.share("grip", "steady", middle),
+    );
+    const again = lay(level, false);
+    TestValidator.equals(
+      `${level}: the same context lays out the same instants`,
+      INSTANTS.map(again.at),
+      INSTANTS.map(at),
+    );
+  }
+}

@@ -1,0 +1,555 @@
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanDefault,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+
+/**
+ * The numbers a motion uses when its law states none, such as how long fingers
+ * take to open, how far a hand stays from the body, how long a step is, or how
+ * late a partner reacts, each with where it comes from.
+ *
+ * Use it for every value a law would otherwise write as a constant. A law
+ * takes a value as a parameter when the scene decides it (a target, a speed
+ * the screenplay asks); everything else it reads here, and the authoring
+ * owners read their own defaults here too. A tolerance for holding a contact
+ * is a default as well (`contact.point`, `contact.turn`, `contact.touch`).
+ *
+ * Every entry (`ENTRIES`) is cited from a study, derived from the body or a
+ * measurement by a named formula, or provisional with the measurement that
+ * would settle it named. Each reading (`value`) returns the value and a use
+ * record that the reading command puts in its part's `defaults`, so the plan
+ * reports every number chosen for it and why. To use another value, an act
+ * calls `override` with a citation for it; the override holds for that one
+ * occurrence.
+ *
+ * Skill and seed change nothing here: a default is the same for every
+ * performer, scaled only by the body or a load where its entry says so.
+ */
+export namespace AutoMovieMotionHumanDefaults {
+  /**
+   * The stature, in metres, at which a body-scaled entry's value is stated:
+   * `value` multiplies such an entry by the reading body's stature over this
+   * one (provisional, pending the stature of each cited study's own sample).
+   */
+  export const REFERENCE: number = 1.75;
+
+  /**
+   * Every default, keyed by `IAutoMovieMotionHumanDefault.Key`: its value, its
+   * unit, its basis (cited, derived or provisional) and, for a value that
+   * depends on the body or a load, how it scales. Read a value through `value`,
+   * not from this table, so the reading is scaled, overridden and reported.
+   */
+  export const ENTRIES: Readonly<
+    Record<IAutoMovieMotionHumanDefault.Key, IAutoMovieMotionHumanDefault.IEntry>
+  > = {
+    "contact.point": entry("contact.point", 0.001, "m", {
+      type: "derived",
+      formula:
+        "the arm planner's solve tolerance, a millimetre (HumanArmTrajectoryTerms.TOLERANCE)",
+    }),
+    "contact.turn": entry("contact.turn", AutoMovieEngineRomTolerance, "degrees", {
+      type: "derived",
+      formula:
+        "the angle a joint solve resolves to (AutoMovieEngineRomTolerance, HumanArmTrajectoryTerms.TURN)",
+    }),
+    "contact.touch": entry("contact.touch", 1e-6, "m", {
+      type: "derived",
+      formula:
+        "the precision a touch and a palms' closure are read to, a micrometre (HumanArmTrajectoryTerms.TOUCH)",
+    }),
+    "reach.recourse": entry(
+      "reach.recourse",
+      ["lower", "lean", "turn", "step"],
+      "",
+      provisional(
+        "the order in which people recruit stooping, leaning, turning and stepping for a target beyond arm's reach",
+      ),
+    ),
+    "reach.lean": entry(
+      "reach.lean",
+      45,
+      "degrees",
+      provisional(
+        "the trunk's forward pitch at which a standing reacher steps closer instead of bending further",
+      ),
+    ),
+    "reach.redirectDelay": entry(
+      "reach.redirectDelay",
+      0.1,
+      "s",
+      provisional(
+        "the latency of an in-flight reach's correction after its target jumps",
+      ),
+    ),
+    "reach.margin": entry("reach.margin", 30, "degrees", {
+      type: "cited",
+      citation:
+        "Morrey et al. 1981, J Bone Joint Surg Am 63:872: daily tasks use elbow flexion from 30 to 130 degrees",
+    }),
+    "clearance.margin": entry(
+      "clearance.margin",
+      0.01,
+      "m",
+      provisional(
+        "the gap a limb keeps from its own body or an obstacle in unhurried everyday motion",
+      ),
+    ),
+    "clearance.partner": entry(
+      "clearance.partner",
+      0.02,
+      "m",
+      provisional(
+        "the gap a limb keeps from another person's body when not touching them",
+      ),
+    ),
+    "partner.reaction": entry("partner.reaction", 0.25, "s", {
+      type: "cited",
+      citation:
+        "Welford 1980, Reaction Times: an adult's simple visual reaction time of 200 to 300 ms",
+    }),
+    "handover.overlap": entry(
+      "handover.overlap",
+      0.1,
+      "s",
+      provisional(
+        "the lag from a receiver's grip closing to the giver's grip beginning to open in a hand-over",
+      ),
+    ),
+    "handover.hold": entry(
+      "handover.hold",
+      0.64,
+      "s",
+      provisional(
+        "Doehring et al. 2020 hold at 0.09 kg (0.64 s at 1.8 kg), which would make the hold load-scaled",
+      ),
+    ),
+    "give.frequency": entry(
+      "give.frequency",
+      3,
+      "Hz",
+      provisional(
+        "the natural frequency of a catching arm's compliance after contact",
+      ),
+    ),
+    "give.damping": entry(
+      "give.damping",
+      0.7,
+      "",
+      provisional("the damping ratio of a catching arm's compliance after contact"),
+    ),
+    "give.depth": entry(
+      "give.depth",
+      0.1,
+      "m",
+      provisional("how far the hands give with a caught object after contact"),
+    ),
+    "grip.preshapePeak": entry(
+      "grip.preshapePeak",
+      0.7,
+      "",
+      provisional(
+        "the share of a reach-to-grasp's transport at which the grip aperture peaks",
+      ),
+    ),
+    "grip.closure": entry(
+      "grip.closure",
+      0.15,
+      "s",
+      provisional(
+        "the time the fingers take to close on an object after the hand arrives",
+      ),
+    ),
+    "grip.open": entry(
+      "grip.open",
+      0.2,
+      "s",
+      provisional("the time the fingers take to open at a release"),
+    ),
+    "grip.load": entry("grip.load", 0.15, "s", {
+      type: "cited",
+      citation:
+        "Johansson and Westling 1984, Exp Brain Res 56:550: the load phase between contact and lift-off",
+    }),
+    "grip.width.button": entry(
+      "grip.width.button",
+      0.015,
+      "m",
+      provisional("the width a fingertip press on a push button spans"),
+    ),
+    "grip.width.knob": entry(
+      "grip.width.knob",
+      0.04,
+      "m",
+      provisional("the width a precision grip on a turned knob spans"),
+    ),
+    "grip.width.slider": entry(
+      "grip.width.slider",
+      0.02,
+      "m",
+      provisional("the width a pinch on a slider's handle spans"),
+    ),
+    "grip.width.hinge": entry(
+      "grip.width.hinge",
+      0.03,
+      "m",
+      provisional(
+        "the width a grip on a hinged part's edge (a door, a lid) spans",
+      ),
+    ),
+    "place.setback": entry(
+      "place.setback",
+      0.05,
+      "m",
+      provisional(
+        "the length of a set-down's last straight stretch along its approach",
+      ),
+    ),
+    "place.upward": entry(
+      "place.upward",
+      45,
+      "degrees",
+      provisional(
+        "the tilt from vertical within which a person sets an item down from above, palm down",
+      ),
+    ),
+    "lift.height": entry(
+      "lift.height",
+      0.1,
+      "m",
+      provisional("how high an object is lifted clear of its support before it is carried"),
+    ),
+    "carry.elbow": entry(
+      "carry.elbow",
+      90,
+      "degrees",
+      provisional("the elbow's flexion when an object is carried in one hand ahead of the body"),
+    ),
+    "drive.press": entry(
+      "drive.press",
+      0.3,
+      "s",
+      provisional("the time a press on a button or pedal takes"),
+    ),
+    "drive.turn": entry(
+      "drive.turn",
+      0.5,
+      "s",
+      provisional("the time a turn of a knob or handle takes"),
+    ),
+    "drive.slide": entry(
+      "drive.slide",
+      0.5,
+      "s",
+      provisional("the time a slide of a slider or drawer takes"),
+    ),
+    "drive.swing": entry(
+      "drive.swing",
+      0.8,
+      "s",
+      provisional("the time a swing of a hinged part (a door, a lid) takes"),
+    ),
+    "step.length": entry(
+      "step.length",
+      0.41 * REFERENCE,
+      "m",
+      {
+        type: "cited",
+        citation:
+          "Grieve and Gear 1966, Ergonomics 9:379: a step length of 0.41 times stature",
+      },
+      { type: "body" },
+    ),
+    "step.firstShare": entry(
+      "step.firstShare",
+      0.5,
+      "",
+      provisional(
+        "the first step's length as a share of a steady step in gait initiation",
+      ),
+    ),
+    "step.clearance": entry("step.clearance", 0.015, "m", {
+      type: "cited",
+      citation:
+        "Killeen et al. 2017, Sci Rep 7:1922: a mean minimum toe clearance of 15.0 mm in level walking",
+    }),
+    "balance.margin": entry(
+      "balance.margin",
+      0.02,
+      "m",
+      provisional(
+        "the least distance a standing person keeps the extrapolated centre of mass inside the base of support",
+      ),
+    ),
+    "trunk.share.lumbar": entry("trunk.share.lumbar", 0.28, "", {
+      type: "cited",
+      citation:
+        "Esola et al. 1996, Spine 21:71: the lumbar share of a forward trunk inclination",
+    }),
+    "trunk.share.thoracic": entry("trunk.share.thoracic", 0.08, "", {
+      type: "cited",
+      citation:
+        "Esola et al. 1996, Spine 21:71: the thoracic share of a forward trunk inclination",
+    }),
+    "trunk.share.cervical": entry(
+      "trunk.share.cervical",
+      0,
+      "",
+      provisional("the cervical share of a forward trunk inclination"),
+    ),
+    "gaze.eyeShare": entry("gaze.eyeShare", 15, "degrees", {
+      type: "cited",
+      citation:
+        "Freedman 2008, Biol Cybern 98:491: the final eye-in-head eccentricity before the head joins a gaze shift",
+    }),
+    "gaze.headShare": entry("gaze.headShare", 60, "degrees", {
+      type: "cited",
+      citation:
+        "Bennett, Schenk and Simmons 2002, J Spinal Disord Tech 15:307: 54 to 68 degrees of cervical rotation in daily tasks",
+    }),
+    "duck.margin": entry(
+      "duck.margin",
+      0.05,
+      "m",
+      provisional("the gap a person keeps below an overhead edge while passing under it"),
+    ),
+    "duck.lead": entry(
+      "duck.lead",
+      0.2,
+      "s",
+      provisional(
+        "the time a person takes to lower into and rise out of a duck around the instant an overhead edge passes",
+      ),
+    ),
+    "repeat.speed": entry("repeat.speed", 2 * 0.14 * 2.1, "m/s", {
+      type: "cited",
+      citation:
+        "Starke and Baber 2017, experiment 5: real sawing at two excursions of 14.0 cm per cycle at 2.10 Hz",
+    }),
+    "secondary.frequency": entry(
+      "secondary.frequency",
+      2,
+      "Hz",
+      provisional("the natural frequency of a hanging attachment's swing"),
+    ),
+    "secondary.damping": entry(
+      "secondary.damping",
+      0.3,
+      "",
+      provisional("the damping ratio of a hanging attachment's swing"),
+    ),
+  };
+
+  /**
+   * Read one default for this performer and occurrence: the number to use and
+   * the record that reports it.
+   *
+   * Call it wherever a law or a command needs a number the scene does not
+   * give, and put the returned `use` in the part the command returns
+   * (`IAutoMovieMotionHumanAuthoring.IPart.defaults`); a value read and not
+   * reported leaves the plan's defaults report incomplete. The value is:
+   *
+   * - the act's override, where `override` declared one for this key in this
+   *   occurrence, reported as cited by the override's citation;
+   * - else, for a body-scaled entry (such as `step.length`), the entry's value
+   *   times the body's stature over `REFERENCE`, reported as derived;
+   * - else, for a load-scaled entry, linear in `load` (kilograms) between the
+   *   entry's two measured masses and clamped at both, reported as derived;
+   * - else the entry's value as stated, with its own basis.
+   *
+   * A value is in the entry's unit (`IAutoMovieMotionHumanDefault.Unit`):
+   * metres, seconds, degrees, hertz or kilograms, or none for a share or a
+   * ratio; `reach.recourse` reads a list of recourses instead of a number.
+   * Nothing is refused, and skill and seed change nothing.
+   *
+   * @param context The occurrence's context: its body scales body-scaled
+   *   entries, and it holds the overrides `override` declared.
+   * @param props `key`, the default to read; `load`, a load's mass in
+   *   kilograms, read only by a load-scaled entry (its lighter measured mass
+   *   when absent).
+   * @returns `value`, the number (or list) to use, and `use`, the record to put
+   *   in the part's `defaults`: the key, the value, its unit, its basis and
+   *   whether an override supplied it.
+   */
+  export function value(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanDefault.IValue,
+  ): IAutoMovieMotionHumanDefault.IValued {
+    const given: IAutoMovieMotionHumanDefault.IEntry = ENTRIES[props.key];
+    const declared: IAutoMovieMotionHumanDefault.IOverride | undefined =
+      OVERRIDES.get(context)?.get(props.key);
+    if (declared !== undefined)
+      return valued(given, declared.value, true, {
+        type: "cited",
+        citation: declared.citation,
+      });
+    const scaling: IAutoMovieMotionHumanDefault.Scaling | undefined =
+      given.scaling;
+    if (scaling === undefined || typeof given.value !== "number")
+      return valued(given, given.value, false, given.source);
+    if (scaling.type === "body") {
+      const stature: number = context.body.measure.stature;
+      return valued(given, (given.value * stature) / REFERENCE, false, {
+        type: "derived",
+        formula: `${basis(given.source)}, scaled by stature ${stature} m over ${REFERENCE} m`,
+      });
+    }
+    const mass: number = props.load ?? scaling.from.mass;
+    const share: number = Math.min(
+      1,
+      Math.max(
+        0,
+        (mass - scaling.from.mass) / (scaling.to.mass - scaling.from.mass),
+      ),
+    );
+    return valued(
+      given,
+      scaling.from.value + share * (scaling.to.value - scaling.from.value),
+      false,
+      {
+        type: "derived",
+        formula: `${basis(given.source)}, linear in a load of ${mass} kg between ${scaling.from.mass} and ${scaling.to.mass} kg`,
+      },
+    );
+  }
+
+  /**
+   * Replace defaults for one occurrence of an act, each with the study or
+   * measurement that justifies the new value.
+   *
+   * Use it when a law's motion is measured to differ from the shared default
+   * (a sport's own catch timing, a heavy object's slower lift); a value the
+   * scene decides belongs in the law's parameters instead. Call it first in
+   * the law's `plan`, before any command reads the keys it overrides: every
+   * later `value` reading of an overridden key in the same occurrence returns
+   * the override, and other occurrences keep the entries. Add the returned
+   * part to the act's parts, so the report lists each override.
+   *
+   * @param context The occurrence's context; the overrides hold for it alone.
+   * @param props `overrides`, each a `key`, the `value` in that key's unit
+   *   (`ENTRIES[key].unit`), and a `citation` (author, year and table or
+   *   figure) that must not be empty; each key at most once.
+   * @returns A part with no channel writers, events, claims, leans or
+   *   attachments; its `defaults` hold one use per override, cited by its
+   *   citation and marked overridden.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on
+   *   `overrides[i].citation` when a citation is empty or blank (fix: cite the
+   *   study or measurement the overriding value comes from), and on
+   *   `overrides[i].key` when a key appears twice (fix: override each default
+   *   once).
+   */
+  export function override(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanDefault.IOverrides,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    const declared: Map<
+      IAutoMovieMotionHumanDefault.Key,
+      IAutoMovieMotionHumanDefault.IOverride
+    > = new Map();
+    props.overrides.forEach(
+      (item: IAutoMovieMotionHumanDefault.IOverride, i: number): void => {
+        if (item.citation.trim() === "")
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `overrides[${i}].citation`,
+            value: item.citation,
+            feasible: null,
+            reason: `the override of ${item.key} cites nothing`,
+            fix: "cite the study or measurement the overriding value comes from",
+          });
+        if (declared.has(item.key))
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `overrides[${i}].key`,
+            value: item.key,
+            feasible: null,
+            reason: `${item.key} is overridden twice`,
+            fix: "override each default once",
+          });
+        declared.set(item.key, item);
+      },
+    );
+    OVERRIDES.set(context, declared);
+    return {
+      primitives: [],
+      modifiers: [],
+      events: [],
+      claims: [],
+      defaults: [...declared.values()].map(
+        (item: IAutoMovieMotionHumanDefault.IOverride) =>
+          valued(ENTRIES[item.key], item.value, true, {
+            type: "cited",
+            citation: item.citation,
+          }).use,
+      ),
+      leans: [],
+      attachments: [],
+    };
+  }
+}
+
+/*
+ * The overrides each occurrence declared (`override`), by its context.
+ */
+const OVERRIDES: WeakMap<
+  IAutoMovieMotionHumanActionContext,
+  Map<IAutoMovieMotionHumanDefault.Key, IAutoMovieMotionHumanDefault.IOverride>
+> = new WeakMap();
+
+/*
+ * One entry.
+ */
+function entry(
+  key: IAutoMovieMotionHumanDefault.Key,
+  value: IAutoMovieMotionHumanDefault.Value,
+  unit: IAutoMovieMotionHumanDefault.Unit,
+  source: IAutoMovieMotionHumanDefault.Source,
+  scaling?: IAutoMovieMotionHumanDefault.Scaling,
+): IAutoMovieMotionHumanDefault.IEntry {
+  return {
+    key,
+    value,
+    unit,
+    source,
+    ...(scaling === undefined ? {} : { scaling }),
+  };
+}
+
+/*
+ * A provisional source naming its missing measurement.
+ */
+function provisional(missing: string): IAutoMovieMotionHumanDefault.IProvisional {
+  return { type: "provisional", missing };
+}
+
+/*
+ * A reading's value and its use.
+ */
+function valued(
+  given: IAutoMovieMotionHumanDefault.IEntry,
+  value: IAutoMovieMotionHumanDefault.Value,
+  overridden: boolean,
+  source: IAutoMovieMotionHumanDefault.Source,
+): IAutoMovieMotionHumanDefault.IValued {
+  return {
+    value,
+    use: { key: given.key, value, unit: given.unit, source, overridden },
+  };
+}
+
+/*
+ * A source's text, as a derivation names what it scales.
+ */
+function basis(source: IAutoMovieMotionHumanDefault.Source): string {
+  switch (source.type) {
+    case "cited":
+      return source.citation;
+    case "derived":
+      return source.formula;
+    case "provisional":
+      return `provisional (${source.missing})`;
+  }
+}

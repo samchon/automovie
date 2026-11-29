@@ -1,0 +1,231 @@
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanModifier,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionInfluence,
+  IAutoMovieMotionModifier,
+} from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
+import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
+
+/** The window every modifier spans unless a scenario says otherwise, seconds. */
+const FULL: IAutoMovieMotionInfluence = {
+  from: 0.25,
+  to: 1.75,
+  rise: 0.25,
+  fall: 0.25,
+  peak: 1,
+};
+
+/**
+ * An act composes its primitives over the base and then its modifiers by
+ * stage and list order, each moving the posture so far toward its output by
+ * its influence on its own channels.
+ *
+ * On a 2 s still base, a head primitive sets the neck's first angle to 20
+ * degrees over the whole action; the probe modifiers below are this test's
+ * own objects.
+ *
+ * Scenarios:
+ *
+ * 1. A `layer` modifier adding 10 listed before an `aim` modifier setting 30
+ *    gives 40 on the plateau: the stages run in their order, not the list's.
+ * 2. With the aim's peak at 0.5, the plateau reads 20 + 0.5·(30 − 20) + 10 =
+ *    35; outside both windows (0.1 s) the primitive's 20 stands, unchanged by
+ *    any modifier.
+ * 3. Within one stage the list order holds: set-5 then add-1 gives 6, add-1
+ *    then set-5 gives 5.
+ * 4. Modifiers on disjoint channels (the neck, the left forearm) commute, and
+ *    a modifier's write outside its channels (the root) is ignored.
+ * 5. Each modifier is prepared exactly once per act, in run order, and its
+ *    `before` reads the posture so far: the layer's reads the aim's 35 on the
+ *    plateau.
+ * 6. The plan's channels are the primitives' and the modifiers'.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name stage order, weighting, list order, commutation, channel masking, preparation and the channel claims.
+ * @evidence contracts/development/testing.md#behavioral-verification Composes acts from probe primitives and modifiers and reads their plans' postures, preparation calls and channels.
+ * @evidence contracts/development/testing.md#independent-expectations Each expected angle is the probes' arithmetic combined by the influence weights by hand: 1 on a plateau, the peak where it is lower, 0 outside the window.
+ */
+export async function test_motions_authoring_act_stack(): Promise<void> {
+  const body = await humanFixtureBody("m-average");
+  const context = motionActionContext(body, {});
+  const base: IAutoMovieMotionHumanActionPlan = syntheticHumanPlan({
+    duration: 2,
+  });
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "act", length: 2, fixed: true, event: false }],
+    });
+  const neck = (
+    plan: IAutoMovieMotionHumanActionPlan,
+    seconds: number,
+  ): number => plan.posture(seconds).joints.neck?.[0] ?? 0;
+  const act = (
+    ...modifiers: IAutoMovieMotionHumanModifier[]
+  ): IAutoMovieMotionHumanActionPlan =>
+    AutoMovieMotionHumanAuthoring.act(context, {
+      phases,
+      base,
+      parts: [part([primitive()], []), part([], modifiers)],
+    });
+
+  const aimed: IAutoMovieMotionHumanModifier = probe("aim", "aim", "head", {
+    set: 30,
+  });
+  const layered: IAutoMovieMotionHumanModifier = probe(
+    "layer",
+    "layer",
+    "head",
+    { add: 10 },
+  );
+  TestValidator.predicate(
+    "the stages run in their order, not the list's",
+    nclose(neck(act(layered, aimed), 1), 40),
+  );
+
+  const halved: IAutoMovieMotionHumanModifier = {
+    ...aimed,
+    influence: { ...FULL, peak: 0.5 },
+  };
+  const weighed: IAutoMovieMotionHumanActionPlan = act(layered, halved);
+  TestValidator.predicate(
+    "each modifier moves the posture so far by its weight",
+    nclose(neck(weighed, 1), 35) && neck(weighed, 0.1) === 20,
+  );
+
+  const set: IAutoMovieMotionHumanModifier = probe("set", "layer", "head", {
+    set: 5,
+  });
+  const add: IAutoMovieMotionHumanModifier = probe("add", "layer", "head", {
+    add: 1,
+  });
+  TestValidator.predicate(
+    "within a stage the list order holds",
+    nclose(neck(act(set, add), 1), 6) && nclose(neck(act(add, set), 1), 5),
+  );
+
+  const arm: IAutoMovieMotionHumanModifier = probe(
+    "arm",
+    "reach",
+    "leftArm",
+    { set: 45, bone: "leftLowerArm" },
+  );
+  const one: IAutoMovieMotionHumanPosture = act(aimed, arm).posture(1);
+  const two: IAutoMovieMotionHumanPosture = act(arm, aimed).posture(1);
+  TestValidator.predicate(
+    "disjoint channels commute and a write outside the channels is ignored",
+    JSON.stringify(one) === JSON.stringify(two) &&
+      nclose(one.joints.leftLowerArm![0], 45) &&
+      one.root.y === base.posture(1).root.y,
+  );
+
+  const calls: string[] = [];
+  let read: number | undefined;
+  const counted = (
+    modifier: IAutoMovieMotionHumanModifier,
+    spy?: (before: IAutoMovieMotionHumanPrimitive.Reader) => void,
+  ): IAutoMovieMotionHumanModifier => ({
+    ...modifier,
+    prepare: (props: IAutoMovieMotionHumanModifier.IPrepare): void => {
+      calls.push(modifier.name);
+      spy?.(props.before);
+    },
+  });
+  const prepared: IAutoMovieMotionHumanActionPlan = act(
+    counted(layered, (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
+      read = before(1).joints.neck?.[0];
+    }),
+    counted(halved),
+  );
+  prepared.posture(1);
+  prepared.posture(0.5);
+  TestValidator.predicate(
+    "each modifier is prepared once in run order on the posture so far",
+    JSON.stringify(calls) === JSON.stringify(["aim", "layer"]) &&
+      read !== undefined &&
+      nclose(read, 25),
+  );
+
+  TestValidator.equals(
+    "the plan's channels are the primitives' and the modifiers'",
+    act(arm).channels,
+    ["head", "leftArm"] satisfies AutoMovieMotionHumanChannel[],
+  );
+}
+
+/*
+ * A part with only primitives and modifiers.
+ */
+function part(
+  primitives: IAutoMovieMotionHumanPrimitive[],
+  modifiers: IAutoMovieMotionHumanModifier[],
+): IAutoMovieMotionHumanAuthoring.IPart {
+  return {
+    primitives,
+    modifiers,
+    events: [],
+    claims: [],
+    defaults: [],
+    leans: [],
+    attachments: [],
+  };
+}
+
+/*
+ * The head primitive: the neck's first angle at 20 degrees over the action.
+ */
+function primitive(): IAutoMovieMotionHumanPrimitive {
+  return {
+    channels: ["head"],
+    from: 0,
+    to: 2,
+    write: (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => ({
+      ...posture,
+      joints: { ...posture.joints, neck: [20, 0, 0] },
+    }),
+  };
+}
+
+/*
+ * A probe modifier over FULL: it sets a bone's first angle, or adds to it, and
+ * always lifts the root by a metre, which its channels must mask.
+ */
+function probe(
+  name: string,
+  stage: IAutoMovieMotionModifier.Stage,
+  channel: AutoMovieMotionHumanChannel,
+  change: { set?: number; add?: number; bone?: AutoMovieHumanoidBone },
+): IAutoMovieMotionHumanModifier {
+  const bone: AutoMovieHumanoidBone = change.bone ?? "neck";
+  return {
+    name,
+    stage,
+    channels: [channel],
+    influence: FULL,
+    write: (
+      props: IAutoMovieMotionHumanModifier.IWrite,
+    ): IAutoMovieMotionHumanPosture => ({
+      ...props.posture,
+      root: { ...props.posture.root, y: props.posture.root.y + 1 },
+      joints: {
+        ...props.posture.joints,
+        [bone]: [
+          change.set ?? (props.posture.joints[bone]?.[0] ?? 0) + change.add!,
+          0,
+          0,
+        ],
+      },
+    }),
+  };
+}

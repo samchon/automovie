@@ -1,4 +1,7 @@
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 
 /**
@@ -27,6 +30,72 @@ export type IAutoMovieMotionHumanBase =
  * {@link HumanBase}.
  */
 export namespace IAutoMovieMotionHumanBase {
+  /**
+   * What a base command builds a base over: the act's phases, whose duration
+   * the base lasts (`AutoMovieMotionHumanBase`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IProps<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases; the base lasts their duration. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+  }
+
+  /** The carrying site, on any entity. */
+    site: IAutoMovieMotionFrameTarget.ISite;
+
+    /**
+     * How the body rests on the site, the support its contact window records:
+     * the seat bones (`seat`, astride or not) or the feet (`stand`).
+     */
+    posture: "seat" | "stand";
+
+    /**
+     * The share of the inverted-pendulum balance angle `atan(a_h / g)` the
+     * trunk leans by against the site's horizontal acceleration, in [0, 1]: 0
+     * rides rigidly, 1 leans fully. The law states it with its source.
+     */
+    share: number;
+  }
+
+  /**
+   * A whole posture reached over a window, in a frame that may move: a body
+   * draped over a saddle, a carried body lifted over its carrier
+   * (`AutoMovieMotionHumanBase.settle`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISettle<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /**
+     * The posture to reach, expressed in `frame`: its root in the frame's
+     * metres, and its yaw, pitch and roll composed after the frame's rotation.
+     */
+    posture: IAutoMovieMotionHumanPosture;
+
+    /**
+     * The frame the posture is expressed in, read at every second (a site on a
+     * moving entity follows it).
+     */
+    frame: IAutoMovieMotionFrameTarget;
+
+    /**
+     * Points the root passes through on the way, in order, each read at its own
+     * knot second (the knots split the window evenly); a straight minimum-jerk
+     * path when absent.
+     */
+    via?: readonly IAutoMovieMotionFrameTarget[];
+
+    /** The instant the body leaves the entry posture. */
+    from: Instant;
+
+    /** The instant the body holds the posture, after which it follows the frame. */
+    to: Instant;
+  }
+
   /** A body seated on something. */
   export interface ISeated {
     /** The discriminator. */
