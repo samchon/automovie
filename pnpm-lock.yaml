@@ -301,6 +301,9 @@ importers:
       '@automovie/interface':
         specifier: workspace:^
         version: link:packages/interface
+      '@automovie/motions':
+        specifier: workspace:^
+        version: link:packages/motions
       '@automovie/recovery':
         specifier: workspace:^
         version: link:packages/recovery
