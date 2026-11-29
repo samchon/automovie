@@ -127,7 +127,13 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
 
   /** One element of the `feet` argument of `region`. */
   export interface IRegionFeetItem {
+    /** The bearing foot's outline points, world metres. */
     points: readonly IAutoMovieVector3[];
+
+    /**
+     * The largest share of the vertical force the foot may carry; a share of
+     * one or more leaves it unbounded.
+     */
     share: number;
   }
 }

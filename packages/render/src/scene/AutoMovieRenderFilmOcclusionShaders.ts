@@ -115,6 +115,7 @@ void main() {
 
 /** Named shapes and data of `AutoMovieRenderFilmOcclusionShaders`. */
 export namespace AutoMovieRenderFilmOcclusionShaders {
+  /** The GLSL ES 3.00 sources of the ambient occlusion's two passes. */
   export interface ISources {
     /** The horizon search, writing visibility in red. */
     readonly occlusion: string;

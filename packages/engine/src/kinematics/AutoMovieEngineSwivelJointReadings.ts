@@ -34,29 +34,63 @@ export namespace AutoMovieEngineSwivelJointReadings {
    */
   export type IRead = IMiddleRead | IOuterRead;
 
+  /**
+   * An axis reading the public readers accept: a tagged reading, or an untagged
+   * one they tag by whether it has a `sine`. `of` emits the tagged form.
+   */
   export type ReadInput = IRead | ILegacyMiddleRead | ILegacyOuterRead;
 
+  /** The middle angle of the composition, read by its sine. */
   export interface IMiddleRead extends Omit<ILegacyMiddleRead, "type"> {
+    /** Discriminator of a middle-angle reading. */
     readonly type: "middle";
   }
 
+  /** An outer angle of the composition, read as `atan2(y, x)`. */
   export interface IOuterRead extends Omit<ILegacyOuterRead, "type"> {
+    /** Discriminator of an outer-angle reading. */
     readonly type: "outer";
   }
 
+  /** An untagged middle-angle reading, recognized by its `sine`. */
   export interface ILegacyMiddleRead {
+    /** An untagged reading has no discriminator. */
     readonly type?: never;
+
+    /** The middle angle's sine as a sinusoid of the swivel. */
     sine: IAutoMovieSwivelArcs.ISinusoid;
+
+    /** A middle reading has no outer vector. */
     readonly y?: never;
+
+    /** A middle reading has no outer vector. */
     readonly x?: never;
+
+    /** A middle reading has no outer sign. */
     readonly turn?: never;
   }
 
+  /** An untagged outer-angle reading, recognized by its missing `sine`. */
   export interface ILegacyOuterRead {
+    /** An untagged reading has no discriminator. */
     readonly type?: never;
+
+    /** The vector's `y` component as a sinusoid of the swivel. */
     y: IAutoMovieSwivelArcs.ISinusoid;
+
+    /**
+     * The vector's `x` component as a sinusoid of the swivel: the angle's
+     * cosine times the middle angle's cosine.
+     */
     x: IAutoMovieSwivelArcs.ISinusoid;
+
+    /**
+     * The sign the rest-relative angle takes: 1, or the clinical basis's
+     * handedness for a twist.
+     */
     turn: 1 | -1;
+
+    /** An outer reading has no middle sine. */
     readonly sine?: never;
   }
 

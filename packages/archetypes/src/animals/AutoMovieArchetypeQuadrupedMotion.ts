@@ -58,7 +58,10 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
 
   /** The result of `swing`. */
   export interface ISwingResult {
+    /** Minimum-jerk forward progress, from zero at lift-off to one. */
     along: number;
+
+    /** Clearance share, one at mid-swing and zero at lift-off and landing. */
     rise: number;
   }
 }

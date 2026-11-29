@@ -223,9 +223,12 @@ export namespace AutoMovieEngineHingedArmSwivel {
         : degrees;
   }
 
-  /** The result of the result of `pose`. */
+  /** The chain rotations the poser from `pose` returns for one swivel. */
   export interface IPoseResult {
+    /** Bone-local root rotation, aimed and turned by the swivel. */
     upper: IAutoMovieQuaternion;
+
+    /** Bone-local mid rotation, turned by the hinge angle. */
     lower: IAutoMovieQuaternion;
   }
 

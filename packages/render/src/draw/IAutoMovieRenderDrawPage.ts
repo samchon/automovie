@@ -67,16 +67,24 @@ export interface IAutoMovieRenderDrawPage {
 }
 
 export namespace IAutoMovieRenderDrawPage {
+  /** An init script given as text. */
   export interface IInitScript {
+    /** The script's source text. */
     content: string;
   }
 
+  /** How `goto` waits for the loaded page. */
   export interface INavigationOptions {
+    /** Wait for the page's `load` event. */
     waitUntil: "load";
+
+    /** The longest wait, milliseconds. */
     timeout?: number;
   }
 
+  /** How long `waitForFunction` waits. */
   export interface IWaitOptions {
+    /** The longest wait before rejecting, milliseconds. */
     timeout: number;
   }
 }

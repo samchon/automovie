@@ -28,8 +28,12 @@ export interface IAutoMovieRenderSoftBodyObject {
 }
 
 export namespace IAutoMovieRenderSoftBodyObject {
+  /** The panel and analysis status at a newly analysed shot second. */
   export interface ISurfaceUpdate {
+    /** The canonical surface to upload. */
     surface: IAutoMovieSoftBodySurface;
+
+    /** The analysis status at this second, which replaces the earlier one. */
     status: AutoMovieSoftAnalysisStatus;
   }
 }

@@ -409,39 +409,70 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
 
   /** The `input` argument of `singleSupport`. */
   export interface ISingleSupportInput {
+    /** The support foot. */
     support: Cmps.IFoot;
+
+    /** The step's foot as it will land. */
     footstep: Cmps.IFoot;
+
+    /** The pendulum's natural frequency, per second. */
     omega: number;
+
+    /** Overrides of `DEFAULTS`. */
     parameters?: Partial<IParameters>;
   }
 
   /** The `feet` of the `input` argument of `toStanding`. */
   export interface IToStandingInputFeet {
+    /** The left foot in contact. */
     left: Cmps.IFoot;
+
+    /** The right foot in contact. */
     right: Cmps.IFoot;
   }
 
   /** The `input` argument of `toStandingDone`. */
   export interface IToStandingDoneInput {
+    /** The planner's output this update. */
     output: IOutput;
+
+    /** The measured capture point on the floor. */
     capture: Tools.IFloor;
+
+    /** Overrides of `DEFAULTS`. */
     parameters?: Partial<IParameters>;
   }
 
   /** The `input` argument of `standing`. */
   export interface IStandingInput {
+    /** The sole frames as STANDING begins. */
     soles: ISoles;
+
+    /** The previous plan's last output, fixed at the state's start. */
     from: Tools.IState;
+
+    /** The target capture point and rate. */
     to: Tools.IState;
+
+    /** Overrides of `DEFAULTS`. */
     parameters?: Partial<IParameters>;
   }
 
   /** The `input` argument of `toStanding`. */
   export interface IToStandingInput {
+    /** The two feet in contact. */
     feet: IToStandingInputFeet;
+
+    /** The step's support side, the transfer-from sole. */
     support: "left" | "right";
+
+    /** The last desired capture point of single support. */
     desired: Tools.IFloor;
+
+    /** The centre of mass on the floor. */
     center: Tools.IFloor;
+
+    /** Overrides of `DEFAULTS`. */
     parameters?: Partial<IParameters>;
   }
 }

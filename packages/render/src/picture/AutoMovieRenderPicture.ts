@@ -82,7 +82,9 @@ export namespace AutoMovieRenderPicture {
     stampRasterLabelImplementation(raster, text, scale, at);
   }
 
+  /** Options for `encodeRasterPng`. */
   export interface IPngOptions {
+    /** Encode straight-alpha RGBA when true; RGB otherwise. */
     alpha?: boolean;
   }
 }

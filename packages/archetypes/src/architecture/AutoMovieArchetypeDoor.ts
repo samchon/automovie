@@ -465,29 +465,49 @@ export namespace AutoMovieArchetypeDoor {
 
   /** A hinged leaf with a lever, the default hardware. */
   export interface ILeverParams extends ISharedParams {
+    /** A hinged door; hinged when absent. */
     kind?: "hinged";
+
+    /** Lever hardware; the default when absent. */
     hardware?: "lever";
   }
 
   /** A hinged leaf with a knob, which has no lever style. */
   export interface IKnobParams extends ISharedParams {
+    /** A hinged door; hinged when absent. */
     kind?: "hinged";
+
+    /** Knob hardware. */
     hardware: "knob";
+
+    /** A knob has no lever style. */
     lever?: never;
   }
 
   /** A hinged leaf with a push plate and pull bar, which has no latch. */
   export interface IPlateParams extends ISharedParams {
+    /** A hinged door; hinged when absent. */
     kind?: "hinged";
+
+    /** Push plate and pull bar hardware. */
     hardware: "plate";
+
+    /** A plate has no latch, so no backset. */
     latchBackset?: never;
+
+    /** A plate has no lever style. */
     lever?: never;
   }
 
   /** A sliding leaf with integral pull bars and no hinged hardware. */
   export interface ISlidingParams extends ISharedParams {
+    /** A sliding door. */
     kind: "sliding";
+
+    /** A sliding leaf has no hinged hardware. */
     hardware?: never;
+
+    /** A sliding leaf has no lever style. */
     lever?: never;
   }
 

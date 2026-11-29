@@ -26,7 +26,9 @@ export interface IAutoMovieRenderDrawGlobal<Props = unknown> {
 }
 
 export namespace IAutoMovieRenderDrawGlobal {
+  /** The options the page-hide release is registered with. */
   export interface IListenerOptions {
+    /** The listener runs at most once. */
     once: true;
   }
 }

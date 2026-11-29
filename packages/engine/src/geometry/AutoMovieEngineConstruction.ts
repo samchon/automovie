@@ -91,10 +91,20 @@ export namespace AutoMovieEngineConstruction {
     construction: IAutoMovieConstruction,
     props: IAutoMovieConstructionRealization.IWithoutSkinProps,
   ): IAutoMovieConstructionRealization.IWithoutSkin;
+
+  /**
+   * Realize an admitted construction tree with its required final mesh, when
+   * the skin request is omitted or true.
+   */
   export function realize(
     construction: IAutoMovieConstruction,
     props: IAutoMovieConstructionRealization.IWithSkinProps,
   ): IAutoMovieConstructionRealization.IRealization;
+
+  /**
+   * Realize an admitted construction tree for a runtime boolean skin request.
+   * Either result can return, so callers distinguish a mesh from null.
+   */
   export function realize(
     construction: IAutoMovieConstruction,
     props: IAutoMovieConstructionRealization.IProps,

@@ -385,36 +385,61 @@ export namespace AutoMovieEnginePhysicalDisturbanceForm {
 
   /** The `ZULU`. */
   export interface IZulu {
+    /** The default swing time, seconds. */
     swingTime: number;
+
+    /** The controller's period, seconds. */
     controlDt: number;
+
+    /** The shortest swing out of a fall, seconds. */
     minimumSwingTime: number;
   }
 
-  /** The `kind: "exp"` variant of `IForm`. */
+  /** The `kind: "exp"` variant of `IForm`: q + r e^(omega (t - start)). */
   export interface IFormExp {
+    /** Discriminator of the divergent form about a constant pivot. */
     kind: "exp";
+
+    /** When the form starts, local seconds. */
     start: number;
+
+    /** The constant pivot. */
     q: Tools.IFloor;
+
+    /** The capture point's offset from the pivot at the start. */
     r: Tools.IFloor;
   }
 
-  /** The `kind: "poly"` variant of `IForm`. */
+  /** The `kind: "poly"` variant of `IForm`: a cubic in u = t - start. */
   export interface IFormPoly {
+    /** Discriminator of the cubic form. */
     kind: "poly";
+
+    /** When the form starts, local seconds. */
     start: number;
+
+    /** The cubic's coefficients a0 to a3, constant term first. */
     a: readonly [Tools.IFloor, Tools.IFloor, Tools.IFloor, Tools.IFloor];
   }
 
-  /** One element of `errors` of `IPiece`. */
+  /** One element of `errors` of `IPiece`: b e^(-rate (t - start)). */
   export interface IPieceError {
+    /** The error term at the piece's start. */
     b: Tools.IFloor;
+
+    /** The term's decay rate, per second. */
     rate: number;
   }
 
   /** One element of the result of `decompose`. */
   export interface IDecomposeResultItem {
+    /** The error's part along or across the plan's motion. */
     b: Tools.IFloor;
+
+    /** The part's decay rate, omega times its gain, per second. */
     rate: number;
+
+    /** Zulu's ICP gain for the part, parallel or orthogonal. */
     gain: number;
   }
 }

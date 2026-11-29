@@ -318,8 +318,13 @@ export namespace AutoMovieEnginePhysicalSpanPose {
 
   /** The `input` argument of `admissible`. */
   export interface IAdmissibleInput {
+    /** The body's joints, each judged by its two anchors. */
     joints: readonly IAutoMoviePhysicalJoint[];
+
+    /** The actual poses by bone, world; a joint missing one is not judged. */
     poses: Readonly<Record<string, IAutoMovieRigidTransform>>;
+
+    /** The handoff's linear error, metres. */
     limit: number;
   }
   /*

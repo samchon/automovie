@@ -323,19 +323,37 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
 
   /** The `input` argument of `cornerPoints`. */
   export interface ICornerPointsInput {
+    /** The entry pivots, one more than the corner pairs. */
     entries: readonly IFloor[];
+
+    /** The exit pivots, one more than the corner pairs. */
     exits: readonly IFloor[];
+
+    /** Each step's swing duration, seconds; undefined for no swing. */
     swings: readonly (number | undefined)[];
+
+    /** Each step's swing split, the share of the swing on the entry pivot. */
     swingSplits: readonly number[];
+
+    /** The transfer durations, seconds, one more than the steps. */
     transfers: readonly number[];
+
+    /** Each transfer's split, the share of the transfer before it. */
     transferSplits: readonly number[];
+
+    /** The number of corner pairs. */
     count: number;
+
+    /** The pendulum's natural frequency, per second. */
     omega: number;
   }
 
   /** The result of `cornerPoints`. */
   export interface ICornerPointsResult {
+    /** Each single support's entry corner; undefined where skipped. */
     entries: (IFloor | undefined)[];
+
+    /** Each single support's exit corner; undefined where skipped. */
     exits: (IFloor | undefined)[];
   }
 }

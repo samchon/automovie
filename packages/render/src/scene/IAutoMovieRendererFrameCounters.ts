@@ -11,6 +11,7 @@ export interface IAutoMovieRendererFrameCounters {
 }
 
 export namespace IAutoMovieRendererFrameCounters {
+  /** The submission counts of one frame. */
   export interface IFrameCounts {
     /** Calls and triangles submitted since the last reset. */
     render: Pick<THREE.WebGLInfo["render"], "calls" | "triangles">;

@@ -592,8 +592,13 @@ export namespace AutoMovieEngineSoftBody {
       "id" | "anchors" | "colliders"
     >,
   > {
+    /** The selected domain that declares a moving boundary. */
     domain: Domain;
+
+    /** The domain's zero-based place in the production-wide live order. */
     subjectIndex: number;
+
+    /** The number of ids in the production-wide live order. */
     maxSubjects: number;
   }
 }

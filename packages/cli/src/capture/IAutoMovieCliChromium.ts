@@ -31,6 +31,7 @@ export namespace IAutoMovieCliChromium {
     close(): Promise<void>;
   }
 
+  /** A page's optional browser event subscription. */
   export interface IPageDiagnostics {
     /**
      * Optional browser diagnostics; portable draw-only drivers need not emit
@@ -39,6 +40,10 @@ export namespace IAutoMovieCliChromium {
     on?: IAutoMovieCliChromium.IPageEvents;
   }
 
+  /**
+   * Subscribe a listener to the page's uncaught errors (`pageerror`) or to its
+   * console messages (`console`).
+   */
   export interface IPageEvents {
     (event: "pageerror", listener: (error: Error) => void): unknown;
     (
@@ -47,8 +52,12 @@ export namespace IAutoMovieCliChromium {
     ): unknown;
   }
 
+  /** One message the page wrote to its console. */
   export interface IConsoleMessage {
+    /** The message's console level, such as `log` or `error`. */
     type(): string;
+
+    /** The message's text. */
     text(): string;
   }
 }

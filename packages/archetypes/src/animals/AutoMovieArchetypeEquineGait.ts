@@ -261,26 +261,46 @@ export namespace AutoMovieArchetypeEquineGait {
 
   /** The `GALLOP`. */
   export interface IGallop {
+    /** The transition speed at `mass`, metres per second. */
     speed: number;
+
+    /** The body mass the speed is anchored at, kilograms. */
     mass: number;
+
+    /** The power of the mass ratio the speed scales with. */
     exponent: number;
   }
 
   /** The `FOLD`. */
   export interface IFold {
+    /** The carpus's peak swing fold at walk and trot, degrees. */
     fore: readonly [number, number];
+
+    /** The hock's peak swing fold at walk and trot, degrees. */
     hind: readonly [number, number];
   }
 
   /** The `LIFT`. */
   export interface ILift {
+    /**
+     * A fore hoof's mid-swing rise at the walk and at the faster gaits, as a
+     * fraction of the height at the withers.
+     */
     fore: readonly [number, number];
+
+    /**
+     * A hind hoof's mid-swing rise at the walk and at the faster gaits, as a
+     * fraction of the height at the withers.
+     */
     hind: readonly [number, number];
   }
 
   /** The `FOLLOW`. */
   export interface IFollow {
+    /** The share of a fore hoof's fore-and-aft travel the shoulder follows. */
     fore: number;
+
+    /** The share of a hind hoof's fore-and-aft travel the hip follows. */
     hind: number;
   }
 

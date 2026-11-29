@@ -228,12 +228,16 @@ export namespace AutoMovieArchetypeControl {
 
   /** A DIN 6337 lever, optionally with a fixed lever model. */
   export interface ILeverParams extends ISharedParams {
+    /** Discriminator of a lever. */
     kind: "lever";
   }
 
   /** A selector dial, which has no lever model. */
   export interface IDialParams extends ISharedParams {
+    /** Discriminator of a dial. */
     kind: "dial";
+
+    /** A dial has no lever model. */
     lever?: never;
   }
 
@@ -248,9 +252,16 @@ export namespace AutoMovieArchetypeControl {
 
   /** The `SELECTOR`. */
   export interface ISelector {
+    /** The head's width across, metres. */
     head: number;
+
+    /** How far the head stands proud of the panel, metres. */
     proud: number;
+
+    /** The turn to each side of centre, degrees. */
     turn: number;
+
+    /** The product's weight, kilograms. */
     mass: number;
   }
 

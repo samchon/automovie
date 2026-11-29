@@ -136,7 +136,8 @@ export namespace AutoMovieEngineFlame {
    *   travelling up at `f` cells per second; the 25 % and 15 % depths are
    *   provisional estimates.
    * - `ember`: a flat disc of the cue's radius facing `+Y`, whose glow factor `1
-   *   + 0.1 n(2 t)` varies at 2 Hz.
+   *
+   *   - 0.1 n(2 t)` varies at 2 Hz.
    *
    * The silhouette area is twice the integral of the displaced meridian radius
    * over height, by the trapezoid rule on the same samples the mesh revolves,
@@ -166,7 +167,10 @@ export namespace AutoMovieEngineFlame {
 
   /** The result of `sampleAutoMovieFlame`. */
   export interface ISampleAutoMovieFlameResult {
+    /** Flame surface or ember disc in the emitter frame, `+Y` up the flame. */
     mesh: IAutoMovieMesh;
+
+    /** Silhouette area at the sampled instant, square metres. */
     area: number;
   }
 }

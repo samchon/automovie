@@ -337,38 +337,79 @@ export namespace AutoMovieEnginePhysicalSwingReference {
 
   /** The `input` argument of `rate`. */
   export interface IRateInput {
+    /** The joint's actual rate, radians per second. */
     actual: IAutoMovieVector3;
+
+    /** The path's rate, radians per second, in the frame of `actual`. */
     path: IAutoMovieVector3;
+
+    /** The seconds since lift-off. */
     elapsed: number;
   }
 
   /** The `input` argument of `pose`. */
   export interface IPoseInput {
+    /** The body's physical profile. */
     profile: IAutoMoviePhysicalProfile;
+
+    /** The chain's bones, the first joint's child to the foot. */
     chain: readonly string[];
+
+    /** The pose of the chain's parent, world. */
     base: IAutoMovieRigidTransform;
+
+    /** The seed poses by bone, whose joint angles start the fit. */
     seed: Readonly<Record<string, IAutoMovieRigidTransform>>;
+
+    /**
+     * The authored poses by bone, whose joint angles hold the carriers below
+     * the foot.
+     */
     authored: Readonly<Record<string, IAutoMovieRigidTransform>>;
+
+    /** The endpoint goal, world metres. */
     goal: IAutoMovieVector3;
+
+    /** The foot's local endpoint, metres; the foot's origin when omitted. */
     localPoint?: IAutoMovieVector3;
+
+    /** The planned foot rotation, world. */
     rotation: IAutoMovieQuaternion;
+
+    /** The iteration budget. */
     iterations: number;
+
+    /** The residual tolerance, metres. */
     tolerance: number;
   }
 
   /** The result of `pose`. */
   export interface IPoseResult {
+    /** The fitted poses of the chain and of the carriers below it, world. */
     targets: Record<string, IAutoMovieRigidTransform>;
+
+    /** The endpoint's remaining distance from the goal, metres. */
     residual: number;
   }
 
   /** The `input` argument of `hang`. */
   export interface IHangInput {
+    /** The body's segments and joints. */
     profile: Pick<IAutoMoviePhysicalProfile, "segments" | "joints">;
+
+    /** The limb's contact carriers. */
     carriers: readonly string[];
+
+    /** A carrier's planned world pose, if it has one. */
     planned: (bone: string) => IAutoMovieRigidTransform | undefined;
+
+    /** The limb's endpoint at the planned poses, world metres. */
     endpoint: IAutoMovieVector3;
+
+    /** A carrier's planted world pose, if it has one. */
     planted: (bone: string) => IAutoMovieRigidTransform | undefined;
+
+    /** The limb's endpoint at the planted poses, world metres. */
     rest: IAutoMovieVector3;
   }
 }

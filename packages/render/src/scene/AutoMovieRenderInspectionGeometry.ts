@@ -157,18 +157,30 @@ export namespace AutoMovieRenderInspectionGeometry {
     return measureInspectionMeshesImplementation(props);
   }
 
+  /** A drawn mark and the object its coordinates are local to. */
   export interface IAnchoredMark {
+    /** The drawn mark. */
     mark: IAutoMovieMark;
+    /** The mark's anchor, or null for world space. */
     anchor: THREE.Object3D | null;
   }
 
+  /**
+   * The allowances collision collection charges in place; the caller reads what
+   * is left.
+   */
   export interface ICollisionCollectionBudget {
+    /** Posed surface vertices left to read. */
     posedVertices: number;
+    /** Parts left to collect; collection stops when they run out. */
     parts?: number;
   }
 
+  /** A drawn mesh with a position buffer and its inspection path. */
   export interface IMeasuredMesh {
+    /** The mesh's inspection path. */
     path: string;
+    /** The drawn mesh. */
     mesh: THREE.Mesh;
   }
 }

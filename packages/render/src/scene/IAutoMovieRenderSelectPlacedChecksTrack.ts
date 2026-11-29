@@ -34,8 +34,11 @@ export interface IAutoMovieRenderSelectPlacedChecksTrack extends IAutoMovieRende
 }
 
 export namespace IAutoMovieRenderSelectPlacedChecksTrack {
+  /** Allowances added to the displacement and rotation a step may take. */
   export interface IRateTolerance {
+    /** Added to the speed limit's displacement, metres. */
     readonly distance: number;
+    /** Added to the angular limit's rotation, radians. */
     readonly angle: number;
   }
 }

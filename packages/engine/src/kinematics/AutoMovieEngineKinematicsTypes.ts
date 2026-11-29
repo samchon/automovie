@@ -255,12 +255,14 @@ export namespace AutoMovieEngineKinematicsTypes {
 
   /** A named tagged refusal for invalid, singular, or unrepresentable systems. */
   export interface IAutoMovieEngineKinematicsSolveResolvedRateRefusal {
+    /** Always false: the solve refused. */
+    success: false;
+
     /**
      * Unsupported means invalid/non-square inputs; singular is the existing LU
      * pivot gate; unrepresentable means arithmetic or diagnostics lost
      * finite/nonzero data.
      */
-    success: false;
     type: "unsupported" | "singular" | "unrepresentable";
   }
   /**
@@ -300,9 +302,25 @@ export namespace AutoMovieEngineKinematicsTypes {
    * `IAutoMovieEngineKinematicsHingedArmArticulationProps`.
    */
   export interface IAutoMovieEngineKinematicsHingedArmArticulationPropsScoreResult {
+    /** Total ROM overshoot, degrees; compared first. */
     overshoot: number;
+
+    /**
+     * Effort tie-break, compared second. With `exact`, a lower bound of the
+     * tie-break rather than its value.
+     */
     deviation: number;
+
+    /**
+     * Lazy exact tie-break, read only when the `deviation` bound cannot decide
+     * a comparison. With a `tie`, it need be right only to its bucket.
+     */
     exact?: () => number;
+
+    /**
+     * Lazy second key under a `tie`: the lesser value decides between
+     * deviations in one bucket.
+     */
     tiebreak?: () => number;
   }
 }

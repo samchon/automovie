@@ -432,6 +432,7 @@ export class AutoMovieRenderFilmIndirectStage {
 }
 
 export namespace AutoMovieRenderFilmIndirectStage {
+  /** Inputs for measuring one second's shading and drawing its beauty pass. */
   export interface IDrawProps {
     /** The renderer; its current target receives the beauty pass. */
     renderer: IAutoMovieRenderFilmIndirectRenderer;

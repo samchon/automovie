@@ -47,8 +47,17 @@ export interface IAutoMovieRenderDrawnVideoProps {
 }
 
 export namespace IAutoMovieRenderDrawnVideoProps {
+  /** The guide passes drawn beside the film and where they are written. */
   export interface IControlOutput {
+    /**
+     * The control passes, admitted by `AutoMovieRenderDraw.admitControlPasses`
+     * before any frame is drawn.
+     */
     passes: readonly string[];
+    /**
+     * Folder for the unencoded control pictures, written as
+     * `frame_<i>.<pass>.png`.
+     */
     frameDir: string;
   }
 }

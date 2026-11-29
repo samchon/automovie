@@ -1769,29 +1769,49 @@ export namespace AutoMovieEngineMath {
 
   /** The `known` of the `props` argument of `bracketedCrossing`. */
   export interface IBracketedCrossingPropsKnown {
+    /** The reading `f(low)`, used instead of reading it again. */
     low: number;
+
+    /** The reading `f(high)`, used instead of reading it again. */
     high: number;
   }
 
   /** The result of `bracketedCrossing`. */
   export interface IBracketedCrossingResult {
+    /** The greatest argument read that is not past the threshold. */
     low: number;
+
+    /** The least argument read that is past the threshold. */
     high: number;
   }
 
   /** The result of `bracketedMinimum`. */
   export interface IBracketedMinimumResult {
+    /** The argument of the least value found. */
     at: number;
+
+    /** The least value found, `f(at)`. */
     value: number;
   }
 
   /** The `props` argument of `bracketedCrossing`. */
   export interface IBracketedCrossingProps {
+    /** The reading less its threshold, positive on one side. */
     f: (x: number) => number;
+
+    /** Whether a reading of `f` lies past the threshold. */
     past: (value: number) => boolean;
+
+    /** The bracket end that is not past the threshold. */
     low: number;
+
+    /** The bracket end that is past the threshold. */
     high: number;
+
+    /** The readings at both ends when the caller already has them. */
     known?: IBracketedCrossingPropsKnown;
+
+    /** The final bracket width, in the argument's unit; positive. */
     tolerance: number;
   }
 }

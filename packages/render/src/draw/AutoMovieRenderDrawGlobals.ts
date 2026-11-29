@@ -15,6 +15,7 @@ export const AutoMovieRenderDrawGlobals: AutoMovieRenderDrawGlobals.INames = {
 
 /** Named shapes and data of `AutoMovieRenderDrawGlobals`. */
 export namespace AutoMovieRenderDrawGlobals {
+  /** The two global names a draw page and its host share. */
   export interface INames {
     /** Global holding the injected props. */
     readonly props: "__automovieDrawProps";

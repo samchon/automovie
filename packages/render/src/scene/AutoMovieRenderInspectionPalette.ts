@@ -57,6 +57,7 @@ export const AutoMovieRenderInspectionPalette: AutoMovieRenderInspectionPalette.
 
 /** Named shapes and data of `AutoMovieRenderInspectionPalette`. */
 export namespace AutoMovieRenderInspectionPalette {
+  /** The inspection's colours by role, as 24-bit RGB values. */
   export interface IColors {
     /** Colour of a flagged mark, whatever its kind. */
     readonly flagged: number;

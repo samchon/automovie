@@ -8,11 +8,13 @@ export type IAutoMovieRenderDrawActivity =
 export namespace IAutoMovieRenderDrawActivity {
   /** The host is about to start the named operation. */
   export interface IRequested extends IOperation {
+    /** Discriminator of a requested operation. */
     type: "requested";
   }
 
   /** The named operation completed successfully in the host. */
   export interface IAcknowledged extends IOperation {
+    /** Discriminator of an acknowledged operation. */
     type: "acknowledged";
 
     /** Elapsed host time in milliseconds for the completed operation. */

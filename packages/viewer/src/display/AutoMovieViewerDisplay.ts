@@ -206,13 +206,29 @@ export namespace AutoMovieViewerDisplay {
   export interface IPerspectiveCameraLens {
     /** Perspective projection. */
     kind: "perspective";
+
+    /** Vertical field of view, degrees. */
     fov: number;
+
+    /** Frustum aspect ratio, width over height. */
     aspect: number;
+
+    /** Near clip distance, metres. */
     near: number;
+
+    /** Far clip distance, metres. */
     far: number;
+
+    /** Dimensionless zoom factor. */
     zoom: number;
+
+    /** Film width, millimetres. */
     filmGauge: number;
+
+    /** Horizontal film offset, millimetres. */
     filmOffset: number;
+
+    /** Focus distance, metres. */
     focus: number;
   }
 
@@ -220,12 +236,26 @@ export namespace AutoMovieViewerDisplay {
   export interface IOrthographicCameraLens {
     /** Orthographic projection. */
     kind: "orthographic";
+
+    /** Left frustum side, metres. */
     left: number;
+
+    /** Right frustum side, metres. */
     right: number;
+
+    /** Top frustum side, metres. */
     top: number;
+
+    /** Bottom frustum side, metres. */
     bottom: number;
+
+    /** Near clip distance, metres. */
     near: number;
+
+    /** Far clip distance, metres. */
     far: number;
+
+    /** Dimensionless zoom factor. */
     zoom: number;
   }
 

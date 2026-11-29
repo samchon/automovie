@@ -138,13 +138,19 @@ export namespace AutoMovieEnginePhysicalPlanarPolygonEdges {
 
   /** The result of `lineOfSight`. */
   export interface ILineOfSightResult {
+    /** The vertex beginning the first visible edge after an invisible one. */
     start: number;
+
+    /** The vertex beginning the first invisible edge after a visible one. */
     end: number;
   }
 
   /** The result of `boundary`. */
   export interface IBoundaryResult {
+    /** The nearest boundary point. */
     nearest: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
+
+    /** Its distance from the point, metres. */
     distance: number;
   }
 
@@ -155,7 +161,10 @@ export namespace AutoMovieEnginePhysicalPlanarPolygonEdges {
 
   /** The result of `nearestOnSegment`. */
   export interface INearestOnSegmentResult {
+    /** The nearest point of the segment. */
     nearest: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
+
+    /** Its distance from the point, metres. */
     distance: number;
   }
 }

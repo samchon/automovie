@@ -172,22 +172,37 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
 
   /** One element of `points` of `IContact`. */
   export interface IContactPoint {
+    /** The world x coordinate, metres. */
     x: number;
+
+    /** The world z coordinate, metres. */
     z: number;
   }
 
   /** The `input` argument of `captureRegion`. */
   export interface ICaptureRegionInput {
+    /** The remaining support polygon, in the frame of {@link WORLD}. */
     polygon: readonly Polygon.IPoint[];
+
+    /** The capture point, in the frame of {@link WORLD}. */
     capture: Polygon.IPoint;
+
+    /** The pendulum's rate, per second. */
     omega: number;
+
+    /** The swing time left, seconds. */
     remaining: number;
+
+    /** The discs the swinging limb can reach. */
     reach: readonly IReach[];
   }
 
   /** The `pivot` argument of `loads`. */
   export interface ILoadsPivot {
+    /** The world x coordinate, metres. */
     x: number;
+
+    /** The world z coordinate, metres. */
     z: number;
   }
 }

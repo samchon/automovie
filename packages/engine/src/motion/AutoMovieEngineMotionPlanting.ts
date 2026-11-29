@@ -151,15 +151,32 @@ export namespace AutoMovieEngineMotionPlanting {
 
   /** The `props` argument of `prepareChainConstants`. */
   export interface IPrepareChainConstantsProps {
+    /** Rig whose ROM and rest transforms constrain the solve. */
     skeleton: IAutoMovieSkeleton;
+
+    /** Ordered root, mid, and end-effector bones of one descendant chain. */
     chain: IAutoMoviePlantChain;
+
+    /**
+     * Optional clinical axes used consistently by IK, ROM, and FK, under any
+     * axes the skeleton's bones declare.
+     */
     jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+
+    /** Optional clinical rest frames used consistently by IK, ROM, and FK. */
     restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
   }
 
-  /** The `parent` argument of `placeChainPlant`. */
+  /**
+   * The `parent` argument of `placeChainPlant`: the world frame of the chain
+   * root's parent in the pose, or the pose's root transform for a chain hung
+   * from the root.
+   */
   export interface IPlaceChainPlantParent {
+    /** Parent position, model metres. */
     worldPosition: IAutoMovieVector3;
+
+    /** Parent rotation in the model frame. */
     worldRotation: IAutoMovieQuaternion;
   }
 }

@@ -84,6 +84,7 @@ export namespace AutoMovieArchetypeEquineJointLimits {
   /** A bone's available clinical references and unknown local rotation bounds. */
   export type IReference = IUnsupportedReference | IObservedReference;
 
+  /** A bone with no supported proximal joint and no observation. */
   export interface IUnsupportedReference {
     /** An unsupported proximal joint. */
     readonly joint: null;
@@ -95,6 +96,7 @@ export namespace AutoMovieArchetypeEquineJointLimits {
     readonly limits: null;
   }
 
+  /** A bone whose proximal joint has retained clinical observations. */
   export interface IObservedReference {
     /** The measured proximal joint. */
     readonly joint: Joint;

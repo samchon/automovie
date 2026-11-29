@@ -479,8 +479,17 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
 
   /** The `feet` of `IInput`. */
   export interface IInputFeetEntry {
+    /**
+     * The bearing share in [0, 1], which bounds the foot's normal force and is
+     * zero once it bears nothing.
+     */
     bearing: number;
+    /**
+     * The flatness share in [0, 1], which draws the foot's centre-of-pressure
+     * rows from its shrunken outline toward its ankle joint centre.
+     */
     flat: number;
+    /** The ankle joint centre, world metres. */
     ankle: IAutoMovieVector3;
     /** Where an unseated foot bears now: its bearing face at its present pose. */
     edge?: readonly IAutoMovieVector3[];
@@ -493,19 +502,25 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
 
   /** The `position` of `desired` of `IInputIcp`. */
   export interface IInputIcpDesiredPosition {
+    /** The world x coordinate, metres. */
     x: number;
+    /** The world z coordinate, metres. */
     z: number;
   }
 
   /** The `velocity` of `desired` of `IInputIcp`. */
   export interface IInputIcpDesiredVelocity {
+    /** The world x velocity, metres per second. */
     x: number;
+    /** The world z velocity, metres per second. */
     z: number;
   }
 
   /** The `desired` of `IInputIcp`. */
   export interface IInputIcpDesired {
+    /** The planned capture point this substep, world x and z, metres. */
     position: IInputIcpDesiredPosition;
+    /** The planned capture point's rate, world x and z, metres per second. */
     velocity: IInputIcpDesiredVelocity;
   }
 

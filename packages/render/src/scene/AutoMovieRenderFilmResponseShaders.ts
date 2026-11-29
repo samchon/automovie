@@ -149,6 +149,7 @@ void main() {
 
 /** Named shapes and data of `AutoMovieRenderFilmResponseShaders`. */
 export namespace AutoMovieRenderFilmResponseShaders {
+  /** The GLSL ES 3.00 sources of the film response's passes. */
   export interface ISources {
     /**
      * Full-frame quad: a plane of side two in clip space, with its texture

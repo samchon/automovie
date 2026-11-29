@@ -18,8 +18,8 @@ export namespace AutoMovieArchetypeObstacle {
    *
    * @param params The saved kind and its recorded model, dimensions or
    *   identifier.
-   * @param seed The seed used by the selected producer under the original
-   *   draw key.
+   * @param seed The seed used by the selected producer under the original draw
+   *   key.
    * @returns The selected fixture in its original frame.
    * @throws {AutoMovieArchetypeRefusal} For a rejected model or dimension.
    */
@@ -52,10 +52,10 @@ export namespace AutoMovieArchetypeObstacle {
   /**
    * The affordance ids, by kind:
    *
-   * - Crosstie, sandbag, jerseyBarrier: `top` (surface), `edge` (ledge, the
-   *   top's front edge);
-   * - Sandbag: also `leftEnd`, `rightEnd` (handles on its ends' tops, at `+X`
-   *   and `-X`);
+   * - Crosstie, sandbag, jerseyBarrier: `top` (surface), `edge` (ledge, the top's
+   *   front edge);
+   * - Sandbag: also `leftEnd`, `rightEnd` (handles on its ends' tops, at `+X` and
+   *   `-X`);
    * - CrowdBarrier: `rail` (bar, the top rail);
    * - RopeAndPosts: `rope` (bar), `leftPost`, `rightPost` (bars, the posts at
    *   `+X` and `-X`, each along `+Y`).
@@ -74,8 +74,8 @@ export namespace AutoMovieArchetypeObstacle {
    *
    * - `length`: along `X`; for the stanchions, the rope's.
    * - `height`: the top above the ground; for the stanchions, a post's.
-   * - `width`: along `Z`, a crosstie's face or a sandbag's laid width; a
-   *   concrete barrier's base.
+   * - `width`: along `Z`, a crosstie's face or a sandbag's laid width; a concrete
+   *   barrier's base.
    * - `top`, `curb`, `lowerFace`: a concrete barrier's top width, its vertical
    *   curb and the height of its lower sloped face.
    * - `tube`, `spacing`: a crowd barrier's tube and its pickets' spacing.
@@ -98,23 +98,20 @@ export namespace AutoMovieArchetypeObstacle {
     | "ropeDiameter"
     | "mass"
     | "massPerMetre";
-  /**
-   * Each dimension's unit, which its band and any model's figure for it
-   * share.
-   */
+  /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: typeof FixtureDraw.obstacle = FixtureDraw.obstacle;
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
   /**
-   * A crosstie's sections read, depth by face in inches: FOR-108's most
-   * common 7 x 9 and its 6 x 8 and 7 x 8.
+   * A crosstie's sections read, depth by face in inches: FOR-108's most common
+   * 7 x 9 and its 6 x 8 and 7 x 8.
    */
   export type Section = "7x9in" | "6x8in" | "7x8in";
   /**
-   * A crosstie's lengths read: FOR-108's most common 8 ft 6 in, its standard
-   * 8 ft and its 9 ft.
+   * A crosstie's lengths read: FOR-108's most common 8 ft 6 in, its standard 8
+   * ft and its 9 ft.
    */
   export type TieLength = "8ft6in" | "8ft" | "9ft";
   /** The saved obstacle kind and optional authored dimensions. */
@@ -132,7 +129,9 @@ export namespace AutoMovieArchetypeObstacle {
   export interface IOtherObstacleParams extends ISharedParams {
     /** Which obstacle. */
     kind: Exclude<Kind, "crosstie">;
+    /** Only a crosstie reads a section. */
     section?: never;
+    /** Only a crosstie reads a length. */
     tieLength?: never;
   }
   /**
@@ -169,9 +168,13 @@ export namespace AutoMovieArchetypeObstacle {
 
   /** The `ESTIMATES`. */
   export interface IEstimates {
+    /** A crowd barrier's foot, front to back, metres. */
     foot: number;
+    /** A crowd barrier's bottom rail's height, metres. */
     bottomRail: number;
+    /** A crowd barrier picket's diameter, metres. */
     picket: number;
+    /** A stanchion base's thickness, metres. */
     plate: number;
   }
   interface ISharedParams extends Partial<Record<Dimension, number>> {

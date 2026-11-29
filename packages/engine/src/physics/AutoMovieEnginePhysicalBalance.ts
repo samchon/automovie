@@ -193,13 +193,13 @@ export namespace AutoMovieEnginePhysicalBalance {
   /**
    * Advance one body's generic recovery controller from actual floor manifolds.
    * Root tracking is withdrawn on unrecoverable support loss. Recovery requests
-   * use the shared support-swing interpolator and bounded endpoint motors; their
-   * completed placements remain offsets on subsequent authored goals, so the
-   * planner and physical support do not snap apart at landing.
+   * use the shared support-swing interpolator and bounded endpoint motors;
+   * their completed placements remain offsets on subsequent authored goals, so
+   * the planner and physical support do not snap apart at landing.
    *
-   * The controller is a machine of phases, each a function from the state and the
-   * body's readings (`physicalBalanceSense`) to the next state and its commands,
-   * none writing its input, run in this order: authored handoff
+   * The controller is a machine of phases, each a function from the state and
+   * the body's readings (`physicalBalanceSense`) to the next state and its
+   * commands, none writing its input, run in this order: authored handoff
    * (`AutoMovieEnginePhysicalBalance.handoff`), the stance feet's seating
    * (`AutoMovieEnginePhysicalBalance.ramp`), the stance
    * (`AutoMovieEnginePhysicalBalance.stance`), the plan
@@ -208,8 +208,8 @@ export namespace AutoMovieEnginePhysicalBalance {
    * (`AutoMovieEnginePhysicalBalance.settle`). The swing's drives are applied
    * here, and the caller's state becomes the last phase's.
    *
-   * One machine serves every body whatever its contacts: the plan balances on the
-   * planted contacts' hull, and a step out of a fall is the disturbance's
+   * One machine serves every body whatever its contacts: the plan balances on
+   * the planted contacts' hull, and a step out of a fall is the disturbance's
    * prepared response (`preparePhysicalDisturbanceSpan`), its inputs recorded
    * here on the substep after a stated push.
    */
@@ -274,8 +274,8 @@ export namespace AutoMovieEnginePhysicalBalance {
   /**
    * The quickest swing over a distance with a clearance under an acceleration
    * bound, seconds: the longer of the minimum-jerk transfer's and the
-   * clearance's, sqrt(max(MINIMUM_JERK d, CLEARANCE h) / a), and no shorter than
-   * `MINIMUM_SWING`.
+   * clearance's, sqrt(max(MINIMUM_JERK d, CLEARANCE h) / a), and no shorter
+   * than `MINIMUM_SWING`.
    */
   export function duration(
     distance: number,
@@ -573,9 +573,10 @@ export namespace AutoMovieEnginePhysicalBalance {
    *
    * Between them each plan's capture point xi_d is a chain of closed forms read
    * off the built plan on fixed soles: an exponential from a constant pivot, q
-   * + r e^(omega t), or a cubic, a0 + a1 t + a2 t^2 + a3 t^3. The ICP
-   * controller acts on the error e = xi - xi_d
-   * (`AutoMovieEnginePhysicalIcpController`, Zulu's gains):
+   *
+   * - R e^(omega t), or a cubic, a0 + a1 t + a2 t^2 + a3 t^3. The ICP controller
+   *   acts on the error e = xi - xi_d (`AutoMovieEnginePhysicalIcpController`,
+   *   Zulu's gains):
    *
    * - Its proportional law, the pivot xi_d - xi_d' / omega + (1 + K_p) e, gives
    *   e(t) = e0 e^(-omega K_p t) along and across the plan's motion, split at
@@ -615,8 +616,13 @@ export namespace AutoMovieEnginePhysicalBalance {
 
   /** The `input` argument of `retarget`. */
   export interface IRetargetInput {
+    /** Whether the requested limb has begun unloading. */
     unloading: boolean;
+
+    /** The requested limb's own step, when it has one. */
     own?: NonNullable<IAutoMoviePhysicalBalance.IResult["step"]>;
+
+    /** The best step over every limb. */
     best: NonNullable<IAutoMoviePhysicalBalance.IResult["step"]>;
   }
 }

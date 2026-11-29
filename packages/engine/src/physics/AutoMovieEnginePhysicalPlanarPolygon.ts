@@ -420,13 +420,19 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
 
   /** The `point` argument of `local`. */
   export interface ILocalPoint {
+    /** The world x coordinate, metres. */
     x: number;
+
+    /** The world z coordinate, metres. */
     z: number;
   }
 
   /** The result of `world`. */
   export interface IWorldResult {
+    /** The world x coordinate, metres. */
     x: number;
+
+    /** The world z coordinate, metres. */
     z: number;
   }
 
@@ -437,7 +443,10 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
 
   /** One element of the result of `rows`. */
   export interface IRowsResultItem {
+    /** The row's coefficients `[ax, ay]` on the frame's x and y. */
     a: [number, number];
+
+    /** The row's bound, metres: the point holds where `a . p <= b`. */
     b: number;
   }
 

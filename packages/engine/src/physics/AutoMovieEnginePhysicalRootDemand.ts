@@ -456,18 +456,33 @@ export namespace AutoMovieEnginePhysicalRootDemand {
 
   /** The `desired` of `IInputIcp`. */
   export interface IInputIcpDesired {
+    /** The planned capture point this substep, world x and z, metres. */
     position: IInputIcpDesiredPosition;
+    /** The planned capture point's rate, world x and z, metres per second. */
     velocity: IInputIcpDesiredVelocity;
   }
 
   /** The `input` argument of `integrate`. */
   export interface IIntegrateInput {
+    /** The integral before the step; copied, never written. */
     integral: Readonly<AutoMovieEnginePhysicalStanceBalance.IIntegral>;
+    /** The stance's demand this step. */
     stance: AutoMovieEnginePhysicalStanceDemand.IResult;
+    /**
+     * The stance feet's shares by endpoint bone; any share below one freezes
+     * the integral.
+     */
     feet: Readonly<Record<string, IIntegrateInputFeetEntry>>;
+    /**
+     * The measured supports, whose centres of pressure weighted by their normal
+     * impulses give the realized centre of pressure.
+     */
     supports: readonly IAutoMovieCollectPhysicalSupports.ISupport[];
+    /** The lifted limbs; a change of this set resets the bias. */
     swinging: readonly string[];
+    /** Whether a push lands this step, which freezes the integral. */
     pushed?: boolean;
+    /** The integration duration, seconds. */
     dt: number;
   }
 
@@ -481,26 +496,41 @@ export namespace AutoMovieEnginePhysicalRootDemand {
 
   /** The `seating` of `IInput`. */
   export interface IInputSeatingEntry {
+    /** The bearing share in [0, 1], ramping toward whether the foot is grounded. */
     bearing?: number;
+    /**
+     * The flatness share in [0, 1], ramping toward whether the foot is grounded
+     * and seated.
+     */
     flat?: number;
+    /**
+     * The low-passed measured floor load, newtons, which decides lift-off and
+     * touchdown only.
+     */
     load?: number;
   }
 
   /** The `position` of `desired` of `IInputIcp`. */
   export interface IInputIcpDesiredPosition {
+    /** The world x coordinate, metres. */
     x: number;
+    /** The world z coordinate, metres. */
     z: number;
   }
 
   /** The `velocity` of `desired` of `IInputIcp`. */
   export interface IInputIcpDesiredVelocity {
+    /** The world x velocity, metres per second. */
     x: number;
+    /** The world z velocity, metres per second. */
     z: number;
   }
 
   /** The `feet` of the `input` argument of `integrate`. */
   export interface IIntegrateInputFeetEntry {
+    /** The foot's bearing share, in [0, 1]. */
     bearing: number;
+    /** The foot's flatness share, in [0, 1]. */
     flat: number;
   }
 }

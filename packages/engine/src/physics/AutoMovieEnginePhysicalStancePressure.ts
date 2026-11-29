@@ -92,16 +92,28 @@ export namespace AutoMovieEnginePhysicalStancePressure {
 
   /** One element of `outlines` of the `input` argument of `objective`. */
   export interface IObjectiveInputOutline {
+    /** The planted stance limb. */
     limb: Limb;
+
+    /** The limb's contact outline, world metres. */
     outline: IAutoMovieVector3[];
   }
 
   /** The `input` argument of `objective`. */
   export interface IObjectiveInput {
+    /** The centre of mass, world metres, the yaw objective's centre. */
     center: IAutoMovieVector3;
+
+    /** Whether a limb swings, which adds the yaw objective. */
     swinging: boolean;
+
+    /** The planted stance limbs and their outlines. */
     outlines: readonly IObjectiveInputOutline[];
+
+    /** The planted poses of the stance limbs' carriers, by bone. */
     planted: Readonly<Record<string, IAutoMovieRigidTransform>>;
+
+    /** The ICP controller's desired centre of pressure, world metres. */
     point: IAutoMovieVector3;
   }
 

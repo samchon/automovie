@@ -16,6 +16,7 @@ export interface IAutoMovieRenderViewerSnapshotRenderer {
 }
 
 export namespace IAutoMovieRenderViewerSnapshotRenderer {
+  /** The canvas members the snapshot adapter reads. */
   export interface ISnapshotCanvas {
     /** Current physical canvas pixel width after the original draw. */
     width: number;

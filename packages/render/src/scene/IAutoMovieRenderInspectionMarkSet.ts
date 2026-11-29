@@ -20,8 +20,12 @@ export interface IAutoMovieRenderInspectionMarkSet {
 }
 
 export namespace IAutoMovieRenderInspectionMarkSet {
+  /** One mark and the colour it is drawn in. */
   export interface IColoredMark {
+    /** The mark. */
     mark: IAutoMovieMark;
+
+    /** The sRGB hex colour, the flag colour already applied. */
     color: number;
   }
 }

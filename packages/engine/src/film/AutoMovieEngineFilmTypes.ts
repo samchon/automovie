@@ -20,12 +20,15 @@ export namespace AutoMovieEngineFilmTypes {
   > &
     IStagedFramerNodes;
 
+  /** The staged scene a subject framer reads node placements from. */
   export type IStagedFramerNodes = {
     /** The admitted node placements. */
     staged: IFramerScene;
   };
 
+  /** The staged scene's node list, the only part a framer reads. */
   export type IFramerScene = {
+    /** Staged scene whose nodes carry the admitted placements. */
     scene: Pick<IAutoMovieScene, "nodes">;
   };
 

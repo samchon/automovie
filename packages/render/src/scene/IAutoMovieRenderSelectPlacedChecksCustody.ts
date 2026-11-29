@@ -16,8 +16,11 @@ export interface IAutoMovieRenderSelectPlacedChecksCustody extends IAutoMovieRen
 }
 
 export namespace IAutoMovieRenderSelectPlacedChecksCustody {
+  /** One holder change of the schedule. */
   export interface IHolderChange {
+    /** The film second this entry starts owning, until the next entry. */
     readonly from: number;
+    /** The declared holder's name in `holders`, or null for a free prop. */
     readonly holder: string | null;
   }
 }

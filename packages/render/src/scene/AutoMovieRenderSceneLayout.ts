@@ -399,13 +399,22 @@ export namespace AutoMovieRenderSceneLayout {
     return buildModelImplementation(model, resolveTexture);
   }
 
+  /** Drawing colour and total point budget for construction polylines. */
   export interface IConstructionDisplayOptions {
+    /** Line colour, a 24-bit RGB value in [0, 0xffffff]. */
     color: number;
+    /** Most points over every line, at least one; more throws. */
     maxPoints: number;
   }
 
+  /** The construction lines' group and the disposer of what it owns. */
   export interface IConstructionDisplay {
+    /** One line object per polyline, named by its id; the caller mounts it. */
     object: THREE.Group;
+    /**
+     * Release the owned material and geometries; idempotent, and it attempts
+     * every resource.
+     */
     dispose: () => Promise<void>;
   }
 }

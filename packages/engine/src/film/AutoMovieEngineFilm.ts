@@ -4085,14 +4085,41 @@ export namespace AutoMovieEngineFilm {
 
   /** The `admission` argument of `plantPerformShotStanceFeet`. */
   export interface IPlantPerformShotStanceFeetAdmission {
+    /**
+     * Shot duration in seconds. Support windows must begin within it, and
+     * support boundaries after the clip end still check the held terminal root
+     * up to it.
+     */
     duration: number;
+
+    /**
+     * Collector for explicit-support violations: windows that begin after the
+     * shot, opening plants off their admitted support and sampled roots off an
+     * eligible footprint.
+     */
     out: IAutoMovieViolationAppendSink;
   }
 
   /** The `selection` argument of `resolveMotionTakeAnchor`. */
   export interface IResolveMotionTakeAnchorSelection {
+    /**
+     * Seconds on the edited output clock, within `[0, runtime]`; outside that
+     * range the resolution throws.
+     */
     outputSeconds: number;
+
+    /**
+     * Zero-based sequence entry that must own the instant. Required inside a
+     * transition overlap to choose the outgoing or incoming occurrence;
+     * elsewhere it must match the selected entry or the resolution throws.
+     */
     entry?: number;
+
+    /**
+     * Outgoing (`before`) or incoming (`after`) side, default `after`. `before`
+     * needs a hard cut or the sequence end; `after` is refused at the sequence
+     * end.
+     */
     side?: IAutoMovieMotionTakeAnchor["side"];
   }
 
@@ -4101,15 +4128,19 @@ export namespace AutoMovieEngineFilm {
    * `sequenceEditorialMarkerTimeline`.
    */
   export interface ISequenceEditorialMarkerTimelinePropsShotByIdEntry {
+    /** Source shot whose duration and markers are projected. */
     shot: Pick<IAutoMovieShot, "duration" | "editorialMarkers">;
   }
 
   /** The `props` argument of `sequenceEditorialMarkerTimeline`. */
   export interface ISequenceEditorialMarkerTimelineProps {
+    /** Playback entries of the prepared cut on the output clock. */
     timeline: Pick<
       IAutoMoviePreparePlaybackTimeline.IResult["timeline"],
       "entries"
     >;
+
+    /** Prepared source shots keyed by shot id. */
     shotById: ReadonlyMap<
       string,
       ISequenceEditorialMarkerTimelinePropsShotByIdEntry

@@ -281,22 +281,37 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
 
   /** The `input` argument of `swingBound`. */
   export interface ISwingBoundInput {
+    /** The limb's effective mass at its endpoint, kg. */
     effective: number;
+
+    /** The endpoint's distance from the limb's first joint, metres. */
     length: number;
+
+    /** The first joint's declared torque, N m. */
     torque: number;
   }
 
   /** The result of `swingLeg`. */
   export interface ISwingLegResult {
+    /** The limb's effective mass at its endpoint, kg (`swingMass`). */
     mass: number;
+
+    /** The endpoint's distance from the limb's first joint, metres. */
     length: number;
+
+    /** The first joint's declared torque, N m: its strongest axis's bound. */
     torque: number;
   }
 
   /** The `input` argument of `swingForce`. */
   export interface ISwingForceInput {
+    /** The limb's effective mass at its endpoint, kg. */
     mass: number;
+
+    /** Gravity's magnitude, metres per second squared. */
     gravity: number;
+
+    /** The path's acceleration, world metres per second squared. */
     acceleration: IAutoMovieVector3;
   }
 }

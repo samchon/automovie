@@ -188,9 +188,16 @@ export namespace AutoMovieRenderSceneShadow {
     retireCubeDepthImplementation(renderer, handle);
   }
 
+  /**
+   * One shadow retirement that `guardRetirement` runs, with the references it
+   * retains if the retirement fails.
+   */
   export interface IShadowRetirementAttempt {
+    /** The shadow targets and depth textures being retired. */
     resources: readonly (THREE.RenderTarget | THREE.Texture)[];
+    /** The native depth textures acquired for the retirement. */
     nativeDepth: readonly WebGLTexture[];
+    /** Retire the resources; a throw leaves the renderer's record in place. */
     run: () => void;
   }
 }

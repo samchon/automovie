@@ -26,10 +26,31 @@ export namespace AutoMovieCliProduction {
     ) => ReadonlyMap<string, string>;
   }
 
+  /** The command's target selection, check filter, gate and run mode. */
   export interface IRunCheckOptions {
+    /**
+     * Target IDs to evaluate, in this order; empty selects the only defined
+     * target and refuses when there are several.
+     */
     subjects: string[];
+
+    /**
+     * Check IDs to evaluate, each of which must exist in a selected target;
+     * empty selects every check.
+     */
     only: string[];
+
+    /**
+     * The verification stage whose named requirements every selected target
+     * must define and the report includes even outside `only`; null for no
+     * gate.
+     */
     require: string | null;
+
+    /**
+     * Whether to execute the chosen enabled checks; otherwise only their status
+     * is read.
+     */
     run: boolean;
   }
 

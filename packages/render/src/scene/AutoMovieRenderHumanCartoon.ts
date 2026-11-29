@@ -139,6 +139,7 @@ export namespace AutoMovieRenderHumanCartoon {
     return buildHumanCartoonFaceImplementation(head, expression, pose);
   }
 
+  /** One FACS action unit's drawing intensity on one side or both. */
   export interface IUnitIntensity {
     /** FACS action name; unsupported nonzero actions are reported. */
     unit: string;
@@ -148,11 +149,13 @@ export namespace AutoMovieRenderHumanCartoon {
     side: "left" | "right" | "both";
   }
 
+  /** A mouth action's separate left and right intensities in [0, 1]. */
   export interface IBilateralMouthIntensity {
     /** Left intensity. */ left: number;
     /** Right intensity. */ right: number;
   }
 
+  /** One eye's gaze; omitted coordinates are zero degrees. */
   export interface IEyeGaze {
     /** Degrees, positive upward. */
     vertical?: number;

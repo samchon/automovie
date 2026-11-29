@@ -136,7 +136,10 @@ export namespace AutoMovieArchetypeMirror {
    * without read sizes.
    */
   export interface IKindSizes {
+    /** Bobrick B-290's standard sizes, inches width by height. */
     wall: "18x30" | "18x36" | "24x30" | "24x36" | "24x48" | "24x60" | "24x72";
+
+    /** A standing mirror has no read size names. */
     cheval: never;
   }
 

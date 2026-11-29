@@ -150,6 +150,7 @@ export namespace AutoMovieArchetypeBoard {
    * without read sizes.
    */
   export interface IKindSizes {
+    /** Ghent M1's whiteboard sizes, height by width, inches. */
     whiteboard:
       | "24x36-7/16"
       | "36-7/16x48-15/32"
@@ -162,6 +163,8 @@ export namespace AutoMovieArchetypeBoard {
       | "48-15/32x120-19/32"
       | "48-15/32x144-19/32"
       | "48-15/32x192-19/32";
+
+    /** Claridge's chalkboard sizes, height by width, feet. */
     blackboard:
       | "2x3ft"
       | "2x4ft"
@@ -174,6 +177,8 @@ export namespace AutoMovieArchetypeBoard {
       | "4x12ft"
       | "4x14ft"
       | "4x16ft";
+
+    /** Ghent 059's notice board sizes, height by width, feet. */
     noticeBoard: "3x5ft" | "4x4ft" | "4x5ft" | "4x6ft" | "4x8ft";
   }
 

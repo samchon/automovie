@@ -39,6 +39,7 @@ export namespace AutoMovieRenderFilmShading {
     return bakeFilmProbesImplementation(props);
   }
 
+  /** Inputs for baking one second's irradiance probes. */
   export interface IBakeProbeProps {
     /** The renderer, with its read-back members. */
     renderer: IAutoMovieRenderFilmIndirectRenderer;

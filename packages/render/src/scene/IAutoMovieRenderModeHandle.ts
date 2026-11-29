@@ -51,6 +51,7 @@ export interface IAutoMovieRenderModeHandle {
 }
 
 export namespace IAutoMovieRenderModeHandle {
+  /** What a semantic mask pass painted and what it left out. */
   export interface ISemanticCoverage {
     /** Meshes painted a semantic colour. */
     painted: number;

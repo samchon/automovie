@@ -25,9 +25,15 @@ export interface IAutoMovieRenderMaterialOverlayShading {
 }
 
 export namespace IAutoMovieRenderMaterialOverlayShading {
+  /** Linear factors on the overlay image's colour channels. */
   export interface IColorFactor {
+    /** Linear factor on the red channel. */
     r: number;
+
+    /** Linear factor on the green channel. */
     g: number;
+
+    /** Linear factor on the blue channel. */
     b: number;
   }
 }

@@ -35,6 +35,20 @@ export class AutoMovieRenderPlayer {
   private lastSample: IAutoMovieMotionSample | null = null;
   private lastUpdateSeconds: number | null = null;
 
+  /**
+   * Bind a clip to a built model and its rig.
+   *
+   * @param target The built model whose bones and expression sinks are posed.
+   * @param skeleton The model's rig, whose ROM `clampToRom` applies.
+   * @param motion The clip to play; `setMotion` swaps it.
+   * @param jointAxes Optional clinical axes per bone, used to articulate the
+   *   sampled joint angles.
+   * @param clampToRom Whether each sampled pose is clamped into the skeleton's
+   *   ROM before it is applied; false by default.
+   * @param restFrames Optional per-bone rest frames that map clinical angles
+   *   into the rig's rest-relative space; without them, angles are raw
+   *   rig-space.
+   */
   public constructor(
     private readonly target: IAutoMovieRenderModelObject,
     private readonly skeleton: IAutoMovieSkeleton,

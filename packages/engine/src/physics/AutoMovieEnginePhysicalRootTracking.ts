@@ -286,19 +286,44 @@ export namespace AutoMovieEnginePhysicalRootTracking {
     velocity: IInputDesiredVelocity;
   };
 
+  /** The planned capture point's rate, world x and z, metres per second. */
   export type IInputDesiredVelocity = { x: number; z: number };
 
+  /** The planned capture point, world x and z, metres. */
   export type IInputDesiredPosition = { x: number; z: number };
 
   /** The `seating` of `IInput`. */
   export interface IInputSeatingEntry {
+    /** Whether the foot's sole is flat on its plant. */
     seated: boolean;
+    /**
+     * The second the present seating, or the pending change to it, began, local
+     * seconds.
+     */
     since: number;
+    /** The bearing share in [0, 1], ramping toward whether the foot is grounded. */
     bearing?: number;
+    /**
+     * The flatness share in [0, 1], ramping toward whether the foot is grounded
+     * and seated.
+     */
     flat?: number;
+    /**
+     * The low-passed measured floor load, newtons, which decides lift-off and
+     * touchdown only.
+     */
     load?: number;
+    /**
+     * The entry share in [0, 1]: zero while the foot is out of contact and
+     * unloaded, ramping in once it touches again.
+     */
     entry?: number;
+    /** The sole's own height spread latched when its stance began, metres. */
     relief?: number;
+    /**
+     * The foot's actual support point and rotation, latched when its stance
+     * began or when it last touched again, world frame.
+     */
     anchor?: IInputSeatingEntryAnchor;
   }
 
@@ -309,13 +334,20 @@ export namespace AutoMovieEnginePhysicalRootTracking {
 
   /** The `input` argument of `moment`. */
   export interface IMomentInput {
+    /** The trunk's orientation servo moment, world N m. */
     trunk: IAutoMovieVector3;
+    /** Each swinging hip's torque on its thigh, world N m. */
     swings: readonly IAutoMovieVector3[];
   }
 
   /** The `anchor` of `seating` of `IInput`. */
   export interface IInputSeatingEntryAnchor {
+    /**
+     * The foot's actual support point, world metres, latched when its stance
+     * began or when it last touched again.
+     */
     point: IAutoMovieVector3;
+    /** The foot's rotation latched with `point`, world frame. */
     rotation: IAutoMovieQuaternion;
   }
 }

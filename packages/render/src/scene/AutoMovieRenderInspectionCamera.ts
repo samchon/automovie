@@ -94,20 +94,24 @@ export namespace AutoMovieRenderInspectionCamera {
     | INearClipOverBudget
     | INearClipUnmeasured;
 
+  /** A near-clip check that found no surface in front of the near plane. */
   export interface INearClipClear {
     /**
      * Every examined triangle stays on or beyond the near plane inside the
      * frame.
      */
     success: true;
+    /** Discriminator of a clear check. */
     type: "clear";
     /** Drawn triangles examined. */
     triangles: number;
   }
 
+  /** A near-clip check that found a clipped surface, with its witness. */
   export interface INearClipClipped {
     /** Some drawn surface inside the frame lies in front of the near plane. */
     success: true;
+    /** Discriminator of a clipped check. */
     type: "clipped";
     /** Drawn triangles examined. */
     triangles: number;
@@ -127,23 +131,27 @@ export namespace AutoMovieRenderInspectionCamera {
     opaque: boolean;
   }
 
+  /** A near-clip check stopped by the caller's triangle budget. */
   export interface INearClipOverBudget {
     /**
      * The drawn triangles in front of the near plane exceed the caller's
      * budget; a larger budget completes the check.
      */
     success: false;
+    /** Discriminator of a check over its budget. */
     type: "over-budget";
     /** How far the budget fell short. */
     reason: string;
   }
 
+  /** A near-clip check that cannot run. */
   export interface INearClipUnmeasured {
     /**
      * The surface cannot be checked: an unreadable drawable or an invalid
      * budget.
      */
     success: false;
+    /** Discriminator of an unmeasured check. */
     type: "unmeasured";
     /** Why the check cannot run. */
     reason: string;
@@ -232,6 +240,7 @@ export namespace AutoMovieRenderInspectionCamera {
   /** The near-surface measure, or why it stopped. */
   export type INearSurfaceResult = INearSurfaceMeasured | INearSurfaceStopped;
 
+  /** A near-surface measure that cast every ray. */
   export interface INearSurfaceMeasured {
     /** Every ray was cast. */
     success: true;
@@ -239,6 +248,7 @@ export namespace AutoMovieRenderInspectionCamera {
     value: INearSurface;
   }
 
+  /** A near-surface measure stopped by its triangle budget. */
   export interface INearSurfaceStopped {
     /** The near triangles exceed the budget; a larger budget completes it. */
     success: false;
@@ -466,15 +476,19 @@ export namespace AutoMovieRenderInspectionCamera {
     | IFrameEdgeCrossed
     | IFrameEdgeUnmeasured;
 
+  /** A frame-edge check whose bounds lie inside every side. */
   export interface IFrameEdgeInside {
     /** The bounds lie inside all four side planes. */
     success: true;
+    /** Discriminator of bounds inside the frame. */
     type: "inside";
   }
 
+  /** A frame-edge check whose bounds cross some side. */
   export interface IFrameEdgeCrossed {
     /** The bounds cross at least one side plane. */
     success: true;
+    /** Discriminator of bounds crossing the frame. */
     type: "crossed";
     /** Crossed sides in right, left, bottom, top order. */
     crossings: IFrameEdgeCrossing[];
@@ -482,6 +496,7 @@ export namespace AutoMovieRenderInspectionCamera {
     surface: IFrameEdgeSurfaceResult;
   }
 
+  /** A frame-edge check that cannot run. */
   export interface IFrameEdgeUnmeasured {
     /** The bounds or projection cannot be read. */
     success: false;

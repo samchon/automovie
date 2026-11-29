@@ -12,11 +12,18 @@ export type IAutoMovieRenderObservePlacedSceneNativeSupport = Omit<
   IAutoMovieRenderObservePlacedSceneNativeSupport.IBoundSupport;
 
 export namespace IAutoMovieRenderObservePlacedSceneNativeSupport {
+  /** The support rule's binding to displayed native nodes. */
   export interface IBoundSupport {
+    /** Discriminator of a support bound to placed Three objects. */
     readonly kind: "scene-support";
+    /**
+     * Omitted when the declared active contact cannot be observed in the placed
+     * scene.
+     */
     readonly sample?: IAutoMovieRenderObservePlacedSceneNativeSupport.ISupportSample;
   }
 
+  /** The placed socket and support objects and the expected anchor. */
   export interface ISupportSample {
     /** Actual selected contact socket, with its origin at the observed point. */
     readonly socket: Object3D;

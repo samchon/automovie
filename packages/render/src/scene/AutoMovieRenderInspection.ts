@@ -530,9 +530,13 @@ export namespace AutoMovieRenderInspection {
     return placeInspectionLabelsImplementation(props);
   }
 
+  /** One path to label and its world-space bounds. */
   export interface ILabelBox {
+    /** The labelled object path. */
     path: string;
+    /** The bounds' minimum corner, world metres. */
     min: IAutoMovieVector3;
+    /** The bounds' maximum corner, world metres. */
     max: IAutoMovieVector3;
   }
 

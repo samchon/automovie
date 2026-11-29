@@ -107,10 +107,19 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
 
   /** The `input` argument of `raw`. */
   export interface IRawInput {
+    /** The swing time left, seconds. */
     remaining: number;
+
+    /** The capture point. */
     capture: Polygon.IPoint;
+
+    /** The pendulum's rate, per second. */
     omega: number;
+
+    /** The support's clockwise outline. */
     foot: readonly Polygon.IPoint[];
+
+    /** The step range for the far circle, metres. */
     range: number;
   }
 }

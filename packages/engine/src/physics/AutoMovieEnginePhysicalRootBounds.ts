@@ -69,7 +69,15 @@ export namespace AutoMovieEnginePhysicalRootBounds {
 
   /** The `seating` of `IInput`. */
   export interface IInputSeatingEntry {
+    /**
+     * The bearing share in [0, 1], ramping toward whether the foot is grounded;
+     * omitted counts as one.
+     */
     bearing?: number;
+    /**
+     * The entry share in [0, 1]: zero while the foot is out of contact and
+     * unloaded, ramping in once it touches again; omitted counts as one.
+     */
     entry?: number;
   }
 }

@@ -476,6 +476,7 @@ export class AutoMovieRenderFilmResponseStage {
 }
 
 export namespace AutoMovieRenderFilmResponseStage {
+  /** Inputs for drawing a scene with the film's response. */
   export interface IDrawProps {
     /** The renderer, whose current target receives the picture. */
     renderer: IAutoMovieRenderFilmResponseRenderer;
@@ -506,6 +507,7 @@ export namespace AutoMovieRenderFilmResponseStage {
     alpha?: AutoMovieRenderFilmAlpha;
   }
 
+  /** Which sub-frame sample of one second `accumulate` renders. */
   export interface IAccumulationSample {
     /** The film's response at the frame's second. */
     optics: IAutoMovieFilmOptics;

@@ -88,9 +88,16 @@ export namespace AutoMovieArchetypeDeer {
 
   /** The `ANTLERS`. */
   export interface IAntlers {
+    /** Curve length along the antler, not root to tip, metres. */
     curve: number;
+
+    /** Tip-to-tip width, metres. */
     tipWidth: number;
+
+    /** Long diameter of the base ellipse, metres. */
     baseLong: number;
+
+    /** Short diameter of the base ellipse, metres. */
     baseShort: number;
   }
 

@@ -416,31 +416,49 @@ export namespace AutoMovieArchetypeQuadrupedGait {
 
   /** The `nod` of `IGait`. */
   export interface IGaitNod {
+    /** Head pitch range in a stride, degrees. */
     range: number;
+
+    /**
+     * When the nod peaks: `support` highest on fore lift-off, `bob` with the
+     * trunk cycle, `lead` lowest at the leading fore foot's landing.
+     */
     timing: "support" | "bob" | "lead";
   }
 
   /** The `fold` of `IGait`. */
   export interface IGaitFold {
+    /** Peak carpus fold during the fore swing, degrees. */
     fore: number;
+
+    /** Peak hock fold during the hind swing, degrees. */
     hind: number;
   }
 
   /** The `lift` of `IGait`. */
   export interface IGaitLift {
+    /** A fore foot's mid-swing clearance, a fraction of withers height. */
     fore: number;
+
+    /** A hind foot's mid-swing clearance, a fraction of withers height. */
     hind: number;
   }
 
   /** The `follow` of `ITable`. */
   export interface ITableFollow {
+    /** The fraction of fore foot travel the shoulder follows. */
     fore: number;
+
+    /** The fraction of hind foot travel the hip follows. */
     hind: number;
   }
 
   /** The result of `range`. */
   export interface IRangeResult {
+    /** The gait's least speed at the height, metres per second. */
     minimum: number;
+
+    /** The gait's greatest speed at the height, metres per second. */
     maximum: number;
   }
 }

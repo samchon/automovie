@@ -54,15 +54,33 @@ export namespace IAutoMovieViewerInspectorScene {
    */
   export type IIncident = IFirstIncident | IEpisodeIncident;
 
+  /** A confirmed error's first visit in the mount's recent history. */
   export interface IFirstIncident {
+    /** Discriminator of a first visit. */
     kind: "first";
+
+    /** The finding and the time it was observed at. */
     observation: IAutoMovieInspectionDiagnostics.IObservation;
   }
 
+  /**
+   * A closed span of one finding's observations, reported only when it joins
+   * more than one sample and includes a new observation.
+   */
   export interface IEpisodeIncident {
+    /** Discriminator of a closed span. */
     kind: "episode";
+
+    /** What joined the span's samples. */
     basis: EpisodeBasis;
+
+    /** The span's first, worst and last observations and its sample count. */
     episode: IAutoMovieInspectionDiagnostics.IEpisode;
+
+    /**
+     * The time of the span's first sample, which can differ from the first
+     * observation's witness time.
+     */
     firstSample: IAutoMovieInspectionDiagnostics.ITime;
   }
 
@@ -135,6 +153,7 @@ export namespace IAutoMovieViewerInspectorScene {
     droppedLabels: readonly IAutoMovieInspectionDroppedLabel[];
   }
 
+  /** One kept label and the paint box it was placed at. */
   export interface ILabel {
     /** The labelled path. */
     path: string;

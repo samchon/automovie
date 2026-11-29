@@ -66,6 +66,7 @@ export namespace AutoMovieRenderSurfaceAppearance {
     return createImplementation(props);
   }
 
+  /** One surface mesh and the physical bone carrying its vertices. */
   export interface IBoneSurface {
     /** Physical bone whose local frame defines this surface's sample frame. */
     bone: string;

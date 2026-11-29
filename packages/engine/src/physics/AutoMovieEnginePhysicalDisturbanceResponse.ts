@@ -413,7 +413,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
   /** One element of `contacts` of `IResponse`. */
   export interface IResponseContact {
+    /** When this set of limbs starts standing, local seconds. */
     start: number;
+
+    /** The endpoint bones of the limbs standing on the floor. */
     bones: string[];
   }
 
@@ -424,7 +427,13 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
   /** The result of `attempt`. */
   export interface IAttemptResult {
+    /**
+     * Whether the swing sole can hold the capture point at touchdown within the
+     * reachable region.
+     */
     holds: boolean;
+
+    /** Whether the candidate has a preferred swing time to step in. */
     capturable: boolean;
   }
 

@@ -41,9 +41,16 @@ export interface IAutoMovieRenderAccumulateFilmSamplesProps {
 }
 
 export namespace IAutoMovieRenderAccumulateFilmSamplesProps {
+  /** One film sample about to be drawn, as `around` receives it. */
   export interface IPreparedFilmSample {
+    /**
+     * The camera the sample is drawn through: `scratch` moved by the lens
+     * offset, or the resolved camera unmoved.
+     */
     camera: THREE.Camera;
+    /** The sample's second, where the scene is placed for it. */
     seconds: number;
+    /** The sample's zero-based place in drawing order. */
     index: number;
   }
 }

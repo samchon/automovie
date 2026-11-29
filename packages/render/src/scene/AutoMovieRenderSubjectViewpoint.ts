@@ -155,13 +155,19 @@ export namespace AutoMovieRenderSubjectViewpoint {
     );
   }
 
+  /** An inspection heading in degrees. */
   export interface IHeading {
+    /** Turn about the vertical, degrees; zero faces -Z, positive faces -X. */
     yaw: number;
+    /** Elevation, degrees; positive points upward. */
     pitch: number;
   }
 
+  /** The pose's clip range, checked only by ordered comparisons. */
   export interface IClipPlanes {
+    /** Near clip distance, metres. */
     near: number;
+    /** Far clip distance, metres. */
     far: number;
   }
 }

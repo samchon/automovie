@@ -116,11 +116,16 @@ export namespace AutoMovieEnginePhysicalRootServo {
 
   /** The `anchor` of `seating` of `IInput`. */
   export interface IInputSeatingEntryAnchor {
+    /**
+     * The foot's world rotation, latched when its stance began or when it last
+     * touched again.
+     */
     rotation: IAutoMovieQuaternion;
   }
 
   /** The `seating` of `IInput`. */
   export interface IInputSeatingEntry {
+    /** The foot's latched support anchor; absent before it is latched. */
     anchor?: IInputSeatingEntryAnchor;
   }
 }

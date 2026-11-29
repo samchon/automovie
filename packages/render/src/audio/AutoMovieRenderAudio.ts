@@ -122,9 +122,18 @@ export namespace AutoMovieRenderAudio {
     drawn: readonly (readonly IAutoMovieDrawnMouth[] | undefined)[];
   }
 
+  /** Inputs for planning a film's dialogue mouths. */
   export interface IPlanDialogueMouthsProps {
+    /** The admitted dialogue lines. */
     lines: readonly IAutoMovieMixFilmSound.ILine[];
+
+    /**
+     * The film's speaker-to-actor bindings; a line moves a mouth only when its
+     * speaker binds to exactly one actor.
+     */
     speakers: readonly IAutoMovieDialogueSpeakerBinding[];
+
+    /** The frame rate the lines were admitted on. */
     frameRate: IAutoMovieProductionFrameRate;
   }
 }

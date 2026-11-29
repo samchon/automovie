@@ -57,8 +57,11 @@ export namespace AutoMovieRenderInspectionOverlay {
     return createInspectionDiagnosticOverlayImplementation();
   }
 
+  /** Inspection stroke width and depth behavior. */
   export interface IStrokeOptions {
+    /** Inspection stroke width in screen pixels. */
     stroke: number;
+    /** Whether the strokes ignore depth. */
     xray: boolean;
   }
 }

@@ -97,8 +97,13 @@ export namespace AutoMovieArchetypeMachine {
    * without read models.
    */
   export interface IKindModels {
+    /** Crane's Merchant 4 and Merchant 6, 895 and 1180 mm wide. */
     vendingMachine: "Merchant 4" | "Merchant 6";
+
+    /** A pay station has no read model names. */
     payStation: never;
+
+    /** An ATM has no read model names. */
     atm: never;
   }
 

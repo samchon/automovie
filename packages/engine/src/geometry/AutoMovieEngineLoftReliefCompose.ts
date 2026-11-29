@@ -13,6 +13,10 @@ import { AutoMovieEngineLoftRelief } from "./AutoMovieEngineLoftRelief";
  * shift and phase-turn evaluation remain owned by AutoMovieEngineLoftRelief.
  */
 export namespace AutoMovieEngineLoftReliefCompose {
+  /**
+   * The position and first phase partial `phase` adds relief to in place, in
+   * world millimetres and millimetres per radian.
+   */
   export type IPhaseValue = Pick<IAutoMovieLoftSurfaceJet, "p" | "t">;
 
   /**

@@ -343,13 +343,31 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
 
   /** The `input` argument of `follow`. */
   export interface IFollowInput {
+    /** The walking state every pushed piece carries. */
     phase: IPiece["phase"];
+
+    /** The plan's capture point the controller tracks. */
     reference: IReference;
+
+    /**
+     * The support polygon in the world-aligned frame (`WORLD`); fewer than
+     * three points never hold the pivot.
+     */
     support: readonly Polygon.IPoint[];
+
+    /** When the interval starts, local seconds. */
     start: number;
+
+    /** When the interval ends, local seconds. */
     end: number;
+
+    /** The capture point at the start. */
     xi: Tools.IFloor;
+
+    /** The centre of mass at the start. */
     c: Tools.IFloor;
+
+    /** The pendulum's natural frequency, per second. */
     omega: number;
   }
 
@@ -361,13 +379,19 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
 
   /** One element of the `split` argument of `crossing`. */
   export interface ICrossingSplitItem {
+    /** The error term's direction and size (`decompose`). */
     b: Tools.IFloor;
+
+    /** The controller gain on this term; the pivot gains `1 + gain`. */
     gain: number;
   }
 
   /** One element of the `split` argument of `reentry`. */
   export interface IReentrySplitItem {
+    /** The error term's direction and size (`decompose`). */
     b: Tools.IFloor;
+
+    /** The controller gain on this term; the pivot gains `1 + gain`. */
     gain: number;
   }
 
@@ -378,13 +402,28 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
 
   /** The `input` argument of `span`. */
   export interface ISpanInput {
+    /** The response's closed-form pieces in time order. */
     pieces: readonly IPiece[];
+
+    /** The span's branch points in time order, returned as given. */
     branches: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch[];
+
+    /** The last recovery step, if the response steps. */
     footstep: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult["footstep"];
+
+    /** The stated disturbance: its omega, mass, gravity, floor and centre. */
     input: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanInput;
+
+    /** When the body is handed back to the physics, local seconds. */
     until: number;
+
+    /** Each foot's endpoint on the floor at a time, by bone. */
     feet: (seconds: number) => Record<string, Tools.IFloor>;
+
+    /** The planted feet's bones at a time. */
     contacts: (seconds: number) => string[];
+
+    /** A planted foot's outline on the floor with its endpoint at a point. */
     outline: (bone: string, at: Tools.IFloor) => Tools.IFloor[];
   }
 }

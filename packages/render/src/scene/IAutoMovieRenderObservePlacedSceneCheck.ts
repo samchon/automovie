@@ -46,6 +46,7 @@ export interface IAutoMovieRenderObservePlacedSceneCheck {
 }
 
 export namespace IAutoMovieRenderObservePlacedSceneCheck {
+  /** An authored track's raw clip findings, prepared by its source owner. */
   export interface IResolvedViolations {
     /** Selects the authored track admission result. */
     readonly kind: "track";
@@ -55,23 +56,37 @@ export namespace IAutoMovieRenderObservePlacedSceneCheck {
     readonly violations?: readonly IAutoMovieConstraintViolation[];
   }
 
+  /** Measured touching evidence for the declared pair at one film second. */
   export interface IObservedContact {
+    /** The pair was observed. */
     readonly success: true;
+    /** Discriminator of a measured pair. */
     readonly type: "measured";
+    /** The film second the evidence describes. */
     readonly seconds: number;
+    /** The exact geometric or completed solver separation, metres. */
     readonly separation: number;
+    /** The solver's normal impulse, N s; null without solver evidence. */
     readonly impulse: number | null;
   }
 
+  /** Evidence that the pair was completely observed and did not touch. */
   export interface IAbsentContact {
+    /** The pair was observed. */
     readonly success: true;
+    /** Discriminator of a pair confirmed apart. */
     readonly type: "absent";
+    /** The film second the evidence describes. */
     readonly seconds: number;
   }
 
+  /** The producer could not observe the pair at one film second. */
   export interface IUnavailableContact {
+    /** The pair was not observed. */
     readonly success: false;
+    /** The film second the evidence describes. */
     readonly seconds: number;
+    /** Why the producer could not observe the pair. */
     readonly reason: string;
   }
 }

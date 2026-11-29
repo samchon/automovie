@@ -41,18 +41,23 @@ export namespace AutoMovieRenderFluidSurface {
     return buildFluidSurfaceObjectImplementation(props);
   }
 
+  /** Inputs for projecting one spray sample into a point cloud. */
   export interface IBuildSprayProps {
+    /** The engine-derived spray sample with its bounded particles. */
     sample: IAutoMovieFluidSpraySample;
+    /** Point material; a default the object owns is created when absent. */
     material?: THREE.PointsMaterial;
   }
 
+  /** Inputs for projecting one free surface into a mesh. */
   export interface IBuildSurfaceProps {
+    /** The engine-derived free surface the mesh copies. */
     surface: IAutoMovieFluidSurface;
     /** Water material; a translucent default is created when absent. */
     material?: THREE.Material;
     /**
-     * Feature mode recorded as flowing metadata; a supplied shader may
-     * consume it.
+     * Feature mode recorded as flowing metadata; a supplied shader may consume
+     * it.
      */
     mode?: AutoMovieWaterFeatureMode;
   }

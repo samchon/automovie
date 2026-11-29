@@ -140,15 +140,27 @@ export interface IAutoMovieEnginePhysicalBinding {
 export namespace IAutoMovieEnginePhysicalBinding {
   /** The `spans` of `IAutoMovieEnginePhysicalBinding`. */
   export interface ISpansEntry {
+    /** The recorded inputs the span was prepared from. */
     input: NonNullable<IAutoMoviePhysicalRecoveryState["span"]>;
+    /** The prepared disturbance response. */
     span: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult;
+    /** Whether the settled response was handed back to the controller. */
     handed?: boolean;
+    /**
+     * Whether the response has started to play, from the first substep the
+     * body's poses were admissible for handoff.
+     */
     started?: boolean;
   }
 
   /** The `supportCoordinates` of `IAutoMovieEnginePhysicalBinding`. */
   export interface ISupportCoordinatesEntry {
+    /** The support limbs' owned descendants with nothing excluded. */
     all: ReadonlySet<string>;
+    /**
+     * The owned descendants of the support limbs disjoint from the active
+     * balance posture.
+     */
     disjoint: ReadonlySet<string>;
   }
 }

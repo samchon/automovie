@@ -231,8 +231,9 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
 
   /**
    * The part of a convex polygon on a half-plane's side, (q - point) . normal
-   * >= 0, as a counter-clockwise hull (Sutherland and Hodgman 1974, one
-   * clipping edge).
+   *
+   * > = 0, as a counter-clockwise hull (Sutherland and Hodgman 1974, one clipping
+   * > edge).
    */
   export function clip(
     polygon: readonly IAutoMovieVector3[],
@@ -290,24 +291,55 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
 
   /** One element of the `feet` argument of `support`. */
   export interface ISupportFeetItem<T> {
+    /** The caller's limb, returned with the foot's bearing set. */
     limb: T;
+
+    /** The seated foot's outline, world metres. */
     outline: readonly IAutoMovieVector3[];
+
+    /**
+     * The bearing share in [0, 1]; under one draws the foot's contacts that
+     * share of the way out from the fully bearing feet's hull. Absent is one.
+     */
     bearing?: number;
+
+    /**
+     * The flatness share; above zero the foot bears on its outline, at zero on
+     * its edge or ankle point.
+     */
     flat: number;
+
+    /**
+     * The ankle point, world metres, the bearing set of an unseated foot whose
+     * edge is unknown.
+     */
     ankle: IAutoMovieVector3;
+
+    /**
+     * Where an unseated foot bears now: the vertices of its bearing face at its
+     * present pose, world metres.
+     */
     edge?: readonly IAutoMovieVector3[];
   }
 
   /** One element of `feet` of the result of `support`. */
   export interface ISupportResultFeetItem<T> {
+    /** The caller's limb. */
     limb: T;
+
+    /** The foot's bearing set, fresh copies, world metres. */
     points: IAutoMovieVector3[];
   }
 
   /** The result of `support`. */
   export interface ISupportResult<T> {
+    /** Each foot's bearing set, in input order. */
     feet: ISupportResultFeetItem<T>[];
+
+    /** The command's polygon: the hull shrunk by `MARGIN`. */
     polygon: IAutoMovieVector3[];
+
+    /** The support itself, the hull of every bearing contact. */
     hull: IAutoMovieVector3[];
   }
 

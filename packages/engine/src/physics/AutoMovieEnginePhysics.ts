@@ -2268,7 +2268,9 @@ export namespace AutoMovieEnginePhysics {
 
   /** The result of `physicalShapeGjkWitness`. */
   export interface IPhysicalShapeGjkWitnessResult {
+    /** The closest distance between the two solids. */
     distance: number;
+    /** The witness point on the second solid. */
     point: IAutoMovieVector3;
   }
 
@@ -2306,16 +2308,36 @@ export namespace AutoMovieEnginePhysics {
 
   /** The `input` argument of `configurePhysicalJointMotor`. */
   export interface IConfigurePhysicalJointMotorInput {
+    /** The world whose native substep the command integrates over. */
     world: AutoMovieEngineXpbdWorld;
+    /** The native joint whose velocity motors are set. */
     native: AutoMovieEngineXpbdJoint;
+    /** Joint whose declared axes, gains and caps are commanded. */
     joint: IAutoMoviePhysicalJoint;
+    /** Current child-relative joint rotation. */
     current: IAutoMovieQuaternion;
+    /** Target child-relative joint rotation. */
     target: IAutoMovieQuaternion;
+    /** Current relative angular velocity in the joint frame, rad/s. */
     velocity: IAutoMovieVector3;
+    /** Target relative angular velocity in the joint frame, rad/s. */
     targetVelocity: IAutoMovieVector3;
+    /** Tracking fraction in [0, 1]. */
     strength: number;
+    /**
+     * Optional joint-frame torque feed-forward, N m, scaled by strength. When
+     * given, each motor's target speed is the posture's alone, without it.
+     */
     feedForward?: IAutoMovieVector3;
+    /**
+     * Fraction of the declared stiffness kept, in [0, 1]; absent keeps all of
+     * it.
+     */
     stiffnessScale?: number;
+    /**
+     * Fraction of the declared active damping kept, in (0, 1]; absent keeps all
+     * of it.
+     */
     dampingScale?: number;
   }
 }

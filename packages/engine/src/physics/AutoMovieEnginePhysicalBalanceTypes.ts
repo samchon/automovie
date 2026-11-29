@@ -363,6 +363,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     velocity: IPrepareDisturbanceSpanInputAuthoredVelocity;
   };
 
+  /** The authored capture point's horizontal velocity, metres per second. */
   export type IPrepareDisturbanceSpanInputAuthoredVelocity = {
     /** The world x velocity, metres per second. */
     x: number;
@@ -370,6 +371,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     z: number;
   };
 
+  /** The authored capture point, world x and z, metres. */
   export type IPrepareDisturbanceSpanInputAuthoredPosition = {
     /** The world x coordinate, metres. */
     x: number;
@@ -419,6 +421,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     length: number;
   };
 
+  /** The hip anchor, horizontal world x and z, metres. */
   export type IPrepareDisturbanceSpanFootLegHip = {
     /** The hip anchor's world x coordinate, metres. */
     x: number;
@@ -434,6 +437,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     forward: IPrepareDisturbanceSpanFootFrameForward;
   };
 
+  /** The sole frame's horizontal forward direction, x and z. */
   export type IPrepareDisturbanceSpanFootFrameForward = {
     /** The x component. */
     x: number;
@@ -441,6 +445,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     z: number;
   };
 
+  /** The sole frame's origin, world x and z, metres. */
   export type IPrepareDisturbanceSpanFootFrameOrigin = {
     /** The world x coordinate, metres. */
     x: number;
@@ -563,6 +568,7 @@ export namespace AutoMovieEnginePhysicalBalanceTypes {
     viable: boolean;
   };
 
+  /** The recovery footstep, world x and z, metres. */
   export type IPrepareDisturbanceSpanResultFootstepPosition = {
     /** The world x coordinate, metres. */
     x: number;

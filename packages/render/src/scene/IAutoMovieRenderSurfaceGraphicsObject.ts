@@ -50,6 +50,7 @@ export interface IAutoMovieRenderSurfaceGraphicsObject {
 }
 
 export namespace IAutoMovieRenderSurfaceGraphicsObject {
+  /** The film response a camera feed is drawn through. */
   export interface IResponsePass {
     /** The film's camera response at the drawn second. */
     optics: IAutoMovieFilmOptics;

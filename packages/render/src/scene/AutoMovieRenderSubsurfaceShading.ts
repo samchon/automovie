@@ -18,9 +18,16 @@ export namespace AutoMovieRenderSubsurfaceShading {
     applySubsurfaceShadingImplementation(material, radius);
   }
 
+  /**
+   * Per-channel subsurface scattering distance, admitted nonnegative by Engine
+   * validation.
+   */
   export interface IScatteringRadius {
+    /** Red channel's scattering distance, metres. */
     r: number;
+    /** Green channel's scattering distance, metres. */
     g: number;
+    /** Blue channel's scattering distance, metres. */
     b: number;
   }
 }

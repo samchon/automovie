@@ -13,14 +13,15 @@ export namespace AutoMovieArchetypeBin {
    * dumpster.
    *
    * Each stands on `y = 0` with its front toward `+Z` and its lid hinged along
-   * its back top edge. It is one of its maker's two models read, whole: the model
-   * given, or one drawn from the seed. A wheeled bin is its body, its lid and two
-   * wheels at its back's foot; `handle` is the bar behind its body by the sheet's
-   * difference of total and bin depth, at the bin's height, where it is gripped
-   * to tip the bin onto its wheels and haul it. A dumpster is its body, narrower
-   * at the base than at the lid, under a lid level at its mean height. `lid` is
-   * the lid's hinge on both; it states no travel, since no source read gives how
-   * far a lid opens. `front` is the front face a person pushes.
+   * its back top edge. It is one of its maker's two models read, whole: the
+   * model given, or one drawn from the seed. A wheeled bin is its body, its lid
+   * and two wheels at its back's foot; `handle` is the bar behind its body by
+   * the sheet's difference of total and bin depth, at the bin's height, where
+   * it is gripped to tip the bin onto its wheels and haul it. A dumpster is its
+   * body, narrower at the base than at the lid, under a lid level at its mean
+   * height. `lid` is the lid's hinge on both; it states no travel, since no
+   * source read gives how far a lid opens. `front` is the front face a person
+   * pushes.
    *
    * A dumpster rests on its steel body: steel on concrete
    * (`AutoMovieArchetypeFriction`).
@@ -235,13 +236,19 @@ export namespace AutoMovieArchetypeBin {
 
   /** A wheelie bin with one of its litre-rated models. */
   export interface IWheelieBinParams extends ISharedParams {
+    /** Discriminator of a wheelie bin. */
     kind: "wheelieBin";
+
+    /** The litre-rated model; drawn from the seed when absent. */
     model?: "240L" | "360L";
   }
 
   /** A dumpster with one of its cubic-yard models. */
   export interface IDumpsterParams extends ISharedParams {
+    /** Discriminator of a dumpster. */
     kind: "dumpster";
+
+    /** The cubic-yard model; drawn from the seed when absent. */
     model?: "2yd" | "3yd";
   }
 

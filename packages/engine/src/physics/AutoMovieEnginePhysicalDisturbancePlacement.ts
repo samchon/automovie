@@ -141,9 +141,16 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
 
   /** The result of `place`. */
   export interface IPlaceResult {
+    /** The footstep: the projected one, or `from` when it is kept. */
     target: Tools.IFloor;
+
+    /** Whether the reachable region is not empty. */
     viable: boolean;
+
+    /** Whether the footstep was projected into the region this call. */
     adjusted: boolean;
+
+    /** The preferred swing time, seconds; not positive when there is none. */
     preferred: number;
   }
 }

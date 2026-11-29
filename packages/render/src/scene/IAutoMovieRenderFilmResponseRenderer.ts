@@ -38,6 +38,7 @@ export interface IAutoMovieRenderFilmResponseRenderer {
 }
 
 export namespace IAutoMovieRenderFilmResponseRenderer {
+  /** The renderer's shadow-map policy the response stage reads and sets. */
   export interface IShadowState {
     /** Whether each `render` redraws the shadow maps. */
     autoUpdate: boolean;

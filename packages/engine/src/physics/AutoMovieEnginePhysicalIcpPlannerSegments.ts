@@ -208,15 +208,34 @@ export namespace AutoMovieEnginePhysicalIcpPlannerSegments {
 
   /** The `input` argument of `initialize`. */
   export interface IInitializeInput {
+    /** The pendulum's natural frequency, per second. */
     omega: number;
+
+    /** The time on the entry pivot, seconds. */
     onInitial: number;
+
+    /** The time on the exit pivot, seconds. */
     onFinal: number;
+
+    /** The longest cubic across the pivot switch, seconds. */
     maximumSplineDuration: number;
+
+    /** The least time left on the exit pivot after the cubic, seconds. */
     minimumTimeOnFinal: number;
+
+    /** The initial capture point. */
     initialIcp: Tools.IFloor;
+
+    /** The exit corner point. */
     finalCorner: Tools.IFloor;
+
+    /** The entry pivot. */
     initialCmp: Tools.IFloor;
+
+    /** The exit pivot. */
     finalCmp: Tools.IFloor;
+
+    /** The support sole's frame as the plan is made. */
     sole: Polygon.IFrame;
   }
 }

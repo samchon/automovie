@@ -131,6 +131,8 @@ export namespace AutoMovieArchetypeQuadruped {
   export interface IPonyParams extends AutoMovieArchetypePony.IParams {
     /** The animal kind: `pony`. */
     kind: "pony";
+
+    /** A pony takes no sex parameter. */
     sex?: never;
   }
 
@@ -138,7 +140,11 @@ export namespace AutoMovieArchetypeQuadruped {
   export interface IDonkeyParams extends AutoMovieArchetypeEquine.IParams {
     /** The animal kind: `donkey`. */
     kind: "donkey";
+
+    /** A donkey takes no breed parameter. */
     breed?: never;
+
+    /** A donkey takes no sex parameter. */
     sex?: never;
   }
 
@@ -146,6 +152,8 @@ export namespace AutoMovieArchetypeQuadruped {
   export interface IMuleParams extends AutoMovieArchetypeMule.IParams {
     /** The animal kind: `mule`. */
     kind: "mule";
+
+    /** A mule takes no breed parameter. */
     breed?: never;
   }
 
@@ -430,25 +438,49 @@ export namespace AutoMovieArchetypeQuadruped {
 
   /** The `PRODUCERS`. */
   export interface IProducers {
+    /** The horse's producer. */
     horse: typeof AutoMovieArchetypeHorse.create;
+
+    /** The pony's producer. */
     pony: typeof AutoMovieArchetypePony.create;
+
+    /** The donkey's producer. */
     donkey: typeof AutoMovieArchetypeDonkey.create;
+
+    /** The mule's producer. */
     mule: typeof AutoMovieArchetypeMule.create;
+
+    /** The dog's producer. */
     dog: typeof AutoMovieArchetypeDog.create;
+
+    /** The cat's producer. */
     cat: typeof AutoMovieArchetypeCat.create;
+
+    /** The ox's producer. */
     ox: typeof AutoMovieArchetypeOx.create;
+
+    /** The camel's producer. */
     camel: typeof AutoMovieArchetypeCamel.create;
+
+    /** The deer's producer. */
     deer: typeof AutoMovieArchetypeDeer.create;
   }
 
   /** The `provenance` of the `animal` argument of `species`. */
   export interface ISpeciesAnimalProvenance {
+    /**
+     * The animal's model choices by name; a dog's `cohort` and a horse's
+     * `breed` select their species variant.
+     */
     models: Readonly<Record<string, string | undefined>>;
   }
 
   /** The `animal` argument of `species`. */
   export interface ISpeciesAnimal {
+    /** The producer's name the animal carries. */
     archetype: string;
+
+    /** The animal's provenance, when it has one. */
     provenance?: ISpeciesAnimalProvenance;
   }
 }

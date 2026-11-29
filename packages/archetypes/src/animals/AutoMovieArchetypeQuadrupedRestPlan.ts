@@ -154,9 +154,16 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
 
   /** The `events` of `IClip`. */
   export interface IClipEvents {
+    /** When the belly first bears, seconds. */
     bellyOn: number;
+
+    /** When the rise starts, seconds. */
     riseStart: number;
+
+    /** When belly support ends, seconds. */
     bellyOff: number;
+
+    /** When the standing posture completes, seconds. */
     standing: number;
   }
 }
