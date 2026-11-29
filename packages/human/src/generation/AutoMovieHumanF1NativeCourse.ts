@@ -3,9 +3,10 @@ import { AutoMovieHumanCourseRuns as Runs } from "./AutoMovieHumanCourseRuns";
 import {
   AutoMovieHumanMaterialCourse as Material,
 } from "./AutoMovieHumanMaterialCourse";
+import { AutoMovieHumanF1TrunkLength as Trunk } from "./AutoMovieHumanF1TrunkLength";
 import type {
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1SegmentLengths,
+  IAutoMovieHumanF1Placement,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
@@ -54,28 +55,16 @@ export namespace AutoMovieHumanF1NativeCourse {
   }
 
   /**
-   * Refuse a trunk length other than f1's, naming it.
+   * The trunk's course at the person in f1's material stations: the placed straight course read through the trunk's own map
+   * (`AutoMovieHumanF1TrunkLength.map`), which stretches the trunk between the hip centres and suprasternale as its landmarks covary, the
+   * neck from suprasternale to the side of the head's underside, and translates the head above it. The neck's oblique top is the trunk's
+   * reliefs (`AutoMovieHumanF1TrunkLength.reliefs`).
    *
-   * A trunk length is unresolved. The trunk, the neck and the head are one family on one straight two-centre course of level sections:
-   * it has no joint station a run could stretch about; the datums stored in the thorax's and the head's frames (the arm's root, the
-   * breast, the nose, the ears) are stations of that same course and would have to follow it; and a level section cannot stretch the
-   * neck, which runs obliquely from suprasternale in front (station 636 mm on f1) and cervicale behind (about 705 mm) up to the jaw (about
-   * 703 mm) and the occiput (about 783 mm), without stretching the lower face with it.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation An unresolved constraint is exposed as unresolved (the Human skill, Generate From Parameters), with the requested and the generated value.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure Two comparisons.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No partial law stretches the torso or the neck in place of the missing one.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure admission coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing.
-   * @evidence contracts/development/common.md#meaningful-documentation States the three measured reasons the law is missing.
+   * @param placed The trunk family placed on the person's chain.
+   * @param frames The person's segment frames.
+   * @returns The course in material stations; the placed course itself at f1's trunk.
    */
-  export function admit(lengths: IAutoMovieHumanF1SegmentLengths.IFields, zero: IAutoMovieHumanF1SegmentLengths.IFields): void {
-    for (const key of ["pelvisToThorax", "thoraxToHead"] as const)
-      if (lengths[key] !== zero[key])
-        throw new Error(
-          "trunk length change is unresolved: the trunk's course carries no joint and its neck no course of its own; only F1's own " +
-            key + " " + zero[key] + " mm is generated, requested " + lengths[key],
-        );
+  export function trunk(placed: IAutoMovieHumanConicLoft.IFamily, frames: IAutoMovieHumanF1Placement.IFrames): IAutoMovieViewAxis.IAxis {
+    return Material.create(H.axis(placed), Trunk.map(frames));
   }
 }

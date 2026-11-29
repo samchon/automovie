@@ -3,6 +3,7 @@ import { AutoMovieHumanConicSection as S } from "./AutoMovieHumanConicSection";
 import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1Placement as Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1Placing as T } from "./AutoMovieHumanF1Placing";
+import { AutoMovieHumanF1TrunkLength as Trunk } from "./AutoMovieHumanF1TrunkLength";
 import {
   AutoMovieHumanF1SegmentLengths as Lengths,
 } from "./AutoMovieHumanF1SegmentLengths";
@@ -200,8 +201,8 @@ export namespace AutoMovieHumanF1Centres {
 
   /**
    * A stored point's local coordinates at a person: spread or scaled with its segment (`AutoMovieHumanF1SegmentLengths.local`), then, for
-   * an anchored datum (`ANCHORS`), moved by its joint centre's own move in the frame they share. At f1's lengths and chain the stored
-   * coordinates themselves are returned.
+   * an anchored datum (`ANCHORS`), moved by its joint centre's own move in the frame they share. Any other datum of the thorax rides the
+   * trunk's wall (`AutoMovieHumanF1TrunkLength.local`). At f1's lengths and chain the stored coordinates themselves are returned.
    *
    * @evidence contracts/development/implementation.md#principled-implementation The offset law: datum = joint centre + (f1 datum - f1 joint centre), both in the frame that holds them; f1's offset is the provisional value.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One length map and one anchored translation.
@@ -213,7 +214,7 @@ export namespace AutoMovieHumanF1Centres {
   export function local(name: string, fields: IAutoMovieHumanF1SegmentLengths.IFields = Lengths.F1, chain: readonly IAutoMovieHumanSegmentJoint[] = T.CHAIN): AutoMovieVector3Tuple {
     const base: AutoMovieVector3Tuple = Lengths.local(fields, name);
     const anchor: string | undefined = ANCHORS[name];
-    if (anchor === undefined) return base;
+    if (anchor === undefined) return placed(name).frame === "thorax" ? Trunk.local(name, base, chain) : base;
     const [own, stored]: IAutoMovieHumanSegmentJoint[] = [joint(chain, anchor), joint(T.CHAIN, anchor)];
     if (own!.parent !== placed(name).frame) throw new Error("the anchor " + anchor + " does not stand in the frame of " + name);
     if (own!.offset.every((x: number, k: number): boolean => Object.is(x, stored!.offset[k]))) return base;
