@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { bendLower } from "../../everyday/internal/bendLower";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpPosture } from "./pickUpPosture";
 import { pickUpPostureShoulder } from "./pickUpPostureShoulder";
@@ -60,49 +61,136 @@ export function humanReachStance(
       AutoMovieEngineVector3.distance(farthest, shoulder)
     )
       farthest = stop;
-  const standing: boolean = context.entry.base.kind === "standing";
   // The lowering brings the shoulder within the arm of the farthest stop,
-  // then nearer by each of `NEARER`'s shares in turn while another stop is
-  // still beyond: a route bowing away elsewhere asks a little more.
+  // then within the bend law's reach of it while another stop is still
+  // beyond (`NEARER`); the turn and the step go toward it too.
   const arm: number =
     context.body.measure.upperArm + context.body.measure.forearm;
-  function lowering(
-    share: number,
-  ): (grip: IAutoMovieVector3) => pickUpPosture.IStance {
-    return (grip: IAutoMovieVector3): pickUpPosture.IStance =>
-      pickUpPosture.lowered(context, side, grip, share * arm);
+  return humanReachStance.choose(context, side, {
+    lower: farthest,
+    nearer: NEARER.map((share: number): number => share * arm),
+    toward: (): IAutoMovieVector3 => farthest,
+    reaches: (stance: pickUpPosture.IStance): boolean =>
+      reachesAll(stance.posture),
+  }).stance;
+}
+
+/*
+ * The one chooser of the body a hand works from (`choose`), and what a law
+ * gives it.
+ */
+export namespace humanReachStance {
+  /*
+   * What a law's reach asks of the chooser.
+   */
+  export interface IChoice {
+    /*
+     * The place the body is lowered toward, world metres.
+     */
+    lower: IAutoMovieVector3;
+
+    /*
+     * How near the shoulder must come to `lower` as the body is lowered, in
+     * the order tried, metres; an undefined one is the lowering's own reach
+     * (a palm laid on it, `pickUpPosture.lowered`).
+     */
+    nearer: readonly (number | undefined)[];
+
+    /*
+     * The place the body turns and steps toward from a stance, world metres.
+     */
+    toward(stance: pickUpPosture.IStance): IAutoMovieVector3;
+
+    /*
+     * Whether the law's hand reaches what it must from a stance.
+     */
+    reaches(stance: pickUpPosture.IStance): boolean;
   }
-  let stance: pickUpPosture.IStance | null = null;
-  for (const share of NEARER) {
-    const tried: pickUpPosture.IStance | null = standing
-      ? (AutoMovieMotionHumanTouchStance.attempt(lowering(share), farthest) ??
-        null)
-      : lowering(share)(farthest);
-    if (tried === null) break;
-    stance = tried;
-    if (reachesAll(stance.posture)) return stance;
+
+  /*
+   * The stance chosen and the one a step left from.
+   */
+  export interface IChosen {
+    /*
+     * The stance the body lowered, turned or stepped into; null where the
+     * entry's reaches; the last tried where none reaches.
+     */
+    stance: pickUpPosture.IStance | null;
+
+    /*
+     * The stance before any step: the chosen one where no step was taken.
+     */
+    before: pickUpPosture.IStance | null;
   }
-  const turned: pickUpPosture.IStance = pickUpAdjust.turned(
-    context,
-    side,
-    farthest,
-    stance ?? {
+
+  /*
+   * The body a hand works from: the entry's where the law's hand reaches from
+   * it, else the entry lowered toward the law's place by the bend law's stoop
+   * or squat, or a seated body leaned (`pickUpPosture.lowered`), at each of
+   * the law's reaches in turn, then turned toward it (`pickUpAdjust.turned`),
+   * then, from a standing body, one adjustment step toward it
+   * (`pickUpAdjust.stepped`): the first of these from which the hand reaches.
+   * Whole-body reaching apportions the movement among the legs, the trunk and
+   * the arm (Sha and Thomas 2011, arXiv:1108.1940), and a hand's refusal of a
+   * place beyond the arm asks the person to bend, turn or step closer first.
+   * A standing body's lowering is one candidate of several, left behind on a
+   * reach refusal (`AutoMovieMotionHumanTouchStance.attempt`); a seated one's
+   * refusal stands.
+   * Parameter context: The action's context; its entry is the body's start.
+   * Parameter side: The working arm.
+   * Parameter choice: The law's places, reaches and admission.
+   * Returns: The stance and the one a step left from.
+   */
+  export function choose(
+    context: IAutoMovieMotionHumanActionContext<object>,
+    side: AutoMovieHumanSide,
+    choice: IChoice,
+  ): IChosen {
+    const entry: pickUpPosture.IStance = {
       posture: context.entry.posture,
       at: (): IAutoMovieMotionHumanPosture => context.entry.posture,
       lower: (
         posture: IAutoMovieMotionHumanPosture,
       ): IAutoMovieMotionHumanPosture => posture,
-    },
-  );
-  stance = turned;
-  if (reachesAll(stance.posture) || !standing) return stance;
-  return pickUpAdjust.stepped(context, side, farthest, stance) ?? stance;
+    };
+    if (choice.reaches(entry)) return { stance: null, before: null };
+    const standing: boolean = context.entry.base.kind === "standing";
+    let stance: pickUpPosture.IStance | null = null;
+    for (const reach of choice.nearer) {
+      function lowering(grip: IAutoMovieVector3): pickUpPosture.IStance {
+        return pickUpPosture.lowered(context, side, grip, reach);
+      }
+      const tried: pickUpPosture.IStance | null = standing
+        ? (AutoMovieMotionHumanTouchStance.attempt(lowering, choice.lower) ??
+          null)
+        : lowering(choice.lower);
+      if (tried === null) break;
+      stance = tried;
+      if (choice.reaches(stance)) return { stance, before: stance };
+    }
+    const base: pickUpPosture.IStance = stance ?? entry;
+    const turned: pickUpPosture.IStance = pickUpAdjust.turned(
+      context,
+      side,
+      choice.toward(base),
+      base,
+    );
+    if (choice.reaches(turned) || !standing)
+      return { stance: turned, before: turned };
+    return {
+      stance:
+        pickUpAdjust.stepped(context, side, choice.toward(turned), turned) ??
+        turned,
+      before: turned,
+    };
+  }
 }
 
 /*
  * The shares of the arm's length the stance's lowering asks the shoulder to
- * come within of the farthest stop, in turn: the arm's own length first, the
- * bend law's reach, then nearer in steps a hand's depth or less (provisional:
- * chosen to a route's bow, read from no source).
+ * come within of the farthest stop, in turn: the arm's own length, then the
+ * bend law's reach (`bendLower.REACH`, where people reaching as they like
+ * lean the trunk in), the two reaches a pick up's lift is carried at
+ * (`pickUpLift.raise`).
  */
-const NEARER: readonly number[] = [1, 0.95, 0.9, 0.85];
+const NEARER: readonly number[] = [1, bendLower.REACH];

@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { humanReachStance } from "./humanReachStance";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpLift } from "./pickUpLift";
 import { pickUpPosture } from "./pickUpPosture";
@@ -37,8 +37,16 @@ export function pickUpStance(
   carried?: IAutoMovieVector3,
   closure?: IAutoMovieRigidTransform,
 ): pickUpStance.IChosen {
+  // Each stance's grasp, searched once: the chooser and the lift read the
+  // same one.
+  const searched: Map<IAutoMovieMotionHumanPosture, pickUpSearch.ISearched> =
+    new Map();
   function search(stance: pickUpPosture.IStance): pickUpSearch.ISearched {
-    return pickUpSearch(
+    const known: pickUpSearch.ISearched | undefined = searched.get(
+      stance.posture,
+    );
+    if (known !== undefined) return known;
+    const found: pickUpSearch.ISearched = pickUpSearch(
       context,
       side,
       lift,
@@ -47,6 +55,8 @@ export function pickUpStance(
       carried,
       closure,
     );
+    searched.set(stance.posture, found);
+    return found;
   }
   function missed(found: pickUpSearch.ISearched): boolean {
     return !pickUpPosture.reaches(
@@ -56,46 +66,37 @@ export function pickUpStance(
     )(found.chosen.wrist);
   }
 
-  // The grasp chosen from the entry's body; where its arm does not reach,
-  // from the body lowered toward the grip (`pickUpPosture`).
-  let found: pickUpSearch.ISearched = search({
+  // The grasp chosen from the body the one chooser gives
+  // (`humanReachStance.choose`): the entry's where its arm reaches the
+  // grasp found from it, else the entry lowered toward the grip by the
+  // lowering's own reach (`pickUpPosture`), turned toward the grasp the
+  // stance finds, or, standing, stepped one step toward it.
+  const standing: boolean = context.entry.base.kind === "standing";
+  const entry: pickUpPosture.IStance = {
     posture: context.entry.posture,
     at: (): IAutoMovieMotionHumanPosture => context.entry.posture,
     lower: (
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture => posture,
-  });
-  // A standing body no stoop or squat brings to the grip may still turn
-  // or step toward it, below: for it the lowering is one candidate of
-  // several, tried as Algorithm 1 tries a base and left behind on a reach
-  // refusal (`AutoMovieMotionHumanTouchStance.attempt`); anything else the
-  // lowering refuses stands.
-  const standing: boolean = context.entry.base.kind === "standing";
-  function lower(grip: IAutoMovieVector3): pickUpPosture.IStance {
-    return pickUpPosture.lowered(context, side, grip);
-  }
-  let lowered: pickUpPosture.IStance | null = !missed(found)
-    ? null
-    : standing
-      ? (AutoMovieMotionHumanTouchStance.attempt(lower, authored.point) ?? null)
-      : lower(authored.point);
-  if (lowered !== null) found = search(lowered);
+  };
+  const chosen: humanReachStance.IChosen = humanReachStance.choose(
+    context,
+    side,
+    {
+      lower: authored.point,
+      nearer: [undefined],
+      toward: (stance: pickUpPosture.IStance): IAutoMovieVector3 =>
+        search(stance).chosen.wrist.point,
+      reaches: (stance: pickUpPosture.IStance): boolean =>
+        !missed(search(stance)),
+    },
+  );
+  const lowered: pickUpPosture.IStance | null = chosen.stance;
+  const found: pickUpSearch.ISearched = search(lowered ?? entry);
 
-  // Still out of reach, the trunk turns toward the grip first.
-  if (missed(found)) {
-    lowered = pickUpAdjust.turned(
-      context,
-      side,
-      found.chosen.wrist.point,
-      found.stance,
-    );
-    found = search(lowered);
-  }
-
-  // Still out of reach, one foot takes one adjustment step toward it; and
-  // where the lift is still out of reach of every freedom of the body,
-  // the step is taken for the grasp and the lift together.
-  const before: pickUpSearch.ISearched = found;
+  // Where the lift is still out of reach of every freedom of the body, the
+  // step is taken for the grasp and the lift together.
+  const before: pickUpSearch.ISearched = search(chosen.before ?? entry);
   function step(
     lifted?: IAutoMovieVector3,
   ): Omit<pickUpStance.IChosen, "raise"> | null {
@@ -112,10 +113,6 @@ export function pickUpStance(
           lowered: stepped,
           found: search(stepped),
         };
-  }
-  if (standing && missed(found)) {
-    const taken: Omit<pickUpStance.IChosen, "raise"> | null = step();
-    if (taken !== null) ({ found, lowered } = taken);
   }
   if (lift <= 0) return { found, lowered, raise: pickUpLift.ARM };
   /*
