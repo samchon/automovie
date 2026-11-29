@@ -154,11 +154,11 @@ interface ISealedEntry {
  * Reuse the cell's still only when its entry is sealed, names this capture,
  * index and still, and the still's bytes hash to the recorded SHA-256.
  *
- * The entry and still are bytes on disk: a missing file, text that is not
- * JSON or not an entry, and a storage failure all reject somewhere in here,
- * and each one means the same thing, a still that cannot be proven, so the
- * cell is drawn again and the draw's own write reports a storage that fails
- * for good.
+ * A still that cannot be proven is drawn again: an entry or still the folder
+ * cannot read, text that is not JSON or not a sealed entry, and an entry whose
+ * seal fails. Only those are taken as unproven; any other error propagates.
+ * Once the seal holds, the entry is the journal's own writing, so its content
+ * is read as written.
  */
 async function prove(
   folder: IAutoMovieCaptureFolder,
@@ -166,37 +166,74 @@ async function prove(
   identity: string,
 ): Promise<openCaptureJournal.IReused | null> {
   const file: string = `${cell.name}.png`;
+  const text: Uint8Array | null = await readStored(folder, entryName(cell));
+  if (text === null) return null;
+  const sealed: ISealedEntry | null = decodeSealed(
+    new TextDecoder().decode(text),
+  );
+  if (sealed === null) return null;
+  const { entry } = sealed;
+  if (sealed.seal !== digestText(JSON.stringify(entry))) return null;
+  const content: IContent = restoreNumbers(entry.content, entry.numbers);
+  const row: openCaptureJournal.DrawnRow = content.row;
+  if (
+    entry.identity !== identity ||
+    row.index !== cell.index ||
+    row.name !== cell.name ||
+    row.file !== file
+  )
+    return null;
+  const bytes: Uint8Array | null = await readStored(folder, file);
+  if (
+    bytes === null ||
+    AutoMovieEnginePicture.digestAutoMovieBytes(bytes).slice(
+      "sha256:".length,
+    ) !== row.fileSha256
+  )
+    return null;
+  return {
+    bytes,
+    picture: await AutoMovieRenderPicture.decodeRasterPng(bytes),
+    row,
+    diagnostics: content.diagnostics,
+  };
+}
+
+/*
+ * A journal file's bytes, or null when the folder cannot read them. The
+ * folder port rejects a missing file and a storage failure alike, and either
+ * leaves the still unproven; a storage that fails for good is reported by the
+ * redraw's own write.
+ */
+async function readStored(
+  folder: IAutoMovieCaptureFolder,
+  name: string,
+): Promise<Uint8Array | null> {
   try {
-    const sealed: ISealedEntry = JSON.parse(
-      new TextDecoder().decode(await folder.read(entryName(cell))),
-    );
-    const { entry } = sealed;
-    if (sealed.seal !== digestText(JSON.stringify(entry))) return null;
-    const content: IContent = restoreNumbers(entry.content, entry.numbers);
-    const row: openCaptureJournal.DrawnRow = content.row;
-    if (
-      entry.identity !== identity ||
-      row.index !== cell.index ||
-      row.name !== cell.name ||
-      row.file !== file
-    )
-      return null;
-    const bytes: Uint8Array = await folder.read(file);
-    if (
-      AutoMovieEnginePicture.digestAutoMovieBytes(bytes).slice(
-        "sha256:".length,
-      ) !== row.fileSha256
-    )
-      return null;
-    return {
-      bytes,
-      picture: await AutoMovieRenderPicture.decodeRasterPng(bytes),
-      row,
-      diagnostics: content.diagnostics,
-    };
+    return await folder.read(name);
   } catch {
     return null;
   }
+}
+
+/*
+ * A sealed entry decoded from its text, or null when the text is not JSON or
+ * not an object with a string seal and an object entry. Only the parser's
+ * `SyntaxError` is taken as null.
+ */
+function decodeSealed(text: string): ISealedEntry | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text) as unknown;
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+  if (parsed === null || typeof parsed !== "object") return null;
+  const { seal, entry }: Partial<Record<keyof ISealedEntry, unknown>> = parsed;
+  return typeof seal === "string" && entry !== null && typeof entry === "object"
+    ? (parsed as ISealedEntry)
+    : null;
 }
 
 /*

@@ -234,18 +234,15 @@ async function drawPicks(
     Array.isArray(entry) && typeof entry[1] === "string"
       ? entry[1].split(",").length
       : 0;
-  if (
-    !record(row) ||
-    row.success !== true ||
-    !Array.isArray(row.picks) ||
-    asked === 0 ||
-    row.picks.length !== asked
-  )
+  const { AutoMovieEngineCaptureRecord } = await import("@automovie/engine");
+  const results: IAutoMovieInspectionPick[] | null =
+    record(row) && row.success === true
+      ? AutoMovieEngineCaptureRecord.picks(row.picks)
+      : null;
+  if (results === null || asked === 0 || results.length !== asked)
     throw new Error(
       `The pick capture record ${captured.file} does not hold one drawn cell answering every point`,
     );
-  const results: IAutoMovieInspectionPick[] =
-    row.picks as IAutoMovieInspectionPick[];
   return {
     source: "current-source",
     points: results.map(

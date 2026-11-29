@@ -11,6 +11,7 @@ import type {
   IAutoMovieEnvironment,
   IAutoMovieInspectionView,
   IAutoMovieModel,
+  IAutoMovieResult,
   IAutoMovieSpaceObservationStation,
   IAutoMovieStageSetPiece,
   IAutoMovieSubjectBox,
@@ -18,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawView } from "../../../draw/IAutoMovieRenderDrawView";
-import { parseInspectionView } from "./parseInspectionView";
+import { readInspectionView } from "./readInspectionView";
 
 /*
  * The named inspection views of every observation station a composed
@@ -35,7 +36,7 @@ import { parseInspectionView } from "./parseInspectionView";
  * none either. Keys are in code-unit order.
  *
  * It throws an `Error` naming the space and station for a key that is not a
- * legal inspection view name, which `parseInspectionView` decides, and for a
+ * legal inspection view name, which `readInspectionView` decides, and for a
  * key two buildings both produce because they share a space id.
  */
 export function stationInspectionViews(
@@ -164,10 +165,7 @@ function stagedBox(
  * request can name it. The inspection view grammar owns what a name may hold.
  */
 function isViewName(key: string): boolean {
-  try {
-    const view: IAutoMovieInspectionView = parseInspectionView(key);
-    return view.type === "named" && view.name === key;
-  } catch {
-    return false;
-  }
+  const view: IAutoMovieResult<IAutoMovieInspectionView> =
+    readInspectionView(key);
+  return view.success && view.value.type === "named" && view.value.name === key;
 }

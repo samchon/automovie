@@ -4,6 +4,7 @@ import type {
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionView,
+  IAutoMovieResult,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -21,6 +22,7 @@ import {
 import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawView } from "../draw/IAutoMovieRenderDrawView";
 import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
+import { decodeRecordedCamera } from "./inspection/internal/decodeRecordedCamera";
 import { measureCameraFrameEdgeSurface as measureFrameEdgeSurfaceImplementation } from "./inspection/internal/measureCameraFrameEdgeSurface";
 import { measureCameraNearSurface } from "./inspection/internal/measureCameraNearSurface";
 import { measureCameraOcclusionPixels } from "./inspection/internal/measureCameraOcclusionPixels";
@@ -640,5 +642,25 @@ export namespace AutoMovieRenderInspectionCamera {
     identity: IAutoMovieInspectionCamera.IProjectionIdentity | undefined,
   ): string | null {
     return projectedRasterKey(identity);
+  }
+
+  /**
+   * Read the camera a capture record's row stores, the JSON a draw page writes
+   * of the camera its view resolved to.
+   *
+   * The text is decoded by the camera's grammar alone: an object with exactly
+   * the camera's members, a perspective camera with a field of view and no
+   * scale or an orthographic one with a scale and no field of view, and an
+   * optional projection identity of two dimensions, two 16-number matrices and
+   * a layer mask. Text that is not JSON or not such an object is refused with
+   * its reason; any other error propagates.
+   *
+   * @param text A drawn cell's recorded `camera`.
+   * @returns The camera, or the reason the text is not one.
+   */
+  export function decodeRecorded(
+    text: string,
+  ): IAutoMovieResult<IAutoMovieInspectionCamera> {
+    return decodeRecordedCamera(text);
   }
 }

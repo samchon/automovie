@@ -4,6 +4,7 @@ import type {
   IAutoMovieCaptureTime,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionPick,
   IAutoMovieInspectionTrail,
   IAutoMovieRetainedWorldRootComparison,
 } from "@automovie/interface";
@@ -11,6 +12,7 @@ import type {
 import { AutoMovieEngineFrameClock } from "../film/AutoMovieEngineFrameClock";
 import { AutoMovieEnginePicture } from "./AutoMovieEnginePicture";
 import { readCaptureMotionTrails } from "./internal/readCaptureMotionTrails";
+import { readCapturePicks } from "./internal/readCapturePicks";
 import { readStoredWorldRoot } from "./internal/readStoredWorldRoot";
 
 /** Admit stored capture journals and expose the data each reader can use. */
@@ -25,6 +27,18 @@ export namespace AutoMovieEngineCaptureRecord {
     const record: IRecord | null = readRecord(fieldsOf(value));
     const files: unknown = record?.fields.files;
     return Array.isArray(files) && files.every(isFileName) ? files : null;
+  }
+
+  /**
+   * Read the picks a drawn row records: what lies under each point the capture
+   * request asked, in the request's order.
+   *
+   * @param value A drawn row's parsed `picks` member.
+   * @returns The picks, or null when the value is not an array of picks, each
+   *   with its point, its hits nearest first and the paths it skipped.
+   */
+  export function picks(value: unknown): IAutoMovieInspectionPick[] | null {
+    return readCapturePicks(value);
   }
 
   /**

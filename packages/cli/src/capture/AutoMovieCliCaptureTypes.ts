@@ -4,6 +4,7 @@ import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionRequest,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import type { AutoMovieRenderCapture } from "@automovie/render";
 
@@ -204,12 +205,15 @@ export namespace AutoMovieCliCaptureTypes {
     readonly AutoMovieRenderInspectionRequest: IRetainedInspectionFormat;
   }
 
-  /** Render's projection key of a recorded camera. */
+  /** Render's recorded-camera decoder and projection key. */
   export interface IRetainedProjectionKeys {
     /** The canonical key, or null for a record without projection identity. */
     projectionKey(
       identity: IAutoMovieInspectionCamera.IProjectionIdentity | undefined,
     ): string | null;
+
+    /** A row's recorded camera text, or the reason it is not a camera. */
+    decodeRecorded(text: string): IAutoMovieResult<IAutoMovieInspectionCamera>;
   }
 
   /** Render's capture request reader. */

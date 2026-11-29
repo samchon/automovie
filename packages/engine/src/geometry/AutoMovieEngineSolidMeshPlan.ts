@@ -67,7 +67,9 @@ export namespace AutoMovieEngineSolidMeshPlan {
    *   of `scale` (`legalizeSolidMesh`); absent, the free diagonals are
    *   legalized in `scale` too.
    * @returns Positive native-chart index triples with split-source provenance,
-   *   or a named construction failure.
+   *   or a refusal: `partition`, with the refused probe, when a planned
+   *   triangle leaves the kept source partition, and `construction` for every
+   *   other failure.
    */
   export function triangulate(
     vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
@@ -81,7 +83,7 @@ export namespace AutoMovieEngineSolidMeshPlan {
       ids: readonly number[],
       charts: readonly [number, number][],
     ) => [number, number],
-  ): IAutoMovieResult<IAutoMovieSolidMeshPlan.IPlan> {
+  ): IAutoMovieSolidMeshPlan.IResult {
     const splitResult: IAutoMovieResult<
       IAutoMovieSolidMeshConstraints.IEdge[]
     > = AutoMovieEngineSolidMeshConstraints.split(
@@ -89,7 +91,7 @@ export namespace AutoMovieEngineSolidMeshPlan {
       constraints,
       period,
     );
-    if (!splitResult.success) return splitResult;
+    if (!splitResult.success) return refused(splitResult.reason);
     const split: IAutoMovieSolidMeshConstraints.IEdge[] = splitResult.value;
     const edges: IAutoMovieSolidMeshConstraints.ISegment[] = [...split];
     if (vertices.size === 0)
@@ -101,7 +103,7 @@ export namespace AutoMovieEngineSolidMeshPlan {
       keeps,
       period,
     );
-    if (!initial.success) return initial;
+    if (!initial.success) return refused(initial.reason);
     let boundaries: Component[] = initial.value;
     while (
       boundaries.some((component: Component): boolean => !component.outer)
@@ -119,7 +121,7 @@ export namespace AutoMovieEngineSolidMeshPlan {
         occupied,
         scale,
       );
-      if (!joined.success) return joined;
+      if (!joined.success) return refused(joined.reason);
       edges.push(joined.value);
       const next: IAutoMovieResult<Component[]> = components(
         vertices,
@@ -127,12 +129,11 @@ export namespace AutoMovieEngineSolidMeshPlan {
         keeps,
         period,
       );
-      if (!next.success) return next;
+      if (!next.success) return refused(next.reason);
       if (next.value.length >= boundaries.length)
-        return {
-          success: false,
-          reason: "visibility bridge did not merge kept boundary components",
-        };
+        return refused(
+          "visibility bridge did not merge kept boundary components",
+        );
       boundaries = next.value;
     }
     const triangles: IAutoMovieSolidMeshPlan.ITriangle[] = [];
@@ -145,7 +146,7 @@ export namespace AutoMovieEngineSolidMeshPlan {
           indexed,
           occupied,
         );
-      if (!made.success) return made;
+      if (!made.success) return refused(made.reason);
       for (const triangle of made.value) {
         const points: Readonly<AutoMovieVector2Tuple>[] = triangle.vertices.map(
           (id: number, index: number): Readonly<AutoMovieVector2Tuple> => [
@@ -156,22 +157,23 @@ export namespace AutoMovieEngineSolidMeshPlan {
         const probed: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>> =
           centroid(points);
         if (!probed.success)
-          return {
-            success: false,
-            reason: `boundary ear: ${probed.reason}; original vertices ${triangle.vertices.join("/")}; cover ${JSON.stringify(points)}`,
-          };
+          return refused(
+            `boundary ear: ${probed.reason}; original vertices ${triangle.vertices.join("/")}; cover ${JSON.stringify(points)}`,
+          );
         const probe: Readonly<AutoMovieVector2Tuple> = probed.value;
         if (!keeps(probe[0], probe[1]))
           return {
             success: false,
+            type: "partition",
             reason: `native ear left the kept source partition; triangle ${JSON.stringify({ vertices: triangle.vertices, lifts: triangle.lifts, cover: points, probe })}`,
+            probe: [probe[0], probe[1]],
           };
         triangles.push(triangle);
       }
     }
     const inserted: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
       insertSolidMeshPoints(vertices, split, triangles, keeps, period, indexed);
-    if (!inserted.success) return inserted;
+    if (!inserted.success) return refused(inserted.reason);
     const legalized: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
       legalizeSolidMesh(
         vertices,
@@ -183,7 +185,7 @@ export namespace AutoMovieEngineSolidMeshPlan {
         scale,
         local,
       );
-    if (!legalized.success) return legalized;
+    if (!legalized.success) return refused(legalized.reason);
     const legal: IAutoMovieSolidMeshPlan.ITriangle[] = legalized.value;
 
     // Membership is read once per constraint-bounded region (regionSolidMesh): every triangle with a represented strict centroid
@@ -209,7 +211,9 @@ export namespace AutoMovieEngineSolidMeshPlan {
       if (!keeps(probe[0], probe[1]))
         return {
           success: false,
+          type: "partition",
           reason: `inserted triangle left the kept source partition; triangle ${JSON.stringify({ vertices: legal[index]!.vertices, lifts: legal[index]!.lifts, cover: covers[index], probe })}`,
+          probe: [probe[0], probe[1]],
         };
       sampled.add(regions[index]!);
     }
@@ -217,12 +221,18 @@ export namespace AutoMovieEngineSolidMeshPlan {
       (region: number): boolean => !sampled.has(region),
     );
     if (unread >= 0)
-      return {
-        success: false,
-        reason: `inserted grid triangle: visibility triangle has no represented strict centroid, nor any triangle of its constraint-bounded region; original vertices ${legal[unread]!.vertices.join("/")}; cover ${JSON.stringify(covers[unread])}`,
-      };
+      return refused(
+        `inserted grid triangle: visibility triangle has no represented strict centroid, nor any triangle of its constraint-bounded region; original vertices ${legal[unread]!.vertices.join("/")}; cover ${JSON.stringify(covers[unread])}`,
+      );
     return { success: true, value: { triangles: legal, constraints: split } };
   }
+}
+
+/*
+ * A planning failure other than a triangle leaving the kept partition.
+ */
+function refused(reason: string): IAutoMovieSolidMeshPlan.IConstructionRefusal {
+  return { success: false, type: "construction", reason };
 }
 
 /*

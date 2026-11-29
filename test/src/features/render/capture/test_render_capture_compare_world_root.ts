@@ -6,6 +6,7 @@ import type {
   IAutoMovieCaptureDrawing,
   IAutoMovieCapturePlan,
   IAutoMovieCaptureSubject,
+  IAutoMovieInspectionCamera,
   IAutoMovieInspectionTrail,
   IAutoMoviePlaybackEvent,
   IAutoMovieRetainedWorldRootComparison as Root,
@@ -337,6 +338,15 @@ async function capture(props: ICapture): Promise<Root.IInput> {
           labels: [],
           backend: "fixture",
           camera: JSON.stringify({
+            view: "film",
+            projection: "perspective",
+            position: { x: 0, y: 0, z: 5 },
+            target: { x: 0, y: 0, z: 0 },
+            up: { x: 0, y: 1, z: 0 },
+            fovDeg: 90,
+            metresPerPixel: null,
+            near: 0.1,
+            far: 100,
             projectionIdentity: {
               width: subject.width,
               height: subject.height,
@@ -361,7 +371,7 @@ async function capture(props: ICapture): Promise<Root.IInput> {
               ],
               layers: 1,
             },
-          }),
+          } satisfies IAutoMovieInspectionCamera),
           motionTrails: Array.from(
             { length: props.samples ?? 1 },
             (): IAutoMovieInspectionTrail => ({

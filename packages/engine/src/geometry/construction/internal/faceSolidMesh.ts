@@ -50,38 +50,26 @@ export function faceSolidMesh(
   const { occupied, directed }: IAutoMovieSolidMesh.ILedger = incidence(mesh);
   const fresh: Set<string> = new Set();
 
-  /*
-   * Last actual predicate reading, null before the first; recording it
-   * neither changes nor repeats successful queries.
-   */
-  const recorded: IFaceSolidMeshRecord = { last: null };
-  function keeps(u: number, v: number): boolean {
-    const kept: boolean = prepared.residual(u, v);
-    recorded.last = { u, v, kept };
-    return kept;
-  }
-  const planned: IAutoMovieResult<IAutoMovieSolidMeshPlan.IPlan> =
+  const planned: IAutoMovieSolidMeshPlan.IResult =
     AutoMovieEngineSolidMeshPlan.triangulate(
       active,
       constraints,
-      keeps,
+      (u: number, v: number): boolean => prepared.residual(u, v),
       input.surface.period,
       true,
       occupied,
       prepared.metric,
       prepared.local,
     );
-  if (!planned.success) {
-    const reason: string = planned.reason;
-    const last: IFaceSolidMeshReading | null = recorded.last;
-    const detail: string =
-      reason.includes("left the kept source partition") &&
-      last !== null &&
-      !last.kept
-        ? `${reason}; membership ${membership(input, prepared.source, last.u, last.v)}`
-        : reason;
-    return refuse(input, detail);
-  }
+  // A triangle that left the kept partition names the probe the predicate
+  // refused, so the refusal reports the source membership there.
+  if (!planned.success)
+    return refuse(
+      input,
+      planned.type === "partition"
+        ? `${planned.reason}; membership ${membership(input, prepared.source, planned.probe[0], planned.probe[1])}`
+        : planned.reason,
+    );
   const plan: IAutoMovieSolidMeshPlan.IPlan = planned.value;
   const triangles: IAutoMovieSolidMeshPlan.ITriangle[] = [
     ...prepared.full,
@@ -359,19 +347,6 @@ function refuse(
     throw new Error(`${input.surface.name}: ${detail}`);
   input.onFailure(detail);
   return [];
-}
-
-interface IFaceSolidMeshReading {
-  u: number;
-  v: number;
-  kept: boolean;
-}
-
-/*
- * The predicate's last reading, which the planner's callback records.
- */
-interface IFaceSolidMeshRecord {
-  last: IFaceSolidMeshReading | null;
 }
 
 interface IMembershipLoop {

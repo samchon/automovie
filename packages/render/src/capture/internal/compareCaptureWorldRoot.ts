@@ -7,11 +7,13 @@ import type {
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionTrail,
+  IAutoMovieResult,
   IAutoMovieVector3,
   IAutoMovieRetainedWorldRootComparison as Root,
 } from "@automovie/interface";
 
 import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { decodeRecordedCamera } from "../../scene/inspection/internal/decodeRecordedCamera";
 
 /*
  * Compare one source-authorized root across two retained captures without
@@ -353,29 +355,36 @@ function phaseOf(interval: Root.IPhaseInterval, seconds: number): number {
   return (seconds - interval.from) / (interval.to - interval.from);
 }
 
-/* The record's camera text is the product's own JSON of its resolved camera. */
+/*
+ * The exact projection key of a row's recorded camera, or null when the row
+ * records no camera, the text is not a camera, or the camera predates its
+ * projection identity.
+ */
 function cameraKey(camera: string | null): string | null {
   if (camera === null) return null;
-  try {
-    const parsed: Partial<IAutoMovieInspectionCamera> = JSON.parse(camera);
-    return AutoMovieRenderInspectionCamera.projectionKey(
-      parsed.projectionIdentity,
-    );
-  } catch {
-    return null;
-  }
+  const decoded: IAutoMovieResult<IAutoMovieInspectionCamera> =
+    decodeRecordedCamera(camera);
+  return decoded.success
+    ? AutoMovieRenderInspectionCamera.projectionKey(
+        decoded.value.projectionIdentity,
+      )
+    : null;
 }
 
+/*
+ * A JSON object read from UTF-8 bytes, or null when the bytes are not UTF-8,
+ * not JSON or not an object. Only those decode failures, the strict decoder's
+ * `TypeError` and the parser's `SyntaxError`, are taken as null.
+ */
 function readObject(bytes: Uint8Array): Fields | null {
+  let value: unknown;
   try {
-    return (
-      objectFields(
-        JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
-      ) ?? null
-    );
-  } catch {
-    return null;
+    value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof SyntaxError) return null;
+    throw error;
   }
+  return objectFields(value) ?? null;
 }
 
 function objectFields(value: unknown): Fields | undefined {

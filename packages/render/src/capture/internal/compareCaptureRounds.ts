@@ -8,11 +8,12 @@ import type {
   IAutoMovieInspectionCamera,
   IAutoMovieRasterComparison,
   IAutoMovieRasterImage,
-  IAutoMovieVector3,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
 import { AutoMovieRenderRasterSheet } from "../../picture/AutoMovieRenderRasterSheet";
+import { decodeRecordedCamera } from "../../scene/inspection/internal/decodeRecordedCamera";
 import { projectedRasterKey } from "../../scene/inspection/internal/projectedRasterKey";
 import { diffCaptureFindings } from "./diffCaptureFindings";
 import { markCaptureCell } from "./markCaptureCell";
@@ -450,17 +451,15 @@ function sameResolvedCamera(earlier: string, current: string): boolean {
   return settings !== null && settings === inspectionCameraSettings(current);
 }
 
+/*
+ * The settings that decide a recorded camera's picture, without the view text
+ * that named it, or null when the text is not a recorded camera.
+ */
 function inspectionCameraSettings(text: string): string | null {
-  if (!text.trimStart().startsWith("{")) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text) as unknown;
-  } catch {
-    return null;
-  }
-  if (parsed === null || typeof parsed !== "object") return null;
+  const decoded: IAutoMovieResult<IAutoMovieInspectionCamera> =
+    decodeRecordedCamera(text);
+  if (!decoded.success) return null;
   const {
-    view,
     projection,
     position,
     target,
@@ -470,30 +469,7 @@ function inspectionCameraSettings(text: string): string | null {
     near,
     far,
     projectionIdentity,
-    ...extra
-  }: Partial<IAutoMovieInspectionCamera> = parsed;
-  if (
-    Object.keys(extra).length !== 0 ||
-    typeof view !== "string" ||
-    !isCameraVector(position) ||
-    !isCameraVector(target) ||
-    !isCameraVector(up) ||
-    typeof near !== "number" ||
-    typeof far !== "number"
-  )
-    return null;
-  if (
-    !(
-      (projection === "perspective" &&
-        typeof fovDeg === "number" &&
-        metresPerPixel === null) ||
-      (projection === "orthographic" &&
-        fovDeg === null &&
-        typeof metresPerPixel === "number")
-    )
-  )
-    return null;
-  const exact: string | null = projectedRasterKey(projectionIdentity);
+  }: IAutoMovieInspectionCamera = decoded.value;
   return JSON.stringify([
     projection,
     [position.x, position.y, position.z],
@@ -503,17 +479,8 @@ function inspectionCameraSettings(text: string): string | null {
     metresPerPixel,
     near,
     far,
-    exact,
+    projectedRasterKey(projectionIdentity),
   ]);
-}
-
-function isCameraVector(value: unknown): value is IAutoMovieVector3 {
-  if (value === null || typeof value !== "object") return false;
-  const { x, y, z, ...extra }: Partial<IAutoMovieVector3> = value;
-  return (
-    Object.keys(extra).length === 0 &&
-    [x, y, z].every((value: unknown): boolean => typeof value === "number")
-  );
 }
 
 interface IGroupRows {

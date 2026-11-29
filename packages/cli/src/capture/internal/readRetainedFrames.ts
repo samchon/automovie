@@ -2,6 +2,8 @@ import type { AutoMovieEngineCaptureRecord as CaptureRecord } from "@automovie/e
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieDeliveryContentAudit,
+  IAutoMovieInspectionCamera,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -60,9 +62,8 @@ export async function readRetainedFrames(
           "@automovie/render",
         ))
       : null;
-  const projectionKey:
-    | AutoMovieCliCaptureTypes.IRetainedRender["AutoMovieRenderInspectionCamera"]["projectionKey"]
-    | null = render?.AutoMovieRenderInspectionCamera.projectionKey ?? null;
+  const cameras: AutoMovieCliCaptureTypes.IRetainedProjectionKeys | null =
+    render?.AutoMovieRenderInspectionCamera ?? null;
   const inspection: string =
     render === null ? "" : recordedInspection(render, value, recordFile);
   const stop: number = fromFrame + Math.min(limit, endFrame - fromFrame);
@@ -79,8 +80,8 @@ export async function readRetainedFrames(
       continue;
     if (
       source.type === "drawn" &&
-      (projectionKey === null ||
-        recordedKey(row.camera, projectionKey) !== source.projectionKey)
+      (cameras === null ||
+        recordedKey(row.camera, cameras) !== source.projectionKey)
     )
       continue;
     const rows: CaptureRecord.IRetainedStill[] = byFrame.get(index) ?? [];
@@ -166,16 +167,21 @@ function recordedInspection(
   ).toString();
 }
 
+/*
+ * The exact projection key of a row's recorded camera, read by Render's own
+ * camera decoder, or null when the row records no camera, its text is not a
+ * camera, or the camera predates its projection identity.
+ */
 function recordedKey(
   camera: string | null,
-  key: AutoMovieCliCaptureTypes.IRetainedRender["AutoMovieRenderInspectionCamera"]["projectionKey"],
+  cameras: AutoMovieCliCaptureTypes.IRetainedProjectionKeys,
 ): string | null {
   if (camera === null) return null;
-  try {
-    return key(JSON.parse(camera)?.projectionIdentity);
-  } catch {
-    return null;
-  }
+  const decoded: IAutoMovieResult<IAutoMovieInspectionCamera> =
+    cameras.decodeRecorded(camera);
+  return decoded.success
+    ? cameras.projectionKey(decoded.value.projectionIdentity)
+    : null;
 }
 
 async function readPicture(
@@ -214,22 +220,29 @@ async function readPicture(
       "The still does not have a local PNG name and byte digest.",
     );
   const file: string = path.join(directory, row.file);
+  let bytes: Buffer;
   try {
-    const bytes: Buffer = await fs.readFile(file);
-    if (digest(bytes) !== row.fileSha256)
-      return unavailable("The stored PNG does not match its byte digest.");
-    return {
-      success: true,
-      frame,
-      file,
-      fileSha256: row.fileSha256,
-      bytes,
-      inspection,
-      ...(presentation === undefined ? {} : { presentation }),
-    };
-  } catch {
-    return unavailable("The stored PNG could not be read.");
+    bytes = await fs.readFile(file);
+  } catch (error) {
+    // Only the file system's own refusal, which names its code, leaves the
+    // frame unverified; any other error propagates.
+    if (error instanceof Error && "code" in error)
+      return unavailable(
+        `The stored PNG could not be read (${String(error.code)}).`,
+      );
+    throw error;
   }
+  if (digest(bytes) !== row.fileSha256)
+    return unavailable("The stored PNG does not match its byte digest.");
+  return {
+    success: true,
+    frame,
+    file,
+    fileSha256: row.fileSha256,
+    bytes,
+    inspection,
+    ...(presentation === undefined ? {} : { presentation }),
+  };
 }
 
 function digest(bytes: Uint8Array): string {
