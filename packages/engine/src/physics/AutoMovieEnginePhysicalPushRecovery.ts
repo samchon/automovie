@@ -271,24 +271,52 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
 
   /** One element of `feet` of the `input` argument of `doubleSupport`. */
   export interface IDoubleSupportInputFeetItem {
+    /** The foot's endpoint bone. */
     bone: string;
+
+    /** The centroid of the foot's outline, in the input's horizontal frame. */
     centroid: Polygon.IPoint;
   }
 
   /** The result of `doubleSupport`. */
   export interface IDoubleSupportResult {
+    /** The module's next state. */
     state: IState;
+
+    /**
+     * The bone of the foot to swing, the one other than the closest to the
+     * capture point, when the robot is falling.
+     */
     swing?: string;
   }
 
   /** The `input` argument of `doubleSupport`. */
   export interface IDoubleSupportInput {
+    /** The module's state. */
     state: Readonly<IState>;
+
+    /** The capture point, in the input's horizontal frame. */
     capture: Polygon.IPoint;
+
+    /** The capture point's plan, in the same frame. */
     desired: Polygon.IPoint;
+
+    /** The support polygon, clockwise, in the same frame. */
     support: readonly Polygon.IPoint[];
+
+    /**
+     * Each foot's centroid by its bone, a biped's two feet left first, which
+     * wins a tie.
+     */
     feet: readonly IDoubleSupportInputFeetItem[];
+
+    /** This controller's update period, seconds. */
     dt: number;
+
+    /**
+     * The reference controller's update period, seconds, which keeps the safe
+     * window's time.
+     */
     period: number;
   }
 
@@ -299,34 +327,70 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
 
   /** The `input` argument of `singleSupport`. */
   export interface ISingleSupportInput {
+    /** The module's state. */
     state: Readonly<IState>;
+
+    /** The capture point, in one horizontal frame with its plan. */
     capture: Polygon.IPoint;
+
+    /** The capture point's plan, in the same frame. */
     desired: Polygon.IPoint;
   }
 
   /** The `input` argument of `preferredSwingTime`. */
   export interface IPreferredSwingTimeInput {
+    /** The swing time left, seconds. */
     remaining: number;
+
+    /** The controller's update period, seconds. */
     dt: number;
+
+    /** The one-step capture region's inputs. */
     region: Readonly<IRegion>;
   }
 
   /** The `input` argument of `checkAndUpdate`. */
   export interface ICheckAndUpdateInput {
+    /** The module's state. */
     state: Readonly<IState>;
+
+    /** The swing time left, seconds; one second when absent, as unknown. */
     remaining?: number;
+
+    /** This controller's update period, seconds. */
     dt: number;
+
+    /** The reference controller's update period, seconds. */
     period: number;
+
+    /** The one-step capture region's inputs. */
     region: Readonly<IRegion>;
+
+    /** The footstep's position, in the support sole's frame. */
     position: Polygon.IPoint;
+
+    /**
+     * The swing foot's outline placed at the footstep, in the support sole's
+     * frame.
+     */
     outline: readonly Polygon.IPoint[];
   }
 
   /** The result of `checkAndUpdate`. */
   export interface ICheckAndUpdateResult {
+    /** The module's next state. */
     state: IState;
+
+    /** The footstep's position, in the support sole's frame. */
     position: Polygon.IPoint;
+
+    /** Whether the footstep was moved into the capture region. */
     adjusted: boolean;
+
+    /**
+     * The one-step capture region at the preferred swing time, in the support
+     * sole's frame.
+     */
     region: Polygon.IPoint[];
   }
 }

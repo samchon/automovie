@@ -180,39 +180,78 @@ export namespace IAutoMovieMotionHumanFormation {
     turn?: number;
   }
 
+  /**
+   * A path frame's speed as authored: tagged, a bare cruising speed, or
+   * untagged speed marks as saved before the tag.
+   */
   export type SpeedInput = Speed | number | ILegacySpeedMarks;
 
+  /** A path frame's speed, tagged: a cruising speed, or speed marks. */
   export type Speed = ICruiseSpeed | IMarkedSpeed;
 
+  /** A cruising speed held until the frame brakes at the path's end. */
   export interface ICruiseSpeed {
+    /** Discriminator: a cruising speed. */
     type: "cruise";
+
+    /** The cruising speed, metres per second. */
     speed: number;
+
+    /** Absent from a cruising speed. */
     marks?: never;
   }
 
+  /**
+   * Speed marks, each the speed the frame changes to from a film second on, the
+   * last held until it brakes to a stop at the path's end.
+   */
   export interface IMarkedSpeed {
+    /** Discriminator: speed marks. */
     type: "marks";
+
+    /** The speed marks, in film order. */
     marks: readonly IMark[];
+
+    /** Absent from speed marks. */
     speed?: never;
   }
 
+  /** Speed marks saved without their tag. */
   export interface ILegacySpeedMarks {
+    /** Absent from untagged speed marks. */
     type?: never;
+
+    /** The speed marks, in film order. */
     marks: readonly IMark[];
+
+    /** Absent from untagged speed marks. */
     speed?: never;
   }
 
+  /**
+   * A path frame's heading as authored: tagged, `"along"`, or a bare fixed
+   * heading in degrees.
+   */
   export type HeadingInput = Heading | "along" | number;
 
+  /** A path frame's heading, tagged: along the path, or fixed. */
   export type Heading = IAlongHeading | IFixedHeading;
 
+  /** The frame heads along the path. */
   export interface IAlongHeading {
+    /** Discriminator: along the path. */
     type: "along";
+
+    /** Absent from a heading along the path. */
     heading?: never;
   }
 
+  /** The frame holds a fixed heading. */
   export interface IFixedHeading {
+    /** Discriminator: a fixed heading. */
     type: "fixed";
+
+    /** The fixed heading, degrees. */
     heading: number;
   }
 

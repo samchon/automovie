@@ -22,34 +22,60 @@ export namespace IAutoMovieMotionHumanHeldWork {
   /** A held work by its tagged movement. */
   export type Work = IDriven | IPlaced | ITaken | IPushed;
 
+  /** The holding hand's fingers drive the prop's articulations. */
   export interface IDriven extends IBase {
+    /** Discriminator: a drive. */
     type: "drive";
+
+    /** The articulations the holding hand's fingers drive, over one span. */
     drive: readonly IDrive[];
+
+    /** Absent from a drive. */
     at?: never;
+
+    /** Absent from a drive. */
     take?: never;
+
+    /** Absent from a drive. */
     push?: never;
   }
 
+  /** The hand carries the prop to a place before the body. */
   export interface IPlaced extends IBase {
+    /** Discriminator: a placement. */
     type: "place";
 
     /** Where the hand carries the prop, in the performer's floor frame. */
     at: IPlace;
+
+    /** Absent from a placement. */
     take?: never;
+
+    /** Absent from a placement. */
     push?: never;
   }
 
+  /** The held prop takes another prop onto one of its sockets. */
   export interface ITaken extends IBase {
+    /** Discriminator: a take. */
     type: "take";
 
     /** A prop set on one of the held prop's sockets at the work's end. */
     take: IMount;
+
+    /** Absent from a take. */
     at?: never;
+
+    /** Absent from a take. */
     push?: never;
   }
 
+  /** The free hand moves an articulation while the holding hand stays still. */
   export interface IPushed extends IBase {
+    /** Discriminator: a push. */
     type: "push";
+
+    /** The articulations the push drives. */
     drive: readonly IDrive[];
 
     /**
@@ -57,7 +83,11 @@ export namespace IAutoMovieMotionHumanHeldWork {
      * runner. The holding hand stays still while the other moves the part.
      */
     push: string;
+
+    /** Absent from a push. */
     at?: never;
+
+    /** Absent from a push. */
     take?: never;
   }
 
@@ -139,21 +169,25 @@ export namespace IAutoMovieMotionHumanHeldWork {
 
   /** A drive saved before the movement was tagged. */
   export interface ISavedDriven extends Omit<IDriven, "type"> {
+    /** Absent from an untagged drive. */
     type?: never;
   }
 
   /** A placement saved before the movement was tagged. */
   export interface ISavedPlaced extends Omit<IPlaced, "type"> {
+    /** Absent from an untagged placement. */
     type?: never;
   }
 
   /** A take saved before the movement was tagged. */
   export interface ISavedTaken extends Omit<ITaken, "type"> {
+    /** Absent from an untagged take. */
     type?: never;
   }
 
   /** A push saved before the movement was tagged. */
   export interface ISavedPushed extends Omit<IPushed, "type"> {
+    /** Absent from an untagged push. */
     type?: never;
   }
 

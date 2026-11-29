@@ -524,55 +524,103 @@ export namespace AutoMovieArchetypeBoat {
 
   /** The `bottom` of `ESTIMATES`. */
   export interface IEstimatesBottom {
+    /** The bottom board's width as a share of the beam. */
     beam: number;
+
+    /** The bottom board's length as a share of the hull's length. */
     length: number;
+
+    /** The bottom board's thickness, metres. */
     thickness: number;
   }
 
   /** The `floor` of `ESTIMATES`. */
   export interface IEstimatesFloor {
+    /** The floorboards' width as a share of the beam. */
     beam: number;
+
+    /** The floorboards' length as a share of the hull's length. */
     length: number;
+
+    /** The floorboards' thickness, metres, laid on the bottom board. */
     thickness: number;
   }
 
   /** The `seats` of `ESTIMATES`. */
   export interface IEstimatesSeats {
+    /** A rowboat's rowing thwart's width as a share of the beam there. */
     rowing: number;
+
+    /** A rowboat's forward thwart's width as a share of the beam there. */
     forward: number;
+
+    /** A canoe's bow seat's width as a share of the beam there. */
     canoeBow: number;
+
+    /** A canoe's stern seat's width as a share of the beam there. */
     canoeStern: number;
+
+    /** A launch's thwarts' width as a share of the beam where each stands. */
     launch: number;
   }
 
   /** The `ROWBOAT`. */
   export interface IRowboat {
+    /** The forward thwart's distance ahead of the rowing thwart, metres. */
     forward: number;
+
+    /** The stern seat's front edge's distance ahead of the transom, metres. */
     stern: number;
   }
 
   /** The `CANOE`. */
   export interface ICanoe {
+    /** The bow seat's front edge's distance ahead of the middle, metres. */
     bow: number;
+
+    /** The stern seat's front edge's distance astern of the middle, metres. */
     stern: number;
   }
 
   /** The `LAUNCH`. */
   export interface ILaunch {
+    /** How many thwarts the launch has. */
     thwarts: number;
+
+    /** The distance between neighbouring thwarts, metres. */
     room: number;
+
+    /** How far each thwart stands below the gunwale, metres. */
     below: number;
   }
 
   /** The `ESTIMATES`. */
   export interface IEstimates {
+    /** The bottom board's shares of the beam and length and its thickness. */
     bottom: Readonly<IEstimatesBottom>;
+
+    /** The floorboards' shares of the beam and length and their thickness. */
     floor: Readonly<IEstimatesFloor>;
+
+    /** The stem's and a canoe's sternpost's square section, metres. */
     post: number;
+
+    /** The side panels' thickness, metres. */
     plank: number;
+
+    /** The transom's thickness, metres. */
     transom: number;
+
+    /** A thwart board's thickness, metres. */
     seat: number;
+
+    /**
+     * The bow's and the stern's step along the boat, metres, centred half of it
+     * inside the end.
+     */
     ledge: number;
+
+    /** Each seat's width as a share of the beam where it stands. */
     seats: Readonly<IEstimatesSeats>;
   }
 }

@@ -78,21 +78,65 @@ export namespace AutoMovieCliRender {
     ): Promise<IRenderVideoSession>;
   };
 
+  /**
+   * An opened draw page for one subject, as `AutoMovieRenderDrawSession` serves
+   * it.
+   */
   export interface IRenderVideoSession {
+    /**
+     * What every drawn row records as its backend: the host's launch
+     * description, then the renderer string.
+     */
     readonly backend: string;
+
+    /** The subject the page created, as a capture plans against it. */
     readonly subject: IAutoMovieCaptureSubject;
+
+    /**
+     * Close the page.
+     *
+     * @returns When the page is closed.
+     */
     close(): Promise<void>;
+
+    /**
+     * Draw one delivered frame in every given pass through the subject's own
+     * camera, one draw call per pass in the order given.
+     *
+     * @param seconds The film second drawn.
+     * @param passes The passes, in draw order.
+     * @param inspectionDiagnostics `delivery` for an ordered delivery sample,
+     *   whose picture stays free of review overlays.
+     * @param background `transparent` draws over a transparent background and
+     *   returns straight alpha.
+     * @returns The drawn passes, in the order given.
+     */
     frame(
       seconds: number,
       passes: readonly AutoMovieInspectionShade[],
       inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
       background?: IAutoMovieDrawCall["background"],
     ): Promise<IAutoMovieDrawnPass[]>;
+
+    /**
+     * Hand the subject the film's dialogue mouths before the first picture;
+     * every later picture carries the mouths the subject read.
+     *
+     * @param track The dialogue mouth track.
+     * @returns When the subject has taken the track.
+     */
     speak(track: IAutoMovieDialogueMouthTrack): Promise<void>;
   }
 
+  /** The render package's operations a render reads from its draw host. */
   export interface IRenderVideoRenderer extends IRenderVideoProfileHost {
+    /** The drawn video's encoding (`AutoMovieRenderVideo`). */
     readonly AutoMovieRenderVideo: IRenderVideoDraw;
+
+    /**
+     * The delivery profile, content audit and release policy
+     * (`AutoMovieRenderDelivery`).
+     */
     readonly AutoMovieRenderDelivery: IRenderVideoDelivery;
     /**
      * Creates the delivery loudness meter. Defaults to
@@ -101,45 +145,108 @@ export namespace AutoMovieCliRender {
     createAutoMovieLoudnessMeter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter;
   }
 
+  /** The drawn video's encoding, as `AutoMovieRenderVideo` serves it. */
   export interface IRenderVideoDraw {
+    /**
+     * Draw and encode a subject's film.
+     *
+     * @param props The drawn video's inputs.
+     * @returns The encoded video's result.
+     */
     renderDrawnVideo(
       props: IAutoMovieRenderDrawnVideoProps,
     ): Promise<IAutoMovieDrawnVideoResult>;
   }
 
+  /** The render package's delivery profile constants and policy. */
   export interface IRenderVideoProfileHost {
+    /**
+     * The ITU-T H.273 code points that spell sRGB in an MP4 `colr` box
+     * (`AutoMovieRenderMp4SrgbColour`).
+     */
     readonly AutoMovieRenderMp4SrgbColour: Readonly<
       IAutoMovieProductionVideoProfile["color"]
     >;
+
+    /** The delivery profile policy (`AutoMovieRenderDelivery`). */
     readonly AutoMovieRenderDelivery: IRenderVideoProfilePolicy;
   }
 
+  /** The delivery profile operations of `AutoMovieRenderDelivery`. */
   export interface IRenderVideoProfilePolicy {
+    /**
+     * Refuse a probed audio track that differs from the production AAC profile.
+     *
+     * @param actual The probed audio track.
+     */
     assertAacProfile(actual: IAutoMovieProductionAudioProbe): void;
+
+    /**
+     * Refuse a probed video track that differs from its expected delivery
+     * profile.
+     *
+     * @param props The probed track and its expected profile.
+     */
     assertVideoProfile(
       props: IAutoMovieAssertProductionVideoProfileProps,
     ): void;
+
+    /**
+     * Resolve the fixed H.264-in-MP4 profile for an authored raster and rate.
+     *
+     * @param props The authored raster and rate.
+     * @returns The delivery profile.
+     */
     resolveVideoProfile(
       props: IAutoMovieResolveProductionVideoProfileProps,
     ): IAutoMovieProductionVideoProfile;
   }
 
+  /** The delivery operations of `AutoMovieRenderDelivery` a render calls. */
   export interface IRenderVideoDelivery
     extends IRenderVideoProfilePolicy, IRenderVideoReleasePolicy {
+    /**
+     * Audit decoded delivery evidence against its commissioned content rules.
+     *
+     * @param props The decoded evidence and the commissioned presentation.
+     * @returns The audit's decision and findings.
+     */
     auditContent(
       props: IAutoMovieDeliveryContentAudit.IProps,
     ): IAutoMovieDeliveryContentAudit.IResult;
   }
 
+  /** The release decisions of `AutoMovieRenderDelivery`. */
   export interface IRenderVideoReleasePolicy {
+    /**
+     * Decide whether a scene inspection finding blocks delivery: only a
+     * confirmed error does.
+     *
+     * @param finding The inspection finding.
+     * @returns Whether it blocks delivery.
+     */
     isBlockingInspectionFinding(
       finding: IAutoMovieInspectionDiagnostics.IFinding,
     ): boolean;
+
+    /**
+     * Decide whether an inspection coverage row leaves required coverage
+     * unresolved: a required row that was deferred or unsupported.
+     *
+     * @param coverage The coverage row.
+     * @returns Whether it leaves required coverage unresolved.
+     */
     isUnresolvedRequiredCoverage(
       coverage: IAutoMovieInspectionDiagnostics.ICoverage,
     ): boolean;
   }
 
+  /**
+   * Run FFmpeg once with the given arguments, resolving with its error output,
+   * where FFmpeg writes its log, when it exits as `accept` allows (status 0 by
+   * default) and rejecting otherwise. `output` receives the child's output
+   * chunks as it writes them.
+   */
   export type RunFfmpeg = (
     binary: string,
     args: readonly string[],

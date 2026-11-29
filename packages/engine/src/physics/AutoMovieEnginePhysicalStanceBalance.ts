@@ -330,11 +330,27 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
 
   /** The `input` argument of `integrate`. */
   export interface IIntegrateInput {
+    /** The integral's state, advanced in place. */
     state: IIntegral;
+
+    /**
+     * This step's balance: the commanded centre of pressure, the centre of
+     * mass, its velocity and the pendulum's rate.
+     */
     result: AutoMovieEnginePhysicalStanceDemand.IResult;
+
+    /** The control frame, seconds. */
     dt: number;
+
+    /**
+     * Whether the bias holds this frame: the command is clamped, a push lands,
+     * a foot is not flat or a limb swings.
+     */
     frozen: boolean;
+
+    /** Whether the bias resets to zero this frame: a swing starts or lands. */
     reset: boolean;
+
     /**
      * The realized centre of pressure from the measured contacts, world metres;
      * absent reads it from the pendulum.
@@ -344,41 +360,85 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
 
   /** The `input` argument of `tipping`. */
   export interface ITippingInput {
+    /** The trunk's tilt from its intended upright, radians. */
     tilt: number;
+
+    /**
+     * The centroidal angular momentum, kg m^2 / s; only its horizontal x and z
+     * are read.
+     */
     momentum: IAutoMovieVector3;
+
+    /** The body's composite moment of inertia, kg m^2. */
     inertia: number;
+
+    /** The pendulum's frequency, per second. */
     omega: number;
+
+    /** The hip strategy's range, radians. */
     range: number;
   }
 
   /** The `input` argument of `release`. */
   export interface IReleaseInput {
+    /** The limb's bearing share, in [0, 1]. */
     bearing: number;
+
+    /** The limb's low-passed measured load, newtons. */
     load: number;
+
+    /** The body's weight, newtons. */
     weight: number;
   }
 
   /** The `input` argument of `touchdown`. */
   export interface ITouchdownInput {
+    /** The foot's measured load, newtons. */
     load: number;
+
+    /** The body's weight, newtons. */
     weight: number;
+
+    /** Whether the foot has cleared the floor since its lift-off. */
     cleared: boolean;
+
+    /** Whether the foot is coming down. */
     descending: boolean;
+
+    /** When the foot's present load began, local seconds, if it is pressing. */
     since: number | undefined;
+
+    /** The present time, local seconds. */
     seconds: number;
+
+    /** The substep, seconds. */
     dt: number;
   }
 
   /** The result of `touchdown`. */
   export interface ITouchdownResult {
+    /**
+     * When the foot's present load began, local seconds; absent while it does
+     * not press, has not cleared the floor or still rises.
+     */
     since?: number;
+
+    /** Whether the foot has touched down. */
     landed: boolean;
   }
 
   /** The `input` argument of `ready`. */
   export interface IReadyInput {
+    /** The landed foot's bearing share, if a foot landed and is ramping in. */
     landing?: number;
+
+    /**
+     * When the capture point left the support, local seconds, or undefined
+     * while it is inside.
+     */
     outside: number | undefined;
+
+    /** The present time, local seconds. */
     seconds: number;
   }
 }

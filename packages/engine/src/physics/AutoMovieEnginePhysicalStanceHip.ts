@@ -275,7 +275,10 @@ export namespace AutoMovieEnginePhysicalStanceHip {
 
   /** The `input` argument of `hip`. */
   export interface IHipInput {
+    /** The body's physical profile: its joints and segments. */
     profile: Pick<IAutoMoviePhysicalProfile, "joints" | "segments">;
+
+    /** Each segment's rigid body, by bone. */
     segments: ReadonlyMap<
       string,
       Pick<
@@ -283,28 +286,50 @@ export namespace AutoMovieEnginePhysicalStanceHip {
         "translation" | "rotation" | "worldCom" | "angvel"
       >
     >;
+
+    /** Every support limb of the body's pattern; the rest is the trunk. */
     limbs: readonly Limb[];
+
+    /** The stance limbs, whose first joints are the hips. */
     stance: readonly Limb[];
+
+    /** The outward horizontal direction, world; only x and z are read. */
     direction: IAutoMovieVector3;
+
+    /** The trunk's intended world rotation, which its lean is measured from. */
     intended: IAutoMovieQuaternion;
   }
 
   /** The result of `hip`. */
   export interface IHipResult {
+    /** The stance hips' torque bound about the strategy's axis, N m. */
     torque: number;
+
+    /** The trunk's moment of inertia about that axis through the hips, kg m^2. */
     inertia: number;
+
+    /** The trunk excursion left toward the direction, radians. */
     angle: number;
+
+    /** The trunk's turning rate toward the direction, radians per second. */
     rate: number;
   }
 
   /** The `input` argument of `hipRoom`. */
   export interface IHipRoomInput {
+    /** The body's physical profile: its joints. */
     profile: Pick<IAutoMoviePhysicalProfile, "joints">;
+
+    /** Each segment's rigid body, by bone. */
     segments: ReadonlyMap<
       string,
       Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
     >;
+
+    /** Each stance limb with the point and normal force its foot carries. */
     stance: readonly IHipRoomInputStanceItem[];
+
+    /** The horizontal axis the moment is taken about, world, unit length. */
     axis: IAutoMovieVector3;
   }
 
@@ -315,28 +340,58 @@ export namespace AutoMovieEnginePhysicalStanceHip {
 
   /** One element of `stance` of the `input` argument of `hipRoom`. */
   export interface IHipRoomInputStanceItem {
+    /** The stance limb. */
     limb: Limb;
+
+    /** The point its foot carries the force at, world metres. */
     point: IAutoMovieVector3;
+
+    /** The normal force its foot carries, newtons. */
     force: number;
   }
 
   /** The `input` argument of `hipReach`. */
   export interface IHipReachInput {
+    /** The hip strategy's torque, N m. */
     torque: number;
+
+    /** The trunk's moment of inertia, kg m^2. */
     inertia: number;
+
+    /** The trunk excursion left, radians. */
     angle: number;
+
+    /** The body's mass, kg. */
     mass: number;
+
+    /** Gravity's magnitude, m/s^2. */
     gravity: number;
+
+    /** The pendulum's frequency, per second. */
     omega: number;
   }
 
   /** The `input` argument of `exceeds`. */
   export interface IExceedsInput {
+    /** The support's outline, world metres; only x and z are read. */
     support: readonly IAutoMovieVector3[];
+
+    /** The capture point including the body's spin, world metres. */
     capture: IAutoMovieVector3;
+
+    /** The shift the body's spin adds to the capture point, world metres. */
     spin: IAutoMovieVector3;
+
+    /** How far past the support the capture point may lie, metres. */
     margin: number;
+
+    /** The hip strategy's reach along an outward horizontal direction, metres. */
     reach: (direction: IAutoMovieVector3) => number;
+
+    /**
+     * The capture point's distance past the support at the previous controller
+     * step, metres, if it was measured.
+     */
     previous?: number;
   }
 }

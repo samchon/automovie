@@ -26,11 +26,21 @@ export namespace IAutoMovieMotionHumanTiming {
 
   /** A movement whose time follows from how far it goes. */
   export interface ITravel {
+    /** Discriminator: a travel. */
     type: "travel";
+
+    /** Absent from a travel. */
     pause?: never;
+
+    /** Absent from a travel. */
     scale?: never;
+
+    /** Absent from a travel. */
     seconds?: never;
+
+    /** Absent from a travel. */
     source?: never;
+
     /** Metres travelled. */
     distance: number;
 
@@ -52,39 +62,81 @@ export namespace IAutoMovieMotionHumanTiming {
     | ISavedScaledPause
     | ISavedExplicitSeconds;
 
+  /**
+   * A phase's length with its rung named by `type`: a named pause, a travel, a
+   * scaled pause or explicit seconds.
+   */
   export type SpanSource = IPause | ITravel | IScaledPause | IExplicitSeconds;
 
+  /** A phase that lasts a named pause. */
   export interface IPause {
+    /** Discriminator: a named pause. */
     type: "pause";
+
+    /** The named pause. */
     pause: Pause;
+
+    /** Absent from a named pause. */
     scale?: never;
+
+    /** Absent from a named pause. */
     distance?: never;
+
+    /** Absent from a named pause. */
     width?: never;
+
+    /** Absent from a named pause. */
     seconds?: never;
+
+    /** Absent from a named pause. */
     source?: never;
   }
 
+  /** A phase that lasts a named pause times a factor. */
   export interface IScaledPause {
+    /** Discriminator: a scaled pause. */
     type: "scaledPause";
+
     /** The pause scaled. */
     pause: Pause;
+
     /** The factor, in [0.5, 1.5]. */
     scale: number;
+
+    /** Absent from a scaled pause. */
     distance?: never;
+
+    /** Absent from a scaled pause. */
     width?: never;
+
+    /** Absent from a scaled pause. */
     seconds?: never;
+
+    /** Absent from a scaled pause. */
     source?: never;
   }
 
+  /** A phase that lasts explicit seconds with their source. */
   export interface IExplicitSeconds {
+    /** Discriminator: explicit seconds. */
     type: "seconds";
+
     /** The seconds. */
     seconds: number;
+
     /** A citation, or `provisional: <capture case name>`. */
     source: string;
+
+    /** Absent from explicit seconds. */
     pause?: never;
+
+    /** Absent from explicit seconds. */
     scale?: never;
+
+    /** Absent from explicit seconds. */
     distance?: never;
+
+    /** Absent from explicit seconds. */
     width?: never;
   }
 

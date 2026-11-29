@@ -40,27 +40,46 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * the first carries it, as a camera is held in both hands.
  */
 export namespace IAutoMovieMotionHumanHandToFace {
+  /** The task, tagged: one of the table's by name, or a row of its own. */
   export type Task = INamedTask | ICustomTask;
 
+  /** A task of the table, by name. */
   export interface INamedTask {
+    /** Discriminator: a task by name. */
     type: "named";
+
+    /** The task's name in the table. */
     name: IAutoMovieMotionHumanHandToFaceRows.Task;
+
+    /** Absent from a named task. */
     row?: never;
   }
 
+  /** A task the production states as its own row. */
   export interface ICustomTask {
+    /** Discriminator: a task row. */
     type: "row";
+
+    /** The production's own row of the touch generator. */
     row: IAutoMovieMotionHumanHandToFaceRows.IRow;
+
+    /** Absent from a task row. */
     name?: never;
   }
 
+  /**
+   * The task as authored: tagged, a table name alone, or an untagged row as
+   * saved before the tag.
+   */
   export type TaskInput =
     | Task
     | IAutoMovieMotionHumanHandToFaceRows.Task
     | ILegacyTask;
 
+  /** A task row saved without its tag. */
   export interface ILegacyTask
     extends IAutoMovieMotionHumanHandToFaceRows.IRow {
+    /** Absent from an untagged row. */
     type?: never;
   }
 
@@ -79,24 +98,43 @@ export namespace IAutoMovieMotionHumanHandToFace {
     between: ISecondsRange;
   }
 
+  /** The hold at the face, tagged: fixed seconds or a drawn range. */
   export type Hold = IFixedHold | IDrawnHold;
 
+  /** A hold of fixed seconds. */
   export interface IFixedHold {
+    /** Discriminator: fixed seconds. */
     type: "seconds";
+
+    /** The seconds at the face after the repetitions, at least 0. */
     seconds: number;
+
+    /** Absent from a fixed hold. */
     between?: never;
   }
 
+  /** A hold the seed draws evenly between two bounds. */
   export interface IDrawnHold extends IHoldRange {
+    /** Discriminator: a drawn range. */
     type: "range";
+
+    /** Absent from a drawn hold. */
     seconds?: never;
   }
 
+  /** A drawn hold saved without its tag. */
   export interface ILegacyHoldRange extends IHoldRange {
+    /** Absent from an untagged range. */
     type?: never;
+
+    /** Absent from an untagged range. */
     seconds?: never;
   }
 
+  /**
+   * The hold as authored: tagged, bare seconds, or an untagged range as saved
+   * before the tag.
+   */
   export type HoldInput = Hold | number | ILegacyHoldRange;
 
   /** Parameters. */

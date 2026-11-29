@@ -332,54 +332,123 @@ export namespace AutoMovieCliCaptureHost {
     timeout?: number;
   }
 
+  /** The render package's operations a capture reads from its host. */
   export interface IRender {
+    /** Dialogue admission and mouth planning (`AutoMovieRenderAudio`). */
     readonly AutoMovieRenderAudio: IAudio;
+
+    /** Capture planning and drawing (`AutoMovieRenderCapture`). */
     readonly AutoMovieRenderCapture: ICapture;
+
+    /** The capture's output folder (`AutoMovieRenderCaptureFolder`). */
     readonly AutoMovieRenderCaptureFolder: ICaptureFolder;
+
+    /** The draw page's session (`AutoMovieRenderDrawSession`). */
     readonly AutoMovieRenderDrawSession: IDrawSession;
+
+    /** The presentation rate (`AutoMovieRenderVideo`). */
     readonly AutoMovieRenderVideo: IVideo;
   }
 
+  /** The dialogue operations of `AutoMovieRenderAudio`. */
   export interface IAudio {
+    /**
+     * Admit film dialogue receipts and place decoded lines on the film clock.
+     *
+     * @param props The film sound, clock, frame count and file reader.
+     * @returns Admitted lines in list order, with speech spans and samples.
+     */
     admitDialogue(
       props: IAdmitDialogueInput,
     ): Promise<IAutoMovieMixFilmSound.ILine[]>;
+
+    /**
+     * Plan dialogue mouths from admitted lines and speaker-to-actor bindings.
+     *
+     * @param props The admitted lines, speaker bindings and frame rate.
+     * @returns The film's dialogue mouth track.
+     */
     planDialogueMouths(
       props: IPlanDialogueMouthsInput,
     ): IAutoMovieDialogueMouthTrack;
   }
 
+  /** What dialogue admission reads: the film sound, clock, frames and reader. */
   export type IAdmitDialogueInput = Pick<
     IAutoMovieMixFilmSound.IProps,
     "sound" | "frameRate" | "totalFrames" | "read"
   >;
 
+  /** What mouth planning reads. */
   export interface IPlanDialogueMouthsInput {
+    /** The admitted dialogue lines. */
     lines: readonly IAutoMovieMixFilmSound.ILine[];
+
+    /** The speaker-to-actor bindings. */
     speakers: readonly IAutoMovieDialogueSpeakerBinding[];
+
+    /** The frame rate the lines were admitted at. */
     frameRate: IAutoMovieProductionFrameRate;
   }
 
+  /** The capture operations of `AutoMovieRenderCapture`. */
   export interface ICapture {
+    /**
+     * Plan a capture as data before anything is drawn.
+     *
+     * @param props The request and the subject it is checked against.
+     * @returns The plan's cells and layout.
+     */
     plan(props: IAutoMovieCapturePlanProps): IAutoMovieCapturePlan;
+
+    /**
+     * Draw a planned capture and write its stills, contact sheets and record
+     * into its opened folder.
+     *
+     * @param props The plan, the draw function and the folder.
+     * @returns The capture's complete record.
+     */
     run(
       props: IAutoMovieRunCaptureProps,
     ): Promise<IAutoMovieCaptureCompleteRecord>;
   }
 
+  /** The folder operation of `AutoMovieRenderCaptureFolder`. */
   export interface ICaptureFolder {
+    /**
+     * Open a capture's folder, refusing files the previous capture did not
+     * write.
+     *
+     * @param props The folder and the compared round.
+     * @returns The opened folder.
+     */
     open(
       props: IAutoMovieCaptureFolderOpenProps,
     ): Promise<AutoMovieRenderCaptureFolder>;
   }
 
+  /** The session operation of `AutoMovieRenderDrawSession`. */
   export interface IDrawSession {
+    /**
+     * Inject the props, load the draw page, wait for its draw function and
+     * describe its subject.
+     *
+     * @param props The page, its props and the session timeout.
+     * @returns The opened session.
+     */
     open(
       props: AutoMovieRenderDrawSession.IOpenProps,
     ): Promise<AutoMovieRenderDrawSession>;
   }
 
+  /** The rate operation of `AutoMovieRenderVideo`. */
   export interface IVideo {
+    /**
+     * FFmpeg's exact rational presentation rate for a numeric frame rate.
+     *
+     * @param fps The frame rate, frames per second.
+     * @returns The rate as numerator and denominator.
+     */
     frameRate(fps: number): readonly [number, number];
   }
 }
