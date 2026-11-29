@@ -27,6 +27,7 @@ import assert from "node:assert/strict";
 import { AutoMovieMotionHumanAuditTangle } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { catchObject } from "../../../../../packages/motions/src/throwing/internal/catchObject";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -38,8 +39,8 @@ import { nclose } from "../../internal/nclose";
  * 1. Walking and running begin the first push from the held arm and preserve both
  *    floor rebounds. A planted or obstructed push cannot take custody.
  * 2. A moving two-hand gather presents both palms to the sphere and keeps all
- *    digits outside it at capture. Both hands keep facing the ball during the
- *    carry.
+ *    digits outside it at capture. The ball gives on the walking body, not at
+ *    rest in the world. Both hands keep facing the ball during the carry.
  * 3. The same gather leads to a chest pass and a set shot. The held sphere clears
  *    the trunk through each preparation and leaves at the named release. The
  *    finish remains within the body's own limits after release.
@@ -434,6 +435,27 @@ export async function test_motions_sport_dribble_push(): Promise<void> {
     heldAt.position,
     AutoMovieEngineQuaternion.rotateVector(heldAt.rotation, sphere.centre),
   );
+  // The give is the walking body's own: from contact to secured the ball
+  // moves on the walker by at most the law's give, where a give at rest in
+  // the world leaves the walker closing on it at its walking speed.
+  for (let sample = 0; sample <= 12; ++sample) {
+    const seconds = contact + ((secured - contact) * sample) / 12;
+    function onBody(at: number): IAutoMovieVector3 {
+      const held = gathering.prop("ball", at);
+      return AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.add(
+          held.position,
+          AutoMovieEngineQuaternion.rotateVector(held.rotation, sphere.centre),
+        ),
+        gathering.bones("a", at).get("hips")!.worldPosition,
+      );
+    }
+    TestValidator.predicate(
+      "the gathered ball gives on the walking body",
+      AutoMovieEngineVector3.distance(onBody(seconds), onBody(contact)) <=
+        catchObject.GIVE + 0.005,
+    );
+  }
   const catchingBones = gathering.bones("a", contact);
   for (const side of ["left", "right"] as const) {
     const hand: AutoMovieHumanoidBone =

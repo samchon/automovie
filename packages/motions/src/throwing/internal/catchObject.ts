@@ -260,6 +260,11 @@ export namespace catchObject {
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       timing.speed,
     );
+    // The carrier the catch moves with, when it meets a placed flight: a
+    // walking or swimming body carries the hands, the give and the ball it
+    // holds with it (`drift`).
+    const moving: IAutoMovieMotionHumanActionContext["carrier"] =
+      interception === undefined ? undefined : context.carrier;
     const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
       "leftUpperArm",
       "rightUpperArm",
@@ -313,11 +318,32 @@ export namespace catchObject {
     const duration: number = clock.duration;
 
     // The object: on its path before contact, given with after it, then
-    // carried to before the sternum.
+    // carried to before the sternum. The give comes to rest on the body, which
+    // a carrier moves on meanwhile (`drift`): a give at rest in the world
+    // would leave a walking catcher closing on the ball, its arms pressed into
+    // its trunk.
     const given: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       meet,
       AutoMovieEngineVector3.scale(along, GIVE),
     );
+    // How far the carrier has moved the body since the contact, at a second
+    // of the action, before it as after it: none without a carrier.
+    const rooted: IAutoMovieVector3 | undefined = moving?.posture(contact).root;
+    const drifts: Map<number, IAutoMovieVector3> = new Map();
+    function drift(seconds: number): IAutoMovieVector3 {
+      if (moving === undefined || rooted === undefined)
+        return { x: 0, y: 0, z: 0 };
+      let found: IAutoMovieVector3 | undefined = drifts.get(seconds);
+      if (found === undefined)
+        drifts.set(
+          seconds,
+          (found = AutoMovieEngineVector3.subtract(
+            moving.posture(seconds).root,
+            rooted,
+          )),
+        );
+      return found;
+    }
     const sternumAt: ReturnType<typeof HumanTrunk.prepareRegion> =
       HumanTrunk.prepareRegion(body, "sternum");
     function object(
@@ -328,10 +354,13 @@ export namespace catchObject {
       if (seconds < contact) return timing.before(seconds);
       if (seconds === contact) return meet;
       if (seconds <= secured)
-        return AutoMovieEngineVector3.lerp(
-          meet,
-          given,
-          clock.progress("contact", "secured", seconds),
+        return AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.lerp(
+            meet,
+            given,
+            clock.progress("contact", "secured", seconds),
+          ),
+          drift(seconds),
         );
       const sternum: ReturnType<typeof HumanTrunk.region> = sternumAt(
         posture,
@@ -342,7 +371,7 @@ export namespace catchObject {
         AutoMovieEngineVector3.scale(sternum.normal, radius + 0.15 * arm),
       );
       return AutoMovieEngineVector3.lerp(
-        given,
+        AutoMovieEngineVector3.add(given, drift(seconds)),
         before,
         clock.progress("secured", "held", seconds),
       );
