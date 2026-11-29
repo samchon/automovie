@@ -1,6 +1,9 @@
+import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieCheckLegality } from "./IAutoMovieCheckLegality";
 import type { IAutoMovieComposition } from "./IAutoMovieComposition";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
+import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
+import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionHumanBlast } from "./IAutoMovieMotionHumanBlast";
 import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
 import type { IAutoMovieMotionHumanLayer } from "./IAutoMovieMotionHumanLayer";
@@ -114,5 +117,59 @@ export namespace IAutoMovieMotionHumanPerformance {
      * at its instant (`HumanBlast`, `hits`). None when absent.
      */
     blasts?: readonly IAutoMovieMotionHumanBlast.IBlast[];
+
+    /**
+     * Things that move by a law of their own (a horse, a cart, a door on its
+     * closer), planned beside the people: each before the performers whose
+     * laws read it, and re-planned once on the cues the people give it. A
+     * prop with no law of its own stays in `props`. None when absent.
+     */
+    entities?: readonly IEntity[];
+  }
+
+  /**
+   * A thing that moves by its own law over the film, such as a horse that
+   * trots on a rider's aids or a cart its horse draws.
+   */
+  export interface IEntity {
+    /** The entity's id, which cues, reads and `context.entity` name it by. */
+    id: string;
+
+    /** The entity's model: its links, sites, slots and cycles. */
+    model: IAutoMovieEntity;
+
+    /**
+     * The entities and performers whose plans this entity's law reads (a cart
+     * reads its horse, a led horse the person leading it), which order the
+     * planning; none when absent.
+     */
+    reads?: readonly string[];
+
+    /**
+     * Plans the entity over the film from its cue track and the readers of
+     * what it reads. A precomputed movement is a plan that ignores its cues.
+     *
+     * @param input The cue track and the readers.
+     * @returns The entity's plan.
+     */
+    plan(input: IEntityInput): IAutoMovieMotionEntityPlan;
+  }
+
+  /** What an entity's law plans from. */
+  export interface IEntityInput {
+    /**
+     * The entity's cue track: every cue the placed human actions give it, in
+     * film seconds, ordered by second and then name.
+     */
+    cues: readonly IAutoMovieScheduleCue[];
+
+    /**
+     * The reader of an entity or performer this entity reads.
+     *
+     * @param id An id the entity's `reads` names.
+     * @returns Its reader.
+     */
+    entity(id: string): IAutoMovieMotionEntityReader;
   }
 }
+

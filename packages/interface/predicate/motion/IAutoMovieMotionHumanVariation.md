@@ -378,6 +378,70 @@ The comment gives the unit.
 
 The comment states that it is the basis of the range read.
 
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IOffset
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the offsets it serves and the owner that draws them.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A deviation, a bound and a dimension count are the whole input of a truncated, bounded draw; the key separates draws.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+It carries the four fields.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IOffset.key
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that the draw is keyed by it per instance.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IOffset.deviation
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states its meaning, its unit and where a caller reads it.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IOffset.bound
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states its meaning, its unit, and gives examples.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IOffset.dimensions
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what each count means.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IOffsetted
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names it as a drawn offset with its report entry.
+
+## @evidence contracts/development/design.md#principled-representation
+
+Returning the entry beside the offset lets the caller report what it drew.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+It carries the components and the entry.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IOffsetted.offset
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the unit and that the size stays within the bound.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IOffsetted.use
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states where the caller puts it.
+
 # src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.ISubmovements
 
 ## @evidence contracts/development/common.md#meaningful-documentation

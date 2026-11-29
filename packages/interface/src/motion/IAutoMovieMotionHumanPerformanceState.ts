@@ -2,6 +2,7 @@ import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInterac
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieIntent } from "./IAutoMovieIntent";
+import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanBlast } from "./IAutoMovieMotionHumanBlast";
@@ -55,6 +56,12 @@ export interface IAutoMovieMotionHumanPerformanceState {
 
   /** The props, by subject. */
   readonly props: Map<string, IAutoMovieMotionHumanProp>;
+
+  /**
+   * The planned entities' readers, by id (`IAutoMovieMotionHumanPerformance.IEntity`),
+   * which `context.entity` answers; empty when the performance has none.
+   */
+  readonly entities: ReadonlyMap<string, IAutoMovieMotionEntityReader>;
 
   /**
    * Prepared shared carries by prop, in ascending film order. Each indexed path

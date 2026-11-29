@@ -4,6 +4,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieInteractionEvent,
+  IAutoMovieMotionEntityReader,
   IAutoMovieMotionHumanBallPlay,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformance,
@@ -30,6 +31,7 @@ import type {
 import { poseBones } from "../posture/internal/poseBones";
 import { HumanBallPlay } from "../sport/internal/HumanBallPlay";
 import { HumanPerformanceAim } from "./internal/HumanPerformanceAim";
+import { HumanPerformanceEntities } from "./internal/HumanPerformanceEntities";
 import { HumanPerformanceFlightMode } from "./internal/HumanPerformanceFlightMode";
 import { HumanPerformanceHits } from "./internal/HumanPerformanceHits";
 import { HumanPerformanceLayers } from "./internal/HumanPerformanceLayers";
@@ -96,7 +98,14 @@ export class AutoMovieMotionHumanPerformance {
    *   airborne solve as a diagnostic; the authored input and physical admission
    *   are unchanged.
    * @throws {AutoMovieMotionHumanRefusal} When placement, cuts, contacts,
-   *   constraints or a requested physical flight refuse the performance.
+   *   constraints or a requested physical flight refuse the performance; or
+   *   when its entities cannot be planned ahead of the people: a repeated or
+   *   taken entity id (`parameter`, `entities[i].id`), an entity reading a
+   *   performer or an unplanned id (`participant`, `entities[i].reads`), a
+   *   cycle of reads or a read the law did not declare (`participant`,
+   *   `reads`), a cue to an id the performance does not place
+   *   (`participant`, `cues[k].entity`), or cues that change once their
+   *   entity answers them (`participant`, `cues`).
    */
   public constructor(
     input: IAutoMovieMotionHumanPerformance.IInput,
@@ -107,10 +116,20 @@ export class AutoMovieMotionHumanPerformance {
     // Resolved afresh on every construction: a resolution is a pure function
     // of its input, so it owns its plans, schedule and contacts and shares
     // nothing with another performance's. A refusal is thrown each time.
-    this.resolved = new HumanPerformanceState(
+    // Entities are planned first, the people placed against them, and a cued
+    // entity planned again on the cues the people give it
+    // (`HumanPerformanceEntities`).
+    this.resolved = HumanPerformanceEntities.resolve(
       input,
-      HumanPerformanceFlightMode(input),
-      observation,
+      (
+        entities: ReadonlyMap<string, IAutoMovieMotionEntityReader>,
+      ): IAutoMovieMotionHumanPerformanceState =>
+        new HumanPerformanceState(
+          input,
+          HumanPerformanceFlightMode(input),
+          observation,
+          entities,
+        ),
     );
     this.input = input;
     this.schedule = this.resolved.schedule;

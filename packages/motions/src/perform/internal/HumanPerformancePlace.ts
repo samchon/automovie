@@ -378,10 +378,27 @@ export namespace HumanPerformancePlace {
         (subject: string): void =>
           humanPreparationReads.retain(self, drafted, subject),
       ),
-      // Any entity as the engine's frame reader takes it, over this context's
-      // own performer and prop readers (`humanFrameScope`).
-      entity: (id: string): IAutoMovieMotionEntityReader =>
-        humanFrameScope(drafted).reader(id),
+      // A planned entity's own reader, which the law must declare it reads;
+      // any other entity as the engine's frame reader takes it, over this
+      // context's own performer and prop readers (`humanFrameScope`).
+      entity: (id: string): IAutoMovieMotionEntityReader => {
+        const planned: IAutoMovieMotionEntityReader | undefined =
+          self.entities.get(id);
+        if (planned === undefined) return humanFrameScope(drafted).reader(id);
+        const declared: readonly string[] | undefined = law.reads?.(
+          params as never,
+        );
+        if (declared !== undefined && !declared.includes(id))
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "participant",
+            axis: "reads",
+            value: id,
+            feasible: { kind: "alternatives", values: [...declared] },
+            reason: `the law reads the entity "${id}" without declaring it`,
+            fix: "declare the entity in the law's reads so the performance plans it first",
+          });
+        return planned;
+      },
     };
     // What the performer's next action on a prop demands of a grip this one
     // chooses (`HumanPerformanceAhead`); an overlay leaves the body's grips

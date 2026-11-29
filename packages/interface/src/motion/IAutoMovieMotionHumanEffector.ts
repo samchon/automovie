@@ -111,6 +111,20 @@ export namespace IAutoMovieMotionHumanEffector {
     prop: string;
     /** The prop's site (a tool's face, a wear socket); its origin when absent. */
     site?: string;
+    /**
+     * The held prop's line that the goal aligns with the target's +Z (a
+     * tool's shaft from grip to head), leaving the turn about it to the
+     * goal's freedom; the target's whole frame applies when absent.
+     */
+    axis?: IAxis;
+  }
+
+  /** A line through a held prop, from one of its sites to another. */
+  export interface IAxis {
+    /** The site the line starts at (a tool's grip). */
+    from: string;
+    /** The site the line points to (a tool's head). */
+    to: string;
   }
 
   /**

@@ -282,6 +282,40 @@ export namespace IAutoMovieMotionHumanVariation {
     source: IAutoMovieMotionHumanDefault.Source;
   }
 
+  /**
+   * A seeded offset to draw around a nominal value: an aimed hand's endpoint
+   * error, a released prop's scatter, a landing's spread
+   * (`AutoMovieMotionHumanVariation.offset`).
+   */
+  export interface IOffset {
+    /** The offset's key; its draw is keyed by it per instance. */
+    key: string;
+
+    /**
+     * The standard deviation of each component, in the caller's unit (metres
+     * for a place, as `IAccurate.scatter` gives it).
+     */
+    deviation: number;
+
+    /**
+     * The largest size the offset may reach, in the same unit: the room the
+     * nominal value leaves before the result stops being valid (a target's
+     * half width, a slot's margin).
+     */
+    bound: number;
+
+    /** How many components the offset has: 1 for a scalar, 2 or 3 for a point. */
+    dimensions: 1 | 2 | 3;
+  }
+
+  /** A drawn offset with its report entry. */
+  export interface IOffsetted {
+    /** The offset's components, in the deviation's unit, its size within the bound. */
+    offset: readonly number[];
+
+    /** The report entry the drawing command adds to its part's `variations`. */
+    use: IUse;
+  }
   /** An aimed movement to analyse into submovements. */
   export interface ISubmovements {
     /** The movement's key; its draws are keyed by it. */

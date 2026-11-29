@@ -163,6 +163,18 @@ export interface IAutoMovieMotionHumanActionLaw<P = object> {
    * @returns The prop and the hands, or undefined.
    */
   catches?(params: P): IAutoMovieMotionHumanActionLaw.ICatch | undefined;
+
+  /**
+   * The entities an occurrence reads through `context.entity` (the horse a
+   * rider sits on, the cart a person pushes), so the performance plans them
+   * before this performer; every entity in the performance when absent.
+   * Reading an entity the law did not declare is refused with `participant`
+   * on axis `reads`.
+   *
+   * @param params The occurrence's parameters.
+   * @returns The entity ids.
+   */
+  reads?(params: P): readonly string[];
 }
 
 /**

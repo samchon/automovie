@@ -7,6 +7,7 @@ import type {
   IAutoMovieComposition,
   IAutoMovieIntent,
   IAutoMovieInteractionEvent,
+  IAutoMovieMotionEntityReader,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBlast,
@@ -89,6 +90,11 @@ export class HumanPerformanceState {
    * The props, by subject.
    */
   public readonly props: Map<string, IAutoMovieMotionHumanProp>;
+
+  /*
+   * The planned entities' readers, by id.
+   */
+  public readonly entities: ReadonlyMap<string, IAutoMovieMotionEntityReader>;
 
   /* Prepared shared carries, available to prop reads during placement. */
   public readonly sharedCarry: IAutoMovieMotionHumanPerformanceState["sharedCarry"];
@@ -301,6 +307,7 @@ export class HumanPerformanceState {
    * Parameter observation: Optional native numeric observer forwarded only during
    * this physical planning operation; it is never stored in the resulting
    * state.
+   * Parameter entities: The planned entities' readers, by id; none when absent.
    */
   public constructor(
     input: IAutoMovieMotionHumanPerformance.IInput,
@@ -308,7 +315,9 @@ export class HumanPerformanceState {
     observation?: ReturnType<
       typeof AutoMovieEngineMotionAirborneRotation.observe
     >,
+    entities: ReadonlyMap<string, IAutoMovieMotionEntityReader> = new Map(),
   ) {
+    this.entities = entities;
     this.flight = flight;
     this.props = new Map(
       (input.props ?? []).map(

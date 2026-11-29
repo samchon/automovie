@@ -298,6 +298,61 @@ export namespace AutoMovieMotionHumanVariation {
   }
 
   /**
+   * A seeded offset around a nominal value for this occurrence: an aimed
+   * hand's endpoint error, a released prop's scatter, a landing's spread.
+   *
+   * Use it wherever an owner varies a place or an amount by a deviation it has
+   * read (`accuracy(...).scatter`), so no owner draws randomness itself. Each
+   * component is a standard normal truncated at
+   * `AutoMovieMotionHumanVariationDraw.TRUNCATE` spreads, drawn once per
+   * instance and keyed by `key`; the deviation is shrunk by one factor of at
+   * most 1 until the largest offset the truncation allows fits `bound`, so no
+   * value piles up at the bound and a refusal judged on the nominal value
+   * never depends on the seed.
+   *
+   * @param context The occurrence's context, whose draws apply.
+   * @param props The key, the deviation, the bound and the dimensions.
+   * @returns The offset and its report entry.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative deviation
+   *   or bound (axis `deviation` or `bound`); give 0 or more.
+   */
+  export function offset(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanVariation.IOffset,
+  ): IAutoMovieMotionHumanVariation.IOffsetted {
+    nonNegative("deviation", props.deviation, "");
+    nonNegative("bound", props.bound, "");
+    const reach: number =
+      AutoMovieMotionHumanVariationDraw.TRUNCATE * Math.sqrt(props.dimensions);
+    const sigma: number =
+      props.deviation * Math.min(1, props.bound / (reach * props.deviation || 1));
+    const normals: number[] =
+      sigma === 0
+        ? Array.from({ length: props.dimensions }, (): number => 0)
+        : AutoMovieMotionHumanVariationDraw.normals(
+            {
+              random: context.random(`variation/${props.key}/offset`),
+              index: 0,
+            },
+            props.dimensions,
+          );
+    const offset: number[] = normals.map((z: number): number => sigma * z);
+    return {
+      offset,
+      use: {
+        key: props.key,
+        value: Math.hypot(...offset),
+        source: {
+          type: "derived",
+          formula:
+            "a standard normal per component truncated at TRUNCATE spreads, times the caller's deviation shrunk to fit its bound",
+          from: [],
+        },
+      },
+    };
+  }
+
+  /**
    * A discipline's fault, weighed for this performer and occurrence: the
    * fault's shape, a part of modifiers, scaled by how strongly and whether
    * the fault appears.
@@ -861,8 +916,8 @@ function nonNegative(axis: string, value: number, unit: string): void {
       axis,
       value,
       feasible: { kind: "range", minimum: 0, maximum: null, unit },
-      reason: `a ${axis} of ${value} ${unit}`,
-      fix: `give the ${axis} as 0 or more ${unit === "m" ? "metres" : unit}`,
+      reason: `a ${axis} of ${value}${unit === "" ? "" : " " + unit}`,
+      fix: `give the ${axis} as 0 or more${unit === "m" ? " metres" : unit === "" ? "" : " " + unit}`,
     });
 }
 
