@@ -52,6 +52,7 @@ export type * from "./IAutoMovieMotionPhases";
 export type * from "./IAutoMovieMotionPlayback";
 export type * from "./IAutoMovieMotionPose";
 export type * from "./IAutoMovieMotionProfile";
+export type * from "./IAutoMovieMotionRide";
 export type * from "./IAutoMovieMotionSample";
 export type * from "./IAutoMovieMotionSlot";
 export type * from "./IAutoMovieMotionStride";

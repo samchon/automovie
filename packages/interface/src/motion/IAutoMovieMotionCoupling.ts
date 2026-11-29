@@ -8,8 +8,18 @@ import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHuman
  * How one role of a meeting bears another: the borne role's contacts on the
  * bearer's regions, each with the share of the borne weight it carries, and the
  * borne mass with its centre, which the bearer's balance takes in.
+ *
+ * The bearer may be any entity: Link is its rig's link vocabulary and Region
+ * its contact regions, a person's humanoid bones and body regions by default, a
+ * horse's links and sites for a rider borne on a saddle.
+ *
+ * @template Link The bearer's link vocabulary.
+ * @template Region The contact regions of both roles.
  */
-export interface IAutoMovieMotionCoupling {
+export interface IAutoMovieMotionCoupling<
+  Link extends string = AutoMovieHumanoidBone,
+  Region extends string = AutoMovieHumanoidRegion,
+> {
   /** The bearing role's name. */
   bearer: string;
 
@@ -17,7 +27,7 @@ export interface IAutoMovieMotionCoupling {
   borne: string;
 
   /** The borne role's contacts on the bearer. */
-  contacts: readonly IAutoMovieMotionCoupling.IContact[];
+  contacts: readonly IAutoMovieMotionCoupling.IContact<Region>[];
 
   /** The borne mass the bearer carries, kilograms. */
   mass: number;
@@ -26,17 +36,19 @@ export interface IAutoMovieMotionCoupling {
   centre: IAutoMovieVector3;
 
   /**
-   * The bearer's bone the key and the holds are stated in: the bone the borne
-   * body's resting region lies on, so the borne body rides that bone.
+   * The bearer's link the key and the holds are stated in: the link the borne
+   * body's resting region lies on, so the borne body rides that link.
    */
-  anchor: AutoMovieHumanoidBone;
+  anchor: Link;
 
   /**
    * Each further bearer's anchor frame in the first bearer's anchor frame at
    * the key pose, by role, with that anchor bone: a borne body walked between
    * two helpers. None when one body bears alone.
    */
-  bearers?: Readonly<Record<string, IAutoMovieMotionCoupling.IBearerFrame>>;
+  bearers?: Readonly<
+    Record<string, IAutoMovieMotionCoupling.IBearerFrame<Link>>
+  >;
 
   /**
    * The borne body's root frame in the bearer's anchor frame at the coupling's
@@ -45,25 +57,13 @@ export interface IAutoMovieMotionCoupling {
   key: IAutoMovieMotionCoupling.IKey;
 }
 
-/**
- * The meeting of an action two or more performers do together: one frame with
- * the place of each shared contact, and the film seconds all arrive at, hold
- * and leave.
- *
- * A meeting is computed once, by a pure function of where the roles stand when
- * it starts, and every role's law reads the same record, so no law derives its
- * partner's side of a contact. The roles are put in one order (by role name,
- * then by subject) before anything is computed, so the record is the same
- * whichever role asks first. A role with no performer is left out: the contacts
- * are then the present role's default places and the meeting is not solid, so
- * each role's law performs alone in the air.
- */
+/** Companion types of {@link IAutoMovieMotionCoupling}. */
 export namespace IAutoMovieMotionCoupling {
   /**
    * A further bearer's anchor frame in the first bearer's anchor frame at the
    * key pose, with the bone that anchors it.
    */
-  export type IBearerFrame = {
+  export interface IBearerFrame<Link extends string = AutoMovieHumanoidBone> {
     /**
      * Further bearer's anchor position in the first bearer's anchor frame,
      * metres.
@@ -74,15 +74,15 @@ export namespace IAutoMovieMotionCoupling {
      * unit quaternion.
      */
     rotation: IAutoMovieQuaternion;
-    /** Bone anchoring this bearer to the shared coupling. */
-    anchor: AutoMovieHumanoidBone;
-  };
+    /** The link anchoring this bearer to the shared coupling. */
+    anchor: Link;
+  }
 
   /**
    * The borne body's root frame in the bearer's anchor frame at the coupling's
    * key pose, its legs there and the bearer's stance it was placed on.
    */
-  export type IKey = {
+  export interface IKey {
     /** Metres. */
     position: IAutoMovieVector3;
 
@@ -102,13 +102,13 @@ export namespace IAutoMovieMotionCoupling {
      * least so its arms reach the holds.
      */
     stance: IStance;
-  };
+  }
 
   /**
    * The first bearer's stance at the key: trunk inclination and knee-bend
    * lowering, both none when upright.
    */
-  export type IStance = {
+  export interface IStance {
     /** Forward trunk inclination in degrees. */
     incline: number;
     /**
@@ -116,18 +116,18 @@ export namespace IAutoMovieMotionCoupling {
      * standing alignment.
      */
     depth: number;
-  };
+  }
 
   /** One contact of a borne body on its bearer. */
-  export interface IContact {
+  export interface IContact<Region extends string = AutoMovieHumanoidRegion> {
     /** The borne body's part. */
     part: IAutoMovieMotionHumanContactWindow["part"];
 
     /** The borne body's region that touches. */
-    region: AutoMovieHumanoidRegion;
+    region: Region;
 
     /** The bearer's role and region it lies on. */
-    on: IContactOn;
+    on: IContactOn<Region>;
 
     /**
      * How it bears: on the bearer (`bear`), or a hold of the borne hand
@@ -147,10 +147,10 @@ export namespace IAutoMovieMotionCoupling {
   }
 
   /** The on object of {@link IContact}. */
-  export type IContactOn = {
+  export interface IContactOn<Region extends string = AutoMovieHumanoidRegion> {
     /** Name of the bearer role supplying this contact surface. */
     role: string;
-    /** Body region of that bearer on which the carried body bears. */
-    region: AutoMovieHumanoidRegion;
-  };
+    /** The bearer's region on which the carried body bears. */
+    region: Region;
+  }
 }

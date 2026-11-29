@@ -4,6 +4,7 @@ import type {
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieIntent,
   IAutoMovieIntentTiming,
+  IAutoMovieMotionEntityReader,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -19,6 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareJumpPosture } from "../../actions/internal/prepareJumpPosture";
+import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -376,6 +378,10 @@ export namespace HumanPerformancePlace {
         (subject: string): void =>
           humanPreparationReads.retain(self, drafted, subject),
       ),
+      // Any entity as the engine's frame reader takes it, over this context's
+      // own performer and prop readers (`humanFrameScope`).
+      entity: (id: string): IAutoMovieMotionEntityReader =>
+        humanFrameScope(drafted).reader(id),
     };
     // What the performer's next action on a prop demands of a grip this one
     // chooses (`HumanPerformanceAhead`); an overlay leaves the body's grips
