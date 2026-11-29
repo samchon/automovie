@@ -1,4 +1,4 @@
-import { AutoMovieHumanF1FaceCentres as C } from "@automovie/human";
+import { AutoMovieHumanF1FaceCentres as C, AutoMovieHumanF1FacePriors as P } from "@automovie/human";
 
 /**
  * The head's parts as the fit will take them, as far as they go before the fit tool exports its part record: each part's course, the
@@ -100,9 +100,6 @@ export namespace FamilyConicHeadParts {
     /** Points round the auricle's free edge. */
     outline: V[];
   }
-
-  /** How far past each canthus the eye's course runs, mm: it ends inside the wall, past the fissure's rounded end. */
-  export const PAST_CANTHUS_MM: number = 8;
 
   /** How far the wall's course runs past the head's origin, mm: past the crown, where the skin ends and the family closes in a tip. */
   export const PAST_ORIGIN_MM: number = 160;
@@ -223,7 +220,11 @@ export namespace FamilyConicHeadParts {
       {
         name: "eye",
         keeps: (p: V): boolean => orbit(p) <= 0,
-        centres: [along(m.globe, line, dot(sub(m.endocanthion, m.globe), line) - PAST_CANTHUS_MM), along(m.globe, line, dot(sub(m.exocanthion, m.globe), line) + PAST_CANTHUS_MM)],
+        // The course runs over its clip's own extent: the orbit's cylinder reaches half the orbit's breadth either side of the globe's
+        // centre along the canthal line, which is this course, so the course's ends are the cylinder's. Run on 8 mm past each canthus, the
+        // eye's first and last 7 mm held no skin of its own (under three points a section) and its fields there were drawn from nothing;
+        // a grown family was refused at the last station, its first arc not advancing round the course.
+        centres: [along(m.globe, line, -P.ORBIT_BREADTH_MM / 2), along(m.globe, line, P.ORBIT_BREADTH_MM / 2)],
         up: frame.axes[0],
         layout: "inflected",
         outside: orbit,
