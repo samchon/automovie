@@ -353,16 +353,20 @@ export namespace PlaygroundAddress {
               ).offset.position[k] === "number",
           ) &&
           quaternion(value.worn.offset.rotation) &&
-          (value.worn.clear === undefined ||
-            (record(value.worn.clear) &&
-              record(value.worn.clear.point) &&
+          (value.worn.hip === undefined ||
+            (record(value.worn.hip) &&
+              (value.worn.hip.side === "left" ||
+                value.worn.hip.side === "right") &&
+              numeric(value.worn.hip.height) &&
+              numeric(value.worn.hip.ahead) &&
+              numeric(value.worn.hip.room) &&
+              record(value.worn.hip.mouth) &&
               ["x", "y", "z"].every((k: string): boolean =>
                 numeric(
-                  (value.worn as { clear: { point: Record<string, unknown> } })
-                    .clear.point[k],
+                  (value.worn as { hip: { mouth: Record<string, unknown> } })
+                    .hip.mouth[k],
                 ),
-              ) &&
-              numeric(value.worn.clear.standoff))))) &&
+              ))))) &&
       (value.fixed === undefined || typeof value.fixed === "boolean") &&
       (value.sheath === undefined ||
         (record(value.sheath) &&

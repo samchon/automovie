@@ -12,10 +12,11 @@ import type { AutoMovieArchetypeStageFootwear } from "../AutoMovieArchetypeStage
  * An open-footwear stage prop with a clear upper cavity.
  *
  * The model sits on its sole, with +Z toward the toe. It has an independent
- * rear pull grip, a rectangular foot opening and a heel seat inside the sole.
+ * rear pull grip, a grip on either side of the heel counter, a rectangular
+ * foot opening and a heel seat inside the sole.
  * Parameter params: The form, model identity, and any fixed clearance in metres.
  * Parameter seed: Selects dimensions left unbound by the author.
- * Returns: The shaped footwear and its three actor-facing contacts.
+ * Returns: The shaped footwear and its five actor-facing contacts.
  * For an unavailable form or an out-of-band
  * size.
  */
@@ -115,6 +116,25 @@ export function createStageFootwear(
     aperture: 0.026,
     length: 0.06,
   });
+  // The heel counter's sides, where a hand beside the heel pinches the wall
+  // at its rim above the heel seat to pull the footwear on or off: the palm
+  // on the wall's outer face, the fingers toward the heel.
+  for (const [id, sign] of [
+    ["heelLeft", 1],
+    ["heelRight", -1],
+  ] as const)
+    builder.affordance({
+      id,
+      kind: "handle",
+      frame: AutoMovieArchetypeFrame.facing(
+        v((sign * (width + wall)) / 2, wall + height, -half + HEEL_SEAT),
+        v(sign, 0, 0),
+        v(0, 0, -1),
+      ),
+      extent: null,
+      grip: "precision",
+      aperture: wall,
+    });
   builder.affordance({
     id: "opening",
     kind: "aperture",
@@ -130,7 +150,7 @@ export function createStageFootwear(
   builder.affordance({
     id: "wear",
     kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright(v(0, wall, -half + 0.015)),
+    frame: AutoMovieArchetypeFrame.upright(v(0, wall, -half + HEEL_SEAT)),
     extent: null,
   });
   return builder.build(profile.mass);
@@ -181,6 +201,12 @@ interface IFootwearProfile {
    */
   mass: number;
 }
+
+/*
+ * How far the heel seat lies ahead of the heel wall's inner face, metres: the
+ * wear socket and the heel counter's side grips sit on this line.
+ */
+const HEEL_SEAT: number = 0.015;
 
 /*
  * The coarse shoe and the thinner soft-looking sock are the same geometric

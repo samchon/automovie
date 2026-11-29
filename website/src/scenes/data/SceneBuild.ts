@@ -251,7 +251,7 @@ export namespace SceneBuild {
    * hip from the start: its mouth just above the hip joint, to the side and
    * ahead of it in the hips' frame, its kind's `CARRIER_STANDOFF` off the
    * wearer's own pelvis in the direction 0.2 m to the side and 0.12 m ahead
-   * (`IPlaygroundComposition.IWorn.clear`), tilted forward about the hip's
+   * (`IPlaygroundComposition.IWorn.hip`), tilted forward about the hip's
    * lateral axis by `cant` degrees, the scene's authored hang.
    *
    * @param subject The carrier's id.
@@ -299,9 +299,14 @@ export namespace SceneBuild {
           },
           rotation: { x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) },
         },
-        clear: {
-          point: { x: mouth.x, y: mouth.y, z: mouth.z },
-          standoff: CARRIER_STANDOFF[kind],
+        // On each body the mouth goes where its own hip sets it, in the
+        // direction 0.2 m to the side and 0.12 m ahead of the hip joint.
+        hip: {
+          side,
+          height: 0.05,
+          ahead: (Math.atan2(0.12, 0.2) * 180) / Math.PI,
+          room: CARRIER_STANDOFF[kind],
+          mouth: { x: mouth.x, y: mouth.y, z: mouth.z },
         },
       },
     };

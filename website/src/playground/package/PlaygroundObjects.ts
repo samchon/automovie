@@ -9,6 +9,7 @@ import * as motions from "@automovie/motions";
 
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+import { PlaygroundBodies } from "./PlaygroundBodies";
 import { playgroundAidWalkAction } from "./playgroundAidWalkAction";
 import { playgroundVehicleCourse } from "./playgroundVehicleCourse";
 
@@ -78,7 +79,7 @@ export namespace PlaygroundObjects {
         );
         return object.worn === undefined
           ? prop
-          : ({ ...prop, worn: object.worn } as IAutoMovieMotionHumanProp);
+          : { ...prop, worn: wear(object.worn, performers) };
       },
     );
 
@@ -200,6 +201,38 @@ export namespace PlaygroundObjects {
         `The object ${subject} declares ${id === undefined ? "no opening" : `no opening ${id}`}; it declares ${openings.map((o: IAutoMovieMotionObstacleAperture): string => o.id).join(", ") || "none"}`,
       );
     return found;
+  }
+
+  /**
+   * An object's wear as the performance takes it: a carrier that hangs at its
+   * wearer's hip (`IWorn.hip`) placed on that performer's own body
+   * (`AutoMovieMotionHumanDress.Sheath.hang`), any other wear as given.
+   */
+  function wear(
+    worn: IPlaygroundComposition.IWorn,
+    performers: readonly IPlaygroundComposition.IPerformer[],
+  ): NonNullable<IAutoMovieMotionHumanProp["worn"]> {
+    const bone: NonNullable<IAutoMovieMotionHumanProp["worn"]>["bone"] =
+      worn.bone as NonNullable<IAutoMovieMotionHumanProp["worn"]>["bone"];
+    if (worn.hip === undefined)
+      return { subject: worn.subject, bone, offset: worn.offset };
+    const wearer: IPlaygroundComposition.IPerformer | undefined =
+      performers.find(
+        (performer: IPlaygroundComposition.IPerformer): boolean =>
+          performer.subject === worn.subject,
+      );
+    if (wearer === undefined)
+      throw new Error(
+        `A carrier hangs at the hip of ${worn.subject}, whom the composition does not perform`,
+      );
+    return {
+      subject: worn.subject,
+      bone,
+      offset: motions.AutoMovieMotionHumanDress.Sheath.hang(
+        PlaygroundBodies.get(wearer.body).body,
+        { ...worn.hip, rotation: worn.offset.rotation },
+      ),
+    };
   }
 
   /** The archetype of a placed object. */

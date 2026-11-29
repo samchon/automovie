@@ -201,22 +201,35 @@ export namespace IPlaygroundComposition {
     };
 
     /**
-     * A point the object keeps off its wearer, for an object worn beside the
-     * body such as a sheath on the hip: the offset is moved along the point's
-     * own horizontal direction from the bone until the point stands `standoff`
-     * beyond the bone's colliders, so the object hangs at the wearer's own
-     * surface whatever the body. The offset is used as given when absent.
+     * Where a carrier worn on the `hips` hangs at its wearer's own hip, as
+     * `AutoMovieMotionHumanDress.Sheath.hang` sets it on that body: its mouth
+     * on the belt line, beyond the pelvis by the room a hand on the seated
+     * blade's handle takes. The offset's position is the hang's on each body
+     * and its rotation the carrier's turn; the offset is used as given when
+     * absent.
      */
-    clear?: IPlaygroundComposition.IClear;
+    hip?: IPlaygroundComposition.IHip;
   }
 
-  /** A point a worn object keeps off its wearer, and by how much. */
-  export interface IClear {
-    /** The point in the object's own frame, metres. */
-    point: { x: number; y: number; z: number };
+  /** A carrier's hang at its wearer's hip (`IWorn.hip`). */
+  export interface IHip {
+    /** The hip it hangs at. */
+    side: "left" | "right";
 
-    /** How far beyond the bone's colliders the point stands, metres. */
-    standoff: number;
+    /** The mouth's height above the hip joint, metres: the belt line. */
+    height: number;
+
+    /**
+     * How far ahead of straight out to the side the mouth stands from the hip
+     * joint, degrees.
+     */
+    ahead: number;
+
+    /** How far the mouth stands beyond the pelvis's colliders, metres. */
+    room: number;
+
+    /** The carrier's mouth in its own frame, metres. */
+    mouth: { x: number; y: number; z: number };
   }
 
   /** One person and what they do, in order. */

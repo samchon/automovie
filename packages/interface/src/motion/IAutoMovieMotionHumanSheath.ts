@@ -1,3 +1,5 @@
+import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 
 /**
@@ -54,6 +56,40 @@ export namespace IAutoMovieMotionHumanSheath {
 
     /** The carrier socket riding the slider, which guides the blade out. */
     slide: string;
+  }
+
+  /**
+   * Where a carrier hangs at its wearer's hip, as the wearer's own body sets it
+   * (`HumanSheath.hang`): on the hips at the belt line, its mouth off the
+   * pelvis by the room a hand on the seated blade's handle takes.
+   */
+  export interface IHang {
+    /** The hip it hangs at. */
+    side: "left" | "right";
+
+    /**
+     * The mouth's height above the hip joint, metres, in the hips' frame: the
+     * belt line.
+     */
+    height: number;
+
+    /**
+     * How far ahead of straight out to the side the mouth stands from the hip
+     * joint, degrees, toward the front.
+     */
+    ahead: number;
+
+    /**
+     * How far the mouth stands beyond the pelvis's colliders in that direction,
+     * metres.
+     */
+    room: number;
+
+    /** The carrier's mouth in its own frame, metres. */
+    mouth: IAutoMovieVector3;
+
+    /** The carrier's turn on the hips, a unit quaternion. */
+    rotation: IAutoMovieQuaternion;
   }
 
   /** The two props as the performance takes them, with the staged identities. */

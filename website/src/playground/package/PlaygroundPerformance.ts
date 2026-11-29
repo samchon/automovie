@@ -1,7 +1,6 @@
 import type {
   IAutoMovieHumanCanonicalBody,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
@@ -9,7 +8,6 @@ import type { IPlaygroundComposition } from "../structures/IPlaygroundCompositio
 import { PlaygroundBodies } from "./PlaygroundBodies";
 import { PlaygroundChain } from "./PlaygroundChain";
 import { PlaygroundObjects } from "./PlaygroundObjects";
-import { playgroundWornClear } from "./playgroundWornClear";
 
 /**
  * Builds the `AutoMovieMotionHumanPerformance` of a composition, which
@@ -84,37 +82,12 @@ export namespace PlaygroundPerformance {
     // Props exist only where the composition places objects; lexicon rows are
     // registered only where the installed package takes registered laws.
     const gaits: Record<string, IPlaygroundComposition.ICue[]> = {};
-    // A worn object that keeps a point off its wearer is placed on the
-    // wearer's own body (`playgroundWornClear`).
     const props: IAutoMovieMotionHumanPerformance.IInput["props"] =
       PlaygroundObjects.props(
         composition.objects ?? [],
         composition.performers,
         gaits,
-      )?.map((prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanProp => {
-        const worn: IPlaygroundComposition.IWorn | undefined =
-          composition.objects?.find(
-            (object: IPlaygroundComposition.IObject): boolean =>
-              object.subject === prop.subject,
-          )?.worn;
-        if (worn?.clear === undefined) return prop;
-        const wearer: IPlaygroundComposition.IPerformer | undefined =
-          composition.performers.find(
-            (performer: IPlaygroundComposition.IPerformer): boolean =>
-              performer.subject === worn.subject,
-          );
-        if (wearer === undefined)
-          throw new Error(
-            `${prop.subject} is worn by ${worn.subject}, whom the composition does not perform`,
-          );
-        return {
-          ...prop,
-          worn: playgroundWornClear(
-            worn,
-            PlaygroundBodies.get(wearer.body).body,
-          ),
-        };
-      });
+      );
 
     // The authored cue tracks and each ridden animal's own gait track reach the performance as one set of tracks.
     const cues: Record<string, readonly IPlaygroundComposition.ICue[]> = {

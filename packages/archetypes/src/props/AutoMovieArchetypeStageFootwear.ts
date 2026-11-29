@@ -8,12 +8,13 @@ export namespace AutoMovieArchetypeStageFootwear {
    * An open-footwear stage prop with a clear upper cavity.
    *
    * The model sits on its sole, with +Z toward the toe. It has an independent
-   * rear pull grip, a rectangular foot opening and a heel seat inside the
-   * sole.
+   * rear pull grip, a grip on either side of the heel counter (`heelLeft` on
+   * its +X side, `heelRight` on its -X side), a rectangular foot opening and a
+   * heel seat inside the sole.
    *
    * @param params The form, model identity, and any fixed clearance in metres.
    * @param seed Selects dimensions left unbound by the author.
-   * @returns The shaped footwear and its three actor-facing contacts.
+   * @returns The shaped footwear and its five actor-facing contacts.
    * @throws {AutoMovieArchetypeRefusal} For an unavailable form or an
    *   out-of-band size.
    */
@@ -33,8 +34,13 @@ export namespace AutoMovieArchetypeStageFootwear {
   /** The selected coarse footwear form. */
   export type Kind = (typeof KINDS)[number];
 
-  /** The rear pull, open top and heel wear seat. */
-  export type Affordance = "hold" | "opening" | "wear";
+  /** The rear pull, the heel counter's side grips, open top and heel wear seat. */
+  export type Affordance =
+    | "hold"
+    | "heelLeft"
+    | "heelRight"
+    | "opening"
+    | "wear";
 
   /** Metres of cavity length, width and height. */
   export type Dimension = "length" | "width" | "height";
