@@ -359,5 +359,20 @@ export namespace IAutoMovieHumanF1Frames {
      * frame reads it only for its origin, the bitragion midpoint.
      */
     tragion: AutoMovieVector3Tuple;
+
+    /** Stomion, where the median plane meets the labial seal. */
+    stomion: AutoMovieVector3Tuple;
+
+    /** Cheilion, the mouth's corner on +Z: the labial seal's point of greatest z. */
+    cheilion: AutoMovieVector3Tuple;
+
+    /** The eyeball's centre on +Z. */
+    globe: AutoMovieVector3Tuple;
+
+    /** Endocanthion, the inner corner of the +Z eye. */
+    endocanthion: AutoMovieVector3Tuple;
+
+    /** Exocanthion, the outer corner of the +Z eye. */
+    exocanthion: AutoMovieVector3Tuple;
   };
 }
