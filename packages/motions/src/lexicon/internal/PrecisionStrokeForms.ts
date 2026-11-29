@@ -25,6 +25,7 @@ import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingSupport } from "../../striking/internal/StrikingSupport";
 import { PrecisionStrokeFormsAddress } from "./PrecisionStrokeFormsAddress";
+import { PrecisionStrokeFormsFeed } from "./PrecisionStrokeFormsFeed";
 import { addressPrecisionStroke } from "./addressPrecisionStroke";
 import { coursePrecisionStroke } from "./coursePrecisionStroke";
 import { holdPrecisionSwing } from "./holdPrecisionSwing";
@@ -91,6 +92,12 @@ export namespace PrecisionStrokeForms {
     impact: number;
 
     /*
+     * The backswing's time over the forward swing's (`clock`); `TEMPO` when
+     * absent.
+     */
+    tempo?: number;
+
+    /*
      * A stroke that uses the racket hand without fixing the free hand to its
      * handle.
      */
@@ -147,6 +154,24 @@ export namespace PrecisionStrokeForms {
      * (`motionHumanHeld.grasped`); none for a bare hand.
      */
     held?: IAutoMovieMotionHumanHeld.IHeld;
+  }
+
+  /*
+   * What a feed is read from: the address's inputs with the stance given
+   * instead of the ball.
+   */
+  export interface IFeed extends Omit<IAddress, "ball"> {
+    /*
+     * The striker's stance, the floor point under its root, world metres.
+     */
+    at: IAutoMovieVector3;
+
+    /*
+     * The ball's centre height at impact, world metres: where its flight
+     * brings it as the stroke meets it (a forehand's waist height, a tee's
+     * ball on the ground).
+     */
+    height: number;
   }
 
   /*
@@ -358,6 +383,13 @@ export namespace PrecisionStrokeForms {
     PrecisionStrokeFormsAddress;
 
   /*
+   * PrecisionStrokeFormsFeed, read through this namespace: the ball's centre
+   * at impact that a striker standing at a stance plays, the address read the
+   * other way, so a scene aims a feed or a toss at the stroke.
+   */
+  export const feed: typeof PrecisionStrokeFormsFeed = PrecisionStrokeFormsFeed;
+
+  /*
    * The planner's verdict on a stroke's contact pose from one stance: the quiet
    * stance there, turned toward the shot by the row's turn and hinged to the
    * grip as the stroke turns and hinges it at the contact, with the striking
@@ -453,20 +485,34 @@ export namespace PrecisionStrokeForms {
   }
 
   /*
-   * A precision stroke's phrase on its clock: the preparation, the attack to
-   * the contact, the follow-through and the return, shares of the time from the
-   * stroke's start to its contact (provisional).
+   * A precision stroke's phrase on its clock: the preparation (the backswing),
+   * the attack to the contact (the forward swing), the follow-through and the
+   * return. The preparation and the attack split the time from the stroke's
+   * start to its contact by the row's tempo, the backswing's time over the
+   * forward swing's; the follow-through and the return are shares of that time
+   * (provisional).
    * Parameter impact: Seconds from the stroke's start to its contact; positive.
+   * Parameter tempo: The backswing's time over the forward swing's; `TEMPO`
+   * when absent.
    * Returns: The clock, whose `stroke` is the contact.
    */
-  export function clock(impact: number): IAutoMovieMotionClock {
+  export function clock(
+    impact: number,
+    tempo: number = TEMPO,
+  ): IAutoMovieMotionClock {
     return motionClock.phrase({
-      prepare: 0.64 * impact,
-      attack: 0.36 * impact,
+      prepare: (tempo / (1 + tempo)) * impact,
+      attack: impact / (1 + tempo),
       follow: 0.36 * impact,
       retract: 0.5 * impact,
     });
   }
+
+  /*
+   * The tempo of a row that states none: a backswing 0.64 and a forward swing
+   * 0.36 of the time to contact (provisional).
+   */
+  export const TEMPO: number = 0.64 / 0.36;
 
   /*
    * The arm's reach from the shoulder to the grip in the palm, metres: the

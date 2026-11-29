@@ -60,7 +60,10 @@ export function createPrecisionSportStroke<P extends Stroke>(
       const impact: number = positive("impact", params.impact ?? form.impact);
       const speed: number = positive("speed", params.speed);
       const seconds: number = context.start + impact;
-      const clock: IAutoMovieMotionClock = PrecisionStrokeForms.clock(impact);
+      const clock: IAutoMovieMotionClock = PrecisionStrokeForms.clock(
+        impact,
+        form.tempo,
+      );
       const prop = context.prop(params.ball);
       const incoming: IAutoMovieRigidTransform = prop.frame(seconds);
       const ball: HumanBall.IBall = HumanBall.placed(
