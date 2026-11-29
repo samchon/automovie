@@ -1,3 +1,12 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanLeadHorse,
+  IAutoMovieMotionHumanLunge,
+  IAutoMovieMotionHumanMounted,
+  IAutoMovieMotionHumanTendHorse,
+  IAutoMovieMotionHumanUnseat,
+} from "@automovie/interface";
+
 import { HumanLeadHorse as HumanLeadHorseLaw } from "../lexicon/internal/HumanLeadHorse";
 import { HumanLunge as HumanLungeLaw } from "../lexicon/internal/HumanLunge";
 import { HumanLungeChange as HumanLungeChangeSource } from "../lexicon/internal/HumanLungeChange";
@@ -105,7 +114,8 @@ export namespace AutoMovieMotionHumanMount {
    * The base action owns steps and the lead remains on the posed horse. The
    * overlay acquires the rope and releases it over equal authored intervals.
    */
-  export const leadHorse: typeof HumanLeadHorseLaw = HumanLeadHorseLaw;
+  export const leadHorse: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLeadHorse> =
+    HumanLeadHorseLaw;
 
   /**
    * A handler's hand on a horse's actual moving contact while the handler
@@ -121,7 +131,8 @@ export namespace AutoMovieMotionHumanMount {
    * lie within 10 mm of the contact's surface, or the action refuses: an
    * unreachable care or tack placement is refused, never clamped.
    */
-  export const tendHorse: typeof HumanTendHorseLaw = HumanTendHorseLaw;
+  export const tendHorse: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTendHorse> =
+    HumanTendHorseLaw;
 
   /**
    * Lunge a horse from the circle's centre (`IAutoMovieMotionHumanLunge`): the
@@ -145,7 +156,8 @@ export namespace AutoMovieMotionHumanMount {
    * are laid on one planned course (`courseArmGoal`). A pivot step takes two of
    * `step.period`'s swings, one per foot.
    */
-  export const lunge: typeof HumanLungeLaw = HumanLungeLaw;
+  export const lunge: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLunge> =
+    HumanLungeLaw;
 
   /**
    * A rider leaving a moving saddle (`IAutoMovieMotionHumanUnseat`): carried on
@@ -158,7 +170,8 @@ export namespace AutoMovieMotionHumanMount {
    * stepping clear onto the feet; or slumping over the neck, held by the saddle
    * and a hand in the mane, or sliding off. Register `HumanUnseat` to use it.
    */
-  export const unseat: typeof HumanUnseatLaw = HumanUnseatLaw;
+  export const unseat: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanUnseat> =
+    HumanUnseatLaw;
 
   /**
    * Plan a mounted performance on a moving carrier
@@ -168,7 +181,8 @@ export namespace AutoMovieMotionHumanMount {
    * whole carried by the carrier's moving contact. Register `HumanMounted` to
    * use it.
    */
-  export const mounted: typeof HumanMountedLaw = HumanMountedLaw;
+  export const mounted: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanMounted> =
+    HumanMountedLaw;
 
   /**
    * The lunge's hands over time (`HumanLunge`): which hand holds the line and

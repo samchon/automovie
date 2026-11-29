@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanCurtsy,
+  IAutoMovieMotionHumanShiftStandingWeight,
+} from "@automovie/interface";
+
 import { stand as standLaw } from "../../actions/internal/stand";
 import { standUpright as standUprightLaw } from "../../actions/internal/standUpright";
 import { bend as bendLaw } from "../../everyday/internal/bend";
@@ -269,7 +275,8 @@ export namespace AutoMovieMotionHumanStanceLaws {
    * Register with AutoMovieMotionHumanChain.extend({ curtsy }) and AutoMovieMotionHumanPerformance's laws.
    * Enter from standing and cut into another action only after recovery.
    */
-  export const curtsy: typeof curtsyLaw = curtsyLaw;
+  export const curtsy: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCurtsy> =
+    curtsyLaw;
 
   /*
    * The upright alignment of a body's quiet stance, solved from the body's own
@@ -309,7 +316,7 @@ export namespace AutoMovieMotionHumanStanceLaws {
    * default transfer time of 0.8 s is provisional. This law models kinematic
    * staging and leaves individual foot loads and dynamics unspecified.
    */
-  export const shiftStandingWeight: typeof shiftStandingWeightLaw =
+  export const shiftStandingWeight: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanShiftStandingWeight> =
     shiftStandingWeightLaw;
 
   /*

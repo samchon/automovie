@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanJump,
+} from "@automovie/interface";
+
 import { jump as jumpLaw } from "../actions/internal/jump";
 import { jumpTwoFootVertical as jumpTwoFootVerticalLaw } from "../actions/internal/jumpTwoFootVertical";
 import { HumanAirborneShape as HumanAirborneShapeSource } from "../lexicon/internal/HumanAirborneShape";
@@ -120,7 +125,7 @@ export namespace AutoMovieMotionHumanJump {
    * following two-foot absorption. The apex is the rise of the actual centre of
    * mass in metres. The law refuses an unsuitable stance, reach or timing.
    */
-  export const verticalContest: typeof jumpTwoFootVerticalLaw =
+  export const verticalContest: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanJump.IVerticalContest> =
     jumpTwoFootVerticalLaw;
 
   /**

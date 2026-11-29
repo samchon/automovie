@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanCrutchSit,
+} from "@automovie/interface";
+
 import { HumanProxemics as HumanProxemicsSource } from "../../everyday/internal/HumanProxemics";
 import { HUMANOID_GAITS as HUMANOID_GAITSSource } from "../../gait/internal/HUMANOID_GAITS";
 import { HUMANOID_PROFILE as HUMANOID_PROFILESource } from "../../gait/internal/HUMANOID_PROFILE";
@@ -159,7 +164,7 @@ export namespace AutoMovieMotionHumanGaitRows {
    * hands hold the crutches. The crutches are held, never leaned on: the hands
    * carry them by grip windows, a wear and holds.
    */
-  export const HumanCrutchSit: typeof HumanCrutchSitSource =
+  export const HumanCrutchSit: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCrutchSit> =
     HumanCrutchSitSource;
 
   /*

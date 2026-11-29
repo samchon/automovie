@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanClasp,
+  IAutoMovieMotionHumanDrape,
+} from "@automovie/interface";
+
 import { AutoMovieMotionHumanTouchDrink as AutoMovieMotionHumanTouchDrinkSource } from "../../compose/internal/AutoMovieMotionHumanTouchDrink";
 import { AutoMovieMotionHumanTouchEffector as AutoMovieMotionHumanTouchEffectorSource } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanTouchForm as AutoMovieMotionHumanTouchFormSource } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
@@ -162,7 +168,8 @@ export namespace AutoMovieMotionHumanTouchRows {
    * The author gives `seconds`; the hand's reach to its hold is provisional
    * (`HumanClasp`); a handshake, a held hand.
    */
-  export const HumanClasp: typeof HumanClaspSource = HumanClaspSource;
+  export const HumanClasp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanClasp> =
+    HumanClaspSource;
 
   /*
    * A limp body laid across a saddle (`IAutoMovieMotionHumanDrape`): in the
@@ -176,7 +183,8 @@ export namespace AutoMovieMotionHumanTouchRows {
    * The author gives `seconds` of the drape after the laying movement; no
    * natural value is defined (provisional).
    */
-  export const HumanDrape: typeof HumanDrapeSource = HumanDrapeSource;
+  export const HumanDrape: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDrape> =
+    HumanDrapeSource;
 
   /*
    * Things two people do together or to each other in company, as rows of

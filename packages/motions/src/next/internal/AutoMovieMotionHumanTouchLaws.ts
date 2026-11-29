@@ -1,3 +1,11 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBackToBack,
+  IAutoMovieMotionHumanEmbraceFromBehind,
+  IAutoMovieMotionHumanHeadRest,
+  IAutoMovieMotionHumanSitOnLap,
+} from "@automovie/interface";
+
 import { TOUCH_TIP } from "../../compose/internal/TOUCH_TIP";
 import { touchEnvelope as touchEnvelopeLaw } from "../../compose/internal/touchEnvelope";
 import { touchGoal as touchGoalLaw } from "../../compose/internal/touchGoal";
@@ -220,7 +228,8 @@ export namespace AutoMovieMotionHumanTouchLaws {
    * within `NEAR` is refused with the miss and the angles, so a much shorter
    * partner's shoulder is out of reach standing.
    */
-  export const headRest: typeof headRestLaw = headRestLaw;
+  export const headRest: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHeadRest> =
+    headRestLaw;
 
   /*
    * Lean back against a seated partner's back. Each of the two reads its own
@@ -240,7 +249,8 @@ export namespace AutoMovieMotionHumanTouchLaws {
    * the other still leans is refused, naming who would be left leaning on
    * nothing.
    */
-  export const backToBack: typeof backToBackLaw = backToBackLaw;
+  export const backToBack: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBackToBack> =
+    backToBackLaw;
 
   /*
    * Sit on a seated partner's lap. The lap is the seated partner's thighs where
@@ -253,7 +263,8 @@ export namespace AutoMovieMotionHumanTouchLaws {
    * partner: half on each thigh. A partner whose thighs are not near level is
    * refused as not seated.
    */
-  export const sitOnLap: typeof sitOnLapLaw = sitOnLapLaw;
+  export const sitOnLap: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSitOnLap> =
+    sitOnLapLaw;
 
   /*
    * Embrace a partner from behind. The lean from the hips is solved first, the
@@ -279,7 +290,7 @@ export namespace AutoMovieMotionHumanTouchLaws {
    * windows: the chest on the upper back (`LEAN`), the chin on the shoulder,
    * the palms on the abdomen.
    */
-  export const embraceFromBehind: typeof embraceFromBehindLaw =
+  export const embraceFromBehind: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanEmbraceFromBehind> =
     embraceFromBehindLaw;
 
   /*

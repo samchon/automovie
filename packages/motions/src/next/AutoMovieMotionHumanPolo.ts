@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanPolo,
+} from "@automovie/interface";
+
 import { HumanPolo as HumanPoloLaw } from "../lexicon/internal/HumanPolo";
 
 /**
@@ -35,5 +40,6 @@ export namespace AutoMovieMotionHumanPolo {
    * over the side as it comes down, and on to the finish; the ball is launched
    * along the swing at the contact. Register `HumanPolo` to use it.
    */
-  export const polo: typeof HumanPoloLaw = HumanPoloLaw;
+  export const polo: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPolo.IPolo> =
+    HumanPoloLaw;
 }

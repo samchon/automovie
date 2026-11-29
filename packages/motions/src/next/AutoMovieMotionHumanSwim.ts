@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanFloatBeside,
+  IAutoMovieMotionHumanSwimImmersed,
+} from "@automovie/interface";
+
 import { HumanFloatBeside as HumanFloatBesideSource } from "../lexicon/internal/HumanFloatBeside";
 import { AquaticDistress as AquaticDistressSource } from "../sport/internal/AquaticDistress";
 import { SwimStroke as SwimStrokeSource } from "../sport/internal/SwimStroke";
@@ -117,7 +123,8 @@ export namespace AutoMovieMotionHumanSwim {
    *
    * @see https://doi.org/10.1299/jfst.2.56
    */
-  export const swimImmersed: typeof swimImmersedLaw = swimImmersedLaw;
+  export const swimImmersed: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSwimImmersed> =
+    swimImmersedLaw;
 
   /**
    * The swimming strokes written as keyed postures on the water plane : the
@@ -184,7 +191,7 @@ export namespace AutoMovieMotionHumanSwim {
    * flutter kick cycle is provisional (missing a measured swimmer's kick
    * rate).
    */
-  export const floatBeside: typeof HumanFloatBesideSource =
+  export const floatBeside: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFloatBeside> =
     HumanFloatBesideSource;
 
   /**

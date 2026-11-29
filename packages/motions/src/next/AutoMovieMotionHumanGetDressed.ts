@@ -1,3 +1,13 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBindPartner,
+  IAutoMovieMotionHumanCoatPartner,
+  IAutoMovieMotionHumanDressPartner,
+  IAutoMovieMotionHumanPlaceOverHead,
+  IAutoMovieMotionHumanPresentHand,
+  IAutoMovieMotionHumanSlipRing,
+} from "@automovie/interface";
+
 import { bindPartner as bindPartnerLaw } from "../dressing/internal/bindPartner";
 import { coatPartner as coatPartnerLaw } from "../dressing/internal/coatPartner";
 import { composeHumanAdjustCuff as composeHumanAdjustCuffLaw } from "../dressing/internal/composeHumanAdjustCuff";
@@ -52,7 +62,8 @@ export namespace AutoMovieMotionHumanGetDressed {
    * parts where they were when the restraint went on (`HumanPerformanceBonds`)
    * until a later grip takes it off.
    */
-  export const bindPartner: typeof bindPartnerLaw = bindPartnerLaw;
+  export const bindPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBindPartner> =
+    bindPartnerLaw;
 
   /**
    * Dress another performer. The dresser's hand carries the held item to the
@@ -67,7 +78,8 @@ export namespace AutoMovieMotionHumanGetDressed {
    * within the arm (`HumanTrunkLean`), so the dresser keeps its standoff; no
    * hinge within the hip's range is refused as a reach.
    */
-  export const dressPartner: typeof dressPartnerLaw = dressPartnerLaw;
+  export const dressPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDressPartner> =
+    dressPartnerLaw;
 
   /**
    * Help a partner into a coat. The dresser's holding hand carries the jacket's
@@ -79,7 +91,8 @@ export namespace AutoMovieMotionHumanGetDressed {
    * and the hand returns. The jacket thus has one carrier at a time: the
    * dresser's grip, then the partner's chest.
    */
-  export const coatPartner: typeof coatPartnerLaw = coatPartnerLaw;
+  export const coatPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCoatPartner> =
+    coatPartnerLaw;
 
   /**
    * Slip a ring onto a partner's finger. The partner's presented hand is read
@@ -101,7 +114,8 @@ export namespace AutoMovieMotionHumanGetDressed {
    * (`HumanTrunkLean`), as `dressPartner` reaches a region, so the dresser
    * keeps its standoff.
    */
-  export const slipRing: typeof slipRingLaw = slipRingLaw;
+  export const slipRing: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSlipRing> =
+    slipRingLaw;
 
   /**
    * Present a hand to a partner. The palm goes, palm down and fingers forward,
@@ -112,7 +126,8 @@ export namespace AutoMovieMotionHumanGetDressed {
    * The arm is laid as one course (`courseArmGoal`). Events: `ready` once
    * presented, `relax` as it starts back.
    */
-  export const presentHand: typeof presentHandLaw = presentHandLaw;
+  export const presentHand: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPresentHand> =
+    presentHandLaw;
 
   /**
    * Set a neck loop over a partner's head. The loop's path is
@@ -134,7 +149,8 @@ export namespace AutoMovieMotionHumanGetDressed {
    * that keeps both wrists within their arms along the path (`HumanTrunkLean`),
    * as `dressPartner` reaches a kneeling crown.
    */
-  export const placeOverHead: typeof placeOverHeadLaw = placeOverHeadLaw;
+  export const placeOverHead: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPlaceOverHead> =
+    placeOverHeadLaw;
 
   /**
    * Stage straightening a partner's tie, facing them: the flat palm of one hand

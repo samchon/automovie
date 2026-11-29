@@ -1,3 +1,14 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanButton,
+  IAutoMovieMotionHumanHoldHandles,
+  IAutoMovieMotionHumanHookSet,
+  IAutoMovieMotionHumanSwipeTouchscreen,
+  IAutoMovieMotionHumanThrowPottery,
+  IAutoMovieMotionHumanWrite,
+  IAutoMovieMotionHumanZip,
+} from "@automovie/interface";
+
 import { operateDrive as operateDriveLaw } from "../../affordance/internal/operateDrive";
 import { operateInsert as operateInsertLaw } from "../../affordance/internal/operateInsert";
 import { swipeTouchscreen as swipeTouchscreenLaw } from "../../everyday/internal/swipeTouchscreen";
@@ -42,7 +53,8 @@ export namespace AutoMovieMotionHumanOperateHelpers {
    * Refusals: a wheel without its head, rise or wall faces; a rise outside the
    * wheel's; a non-positive duration; a face beyond either arm.
    */
-  export const throwPottery: typeof throwPotteryLaw = throwPotteryLaw;
+  export const throwPottery: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanThrowPottery.IParams> =
+    throwPotteryLaw;
 
   /*
    * One fingertip reaches a named touchscreen, swipes in its local X direction
@@ -56,7 +68,7 @@ export namespace AutoMovieMotionHumanOperateHelpers {
    * a free hand in front of the glass and within reach of the entire stroke.
    * The next action can cut in once the hand has withdrawn.
    */
-  export const swipeTouchscreen: typeof swipeTouchscreenLaw =
+  export const swipeTouchscreen: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSwipeTouchscreen> =
     swipeTouchscreenLaw;
 
   /*
@@ -73,7 +85,8 @@ export namespace AutoMovieMotionHumanOperateHelpers {
    * This stages the motion of the working point. Mark making and pressure
    * depend on the scene's medium.
    */
-  export const write: typeof writeLaw = writeLaw;
+  export const write: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWrite> =
+    writeLaw;
 
   /*
    * Brace a fixed garment's rim with the index finger while the opposite thumb
@@ -83,7 +96,8 @@ export namespace AutoMovieMotionHumanOperateHelpers {
    * and authored bounding sphere approximate the closure without cloth
    * dynamics.
    */
-  export const button: typeof buttonLaw = buttonLaw;
+  export const button: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanButton> =
+    buttonLaw;
 
   /*
    * Brace a supported pouch and pinch its slider tab through a straight stroke.
@@ -94,7 +108,8 @@ export namespace AutoMovieMotionHumanOperateHelpers {
    * flat modeled brace anchors the casing. The model's coupled lips, the
    * working fingertips and the retained travel follow one authored stroke.
    */
-  export const zip: typeof zipLaw = zipLaw;
+  export const zip: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanZip> =
+    zipLaw;
 
   /*
    * Set the hook. The hand holding the rod turns it about the grip, the tip
@@ -105,7 +120,8 @@ export namespace AutoMovieMotionHumanOperateHelpers {
    * outside 0 to `LIFT` or a time of no length is refused; a grip the arm
    * cannot keep is refused by the reach check.
    */
-  export const hookSet: typeof hookSetLaw = hookSetLaw;
+  export const hookSet: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHookSet> =
+    hookSetLaw;
 
   /*
    * Keep both of a walker's hands on a moving implement's two handles, as a
@@ -122,7 +138,8 @@ export namespace AutoMovieMotionHumanOperateHelpers {
    * in `transition` seconds each, together less than `seconds`; no natural
    * value is defined (provisional).
    */
-  export const holdHandles: typeof HumanHoldHandlesLaw = HumanHoldHandlesLaw;
+  export const holdHandles: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHoldHandles> =
+    HumanHoldHandlesLaw;
 
   /*
    * How far the trunk leans when a load is pushed, pulled or dragged by its

@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanSittingVolley,
+} from "@automovie/interface";
+
 import { HumanSittingVolley as HumanSittingVolleyLaw } from "../lexicon/internal/HumanSittingVolley";
 
 /**
@@ -26,6 +31,6 @@ export namespace AutoMovieMotionHumanSittingVolley {
    * and single-shift bounds are provisional staging choices. The receiving
    * location is independent of any ball outcome.
    */
-  export const sittingVolley: typeof HumanSittingVolleyLaw =
+  export const sittingVolley: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSittingVolley.ISittingVolley> =
     HumanSittingVolleyLaw;
 }

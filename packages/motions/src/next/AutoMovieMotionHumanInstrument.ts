@@ -1,3 +1,15 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanConduct,
+  IAutoMovieMotionHumanCymbalStrike,
+  IAutoMovieMotionHumanGuitarChord,
+  IAutoMovieMotionHumanGuitarNote,
+  IAutoMovieMotionHumanPianoPedal,
+  IAutoMovieMotionHumanPianoPerformance,
+  IAutoMovieMotionHumanPianoScore,
+  IAutoMovieMotionHumanSideDrumStrike,
+} from "@automovie/interface";
+
 import { playWindInstrument as playWindInstrumentLaw } from "../daily/internal/playWindInstrument";
 import { guitarChord as guitarChordLaw } from "../handling/internal/guitarChord";
 import { guitarNote as guitarNoteLaw } from "../handling/internal/guitarNote";
@@ -71,7 +83,8 @@ export namespace AutoMovieMotionHumanInstrument {
    * (`courseArmAtPace`), not a reach's pace. Events: `strokeStart` at the first
    * ictus and `strokeEnd` at the last.
    */
-  export const conduct: typeof conductLaw = conductLaw;
+  export const conduct: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanConduct.IParams> =
+    conductLaw;
 
   /**
    * One staged open-string violin stroke with a held bow. Register this law
@@ -114,7 +127,8 @@ export namespace AutoMovieMotionHumanInstrument {
    * places and supports the guitar and sets the three contact times. Both hands
    * must be free and within reach of the guitar.
    */
-  export const guitarNote: typeof guitarNoteLaw = guitarNoteLaw;
+  export const guitarNote: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGuitarNote> =
+    guitarNoteLaw;
 
   /**
    * Keep the left index and middle fingertips on two stopped strings while the
@@ -132,7 +146,8 @@ export namespace AutoMovieMotionHumanInstrument {
    * The first pitched contact is decisive. Each crossing event names the actual
    * string in either direction.
    */
-  export const guitarChord: typeof guitarChordLaw = guitarChordLaw;
+  export const guitarChord: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGuitarChord> =
+    guitarChordLaw;
 
   /**
    * Play named keys on a fixed upright piano from a seated base. The authored
@@ -146,7 +161,8 @@ export namespace AutoMovieMotionHumanInstrument {
    * distinguish note and chord timing in MOSA
    * (doi:10.1109/TASLP.2024.3407529).
    */
-  export const pianoScore: typeof pianoScoreLaw = pianoScoreLaw;
+  export const pianoScore: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPianoScore> =
+    pianoScoreLaw;
 
   /**
    * Stage the right forefoot on an upright piano's damper pedal, depress and
@@ -157,7 +173,8 @@ export namespace AutoMovieMotionHumanInstrument {
    * MIDI Control Change 64 provides separate damper timing from note events.
    * See https://midi.org/midi-1-0-control-change-messages.
    */
-  export const pianoPedal: typeof pianoPedalLaw = pianoPedalLaw;
+  export const pianoPedal: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPianoPedal> =
+    pianoPedalLaw;
 
   /**
    * Play a keyboard score while the right foot works the damper pedal. Both
@@ -165,7 +182,7 @@ export namespace AutoMovieMotionHumanInstrument {
    * contact schedule, while the score writes the hands. Keys and pedal retain
    * their authored timing even when one part is shorter.
    */
-  export const pianoPerformance: typeof pianoPerformanceLaw =
+  export const pianoPerformance: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPianoPerformance> =
     pianoPerformanceLaw;
 
   /**
@@ -177,7 +194,8 @@ export namespace AutoMovieMotionHumanInstrument {
    * `contact1` to a cue using the chain's `sync`. The stroke uses the existing
    * provisional tool cycle and keeps the stick held.
    */
-  export const sideDrumStrike: typeof sideDrumStrikeLaw = sideDrumStrikeLaw;
+  export const sideDrumStrike: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSideDrumStrike> =
+    sideDrumStrikeLaw;
 
   /**
    * Strike the near edge of a mounted cymbal with the held stick's working
@@ -188,5 +206,6 @@ export namespace AutoMovieMotionHumanInstrument {
    * `AutoMovieMotionHumanPerformance` and align `contact1` with the chain's
    * `sync`. Stage the named edge within reach in front of the performer.
    */
-  export const cymbalStrike: typeof cymbalStrikeLaw = cymbalStrikeLaw;
+  export const cymbalStrike: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCymbalStrike> =
+    cymbalStrikeLaw;
 }

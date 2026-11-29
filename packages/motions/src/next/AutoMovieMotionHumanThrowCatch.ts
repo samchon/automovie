@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBallSport,
+  IAutoMovieMotionHumanCatchObject,
+} from "@automovie/interface";
+
 import { kickBall as kickBallLaw } from "../ballStrike/internal/kickBall";
 import { juggle as juggleLaw } from "../exercise/internal/juggle";
 import { HumanSportThrow as HumanSportThrowSource } from "../lexicon/internal/HumanSportThrow";
@@ -457,7 +463,8 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * sphere on a surface held still through the touch (no tangential friction
    * along a head-on normal).
    */
-  export const stageDeflect: typeof stageDeflectLaw = stageDeflectLaw;
+  export const stageDeflect: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCatchObject.IStageParams> =
+    stageDeflectLaw;
 
   /**
    * Push a court ball down while a walk or run carries the body on the ground.
@@ -474,7 +481,8 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * A missing holder, incompatible carrier, obstructed interception or changed
    * final incoming frame or missed fitted palm refuses the action.
    */
-  export const dribblePush: typeof dribblePushLaw = dribblePushLaw;
+  export const dribblePush: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBallSport.IDribblePush> =
+    dribblePushLaw;
 
   /**
    * Read one ball's play from a placed performance and test it against the

@@ -1,3 +1,10 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanLieOnSurface,
+  IAutoMovieMotionHumanLogRoll,
+  IAutoMovieMotionHumanTurnOver,
+} from "@automovie/interface";
+
 import { crabWalk as crabWalkLaw } from "../floor/internal/crabWalk";
 import { crawl as crawlLaw } from "../floor/internal/crawl";
 import { dive as diveLaw } from "../floor/internal/dive";
@@ -279,7 +286,8 @@ export namespace AutoMovieMotionHumanFloor {
    * body and `MARGIN`, or narrower than the shoulders and twice `MARGIN`, is
    * refused with the dimension, as is a lie not entered seated.
    */
-  export const lieOnSurface: typeof lieOnSurfaceLaw = lieOnSurfaceLaw;
+  export const lieOnSurface: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLieOnSurface> =
+    lieOnSurfaceLaw;
 
   /**
    * Turn over while lying. The body turns about its own long axis (`lyingTurn`)
@@ -292,7 +300,8 @@ export namespace AutoMovieMotionHumanFloor {
    * the named surface at every second (`knockdown.rest`). A body not lying is
    * refused.
    */
-  export const turnOver: typeof turnOverLaw = turnOverLaw;
+  export const turnOver: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTurnOver> =
+    turnOverLaw;
 
   /**
    * Log-roll across the floor. The lying body straightens into a log, legs
@@ -306,7 +315,8 @@ export namespace AutoMovieMotionHumanFloor {
    * rounded to the `end` position's parity. Naming both or neither, or a body
    * not lying, is refused.
    */
-  export const logRoll: typeof logRollLaw = logRollLaw;
+  export const logRoll: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLogRoll> =
+    logRollLaw;
 
   /**
    * Rolls on the floor, each a row of the roll law. Register the rows a film

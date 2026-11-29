@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanStageBladeFootwork,
+  IAutoMovieMotionHumanStageProp,
+} from "@automovie/interface";
+
 import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
 import { HumanStageFight as HumanStageFightSource } from "../lexicon/internal/HumanStageFight";
 import { HumanStagePiste as HumanStagePisteSource } from "../lexicon/internal/HumanStagePiste";
@@ -127,7 +133,8 @@ export namespace AutoMovieMotionHumanStageFight {
    * available to another performance chain as a synchronization anchor. The
    * existing body and arm planners own support and grip fitting.
    */
-  export const propDisplay: typeof HumanStagePropSource = HumanStagePropSource;
+  export const propDisplay: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStageProp> =
+    HumanStagePropSource;
 
   /**
    * A two-performer bout on a piste or a kendo court. The opening distance is
@@ -166,7 +173,7 @@ export namespace AutoMovieMotionHumanStageFight {
    * independently of footholds. Props remain attached by the normal grip
    * owner.
    */
-  export const stageBladeFootwork: typeof stageBladeFootworkLaw =
+  export const stageBladeFootwork: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStageBladeFootwork.IParams> =
     stageBladeFootworkLaw;
 
   /**

@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanCaneSweep,
+} from "@automovie/interface";
+
 import { carry as carryLaw } from "../../carrying/internal/carry";
 import { approach as approachLaw } from "../../everyday/internal/approach";
 import { run as runLaw } from "../../gait/internal/run";
@@ -261,7 +266,8 @@ export namespace AutoMovieMotionHumanGaitLaws {
    * there. Events: `touch<n>`. A cane too short to reach the floor ahead, or a
    * walk with no landing in the span, is refused.
    */
-  export const caneSweep: typeof HumanCaneSweepLaw = HumanCaneSweepLaw;
+  export const caneSweep: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCaneSweep> =
+    HumanCaneSweepLaw;
 
   /*
    * Heel strikes entrained to a beat track: which beat each strike answers and

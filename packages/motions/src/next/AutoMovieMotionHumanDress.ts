@@ -1,3 +1,11 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanDrawFromCarrier,
+  IAutoMovieMotionHumanPickUp,
+  IAutoMovieMotionHumanTipHat,
+  IAutoMovieMotionHumanWardrobe,
+} from "@automovie/interface";
+
 import { composeHumanStraightenTie as composeHumanStraightenTieLaw } from "../dressing/internal/composeHumanStraightenTie";
 import { dress as dressLaw } from "../dressing/internal/dress";
 import { tipHat as tipHatLaw } from "../dressing/internal/tipHat";
@@ -92,7 +100,8 @@ export namespace AutoMovieMotionHumanDress {
    * The jacket here uses explicit short openings and imposes staged rigid
    * poses.
    */
-  export const wardrobe: typeof wardrobeLaw = wardrobeLaw;
+  export const wardrobe: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWardrobe> =
+    wardrobeLaw;
 
   /**
    * Take a stiff hat by its declared brim grip, lift it briefly and set it back
@@ -103,7 +112,8 @@ export namespace AutoMovieMotionHumanDress {
    * Stage the hat on the performer's crown with its wear socket facing inward
    * and keep it worn until the action starts.
    */
-  export const tipHat: typeof tipHatLaw = tipHatLaw;
+  export const tipHat: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTipHat> =
+    tipHatLaw;
 
   /**
    * Stage straightening the front blade of a tie with a short up-and-down sweep
@@ -149,7 +159,8 @@ export namespace AutoMovieMotionHumanDress {
    * trunk turns away, and the blade leaves low and in front along the moving
    * line.
    */
-  export const drawFromCarrier: typeof drawFromCarrierLaw = drawFromCarrierLaw;
+  export const drawFromCarrier: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDrawFromCarrier> =
+    drawFromCarrierLaw;
 
   /**
    * Stage a blade seated in its carrier, draw it out on screen and return it.
@@ -194,6 +205,6 @@ export namespace AutoMovieMotionHumanDress {
    * load and a 0.1 m lift (`IAutoMovieMotionHumanPickUp`); taking a held item
    * from its carrier, a tray or a mannequin.
    */
-  export const carrierCustody: typeof HumanCarrierCustodySource =
+  export const carrierCustody: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPickUp.IParams> =
     HumanCarrierCustodySource;
 }

@@ -1,3 +1,13 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBicycleEffort,
+  IAutoMovieMotionHumanBikeGuide,
+  IAutoMovieMotionHumanBikeTransfer,
+  IAutoMovieMotionHumanBoard,
+  IAutoMovieMotionHumanHandrimStroke,
+  IAutoMovieMotionHumanSpacecraftGlide,
+} from "@automovie/interface";
+
 import { HumanBicycleEffort as HumanBicycleEffortLaw } from "../lexicon/internal/HumanBicycleEffort";
 import { HumanBikeGuide as HumanBikeGuideLaw } from "../lexicon/internal/HumanBikeGuide";
 import { HumanBikeTransfer as HumanBikeTransferLaw } from "../lexicon/internal/HumanBikeTransfer";
@@ -83,14 +93,15 @@ export namespace AutoMovieMotionHumanRide {
    * Refused: an opening narrower than the body's chest (`reach` on `aperture`,
    * with the width needed), and one so low that the crown stays above its top
    * even with the bowing joints flexed to the end of their range (`reach` on
-   * `aperture`, with the height needed). First pass: the legs are carried round with the body and are not
-   * lifted over the sill, and the door's leaf is taken as open.
+   * `aperture`, with the height needed). First pass: the legs are carried round
+   * with the body and are not lifted over the sill, and the door's leaf is
+   * taken as open.
    *
    * The crown is read by one reader prepared for the entry
    * (`HumanTrunk.preparePoint`). Each sampled instant's search resolves the
    * sitting posture there once and bisects the duck's share, each trial
-   * changing the bowing joints' flexion alone; a refusal reports the excess
-   * the full duck leaves.
+   * changing the bowing joints' flexion alone; a refusal reports the excess the
+   * full duck leaves.
    */
   export import travelCar = HumanTravelCarLaw;
 
@@ -171,7 +182,8 @@ export namespace AutoMovieMotionHumanRide {
    * partner throughout (`HumanBoardHandover`). Register `HumanBoard` to use
    * it.
    */
-  export const board: typeof HumanBoardLaw = HumanBoardLaw;
+  export const board: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBoard> =
+    HumanBoardLaw;
 
   /**
    * One single-handed or bilateral handrim engagement over a seated ride.
@@ -195,7 +207,7 @@ export namespace AutoMovieMotionHumanRide {
    * seconds; no natural value is defined (provisional: no wheelchair-propulsion
    * timing study was read); pushing a manual wheelchair.
    */
-  export const handrimStroke: typeof HumanHandrimStrokeLaw =
+  export const handrimStroke: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHandrimStroke> =
     HumanHandrimStrokeLaw;
 
   /**
@@ -209,7 +221,7 @@ export namespace AutoMovieMotionHumanRide {
    * https://www.mdpi.com/1424-8220/24/11/3453 . Its clearance, timing and
    * fore-aft transfer are staging decisions.
    */
-  export const bicycleEffort: typeof HumanBicycleEffortLaw =
+  export const bicycleEffort: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBicycleEffort> =
     HumanBicycleEffortLaw;
 
   /**
@@ -230,7 +242,8 @@ export namespace AutoMovieMotionHumanRide {
    * Events: `take` when the hand closes on the grip, `step{k}` at each landing
    * and `release` at the end.
    */
-  export const bikeGuide: typeof HumanBikeGuideLaw = HumanBikeGuideLaw;
+  export const bikeGuide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBikeGuide> =
+    HumanBikeGuideLaw;
 
   /**
    * Enter or leave the same stopped bicycle at a race boundary, using the
@@ -244,7 +257,8 @@ export namespace AutoMovieMotionHumanRide {
    * The scenic bicycle is authored independently while stopped or wheeled. Rack
    * and helmet choreography are separate equipment actions.
    */
-  export const bikeTransfer: typeof HumanBikeTransferLaw = HumanBikeTransferLaw;
+  export const bikeTransfer: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBikeTransfer> =
+    HumanBikeTransferLaw;
 
   /**
    * An opt-in law for one coast inside a stationary spacecraft. NASA-STD-3001
@@ -258,7 +272,8 @@ export namespace AutoMovieMotionHumanRide {
    * gravity and a stationary, upright entry. Full-body clearance, contact
    * forces and transitions into or out of the clip require separate staging.
    */
-  export const spacecraftGlide: typeof spacecraftGlideLaw = spacecraftGlideLaw;
+  export const spacecraftGlide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSpacecraftGlide> =
+    spacecraftGlideLaw;
 
   /**
    * Surface travel under the performer. The ice and snow laws own their paths.

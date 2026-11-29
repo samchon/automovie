@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanLieTogether,
+  IAutoMovieMotionHumanPullCover,
+} from "@automovie/interface";
+
 import { lieTogether as lieTogetherLaw } from "../floor/internal/lieTogether";
 import { pullCover as pullCoverLaw } from "../floor/internal/pullCover";
 import { sleep as sleepLaw } from "../floor/internal/sleep";
@@ -55,7 +61,8 @@ export namespace AutoMovieMotionHumanSleep {
    * (the sternum less than half the chest's depth above the upper back) is
    * refused.
    */
-  export const pullCover: typeof pullCoverLaw = pullCoverLaw;
+  export const pullCover: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPullCover> =
+    pullCoverLaw;
 
   /**
    * Lie together with a partner. Both already lie on the support (`lieDown`,
@@ -84,5 +91,6 @@ export namespace AutoMovieMotionHumanSleep {
    * throughout, and from the settle the chest bears on the partner's back or
    * the cheek on the partner's chest.
    */
-  export const lieTogether: typeof lieTogetherLaw = lieTogetherLaw;
+  export const lieTogether: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLieTogether> =
+    lieTogetherLaw;
 }

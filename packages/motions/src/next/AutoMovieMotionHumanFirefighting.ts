@@ -1,4 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanFirefight,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChain } from "../chain/AutoMovieMotionHumanChain";
 import { stopDropRoll as stopDropRollLaw } from "../reaction/internal/stopDropRoll";
@@ -60,7 +64,8 @@ export namespace AutoMovieMotionHumanFirefighting {
    * lever is locked until it is pulled), an extinguisher without its lever, pin
    * or nozzle, and a non-positive sweep count or span.
    */
-  export const extinguish: typeof extinguishLaw = extinguishLaw;
+  export const extinguish: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFirefight.IExtinguish> =
+    extinguishLaw;
 
   /**
    * One member of a two-member hose team holding a charged line against its
@@ -86,7 +91,8 @@ export namespace AutoMovieMotionHumanFirefighting {
    * Refusals: an operator without a target or not holding the line, a line
    * without the named grip, bail or tip, and a grip beyond the arm.
    */
-  export const hoseLine: typeof hoseLineLaw = hoseLineLaw;
+  export const hoseLine: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFirefight.IHoseLine> =
+    hoseLineLaw;
 
   /**
    * Beat flames on a lying partner with a held cloth: a wet sack or a flapper
@@ -108,7 +114,8 @@ export namespace AutoMovieMotionHumanFirefighting {
    * without a `face`, a non-positive whole count, and a region beyond the arm
    * at every hinge the hips' range allows.
    */
-  export const beatFlames: typeof beatFlamesLaw = beatFlamesLaw;
+  export const beatFlames: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFirefight.IBeatFlames> =
+    beatFlamesLaw;
 
   /**
    * Stop, drop and roll (`IAutoMovieMotionHumanFirefight.IStopDropRoll`): the

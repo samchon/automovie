@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBowlingSlide,
+} from "@automovie/interface";
+
 import { HUMAN_BOWLING_DELIVERY } from "../lexicon/presets/HUMAN_BOWLING_DELIVERY";
 import { bowlingPinfall as bowlingPinfallLaw } from "../sport/internal/bowlingPinfall";
 import { bowlingSlide as bowlingSlideLaw } from "../sport/internal/bowlingSlide";
@@ -44,7 +49,8 @@ export namespace AutoMovieMotionHumanBowling {
    * short trailing step and clip-length reach bound are provisional animation
    * parameters.
    */
-  export const slide: typeof bowlingSlideLaw = bowlingSlideLaw;
+  export const slide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBowlingSlide.IParams> =
+    bowlingSlideLaw;
 
   /**
    * The low delivery of a one-handed ten-pin bowling approach: the bowling

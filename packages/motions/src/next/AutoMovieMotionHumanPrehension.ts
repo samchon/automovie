@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanPickUpMoving,
+  IAutoMovieMotionHumanPutDownAperture,
+} from "@automovie/interface";
+
 import { HumanGrasp as HumanGraspSource } from "../handling/internal/HumanGrasp";
 import { HumanGraspUse as HumanGraspUseSource } from "../handling/internal/HumanGraspUse";
 import { HumanGrip as HumanGripSource } from "../handling/internal/HumanGrip";
@@ -237,7 +243,8 @@ export namespace AutoMovieMotionHumanPrehension {
    * Register this law in the performance's `laws` and the typed authoring
    * chain.
    */
-  export const pickUpMoving: typeof pickUpMovingLaw = pickUpMovingLaw;
+  export const pickUpMoving: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPickUpMoving> =
+    pickUpMovingLaw;
 
   /**
    * Register and stage an aligned solid-object insertion and seated handoff.
@@ -257,7 +264,8 @@ export namespace AutoMovieMotionHumanPrehension {
    * placement drives the guide's slider back to the seat, as a scabbard guides
    * its blade home, and the hand follows on its grip.
    */
-  export const putDownAperture: typeof putDownApertureLaw = putDownApertureLaw;
+  export const putDownAperture: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPutDownAperture> =
+    putDownApertureLaw;
 
   /**
    * A prop's grip affordance as a grasp target, and the hand that grasps it:

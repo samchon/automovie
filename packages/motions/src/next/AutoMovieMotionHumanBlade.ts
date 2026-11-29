@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanLanceCouch,
+  IAutoMovieMotionHumanSabre,
+} from "@automovie/interface";
+
 import { HumanBlade as HumanBladeSource } from "../lexicon/internal/HumanBlade";
 import { HumanLanceCouch as HumanLanceCouchSource } from "../lexicon/internal/HumanLanceCouch";
 import { HumanSabre as HumanSabreSource } from "../lexicon/internal/HumanSabre";
@@ -266,7 +272,8 @@ export namespace AutoMovieMotionHumanBlade {
    * seconds by a minimum-jerk path in the seat frame; the grip stays closed
    * throughout. Register `sabre` to use it.
    */
-  export const sabre: typeof HumanSabreSource = HumanSabreSource;
+  export const sabre: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSabre> =
+    HumanSabreSource;
 
   /**
    * A lance couched and lowered to a skill-at-arms target from the saddle
@@ -285,7 +292,8 @@ export namespace AutoMovieMotionHumanBlade {
    * the lance's point from then, and over `lower` seconds after it the lance
    * comes back to the couch. Register `HumanLanceCouch` to use it.
    */
-  export const lanceCouch: typeof HumanLanceCouchSource = HumanLanceCouchSource;
+  export const lanceCouch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLanceCouch> =
+    HumanLanceCouchSource;
 
   /**
    * Blade work under film names, each a row of a law of `Sword`,

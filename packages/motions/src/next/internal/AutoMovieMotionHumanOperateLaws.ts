@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanHeldWork,
+} from "@automovie/interface";
+
 import { operate as operateLaw } from "../../affordance/internal/operate";
 import { pour as pourLaw } from "../../affordance/internal/pour";
 import { typeText as typeTextLaw } from "../../everyday/internal/typeText";
@@ -142,7 +147,8 @@ export namespace AutoMovieMotionHumanOperateLaws {
    * hold the prop; a place beyond the arm; an articulation the prop does not
    * declare or a travel outside its range; a socket the prop lacks.
    */
-  export const workHeld: typeof workHeldLaw = workHeldLaw;
+  export const workHeld: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHeldWork.IParams> =
+    workHeldLaw;
 
   /*
    * Working with a one-handed tool held in the hand, in cycles over a work

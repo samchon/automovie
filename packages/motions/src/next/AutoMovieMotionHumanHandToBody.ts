@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanHandToBody,
+  IAutoMovieMotionHumanHeadTilt,
+} from "@automovie/interface";
+
 import { coverFace as coverFaceLaw } from "../daily/internal/coverFace";
 import { handToFace as handToFaceLaw } from "../daily/internal/handToFace";
 import { handToFaceArm as handToFaceArmLaw } from "../daily/internal/handToFaceArm";
@@ -153,7 +159,8 @@ export namespace AutoMovieMotionHumanHandToBody {
    *
    * @see https://doi.org/10.1007/BF00986881
    */
-  export const headTilt: typeof headTiltLaw = headTiltLaw;
+  export const headTilt: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHeadTilt> =
+    headTiltLaw;
 
   /**
    * Cover the face with both bare hands. The open palms settle on the cheeks
@@ -166,7 +173,8 @@ export namespace AutoMovieMotionHumanHandToBody {
    * as part of crying behavior. The bilateral pose, 15 degrees of head flexion
    * and the default 1.2 s additional hold are authored choices.
    */
-  export const coverFace: typeof coverFaceLaw = coverFaceLaw;
+  export const coverFace: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHandToBody.ICoverFace> =
+    coverFaceLaw;
 
   /**
    * Brush tears from one cheek. The chosen hand rises to its own cheek, wipes
@@ -180,7 +188,8 @@ export namespace AutoMovieMotionHumanHandToBody {
    * a visible component of crying. The wipe's path, palm shape and default
    * timing are authored choices.
    */
-  export const wipeTears: typeof wipeTearsLaw = wipeTearsLaw;
+  export const wipeTears: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHandToBody.IWipeTears> =
+    wipeTearsLaw;
 
   /**
    * The relaxed index fingertip sweeps from in front of the same-side ear to
@@ -193,7 +202,8 @@ export namespace AutoMovieMotionHumanHandToBody {
    * offsets are provisional shares of arm length. A slightly outward offset
    * clears the head as the fingertip passes the ear landmark.
    */
-  export const tuckHair: typeof tuckHairLaw = tuckHairLaw;
+  export const tuckHair: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHandToBody.ITuckHair> =
+    tuckHairLaw;
 
   /**
    * The arm a hand-to-face task lays on its place (`handToFace`): how the

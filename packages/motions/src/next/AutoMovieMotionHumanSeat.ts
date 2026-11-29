@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanCrossAnkleOverKnee,
+} from "@automovie/interface";
+
 import { bedsidePerch as bedsidePerchLaw } from "../everyday/internal/bedsidePerch";
 import { crossAnkleOverKnee as crossAnkleOverKneeLaw } from "../everyday/internal/crossAnkleOverKnee";
 import { kneel as kneelLaw } from "../everyday/internal/kneel";
@@ -202,7 +207,7 @@ export namespace AutoMovieMotionHumanSeat {
    * seated leg's actual bearing surface and checks the sweep outside and above
    * the carrying leg before settling the ankle. The return retraces that fit.
    */
-  export const crossAnkleOverKnee: typeof crossAnkleOverKneeLaw =
+  export const crossAnkleOverKnee: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCrossAnkleOverKnee> =
     crossAnkleOverKneeLaw;
 
   /**

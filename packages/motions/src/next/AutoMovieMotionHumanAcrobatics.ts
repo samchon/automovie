@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanRoman,
+  IAutoMovieMotionHumanTrick,
+} from "@automovie/interface";
+
 import { trampolineBounce as trampolineBounceLaw } from "../exercise/internal/trampolineBounce";
 import { HumanGymnastics as HumanGymnasticsSource } from "../lexicon/internal/HumanGymnastics";
 import { HumanRoman as HumanRomanLaw } from "../lexicon/internal/HumanRoman";
@@ -276,7 +282,8 @@ export namespace AutoMovieMotionHumanAcrobatics {
    * Every attitude and offset is a provisional stage reading. Register
    * `HumanTrick` to use it.
    */
-  export const trick: typeof HumanTrickLaw = HumanTrickLaw;
+  export const trick: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTrick> =
+    HumanTrickLaw;
 
   /**
    * Roman riding (`IAutoMovieMotionHumanRoman`): each foot planted on its own
@@ -286,7 +293,8 @@ export namespace AutoMovieMotionHumanAcrobatics {
    * both legs or narrower than the hips, is refused at any sampled second of
    * the hold. Register `HumanRoman` to use it.
    */
-  export const roman: typeof HumanRomanLaw = HumanRomanLaw;
+  export const roman: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRoman> =
+    HumanRomanLaw;
 
   /**
    * The airborne acrobatics and jumps of gymnastics and athletics under their

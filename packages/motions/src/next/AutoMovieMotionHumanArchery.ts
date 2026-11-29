@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanLasso,
+} from "@automovie/interface";
+
 import { HumanArchery as HumanArcherySource } from "../lexicon/internal/HumanArchery";
 import { HumanLasso as HumanLassoSource } from "../lexicon/internal/HumanLasso";
 import { HumanThrownWeapon as HumanThrownWeaponSource } from "../lexicon/internal/HumanThrownWeapon";
@@ -140,7 +145,8 @@ export namespace AutoMovieMotionHumanArchery {
    * meets the target's contact at the catch; with a dally the hand then circles
    * the horn its turns and holds there. Register `HumanLasso` to use it.
    */
-  export const lasso: typeof HumanLassoSource = HumanLassoSource;
+  export const lasso: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLasso> =
+    HumanLassoSource;
 
   /**
    * The present bow preset: the bow held out in one hand with the line of aim
