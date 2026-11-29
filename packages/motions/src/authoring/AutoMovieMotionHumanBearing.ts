@@ -83,9 +83,8 @@ export namespace AutoMovieMotionHumanBearing {
    *
    * Use it whenever a performer's weight rests on other performers. A body on a
    * moving seat or deck is `AutoMovieMotionHumanBase.ride`; a part bearing on a
-   * surface is `bear`; getting the body up onto its bearer or down again is the
-   * law's own phase before `from` or after `to`
-   * (`AutoMovieMotionHumanBase.settle` with a via point above the bearer).
+   * surface is `bear`. Getting the body up onto its bearer and down again is
+   * part of this command: name `reach` and `back`.
    *
    * Inputs: `role`, the role this law performs; `partners`, each role's
    * performer (a `second` helper only for a body walked between two); `key`,
@@ -96,8 +95,9 @@ export namespace AutoMovieMotionHumanBearing {
    * the second helper; `extra`, kilograms the borne person carries besides
    * their body (absent: none); `phases`, the act's phases; `from` and `to`, the
    * instants the body rests on its bearers; `reach` and `back`, the instants a
-   * bearer's hands leave for their holds and are back at rest (absent: `from`
-   * and `to`).
+   * bearer's hands leave for their holds and are back at rest, and the borne
+   * body's lift begins and its set-down ends (absent: `from` and `to`, no lift
+   * or set-down).
    *
    * The group is solved once, as a pure function of the bodies and the keys:
    * the borne key pose placed with its resting region on the bearer's region
@@ -110,10 +110,19 @@ export namespace AutoMovieMotionHumanBearing {
    * the performance's meeting, so whichever role plans first, every role reads
    * it.
    *
-   * Result: a part. The borne part writes the whole body from `from` to `to`,
-   * riding the first bearer's resting bone at the key offset, read live at
-   * every second, so it cannot lag a turning bearer; its contact windows carry
-   * each contact's load share on its bearer or the floor. A bearer's part lays
+   * Result: a part. The borne part writes the whole body in three spans. The
+   * lift, `[reach, from]`, settles the body from its entry posture onto the
+   * ride (`AutoMovieMotionHumanBase.settle` in the first bearer's resting bone,
+   * read live) through one via point the `lift.height` default above where it
+   * will ride, so it goes over the bearer, never through; the part reports that
+   * default. The ride, `[from, to]`, keeps the body on the first bearer's
+   * resting bone at the key offset, read live at every second, so it cannot lag
+   * a turning bearer; its contact windows carry each contact's load share on
+   * its bearer or the floor. The set-down, `[to, back]`, settles the body from
+   * the ride into its own entry posture, standing on the floor straight below
+   * where it rode, in the first bearer's root frame and with no via point; the
+   * ride's movement fades out as the stand fades in. With `reach` or `back`
+   * absent, that span is left out and the body only rides. A bearer's part lays
    * each holding palm on its held region in that bone's frame from `reach` to
    * `back`, shapes the hand as the hold asks, and adds the palm's grip window.
    * A hand clasped on the other bearer holds the place that bearer's region has

@@ -72,13 +72,15 @@ export namespace IAutoMovieMotionHumanBearing {
 
     /**
      * The instant a bearer's hands leave for their holds, reaching them at
-     * `from`; `from` when absent, the hands then holding from the start.
+     * `from`, and the borne body's lift onto its bearer begins; `from` when
+     * absent, the hands then holding from the start and the body not lifted.
      */
     reach?: Instant;
 
     /**
      * The instant a bearer's hands are back at their rest after letting go at
-     * `to`; `to` when absent, the hands then holding to the end.
+     * `to`, and the borne body stands set down below where it rode; `to` when
+     * absent, the hands then holding to the end and the body not set down.
      */
     back?: Instant;
   }

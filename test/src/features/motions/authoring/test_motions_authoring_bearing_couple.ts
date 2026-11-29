@@ -26,6 +26,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
+import { vclose } from "../../internal/vclose";
 
 /**
  * A piggyback: the borne sternum on the bearer's upper back, the borne arms
@@ -60,9 +61,9 @@ const PIGGYBACK: IAutoMovieMotionHumanBearing.ICoupleKey = {
 
 /**
  * A walk supported between two helpers (the two-person support carry): the
- * first helper on the borne body's left, its left shoulder under the borne
- * left arm, its right hand reaching behind the back; here that hand clasps
- * the second helper's left wrist instead of the far hip.
+ * first helper on the borne body's left, its left shoulder under the borne left
+ * arm, its right hand reaching behind the back; here that hand clasps the
+ * second helper's left wrist instead of the far hip.
  */
 const SUPPORTED: IAutoMovieMotionHumanBearing.ICoupleKey = {
   rests: "ribsLeft",
@@ -241,19 +242,24 @@ function region(
  *    statics of a body at rest on point supports.
  * 2. The borne part writes the whole body over the hold, and at its middle the
  *    borne sternum lies on the bearer's upper back within 1 mm.
- * 3. The bearer's law and the borne law solve the same coupling.
- * 4. The bearer's part holds both thighs from the reach to the release, with one
+ * 3. The lift leaves the entry posture at the start and lands on the ride at the
+ *    hold, rising above where the body will ride on the way, and reports the
+ *    `lift.height` default it used.
+ * 4. The set-down leaves the ride at the release and stands the body in its entry
+ *    posture on the floor straight below where it rode.
+ * 5. The bearer's law and the borne law solve the same coupling.
+ * 6. The bearer's part holds both thighs from the reach to the release, with one
  *    grip window per palm over the hold, and its stance modifier rises over the
  *    reach and falls over the release.
- * 5. With a second helper (c, an average woman) on the borne body's right,
- *    the first helper's right hand clasps the second's left wrist behind the
- *    borne back: its part grips the second helper's wrist over the hold, the
- *    second helper's part grips the borne far hip, both read the same coupling,
- *    and neither takes a stance of its own.
- * 6. A role this law does not perform, a second helper without its key, a window
+ * 7. With a second helper (c, an average woman) on the borne body's right, the
+ *    first helper's right hand clasps the second's left wrist behind the borne
+ *    back: its part grips the second helper's wrist over the hold, the second
+ *    helper's part grips the borne far hip, both read the same coupling, and
+ *    neither takes a stance of its own.
+ * 8. A role this law does not perform, a second helper without its key, a window
  *    out of order, a negative extra load, an absent partner, a clasp with no
- *    second helper and a clasp on the hand's own bearer are each refused on their
- *    axis.
+ *    second helper and a clasp on the hand's own bearer are each refused on
+ *    their axis.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines one solve per cast, the riding borne body, the load-share statics, the bearer's window and the refusal axes.
  * @evidence contracts/development/testing.md#behavioral-verification Plans both roles of a piggyback on real bodies through the owner and submits each faulty input.
@@ -284,8 +290,18 @@ export function test_motions_authoring_bearing_couple(): void {
   });
 
   // 1. Load shares.
+  // The borne body is lifted from the start and rides to the release.
   const borne: IAutoMovieMotionHumanAuthoring.IPart =
-    AutoMovieMotionHumanBearing.couple(b, props("borne", b));
+    AutoMovieMotionHumanBearing.couple(b, {
+      role: "borne",
+      partners: PARTNERS,
+      key: PIGGYBACK,
+      phases: phases(b),
+      from: "hold",
+      to: "release",
+      reach: "start",
+      back: "end",
+    });
   const coupling: IAutoMovieMotionCoupling = solves[0]!;
   const bearing: readonly IAutoMovieMotionCoupling.IContact[] =
     coupling.contacts.filter(
@@ -310,7 +326,7 @@ export function test_motions_authoring_bearing_couple(): void {
   );
 
   // 2. The borne body rides its bearer.
-  const ride = borne.primitives[0]!;
+  const ride = borne.primitives[1]!;
   const bp: IAutoMovieMotionHumanPhases<string> = phases(b);
   const middle: number = (bp.at("hold") + bp.at("release")) / 2;
   const written: IAutoMovieMotionHumanPosture = ride.write(
@@ -335,7 +351,60 @@ export function test_motions_authoring_bearing_couple(): void {
       RIDE,
   );
 
-  // 3. One coupling for every role.
+  // 3. The lift settles onto the ride, over the bearer.
+  const lift = borne.primitives[0]!;
+  const entry: IAutoMovieMotionHumanPosture = b.entry.posture;
+  const landed: IAutoMovieMotionHumanPosture = ride.write(entry, bp.at("hold"));
+  const lifted: IAutoMovieMotionHumanPosture = lift.write(entry, bp.at("hold"));
+  const halfway: IAutoMovieMotionHumanPosture = lift.write(
+    entry,
+    bp.at("hold") / 2,
+  );
+  TestValidator.predicate(
+    "the lift leaves the entry and lands on the ride",
+    nclose(lift.from, bp.at("start"), 1e-12) &&
+      nclose(lift.to, bp.at("hold"), 1e-12) &&
+      vclose(lift.write(entry, bp.at("start")).root, entry.root, 1e-9) &&
+      vclose(
+        region(bodies.b, lifted, "sternum"),
+        region(bodies.b, landed, "sternum"),
+        1e-6,
+      ),
+  );
+  TestValidator.predicate(
+    "the lift rises above where the body will ride",
+    halfway.root.y > landed.root.y &&
+      borne.defaults.some(
+        (use): boolean => use.key === "lift.height" && use.value > 0,
+      ),
+  );
+
+  // 4. The set-down leaves the ride and stands below where it rode.
+  const down = borne.primitives[2]!;
+  const left: IAutoMovieMotionHumanPosture = ride.write(
+    entry,
+    bp.at("release"),
+  );
+  const stood: IAutoMovieMotionHumanPosture = down.write(entry, bp.at("end"));
+  TestValidator.predicate(
+    "the set-down leaves the ride at the release",
+    nclose(down.from, bp.at("release"), 1e-12) &&
+      nclose(down.to, bp.at("end"), 1e-12) &&
+      vclose(
+        region(bodies.b, down.write(entry, bp.at("release")), "sternum"),
+        region(bodies.b, left, "sternum"),
+        1e-6,
+      ),
+  );
+  TestValidator.predicate(
+    "the set-down stands the body on the floor straight below where it rode",
+    nclose(stood.root.x, left.root.x, 1e-6) &&
+      nclose(stood.root.z, left.root.z, 1e-6) &&
+      nclose(stood.root.y, entry.root.y, 1e-6) &&
+      JSON.stringify(stood.joints) === JSON.stringify(entry.joints),
+  );
+
+  // 5. One coupling for every role.
   const carrying: IAutoMovieMotionHumanAuthoring.IPart =
     AutoMovieMotionHumanBearing.couple(a, props("bearer", a));
   TestValidator.predicate(
@@ -344,7 +413,7 @@ export function test_motions_authoring_bearing_couple(): void {
       JSON.stringify(solves[1]) === JSON.stringify(solves[0]),
   );
 
-  // 4. The bearer's hands and stance follow the window.
+  // 6. The bearer's hands and stance follow the window.
   const arms = carrying.primitives.filter(
     (p: IAutoMovieMotionHumanAuthoring.IPart["primitives"][number]): boolean =>
       p.channels.includes("leftArm") || p.channels.includes("rightArm"),
@@ -379,7 +448,7 @@ export function test_motions_authoring_bearing_couple(): void {
       ),
   );
 
-  // 5. A clasp between two helpers.
+  // 7. A clasp between two helpers.
   const trio = (
     role: IAutoMovieMotionHumanBearing.CoupleRole,
     on: IAutoMovieMotionHumanActionContext,
@@ -433,7 +502,7 @@ export function test_motions_authoring_bearing_couple(): void {
       second.modifiers.length === 0,
   );
 
-  // 6. Refusals.
+  // 8. Refusals.
   const absent: IAutoMovieMotionHumanActionContext = {
     ...a,
     performer: (subject: string) => {

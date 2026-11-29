@@ -10,6 +10,7 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionCoupling,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBearing,
@@ -17,10 +18,12 @@ import type {
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarriedCouplingPose,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanTurnHumanPosture,
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
   IAutoMovieMotionMeetingTiming,
@@ -29,9 +32,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { bendLower } from "../../everyday/internal/bendLower";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 import { AutoMovieMotionHumanArm } from "./AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { HumanCarriedCouplingCouple } from "./HumanCarriedCouplingCouple";
@@ -178,6 +186,19 @@ function borne(
   );
   const sets: Partial<Record<CastRole, ReadonlySet<AutoMovieHumanoidBone>>> =
     Object.fromEntries(bearers.map((r: CastRole) => [r, demanded(r)]));
+  // The ride at a second: the key pose on the bearers' displayed bones.
+  const ridden = (seconds: number): IAutoMovieMotionHumanPosture =>
+    carried(
+      Object.fromEntries(
+        bearers.map((r: CastRole) => [
+          r,
+          {
+            body: readers[r]!.body,
+            bones: readers[r]!.bones(context.start + seconds, sets[r]),
+          },
+        ]),
+      ),
+    );
   const primitive: IAutoMovieMotionHumanPrimitive = {
     channels: ALL,
     from: at.from,
@@ -205,20 +226,136 @@ function borne(
     write: (
       _posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-    ): IAutoMovieMotionHumanPosture =>
-      carried(
-        Object.fromEntries(
-          bearers.map((r: CastRole) => [
-            r,
-            {
-              body: readers[r]!.body,
-              bones: readers[r]!.bones(context.start + seconds, sets[r]),
-            },
-          ]),
+    ): IAutoMovieMotionHumanPosture => ridden(seconds),
+  };
+  const spans: IAutoMovieMotionHumanPrimitive[] = [primitive];
+  const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+
+  // The set-down: the body leaves the ride at `to` and settles into its own
+  // entry posture, standing on the floor straight below where it rode, in the
+  // bearer's root frame, so a bearer still walking puts it down where it has
+  // brought it. The ride's movement after `to` fades out as the stand fades in.
+  if (at.back > at.to) {
+    const leaving: IAutoMovieMotionHumanPosture = ridden(at.to);
+    const bearerRoot: IAutoMovieMotionHumanActionContext.IRoot =
+      readers.bearer!.root(context.start + at.to);
+    const enteredRoot: IAutoMovieMotionHumanActionContext.IRoot =
+      readers.bearer!.root(context.start);
+    const unyaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      HumanFrame.turn(bearerRoot.yaw),
+    );
+    const below: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      unyaw,
+      AutoMovieEngineVector3.subtract(
+        turnHumanPosture(leaving).position,
+        bearerRoot.position,
+      ),
+    );
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const stood: IAutoMovieMotionHumanPosture = {
+      root: {
+        x: below.x,
+        y: entry.root.y - enteredRoot.position.y,
+        z: below.z,
+      },
+      ...humanPostureHeading.angles(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(HumanFrame.turn(enteredRoot.yaw)),
+          turnHumanPosture(entry).rotation,
         ),
       ),
+      joints: entry.joints,
+      limbs: {},
+      ...(entry.digits === undefined ? {} : { digits: entry.digits }),
+    };
+    const down: ReturnType<typeof AutoMovieMotionHumanBase.settle> =
+      AutoMovieMotionHumanBase.settle(context, {
+        phases: props.phases,
+        posture: stood,
+        frame: { type: "root", entity: props.partners.bearer },
+        before: ridden,
+        from: props.to,
+        to: props.back ?? props.to,
+      });
+    spans.push({
+      channels: ALL,
+      from: at.to,
+      to: at.back,
+      write: (
+        _posture: IAutoMovieMotionHumanPosture,
+        seconds: number,
+      ): IAutoMovieMotionHumanPosture => down.posture(seconds),
+    });
+  }
+  if (!(at.reach < at.from)) return { ...part(spans, []), defaults: uses };
+
+  // The lift: the body settles from its entry onto the ride it holds at
+  // `from`, expressed in the first bearer's resting bone and read live, so
+  // it meets a moving bearer exactly there. Its root first rises to a point
+  // `lift.height` above where it will ride, then crosses onto the bearer, so
+  // it goes over the bearer, never through.
+  const landing: IAutoMovieMotionHumanPosture = ridden(at.from);
+  const anchor: IAutoMovieResolvedBone = readers
+    .bearer!.bones(context.start + at.from, sets.bearer)
+    .get(coupling.anchor)!;
+  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    anchor.worldRotation,
+  );
+  const placed: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
+    turnHumanPosture(landing);
+  const root: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    unturn,
+    AutoMovieEngineVector3.subtract(placed.position, anchor.worldPosition),
+  );
+  const target: IAutoMovieMotionHumanPosture = {
+    root,
+    ...humanPostureHeading.angles(
+      AutoMovieEngineQuaternion.multiply(unturn, placed.rotation),
+    ),
+    joints: landing.joints,
+    limbs: placed.limbs,
+    ...(landing.digits === undefined ? {} : { digits: landing.digits }),
   };
-  return part([primitive], []);
+  const rise: IAutoMovieMotionHumanDefault.IValued =
+    AutoMovieMotionHumanDefaults.value(context, { key: "lift.height" });
+  const resting: IAutoMovieMotionFrameTarget = {
+    type: "link",
+    entity: props.partners.bearer,
+    link: coupling.anchor,
+  };
+  const settled: ReturnType<typeof AutoMovieMotionHumanBase.settle> =
+    AutoMovieMotionHumanBase.settle(context, {
+      phases: props.phases,
+      posture: target,
+      frame: resting,
+      via: [
+        {
+          type: "offset",
+          of: {
+            type: "offset",
+            of: resting,
+            transform: { position: root, rotation: IDENTITY },
+          },
+          transform: {
+            position: { x: 0, y: rise.value, z: 0 },
+            rotation: IDENTITY,
+          },
+          axes: "world",
+        },
+      ],
+      from: props.reach ?? props.from,
+      to: props.from,
+    });
+  const lift: IAutoMovieMotionHumanPrimitive = {
+    channels: ALL,
+    from: at.reach,
+    to: at.from,
+    write: (
+      _posture: IAutoMovieMotionHumanPosture,
+      seconds: number,
+    ): IAutoMovieMotionHumanPosture => settled.posture(seconds),
+  };
+  return { ...part([lift, ...spans], []), defaults: [...uses, rise.use] };
 }
 
 /*
@@ -802,3 +939,8 @@ const ALL: readonly AutoMovieMotionHumanChannel[] = [
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const PALMS: readonly AutoMovieHumanoidRegion[] = ["palmLeft", "palmRight"];
+
+/*
+ * The identity rotation.
+ */
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
