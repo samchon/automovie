@@ -27,8 +27,11 @@ import { throwsError } from "../../internal/throwsError";
  * 1. From rest, the fit reaches T within 1e-5 m and reports that residual.
  * 2. No joints and a zero rate are refused.
  * 3. With no collider the curl flexes every joint, the gap positive.
- * 4. A 0.2 m sphere on the finger's base keeps the chain where it is, the gap not
- *    positive; a zero step is refused.
+ * 4. A 0.2 m sphere centred on the finger's base keeps the chain where it is,
+ *    and the gap is the proximal phalanx's own: its segment starts at the
+ *    centre, so it lies 0.2 m inside, less that phalanx's radius (10 mm, wider
+ *    than the 8 and 6 mm of the phalanges after it); a zero step is refused.
+ * 5. A chain without one positive radius per bone is refused.
  */
 export async function test_engine_kinematics_digit_fit(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -100,7 +103,11 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
   );
 
   // 3.
-  const chain = { bones, tip: { x: 0, y: 0, z: 0 }, radius: 0.008 };
+  const chain = {
+    bones,
+    tip: { x: 0, y: 0, z: 0 },
+    radii: [0.01, 0.008, 0.006],
+  };
   const free = AutoMovieEngineKinematicsChains.curlChainUntilContact({
     skeleton,
     pose: rest,
@@ -145,7 +152,7 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
   TestValidator.predicate(
     "blocked",
     blocked.chains[0]!.flexion.every((f: number): boolean => f === 0) &&
-      blocked.chains[0]!.gap <= 0,
+      Math.abs(blocked.chains[0]!.gap - (-0.2 - 0.01)) <= 1e-12,
   );
   TestValidator.predicate(
     "step",
@@ -161,4 +168,20 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
       "curl step must be positive",
     ),
   );
+
+  // 5.
+  for (const radii of [[0.01, 0.008], [0.01, 0, 0.006]])
+    TestValidator.predicate(
+      `radii ${JSON.stringify(radii)}`,
+      throwsError(
+        (): unknown =>
+          AutoMovieEngineKinematicsChains.curlChainUntilContact({
+            skeleton,
+            pose: rest,
+            chains: [{ ...chain, radii }],
+            colliders: [],
+          }),
+        "one positive radius for each of its bones",
+      ),
+    );
 }

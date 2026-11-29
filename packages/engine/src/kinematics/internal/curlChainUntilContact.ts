@@ -34,10 +34,12 @@ import { resolvePose } from "./resolvePose";
  * the first contact of any of them, and the joints after it close from that
  * state.
  *
- * Each phalanx is a capsule of the chain's `radius` from its joint to the next
- * joint of the chain, the last one to `tip` (a point in the distal bone's rest
- * frame relative to its joint). The gap of a phalanx is the exact signed
- * distance from its segment to each collider less the radius: the
+ * Each phalanx is a capsule of its own radius (the chain's `radii`, by bone)
+ * from its joint to the next joint of the chain, the last one to `tip` (a
+ * point in the distal bone's rest frame relative to its joint), so a proximal
+ * phalanx wider than the distal one meets the object at its own surface. The
+ * gap of a phalanx is the exact signed distance from its segment to each
+ * collider less its radius: the
  * segment-to-segment distance for spheres and capsules
  * (`closestPointsBetweenSegments`), and for boxes the minimum of the box's
  * signed distance along the segment, a convex function of the segment
@@ -63,8 +65,9 @@ import { resolvePose } from "./resolvePose";
  * phalanx tip less than 2 mm.
  * Parameter input: The rig, the pose to curl, the chains and the colliders.
  * Returns: The curled pose and each chain's final angles and gap.
- * When a chain names a bone the pose cannot resolve, the radius
- * or step is not positive, or a collider is malformed.
+ * When a chain names a bone the pose cannot resolve, its radii do not give
+ * one positive radius per bone, the step is not positive, or a collider is
+ * malformed.
  */
 export namespace curlChainUntilContact {
   /*
@@ -106,8 +109,13 @@ export namespace curlChainUntilContact {
     const reports: IAutoMovieCurlChainUntilContact.IChainResult[] = [];
 
     for (const chain of input.chains) {
-      if (!(chain.radius > 0))
-        throw new Error("A curled chain's radius must be positive");
+      if (
+        chain.radii.length !== chain.bones.length ||
+        !chain.radii.every((radius: number): boolean => radius > 0)
+      )
+        throw new Error(
+          "A curled chain needs one positive radius for each of its bones",
+        );
       const flexion: number[] = [];
       const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(
         chain.bones,
@@ -183,7 +191,7 @@ export namespace curlChainUntilContact {
           for (const distance of distances)
             least = Math.min(
               least,
-              distance(from.worldPosition, to) - chain.radius,
+              distance(from.worldPosition, to) - chain.radii[i]!,
             );
         }
         return least;

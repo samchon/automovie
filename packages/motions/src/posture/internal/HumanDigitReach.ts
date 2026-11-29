@@ -69,7 +69,7 @@ export namespace HumanDigitReach {
         for (let i: number = 1; i < points.length; i++) {
           deepest = Math.max(
             deepest,
-            chain.radius -
+            chain.radii[i - 1]! -
               AutoMovieEnginePhysics.physicalShapeSegmentDistance(
                 collider.frame,
                 collider.shape,

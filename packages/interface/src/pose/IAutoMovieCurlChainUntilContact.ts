@@ -11,7 +11,8 @@ import type { IAutoMovieSkeletonTopology } from "./IAutoMovieSkeletonTopology";
 
 /**
  * Sequential digit closing against placed physical colliders.
- * curlChainUntilContact checks positive steps/radii and collider dimensions;
+ * curlChainUntilContact checks positive steps, one positive radius per bone
+ * and collider dimensions;
  * callers supply nonempty ordered chains, finite frames and matching topology.
  */
 export namespace IAutoMovieCurlChainUntilContact {
@@ -67,8 +68,11 @@ export namespace IAutoMovieCurlChainUntilContact {
      */
     tip: IAutoMovieVector3;
 
-    /** The phalanges' capsule radius, metres; positive. */
-    radius: number;
+    /**
+     * Each phalanx's capsule radius, metres, one per bone in the same order;
+     * each positive.
+     */
+    radii: readonly number[];
   }
 
   /** One collider of the object, in world metres. */

@@ -48,9 +48,9 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
  * carried into the rest hand's frame by the planned grasp (the hand's world
  * wrist and rotation), so the angles depend only on where the object sits in
  * the hand, which a grip keeps fixed, and are computed once per grasp. Each
- * chain reads the profile's phalanx capsules and distal core tip. Its uniform
- * radius is the minimum of those three capsule radii, so wider phalanges remain
- * an approximation to their drawn surface. Missing digit capsules are refused
+ * chain reads the profile's phalanx capsules and distal core tip, each phalanx
+ * closing at its own capsule's radius, so a proximal phalanx wider than the
+ * distal one stops at its own surface. Missing digit capsules are refused
  * rather than replaced with guessed thickness.
  */
 export namespace HumanGrip {
@@ -88,8 +88,8 @@ export namespace HumanGrip {
   }
 
   /*
-   * A digit's curl chain from its declared capsules: their minimum radius and
-   * the distal capsule's far core end in the distal bone's frame.
+   * A digit's curl chain from its declared capsules: each phalanx's own radius
+   * and the distal capsule's far core end in the distal bone's frame.
    * Parameter body: The body.
    * Parameter side: The hand.
    * Parameter digit: The digit.
@@ -132,11 +132,7 @@ export namespace HumanGrip {
           z: 0,
         }),
       ),
-      radius: Math.min(
-        capsule(list[0]!).radius,
-        capsule(list[1]!).radius,
-        distal.radius,
-      ),
+      radii: [capsule(list[0]!).radius, capsule(list[1]!).radius, distal.radius],
     };
   }
 
