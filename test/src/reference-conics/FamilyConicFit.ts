@@ -827,6 +827,13 @@ export namespace FamilyConicFit {
       .map((_: C.IAnchor, k: number): number => k)
       .filter((k: number): boolean => layout.anchors[k]!.kind === "f");
     const held: Set<number> = new Set<number>();
+    // `--hold-fields=<field>,...` on a fit started from a given wall (`--seed`): those fields stay at the start's values, so a refit for
+    // one side of the section (the ear's plate carried out to the rim, its lens's -v end) leaves the rest of the wall as accepted.
+    const holding: string | undefined = process.argv
+      .find((argument: string): boolean => argument.startsWith("--hold-fields="))
+      ?.slice("--hold-fields=".length);
+    if (holding !== undefined && initial !== undefined)
+      for (const field of holding.split(",").map(Number)) held.add(field);
     if (featured.length > 0 && initial === undefined) {
       const { at }: { at: number[]; shoulders: number } = C.offsets(layout);
       for (const k of featured)

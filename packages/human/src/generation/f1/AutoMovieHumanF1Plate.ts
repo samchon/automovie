@@ -18,7 +18,15 @@ import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
  * Source: the f1 reference head cut by this course's own planes over stations 5.5 to 66 mm, 122 sections 0.5 mm apart, every
  * second one withheld from the fit. Fitted offline by `test/src/reference-conics/FamilyConicBody.ts` (joint least squares over
  * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
- * 0.41 mm from it on average and at most 2.43 mm. 77 independent numbers.
+ * 0.62 mm from it on average and at most 3.99 mm. 77 independent numbers.
+ *
+ * The plate reaches the auricle's outermost skin, the rim's edge included, so the helix's rim can be the plate's own edge with a
+ * height over its face instead of a tube standing past it. Only the rim's side of the lens was refitted: its -v extreme and the
+ * shoulders of the two arcs that meet there, on the stored knots, every other field held as it was (`FamilyConicBody.ts plate
+ * --plate=stored --seed=stored --held --hold-fields=0,1,2,3,6,7 --plate-lens --plate-lobe=12,14,20 --plate-rim=0`). The -v end reaches
+ * 1.6 to 4.0 mm farther than the plate that stopped 3 mm short under the tube, which that command with `--plate-rim=3` and no fields held
+ * reproduces within 0.01 mm. Refitted with every field free, the cranial side moved too and the root's merge onto the head folded (its
+ * blend's normal reversed at the seed); held, the root merge meets the head at 17.6 degrees at least, as before (16.6).
  */
 export const AutoMovieHumanF1Plate: IAutoMovieHumanConicLoft.IFamily = {
   name: "plate",
@@ -45,17 +53,17 @@ export const AutoMovieHumanF1Plate: IAutoMovieHumanConicLoft.IFamily = {
     // back (-u) extreme: u, mm
     [-6.31, -3.59, -3.43, -4.75, -3.05, -3.99, -6.04],
     // side (-v) extreme: u, mm
-    [-3.55, -0.09, 1.45, 0.62, 1.68, -1.54, -3.5],
+    [-2.64, 0.86, -1.55, -1.02, 3.65, 0.37, -3.66],
     // side (-v) extreme: v, mm
-    [-6.45, -11.38, -13.4, -14.04, -14.61, -16.14, -13.39],
+    [-10.4, -13.68, -16.09, -16.82, -16.98, -18.69, -15.76],
     // shoulder rho of the arc after anchor 0, share
     [0.7382, 0.7443, 0.6057, 0.6477, 0.7169, 0.5504, 0.4079],
     // shoulder rho of the arc after anchor 1, share
     [0.5685, 0.3109, 0.7178, 0.6376, 0.4437, 0.4457, 0.5833],
     // shoulder rho of the arc after anchor 2, share
-    [0.06, 0.2022, 0.5205, 0.5098, 0.2517, 0.3179, 0.3638],
+    [0.03, 0.45, 0.4689, 0.2161, 0.4649, 0.542, 0.4525],
     // shoulder rho of the arc after anchor 3, share
-    [0.0773, 0.6021, 0.2744, 0.3816, 0.6657, 0.5838, 0.3189],
+    [0.03, 0.7095, 0.6917, 0.7853, 0.85, 0.5683, 0.2291],
   ],
 
   // Phases round the part stand at most this far apart, mm (`AutoMovieHumanConicLoft.IFamily.pitch`).
