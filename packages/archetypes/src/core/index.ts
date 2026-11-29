@@ -28,3 +28,4 @@ export * from "./AutoMovieArchetypeUnits";
 export * from "./IAutoMovieArchetypeBand";
 export * from "./IAutoMovieArchetypeProps";
 export * from "./IAutoMovieArchetypeRecord";
+export * from "./IAutoMovieArchetypeRecords";
