@@ -41,6 +41,19 @@ export interface IAutoMovieLoftRelief {
    */
   turn?: [number, number, number];
 
+  /**
+   * The height's direction as a field of the window instead of the window
+   * middle's rule: two angle nets over the same control grid as `heights`, the
+   * turn `phi` from `axis` toward `turn` and the tilt `psi` toward `axis x
+   * turn`, so the direction is `cos(psi) (cos(phi) axis + sin(phi) turn) +
+   * sin(psi) (axis x turn)`. Unlike the height, the nets need no zero rings.
+   * With `phi` read off the base's own normal at the control points the height
+   * stands along the wall over a window too long against the wall's radius for
+   * one axis or one turn. Requires `turn`. Absent, the direction is `axis`, or
+   * with `turn` its rotation by the phase from the window's middle.
+   */
+  bearing?: IAutoMovieLoftRelief.IBearing;
+
   /** Number of control points across the station range, at least 7. */
   rows: number;
 
@@ -63,6 +76,19 @@ export interface IAutoMovieLoftRelief {
 }
 
 export namespace IAutoMovieLoftRelief {
+  /**
+   * A relief's direction field: angle control values in radians, `rows *
+   * columns` each, row by row from the window's lowest station, read by the
+   * same uniform cubic B-spline as `heights`.
+   */
+  export interface IBearing {
+    /** The turn `phi` from `axis` toward `turn`. */
+    turn: number[];
+
+    /** The tilt `psi` toward `axis x turn`; absent, zero everywhere. */
+    tilt?: number[];
+  }
+
   /** Endpoints of one authored interval. */
   export interface IRange {
     /** Lower endpoint, in the owning field's unit. */

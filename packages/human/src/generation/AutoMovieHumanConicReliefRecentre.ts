@@ -213,7 +213,7 @@ export namespace AutoMovieHumanConicReliefRecentre {
             const tau: number | null = root(offset, start, 1e-5);
             if (tau !== null) height = AutoMovieEngineLoftRelief.height(stored, s, tau)[0];
           } else {
-            const e: V3 = AutoMovieEngineLoftRelief.direction(laid, t)[0];
+            const e: V3 = AutoMovieEngineLoftRelief.along(laid, s, t);
             if (flat && Math.abs(dot(e, normal)) <= PLANAR && Math.abs(dot(stored.axis, normal)) <= PLANAR && (stored.turn === undefined || Math.abs(dot(stored.turn, normal)) <= PLANAR)) {
               // Within the section plane: the stored phase at which the stored skin with this net crosses the line through `q` along `e`.
               const across: V3 = unit(cross(normal, e));
@@ -309,7 +309,7 @@ export namespace AutoMovieHumanConicReliefRecentre {
     for (let k: number = 0; k < count; ++k) {
       const h: number = AutoMovieEngineLoftRelief.height(nets[k]!, station, phase)[0];
       if (h === 0) continue;
-      const e: readonly number[] = AutoMovieEngineLoftRelief.direction(nets[k]!, phase)[0];
+      const e: readonly number[] = AutoMovieEngineLoftRelief.along(nets[k]!, station, phase);
       for (let c: number = 0; c < 3; ++c) p[c]! += h * e[c]!;
     }
     return p;
