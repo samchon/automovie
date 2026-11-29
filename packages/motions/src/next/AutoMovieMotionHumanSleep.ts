@@ -14,7 +14,7 @@ import { sleep as sleepLaw } from "../floor/internal/sleep";
  *
  * - `sleep`: Sleep with seeded position changes: over a long lie, the lying
  *   performer turns over `changes` times into positions drawn by how much of
- *   the night people spend in each (Skarpsno et al.
+ *   the night people spend in each (Skarpsno et al. 2017).
  * - `pullCover`: Pull a cover up while lying, or push it off.
  * - `lieTogether`: Lie together with a partner.
  *
@@ -36,8 +36,8 @@ export namespace AutoMovieMotionHumanSleep {
    * @param chain The lying performer's chain.
    * @param params The sleep's length, changes, seed and support.
    * @returns The chain with the turns appended.
-   * @throws {AutoMovieMotionHumanRefusal} When the changes are not a whole count of one or
-   *   more, or the sleep is too short to hold between them.
+   * @throws {AutoMovieMotionHumanRefusal} When the changes are not a whole
+   *   count of one or more, or the sleep is too short to hold between them.
    */
   export const sleep: typeof sleepLaw = sleepLaw;
 

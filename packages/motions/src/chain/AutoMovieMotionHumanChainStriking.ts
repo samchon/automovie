@@ -27,8 +27,11 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
   /**
    * Take and hold the fighting stance with the gloves up.
    *
-   * @param params Stance, facing and time held.
-   * @param anchor An optional anchor id.
+   * @param params The guard's {@link IAutoMovieMotionHumanGuard.IParams}, all
+   *   optional. `duration` is the seconds held; 1 when absent, and never less
+   *   than the 0.6 s the stance takes to set. The stance keeps the entry's
+   *   leading side and the facing the entry's line when absent.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public guard(
@@ -41,8 +44,13 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
   /**
    * Step in the fighting stance, keeping the stance.
    *
-   * @param params Direction, count and length.
-   * @param anchor An optional anchor id.
+   * @param params The footwork's {@link IAutoMovieMotionHumanStep.IParams}.
+   *   `direction` is required, in the stance's own frame. `steps` is a whole
+   *   number of at least 1; 1 when absent. `length` is each step's length in
+   *   metres; `turn` is the heading change in degrees, positive to the left, at
+   *   most 90 either way per step. A `steps` below 1, or a `length` or `turn`
+   *   outside its range, is a `parameter` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public step(
@@ -55,8 +63,12 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
   /**
    * Bring a straight, hook or uppercut onto a target, or feint one.
    *
-   * @param params Hand, technique and target.
-   * @param anchor An optional anchor id.
+   * @param params The punch's {@link IAutoMovieMotionHumanPunch.IParams}.
+   *   `technique` and `at` (what it strikes) are required. The hand is the lead
+   *   for a straight or a hook and the rear for an uppercut when absent, and
+   *   `accuracy` is `hit`. `feint` is the share of the delivery shown before
+   *   returning, in (0, 1).
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public punch(
@@ -70,8 +82,13 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
    * Bring a round kick's shin or a push kick's foot onto a target, or feint
    * one.
    *
-   * @param params Leg, technique and target.
-   * @param anchor An optional anchor id.
+   * @param params The kick's {@link IAutoMovieMotionHumanKick.IParams}.
+   *   `technique` and `at` are required. The leg is the rear for a round kick
+   *   and the lead for a push kick when absent, and `accuracy` is `hit`.
+   *   `feint` is the share of the delivery shown before returning, in (0, 1). A
+   *   kick can be cut only into another kick, and only until its chamber; a cut
+   *   elsewhere is a `cut` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public kick(
@@ -84,8 +101,10 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
   /**
    * Drive a knee onto a target, in the clinch or free.
    *
-   * @param params The target and the leg.
-   * @param anchor An optional anchor id.
+   * @param params The strike's {@link IAutoMovieMotionHumanKnee.IParams}. `at`
+   *   is required. The leg is the rear when absent. Contact comes about 0.22 s
+   *   after the start at elite skill, followed by 0.65 s of recoil.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public knee(
@@ -99,8 +118,11 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
    * Bring the point of the elbow, the back of a spinning fist or the forehead
    * onto a target inside the punch's range.
    *
-   * @param params The technique, the target, the arm and the feint.
-   * @param anchor An optional anchor id.
+   * @param params The strike's {@link IAutoMovieMotionHumanCloseStrike.IParams}.
+   *   `technique` and `at` are required. The arm is the rear when absent.
+   *   `feint` is the share of the delivery shown before returning, in (0, 1).
+   *   Delivery takes the cross's 0.31 s from launch to contact at elite skill.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public closeStrike(
@@ -114,8 +136,12 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
    * Bring the heel, the sole or the blade of the foot onto a target through a
    * chamber, beyond the round and push kicks, and recoil to the stance.
    *
-   * @param params The technique, the target, the leg, the spin and the jump.
-   * @param anchor An optional anchor id.
+   * @param params The strike's {@link IAutoMovieMotionHumanFootStrike.IParams}.
+   *   `technique` and `at` are required. The leg is the rear when absent.
+   *   `spin` adds a whole turn on the support foot (0.33 s more before contact)
+   *   and `jump` leaves the floor at contact (0.15 s more). A target beyond the
+   *   leg, such as a sweep's ankle out of range, is a `reach` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public footStrike(
@@ -129,8 +155,12 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
    * Take and hold a clinch grip on a partner: the neck tie, or collar and
    * sleeve.
    *
-   * @param params The partner, the grip, the hand and the hold.
-   * @param anchor An optional anchor id.
+   * @param params The clinch's {@link IAutoMovieMotionHumanClinch.IParams}.
+   *   `partner` is required. The grip is `plum` (the two-handed neck tie) and
+   *   the hand `right` when absent. `hold` is the seconds the grip is held once
+   *   both hands close, at least 0; 2 when absent. A negative `hold` is a
+   *   `parameter` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public clinch(
@@ -143,8 +173,13 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
   /**
    * Defend against one placed strike: a cover, parry, block, check or evasion.
    *
-   * @param params The attack answered and the defence.
-   * @param anchor An optional anchor id.
+   * @param params The defence's {@link IAutoMovieMotionHumanDefend.IParams}.
+   *   `kind` and `against` (the anchor of the strike answered) are required.
+   *   The outcome is drawn from the defender's skill when absent, after a
+   *   reaction time of about 0.29 s (elite) to 0.335 s (novice). An anchored
+   *   action that does not strike this performer, or has no contact to defend,
+   *   is a `participant` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public defend(
@@ -157,8 +192,11 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
   /**
    * Brace for an expected impact, push or falling body.
    *
-   * @param params Where the force comes from, what it is and how long.
-   * @param anchor An optional anchor id.
+   * @param params The brace's {@link IAutoMovieMotionHumanBrace.IParams}, all
+   *   optional. The force comes from straight ahead and the kind is `impact`
+   *   when absent. `hold` is how long the brace lasts, in seconds; 1.5 when
+   *   absent.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public brace(
@@ -171,8 +209,11 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
   /**
    * Startle away from a threat or a blow.
    *
-   * @param params The threat and its intensity.
-   * @param anchor An optional anchor id.
+   * @param params The flinch's {@link IAutoMovieMotionHumanFlinch.IParams}, all
+   *   optional. The threat is a place ahead of the performer when absent.
+   *   `intensity` scales the size of the startle, not its timing; 1 when
+   *   absent.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public flinch(
@@ -186,8 +227,12 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
    * Give way to a contact: the head turned aside by a slap, or the trunk
    * carried by a hand that pushes or pulls, then a return.
    *
-   * @param params The contact's target, part, way and intensity.
-   * @param anchor An optional anchor id.
+   * @param params The reaction's {@link IAutoMovieMotionHumanGive.IParams}, all
+   *   optional. The contact comes from a place ahead when absent; the part is
+   *   the `head` and the way `away`. `intensity` scales the size, not the
+   *   timing; 1 when absent, when the head turns 45 degrees. An `intensity`
+   *   outside its range is a `parameter` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public give(
@@ -198,10 +243,13 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
   }
 
   /**
-   * Take one unplanned capture step after a push.
+   * Catch the body after a push with up to four unplanned recovery steps.
    *
-   * @param params The push.
-   * @param anchor An optional anchor id.
+   * @param params The push's {@link IAutoMovieMotionHumanStagger.IParams}.
+   *   `speed` is required: the centre of mass's speed after the blow, in m/s;
+   *   it decides the number of steps, each about 0.18 to 0.24 s. The push comes
+   *   from a place ahead of the performer when `target` is absent.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public stagger(
@@ -214,8 +262,11 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
   /**
    * Let the legs give way and go down to lie supine.
    *
-   * @param params The cause and direction.
-   * @param anchor An optional anchor id.
+   * @param params The fall's {@link IAutoMovieMotionHumanKnockdown.IParams}, all
+   *   optional. The blow comes from a place ahead when `target` is absent.
+   *   `hold` is the seconds lying after landing; 1 when absent. The back rests
+   *   1.1 s after the start, so the action lasts 1.1 s plus `hold`.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public knockdown(
@@ -229,8 +280,13 @@ export class AutoMovieMotionHumanChainStriking extends AutoMovieMotionHumanChain
    * Respond to the impulses on the body: absorb, step or fall as the impulse
    * decides, or as the author fixes.
    *
-   * @param params The outcome; decided by the impulse when absent.
-   * @param anchor An optional anchor id.
+   * @param params The response's {@link IAutoMovieMotionHumanPerturb.IParams},
+   *   all optional. The outcome is `auto`, decided by the impulse, when absent.
+   *   A `thrown` outcome names the thrower (`partner`), the region the body
+   *   turns over (`fulcrum`) and the body's region on it (`on`, the abdomen
+   *   when absent). An impulse that needs more than one capture step is a
+   *   `parameter` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public perturb(

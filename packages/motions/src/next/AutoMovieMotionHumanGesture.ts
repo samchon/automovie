@@ -74,49 +74,67 @@ import { AutoMovieMotionHumanGesturePhrases } from "./internal/AutoMovieMotionHu
  */
 export namespace AutoMovieMotionHumanGesture {
   /**
-   * A communicative gesture while standing. See
-   * `AutoMovieMotionHumanGestureLaws.gesture`.
+   * A communicative gesture of the hand, head or trunk through Kendon's phases
+   * (Kendon 1980): preparation from rest, the stroke that carries the meaning,
+   * an optional hold and the retraction to rest. It is the law behind the
+   * chain's `gesture`.
+   *
+   * The feet stay planted. Performed over a walk, a seat or a ride with `over`,
+   * the gesture moves only the parts it needs.
    */
   export import gesture = AutoMovieMotionHumanGestureLaws.gesture;
 
   /**
-   * One arm phrase on a target. See
-   * `AutoMovieMotionHumanGestureLaws.armPhrase`.
+   * One arm phrase on a target: the hand visits a place, strokes along a path
+   * or oscillates about a pose, on the phrase instants `ready`, `strokeStart`,
+   * `stroke`, `strokeEnd` and `relax`. A wave, a tap, a hand resting on the hip
+   * and a wipe across a table are each this law with its phrase, target and
+   * hand fixed (see `UpperRows`).
    */
   export import armPhrase = AutoMovieMotionHumanGestureLaws.armPhrase;
 
   /**
-   * The signals a gesture's stroke rides, each a function of the stroke's share
-   * in [0, 1] that starts at rest. See
-   * `AutoMovieMotionHumanGestureLaws.gestureSignal`.
+   * The signals a gesture's stroke follows, each a function of the stroke's
+   * share in [0, 1] that starts at rest: a windowed oscillation for repeated
+   * strokes, a single rise and fall, and a rise held to the end.
    */
   export import gestureSignal = AutoMovieMotionHumanGestureLaws.gestureSignal;
 
   /**
-   * The stroke of each gesture. See
-   * `AutoMovieMotionHumanGestureLaws.gestureStroke`.
+   * The stroke of each gesture: where each hand surface goes, how it is turned
+   * and in which shape, as a function of the stroke's progress, and which
+   * joints the gesture moves directly. Points are in the performer's own frame:
+   * `x` to the left, `y` up and `z` forward from the root.
    */
   export import gestureStroke = AutoMovieMotionHumanGestureLaws.gestureStroke;
 
   /**
-   * Arm goals that put hand surfaces on their points, the contact first and the
-   * hand's turn as close as the arm allows. See
-   * `AutoMovieMotionHumanGestureLaws.handGoals`.
+   * Arm goals that put hand surfaces on their points: the contact comes first,
+   * and the hand's turn comes as close to the asked rotation as the arm
+   * allows.
    */
   export import handGoals = AutoMovieMotionHumanGestureLaws.handGoals;
 
   /**
-   * The gestures as rows. See
-   * `AutoMovieMotionHumanGestureLaws.HumanGestureRows`.
+   * The gestures under names of their own (emblems, self-adaptors and displays,
+   * after Ekman and Friesen 1969), as laws to register in the performance's
+   * `laws`. Each fixes the kind of `gesture` and leaves the side, target,
+   * count, hold and effort open.
    */
   export import Rows = AutoMovieMotionHumanGestureLaws.HumanGestureRows;
 
-  /** Emblems. See `AutoMovieMotionHumanGestureLaws.HumanEmblem`. */
+  /**
+   * Emblems: gestures with a fixed meaning, such as a salute or a hand on the
+   * heart, as laws to register in the performance's `laws` or to give typed
+   * methods with `AutoMovieMotionHumanChain.extend`.
+   */
   export import Emblem = AutoMovieMotionHumanGestureLaws.HumanEmblem;
 
   /**
-   * The upper-body acts re-expressed as rows over the arm's phrases. See
-   * `AutoMovieMotionHumanGestureLaws.HumanUpperRows`.
+   * Upper-body acts expressed over `armPhrase`, as laws to register: each fixes
+   * the phrase, the hand and the target's shape, so a gesture, a touch, a hand
+   * at rest, a hand to the face and a wipe share one plan, one timing and one
+   * set of refusals.
    */
   export import UpperRows = AutoMovieMotionHumanGestureLaws.HumanUpperRows;
 

@@ -59,7 +59,9 @@ import { HUMAN_MILITARY_DRILL_UPPERCUT } from "../lexicon/presets/HUMAN_MILITARY
  *   National Park Service's drill for the 12-pounder Napoleon, each role's rows
  *   (`HumanGunDrill`) in its own chain, every duty synced to the end of the one
  *   before it in the drill's order, so the crew interlocks as the drill says:
- *   the vent covered before the sponge goes in, the charge passed (No.
+ *   the vent covered before the sponge goes in, the charge passed from No. 5 to
+ *   No. 2, placed and rammed, the vent pricked, the gun laid and the primer
+ *   hooked before the gun fires.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are

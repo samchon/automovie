@@ -21,10 +21,14 @@ import { AutoMovieMotionHumanChainCore } from "./AutoMovieMotionHumanChainCore";
  */
 export class AutoMovieMotionHumanChainTravel extends AutoMovieMotionHumanChainCore {
   /**
-   * Stand quietly.
+   * Stand quietly: a beat between actions, not a held pose.
    *
-   * @param params How long.
-   * @param anchor An optional anchor id.
+   * @param params The stand's {@link IAutoMovieMotionHumanStand.IParams}, all
+   *   optional. `hold` is in seconds and must be positive; 1.5 when absent.
+   *   `sway` is the postural sway in metres, at least 0; the performer's own
+   *   when absent. `on` names a moving support to stand on. A `hold` of 0 or
+   *   less, or a negative `sway`, is a `parameter` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public stand(
@@ -35,10 +39,14 @@ export class AutoMovieMotionHumanChainTravel extends AutoMovieMotionHumanChainCo
   }
 
   /**
-   * Walk to a floor point.
+   * Walk to a floor point in whole steps and stop with the feet side by side.
    *
-   * @param params Destination and pace.
-   * @param anchor An optional anchor id.
+   * @param params The walk's {@link IAutoMovieMotionHumanWalkParams}. `to` is
+   *   required: the floor point to stop at, in world metres. The pace is
+   *   `normal` (about 1.5 m/s) when absent. A `stride` outside [0.6, 1.3], an
+   *   `armSwing` outside [0, 2] or `elbows` outside 0 to 30 degrees is a
+   *   `parameter` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public walk(params: IAutoMovieMotionHumanWalkParams, anchor?: string): this {
@@ -48,8 +56,11 @@ export class AutoMovieMotionHumanChainTravel extends AutoMovieMotionHumanChainCo
   /**
    * Run to a floor point at a jog, a run or a sprint.
    *
-   * @param params Destination, pace and path.
-   * @param anchor An optional anchor id.
+   * @param params The run's {@link IAutoMovieMotionHumanRun.IParams}. `to` is
+   *   required: the floor point to stop at, in world metres. The pace is `run`
+   *   (about 3.4 m/s) when absent. `stride`, `armSwing` and `elbows` take the
+   *   walk's ranges, and a value outside them is a `parameter` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public run(params: IAutoMovieMotionHumanRun.IParams, anchor?: string): this {
@@ -59,8 +70,12 @@ export class AutoMovieMotionHumanChainTravel extends AutoMovieMotionHumanChainCo
   /**
    * Jump to a floor point: push off a planted foot, fly and land on both feet.
    *
-   * @param params Where to land and the flight's apex.
-   * @param anchor An optional anchor id.
+   * @param params The jump's {@link IAutoMovieMotionHumanJump.IParams}. `to` is
+   *   required: the landing point in world metres, at the landing surface's
+   *   height. `apex` is the flight's height above take-off in metres; 0.06 hip
+   *   heights plus a tenth of the jump's length when absent. A jump entered
+   *   with neither foot planted is a `base` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public jump(
@@ -73,8 +88,13 @@ export class AutoMovieMotionHumanChainTravel extends AutoMovieMotionHumanChainCo
   /**
    * Walk up to a person, prop or point and stop at an interpersonal gap.
    *
-   * @param params Target, gap and pace.
-   * @param anchor An optional anchor id.
+   * @param params The approach's {@link IAutoMovieMotionHumanApproach.IParams}.
+   *   `target` is required. `at` is the gap from the chest to the target, in
+   *   metres or a named distance band; `personal` when absent. The pace is
+   *   `normal` when absent. Following (`track`) or a side (`from`) given for a
+   *   target that is not a person, or a target already nearer than the gap, is
+   *   a `parameter` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public approach(
@@ -88,8 +108,12 @@ export class AutoMovieMotionHumanChainTravel extends AutoMovieMotionHumanChainCo
    * Walk while carrying a load in one hand, a box in both, a child on the hip,
    * or pushing a cart.
    *
-   * @param params Destination, how the load is carried and its mass.
-   * @param anchor An optional anchor id.
+   * @param params The carry's {@link IAutoMovieMotionHumanCarry.IParams}. `to`
+   *   (the floor point walked to, world metres) and `kind` (how the load is
+   *   held) are required. `load` is the load's mass as a share of the body's,
+   *   in [0, 0.25]; 0.1 when absent. A `load` outside that range is a
+   *   `parameter` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public carry(
@@ -103,9 +127,12 @@ export class AutoMovieMotionHumanChainTravel extends AutoMovieMotionHumanChainCo
    * Move a heavy load by its two handles: push it ahead, pull it walking
    * backward or drag it behind, or press it and not move it.
    *
-   * @param params The load, its handles, the way, where to and the load's
-   *   level.
-   * @param anchor An optional anchor id.
+   * @param params The move's {@link IAutoMovieMotionHumanPushPull.IParams}.
+   *   `prop` and `way` are required. A load that moves needs `to`, the floor
+   *   point walked to in world metres; a load pressed in place (`moves: false`)
+   *   needs `duration`, in seconds. Leaving out the one the move needs is a
+   *   `parameter` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public pushPull(
@@ -118,9 +145,12 @@ export class AutoMovieMotionHumanChainTravel extends AutoMovieMotionHumanChainCo
   /**
    * Climb a flight of stairs up or down, step over step or step by step.
    *
-   * @param params The flight (treads, riser, tread depth, direction), the
-   *   stepping pattern and the leading foot.
-   * @param anchor An optional anchor id.
+   * @param params The climb's {@link IAutoMovieMotionHumanClimbStairs.IParams}:
+   *   the flight (treads, riser, tread depth, direction), the stepping pattern
+   *   (`stepOverStep` when absent) and the leading foot (`right` when absent).
+   *   `on` names a moving flight, such as an escalator, that carries the
+   *   climb.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public climbStairs(
@@ -133,8 +163,11 @@ export class AutoMovieMotionHumanChainTravel extends AutoMovieMotionHumanChainCo
   /**
    * Step over a low obstacle ahead, lead foot then trail foot.
    *
-   * @param params The obstacle and the leading foot.
-   * @param anchor An optional anchor id.
+   * @param params The step's {@link IAutoMovieMotionHumanStepOver.IParams}.
+   *   `obstacle` is required: the prop subject of a kerb or a hurdle whose
+   *   contacts declare its near edge, height and depth. The lead foot is
+   *   `right` when absent.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public stepOver(
@@ -149,8 +182,11 @@ export class AutoMovieMotionHumanChainTravel extends AutoMovieMotionHumanChainCo
    * the hands and feet with the knees off the floor (`bear`), or walk the hands
    * out to a plank and the feet in to them (`inchworm`).
    *
-   * @param params How many cycles.
-   * @param anchor An optional anchor id.
+   * @param params The crawl's {@link IAutoMovieMotionHumanCrawl.IParams}, all
+   *   optional. `kind` is `knees` when absent. `count` is the number of crawl
+   *   cycles, a whole number of at least 1; 3 when absent, each about 1.2 s for
+   *   an adult. A `count` below 1 is a `parameter` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public crawl(
@@ -163,9 +199,13 @@ export class AutoMovieMotionHumanChainTravel extends AutoMovieMotionHumanChainCo
   /**
    * Climb a fixed ladder in the four-beat pattern, three limbs always on it.
    *
-   * @param params The ladder, a fixture prop of the scene, and the rungs
-   *   climbed.
-   * @param anchor An optional anchor id.
+   * @param params The climb's {@link IAutoMovieMotionHumanClimbLadder.IParams}.
+   *   `ladder` is required: a fixture prop whose rungs are its contacts `rung1`
+   *   upward. `rungs` is how many rungs the feet climb, a whole number of at
+   *   least 1; 3 when absent. A `rungs` below 1 is a `parameter` refusal, and a
+   *   ladder that is not a fixture, or declares fewer than two rungs, an
+   *   `affordance` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public climbLadder(

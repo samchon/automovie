@@ -21,6 +21,23 @@ import { HumanHitTrack } from "../perform/internal/HumanHitTrack";
  * `act` under the action's name, so `chain.touch(params)` and
  * `chain.act("touch", params)` append the same intent and are checked against
  * the same parameter type.
+ *
+ * Every action method takes an optional anchor after its parameters. An anchor
+ * is an id, unique in the whole composition, that names the appended action so
+ * another chain can time itself to it: `sync({ of: anchor })` places an action
+ * on one of its instants, and `until({ type: "anchor-event", of: anchor, event
+ * })` cuts an action when one of its events happens. An anchor already taken by
+ * an earlier action or by a cue track is a `parameter` refusal.
+ *
+ * Appending only records the intent; nothing is planned yet. The parameters are
+ * checked when an `AutoMovieMotionHumanPerformance` is constructed from the
+ * composition, and a value the action cannot perform throws an
+ * `AutoMovieMotionHumanRefusal` there, whose `kind` names what to change. Each
+ * action method's `params` note lists the refusals its own fields can raise.
+ * Any action can also meet refusals that depend on the scene: `reach` (a target
+ * the body cannot reach from where it is), `channel` (two movements claim one
+ * body part at one time), `cut` (a cut outside the windows the action allows)
+ * and `base` (the state the action is entered from does not allow it).
  */
 export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
   /** The person whose actions this chain appends. */
@@ -44,8 +61,8 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
    * may be appended without any.
    *
    * @param name The action.
-   * @param args Its parameters, then an optional anchor: a stable id another
-   *   chain can align to or cut on.
+   * @param args Its parameters, then an optional anchor: an id, unique in the
+   *   composition, that other chains sync to or cut on.
    * @returns The chain.
    */
   public act<Name extends AutoMovieMotionHumanActionName>(
@@ -66,8 +83,11 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
    * method, which is the way to call it from code that knows the law.
    *
    * @param name The registered law's name.
-   * @param params Its parameters.
-   * @param anchor A stable id another chain can align to or cut on.
+   * @param params The registered law's own parameters, passed to it unchanged.
+   *   A name that no vocabulary action and no registered law carries is a
+   *   `parameter` refusal when the performance is constructed.
+   * @param anchor Optional id, unique in the composition, that other chains
+   *   sync to or cut on.
    * @returns The chain.
    */
   public registered(name: string, params: object = {}, anchor?: string): this {

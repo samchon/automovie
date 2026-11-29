@@ -9,7 +9,7 @@ import { conversationShare as conversationShareLaw } from "../everyday/internal/
  * Laws and helpers, each the shipped function under the family name:
  *
  * - `gaze`: A participant's gaze requests through a conversation with one
- *   partner: the glance model of {@link Model} (Acarturk et al.
+ *   partner: the glance model of {@link Model} (Acarturk et al. 2021).
  * - `groupGaze`: Plan a participant's gaze from authored turns in a group
  *   conversation.
  * - `share`: The share of a film span in which the requests target a person's

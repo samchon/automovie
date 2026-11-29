@@ -9,13 +9,23 @@ import { AutoMovieMotionHumanChainManual } from "./AutoMovieMotionHumanChainManu
  * The chain methods of a hostage scene: the hold from behind, the hostage's
  * walk back with the holder, the disarm of a knife or a handgun and the armed
  * partner's hand giving the weapon up.
+ *
+ * These four actions are not in the built-in vocabulary. Register
+ * `AutoMovieMotionHumanHostage.disarm`, `disarmed`, `hostageHold` and
+ * `heldHostage` in the performance's `laws` before using these methods;
+ * otherwise the performance refuses the unknown action name as a `parameter`
+ * refusal. Their parameters are passed to the registered law as given.
  */
 export class AutoMovieMotionHumanChainHostage extends AutoMovieMotionHumanChainManual {
   /**
    * Take a knife or a handgun from a resisting partner.
    *
-   * @param params The partner, the prop, the kind, the hand and the lever.
-   * @param anchor An optional anchor id.
+   * @param params The disarm's {@link IAutoMovieMotionHumanDisarm.IParams}.
+   *   `partner` (the armed partner), `prop` (the weapon the partner holds) and
+   *   `kind` are required. The taking hand is the right when absent. `lever` is
+   *   the seconds the lever turns the armed hand before its grip opens; 0.5
+   *   when absent.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public disarm(
@@ -28,8 +38,10 @@ export class AutoMovieMotionHumanChainHostage extends AutoMovieMotionHumanChainM
   /**
    * The armed partner's hand gives the weapon up at the defender's take.
    *
-   * @param params The defender and the anchor of its disarm.
-   * @param anchor An optional anchor id.
+   * @param params The yield's {@link IAutoMovieMotionHumanDisarm.IYield}, both
+   *   required: `partner`, the defender, and `of`, the anchor of the defender's
+   *   disarm, at whose `taken` instant the armed hand opens.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public disarmed(
@@ -43,9 +55,13 @@ export class AutoMovieMotionHumanChainHostage extends AutoMovieMotionHumanChainM
    * Hold a hostage from behind: a free arm across the chest or neck, a held
    * weapon presented at the head or throat, the pair walking backward.
    *
-   * @param params The partner, the arm, the prop, the point, the region, the
-   *   back distance and the duration.
-   * @param anchor An optional anchor id.
+   * @param params The hold's {@link IAutoMovieMotionHumanHostageHold.IParams}.
+   *   `partner` (the hostage) is required. The free arm lies across the `chest`
+   *   when absent. A held `prop` needs `point`, the weapon contact presented at
+   *   `region` (`templeRight` when absent). `back` is how far the pair walks
+   *   backward, in metres (0 when absent), over `duration` seconds (3 when
+   *   absent).
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public hostageHold(
@@ -59,8 +75,9 @@ export class AutoMovieMotionHumanChainHostage extends AutoMovieMotionHumanChainM
    * Be the hostage of a hold: keep the posture and walk backward with the
    * holder.
    *
-   * @param params The holder.
-   * @param anchor An optional anchor id.
+   * @param params The hostage's {@link IAutoMovieMotionHumanHostageHold.IHeld}:
+   *   `partner`, the holder whose `hostageHold` this one follows.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public heldHostage(

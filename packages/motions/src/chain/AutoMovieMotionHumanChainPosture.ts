@@ -22,8 +22,13 @@ export class AutoMovieMotionHumanChainPosture extends AutoMovieMotionHumanChainT
   /**
    * Sit down on a seat behind the performer.
    *
-   * @param params The seat, the seated back and the time seated.
-   * @param anchor An optional anchor id.
+   * @param params The sitting's {@link IAutoMovieMotionHumanSit.IParams}. `seat`
+   *   is required. The back is `upright` when absent. `hold` is the seconds
+   *   seated after `seated`, at least 0; 1 when absent. A negative `hold` is a
+   *   `parameter` refusal; leaning back on a seat without a backrest is an
+   *   `affordance` refusal; and a performer not turned to face away from the
+   *   seat is a `base` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public sit(params: IAutoMovieMotionHumanSit.IParams, anchor?: string): this {
@@ -33,8 +38,10 @@ export class AutoMovieMotionHumanChainPosture extends AutoMovieMotionHumanChainT
   /**
    * Stand up from the seat the performer sits on.
    *
-   * @param params Nothing: rising takes no parameter.
-   * @param anchor An optional anchor id.
+   * @param params The rising's {@link IAutoMovieMotionHumanRise.IParams}, all
+   *   optional. `to` is the side the performer stands on: ahead of an ordinary
+   *   seat, and to the left of a seat sat astride, when absent.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public rise(
@@ -47,8 +54,13 @@ export class AutoMovieMotionHumanChainPosture extends AutoMovieMotionHumanChainT
   /**
    * Edge sideways along the seat.
    *
-   * @param params Distance and time seated after.
-   * @param anchor An optional anchor id.
+   * @param params The shift's {@link IAutoMovieMotionHumanShift.IParams}. `by`
+   *   is required: the distance along the seat in metres, positive toward the
+   *   performer's left. `hold` is the seconds seated after; 0.5 when absent. A
+   *   distance longer than one shift moves without stepping is a `parameter`
+   *   refusal (shift several times), and a seat that holds a foot off the floor
+   *   a `base` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public shift(
@@ -61,8 +73,11 @@ export class AutoMovieMotionHumanChainPosture extends AutoMovieMotionHumanChainT
   /**
    * Bend down to bring a hand to a low point, feet planted.
    *
-   * @param params Target, hand, strategy and hold.
-   * @param anchor An optional anchor id.
+   * @param params The bend's {@link IAutoMovieMotionHumanBend.IParams}. `target`
+   *   is required: the point the hand goes to. The hand is `right` and the
+   *   strategy `auto` when absent. `hold` is the seconds at the target, at
+   *   least 0; 0.5 when absent. A negative `hold` is a `parameter` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public bend(
@@ -75,8 +90,12 @@ export class AutoMovieMotionHumanChainPosture extends AutoMovieMotionHumanChainT
   /**
    * Crouch or squat over the planted feet, hold, then stand again.
    *
-   * @param params Depth, heels and hold.
-   * @param anchor An optional anchor id.
+   * @param params The crouch's {@link IAutoMovieMotionHumanCrouch.IParams}, all
+   *   optional. The depth is `partial` when absent; the heels stay `flat` in a
+   *   partial and rise (`up`) in a full squat. `hold` is the seconds at the
+   *   lowest pose, at least 0; 1 when absent. A negative `hold` is a
+   *   `parameter` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public crouch(
@@ -89,8 +108,13 @@ export class AutoMovieMotionHumanChainPosture extends AutoMovieMotionHumanChainT
   /**
    * Kneel on one knee, on both, or sit back on the heels, then rise.
    *
-   * @param params The kind of kneel, the knee, the hold and whether to rise.
-   * @param anchor An optional anchor id.
+   * @param params The kneel's {@link IAutoMovieMotionHumanKneel.IParams}, all
+   *   optional. One knee (`one`), the right one, when absent. `hold` is the
+   *   seconds kneeling, at least 0; 1.5 when absent. The performer rises again
+   *   unless `rise` is `false`. `at` places the first knee on a floor point. A
+   *   negative `hold` is a `parameter` refusal, and an `at` out of the step's
+   *   reach a `reach` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public kneel(
@@ -103,8 +127,11 @@ export class AutoMovieMotionHumanChainPosture extends AutoMovieMotionHumanChainT
   /**
    * Lie down on the floor from standing, supine, prone or on a side.
    *
-   * @param params The lying position and the hold.
-   * @param anchor An optional anchor id.
+   * @param params The lying's {@link IAutoMovieMotionHumanLieDown.IParams}, all
+   *   optional. The position is `supine` when absent. `hold` is the seconds
+   *   lying, at least 0; 2 when absent. A negative `hold` is a `parameter`
+   *   refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public lieDown(
@@ -118,8 +145,12 @@ export class AutoMovieMotionHumanChainPosture extends AutoMovieMotionHumanChainT
    * Get up from the floor to standing: from the back, the front, or the hands
    * and knees.
    *
-   * @param params The pattern, the leading foot and the manner.
-   * @param anchor An optional anchor id.
+   * @param params The rising's {@link IAutoMovieMotionHumanGetUp.IParams}, all
+   *   optional. From the back the pattern is `symmetric` when absent; from the
+   *   front or the hands and knees it is always `rotation`. The lead side is
+   *   `right` when absent. A body that does not start on the floor is a `base`
+   *   refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public getUp(
@@ -133,8 +164,12 @@ export class AutoMovieMotionHumanChainPosture extends AutoMovieMotionHumanChainT
    * Move the body's weight across a sequence of supports, each stance's new
    * supports bearing before the old ones let go.
    *
-   * @param params The stances and the surface a row's contacts touch.
-   * @param anchor An optional anchor id.
+   * @param params The sequence's {@link IAutoMovieMotionHumanSupport.IParams}.
+   *   `stances` is required, in order; the body enters the first from where it
+   *   stands. `on` is the surface that contacts naming `on` touch. An empty
+   *   `stances`, or a contact naming `on` with no `on` given, is a `parameter`
+   *   refusal; a support out of reach is a `reach` refusal.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public support(
@@ -146,11 +181,13 @@ export class AutoMovieMotionHumanChainPosture extends AutoMovieMotionHumanChainT
 
   /**
    * Climb a wall on fixed holds: each stance of the route holds at least three
-   * limbs on distinct holds, built by `wallClimbSupport` and moved through by
-   * `support`.
+   * limbs on distinct holds. The route is turned into a `support` sequence of
+   * stances and appended as that action, so its refusals are `support`'s.
    *
-   * @param params The starting holds and the ordered one-limb changes.
-   * @param anchor An optional anchor id.
+   * @param params The route's {@link IAutoMovieMotionHumanWallClimb}: `start`, a
+   *   hold for each hand and foot, and `moves`, the one-limb hold changes in
+   *   film order. An empty `moves` places only the starting stance.
+   * @param anchor Optional id that other chains sync to or cut on this action.
    * @returns The chain.
    */
   public wallClimb(

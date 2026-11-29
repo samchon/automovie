@@ -46,6 +46,25 @@ import { AutoMovieMotionHumanChainSport } from "./AutoMovieMotionHumanChainSport
  * striking, partners and objects, sport), each family a class of this one's
  * ancestry, so every action of `AutoMovieMotionHumanActionName` is a method
  * here and each takes its law's own parameter type.
+ *
+ * Which API to use:
+ *
+ * - Author scenes with this chain. Each method appends one action, and its
+ *   `params` note links the parameter contract and states the units, the
+ *   defaults and the refusals of its own fields.
+ * - Use `act(name, params)` when the action's name is data, such as a name read
+ *   from a screenplay. It checks the same parameter types.
+ * - Use a family namespace, such as `AutoMovieMotionHumanGait` or
+ *   `AutoMovieMotionHumanStrike`, to read what an action's law documents (its
+ *   events, timing and limits), to spread a preset such as
+ *   `AutoMovieMotionHumanStrike.JAB` into a method's parameters, or to take a
+ *   law that is not built in and register it in the performance's `laws`. Call
+ *   a registered law with `registered`, or give it a typed method with
+ *   `extend`. A family namespace appends nothing by itself.
+ * - `AutoMovieMotionHumanActions` is the table of built-in laws the performance
+ *   dispatches through. Read it to list the built-in actions. A law's `plan`
+ *   needs the context the performance builds for it, so do not call it
+ *   directly.
  */
 export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainSport {
   /**

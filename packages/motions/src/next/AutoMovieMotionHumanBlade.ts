@@ -75,7 +75,7 @@ import { HUMAN_BLADE_VOID_STEP } from "../lexicon/presets/HUMAN_BLADE_VOID_STEP"
  *   Hogan 1985) at the attack's peak speed, whose duration is 1.875 times its
  *   path over that speed; the setting from the entry hold to the path's start
  *   and the return from the follow-through to the entry hold are slowed by the
- *   recovery skill's factor (`StrikingSkill.recovery`, Vagner et al.
+ *   recovery skill's factor (Vagner et al. 2023).
  * - `SwordParry`: The parry of blade work: the strong of the blade brought across
  *   an incoming blade where its attack is stopped.
  * - `SwordThrust`: The thrust of blade work: the point driven straight onto the
