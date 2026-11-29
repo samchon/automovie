@@ -9,6 +9,7 @@ import type {
 
 import { HumanDigitFit } from "./HumanDigitFit";
 import type { HumanLimbPair } from "./HumanLimbPair";
+import { HumanPostureMemo } from "./HumanPostureMemo";
 import { assembleHumanPosture } from "./assembleHumanPosture";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 import { refitHumanPosture } from "./refitHumanPosture";
@@ -136,14 +137,17 @@ export namespace resolveHumanPostureSource {
    * only the records it solves, and digits operate on that owned pose. Selects
    * `refitHumanPosture.constructed` in the same solve composition; the public
    * entry selects the plain refit and clones at its boundary. No supplied base,
-   * public ownership switch, private cached result, fixture-specific path or
-   * changed numerical rule is accepted. Omits the public entry's whole-result
-   * clone while retaining one assembly and all required fitting/admission;
-   * speedup is unmeasured. Reuses original projection, selected goals and digit
-   * owners. Every fit is solved afresh; native reader admission supplies no
-   * numerical proof. Transfers owned pose/seed/value records to its synchronous
-   * owner, without retaining the source, borrowed reader, outputs or query
-   * history.
+   * public ownership switch, fixture-specific path or changed numerical rule is
+   * accepted. Omits the public entry's whole-result clone while retaining one
+   * assembly and all required fitting/admission. Reuses original projection,
+   * selected goals and digit owners.
+   *
+   * Each distinct input is solved once per body (`HumanPostureMemo`): a repeat
+   * of an earlier resolve (the same posture, seeds, requested bones and
+   * projector) is answered from that solve's stored copy, the same records to
+   * the bit. The reader is not part of the key: it lends exact FK only, so it
+   * cannot change the result. Every result handed out is a fresh copy its
+   * caller owns.
    */
   export function owned(
     body: IAutoMovieMotionHumanBody,
@@ -153,15 +157,23 @@ export namespace resolveHumanPostureSource {
     requested: ReadonlySet<AutoMovieHumanoidBone> | undefined,
     projection: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
-    return solve(
+    return HumanPostureMemo.resolve(
       body,
       posture,
-      undefined,
       near,
-      resolution,
       requested,
       projection,
-      refitHumanPosture.constructed,
+      (): IAutoMovieMotionHumanResolveHumanPosture.ISeeded =>
+        solve(
+          body,
+          posture,
+          undefined,
+          near,
+          resolution,
+          requested,
+          projection,
+          refitHumanPosture.constructed,
+        ),
     );
   }
 
