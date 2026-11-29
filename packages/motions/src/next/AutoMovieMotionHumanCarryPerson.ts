@@ -7,7 +7,6 @@ import { HumanCarriedCouplingPose as HumanCarriedCouplingPoseSource } from "../l
 import { HumanCarriedLean as HumanCarriedLeanSource } from "../lexicon/internal/HumanCarriedLean";
 import { HumanCarriedLift as HumanCarriedLiftLaw } from "../lexicon/internal/HumanCarriedLift";
 import { HumanCoupled as HumanCoupledSource } from "../lexicon/internal/HumanCoupled";
-import { HumanHoldMesh as HumanHoldMeshSource } from "../lexicon/internal/HumanHoldMesh";
 
 /**
  * Carrying a person: the carry and its lift. An infant held is
@@ -48,13 +47,6 @@ import { HumanHoldMesh as HumanHoldMeshSource } from "../lexicon/internal/HumanH
  * - `Coupled`: The two-body compositions: carries with their lift and set-down, a
  *   supported walk, and throws and takedowns, each a mutual record over shipped
  *   laws, with no law per hold.
- * - `HoldMesh`: A two-person hold's key pose adapted to any pair of bodies: the
- *   joints of both bodies at the key pose, the target bodies' bone lengths and
- *   the hold's contacts go through the interaction mesh
- *   (`HumanInteractionMesh`, Ho, Komura and Tai 2010), and each body's adapted
- *   joints become its limb goals (each wrist and ankle on its adapted joint,
- *   bent toward its adapted elbow or knee) and its root's shift, which the
- *   existing limb fits (`resolveHumanPosture`) resolve.
  * - `assistedTransfer`: Stage one actor's role in a paired chair-to-care-seat
  *   transfer.
  *
@@ -268,26 +260,6 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * planned. A tug of war has no law.
    */
   export import Coupled = HumanCoupledSource;
-
-  /**
-   * A two-person hold's key pose adapted to any pair of bodies: the joints of
-   * both bodies at the key pose, the target bodies' bone lengths and the hold's
-   * contacts go through the interaction mesh (`HumanInteractionMesh`, Ho,
-   * Komura and Tai 2010), and each body's adapted joints become its limb goals
-   * (each wrist and ankle on its adapted joint, bent toward its adapted elbow
-   * or knee) and its root's shift, which the existing limb fits
-   * (`resolveHumanPosture`) resolve.
-   *
-   * The key pose is a coupled solve of the hold on two reference bodies, never
-   * authored per hold; a contact keeps the offset between its two joints that
-   * the key pose has, so a hand on a back stays a hand's thickness off the
-   * spine joint.
-   *
-   * First pass: a contact's offset is kept as the key pose has it, not scaled
-   * to the target bodies' surfaces; the trunk's joint angles are not refitted
-   * to the adapted spine, only shifted with the hips.
-   */
-  export import HoldMesh = HumanHoldMeshSource;
 
   /**
    * Stage one actor's role in a paired chair-to-care-seat transfer.

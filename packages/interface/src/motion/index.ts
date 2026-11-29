@@ -373,7 +373,7 @@ export type * from "./IAutoMovieMotionHumanCarriedLift";
 export type * from "./IAutoMovieMotionHumanCoupled";
 export type * from "./IAutoMovieMotionHumanDrillRegulation";
 export type * from "./IAutoMovieMotionHumanGunCrew";
-export type * from "./IAutoMovieMotionHumanHoldMesh";
+export type * from "./IAutoMovieMotionHumanMeeting";
 export type * from "./IAutoMovieMotionHumanLexiconArcheryParams";
 export type * from "./IAutoMovieMotionHumanBicycleEffort";
 export type * from "./IAutoMovieMotionHumanBikeGuide";
