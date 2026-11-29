@@ -76,7 +76,13 @@ export namespace AutoMovieMotionHumanArmMove {
       const joints: IAutoMovieMotionHumanPosture["joints"] = {
         ...posture.joints,
       };
-      fingers(target.shape)(joints, target.curl ?? 0, s);
+      fingers(target.shape)(
+        joints,
+        target.curl ?? 0,
+        props.shaped === undefined
+          ? s
+          : Math.min(1, Math.max(0, props.shaped(seconds))),
+      );
       return {
         ...posture,
         joints,
@@ -262,6 +268,14 @@ type Move = IAutoMovieMotionHumanArmTarget.IMove & {
    * The expected fixed form, when the target owns one.
    */
   fixedShape?: IAutoMovieMotionHumanHand.Shape;
+
+  /*
+   * The fingers' own weight, from the relaxed cascade to the target's shape,
+   * when the hand is shaped on another clock than it is carried: a catch's
+   * hand is formed by its `prepare` instant, before the arm reaches the ball
+   * (Lacquaniti and Maioli 1989). The move's `weight` when absent.
+   */
+  shaped?: (seconds: number) => number;
 };
 
 /*

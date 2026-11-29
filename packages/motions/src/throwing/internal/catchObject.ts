@@ -471,9 +471,16 @@ export namespace catchObject {
               "relaxed",
             );
       // The hand is taken from where the reach begins: before it a carrier's
-      // arm and fingers stay its own.
+      // arm and fingers stay its own. Palms fitted to a sphere are flat by
+      // `prepare` (Lacquaniti and Maioli 1989), before the arm meets the ball.
       return AutoMovieMotionHumanArm.move({
         fixedShape: shape,
+        ...(spherical
+          ? {
+              shaped: (seconds: number): number =>
+                clock.progress("reach", "prepare", seconds),
+            }
+          : {}),
         body,
         side,
         from: reach,
@@ -540,7 +547,14 @@ export namespace catchObject {
     }
     // Each catching arm is one admitted course over where its goal is
     // written, from the reach through the contact, the give and the carry,
-    // at the law's own pace, never refitted per second.
+    // at the law's own pace, never refitted per second. The instants the law
+    // states the hand at (formed by `prepare`, at rest on the body at
+    // `secured`, before the chest at `held`) are its knots, instants of the
+    // course's grid (`ISpan.knots`), so the hand is played there as stated,
+    // not between two frames.
+    const knots: number[] = (["prepare", "secured", "held"] as const)
+      .map((name: "prepare" | "secured" | "held"): number => clock.at(name))
+      .filter((t: number): boolean => t > reach && t < duration);
     const composed: IAutoMovieMotionHumanActionPlan = sides.reduce(
       (
         plan: IAutoMovieMotionHumanActionPlan,
@@ -551,6 +565,7 @@ export namespace catchObject {
           ready: contact,
           relax: duration,
           end: duration,
+          knots,
         }),
       composeMotionHumanAction({
         base,
