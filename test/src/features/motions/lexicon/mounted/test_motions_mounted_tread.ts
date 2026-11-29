@@ -27,8 +27,10 @@ import { nclose } from "../../../internal/nclose";
  * with inner faces at ±70 mm and full foot height and depth, subtract those two
  * projections from the respective iron positions. The left and right feet give
  * mirrored lateral targets and keep their exact anatomical ball and ankle
- * relation. A 90 mm opening and an off-plate depth refuse. The original 660 mm
- * equine drop and measured classic iron profile also admit the recorded
+ * relation. A 90 mm opening and an off-plate depth refuse. A heels-down foot
+ * whose heel passes below the plane behind a front plate is admitted by the
+ * interval search, and a toe-down foot dipping into it is refused. The original
+ * 660 mm equine drop and measured classic iron profile also admit the recorded
  * material-local left ball interval in the actual iron.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines support placement using the rig's body footprint, finite stirrup aperture and permitted heel overhang.
@@ -160,6 +162,31 @@ export async function test_motions_mounted_tread(): Promise<void> {
       heel.y < -precision &&
       heel.z < 0 &&
       prepareMountTread({ ...input, x: selected, y: -0.006 }).length === 0,
+  );
+
+  // The interval search admits the same heels-down foot, whose heel passes
+  // below the plane only behind the front plate, and refuses the toe-down
+  // foot, whose forefoot passes below it over the plate.
+  const front: prepareMountTread.IPlate = {
+    ...plate,
+    shape: {
+      ...plate.shape,
+      transform: { ...origin, position: { x: 0, y: -0.005, z: 0.025 } },
+    },
+  };
+  function pitched(degrees: number): readonly prepareMountTread.ICandidate[] {
+    return prepareMountTread({
+      ...input,
+      plate: front,
+      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 1, y: 0, z: 0 },
+        degrees,
+      ),
+    });
+  }
+  TestValidator.predicate(
+    "the interval search admits a heels-down foot and refuses a toe-down one",
+    pitched(-4).length === 1 && pitched(4).length === 0,
   );
 
   const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =

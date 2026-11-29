@@ -849,8 +849,10 @@ export namespace AutoMovieEngineKinematics {
    * section plane, so two rings of one module need not be parallel. When a foot
    * supplies a heel and a same-side hallux tip, their horizontal direction
    * aligns the rigid foot and toe rings. Otherwise, each region follows the
-   * joint-based shape. The supplied joints remain the pivots of the finished
-   * modules.
+   * joint-based shape. The forefoot rings centre on the toe roots' span across
+   * the foot and reach its borders, each root's girth radius beyond its centre,
+   * so the drawn breadth across the metatarsal heads is that span. The supplied
+   * joints remain the pivots of the finished modules.
    *
    * @param bones Required torso, arm, finger, leg and toe rest joints in
    *   parent-before-child order. Coordinates and half-dimensions use metres in

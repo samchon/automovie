@@ -22,9 +22,10 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * to its girth and closes on a pole at its tip; a palm runs from the wrist
  * toward the mean of the four finger roots as far as the farthest of them, so
  * no knuckle is bare beyond it; a foot is two modules through the subtalar and
- * midfoot joints to the toe roots; every other segment is three round rings
- * from its joint to its end, narrowing to the next segment or bevelled at a
- * leaf. Shoulder, scapula, foot, eye, jaw and atlas joints drive others and
+ * midfoot joints to the toe roots, its forefoot rings centred on and spanning
+ * the toe roots' girths across the foot; every other segment is three round
+ * rings from its joint to its end, narrowing to the next segment or bevelled
+ * at a leaf. Shoulder, scapula, foot, eye, jaw and atlas joints drive others and
  * carry no module.
  * Parameter bones: The rest joints, parent before child, in the Human frame.
  * Returns: The modules in drawing order: hips, spine, head, chest, neck, each
@@ -375,23 +376,47 @@ export function resolveHumanoidRingModules(
       heel.x += footAxis.x * retreat;
       heel.z += footAxis.z * retreat;
     }
-    const footWidth: number = Math.max(
-      subtalar.radius,
-      ...toes.map(
-        (toe: IAutoMovieResolveHumanoidRingModules.IBone): number =>
-          Math.abs(
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.subtract(at(toe), toeCentre),
-              lateral,
-            ),
-          ) + toe.radius,
-      ),
-    );
+    // The toe roots and their girths span the metatarsal heads across the
+    // foot. A fanned row is not symmetric about its mean root or about the
+    // midfoot joint, so the forefoot sections centre on the span itself and
+    // reach its two borders, no farther.
+    let inner: number = Infinity;
+    let outer: number = -Infinity;
+    let toeReach: number = subtalar.radius;
+    for (const toe of toes) {
+      const across: number = AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(at(toe), toeCentre),
+        lateral,
+      );
+      inner = Math.min(inner, across - toe.radius);
+      outer = Math.max(outer, across + toe.radius);
+      toeReach = Math.max(toeReach, Math.abs(across) + toe.radius);
+    }
+    const footWidth: number = Math.max(subtalar.radius, (outer - inner) / 2);
+    const middle: number = (outer + inner) / 2;
+    // The forefoot's plantar depth stays the girth's over the farther toe
+    // root's reach, so the sole keeps the plane the stance and contact laws
+    // stand it on; only its borders across the foot move.
+    const depth: number = (midfoot.radius * midfoot.radius) / toeReach;
+    function centred(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        point,
+        AutoMovieEngineVector3.scale(
+          lateral,
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(toeCentre, point),
+            lateral,
+          ) + middle,
+        ),
+      );
+    }
+    const tread: IAutoMovieVector3 = centred(at(midfoot));
+    const forefoot: IAutoMovieVector3 = centred(toeCentre);
     add(
       subtalar,
       [
         section(heel, subtalar.radius, subtalar.radius),
-        section(at(midfoot), midfoot.radius, footWidth),
+        { centre: tread, depth, breadth: footWidth },
       ],
       footAxis ?? AutoMovieEngineVector3.subtract(at(midfoot), at(subtalar)),
       lateral,
@@ -400,8 +425,8 @@ export function resolveHumanoidRingModules(
     add(
       midfoot,
       [
-        section(at(midfoot), midfoot.radius, footWidth),
-        section(toeCentre, midfoot.radius, footWidth),
+        { centre: tread, depth, breadth: footWidth },
+        { centre: forefoot, depth, breadth: footWidth },
       ],
       footAxis ?? AutoMovieEngineVector3.subtract(toeCentre, at(midfoot)),
       lateral,

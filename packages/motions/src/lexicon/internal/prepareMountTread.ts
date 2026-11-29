@@ -38,8 +38,9 @@ import type { prepareMountSeat } from "./prepareMountSeat";
  * `mountCastObstruction`'s continuous convex cast. Each surviving interval
  * supplies its midpoint, maximising the margin to its certified boundaries.
  * A supplied abscissa instead checks the exact placed foot once against the
- * finite metal. A heel below the plane can clear when it is outside the plate.
- * Both paths require the actual plate and an actual foot or toe collider to
+ * finite metal. On both paths a heel below the plane, as a heels-down foot's,
+ * clears when it is outside the plate: the interval search casts each cell
+ * below the plane against the plate as one more obstruction. Both paths require the actual plate and an actual foot or toe collider to
  * share a positive face patch within the existing `HumanFoot.BEARING` band.
  * Parameter input: The posed foot and the matched physical parts in tread axes.
  * Returns: The admitted ankle, anatomical ball, paired patch witness and
@@ -170,10 +171,14 @@ export function prepareMountTread(
       ? placement(ball, [x, x], 0)
       : [];
 
-  if (actors.some((actor: ICell): boolean => actor.bounds.min.y < -precision))
-    return [];
+  // A cell below the tread's plane, as a heels-down foot's heel behind it,
+  // meets the plate itself only where it overlaps the plate; there the plate
+  // is one more obstruction across the tread.
+  const below: boolean = actors.some(
+    (actor: ICell): boolean => actor.bounds.min.y < -precision,
+  );
   let open: Span[] = [[bounds.min.x, bounds.max.x]];
-  for (const hardware of iron) {
+  for (const hardware of below ? [plate, ...iron] : iron) {
     const host: AutoMovieEnginePhysicsGjkTypes.ISolid =
       AutoMovieEnginePhysics.physicalShapeGjkSolid(
         hardware.pose,
@@ -183,6 +188,7 @@ export function prepareMountTread(
       AutoMovieEnginePhysics.physicalShapeBounds(hardware.pose, hardware.shape);
     for (const actor of actors) {
       if (
+        (hardware === plate && actor.bounds.min.y >= -precision) ||
         actor.bounds.max.y <= limits.min.y ||
         actor.bounds.min.y >= limits.max.y ||
         actor.bounds.max.z <= limits.min.z ||

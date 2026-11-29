@@ -7,11 +7,14 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { convexHull2D } from "../../math/internal/convexHull2D";
 import { physicalShapeBoundsImplementation } from "../../physics/internal/physicalShapeBoundsImplementation";
 import { physicalShapeHull } from "../../physics/internal/physicalShapeHull";
 import { AutoMovieHumanoidNeutralBounds } from "./AutoMovieHumanoidNeutralBounds";
@@ -69,7 +72,9 @@ export namespace measureAutoMovieHumanoidBody {
  * joint-to-joint distances; the stature, the head radius, the foot extents
  * (over the foot and, when the profile jointed them, the toes), the chest
  * extents and the limb radii are read from the colliders of the matching
- * profile segments by their exact axis bounds at rest (`physicalShapeBounds`).
+ * profile segments by their exact axis bounds at rest (`physicalShapeBounds`),
+ * except the foot breadth, which is the foot and toe colliders' least
+ * horizontal breadth, square to the foot's own long axis.
  * The hand runs from the wrist to the farthest point along the forearm of the
  * hand segment's colliders and its finger segments' when the profile has them,
  * the middle fingertip. A limb radius is the largest sphere or capsule radius
@@ -255,6 +260,80 @@ function measureHumanoidBodyRun(
     feet.set(side, extent);
     return extent;
   }
+  // A foot is narrowest square to its own long axis, across the metatarsal
+  // heads, whatever toe-out its rest gives it; the body's lateral axis would
+  // add the turned foot's length to its breadth. The narrowest horizontal
+  // strip of a convex set lies flush with an edge of its plan hull, so each
+  // edge normal of the colliders' plan points is a candidate, and each
+  // candidate's breadth is read from the colliders' exact turned bounds.
+  function breadth(side: "left" | "right"): number {
+    const parts: IAutoMoviePhysicalSegment[] = [
+      segment(bone(side, "Foot")),
+      ...(segments.has(bone(side, "Toes"))
+        ? [segment(bone(side, "Toes"))]
+        : []),
+    ];
+    const points: IAutoMovieVector3[] = parts.flatMap(
+      (part: IAutoMoviePhysicalSegment): IAutoMovieVector3[] =>
+        part.shapes.flatMap(
+          (shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] =>
+            planPoints(shape).map(
+              (local: IAutoMovieVector3): IAutoMovieVector3 =>
+                AutoMovieEngineVector3.add(
+                  part.neutral.position,
+                  AutoMovieEngineQuaternion.rotateVector(
+                    part.neutral.rotation,
+                    AutoMovieEngineVector3.add(
+                      shape.transform.position,
+                      AutoMovieEngineQuaternion.rotateVector(
+                        shape.transform.rotation,
+                        local,
+                      ),
+                    ),
+                  ),
+                ),
+            ),
+        ),
+    );
+    const hull: IAutoMovieVector3[] = convexHull2D(points);
+    let least: number = foot(side).max.x - foot(side).min.x;
+    hull.forEach((point: IAutoMovieVector3, index: number): void => {
+      const next: IAutoMovieVector3 = hull[(index + 1) % hull.length]!;
+      const along: number = next.x - point.x;
+      const across: number = next.z - point.z;
+      if (along === 0 && across === 0) return;
+      // Turn the edge's normal onto +X about +Y.
+      const turn: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          UP,
+          (Math.atan2(-along, across) * 180) / Math.PI,
+        );
+      let min: number = Infinity;
+      let max: number = -Infinity;
+      for (const part of parts)
+        for (const shape of part.shapes) {
+          const turned: ReturnType<
+            typeof physicalShapeBoundsImplementation.physicalShapeBounds
+          > = physicalShapeBoundsImplementation.physicalShapeBounds(
+            {
+              position: AutoMovieEngineQuaternion.rotateVector(
+                turn,
+                part.neutral.position,
+              ),
+              rotation: AutoMovieEngineQuaternion.multiply(
+                turn,
+                part.neutral.rotation,
+              ),
+            },
+            shape,
+          );
+          min = Math.min(min, turned.min.x);
+          max = Math.max(max, turned.max.x);
+        }
+      least = Math.min(least, max - min);
+    });
+    return least;
+  }
   const eyes: boolean = rest.has("leftEye") && rest.has("rightEye");
   return {
     stature: top,
@@ -298,9 +377,7 @@ function measureHumanoidBodyRun(
     heel: sides(
       (s: "left" | "right"): number => at(bone(s, "Foot")).z - foot(s).min.z,
     ),
-    footBreadth: sides(
-      (s: "left" | "right"): number => foot(s).max.x - foot(s).min.x,
-    ),
+    footBreadth: sides(breadth),
     chestDepth: chest.max.z - chest.min.z,
     chestBreadth: chest.max.x - chest.min.x,
     upperArmRadius: sides((s: "left" | "right"): number =>
@@ -316,6 +393,35 @@ function measureHumanoidBodyRun(
       radius(bone(s, "LowerLeg")),
     ),
   };
+}
+
+/*
+ * The +Y axis the foot's plan turns about.
+ */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
+/*
+ * Points of a collider, in its own frame, whose plan hull has the edges a
+ * narrowest strip lies flush with: a hull's vertices and a box's corners
+ * exactly; a sphere's centre and a capsule's axis ends, whose rounding the
+ * exact bounds then add.
+ */
+function planPoints(shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] {
+  if (shape.kind === "hull") return shape.points;
+  if (shape.kind === "sphere") return [{ x: 0, y: 0, z: 0 }];
+  if (shape.kind === "capsule")
+    return [
+      { x: 0, y: -shape.halfLength, z: 0 },
+      { x: 0, y: shape.halfLength, z: 0 },
+    ];
+  const { x, y, z }: IAutoMovieVector3 = shape.halfExtents;
+  return [-1, 1].flatMap((i: number): IAutoMovieVector3[] =>
+    [-1, 1].flatMap((j: number): IAutoMovieVector3[] =>
+      [-1, 1].map(
+        (k: number): IAutoMovieVector3 => ({ x: i * x, y: j * y, z: k * z }),
+      ),
+    ),
+  );
 }
 
 interface IMeasureHumanoidBodyRunHead {

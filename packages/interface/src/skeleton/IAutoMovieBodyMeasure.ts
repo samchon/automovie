@@ -78,7 +78,11 @@ export interface IAutoMovieBodyMeasure {
   /** Horizontal distance from the ankle joint back to the heel, metres. */
   heel: number;
 
-  /** Breadth of the foot across the metatarsal heads, metres. */
+  /**
+   * Breadth of the foot across the metatarsal heads, metres: its least
+   * horizontal breadth at rest, square to the foot's own long axis, so a
+   * toed-out rest does not widen it.
+   */
   footBreadth: number;
 
   /** Front-to-back depth of the chest, metres. */
