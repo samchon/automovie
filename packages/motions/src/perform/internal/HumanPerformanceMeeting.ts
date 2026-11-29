@@ -1,3 +1,4 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -74,7 +75,7 @@ export namespace HumanPerformanceMeeting {
             other.subject,
         ),
       ]
-        .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0))
+        .sort(AutoMovieEngineText.compareCodeUnits)
         .join("|")}|${window?.from ?? ""}|${window?.to ?? ""}`;
       const kept = self.meetings.get(key);
       if (

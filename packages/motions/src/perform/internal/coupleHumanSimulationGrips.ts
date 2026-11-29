@@ -1,3 +1,5 @@
+import { AutoMovieEngineText } from "@automovie/engine";
+
 import type { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
 
 /*
@@ -56,7 +58,10 @@ export function coupleHumanSimulationGrips(
     const labels: Map<string, string> = new Map();
     for (const set of members.values())
       for (const subject of set)
-        labels.set(subject, `grip:${[...set].sort(ordinal).join(",")}`);
+        labels.set(
+          subject,
+          `grip:${[...set].sort(AutoMovieEngineText.compareCodeUnits).join(",")}`,
+        );
     groups.set(step, labels);
   }
   return groups;
@@ -73,11 +78,4 @@ export namespace coupleHumanSimulationGrips {
     bindHumanSimulationGrips.IGrip,
     "subject" | "partner" | "from" | "to"
   >;
-}
-
-/*
- * Code-unit order of two ids, the deterministic order of a label.
- */
-function ordinal(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }

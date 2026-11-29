@@ -1,3 +1,4 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickHit,
@@ -101,7 +102,7 @@ export function pickInspection(
   hits.sort(
     (a: IPickInspectionOrdered, b: IPickInspectionOrdered): number =>
       a.hit.depth - b.hit.depth ||
-      (a.hit.path < b.hit.path ? -1 : a.hit.path > b.hit.path ? 1 : 0) ||
+      AutoMovieEngineText.compareCodeUnits(a.hit.path, b.hit.path) ||
       a.triangle - b.triangle,
   );
   return {

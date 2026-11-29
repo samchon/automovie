@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
@@ -57,8 +58,9 @@ export function manoeuvreWheel(
     manoeuvre.at,
   );
   const target: number = line.frame(manoeuvre.at).heading;
-  const sweep: number =
-    ((((target - origin.heading + 180) % 360) + 360) % 360) - 180;
+  const sweep: number = AutoMovieEngineMath.wrapDegrees(
+    target - origin.heading,
+  );
 
   // `to` must be `from` turned about the pivot.
   starts.forEach((s: IAutoMovieVector3, i: number): void => {

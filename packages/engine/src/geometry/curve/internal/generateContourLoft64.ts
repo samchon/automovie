@@ -13,6 +13,7 @@ import type {
   IAutoMovieSplitContourLeaf64,
 } from "@automovie/interface";
 
+import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
 import { AutoMovieEngineContourLoftCurves64 as curves } from "../../AutoMovieEngineContourLoftCurves64";
 import { AutoMovieEngineCurveMath64 as M } from "../../AutoMovieEngineCurveMath64";
 import { measureContourFace64 } from "./measureContourFace64";
@@ -328,7 +329,7 @@ export function generateContourLoft64(
         const face: string = JSON.stringify(
           [...ids].sort(
             (a: string | undefined, b: string | undefined): number =>
-              a! < b! ? -1 : a! > b! ? 1 : 0,
+              AutoMovieEngineText.compareCodeUnits(a!, b!),
           ),
         );
         if (pendingFaces.has(face))

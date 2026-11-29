@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionTrajectory,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanFormation,
   IAutoMovieSpeedProfile,
@@ -180,7 +183,7 @@ export namespace HumanFormationPath {
       while (k + 1 < stretches.length && stretches[k + 1]!.start <= s) ++k;
       const here: IStretch = stretches[k]!;
       function blend(a: number, b: number, u: number): number {
-        return a + (((((b - a + 180) % 360) + 360) % 360) - 180) * u;
+        return a + AutoMovieEngineMath.wrapDegrees(b - a) * u;
       }
       if (k + 1 < stretches.length) {
         const next: IStretch = stretches[k + 1]!;

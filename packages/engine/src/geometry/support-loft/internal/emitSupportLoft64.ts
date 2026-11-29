@@ -4,6 +4,7 @@ import type {
   IAutoMovieRealizeConvexSupportLoft,
 } from "@automovie/interface";
 
+import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
 import { AutoMovieEngineBernsteinAlgebra64 as B } from "../../AutoMovieEngineBernsteinAlgebra64";
 import type { IAutoMovieSupportLoftPlan64 } from "./IAutoMovieSupportLoftPlan64";
 
@@ -82,7 +83,7 @@ export function emitSupportLoft64(
         ].filter((pair: string): boolean => span.curves.has(pair));
         const roots: string[] = keys
           .map((pair: string): string => incidenceRepresentative(map, pair))
-          .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0));
+          .sort(AutoMovieEngineText.compareCodeUnits);
         for (const root of roots) map.set(root, roots[0]);
       }
       stations.set(key, map);

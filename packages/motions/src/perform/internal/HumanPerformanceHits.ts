@@ -1,4 +1,8 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineText,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import {
   type AutoMovieHumanSide,
   type AutoMovieHumanoidBone,
@@ -83,7 +87,7 @@ export namespace HumanPerformanceHits {
       ...flights(self, read),
     ].sort(
       (a: IAutoMovieInteractionEvent, b: IAutoMovieInteractionEvent): number =>
-        a.time - b.time || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+        a.time - b.time || AutoMovieEngineText.compareCodeUnits(a.id, b.id),
     );
   }
 
@@ -166,7 +170,9 @@ export namespace HumanPerformanceHits {
         );
         const reach: number = AutoMovieEngineVector3.length(away);
         const along: IAutoMovieVector3 =
-          reach > 0 ? AutoMovieEngineVector3.scale(away, 1 / reach) : struck.normal;
+          reach > 0
+            ? AutoMovieEngineVector3.scale(away, 1 / reach)
+            : struck.normal;
         out.push({
           id: `blast:${blast.id}:${subject}`,
           kind: "hit",
@@ -181,7 +187,10 @@ export namespace HumanPerformanceHits {
           bone: struck.bone,
           region: struck.region,
           normal: struck.normal,
-          impulse: AutoMovieEngineVector3.scale(along, HumanBlast.impulse(blast, reach)),
+          impulse: AutoMovieEngineVector3.scale(
+            along,
+            HumanBlast.impulse(blast, reach),
+          ),
         });
       }
     }
@@ -226,10 +235,7 @@ export namespace HumanPerformanceHits {
                 );
           out.push({
             id: index === 0 ? id : `${id}:${index}`,
-            kind:
-              struck.kind === "ground"
-                ? "contact"
-                : "hit",
+            kind: struck.kind === "ground" ? "contact" : "hit",
             source: "collisionSolver",
             time,
             actor: f.source.subject,

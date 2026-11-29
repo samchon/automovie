@@ -1,4 +1,7 @@
-import { AutoMovieEngineCompositionContact } from "@automovie/engine";
+import {
+  AutoMovieEngineCompositionContact,
+  AutoMovieEngineText,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPerformanceState,
@@ -330,7 +333,7 @@ export namespace HumanPerformanceContacts {
       installed = { stops, size: stops.size };
       const signature: string = [...stops]
         .map(([k, s]) => `${k}@${s}`)
-        .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0))
+        .sort(AutoMovieEngineText.compareCodeUnits)
         .join(";");
       if (signature === applied) return;
       applied = signature;

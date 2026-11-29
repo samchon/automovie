@@ -1,3 +1,4 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import type {
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeProvenance,
@@ -131,7 +132,7 @@ export async function readMotionTakeSource(
   const files: IAutoMovieMotionTakeProvenance["files"][number][] = [];
   for (const path of [
     ...new Set([...graph.files.map((file) => file.path), ...recipe.assets]),
-  ].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))) {
+  ].sort(AutoMovieEngineText.compareCodeUnits)) {
     const sha256: string =
       measured.get(path) ??
       (await hashMotionTakeFile(

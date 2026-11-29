@@ -7,6 +7,7 @@ import type {
   IAutoMovieSolidBody,
 } from "@automovie/interface";
 
+import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
 import { AutoMovieEngineConstructionProfile } from "../../AutoMovieEngineConstructionProfile";
 import { AutoMovieEngineConstructionProfileBody } from "../../AutoMovieEngineConstructionProfileBody";
 import { AutoMovieEngineConstructionState } from "../../AutoMovieEngineConstructionState";
@@ -82,10 +83,10 @@ function equal(a: unknown, b: unknown): boolean {
   const right: Record<string, unknown> = b as Record<string, unknown>;
   const keys: string[] = Object.keys(left)
     .filter((key: string): boolean => left[key] !== undefined)
-    .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0));
+    .sort(AutoMovieEngineText.compareCodeUnits);
   const other: string[] = Object.keys(right)
     .filter((key: string): boolean => right[key] !== undefined)
-    .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0));
+    .sort(AutoMovieEngineText.compareCodeUnits);
   return (
     keys.length === other.length &&
     keys.every(

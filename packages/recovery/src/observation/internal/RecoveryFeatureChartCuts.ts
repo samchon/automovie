@@ -1,3 +1,4 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDirectedEdgeIncidence,
@@ -37,9 +38,6 @@ export function RecoveryFeatureChartCuts(
   type Feature = (typeof input.featureEdges)[number];
   function fail(reason: string): never {
     throw new Error(`Unsupported feature chart cuts: ${reason}`);
-  }
-  function lex(a: string, b: string): number {
-    return a < b ? -1 : a > b ? 1 : 0;
   }
   function edge(a: number, b: number): string {
     return a < b ? `${a}:${b}` : `${b}:${a}`;
@@ -133,7 +131,11 @@ export function RecoveryFeatureChartCuts(
     keys: readonly string[],
   ): string[] {
     return triangles.map((t: readonly [number, number, number]): string =>
-      JSON.stringify(t.map((id: number): string => keys[id]!).sort(lex)),
+      JSON.stringify(
+        t
+          .map((id: number): string => keys[id]!)
+          .sort(AutoMovieEngineText.compareCodeUnits),
+      ),
     );
   }
   const fanLabels: (
@@ -141,7 +143,10 @@ export function RecoveryFeatureChartCuts(
     keys: readonly string[],
     triangles: readonly (readonly [number, number, number])[],
     cuts: ReadonlyMap<string, Feature>,
-  ) => Map<number, string>[] = RecoveryFeatureChartCutsFans(faceWords, lex);
+  ) => Map<number, string>[] = RecoveryFeatureChartCutsFans(
+    faceWords,
+    AutoMovieEngineText.compareCodeUnits,
+  );
   const initialFans: Map<number, string>[] = fanLabels(
       source,
       input.occurrenceKeys,
@@ -182,7 +187,7 @@ export function RecoveryFeatureChartCuts(
       analyze,
       fail,
       edge,
-      lex,
+      AutoMovieEngineText.compareCodeUnits,
     );
   const labels: Map<number, string>[] = fanLabels(
       subdivided,
@@ -199,7 +204,9 @@ export function RecoveryFeatureChartCuts(
     cutOccurrences: string[] = [],
     generatedKeys: Set<string> = new Set(occurrences);
   for (let vertex: number = 0; vertex < vertices.length; vertex++) {
-    const words: string[] = [...new Set(labels[vertex]!.values())].sort(lex),
+    const words: string[] = [...new Set(labels[vertex]!.values())].sort(
+        AutoMovieEngineText.compareCodeUnits,
+      ),
       ids: Map<string, number> = new Map();
     words.forEach((word: string, fan: number): void => {
       const key: string =
@@ -284,12 +291,14 @@ export function RecoveryFeatureChartCuts(
         faces,
         word: faces.reduce(
           (best: string, face: number): string =>
-            lex(words[face]!, best) < 0 ? words[face]! : best,
+            AutoMovieEngineText.compareCodeUnits(words[face]!, best) < 0
+              ? words[face]!
+              : best,
           words[faces[0]!]!,
         ),
       }))
       .sort((a: { word: string }, b: { word: string }): number =>
-        lex(a.word, b.word),
+        AutoMovieEngineText.compareCodeUnits(a.word, b.word),
       )
       .map((component: { faces: number[] }): number[] => component.faces);
   const charts: IAutoMovieRecoveryFeatureChartCuts.IResult["charts"] = [],
@@ -313,7 +322,10 @@ export function RecoveryFeatureChartCuts(
           ]),
         ),
       ].sort((a: number, b: number): number =>
-        lex(cutOccurrences[a]!, cutOccurrences[b]!),
+        AutoMovieEngineText.compareCodeUnits(
+          cutOccurrences[a]!,
+          cutOccurrences[b]!,
+        ),
       ),
       local: Map<number, number> = new Map(
         ids.map((id: number, ordinal: number): [number, number] => [
@@ -322,7 +334,8 @@ export function RecoveryFeatureChartCuts(
         ]),
       );
     const faces: number[] = [...component].sort(
-        (a: number, b: number): number => lex(words[a]!, words[b]!),
+        (a: number, b: number): number =>
+          AutoMovieEngineText.compareCodeUnits(words[a]!, words[b]!),
       ),
       chart: number = charts.length;
     for (const [id, ordinal] of local) {
@@ -338,7 +351,12 @@ export function RecoveryFeatureChartCuts(
         fail("one boundary crosses edge components");
       const start: number = cycle.reduce(
           (best: number, id: number): number =>
-            lex(cutOccurrences[id]!, cutOccurrences[best]!) < 0 ? id : best,
+            AutoMovieEngineText.compareCodeUnits(
+              cutOccurrences[id]!,
+              cutOccurrences[best]!,
+            ) < 0
+              ? id
+              : best,
           cycle[0]!,
         ),
         at: number = cycle.indexOf(start);
@@ -347,7 +365,10 @@ export function RecoveryFeatureChartCuts(
       );
     });
     cycles.sort((a: number[], b: number[]): number =>
-      lex(cutOccurrences[ids[a[0]!]!]!, cutOccurrences[ids[b[0]!]!]!),
+      AutoMovieEngineText.compareCodeUnits(
+        cutOccurrences[ids[a[0]!]!]!,
+        cutOccurrences[ids[b[0]!]!]!,
+      ),
     );
     charts.push({
       id: `feature-chart.${chart}`,
@@ -383,6 +404,6 @@ export function RecoveryFeatureChartCuts(
     },
     fail,
     edge,
-    lex,
+    AutoMovieEngineText.compareCodeUnits,
   );
 }

@@ -6,6 +6,7 @@ import {
 import { IAutoMovieEngineIdentityFormationSlotState } from "../../../constants/IAutoMovieEngineIdentityFormationSlotState";
 import { lerp } from "../../../math/internal/lerp";
 import { ease } from "../../../motion/internal/ease";
+import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
 
 /*
  * Sample what one named member of a unit is doing differently at one time.
@@ -44,7 +45,7 @@ export function sampleFormationSlotMotion(
         right: IAutoMovieFormationSlotMotion,
       ): number =>
         left.start - right.start ||
-        (left.id < right.id ? -1 : left.id > right.id ? 1 : 0),
+        AutoMovieEngineText.compareCodeUnits(left.id, right.id),
     );
   if (cues.length === 0 || time < cues[0]!.start)
     return IAutoMovieEngineIdentityFormationSlotState;

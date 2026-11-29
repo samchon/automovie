@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { firstContactImpact } from "./firstContactImpact";
 import { sampleContactWeapon } from "./sampleContactWeapon";
 
@@ -126,7 +127,7 @@ export function resolveContactEvents(
       b: IAutoMovieResolveContactEvents.IWeapon,
     ): number =>
       (a.from ?? -Infinity) - (b.from ?? -Infinity) ||
-      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+      AutoMovieEngineText.compareCodeUnits(a.id, b.id),
   );
   for (;;) {
     let best: IAutoMovieResolveContactEvents.IEvent | undefined;

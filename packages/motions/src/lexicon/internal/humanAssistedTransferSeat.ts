@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -145,7 +146,7 @@ export namespace humanAssistedTransferSeat {
         "the seat is not level and within the admitted grounded transfer height",
       );
     const turns: number = seat.yaw - context.entry.posture.yaw;
-    const turn: number = ((((turns + 180) % 360) + 360) % 360) - 180;
+    const turn: number = AutoMovieEngineMath.wrapDegrees(turns);
     const along: number = ref.along ?? 0;
     if (Math.abs(along) >= candidate.width / 2)
       return refuse(

@@ -1,3 +1,4 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import { type BuildResult, build } from "esbuild";
 import { isBuiltin } from "node:module";
 import path from "node:path";
@@ -53,8 +54,8 @@ export async function collectMotionTakeFiles(
   }
 
   const files: { path: string; sha256: string }[] = [];
-  for (const reference of [...references].sort((left, right) =>
-    left < right ? -1 : left > right ? 1 : 0,
+  for (const reference of [...references].sort(
+    AutoMovieEngineText.compareCodeUnits,
   )) {
     files.push({
       path: reference,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -265,7 +265,7 @@ function placed(
 }
 
 function arc(a: number, b: number, share: number): number {
-  return a + (((((b - a + 180) % 360) + 360) % 360) - 180) * share;
+  return a + AutoMovieEngineMath.wrapDegrees(b - a) * share;
 }
 
 function turn(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {

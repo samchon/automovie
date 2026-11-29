@@ -3,6 +3,7 @@ import type {
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
 
+import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../AutoMovieEnginePhysicalCoupledTargetError";
 import type { IPhysicalCoupledTargetGroup } from "./IPhysicalCoupledTargetGroup";
 import type { IPhysicalCoupledTargetSchedule } from "./IPhysicalCoupledTargetSchedule";
@@ -75,7 +76,7 @@ export function preparePhysicalCoupledTargetSchedule(
           step,
           [...groups.entries()]
             .sort(([a]: [string, Body[]], [b]: [string, Body[]]): number =>
-              ordinal(a, b),
+              AutoMovieEngineText.compareCodeUnits(a, b),
             )
             .map(
               ([group, bodies]: [
@@ -101,7 +102,9 @@ function admitGroup(
   bodies: Body[],
   profiles: Readonly<Record<string, IAutoMoviePhysicalProfile>>,
 ): IPhysicalCoupledTargetGroup {
-  bodies.sort((a: Body, b: Body): number => ordinal(a.id, b.id));
+  bodies.sort((a: Body, b: Body): number =>
+    AutoMovieEngineText.compareCodeUnits(a.id, b.id),
+  );
   const result: IPhysicalCoupledTargetGroup = {
     step,
     group,
@@ -205,8 +208,4 @@ function unsupportedMember(body: Body, target: Target): string | undefined {
     (body.balance !== undefined || body.supportTracking !== undefined)
     ? "a coupled member with a native root cannot take balance or support-tracking goals."
     : undefined;
-}
-
-function ordinal(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }

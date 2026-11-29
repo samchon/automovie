@@ -1,3 +1,4 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMotionHumanPerformer,
@@ -170,9 +171,7 @@ function inspectHumanVerdictReport(
       const key: string = `${person.subject}+${other.subject}`;
       paths.set(
         key,
-        [person.path, other.path].sort((x: string, y: string): number =>
-          x < y ? -1 : x > y ? 1 : 0,
-        ),
+        [person.path, other.path].sort(AutoMovieEngineText.compareCodeUnits),
       );
       coverage.push({
         check: "human-partner",

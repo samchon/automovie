@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEnginePopulationFormation,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -46,7 +47,7 @@ export function prepareInstancePosture<Body extends object>(
   for (let k: number = 1; k <= Math.ceil(duration * rate); ++k) {
     const yaw: number = at(Math.min(duration, k / rate)).yaw;
     const turned: number = Math.abs(
-      ((((yaw - first.yaw + 180) % 360) + 360) % 360) - 180,
+      AutoMovieEngineMath.wrapDegrees(yaw - first.yaw),
     );
     if (turned > turnLimit)
       throw new AutoMovieMotionHumanRefusal({

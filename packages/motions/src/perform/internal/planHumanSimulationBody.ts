@@ -1,4 +1,7 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineText,
+} from "@automovie/engine";
 import type {
   IAutoMoviePerformanceMode,
   IAutoMoviePhysicalContactBinding,
@@ -66,7 +69,7 @@ export function planHumanSimulationBody(
       for (const child of children.get(bone) ?? []) visit(child);
     }
     for (const bone of bones) if (bone !== root) visit(bone);
-    return [...found].sort(ordinal);
+    return [...found].sort(AutoMovieEngineText.compareCodeUnits);
   }
   const own: readonly bindHumanSimulationGrips.IGrip[] = props.grips.filter(
     (grip: bindHumanSimulationGrips.IGrip): boolean =>
@@ -299,11 +302,4 @@ export namespace planHumanSimulationBody {
      */
     end: number;
   }
-}
-
-/*
- * Code-unit order of two ids, the deterministic order of a label.
- */
-function ordinal(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }

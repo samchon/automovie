@@ -1,3 +1,4 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import type { IAutoMovieRecoveryChartRefinementClosure } from "@automovie/interface";
 
 /*
@@ -31,9 +32,6 @@ export function RecoveryChartRefinementClosure(
     positive: Edge[];
     negative: Edge[];
   };
-  function compare(a: string, b: string): number {
-    return a < b ? -1 : a > b ? 1 : 0;
-  }
   if (input.leaves.length === 0 || input.maxLeaves < input.leaves.length)
     throw new Error(
       "A covering private partition, split request and safe leaf budget are required",
@@ -203,7 +201,11 @@ export function RecoveryChartRefinementClosure(
       (a: Line, b: Line): number => a.axis - b.axis || a.value - b.value,
     )) {
       function order(a: Edge, b: Edge): number {
-        return a.start - b.start || a.end - b.end || compare(a.leaf, b.leaf);
+        return (
+          a.start - b.start ||
+          a.end - b.end ||
+          AutoMovieEngineText.compareCodeUnits(a.leaf, b.leaf)
+        );
       }
       line.positive.sort(order);
       line.negative.sort(order);
@@ -247,7 +249,7 @@ export function RecoveryChartRefinementClosure(
   coverage();
   return {
     leaves: [...leaves.values()].sort((a: Leaf, b: Leaf): number =>
-      compare(a.id, b.id),
+      AutoMovieEngineText.compareCodeUnits(a.id, b.id),
     ),
     splits,
     diagnostics: [

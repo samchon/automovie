@@ -17,6 +17,10 @@ import * as path from "node:path";
 export function listFiles(root: string): string[] {
   const out: string[] = [];
   function walk(dir: string): void {
+    // UTF-16 code-unit order, the order of the engine's
+    // `AutoMovieEngineText.compareCodeUnits`. This package declares no
+    // package dependencies, so it keeps this one local copy rather than import
+    // the engine's.
     const entries: fs.Dirent[] = fs
       .readdirSync(dir, { withFileTypes: true })
       .sort(

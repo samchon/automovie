@@ -5,6 +5,7 @@ import {
 
 import { lerp } from "../../../math/internal/lerp";
 import { ease } from "../../../motion/internal/ease";
+import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
 
 /*
  * Sample one formation's authored cue sequence at finite absolute seconds.
@@ -30,7 +31,7 @@ export function sampleFormationMotion(
         right: IAutoMovieFormationMotion,
       ): number =>
         left.start - right.start ||
-        (left.id < right.id ? -1 : left.id > right.id ? 1 : 0),
+        AutoMovieEngineText.compareCodeUnits(left.id, right.id),
     );
   const identity: IAutoMovieSampledFormationMotion = {
     translation: { x: 0, y: 0, z: 0 },

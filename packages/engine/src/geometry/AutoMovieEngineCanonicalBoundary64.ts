@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { decomposeFiniteBinary64 } from "../math/internal/decomposeFiniteBinary64";
+import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 
 /**
  * Address exact normalized boundary phases and partition declared interval
@@ -230,7 +231,9 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
     }
     const atoms: IAutoMovieCanonicalBoundary64.IPartitionResult["atoms"] = [],
       diagnostics: string[] = [];
-    for (const authority of [...groups.keys()].sort(lexical)) {
+    for (const authority of [...groups.keys()].sort(
+      AutoMovieEngineText.compareCodeUnits,
+    )) {
       const events: NonNullable<ReturnType<typeof groups.get>> =
           groups.get(authority)!,
         endpoints: number[] = [...events.keys()].sort(
@@ -244,7 +247,9 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
             events.get(start)!;
         for (const id of event.remove) active.delete(id);
         for (const use of event.add) active.set(use.id, use.walk);
-        const members: string[] = [...active.keys()].sort(lexical),
+        const members: string[] = [...active.keys()].sort(
+            AutoMovieEngineText.compareCodeUnits,
+          ),
           walks: (1 | -1)[] = members.map(
             (id: string): 1 | -1 => active.get(id)!,
           );
@@ -387,15 +392,6 @@ export namespace AutoMovieEngineCanonicalBoundary64 {
     )
       quotient++;
     return Number(quotient) * 2 ** grid;
-  }
-
-  /*
-   * Order exact JavaScript strings without locale collation, visiting at most
-   * the first unequal position. Authority/use ordering therefore depends on
-   * neither input order nor object identity and retains no state.
-   */
-  function lexical(a: string, b: string): number {
-    return a < b ? -1 : a > b ? 1 : 0;
   }
 
   interface IPartitionGroupsEntryAddItem {

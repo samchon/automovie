@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { surfaceHeightAt } from "../../space/internal/surfaceHeightAt";
+import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { builtConnectorSection } from "./builtConnectorSection";
 import { builtConnectorStops } from "./builtConnectorStops";
 import { builtRouteFloor } from "./builtRouteFloor";
@@ -77,7 +78,7 @@ export function builtRoutePlan(
   const connectors: IAutoMovieBuiltConnector[] = [
     ...environment.connectors,
   ].sort((a: IAutoMovieBuiltConnector, b: IAutoMovieBuiltConnector): number =>
-    order(a.id, b.id),
+    AutoMovieEngineText.compareCodeUnits(a.id, b.id),
   );
   const floorsOf: (space: string) => ISpaceFloors = floorReader(
     environment,
@@ -98,7 +99,7 @@ export function builtRoutePlan(
   const byFloor: Map<builtRouteFloor.IFloor, IRouteNode[]> = new Map();
   const byConnector: Map<IAutoMovieBuiltConnector, IRouteNode[]> = new Map();
   for (const node of [...nodes].sort((a: IRouteNode, b: IRouteNode): number =>
-    order(a.key, b.key),
+    AutoMovieEngineText.compareCodeUnits(a.key, b.key),
   )) {
     byFloor.set(node.floor, [...(byFloor.get(node.floor) ?? []), node]);
     if (node.stop !== null)
@@ -399,7 +400,7 @@ function floorReader(
           entry.space === space && walkable.has(entry.surface.id),
       )
       .sort((a: IAutoMovieBuiltSurface, b: IAutoMovieBuiltSurface): number =>
-        order(a.surface.id, b.surface.id),
+        AutoMovieEngineText.compareCodeUnits(a.surface.id, b.surface.id),
       )) {
       const surface: IAutoMovieSurface = entry.surface;
       const floor: builtRouteFloor.IFloor = builtRouteFloor({
@@ -968,14 +969,16 @@ function unreachable(
       (
         a: [string, IAutoMovieBuiltRoute.IBlocker],
         b: [string, IAutoMovieBuiltRoute.IBlocker],
-      ): number => order(a[0], b[0]),
+      ): number => AutoMovieEngineText.compareCodeUnits(a[0], b[0]),
     )
     .map(
       (
         entry: [string, IAutoMovieBuiltRoute.IBlocker],
       ): IAutoMovieBuiltRoute.IBlocker => entry[1],
     );
-  const spaces: string[] = [...reached].sort(order);
+  const spaces: string[] = [...reached].sort(
+    AutoMovieEngineText.compareCodeUnits,
+  );
   const remedies: string[] = sorted.map(
     (blocker: IAutoMovieBuiltRoute.IBlocker): string => remedy(blocker, props),
   );
@@ -1084,13 +1087,6 @@ function distinct(points: readonly IAutoMovieVector3[]): IAutoMovieVector3[] {
     (point: IAutoMovieVector3, index: number): boolean =>
       index === 0 || !samePoint(points[index - 1]!, point),
   );
-}
-
-/*
- * Code-unit order, the planner's one order for ids and keys.
- */
-function order(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /*

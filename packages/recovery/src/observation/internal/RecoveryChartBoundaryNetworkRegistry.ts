@@ -1,3 +1,4 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryBoundaryCut,
@@ -17,9 +18,6 @@ export function RecoveryChartBoundaryNetworkRegistry(
   }
   function indexed(a: number, b: number): string {
     return a < b ? `${a}:${b}` : `${b}:${a}`;
-  }
-  function compare(a: string, b: string): number {
-    return a < b ? -1 : a > b ? 1 : 0;
   }
   function blend(
     a: Readonly<AutoMovieVector3Tuple>,
@@ -280,7 +278,7 @@ export function RecoveryChartBoundaryNetworkRegistry(
     maximumPointChange,
     pair,
     indexed,
-    compare,
+    compare: AutoMovieEngineText.compareCodeUnits,
     blend,
     normal,
   };

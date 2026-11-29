@@ -1,3 +1,4 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryMultiBoundaryChart,
@@ -230,7 +231,7 @@ export function RecoveryMultiBoundaryChart(
       JSON.stringify(
         triangle
           .map((vertex: number): string => input.vertexKeys[vertex]!)
-          .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)),
+          .sort(AutoMovieEngineText.compareCodeUnits),
       ),
   );
   const verticesMm: Readonly<AutoMovieVector3Tuple>[] = input.verticesMm.map(
@@ -261,7 +262,7 @@ export function RecoveryMultiBoundaryChart(
     }
     const ordered: number[] = [...source.incident[vertex]!].sort(
       (a: number, b: number): number =>
-        faceKeys[a]! < faceKeys[b]! ? -1 : faceKeys[a]! > faceKeys[b]! ? 1 : 0,
+        AutoMovieEngineText.compareCodeUnits(faceKeys[a]!, faceKeys[b]!),
     );
     let components: number = 0;
     for (const first of ordered) {

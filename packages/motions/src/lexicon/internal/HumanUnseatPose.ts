@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -118,8 +119,7 @@ export namespace HumanUnseatPose {
         a[2] + (b[2] - a[2]) * share,
       ];
     }
-    const turn: number =
-      ((((facing - from.yaw + 180) % 360) + 360) % 360) - 180;
+    const turn: number = AutoMovieEngineMath.wrapDegrees(facing - from.yaw);
     const shown: IAutoMovieMotionHumanPosture = {
       ...from,
       root,

@@ -1,4 +1,5 @@
 import { importProductionCheckEntry } from "#production-check-entry";
+import { AutoMovieEngineText } from "@automovie/engine";
 import type { IAutoMovieProductionCheck } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync, statSync } from "node:fs";
@@ -205,7 +206,7 @@ export async function loadProductionCheckModule(
     }
     return new Map(
       [...measured].sort(([left], [right]) =>
-        left < right ? -1 : left > right ? 1 : 0,
+        AutoMovieEngineText.compareCodeUnits(left, right),
       ),
     );
   }

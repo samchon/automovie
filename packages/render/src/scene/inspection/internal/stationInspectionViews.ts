@@ -3,6 +3,7 @@ import {
   AutoMovieEngineFilm,
   AutoMovieEngineMatrix4,
   AutoMovieEngineStaging,
+  AutoMovieEngineText,
 } from "@automovie/engine";
 import type {
   IAutoMovieBuiltElement,
@@ -103,9 +104,7 @@ export function stationInspectionViews(
     }
   return Object.fromEntries(
     [...views.keys()]
-      .sort((left: string, right: string): number =>
-        left < right ? -1 : left > right ? 1 : 0,
-      )
+      .sort(AutoMovieEngineText.compareCodeUnits)
       .map(
         (
           key: string,

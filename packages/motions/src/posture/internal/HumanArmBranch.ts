@@ -1,4 +1,7 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -64,7 +67,7 @@ export function HumanArmBranch(
  * An angle in (-180, 180], degrees.
  */
 function wrap(angle: number): number {
-  const turned: number = ((((angle + 180) % 360) + 360) % 360) - 180;
+  const turned: number = AutoMovieEngineMath.wrapDegrees(angle);
   return turned === -180 ? 180 : turned;
 }
 

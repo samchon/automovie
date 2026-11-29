@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineText } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBinary64Dyadic,
@@ -69,7 +69,7 @@ export function prepareRecoveryDiskBoundary(
   );
   const alphabet: Map<string, number> = new Map(
     [...new Set(words)]
-      .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0))
+      .sort(AutoMovieEngineText.compareCodeUnits)
       .map((key: string, i: number): [string, number] => [key, i]),
   );
   let ranks: number[] = words.map((key: string): number => alphabet.get(key)!);
