@@ -1816,10 +1816,12 @@ export namespace FamilyConicBody {
           // is fitted from there on and stored whole by reflection (`IPart.even`).
           const [z0, z1]: number[] = [part.centres[0][2], part.centres[1][2]];
           const median: number | null = part.domain[1] !== null && z0 * z1 < 0 ? (part.domain[1] * z0) / (z0 - z1) : null;
-          // Such a family ends at the mouth's corners, where its section closes to cheilion: its sections are fitted to one fitting step
-          // short of the corner and its cap closes them there (`IPart.tip`), the groove with them (`test_human_conic_groove_tip`). Fitted
-          // to the corner itself, the lips' last 4 mm held the margins every grown family was refused on (its arc 2 at 40 and 44 mm) and
-          // the native path refused their corner section, its phase not advancing round the course.
+          // Such a family ends at the mouth's corners, where its section closes to cheilion: its sections are fitted to `STEP_MM` (4 mm)
+          // short of the corner, the stretch every refusal there stood in, and its cap closes them there (`IPart.tip`), the groove with
+          // them (`test_human_conic_groove_tip`). The cap shrinks the whole section, from under the nose to the labiomental sulcus, so drawn
+          // alone it is a blunt end: the design buries it in the cheek, and the mouth's corner seen is the lips' line ending in its groove
+          // where the lips join the wall. Fitted to the corner itself, the lips' last 4 mm held the margins every grown family was refused
+          // on (its arc 2 at 40 and 44 mm) and the native path refused their corner section, its phase not advancing round the course.
           const corner: number | null = median === null ? null : part.domain[1];
           return {
           name: "face." + part.name,
@@ -1830,8 +1832,15 @@ export namespace FamilyConicBody {
           domain: part.domain[1] === null ? "auto" : [median ?? part.domain[0], corner === null ? part.domain[1] : corner - STEP_MM],
           ...(median === null || corner === null ? {} : { even: true, tip: corner }),
           head: true,
-          step: 1,
-          gap: 3,
+          // The eye, the nose and the lips carry fine lines (the lid margins, the alar groove, the lips' line), so their knots may stand
+          // 3 mm apart and their sections are fitted every millimetre. The wall carries the vault, the forehead, the cheeks and the jaw,
+          // the parts its fine features, so it takes every wall's knot gap (`GAP_MM`) and section spacing (`STEP_MM`), three fitting
+          // sections a knot interval: fitted every millimetre, its 413 sections cost about 5 minutes a candidate and an hour a fit, the
+          // cost growing with the rows each round's finite-difference Jacobian reads (rows x 11 chains x 720 rays).
+          // `--face-wall-step=<mm>`: the wall's sections that spacing apart, to read a stored wall (`--wall`) on sections denser than it
+          // was fitted on, so misfit between its fitting sections shows.
+          step: part.name === "head" ? Number(process.argv.find((a: string): boolean => a.startsWith("--face-wall-step="))?.slice(17) ?? STEP_MM) : 1,
+          gap: part.name === "head" ? GAP_MM : 3,
           mirrored: false,
           skin: "outer",
           layouts: part.layout === "bilateral" ? (FACE_DEPTH === undefined ? BILATERAL : [{ layout: C.bilateral(FACE_DEPTH), depth: FACE_DEPTH }]) : part.name === "lips" ? [{ layout: C.inflected(1, FACE_LIPS_GROOVE.length > 0 ? FACE_LIPS_GROOVE : [0]), depth: 1 }] : LIMB,
@@ -2782,7 +2791,21 @@ export namespace FamilyConicBody {
           // A plate is a long thin lens, read square to its wall (`FamilyConicFit.IRow.normal`).
           // The phases a closure across the part's opening spans at this station (`without`): not skin, so no extreme is read there.
           const opening: [number, number][] = closures.filter((c): boolean => c.s === s && c.span !== undefined).map((c): [number, number] => c.span!);
-          rows.push({ s, points: loop, heldout: i % 2 === 1, ...(behind === null ? {} : { free: (p: C.P): boolean => p[0] < behind - 0.01 }), ...(part.plate === undefined ? {} : { normal: true }), ...(opening.length === 0 ? {} : { opening }), ...(part.fairMm === undefined ? {} : { fairMm: part.fairMm }) });
+          // A wall's section across a part cut out of it (a clip with no `around`: the face's wall under the eyes, the nose and the lips)
+          // crosses the gap by the straight run between its ends (`without`). That is no skin: the wall carries its own fields across (the
+          // design's surface under the parts), so its readings there are no observations. Read as skin, the run across the nose's root,
+          // whose ends stand at the medial canthi behind the face, drew a notch into the wall's profile, 15.5 mm at its front.
+          const bridged: boolean = part.clip !== undefined && part.around === undefined && opening.length > 0;
+          function spanned(p: C.P): boolean {
+            const phi: number = Math.atan2(p[1], p[0]);
+            return opening.some(([a, b]: [number, number]): boolean => {
+              const span: number = (((b - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+              const off: number = (((phi - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+              return off > 1e-9 && off < span - 1e-9;
+            });
+          }
+          const free: ((p: C.P) => boolean) | null = behind === null && !bridged ? null : (p: C.P): boolean => (behind !== null && p[0] < behind - 0.01) || (bridged && spanned(p));
+          rows.push({ s, points: loop, heldout: i % 2 === 1, ...(free === null ? {} : { free }), ...(part.plate === undefined ? {} : { normal: true }), ...(opening.length === 0 ? {} : { opening }), ...(part.fairMm === undefined ? {} : { fairMm: part.fairMm }) });
           invented.push(part.air === undefined ? null : inventedOf(loop));
           skins.push(loop);
           loops.push(loop);
@@ -5099,7 +5122,16 @@ export namespace FamilyConicBody {
       opened[out.length - 1] = values[i]! <= 0 && opening !== undefined && opening(world(loop[j]!)) > 0;
     }
     if (out.length < 3) return null;
-    if (round === undefined && opening === undefined) return out;
+    // A part with no closure of its own crosses each gap a neighbour's skin leaves by the straight run from the exit to the next entry,
+    // which is no skin: each such span is reported, from the exit's phase to the entry's, so its readings are not taken for skin. The face's
+    // wall read the chord across the nose's root, from medial canthus to medial canthus behind the face, as its front: 15.5 mm there.
+    if (round === undefined && opening === undefined) {
+      out.forEach((p: C.P, k: number): void => {
+        const n: number = (k + 1) % out.length;
+        if (kinds[k] === "exit" && kinds[n] === "entry") report?.("chord", "across a neighbour's gap", [Math.atan2(p[1], p[0]), Math.atan2(out[n]![1], out[n]![0])]);
+      });
+      return out;
+    }
 
     // Across a part's opening (`opening`) the loop closes by the opening's own closure through its two ends, with the skin's values and
     // tangents there (construction.md, Ports: the parent's field across the hole is its own extension, which the port removes), not by the
