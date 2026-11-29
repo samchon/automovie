@@ -542,21 +542,32 @@ export namespace FamilyConicBody {
     );
   }
 
-  /** The plate's course, halves, fitted stations and thickness (`--plate=<json>`, `--plate-halves`, `--plate-domain`, `--plate-thickness`). */
-  const PLATE: R.V[] = JSON.parse(
-    process.argv
-      .find((a: string): boolean => a.startsWith("--plate="))
-      ?.slice("--plate=".length) ?? "[[12,1538,80],[12,1604,80]]",
-  );
+  /**
+   * The plate's course, halves, fitted stations and thickness (`--plate=<json>`, `--plate-halves`, `--plate-domain`, `--plate-thickness`).
+   * `--plate=stored` takes the stored plate's (`AutoMovieHumanF1.BODY.ear`): its course, its halves, its knots' span as the domain and its
+   * roll as stored (already turned for the lens layout), so a refit changes only what its other flags name.
+   */
+  const PLATE_STORED: boolean = process.argv.includes("--plate=stored");
+  const PLATE: R.V[] = PLATE_STORED
+    ? AutoMovieHumanF1.BODY.ear.centres.map((p): R.V => [p[0], p[1], p[2]])
+    : JSON.parse(
+        process.argv
+          .find((a: string): boolean => a.startsWith("--plate="))
+          ?.slice("--plate=".length) ?? "[[12,1538,80],[12,1604,80]]",
+      );
   const PLATE_HALVES: number[] = JSON.parse(
     process.argv
       .find((a: string): boolean => a.startsWith("--plate-halves="))
-      ?.slice("--plate-halves=".length) ?? "[]",
+      ?.slice("--plate-halves=".length) ??
+      (PLATE_STORED ? JSON.stringify(AutoMovieHumanF1.BODY.ear.halves) : "[]"),
   );
   const PLATE_DOMAIN: number[] = (
     process.argv
       .find((a: string): boolean => a.startsWith("--plate-domain="))
-      ?.slice("--plate-domain=".length) ?? "6,58"
+      ?.slice("--plate-domain=".length) ??
+    (PLATE_STORED
+      ? AutoMovieHumanF1.BODY.ear.knots[0] + "," + AutoMovieHumanF1.BODY.ear.knots.at(-1)
+      : "6,58")
   )
     .split(",")
     .map(Number);
@@ -636,7 +647,13 @@ export namespace FamilyConicBody {
   const PLATE_ROLL: K.IStored["roll"] = ((
     text: string | undefined,
   ): K.IStored["roll"] => {
-    if (text === undefined) return undefined;
+    if (text === undefined)
+      return PLATE_STORED && AutoMovieHumanF1.BODY.ear.roll !== undefined
+        ? {
+            knots: [...AutoMovieHumanF1.BODY.ear.roll.knots],
+            values: [...AutoMovieHumanF1.BODY.ear.roll.values],
+          }
+        : undefined;
     const pairs: number[][] = text
       .split(",")
       .map((pair: string): number[] => pair.split(":").map(Number));
