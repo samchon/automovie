@@ -168,7 +168,7 @@ export namespace HumanSegmentCarry {
     pose: IAutoMoviePose,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
   ): void {
-    const frame: AutoMovieHumanoidBone = goal.on ?? "hips";
+    const frame: AutoMovieHumanoidBone = goal.on ?? CARRIED;
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
     const read: ReturnType<typeof prepareHumanPoseResolution> | undefined =
       resolution === undefined
@@ -208,12 +208,13 @@ export namespace HumanSegmentCarry {
    * A holding arm in its frame at the end of the action that took hold, the
    * attach of `carries`. The link the attach names is the bone the action's own
    * goal for that arm rode there (`on`, read from the plan's goals,
-   * `courseArmGoal.goals`, where the arm is coursed); a goal laid in the world
-   * names none and rides the frame rigidly attached to the robot's root body,
-   * the hips (REP 120, "Coordinate Frames for Humanoid Robots", public domain:
-   * `base_link` "is rigidly attached to the robot root body", the waist
-   * recommended as that body). The performance captures every hold's carry
-   * once when it is prepared (`IAutoMovieMotionHumanSegment.IHeld.carry`).
+   * `courseArmGoal.goals`, where the arm is coursed). A goal laid in the world
+   * names none and rides the chest (`CARRIED`): the arms hang from the upper
+   * trunk, so an object held before the body follows it through a walk, while
+   * the pelvis turns and sways against the chest with every step (the counter
+   * rotation of gait), and a hand kept still on the hips is swung off one
+   * elbow path whenever the walk turns. The performance captures every hold's
+   * carry once when it is prepared (`IAutoMovieMotionHumanSegment.IHeld.carry`).
    * Parameter person: The person.
    * Parameter held: The hold.
    * Parameter resolution: Optional exact FK reader of the same evaluation.
@@ -238,7 +239,7 @@ export namespace HumanSegmentCarry {
       .posture(at - held.source.start).limbs[
       held.side === "left" ? "leftArm" : "rightArm"
     ];
-    const frame: IAutoMovieMotionHumanSegment.CarryFrame = goal?.on ?? "hips";
+    const frame: IAutoMovieMotionHumanSegment.CarryFrame = goal?.on ?? CARRIED;
     const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
       person,
       pose,
@@ -296,3 +297,10 @@ type CarriesResult = "leftArm" | "rightArm";
  * The alternatives of `CarriesItemResult`'s site.
  */
 type CarriesItemResult = "leftArm" | "rightArm";
+
+/*
+ * The bone a hold laid in the world is carried on (`capture`): the chest, the
+ * upper trunk the arms hang from, not the pelvis that turns against it in
+ * gait.
+ */
+const CARRIED: AutoMovieHumanoidBone = "chest";

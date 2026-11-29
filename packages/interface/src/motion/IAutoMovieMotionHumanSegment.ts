@@ -287,8 +287,9 @@ export namespace IAutoMovieMotionHumanSegment {
     /**
      * The bone whose frame the carry is held in, the moving frame of its pose
      * goal (MoveIt's `mobile_frame_` constraints): the bone the goal of the
-     * action that took hold rode, or the hips, the root body, for a goal in the
-     * world.
+     * action that took hold rode, or the chest for a goal in the world, since
+     * a held object follows the upper trunk the arms hang from, not the pelvis
+     * that turns against it in gait.
      */
     frame: CarryFrame;
 
