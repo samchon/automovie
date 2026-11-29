@@ -347,6 +347,7 @@ export type * from "./IAutoMovieMotionHumanInterruptRow";
 export type * from "./IAutoMovieMotionHumanLayer";
 export type * from "./IAutoMovieMotionHumanMutual";
 export type * from "./IAutoMovieMotionHumanPerformerReader";
+export type * from "./IAutoMovieMotionHumanPhases";
 export type * from "./IAutoMovieMotionHumanPlacedAction";
 export type * from "./IAutoMovieMotionHumanPropReader";
 export type * from "./IAutoMovieMotionHumanRefusal";
