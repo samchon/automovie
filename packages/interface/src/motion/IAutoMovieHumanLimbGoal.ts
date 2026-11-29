@@ -170,11 +170,17 @@ export namespace IAutoMovieHumanLimbGoal {
    * A family of goals the law admits at one instant: values along ordered axes,
    * each from its preferred end toward its other, and the goal each choice of
    * values gives at the same instant. The planner picks one value per axis for
-   * the whole hold: the first axis's value nearest its preferred end at which
-   * the planner admits the course, then the next axis's the same way with the
-   * earlier ones kept, and continuity within the hold after that. Where no
-   * value is admitted, the preferred ends are taken and the planner refuses as
-   * it would the goal alone.
+   * the whole hold: every axis at its preferred value where the planner admits
+   * the course there; otherwise, axis by axis in order, the earlier axes kept
+   * and the later at their preferred values, the first admitted value the
+   * planner reads coarse to fine (a discrete axis's values in their order; a
+   * range's far end, then the points halving it, quartering it and so on, each
+   * level nearest the preferred value first), refined toward the preferred
+   * value to the axis's resolution. That is the value nearest the preferred one
+   * where admission grows away from it; where an admitted band lies wholly
+   * between two points of the level that first admits, a nearer value may go
+   * unread. Where no value is admitted, the preferred values are taken and the
+   * planner refuses as it would the goal alone.
    */
   export interface IFamily {
     /**
@@ -210,32 +216,62 @@ export namespace IAutoMovieHumanLimbGoal {
     at(values: readonly number[]): IAutoMovieHumanLimbGoal;
   }
 
-  /** One axis of a goal family: a range of one quantity the law states. */
-  export interface IAxis {
-    /** The value the law prefers, in the axis's unit: the first one tried. */
-    from: number;
+  /**
+   * One axis of a goal family: a range of one quantity the law states, or the
+   * ordered values of a discrete one (`IAxis.IValues`).
+   */
+  export type IAxis = IAxis.IRange | IAxis.IValues;
 
+  /** The two forms of a goal family's axis. */
+  export namespace IAxis {
     /**
-     * The far end of the admitted range, in the axis's unit; may be below
-     * `from`.
+     * A discrete axis: the values the law admits, the first its preferred one,
+     * tried in their order with the same admission as a range and no bisection
+     * between them (a die pinched across one of its face pairs, the thumb on
+     * either side).
      */
-    to: number;
+    export interface IValues {
+      /** The values, in the axis's unit, at least one: the first preferred. */
+      values: readonly number[];
 
-    /**
-     * How finely a value is told apart, in the axis's unit, positive: the
-     * planner resolves its choice to it and no finer.
-     */
-    resolution: number;
+      /** The axis's unit, for a reader. */
+      unit: string;
+    }
 
-    /** The axis's unit, for a reader (`"rad"`, `"m"`). */
-    unit: string;
+    /** A continuous axis: a range of one quantity. */
+    export interface IRange {
+      /** The value the law prefers, in the axis's unit: the first one tried. */
+      from: number;
 
-    /**
-     * Whether the axis runs both ways from `from`, out to `|to - from|` on
-     * either side, the nearer value first and the side toward `to` first at
-     * equal distance (a turn either way). One-sided from `from` to `to` when
-     * absent.
-     */
-    symmetric?: true;
+      /**
+       * The far end of the admitted range, in the axis's unit; may be below
+       * `from`.
+       */
+      to: number;
+
+      /**
+       * How finely a value is told apart, in the axis's unit, positive: the
+       * planner resolves its choice to it and no finer.
+       */
+      resolution: number;
+
+      /** The axis's unit, for a reader (`"rad"`, `"m"`). */
+      unit: string;
+
+      /**
+       * Whether the axis runs both ways from `from`, out to `|to - from|` on
+       * either side, the nearer value first and the side toward `to` first at
+       * equal distance (a turn either way). One-sided from `from` to `to` when
+       * absent.
+       */
+      symmetric?: true;
+
+      /**
+       * Whether a symmetric axis's two far ends are one value (a half turn
+       * either way meets at the whole turn), read once. Two values when
+       * absent.
+       */
+      periodic?: true;
+    }
   }
 }

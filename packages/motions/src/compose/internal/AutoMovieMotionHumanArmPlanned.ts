@@ -13,6 +13,8 @@ import { HumanArmGeometry } from "../../posture/internal/HumanArmGeometry";
 import { HumanArmSeed } from "../../posture/internal/HumanArmSeed";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContext } from "../../posture/internal/HumanArmTrajectoryContext";
+import { HumanArmTrajectoryRetime } from "../../posture/internal/HumanArmTrajectoryRetime";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
@@ -399,11 +401,33 @@ export namespace AutoMovieMotionHumanArmPlanned {
         families,
         (choice: ReadonlyMap<string, readonly number[]>): boolean => {
           const tried: ITrial = trial(choice);
-          return still === true
-            ? tried.refused === undefined
-            : tried.laid?.admitted === true;
+          // The course is admitted where it is laid admitted, or where its
+          // reading misses no term but its speed past the model's tolerance
+          // (`IEvaluation.placement`) and the planner's own retime along its
+          // path (TOPP-RA, `HumanArmTrajectoryRetime.timing`) gives it that
+          // pace within its span, as the solve retimes such a course in place
+          // (`planHumanArmTrajectory`). A speed the span cannot give is the
+          // choice's to find elsewhere, not a replan's to stretch.
+          if (still === true) return tried.refused === undefined;
+          const laid: ReturnType<typeof AutoMovieMotionHumanArmCourse.course> =
+            tried.laid;
+          if (laid === undefined) return false;
+          if (laid.admitted) return true;
+          if (
+            (laid.read.evaluation?.placement.value ?? Infinity) >
+            HumanArmTrajectoryTerms.TOLERANCE
+          )
+            return false;
+          const context: (typeof laid.read)["context"] = laid.read.context;
+          const timing: HumanArmTrajectoryRetime.ITiming =
+            HumanArmTrajectoryRetime.timing(context, laid.read.x);
+          return (
+            timing.status === "ok" &&
+            timing.timed.times[timing.timed.times.length - 1]! <=
+              context.times[context.n - 1]! - context.times[0]!
+          );
         },
-      );
+      ).values;
       for (const [key, family] of families) family.choose(values.get(key)!);
       const taken: ITrial = trial(values);
       if (taken.refused !== undefined) throw taken.refused;
