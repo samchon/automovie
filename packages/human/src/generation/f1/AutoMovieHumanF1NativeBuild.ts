@@ -20,6 +20,8 @@ import { AutoMovieHumanNativeSourceLaw } from "../AutoMovieHumanNativeSourceLaw"
 import { AutoMovieHumanSegmentFrame as F } from "../AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1NativeCalibration as Calibration } from "../AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1NativeCourse as LengthCourse } from "../AutoMovieHumanF1NativeCourse";
+import { AutoMovieHumanCourseRuns as Runs } from "../AutoMovieHumanCourseRuns";
+import { AutoMovieHumanF1TrunkLength as Trunk } from "../AutoMovieHumanF1TrunkLength";
 import { AutoMovieHumanF1NativeRoots } from "./AutoMovieHumanF1NativeRoots";
 
 /*
@@ -75,9 +77,7 @@ export namespace AutoMovieHumanF1NativeBuild {
           );
     if (fields.breastProjection <= 0)
       throw new Error("breastProjection must be positive");
-    // Lengths enter through each family's course in material stations (NativeCourse); a trunk length is refused there.
-    if (request.scope === "all")
-      LengthCourse.admit(request.fields.lengths, zero.lengths);
+    // Lengths enter through each family's course in material stations (NativeCourse).
     const course: typeof LengthCourse.create = LengthCourse.create;
     const wall: (station: number) => AutoMovieVector2Tuple = profile(
       WALL.map(
@@ -88,6 +88,12 @@ export namespace AutoMovieHumanF1NativeBuild {
       ),
     );
     const trunkAxis: IAutoMovieViewAxis.IAxis = H.axis(original.body.trunk);
+    // The person's trunk course in f1's material stations: the trunk's length stretches it between the hip centres and suprasternale.
+    const trunkMap: Runs.IMap = Trunk.map(bone.frames);
+    const trunkCourse: IAutoMovieViewAxis.IAxis = LengthCourse.trunk(
+      bone.body.trunk,
+      bone.frames,
+    );
     const trunkFrame: IAutoMovieLoftSectionFrame = trunkAxis.at(0);
     const tangent: AutoMovieVector3Tuple = F.unit(
       F.cross(trunkFrame.v, trunkFrame.u),
@@ -102,6 +108,31 @@ export namespace AutoMovieHumanF1NativeBuild {
     function skinPoint(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
       const station: number = stationOf(point);
       const frame: IAutoMovieLoftSectionFrame = trunkAxis.at(station);
+      const [a, b]: AutoMovieVector2Tuple = wall(station);
+      const local: AutoMovieVector3Tuple = F.sub(point, frame.origin);
+      return F.add(
+        point,
+        F.add(
+          F.scale(frame.u, (a - 1) * F.dot(local, frame.u)),
+          F.scale(frame.v, (b - 1) * F.dot(local, frame.v)),
+        ),
+      );
+    }
+    /*
+     * The same wall-only prior for a datum placed at the person: its material station is the trunk map's preimage of its station on the
+     * person's course, and the wall's ratio there scales it in the person's section.
+     */
+    function personSkinPoint(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+      if (trunkMap === Runs.identity) return skinPoint(point);
+      const origin: AutoMovieVector3Tuple = trunkCourse.at(0).origin;
+      const along: AutoMovieVector3Tuple = F.unit(
+        F.sub(trunkCourse.at(1).origin, origin),
+      );
+      const station: number = Trunk.preimage(
+        trunkMap,
+        F.dot(F.sub(point, origin), along),
+      );
+      const frame: IAutoMovieLoftSectionFrame = trunkCourse.at(station);
       const [a, b]: AutoMovieVector2Tuple = wall(station);
       const local: AutoMovieVector3Tuple = F.sub(point, frame.origin);
       return F.add(
@@ -307,10 +338,12 @@ export namespace AutoMovieHumanF1NativeBuild {
         trunkFeature,
         identity,
       );
+    // The neck's oblique top: two reliefs along the course carry the map's level ramp to the head's underside.
+    trunkFeatures.push(...Trunk.reliefs(bone.frames));
     const trunkProtection: Native.ISpec["protection"] = [
       ...measured(
         original.body.trunk,
-        H.axis(bone.body.trunk),
+        trunkCourse,
         trunkFeatures,
         WALL.map(
           ([name, s]: readonly [keyof IFields["wall"], number]): readonly [
@@ -337,7 +370,7 @@ export namespace AutoMovieHumanF1NativeBuild {
         original.body.trunk,
         bone.body.trunk,
         wall,
-        H.axis(bone.body.trunk),
+        trunkCourse,
         trunkProtection,
         identity,
         trunkFeature,
@@ -548,7 +581,7 @@ export namespace AutoMovieHumanF1NativeBuild {
         point: (name: string): AutoMovieVector3Tuple => {
           const point: AutoMovieVector3Tuple = bone.point(name);
           return name === "armpit" || name === "breastFan"
-            ? skinPoint(point)
+            ? personSkinPoint(point)
             : point;
         },
       },

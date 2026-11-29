@@ -3,6 +3,7 @@ import {
   AutoMovieHumanSegmentScaling as Scaling,
 } from "./AutoMovieHumanSegmentScaling";
 import { AutoMovieHumanF1Placing as T } from "./AutoMovieHumanF1Placing";
+import { AutoMovieHumanF1TrunkLength as Trunk } from "./AutoMovieHumanF1TrunkLength";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanF1Placing,
@@ -65,7 +66,8 @@ export namespace AutoMovieHumanF1SegmentLengths {
   /**
    * The chain at a person's lengths: each long bone's far joint scaled by its length's ratio, the digits' and toes' first joints and the
    * datums stored in the hand and the foot scaled along and across them, each finger's later joints by its bones' ratios and each toe's
-   * by the foot's length. f1's lengths return the stored chain itself.
+   * by the foot's length. The trunk's and the neck's lengths move suprasternale and the head along the trunk's course, and the thorax's
+   * children below suprasternale follow the trunk's material map (`AutoMovieHumanF1TrunkLength`). f1's lengths return the stored chain itself.
    *
    * @evidence contracts/development/implementation.md#principled-implementation The limb law's chain: a segment's length moves its far joint along the segment; the hand's and the foot's spread their children by along and across ratios.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One scale table handed to the shared chain edit.
@@ -88,13 +90,22 @@ export namespace AutoMovieHumanF1SegmentLengths {
     function uniform(ratio: number): Scaling.IUniform {
       return ({ type: "uniform", ratio });
     }
+    // A trunk length moves its far origin along the trunk's course (`AutoMovieHumanF1TrunkLength.offset`).
+    function trunk(segment: "thorax" | "head", ratio: number, length: number): Scaling.IScale {
+      return ratio === 1
+        ? uniform(1)
+        : {
+            type: "offset",
+            transform: (offset: AutoMovieVector3Tuple): AutoMovieVector3Tuple => Trunk.offset(segment, offset, length),
+          };
+    }
     const scales: Map<string, Scaling.IScale> = new Map<string, Scaling.IScale>([
       ["forearm", uniform(k.upperArm)],
       ["hand", uniform(k.forearm)],
       ["tibia", uniform(k.thigh)],
       ["foot", uniform(k.shank)],
-      ["thorax", uniform(k.pelvisToThorax)],
-      ["head", uniform(k.thoraxToHead)],
+      ["thorax", trunk("thorax", k.pelvisToThorax, fields.pelvisToThorax)],
+      ["head", trunk("head", k.thoraxToHead, fields.thoraxToHead)],
     ]);
 
     // A joint whose parent is the hand or the foot is spread with it, before any bone ratio of its own name (the limb law's order).
@@ -106,7 +117,8 @@ export namespace AutoMovieHumanF1SegmentLengths {
       else if (later !== null) scales.set(j.name, uniform(k.phalanges[later[0]]![later[1]]!));
       else if (digit !== undefined && TOES.includes(digit) && part === "distal") scales.set(j.name, uniform(k.footLength));
     }
-    return Scaling.chain(base, scales);
+    // The thorax's children below suprasternale ride the trunk's wall, not suprasternale (`AutoMovieHumanF1TrunkLength.carry`).
+    return Trunk.carry(Scaling.chain(base, scales));
   }
   /**
    * A stored datum's local coordinates at a person's lengths: a datum of the hand or the foot spread with its segment, a digit's end by its

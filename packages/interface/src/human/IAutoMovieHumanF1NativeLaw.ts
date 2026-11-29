@@ -84,9 +84,9 @@ export namespace IAutoMovieHumanF1NativeLaw {
      * at its segment's far end, and the stations of the run between its two
      * centres keep their place within the run (`AutoMovieHumanMaterialCourse`).
      * The limbs', the hand's, the foot's and the phalanges' lengths are
-     * generated; a trunk length (`pelvisToThorax`, `thoraxToHead`) other than
-     * f1's is refused by the builder until the trunk's course carries its own
-     * joints.
+     * generated, and so are the trunk's and the neck's (`pelvisToThorax`,
+     * `thoraxToHead`), through the trunk's material map of covarying
+     * landmarks and the neck's reliefs (`AutoMovieHumanF1TrunkLength`).
      */
     lengths: IAutoMovieHumanF1SegmentLengths.IFields;
   }
