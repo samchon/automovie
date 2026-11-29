@@ -93,6 +93,58 @@ export namespace AutoMovieHumanF1Landmarks {
   export const subnasale: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("subnasale");
 
+  /*
+   * The face's landmarks below were read on the reference's outer skin by rule, on +Z and the median plane only
+   * (`test/src/reference-conics/FamilyConicFace.ts --landmarks --outer`, 2026-11-29), as the face's design asks
+   * (`docs/techniques/face-one-shot.md`, Wiring). They place the eye's and the mouth's frames and the face's dividing surfaces.
+   */
+
+  /** Stomion, where the median plane meets the labial seal (Katina 2015): the middle of the lips' rim within 1.5 mm of the median plane. */
+  export const stomion: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("stomion");
+
+  /** Cheilion, the mouth's corner: the labial seal's point of greatest z. */
+  export const cheilion: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("cheilion");
+
+  /** Labrale inferius: going down the median profile from stomion, its first forward extreme. */
+  export const labraleInferius: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("labraleInferius");
+
+  /** Sublabiale, the labiomental sulcus's deepest point: past labrale inferius, the median profile's first backward extreme. */
+  export const sublabiale: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("sublabiale");
+
+  /** Pogonion, the chin's most anterior point: past sublabiale, the median profile's first forward extreme. */
+  export const pogonion: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("pogonion");
+
+  /**
+   * The cervical point, the corner between the floor under the jaw and the neck's front: the median cut's point farthest behind the chord
+   * from pogonion to the neck's front 60 mm below it.
+   */
+  export const cervical: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("cervical");
+
+  /** The eyeball's centre on +Z: the middle of the eyeball piece, a piece whose box is a cube of 18 to 36 mm within 15 percent. */
+  export const globe: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("globe");
+
+  /** Endocanthion, the inner corner of the eye (Katina: where the two lid curves cross): the skin's rims within 6 mm of the globe, least z. */
+  export const endocanthion: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("endocanthion");
+
+  /** Exocanthion, the outer corner of the eye: the skin's rims within 6 mm of the globe, greatest z. */
+  export const exocanthion: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("exocanthion");
+
+  /**
+   * The alar base (Katina 2015, alare crest: the facial insertion of each alar base), over the level cuts from subnasale's height to
+   * pronasale's: the floor of the sharpest valley beside the nose on +Z that turns 60 degrees or more, the most lateral of them.
+   */
+  export const alarBase: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("alarBase");
+
   /**
    * The base of the third metacarpal, Wu et al. 2005 4.3.4's proximal landmark of the hand's frame: the reference rig's bind joint
    * `middle_metacarpal_r`, read like the joint table (`FamilyConicSource.load`, native centimetres to the figure's frame), rounded to

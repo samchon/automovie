@@ -575,7 +575,7 @@ Steps 1 and 2 are written in new files. `AutoMovieHumanF1Frames`, `AutoMovieHuma
 
 ### Wiring
 
-What exists in new files, and the edits to shared files this note asks for in the joints worker's window. None of the requested edits is made yet.
+What exists in new files, and the edits to shared files this note asks for in the joints worker's window. *Made 2026-11-29*: the landmarks, the `eye` and `mouth` frames and their rigidity, read by `FamilyConicFace.ts --landmarks --outer` (on the default skin the lips' rule finds no rim between the lips; on the outer skin it does). The mandible's frame, the auricle's root surface and the courses wait for their own rows.
 
 | New file | Holds | Read by |
 | --- | --- | --- |
@@ -588,10 +588,10 @@ Two export lines were added to `packages/human/src/index.ts` for the two modules
 
 | Shared file | Requested edit |
 | --- | --- |
-| `AutoMovieHumanF1Placing.POINTS` | Add, in the `head` frame, each read by `FamilyConicFace.ts --landmarks` and re-based as the other points are: `stomion`, `cheilion`, `sublabiale`, `pogonion`, `cervical`, `globe`, `endocanthion`, `exocanthion`, and `alarBase` once its rule is in the tool |
-| `AutoMovieHumanF1Landmarks` | One constant for each of those points with its rule in its comment, as nasion and tragion have |
-| `AutoMovieHumanF1Frames` | Add under `head`: `eye` by `AutoMovieHumanF1FaceCentres.eye(globe, endocanthion, exocanthion, head X)`; `mouth` by `muzzle(stomion, cheilion, head X, head Z).frame`. The `mandible` frame waits for a hinge point read from a source |
-| `AutoMovieHumanF1Placement.RIGID` | Add `eye` and `mouth` until a face rig turns them |
+| `AutoMovieHumanF1Placing.POINTS` | Made: `globe`, `endocanthion`, `exocanthion` in the `eye` frame; `stomion`, `cheilion`, `labraleInferius`, `sublabiale`, `pogonion` in the `mouth` frame; `alarBase` in the `nose` frame; `cervical` in the `head` frame |
+| `AutoMovieHumanF1Landmarks` | Made: one constant for each of those points with its rule in its comment |
+| `AutoMovieHumanF1Frames` | Made under `head`: `eye` by `AutoMovieHumanF1FaceCentres.eye(globe, endocanthion, exocanthion, head X)`; `mouth` by `muzzle(stomion, cheilion, head X, head Z).frame`, both stored in `AutoMovieHumanF1Placing.CHAIN` within 2.5e-14 mm of the rules. The `mandible` frame waits for a hinge point read from a source |
+| `AutoMovieHumanF1Placement.RIGID` | Made: `eye` and `mouth`, until a face rig turns them |
 | `AutoMovieHumanF1Placing.POINTS`, for the mandible | Two more points on +Z: `tragusPosterior`, the posterior margin of the tragus, and `tragusCentre`. With `exocanthion` they give Beyron's hinge point, `AutoMovieHumanF1FacePriors.BEYRON_MM` ahead of `tragusPosterior` on the line from `tragusCentre` to `exocanthion`; the `mandible` frame takes the midpoint of that point and its twin as origin and the line between them as Z. The instrument has no rule for the two tragus points yet |
 | The auricle's root surface | Not declared anywhere: `FamilyConicDivide.ts` holds the armscye, the hand's, the foot's and the hip's surfaces only, and the joints note gives it in words (the head's skin cut by a surface fixed in the skull's frame through the otobasia). The head's complement check needs it as one more signed measure with the wall on one side and the plate on the other, in `FamilyConicDivide.ISurface`'s shape, so that `FamilyConicHeadParts.build` reads it with the opposite sign for the wall |
 | `AutoMovieHumanF1Placing.COURSES`, `DIRECTIONS` | Courses `head`, `eye`, `lips` and the new `nose` course with their `up` directions, when their families are stored |
