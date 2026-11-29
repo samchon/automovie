@@ -16,12 +16,12 @@ Cite instruction sections from the settings and treatments that adopt or realize
 
 Before assigning the writer, ask about unresolved creative choices such as events, characters, ending, tone, form, runtime and frame. Record the user's answers. The user may delegate the remaining choices together for the director to settle under [direction](direction.md).
 
-Afterwards, ask only when a [discovery](discovery.md) checkpoint finds a new such element or two fixed conditions conflict. Record unanswered questions as open choices in `PROJECT.md`.
+Afterwards, ask only when a discovery checkpoint finds a new such element or two fixed conditions conflict. Record unanswered questions as open choices in `PROJECT.md`.
 
 ## Factual basis
 
-Record a factual basis when presenting real people, events or a source text as true. Identify the covered people, periods, sources and claims for the [story contracts](../../contracts/story/SKILL.md).
+Record a factual basis when presenting real people, events or a source text as true. Identify the covered people, periods, sources and claims for the story contracts.
 
 An adaptation of fiction records instead which of its source's events, people and center must survive and what may be cut, merged or refocused, recorded as reinterpretation boundaries, as the document layout's intake of existing work sets.
 
-Check fiction for internal consistency and source any external facts it claims. For computed quantities, keep sources in [research](research.md) and values in the implementation and tests.
+Check fiction for internal consistency and source any external facts it claims. For computed quantities, keep sources in research and values in the implementation and tests.

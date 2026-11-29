@@ -6,7 +6,7 @@ Read the existing source and relevant installed APIs before implementing a capab
 
 Build each entity from its settings or brief facts. Compose fragments into capabilities that name what it does and to whom.
 
-Use each person's prepared body, recorded proficiency and scene targets to [compose their performance](../motion/compose/composition.md).
+Use each person's prepared body, recorded proficiency and scene targets to compose their performance.
 
 Scenes, films and catalog cases compose capabilities and consequences. Keep calculations, constants, geometry, law imports and runtime selection with their owners.
 

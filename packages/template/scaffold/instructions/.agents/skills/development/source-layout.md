@@ -2,7 +2,7 @@
 
 ## Source
 
-Pair each source module with the document it realizes by path. Apply the shared and folder-specific [development contracts](../contracts/development/SKILL.md).
+Pair each source module with the document it realizes by path. Apply the shared and folder-specific development contracts.
 
 | Location | Owns |
 | --- | --- |
@@ -15,7 +15,7 @@ Pair each source module with the document it realizes by path. Apply the shared 
 | `src/interactions/<discipline>/` | A relation shared by several film scenes |
 | `src/consequences/` | Commissioned effects and sound cues |
 | `src/*.ts` | Page entries, capture subject list and film selector |
-| `src/executable/` | The Node commands the README documents |
+| `src/executable/` | The Node commands the production scripts run |
 | `src/integrations/<provider>/` | Code for an adopted provider or local tool |
 | `test/features/<source path>/` | Unit tests of the source at the same path |
 | `public/` | Small fixed browser inputs |
@@ -26,11 +26,11 @@ Entities, scenes and films are every film's base. The laws, interactions and con
 
 `<kind>` is `cast`, `crowds`, `props`, `sets`, `cameras` or `lights`. Keep the public `<Subject>.ts` class and its fragments in the subject's folder.
 
-An entity realizes its settings or brief record's facts and the research its measurements follow, under the [entities contract](../contracts/development/entities.md).
+An entity realizes its settings or brief record's facts and the research its measurements follow, under the entities contract.
 
 ### Scenes and films
 
-A scene realizes its screenplay file, sections and beats. A film owns scene order, transitions, titles and subtitles. A direct 3D film also owns its camera response, grade included, its sound list and its loudness record. A film's delivered render implements the [delivery profile](../production/project-context.md#the-delivery-profile), and a [channel render](../video/requests.md#inputs) departs from it. Apply the [composition contract](../contracts/development/composition.md) to the screenplay's scenes, the [films contract](../contracts/development/films.md) to its films, and the [catalog contract](../contracts/development/catalog.md) to the catalog.
+A scene realizes its screenplay file, sections and beats. A film owns scene order, transitions, titles and subtitles. A direct 3D film also owns its camera response, grade included, its sound list and its loudness record. A film's delivered render implements the [delivery profile](../production/project-context.md#the-delivery-profile), and a channel render departs from it. Apply the composition contract to the screenplay's scenes, the films contract to its films, and the catalog contract to the catalog.
 
 A catalog case exports a function or public method from its implementation module and takes the parameters of the behavior or entity state it exhibits. The catalog film exports its composition and gives the case its interval.
 
@@ -42,7 +42,7 @@ Use the same film name in `media/automovie/<film>/`. Keep render output and chan
 
 ### Laws, interactions and consequences
 
-These three folders answer the [behaviors contract](../contracts/development/behaviors.md), and a film adds one only for the need below.
+These three folders answer the behaviors contract, and a film adds one only for the need below.
 
 `src/laws/<discipline>/` holds registered rows and laws, unsupported bodies' laws and practice rules or tables. Follow adopted rules and relevant `docs/research/<discipline>/` studies.
 
@@ -70,7 +70,7 @@ Each settings or brief domain maps onto code:
 | Sound palettes | Each shot's sound description |
 | Weather and atmosphere | A set's state by story day |
 
-For a generated film, carry the sound description into [video requests](../audio/generated-sound.md). For a commissioned separate soundtrack, follow the [soundtrack route](../audio/soundtrack.md). Derive ambience from the set's state where sound is in scope.
+For a generated film, carry the sound description into video requests. For a commissioned separate soundtrack, follow the soundtrack route. Derive ambience from the set's state where sound is in scope.
 
 A generated film carries its look in the video prompts' shared description, a direct 3D film in the materials of the entities' detail options and the film's grade.
 

@@ -57,6 +57,18 @@ Open public SDK JSDoc with a brief, standalone summary of the contract. In later
 
 Readers can scan the summary to find the right API, then use the details to call it correctly.
 
+An API that authors compose, such as the motion authoring owners and their contracts, must be usable from its JSDoc alone. Write each public item in the author's terms, such as a hand, a step or a lean, rather than the solver's, and state:
+
+- what it does, in one plain sentence;
+- when to use it, and the nearer owner where it is the wrong choice;
+- each input's unit, frame, range and default, naming the default's key;
+- what its result claims, such as channels, events and reported defaults;
+- each refusal's kind and axis, with the fix the caller applies;
+- what skill and seed change in its output, if anything;
+- the paper, standard or algorithm it follows.
+
+Write it as finished documentation that names no campaign, work in progress or internal declaration. To check it, give a fresh agent only the JSDoc and the shipped skills and have it write a use the repository lacks. Each place the agent stalls or guesses is a documentation defect.
+
 ### Private comments
 
 Private declarations need neither JSDoc nor Evidence.

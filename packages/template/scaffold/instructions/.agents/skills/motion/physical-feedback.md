@@ -22,7 +22,7 @@ Verify contact, misses, falls and timing in the solver's output.
 
 ### Preparing simulation
 
-Run the interval before frame sampling. Choose integration steps for stability and accuracy independently of display refresh. Keep the events and trajectory needed to reproduce the checked response. Precompute an adopted response with the README physics command and sample its archive as the README describes.
+Run the interval before frame sampling. Choose integration steps for stability and accuracy independently of display refresh. Keep the events and trajectory needed to reproduce the checked response. Precompute an adopted response with the physics command, and sample its archive with `AutoMovieEnginePhysicalPlayback` as its JSDoc sets.
 
 Keep dimensions, mass or material assumptions, initial state, time sampling, transforms and constraints explicit where the chosen API needs them. Keep simple collision or control representations separate from display tessellation.
 

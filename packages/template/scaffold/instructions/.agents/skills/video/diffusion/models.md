@@ -1,6 +1,6 @@
 # Video models
 
-These current models show how differently a model takes the motion hint, sets [adherence](../requests.md#adherence) and continues a take; the user may choose any other. Read the chosen model's values from its own documentation.
+These current models show how differently a model takes the motion hint, sets adherence and continues a take; the user may choose any other. Read the chosen model's values from its own documentation.
 
 The chosen endpoint decides which channels reach the model: some services accept only RGB video and estimate controls internally, while others accept rendered depth, edge or pose videos.
 
@@ -32,7 +32,7 @@ Read each model's terms and usage policy before adopting it: territory limits, r
 
 [Cosmos Transfer 2.5](https://github.com/nvidia-cosmos/cosmos-transfer2.5), superseded by [Cosmos 3](https://github.com/NVIDIA/Cosmos), combines segmentation, depth, edge and blur. Weighting by frame and region depends on backend. Continue from the previous output's frame.
 
-A compatible image checkpoint and [AnimateDiff SDXL](https://github.com/guoyww/AnimateDiff/blob/sdxl/README.md) can use a matching character LoRA. Run locally or through [ComfyUI](https://docs.comfydeploy.com/docs/api/inputs). Verify under [first path](../generation.md#first-path).
+A compatible image checkpoint and [AnimateDiff SDXL](https://github.com/guoyww/AnimateDiff/blob/sdxl/README.md) can use a matching character LoRA. Run locally or through [ComfyUI](https://docs.comfydeploy.com/docs/api/inputs). Verify under first path.
 
 ### Geometry and material channels
 

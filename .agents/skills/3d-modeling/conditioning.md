@@ -83,7 +83,7 @@ What the parameter changes decides whether the mesh can stay:
 | Count, structure or one independent dimension | A generating definition |
 | A person's build | Use the parametric figure the installed packages provide |
 
-Hand a change of bone lengths to [motion](../motion/SKILL.md). The generating definition comes from [Crafting](crafting/SKILL.md), or from [mesh recovery](crafting/recovery.md) with the mesh as its source.
+Hand a change of bone lengths to the motion owner, which retargets. The generating definition comes from [Crafting](crafting/SKILL.md), or from [mesh recovery](crafting/recovery.md) with the mesh as its source.
 
 A few fixed variants need no parameter: generate or fetch each as its own frozen source, accepting that their shared features will not match exactly.
 

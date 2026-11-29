@@ -28,7 +28,7 @@ Record frame indices, times, observations and every defect in each window, inclu
 
 ### Measurement and comparison
 
-Compare source and delivery across scenes and joins with README diagnostics and captures. Label sheets in film time. Map takes by request interval, trim and conform.
+Compare source and delivery across scenes and joins with the check command's diagnostics and captures. Label sheets in film time. Map takes by request interval, trim and conform.
 
 Open cited studies after first viewing. Check the exported beats, actors, props and contacts in the [delivery camera](../motion/staging.md#the-view). For pace findings, time cue to outcome in source and delivery.
 

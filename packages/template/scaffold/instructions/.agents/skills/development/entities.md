@@ -30,7 +30,7 @@ Identify other subjects with the simplest [coarse form](../3d-modeling/coarse-fo
 
 ### What stays out
 
-Carry appearance beyond the coarse form in [canon references](../image/canon-references.md) and the [shared generation prompt](../video/diffusion/prompts.md#shared-description), or a direct 3D detail option. Use images for reference or conditioning. Author motion in code.
+Carry appearance beyond the coarse form in canon references and the [shared generation prompt](../video/diffusion/prompts.md#shared-description), or a direct 3D detail option. Use images for reference or conditioning. Author motion in code.
 
 ## Flames, screens and lettering
 
@@ -42,7 +42,7 @@ Put pictures and text on a prop's `screen` or `face` surface with a surface-grap
 
 Letter only from a font source the shot lists: a font the production synthesizes in its own code, or a licensed font file it holds as a project asset, recorded under [media records](../production/media-records.md#fonts-and-stills). For raised letters, such as channel letters over a storefront, decode the font in production code and build the lettering mesh as a set piece.
 
-Mount the flames and surface graphics in the film as [modules](modules.md#shots-and-films) sets.
+Mount the flames and surface graphics in the film's shot and film modules.
 
 ## Detail
 
@@ -56,4 +56,4 @@ The 3D modeling skill makes, rigs and verifies a detailed form, and the video sk
 
 ## Inspection and handoff
 
-Inspect the entity against its cited facts in its [catalog cases](../motion/catalog-cases.md). For a standalone asset, test the commissioned views and controls. For a scene, inspect its states with the actual cameras, neighboring subjects and motion.
+Inspect the entity against its cited facts in its catalog cases. For a standalone asset, test the commissioned views and controls. For a scene, inspect its states with the actual cameras, neighboring subjects and motion.

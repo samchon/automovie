@@ -22,7 +22,7 @@ Write speech and voice descriptions as audio prompts, or clone a reference voice
 
 Make a preview, generated as above, only when the user wants to hear voices before video generation, with effects only when requested too.
 
-Ask the user to play it alongside the motion hint and listen. A preview is never delivered or required, and the [video prompt](../video/diffusion/prompts.md#sound) still carries the film's sound.
+Ask the user to play it alongside the motion hint and listen. A preview is never delivered or required, and the video prompt still carries the film's sound.
 
 ## Takes
 
@@ -36,4 +36,4 @@ Convert a take for any other output to a format the installed packages admit, at
 
 Measure durations and trims from the accepted bytes, and place dialogue, captions, cuts and cues against them. When a line does not fit, edit the take, script or shot deliberately and have the user listen to the result.
 
-Keep each accepted music take's tempo map with it for screenplay events and scene timing. Make the cue sheet from the locked cut under [assembly](../production/assembly.md#repair-and-delivery).
+Keep each accepted music take's tempo map with it for screenplay events and scene timing. Make the cue sheet from the locked cut under assembly.

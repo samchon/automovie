@@ -1,6 +1,6 @@
 # Rigging
 
-Define the rig's rest state, joints, weights, attachments and limits. Verify them in the poses the asset uses. [Motion](../motion/SKILL.md) owns time-dependent behavior.
+Define the rig's rest state, joints, weights, attachments and limits. Verify them in the poses the asset uses. Motion owns time-dependent behavior.
 
 Read the required use, retained source and package contracts for import, model, skinning and viewing. Accept a generated rig after its consumer deforms it correctly.
 

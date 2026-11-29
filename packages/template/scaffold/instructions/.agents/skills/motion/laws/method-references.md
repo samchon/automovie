@@ -50,4 +50,4 @@ Use these sources for implementation and failure checks. Derive movement targets
 
 ## Procedure owners
 
-[Retargeting](../retargeting.md), [physical feedback](../physical-feedback.md) and [frame evaluation](../frame-evaluation.md) own the production procedure, [control channels](../control-channels.md) the hint's channels, and [video generation](../../video/generation.md) service integration and take adoption.
+[Retargeting](../retargeting.md), [physical feedback](../physical-feedback.md) and [frame evaluation](../frame-evaluation.md) own the production procedure, [control channels](../control-channels.md) the hint's channels, and video generation service integration and take adoption.

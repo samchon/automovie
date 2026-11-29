@@ -14,4 +14,4 @@ For a withdrawn offer, set `outcome: "withdraw"`. The mug stays with the giver a
 
 The repository's [installed passage rehearsal](https://github.com/samchon/automovie/blob/master/experimental/e2e-template/installedPassageFilm.ts) runs this recipe in a generated production against packages packed from the same commit. It draws both performers and the mug from one performance and measures the receiving grip.
 
-Choose the entrance and exit under [passage judgment](../judgment.md#before-widening). Use the [law route](../laws/authoring.md) when the beat requires mechanics that the installed actions cannot express.
+Choose the entrance and exit under passage judgment. Use the [law route](../laws/authoring.md) when the beat requires mechanics that the installed actions cannot express.

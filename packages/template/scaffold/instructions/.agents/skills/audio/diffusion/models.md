@@ -40,7 +40,7 @@ Drama 3's license file uses Fish Audio Community terms while model metadata stil
 
 ### Converting a performance
 
-[OpenVoice V2](https://github.com/myshell-ai/OpenVoice) separates base speech synthesis from tone-color conversion, supporting six languages including Korean under MIT. It serves [performance conversion](cloning.md#performance-conversion); reference-conditioned TTS can choose new timing.
+[OpenVoice V2](https://github.com/myshell-ai/OpenVoice) separates base speech synthesis from tone-color conversion, supporting six languages including Korean under MIT. It serves performance conversion; reference-conditioned TTS can choose new timing.
 
 ### Other roles
 

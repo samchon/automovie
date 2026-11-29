@@ -40,7 +40,7 @@ The research studies hold laws, limits and measurable targets. Their constructio
 
 The production's own story contracts supplement the shared ones and are cited as `work/...` and `language/...`. Discovery writes `work/discovery/results.md` among them.
 
-Use the film acceptance record and catalog review for their respective verdicts. See [project context](../production/project-context.md) for `PROJECT.md` and [media records](../production/media-records.md) for generation requests.
+Use the film acceptance record and catalog review for their respective verdicts. Project context owns `PROJECT.md`, and [media records](../production/media-records.md) own generation requests.
 
 A part can be an act, a release block or another division suited to the format, and an episode can hold a sequence of a continuous film without forcing an episodic release. Narrative partition and [source organization](../development/source-layout.md) are separate choices.
 
@@ -60,4 +60,4 @@ Keep identity through changes of holder, appearance or camera. Link new subjects
 
 ## Intake of existing work
 
-Identify supplied work by revision or retained reference. Record requirements, fixed quotations and reinterpretation limits in [instructions](planning/requirements.md#requirements). Apply the chosen route to any work adapted from it. Store a fixed screenplay verbatim in its designated location.
+Identify supplied work by revision or retained reference. Record requirements, fixed quotations and reinterpretation limits in instructions. Apply the chosen route to any work adapted from it. Store a fixed screenplay verbatim in its designated location.

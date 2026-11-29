@@ -10,7 +10,7 @@ Where the model takes multiple videos with roles, pass the accepted take's endin
 
 Choose a chain frame before end-of-take drift. Record it and state the pose and state at the seam. Use the model's lossless or high-bit-depth format when available.
 
-If extension takes only prior frames, place it under [placement in time](../generation.md#placement-in-time). If continuation cannot use the hint, end at a cut. Report overlong continuous shots to the user for model choice.
+If extension takes only prior frames, place it under placement in time. If continuation cannot use the hint, end at a cut. Report overlong continuous shots to the user for model choice.
 
 ## Across the film
 

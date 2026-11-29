@@ -16,14 +16,14 @@ The installed vocabulary tests each action's mechanics. Test the production's ch
 
 ## What a test is not
 
-Exercise real code without monkey-patching globals or internals or replaying recorded fixtures. Verify visible results in catalog stills and record media inspection and user observations in the [acceptance record](../review/delivery-review.md#acceptance-record).
+Exercise real code without monkey-patching globals or internals or replaying recorded fixtures. Verify visible results in catalog stills and record media inspection and user observations in the acceptance record.
 
 ## Files and runs
 
-Write cases where and as the README's test section sets, with the assertion helpers it names, and keep helpers outside the test files or unexported. Each exported test function answers the testing checklist.
+Write each case as an exported `test_*` function under `test/features/`, assert with `TestValidator` from `@nestia/e2e`, and keep helpers in `test/helpers/` or unexported. Each exported test function answers the testing checklist.
 
-Run the suite, or a selection of it, with the README's test command. An empty suite, an invalid or unmatched selection, or an import or test failure leaves the run unsuccessful; report the executed cases and totals.
+Run the suite, or a selection of it, with the test command. An empty suite, an invalid or unmatched selection, or an import or test failure leaves the run unsuccessful; report the executed cases and totals.
 
 ## Finishing a change
 
-Read compile errors from the README's single running checker. Finish source work with the README's lint, Evidence and test commands. Verify preserved and changed behavior in its actual consumer. Use affected stills and user observations where needed.
+Read compile errors from the lint command, the single running checker. Finish source work with the lint, Evidence and test commands. Verify preserved and changed behavior in its actual consumer. Use affected stills and user observations where needed.

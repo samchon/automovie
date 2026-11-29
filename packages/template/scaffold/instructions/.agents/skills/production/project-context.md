@@ -4,7 +4,7 @@ Keep current production choices in `PROJECT.md` and earlier decisions in Git.
 
 ## Intake
 
-Read the request, context, instructions and work. Record the outputs and their limits. For a screenplay, confirm its [writing route](../story/workflow/routes.md#who-writes-the-screenplay) and [creative requirements](../story/planning/requirements.md#asking-the-user). For an asset, confirm its use and required views, movement or controls.
+Read the request, context, instructions and work. Record the outputs and their limits. For a screenplay, confirm its writing route and creative requirements. For an asset, confirm its use and required views, movement or controls.
 
 Reuse existing decisions. Ask about reserved choices when they first affect the work.
 
@@ -16,7 +16,7 @@ Link to facts where they belong. Keep creative instructions in `docs/instruction
 
 ### Overview and look
 
-Briefly state the output, audience and intended experience. Record the look only for a generated or direct 3D film, using the [cinematography facets](../story/layers/settings.md#records).
+Briefly state the output, audience and intended experience. Record the look only for a generated or direct 3D film, using the cinematography facets.
 
 On long work, link to settings where it defines the overview and look.
 
