@@ -37,7 +37,11 @@ export namespace AutoMovieEngineMotionFrame {
    * `of`: with `axes` `of` (the default) the offset is expressed in `of`'s
    * axes, as a child frame is; with `axes` `world` its translation runs along
    * world axes from `of`'s origin while its rotation still composes after
-   * `of`'s.
+   * `of`'s. A `mirror` reflects `of` in the plane through `plane`'s origin
+   * square to its +Y, `p − 2((p − c)·n)n`, and turns its rotation by a half
+   * turn about that normal before and a half turn about its own X after,
+   * `q_n·q·q_x`, which is the reflected axes with X negated again: a proper
+   * rotation.
    *
    * @param scope The performance's entities and the acting one.
    * @param target The frame target.
@@ -58,6 +62,11 @@ export namespace AutoMovieEngineMotionFrame {
         target.transform,
         target.axes ?? "of",
       );
+    if (target.type === "mirror")
+      return reflect(
+        transform(scope, target.of, seconds),
+        transform(scope, target.plane, seconds),
+      );
     const reader: IAutoMovieMotionEntityReader = scope.reader(
       target.entity ?? scope.actor,
     );
@@ -76,9 +85,12 @@ export namespace AutoMovieEngineMotionFrame {
    * `world` frame is still; a `root`, `link` or `site` whose reader answers
    * `rate` takes that answer; a world-axes offset of such a frame moves with
    * it, since a constant world translation and a rotation composed after `of`'s
-   * change neither velocity, angular velocity nor acceleration. Anywhere else,
-   * notably an offset in `of`'s axes, whose acceleration needs the angular
-   * acceleration a sample does not carry, they are central differences of
+   * change neither velocity, angular velocity nor acceleration; a reflection
+   * in a fixed `world` plane maps velocity and acceleration by the reflection
+   * H and angular velocity by −H, an axial vector under an improper map.
+   * Anywhere else, notably an offset in `of`'s axes or a moving mirror, whose
+   * acceleration needs the angular acceleration a sample does not carry, they
+   * are central differences of
    * `transform` at `STEP`: velocity `(p₊ − p₋)/2h`, acceleration `(p₊ − 2p₀ +
    * p₋)/h²`, angular velocity the axis and angle of `q₊·q₋⁻¹` over `2h`, both
    * quaternions taken on the same hemisphere.
@@ -129,6 +141,33 @@ function analytic(
     return {
       ...base,
       transform: compose(base.transform, target.transform, "world"),
+    };
+  }
+  if (target.type === "mirror") {
+    if (target.plane.type !== "world") return null;
+    const base: IAutoMovieMotionFrameSample | null = analytic(
+      scope,
+      target.of,
+      seconds,
+    );
+    if (base === null) return null;
+    const normal: IAutoMovieVector3 = facing(target.plane.transform);
+    const mirrored = (v: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.subtract(
+        v,
+        AutoMovieEngineVector3.scale(
+          normal,
+          2 * AutoMovieEngineVector3.dot(v, normal),
+        ),
+      );
+    return {
+      transform: reflect(base.transform, target.plane.transform),
+      velocity: mirrored(base.velocity),
+      angularVelocity: AutoMovieEngineVector3.scale(
+        mirrored(base.angularVelocity),
+        -1,
+      ),
+      acceleration: mirrored(base.acceleration),
     };
   }
   const reader: IAutoMovieMotionEntityReader = scope.reader(
@@ -221,6 +260,44 @@ function turnRate(
   if (sine === 0) return STILL;
   const angle: number = 2 * Math.atan2(sine, delta.w * sign);
   return AutoMovieEngineVector3.scale(vector, angle / (sine * span));
+}
+
+/*
+ * A frame's +Y in the world, the normal of a mirror plane.
+ */
+function facing(frame: IAutoMovieRigidTransform): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.normalize(
+    AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }),
+  );
+}
+
+/*
+ * A frame reflected in the plane through a mirror frame's origin square to its
+ * +Y. The reflection H = I − 2nnᵀ is −(half turn about n) and negating X is
+ * −(half turn about X), so H·R·diag(−1, 1, 1) is the proper rotation
+ * q_n·q·q_x with q_n = (n, 0) and q_x = (1, 0, 0, 0).
+ */
+function reflect(
+  frame: IAutoMovieRigidTransform,
+  mirror: IAutoMovieRigidTransform,
+): IAutoMovieRigidTransform {
+  const n: IAutoMovieVector3 = facing(mirror);
+  const depth: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(frame.position, mirror.position),
+    n,
+  );
+  return {
+    position: AutoMovieEngineVector3.subtract(
+      frame.position,
+      AutoMovieEngineVector3.scale(n, 2 * depth),
+    ),
+    rotation: AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.multiply({ x: n.x, y: n.y, z: n.z, w: 0 }, frame.rotation),
+        { x: 1, y: 0, z: 0, w: 0 },
+      ),
+    ),
+  };
 }
 
 /*

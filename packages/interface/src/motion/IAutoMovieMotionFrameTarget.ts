@@ -7,8 +7,9 @@ import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget"
  * A frame an action is directed at, named by what it is attached to and read at
  * the sampled second: the world, an entity's root, a site on an entity (an
  * affordance, a contact site, a body region), a link of an entity's rig (a
- * bone), an offset from another target, a default place, the surface under a
- * point, or a prop a hand holds.
+ * bone), an offset from another target, another target's reflection in a
+ * mirror, a default place, the surface under a point, a prop a hand holds, or
+ * a point of a prop a body wears.
  *
  * A frame target is a reference, never a copied value: when the thing it names
  * moves, the frame read at a later second moves with it. The entity may be any
@@ -24,17 +25,20 @@ export type IAutoMovieMotionFrameTarget =
   | IAutoMovieMotionFrameTarget.ILink
   | IAutoMovieMotionFrameTarget.ISegment
   | IAutoMovieMotionFrameTarget.IOffset
+  | IAutoMovieMotionFrameTarget.IMirror
   | IAutoMovieMotionFrameTarget.IPlace
   | IAutoMovieMotionFrameTarget.ISurface
-  | IAutoMovieMotionFrameTarget.IHeld;
+  | IAutoMovieMotionFrameTarget.IHeld
+  | IAutoMovieMotionFrameTarget.IWorn;
 
 /** The variants of {@link IAutoMovieMotionFrameTarget}. */
 export namespace IAutoMovieMotionFrameTarget {
   /**
    * The targets any entity reader resolves without a human owner: the world, a
-   * root, a site, a link, a point along a link, and offsets of these. The
-   * engine's frame reader takes only this subset; the human frame owner
-   * resolves a place, a surface and a held prop to one of these first.
+   * root, a site, a link, a point along a link, and offsets and reflections of
+   * these. The engine's frame reader takes only this subset; the human frame
+   * owner resolves a place, a surface, a held prop and a worn prop to one of
+   * these first.
    */
   export type IEntity =
     | IWorld
@@ -42,7 +46,8 @@ export namespace IAutoMovieMotionFrameTarget {
     | ISite
     | ILink
     | ISegment
-    | IOffset<IEntity>;
+    | IOffset<IEntity>
+    | IMirror<IEntity>;
 
   /** A fixed world frame. */
   export interface IWorld {
@@ -148,6 +153,28 @@ export namespace IAutoMovieMotionFrameTarget {
     axes?: "of" | "world";
   }
 
+  /**
+   * Another target's frame seen in a mirror: reflected in the plane through
+   * the mirror target's origin, square to its +Y (a mirror site's outward
+   * normal), both read at the same second, so a face's reflection a gaze is
+   * aimed at moves with the face and with the glass.
+   *
+   * The origin is reflected. The axes are reflected too and then the X axis
+   * is negated again, so the frame stays a proper rotation: a reflection
+   * alone would turn a right-handed frame left-handed. Its +Y and +Z are the
+   * reflections of the original's.
+   */
+  export interface IMirror<Of = IAutoMovieMotionFrameTarget> {
+    /** The variant. */
+    type: "mirror";
+
+    /** The target whose reflection is read. */
+    of: Of;
+
+    /** The mirror: its origin on the plane, its +Y the plane's normal. */
+    plane: Of;
+  }
+
   /** A default place in the acting performer's proportions. */
   export interface IPlace {
     /** The variant. */
@@ -161,6 +188,13 @@ export namespace IAutoMovieMotionFrameTarget {
      * when absent.
      */
     side?: AutoMovieHumanSide;
+
+    /**
+     * The limb a sided place is taken for: `arm` places a hand, `leg` a foot
+     * (a leg's `hang` puts the foot below its hip, the knee slightly flexed).
+     * `arm` when absent.
+     */
+    limb?: "arm" | "leg";
   }
 
   /**
@@ -183,5 +217,21 @@ export namespace IAutoMovieMotionFrameTarget {
 
     /** The prop's subject. */
     prop: string;
+  }
+
+  /**
+   * A point of a worn prop (a glove's pocket, a strapped shield's boss, a
+   * helmet's brow), read from the wearing bone and the prop's wear offset, so
+   * the frame moves with the segment that wears it.
+   */
+  export interface IWorn {
+    /** The variant. */
+    type: "worn";
+
+    /** The worn prop's subject. */
+    prop: string;
+
+    /** The prop's site (an affordance or point); its origin when absent. */
+    site?: string;
   }
 }

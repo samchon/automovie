@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The JSDoc states what a frame target names (the world, a root, a site, a link, an offset, a default place, the surface under a point, a held prop), that it is a reference read at the sampled second rather than a copied value, that any placed entity may carry it, and the axis convention of the frame it reads: origin at the contact, +Y the outward normal, +X the site's own.
+The JSDoc states what a frame target names (the world, a root, a site, a link, an offset, a reflection in a mirror, a default place, the surface under a point, a held prop, a worn prop's point), that it is a reference read at the sampled second rather than a copied value, that any placed entity may carry it, and the axis convention of the frame it reads: origin at the contact, +Y the outward normal, +X the site's own.
 
 ## @evidence contracts/development/design.md#principled-representation
 
@@ -16,7 +16,7 @@ The type reuses `IAutoMovieRigidTransform`, `IAutoMovieVector3`, `AutoMovieHuman
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The comment states which variants any entity reader resolves without a human owner, that the engine's frame reader takes only these, and that the human owner resolves the others to one of them first.
+The comment states which variants any entity reader resolves without a human owner, offsets and reflections of them included, that the engine's frame reader takes only these, and that the human owner resolves the others to one of them first.
 
 ## @evidence contracts/development/design.md#principled-representation
 
@@ -263,3 +263,117 @@ The literal discriminant of the held variant.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The held prop's subject.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.IPlace.limb
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The limb a sided place is taken for, an arm's hand or a leg's foot, with the leg's hang named; the arm when absent.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.ISegment
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that the point lies along a link, on its axis or on its collider's surface on one face, and names the cases it serves.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A point along a link is the link and a share of its length, with an optional face, so a law names a place on a limb without a length of its own; the face puts it on the skin a slab goal lays a palm on.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+It holds an optional subject, the link's id, the share and the optional face; the collider's surface is the body's.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.ISegment.type
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The literal discriminant of the segment variant.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.ISegment.entity
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The entity's subject; the acting performer when absent.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.ISegment.link
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The link's id, an `AutoMovieHumanoidBone` for a performer.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.ISegment.share
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The share along the link, 0 at its joint and 1 at its child's joint or its tip.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.ISegment.face
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The face in the link's frame the point lies on, with the axis each names, and the axis case when absent.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.IMirror
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that the frame is another target's reflection in the plane through the mirror's origin square to its +Y, both read at the same second, and that the axes are reflected with X negated again so the frame stays a proper rotation, +Y and +Z reflected.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A reflection is two frame targets, the reflected one and the mirror, with the plane taken from the mirror's own frame; its type parameter lets the entity subset hold reflections of entity targets only, so the engine evaluates it for any entity.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+It holds the two targets and no geometry of its own; the plane is the mirror target's origin and +Y.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.IMirror.type
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The literal discriminant of the mirror variant.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.IMirror.of
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The target whose reflection is read.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.IMirror.plane
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The mirror, its origin on the plane and its +Y the plane's normal.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.IWorn
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the cases a worn point serves and states that it is read from the wearing bone and the prop's wear offset, so it moves with the segment that wears it.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A worn point is named by the prop and an optional site alone; which body and bone wear it, and at what offset, is the prop's wear attachment, not the law's, as a held prop's custody is.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+It holds the prop's subject and an optional site id.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.IWorn.type
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The literal discriminant of the worn variant.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.IWorn.prop
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The worn prop's subject.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.IWorn.site
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The prop's site, an affordance or a point; the prop's origin when absent.

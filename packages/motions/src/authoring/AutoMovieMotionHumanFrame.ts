@@ -11,6 +11,8 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
@@ -25,8 +27,9 @@ import { humanFrameScope } from "./internal/humanFrameScope";
 /**
  * Reads the frames an action is directed at, by what carries them, at a second
  * of the action: the world, an entity's root, a site or a rig link of any
- * entity, an offset from another frame, a default place in the performer's
- * proportions, the surface under a point, or a prop a hand holds.
+ * entity, an offset from another frame, another frame's reflection in a
+ * mirror, a default place in the performer's proportions, the surface under a
+ * point, a prop a hand holds, or a point of a prop a body wears.
  *
  * A frame target is a reference, so a frame read at a later second has moved
  * with what it names. The acting performer's own body is read on its posture so
@@ -47,7 +50,9 @@ export namespace AutoMovieMotionHumanFrame {
    *   the reaction delay.
    * @returns The frame, world metres.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `target.prop`) for
-   *   a held prop no hand of the performer holds at its entry.
+   *   a held prop no hand of the performer holds at its entry, `participant`
+   *   (axis `target.prop`) for a worn prop nobody wears at the second, and
+   *   `affordance` (axis `target.site`) for a worn prop's site it lacks.
    * @throws {Error} When the target names an entity, a link or a site the
    *   performance does not have.
    */
@@ -57,7 +62,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): IAutoMovieRigidTransform {
     return AutoMovieEngineMotionFrame.transform(
       scoped(context, props.before, props.delay),
-      entity(context, props.target),
+      entity(context, props.target, context.start + props.seconds),
       context.start + props.seconds,
     );
   }
@@ -86,7 +91,7 @@ export namespace AutoMovieMotionHumanFrame {
   ): IAutoMovieMotionFrameSample {
     return AutoMovieEngineMotionFrame.sample(
       scoped(context, props.before, props.delay),
-      entity(context, props.target),
+      entity(context, props.target, context.start + props.seconds),
       context.start + props.seconds,
     );
   }
@@ -239,12 +244,14 @@ function performs(
 }
 
 /*
- * A frame target as one the engine reads: a place, a surface and a held prop
- * resolved, an offset's base resolved in turn.
+ * A frame target as one the engine reads at a film second: a place, a surface,
+ * a held prop and a worn prop resolved, an offset's base and a mirror's two
+ * frames resolved in turn.
  */
 function entity(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
+  seconds: number,
 ): IAutoMovieMotionFrameTarget.IEntity {
   switch (target.type) {
     case "world":
@@ -254,7 +261,13 @@ function entity(
     case "segment":
       return target;
     case "offset":
-      return { ...target, of: entity(context, target.of) };
+      return { ...target, of: entity(context, target.of, seconds) };
+    case "mirror":
+      return {
+        ...target,
+        of: entity(context, target.of, seconds),
+        plane: entity(context, target.plane, seconds),
+      };
     case "place":
       return place(context, target);
     case "surface":
@@ -269,7 +282,76 @@ function entity(
       };
     case "held":
       return held(context, target.prop);
+    case "worn":
+      return worn(context, target, seconds);
   }
+}
+
+/*
+ * A point of a worn prop, as offsets on the wearing bone: the prop's wear
+ * offset in the bone's posed frame, then the site's frame in the prop's frame
+ * at the read second. Refused for a prop nobody wears then, or one held or
+ * mounted instead, and for a site the prop does not have.
+ */
+function worn(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionFrameTarget.IWorn,
+  seconds: number,
+): IAutoMovieMotionFrameTarget.IOffset<IAutoMovieMotionFrameTarget.IEntity> {
+  const reader: IAutoMovieMotionHumanPropReader = context.prop(target.prop);
+  const wear: IAutoMovieMotionHumanProp.IWorn | undefined = reader.prop.worn;
+  if (
+    wear === undefined ||
+    reader.holderAt?.(seconds) !== undefined ||
+    reader.mountAt?.(seconds) !== undefined
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "participant",
+      axis: "target.prop",
+      value: target.prop,
+      reason: `nobody wears ${target.prop} at ${seconds} s`,
+      fix: "put the prop on in an earlier action, or name it held or by its root",
+    });
+  const bone: IAutoMovieMotionFrameTarget.IOffset<IAutoMovieMotionFrameTarget.IEntity> =
+    {
+      type: "offset",
+      of: {
+        type: "link",
+        ...(wear.subject === context.subject ? {} : { entity: wear.subject }),
+        link: wear.bone,
+      },
+      transform: wear.offset,
+    };
+  if (target.site === undefined) return bone;
+  const site: IAutoMovieRigidTransform | undefined = reader.site?.(
+    target.site,
+    seconds,
+  );
+  if (site === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "target.site",
+      value: target.site,
+      reason: `${target.prop} has no site ${target.site}`,
+      fix: "name a site the prop declares, or its origin",
+    });
+  const frame: IAutoMovieRigidTransform = reader.frame(seconds);
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    frame.rotation,
+  );
+  return {
+    type: "offset",
+    of: bone,
+    transform: {
+      position: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(site.position, frame.position),
+      ),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(inverse, site.rotation),
+      ),
+    },
+  };
 }
 
 /*
