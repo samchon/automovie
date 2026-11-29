@@ -199,6 +199,24 @@ export namespace IPlaygroundComposition {
       position: { x: number; y: number; z: number };
       rotation: IPlaygroundComposition.IQuaternion;
     };
+
+    /**
+     * A point the object keeps off its wearer, for an object worn beside the
+     * body such as a sheath on the hip: the offset is moved along the point's
+     * own horizontal direction from the bone until the point stands `standoff`
+     * beyond the bone's colliders, so the object hangs at the wearer's own
+     * surface whatever the body. The offset is used as given when absent.
+     */
+    clear?: IPlaygroundComposition.IClear;
+  }
+
+  /** A point a worn object keeps off its wearer, and by how much. */
+  export interface IClear {
+    /** The point in the object's own frame, metres. */
+    point: { x: number; y: number; z: number };
+
+    /** How far beyond the bone's colliders the point stands, metres. */
+    standoff: number;
   }
 
   /** One person and what they do, in order. */
@@ -240,14 +258,15 @@ export namespace IPlaygroundComposition {
     anchor?: string;
 
     /**
-     * Where the action is cut, as `AutoMovieMotionHumanChain.until` takes it; uncut when
-     * absent. Saved legacy shapes are normalized when the address is read.
+     * Where the action is cut, as `AutoMovieMotionHumanChain.until` takes it;
+     * uncut when absent. Saved legacy shapes are normalized when the address is
+     * read.
      */
     until?: IAutoMovieIntent.IUntil;
 
     /**
-     * The instant the action is timed to, as `AutoMovieMotionHumanChain.sync` takes it;
-     * untimed when absent.
+     * The instant the action is timed to, as `AutoMovieMotionHumanChain.sync`
+     * takes it; untimed when absent.
      */
     sync?: Record<string, unknown>;
 

@@ -233,9 +233,25 @@ export namespace SceneBuild {
   export const SHEATH_CLEARANCE: number = 0.03;
 
   /**
+   * How far a carrier's mouth stands off its wearer's own hips, metres, along
+   * its direction from the hip joint, by the carrier's kind (authored hangs). A
+   * sheath's handle sits at the hip, so its mouth stands off by the room a hand
+   * on the handle takes, sized to the broadest stock body: at a fixed 0.2 m to
+   * the side and 0.12 m ahead of the hips, m2's mouth stood 61 mm off its
+   * pelvis and the hand on the knife's handle lay 18.9 mm in it. A scabbard's
+   * hilt rides well above the hips, so its mouth keeps the hang the scene was
+   * authored at, 65 mm off m1's pelvis.
+   */
+  export const CARRIER_STANDOFF: Readonly<
+    Record<"scabbard" | "sheath", number>
+  > = { scabbard: 0.065, sheath: 0.085 };
+
+  /**
    * A scabbard or a sheath (`createHolster`) made to one blade and worn at a
-   * hip from the start: its mouth just above the hip joint, 0.2 m to the side
-   * and 0.12 m ahead of it in the hips' frame, tilted forward about the hip's
+   * hip from the start: its mouth just above the hip joint, to the side and
+   * ahead of it in the hips' frame, its kind's `CARRIER_STANDOFF` off the
+   * wearer's own pelvis in the direction 0.2 m to the side and 0.12 m ahead
+   * (`IPlaygroundComposition.IWorn.clear`), tilted forward about the hip's
    * lateral axis by `cant` degrees, the scene's authored hang.
    *
    * @param subject The carrier's id.
@@ -254,11 +270,13 @@ export namespace SceneBuild {
     side: "left" | "right",
     cant: number,
   ): IPlaygroundComposition.IObject {
-    const length: number = AutoMovieArchetypeHolster.create(
-      kind === "scabbard"
-        ? { kind, blade: blade as AutoMovieArchetypeHolster.ScabbardBlade }
-        : { kind, blade: blade as AutoMovieArchetypeHolster.SheathBlade },
-    ).affordance("mouth").frame.translation.y;
+    const mouth: { x: number; y: number; z: number } =
+      AutoMovieArchetypeHolster.create(
+        kind === "scabbard"
+          ? { kind, blade: blade as AutoMovieArchetypeHolster.ScabbardBlade }
+          : { kind, blade: blade as AutoMovieArchetypeHolster.SheathBlade },
+      ).affordance("mouth").frame.translation;
+    const length: number = mouth.y;
     const half: number = (cant * Math.PI) / 360;
     return {
       subject,
@@ -280,6 +298,10 @@ export namespace SceneBuild {
             z: 0.12 - length * Math.sin(2 * half),
           },
           rotation: { x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) },
+        },
+        clear: {
+          point: { x: mouth.x, y: mouth.y, z: mouth.z },
+          standoff: CARRIER_STANDOFF[kind],
         },
       },
     };

@@ -352,7 +352,17 @@ export namespace PlaygroundAddress {
                 value.worn as { offset: { position: Record<string, unknown> } }
               ).offset.position[k] === "number",
           ) &&
-          quaternion(value.worn.offset.rotation))) &&
+          quaternion(value.worn.offset.rotation) &&
+          (value.worn.clear === undefined ||
+            (record(value.worn.clear) &&
+              record(value.worn.clear.point) &&
+              ["x", "y", "z"].every((k: string): boolean =>
+                numeric(
+                  (value.worn as { clear: { point: Record<string, unknown> } })
+                    .clear.point[k],
+                ),
+              ) &&
+              numeric(value.worn.clear.standoff))))) &&
       (value.fixed === undefined || typeof value.fixed === "boolean") &&
       (value.sheath === undefined ||
         (record(value.sheath) &&

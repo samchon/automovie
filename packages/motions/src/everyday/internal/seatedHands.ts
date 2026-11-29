@@ -61,8 +61,32 @@ export namespace seatedHands {
   }
 
   /*
+   * How far each resting palm slides along its thigh on a posture so its
+   * forearm rests on the trunk rather than in it (`seatedHandsThighs.slides`),
+   * for a caller that keeps the rest through a motion of the trunk.
+   * Parameter body: The body.
+   * Parameter posture: The posture with its legs placed.
+   * Parameter sides: The hands to rest.
+   * Returns: Each palm's slide, metres.
+   */
+  export function slides(
+    body: IAutoMovieMotionHumanBody,
+    posture: IAutoMovieMotionHumanPosture,
+    sides: readonly AutoMovieHumanSide[],
+  ): seatedHandsThighs.Slides {
+    return seatedHandsThighs.slides(
+      body,
+      posture,
+      resolved(body, posture, thighBones(body, sides, false)),
+      sides,
+    );
+  }
+
+  /*
    * Move the hands from their posed hanging origins to their thighs by a
    * caller-eased share, clamped by the endpoint branches at zero and one.
+   * Each palm keeps the given slide along its thigh where one is given
+   * (`slides`).
    */
   export function arms(
     body: IAutoMovieMotionHumanBody,
@@ -71,6 +95,7 @@ export namespace seatedHands {
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
     skin?: seatedHandsThighs.PalmRests,
+    kept?: seatedHandsThighs.Slides,
   ): IAutoMovieMotionHumanPosture {
     return towardThighs(
       body,
@@ -81,13 +106,15 @@ export namespace seatedHands {
       resolution,
       projection,
       skin,
+      kept,
     );
   }
 
   /*
    * Rest each hand on its armrest when supplied, otherwise on its thigh. Inputs
    * contain placed legs and directly authored hanging arms; share is zero
-   * hanging to one bearing, and armrest coordinates are world metres.
+   * hanging to one bearing, and armrest coordinates are world metres. A palm
+   * on a thigh keeps the given slide along it where one is given (`slides`).
    */
   export function rested(
     body: IAutoMovieMotionHumanBody,
@@ -97,6 +124,7 @@ export namespace seatedHands {
     share: number,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    kept?: seatedHandsThighs.Slides,
   ): IAutoMovieMotionHumanPosture {
     if (share <= 0) return posture;
     const read: ReturnType<typeof prepareHumanPoseResolution> =
@@ -107,7 +135,7 @@ export namespace seatedHands {
       rests === undefined ||
       (rests.left === undefined && rests.right === undefined)
     )
-      return arms(body, posture, share, read, project);
+      return arms(body, posture, share, read, project, undefined, kept);
     const sides: AutoMovieHumanSide[] = SIDES.filter(
       (side: AutoMovieHumanSide): boolean => rests[side] === undefined,
     );
@@ -124,7 +152,17 @@ export namespace seatedHands {
         resolved(body, posture, requested, read, project);
       return restGoals(
         body,
-        towardThighs(body, posture, share, sides, bones),
+        towardThighs(
+          body,
+          posture,
+          share,
+          sides,
+          bones,
+          undefined,
+          undefined,
+          undefined,
+          kept,
+        ),
         rests,
         yaw,
         share,
@@ -133,7 +171,17 @@ export namespace seatedHands {
     }
     return onArmrests(
       body,
-      towardThighs(body, posture, share, sides, undefined, read, project),
+      towardThighs(
+        body,
+        posture,
+        share,
+        sides,
+        undefined,
+        read,
+        project,
+        undefined,
+        kept,
+      ),
       rests,
       yaw,
       share,
@@ -287,6 +335,7 @@ export namespace seatedHands {
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
     skin?: seatedHandsThighs.PalmRests,
+    kept?: seatedHandsThighs.Slides,
   ): IAutoMovieMotionHumanPosture {
     if (share <= 0 || sides.length === 0) return posture;
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
@@ -299,7 +348,7 @@ export namespace seatedHands {
         projection,
       );
     const goals: IAutoMovieMotionHumanPosture["limbs"] =
-      seatedHandsThighs.thighs(body, posture, bones, sides, skin);
+      seatedHandsThighs.thighs(body, posture, bones, sides, skin, kept);
     if (share >= 1)
       return flattened(
         body,

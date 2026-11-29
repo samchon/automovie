@@ -9,6 +9,7 @@ import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { seated } from "./seated";
+import type { seatedHandsThighs } from "./seatedHandsThighs";
 
 /*
  * Keep a rise's planted legs reachable before resting its hands on the same
@@ -24,6 +25,9 @@ import { seated } from "./seated";
  * Parameter resolution: Optional parent FK source, released with this call.
  * Parameter projection: Optional genuine parent ROM source, released with this
  * call.
+ * Parameter kept: Each palm's slide along its thigh the rise keeps from where
+ * it rested (`seated.slides`), so a bearing hand stays where it rests as the
+ * trunk leans over it.
  * Returns: The same canonical lowered and hand-rested posture as the two
  * original operations.
  */
@@ -35,6 +39,7 @@ export function riseRested(
   share: number,
   resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
   projection?: ReturnType<typeof prepareHumanPostureProjection>,
+  kept?: seatedHandsThighs.Slides,
 ): IAutoMovieMotionHumanPosture {
   if (share <= 0)
     return lowerHumanPosture(body, posture, undefined, resolution);
@@ -50,5 +55,6 @@ export function riseRested(
     share,
     read,
     project,
+    kept,
   );
 }
