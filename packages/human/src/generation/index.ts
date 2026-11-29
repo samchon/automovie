@@ -151,6 +151,7 @@ export * from "./AutoMovieHumanF1Frames";
 export * from "./AutoMovieHumanF1Placing";
 export * from "./AutoMovieHumanF1Placement";
 export * from "./AutoMovieHumanF1Bind";
+export * from "./AutoMovieHumanF1BreastProjection";
 export * from "./AutoMovieHumanF1NeutralThumb";
 export * from "./AutoMovieHumanSegmentFrame";
 export * from "./AutoMovieHumanNativeControlLaw";

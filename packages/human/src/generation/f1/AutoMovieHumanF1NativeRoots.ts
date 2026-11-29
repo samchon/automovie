@@ -15,6 +15,7 @@ import type {
 
 import { AutoMovieHumanConicLoft as H } from "../AutoMovieHumanConicLoft";
 import { AutoMovieHumanCourseRuns as Runs } from "../AutoMovieHumanCourseRuns";
+import { AutoMovieHumanF1BreastProjection as BreastProjection } from "../AutoMovieHumanF1BreastProjection";
 import { AutoMovieHumanF1NativeCalibration as Calibration } from "../AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1NativeCourse as LengthCourse } from "../AutoMovieHumanF1NativeCourse";
 import { AutoMovieHumanF1NativeRootLaw as Root } from "../AutoMovieHumanF1NativeRootLaw";
@@ -105,7 +106,7 @@ export namespace AutoMovieHumanF1NativeRoots {
       new Map();
     const rootFailures: string[] = [];
     const parentSource: IAutoMovieViewPart = H.source(family("trunk"));
-    const trunkMap: Runs.IMap = Trunk.map(bone.frames);
+    const trunkMap: Runs.IMap = Trunk.map(bone.frames, bone.point("axisCrown"));
     /*
      * Reuse original calibration and resolve a current candidate from the same
      * wall/field invocation.
@@ -289,7 +290,7 @@ export namespace AutoMovieHumanF1NativeRoots {
               ? leg()
               : Profile.constant(rootRatio);
         const forward: (s: number) => number = identity;
-        // The builder admits only F1's own projection until the mound is one family, so this is the identity course.
+        // The breast's projection scales its course about the chest wall's foot; at F1's own projection this is the identity course.
         const course:
           | IAutoMovieHumanNativeProjectionCourse.IPrepared
           | undefined =
@@ -298,6 +299,16 @@ export namespace AutoMovieHumanF1NativeRoots {
                 originals.get(prior.name)!,
                 skin,
                 fields.breastProjection,
+                // The mound scales about the chest wall's foot, as the trunk round its loop does (`AutoMovieHumanF1BreastProjection`).
+                BreastProjection.prepare(original, originals).origin,
+                BreastProjection.shift(
+                  BreastProjection.prepare(original, originals),
+                  fields.breastProjection / zero.breastProjection,
+                  F.sub(
+                    placed.centres[1]! as AutoMovieVector3Tuple,
+                    placed.centres[0]! as AutoMovieVector3Tuple,
+                  ),
+                ),
               )
             : undefined;
         const sourceAxis: IAutoMovieViewAxis.IAxis = course?.axis ?? skin;

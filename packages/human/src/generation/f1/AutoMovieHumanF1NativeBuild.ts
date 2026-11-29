@@ -15,6 +15,7 @@ import type {
 
 import { AutoMovieHumanConicLoft as H } from "../AutoMovieHumanConicLoft";
 import { AutoMovieHumanCourseRuns as Runs } from "../AutoMovieHumanCourseRuns";
+import { AutoMovieHumanF1BreastProjection as BreastProjection } from "../AutoMovieHumanF1BreastProjection";
 import { AutoMovieHumanF1NativeCalibration as Calibration } from "../AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1NativeCourse as LengthCourse } from "../AutoMovieHumanF1NativeCourse";
 import { AutoMovieHumanF1Placement as Placement } from "../AutoMovieHumanF1Placement";
@@ -90,7 +91,7 @@ export namespace AutoMovieHumanF1NativeBuild {
       Placement.frame("pelvis").origin,
     );
     const unmoved: boolean = rootMove.every((x: number): boolean => x === 0);
-    const trunkMap: Runs.IMap = Trunk.map(bone.frames);
+    const trunkMap: Runs.IMap = Trunk.map(bone.frames, bone.point("axisCrown"));
     const trunkCourse: IAutoMovieViewAxis.IAxis = LengthCourse.trunk(
       bone.body.trunk,
       bone.frames,
@@ -325,15 +326,6 @@ export namespace AutoMovieHumanF1NativeBuild {
         "native trunk feature has no anatomical field owner: " + net.name,
       );
     }
-    // A breast projection other than F1's is unresolved: the mound is split between the trunk's tape hull, two
-    // reliefs and a rigid cap, so no law moves its base, poles and apex as one form until it is one family.
-    if (fields.breastProjection !== zero.breastProjection)
-      throw new Error(
-        "breast projection change is unresolved: the breast mound has no single representation yet (trunk tape hull, reliefs and cap); only F1's own projection " +
-          zero.breastProjection +
-          " mm is generated, requested " +
-          fields.breastProjection,
-      );
     const trunkFeatures: IAutoMovieLoftRelief[] =
       AutoMovieHumanNativeFeatureLaw.resolve(
         original.body.trunk.reliefs ?? [],
@@ -343,6 +335,17 @@ export namespace AutoMovieHumanF1NativeBuild {
       );
     // The neck's oblique top: two reliefs along the course carry the map's level ramp to the head's underside.
     trunkFeatures.push(...Trunk.reliefs(bone.frames));
+    // The breast's projection: the trunk round the breast's loop takes the mound's axial scale about the chest wall.
+    trunkFeatures.push(
+      ...BreastProjection.reliefs(
+        BreastProjection.prepare(original, originals),
+        fields.breastProjection / zero.breastProjection,
+        F.sub(
+          bone.body.breast.centres[1]! as AutoMovieVector3Tuple,
+          bone.body.breast.centres[0]! as AutoMovieVector3Tuple,
+        ),
+      ),
+    );
     const trunkProtection: Native.ISpec["protection"] = [
       ...measured(
         original.body.trunk,

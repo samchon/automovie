@@ -299,6 +299,24 @@ The base is three radii from the apex's foot (medial, lateral, inferior), as the
 
 That is the owner's sentence in numbers: a girth does not all go into projection only because the mound was drawn as a cone on a fixed foot; the published share puts most of it there, on a base that the chest sets, and the form stays a mound because the base's radii, the lower pole's length and the apex's place come from their own measures.
 
+#### The projection, generated now
+
+Until the mound family and its bare chest wall exist, the projection is one axial scale of the mound as f1 draws it (`AutoMovieHumanF1BreastProjection`): `p -> p + (lambda - 1) h(p) a`, with `a` the breast's course direction, `h` a point's height along it over the chest wall's foot (the port loop's lowest point along `a`, 4.06 mm up the breast's course on f1), and `lambda` the projection's ratio to f1's.
+
+- **The breast's family** takes the scale as its course's axial scale about that foot.
+- **The trunk round the loop** takes the same displacement as two reliefs along `a`, one per side. Each is 1 on and inside the loop and fades by the quintic smoothstep over half the loop's radius outside it. The reliefs carry the upper pole and the flanks the tape hull holds.
+- **The root law** moves the breast by the trunk's move at its anchor, which then holds the relief. The breast's scale takes that part back out (`shift`). Carried twice, 1.4 mm at 1.3 times, a ring stood round the breast's foot.
+
+*Measured 2026-11-29*, realized at a 2 mm chord on the native path:
+
+| Case | Triangles | Diagnostics | Edges folding 60 degrees or more |
+| --- | --- | --- | --- |
+| f1 | 1,495,540 | 0 | 343 |
+| projection 0.7 | 1,503,296 | 0 | 343 |
+| projection 1.3 | 1,542,604 | 0 | 343 |
+
+No breast edge folds by 45 degrees or more. The front and oblique views read as one flatter or fuller mound on f1's base. The cap alone scaled showed a disc's rim round the upper pole and a crease down its side.
+
 ### Root height
 
 The pelvis's height above the floor is derived, not stored: the figure's lowest sole point, read on the person's chain and datums in the pelvis's frame, stands on the floor. Erect with the knees extended this is the ankle centre's height plus the shank plus the thigh along the chain's own rest angles (de Leva 1996 gives the segments as hip to knee and knee to ankle centres, read in full). Every course and datum hangs on the chain, so the whole figure follows the root; the one reader of the reference's world, `AutoMovieHumanF1NativeBuild.skinPoint`, reads the trunk's station on f1's axis and takes the person's axis instead. MPFB2 does the same by a shift of the whole object by its lowest vertex after shaping (`humanservice.py` 1617 to 1619).
