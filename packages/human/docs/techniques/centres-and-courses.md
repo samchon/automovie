@@ -92,6 +92,18 @@ The map's corners are the hip centres' midpoint, iliocristale, the tenth rib, th
 
 Whatever the thorax carries below suprasternale rides the same map. The breast's joint centre and the thorax's own datums move by the map at their own stations. The humerus moves by the map at its own centre, station 573, the middle of the armscye's span on the wall. Carried by the map at `armRoot` (station 520), the arm's root stood lower than the wall at the armscye's top, and the root's level solve refused it there. Datums placed at the person and read on the wall (`armpit`, `breastFan`) find their material station through the map's preimage.
 
+*Measured 2026-11-29*, realized at a 2 mm chord on f1's native path, every case with no diagnostic:
+
+| Case | Triangles | Edges folding 60 degrees or more |
+| --- | --- | --- |
+| f1 | 1,495,540 | 343 |
+| `pelvisToThorax` +10 % | 1,495,464 | 345 |
+| `pelvisToThorax` -10 % | 1,491,352 | 343 |
+| `thoraxToHead` +15 % | 1,502,740 | 342 |
+| `thoraxToHead` -15 % | 1,502,740 | 346 |
+
+ANSUR II women's 5th to 95th percentiles of the two lengths are about plus or minus 9 % and 15 %. The new folds are one edge each at the armscye's front, 63 degrees at a tenth more trunk, beside f1's own armpit faceting, and f1's fold under the chin, 63 to 67 degrees at the shortest neck. With the breast's root carried rigidly by the wall at its anchor, its cap stood 8 mm off the stretched wall at plus or minus 10 %, a crescent rim round its foot, which the root's stretch removed. f1's bound neutral is unchanged, byte for byte.
+
 ### The neck's length, generated
 
 `thoraxToHead` moves the head along the trunk's course, like the trunk's length. The neck between suprasternale and the head stretches as one ramp from suprasternale's level up to the head's underside, and the head stands rigid above it. In ANSUR II cervicale moves 0.50 of the neck's change at 0.38 of its length (`docs/sources/ansur-ii-trunk-ratios.md`), so the back of the neck stretches about evenly from suprasternale's level. The bottom of the ramp is level.
