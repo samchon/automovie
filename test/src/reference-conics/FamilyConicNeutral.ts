@@ -1032,6 +1032,37 @@ namespace FamilyConicNeutral {
     return lines;
   }
 
+  /**
+   * The +Z ear plate's construction lines, metres: a ring at each of its knots and a line along its stations at each of 24 phases,
+   * read on its own loft, the plate as `AutoMovieHumanF1.construction` declares it.
+   */
+  function plateLines(placed: IAutoMovieHumanF1.IAssembly): N.Curve[] {
+    const plate: IAutoMovieHumanConicLoft.IFamily = placed.body.ear;
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(plate, plate.knots);
+    if (loft.chain === null) return [];
+    const chain = loft.chain;
+    const [from, to]: number[] = [plate.knots[0]!, plate.knots.at(-1)!];
+    const metres = (p: readonly number[]): N.Point => [p[0]! / 1000, p[1]! / 1000, p[2]! / 1000];
+    const rings: N.Curve[] = plate.knots.map((s: number, i: number): N.Curve => {
+      const at: (phase: number) => number[] = AutoMovieEngineLoftChain.sampler(chain, s);
+      return {
+        id: "plate.ring." + i,
+        points: Array.from({ length: 96 }, (_: unknown, k: number): N.Point => metres(at((2 * Math.PI * k) / 96))),
+        closed: true,
+        colour: "B73724",
+      };
+    });
+    const along: N.Curve[] = Array.from({ length: 24 }, (_: unknown, j: number): N.Curve => ({
+      id: "plate.line." + j,
+      points: Array.from({ length: 121 }, (_: unknown, k: number): N.Point =>
+        metres(AutoMovieEngineLoftChain.point(chain, from + ((to - from) * k) / 120, (2 * Math.PI * j) / 24)),
+      ),
+      closed: false,
+      colour: "2F5FA8",
+    }));
+    return [...rings, ...along];
+  }
+
   /** The regions `--region` realizes alone. */
   const REGIONS = ["arm", "leg", "ear"] as const;
 
@@ -1076,8 +1107,15 @@ namespace FamilyConicNeutral {
     const cut = find(declared.root, (n) => n.type === "join" && name(n) === "cut." + placed.concha.name);
     if (cut === undefined) throw new Error("the construction has no cut." + placed.concha.name);
     const trunk: IAutoMovieConstructionNode = { type: "source", name: placed.body.trunk.name, source: placed.body.trunk.name };
+    // `--without=<join>,...`: those joins of the ear's chain are left out, so a part they merge onto is seen alone.
+    const without: string[] =
+      process.argv
+        .find((arg: string): boolean => arg.startsWith("--without="))
+        ?.slice("--without=".length)
+        .split(",") ?? [];
     function rebuilt(node: IAutoMovieConstructionNode): IAutoMovieConstructionNode {
       if (node.type !== "join") throw new Error("the ear's chain leaves its joins at " + name(node));
+      if (without.includes(name(node))) return rebuilt(node.host);
       return { ...node, host: name(node).startsWith("root.") ? trunk : rebuilt(node.host) };
     }
     return rebuilt(cut);
@@ -1285,20 +1323,36 @@ namespace FamilyConicNeutral {
     if (region !== undefined) {
       // The region's own parts, without the host they leave: the digits and their bands, or the auricle on the head.
       const host: string = region === "arm" ? neutral.body.hand.name : region === "leg" ? neutral.body.leg.name : neutral.body.trunk.name;
-      const parts: N.Point[] = bounds.filter((_: N.Point, v: number): boolean => owner(v) !== host);
-      const views: [string, N.Point][] = [
-        ["front", [1, 0, 0]],
-        ["back", [-1, 0, 0]],
-        ["left", [0, 0, 1]],
-        ["top", [0, 1, 0]],
-        ["bottom", [0, -1, 0]],
-        ["high-oblique", [1, 0.7, 1]],
-        ["low-oblique", [1, -0.7, 1]],
+      // `--frame=<x0,x1,y0,y1,z0,z1>` (mm): every view is fitted to that box's corners instead of this run's parts, so two runs of a
+      // changed part are seen through the same cameras; `--close=<box>` adds a front view fitted to a smaller box.
+      const box = (flag: string): N.Point[] | undefined => {
+        const text: string | undefined = process.argv.find((arg: string): boolean => arg.startsWith(flag))?.slice(flag.length);
+        if (text === undefined) return undefined;
+        const [x0, x1, y0, y1, z0, z1] = text.split(",").map((x: string): number => Number(x) / 1000) as number[];
+        return [x0!, x1!].flatMap((x: number): N.Point[] =>
+          [y0!, y1!].flatMap((y: number): N.Point[] => [z0!, z1!].map((z: number): N.Point => [x, y, z])),
+        );
+      };
+      const parts: N.Point[] = box("--frame=") ?? bounds.filter((_: N.Point, v: number): boolean => owner(v) !== host);
+      const close: N.Point[] | undefined = box("--close=");
+      const views: [string, N.Point, N.Point[]][] = [
+        ["front", [1, 0, 0], parts],
+        ["back", [-1, 0, 0], parts],
+        ["left", [0, 0, 1], parts],
+        ["top", [0, 1, 0], parts],
+        ["bottom", [0, -1, 0], parts],
+        ["high-oblique", [1, 0.7, 1], parts],
+        ["low-oblique", [1, -0.7, 1], parts],
+        ...(close === undefined ? [] : [["front-close", [1, 0, 0], close] as [string, N.Point, N.Point[]]]),
       ];
-      for (const [view, direction] of views) {
-        const camera: N.Camera = aimed(view, direction, parts, 1000, 1000);
+      // The ear's construction lines over its clay: the plate's rings at its knots and its lines at 24 phases, read on its loft.
+      const lines: N.Curve[] = region === "ear" ? plateLines(neutral) : [];
+      for (const [view, direction, framed] of views) {
+        const camera: N.Camera = aimed(view, direction, framed, 1000, 1000);
         await shoot(region + "." + view + ".clay.png", camera, clay, "f1 | " + region + " | " + view);
         await shoot(region + "." + view + ".owners.png", camera, owners, "f1 | " + region + " owners | " + view);
+        if (lines.length > 0)
+          await shoot(region + "." + view + ".curves-over-clay.png", camera, clay, "f1 | " + region + " | " + view, lines);
       }
     }
     for (const view of thumbBase === undefined && region === undefined
