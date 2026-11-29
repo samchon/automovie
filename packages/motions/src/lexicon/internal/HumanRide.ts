@@ -202,7 +202,11 @@ export namespace HumanRide {
       const sat: IAutoMovieVector3 | undefined =
         saddle === undefined
           ? undefined
-          : support.prop.point?.(saddle, context.start)?.point;
+          : support.prop.point?.(
+              saddle,
+              context.start,
+              support.state?.(context.start) ?? {},
+            )?.point;
       const equestrian: ReturnType<typeof prepareHumanEquestrianRide> =
         prepareHumanEquestrianRide(context, origin, sat);
       // An arm that takes no grip of the ride keeps where its entry displays it, resting or holding a prop; an articulation bends and tips the trunk over the pelvis, so there it rides the pelvis (`RideRestingHands`).
@@ -244,7 +248,7 @@ export namespace HumanRide {
       ): IAutoMovieVector3 {
         const moved: IAutoMovieVector3 | undefined =
           sample?.point(id).translation ??
-          support.prop.point?.(id, film)?.point;
+          support.prop.point?.(id, film, support.state?.(film) ?? {})?.point;
         return moved === undefined
           ? { x: 0, y: 0, z: 0 }
           : AutoMovieEngineVector3.subtract(

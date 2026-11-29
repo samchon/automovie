@@ -151,7 +151,7 @@ export function planSnowGlide(
   function read(at: number): IAutoMovieMotionHumanMountRider.IHoldGrip {
     const film: number = context.start + at;
     const moving: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-      pole.prop.point?.(stroke.grip, film);
+      pole.prop.point?.(stroke.grip, film, pole.state?.(film) ?? {});
     if (moving === undefined && !Object.hasOwn(pole.prop.points, stroke.grip))
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",

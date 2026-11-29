@@ -55,7 +55,7 @@ export function HumanMountedFrame(
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(contact.frame.rotation);
   return (film: number): IAutoMovieRigidTransform => {
     const read: ReturnType<NonNullable<typeof support.prop.point>> =
-      support.prop.point?.(id, film);
+      support.prop.point?.(id, film, support.state?.(film) ?? {});
     if (read?.rotation !== undefined)
       return {
         position: read.point,
@@ -98,7 +98,7 @@ export namespace HumanMountedFrame {
     film: number,
   ): IAutoMovieVector3 {
     const read: ReturnType<NonNullable<typeof support.prop.point>> =
-      support.prop.point?.(id, film);
+      support.prop.point?.(id, film, support.state?.(film) ?? {});
     if (read !== undefined) return read.point;
     const declared: IAutoMovieAffordance = support.prop.affordances!.find(
       (a: IAutoMovieAffordance): boolean => a.id === id,

@@ -51,25 +51,43 @@ export interface IAutoMovieMotionHumanProp {
    * here instead, so a foot or a hand aimed at it follows the part and not the
    * place the part had at rest.
    *
+   * The prop's own movement and the performance's articulation state compose:
+   * the point is on the part as the prop moves it, with `state`'s articulations
+   * set on top, so a stirrup iron a mount swings out from a horse on its course
+   * is where the swing carries it on the moving horse.
+   *
    * @param id The point's name, one of `points`.
    * @param seconds Film seconds.
+   * @param state The travel of the prop's articulations at that second, as the
+   *   performance holds them (`AutoMovieMotionHumanPerformance.state`: its
+   *   tracks and the drives acts write), or as a planner reads them
+   *   (`IAutoMovieMotionHumanPropReader.state`). An articulation absent from it
+   *   keeps the travel the prop's own movement gives it, so an empty record
+   *   reads the part as the prop alone moves it.
    * @returns The point and its outward unit normal, world metres; undefined for
    *   a point that only moves with the prop's frame.
    */
   point?(
     id: string,
     seconds: number,
+    state: Readonly<Record<string, number>>,
   ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined;
 
   /**
    * The prop-local material geometry supplied by an externally posed model,
-   * such as a horse at its gait. A snapshot reads it at the requested film
-   * second in preference to the geometry of the articulation state.
+   * such as a horse at its gait, with the performance's articulation state
+   * composed on it as for `point`. A snapshot reads it at the requested film
+   * second in preference to the geometry of the articulation state alone.
    *
    * @param seconds Film seconds.
+   * @param state The travel of the prop's articulations at that second, as for
+   *   `point`; an articulation absent from it keeps the posed model's travel.
    * @returns The posed affordances and colliders in the prop's own frame.
    */
-  poseAt?(seconds: number): IAutoMovieMotionHumanProp.IPosed;
+  poseAt?(
+    seconds: number,
+    state: Readonly<Record<string, number>>,
+  ): IAutoMovieMotionHumanProp.IPosed;
 
   /**
    * The person and bone the prop is worn on from the film's start, with its

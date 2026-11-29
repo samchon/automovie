@@ -400,7 +400,7 @@ function worldSocket(
   seconds: number,
 ): IAutoMovieRigidTransform {
   const placed: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-    reader.prop.point?.(id, seconds);
+    reader.prop.point?.(id, seconds, reader.state?.(seconds) ?? {});
   if (placed?.rotation !== undefined) {
     const moving: IAutoMovieRigidTransform = {
       position: placed.point,

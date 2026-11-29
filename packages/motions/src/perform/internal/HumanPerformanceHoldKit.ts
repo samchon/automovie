@@ -368,7 +368,11 @@ function socket(
 
   // A receiver that publishes its contacts' displayed frames carries the socket where it displays it, as a put-down onto it aimed.
   const placed: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-    onto.point?.(mount.point, seconds);
+    onto.point?.(
+      mount.point,
+      seconds,
+      HumanPerformanceObject.state(self, onto, seconds),
+    );
   if (placed?.rotation !== undefined)
     return { position: placed.point, rotation: placed.rotation };
   const frame: IAutoMovieRigidTransform = HumanPerformanceHold.frame(

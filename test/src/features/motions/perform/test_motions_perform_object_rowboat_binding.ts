@@ -48,12 +48,12 @@ export function test_motions_perform_object_rowboat_binding(): void {
   );
   TestValidator.equals(
     "before a negative start the oar is held at course zero",
-    earlier.point("leftHandle", -3),
+    earlier.point("leftHandle", -3, {}),
     native.frame("leftHandle", 0),
   );
   TestValidator.equals(
     "the bound oar advances from the negative start",
-    earlier.point("leftHandle", -1),
+    earlier.point("leftHandle", -1, {}),
     native.frame("leftHandle", 1),
   );
 
@@ -102,8 +102,12 @@ export function test_motions_perform_object_rowboat_binding(): void {
         boat,
         binding.motion(0),
         binding.motion,
-        (id: string, seconds: number): ReturnType<typeof binding.point> =>
-          binding.point(id, seconds),
+        (
+          id: string,
+          seconds: number,
+          state: Readonly<Record<string, number>>,
+        ): ReturnType<typeof binding.point> =>
+          binding.point(id, seconds, state),
       );
     TestValidator.predicate(
       "an opaque reader does not inherit a stationary domain",

@@ -101,21 +101,48 @@ export function playgroundVehicleCourse(
       ),
     };
   }
+  // The ride's sample with the performance's articulation state composed on
+  // it: a travel the state names is set on the moved model, any other keeps
+  // the ride's own or its joint key's. One second's composition is shared by
+  // every contact read at it.
+  let composed:
+    | { seconds: number; key: string; model: SceneArchetype.Model }
+    | undefined;
+  function posed(
+    seconds: number,
+    given: Readonly<Record<string, number>>,
+  ): SceneArchetype.Model {
+    const shown: SceneArchetype.Model = at(seconds).archetype;
+    const own: Partial<Record<string, number>> =
+      keyed.length === 0 ? shown.state : state(seconds);
+    const set: Partial<Record<string, number>> = { ...own, ...given };
+    if (
+      keyed.length === 0 &&
+      Object.keys(given).every(
+        (articulation: string): boolean =>
+          own[articulation] === given[articulation],
+      )
+    )
+      return shown;
+    const key: string = JSON.stringify(set);
+    if (composed?.seconds !== seconds || composed.key !== key)
+      composed = { seconds, key, model: shown.articulate(set) };
+    return composed.model;
+  }
   return {
     placement: (seconds: number): IAutoMovieRigidTransform => {
       const pose: IAutoMovieTransform = at(seconds).placement;
       return { position: pose.translation, rotation: pose.rotation };
     },
-    contact: (id: string, seconds: number): IAutoMovieTransform => {
-      const shown: AutoMovieArchetypeRide.ISample<string, string> = at(seconds);
-      return AutoMovieArchetypeFrame.compose(
-        shown.placement,
-        (keyed.length === 0
-          ? shown.archetype
-          : model.articulate(state(seconds))
-        ).affordance(id).frame,
-      );
-    },
+    contact: (
+      id: string,
+      seconds: number,
+      given: Readonly<Record<string, number>>,
+    ): IAutoMovieTransform =>
+      AutoMovieArchetypeFrame.compose(
+        at(seconds).placement,
+        posed(seconds, given).affordance(id).frame,
+      ),
     gaits: ride.instants
       .filter(
         (
@@ -152,10 +179,16 @@ export namespace playgroundVehicleCourse {
     placement: (seconds: number) => IAutoMovieRigidTransform;
 
     /**
-     * A named affordance's world frame at a film second, on the articulated
-     * model.
+     * A named affordance's world frame at a film second, on the ride's model
+     * with the performance's articulation state composed on it
+     * (`IAutoMovieMotionHumanProp.point`): a travel the state names is set, any
+     * other keeps the ride's own or its joint key's.
      */
-    contact: (id: string, seconds: number) => IAutoMovieTransform;
+    contact: (
+      id: string,
+      seconds: number,
+      state: Readonly<Record<string, number>>,
+    ) => IAutoMovieTransform;
 
     /**
      * The ride's own gait changes, each named by its `gait:<from>-<to>` label

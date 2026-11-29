@@ -113,7 +113,11 @@ export namespace AquaticCrew {
         side === "left" ? params.leftGrip : params.rightGrip;
       return name === undefined
         ? undefined
-        : carrier.prop.point?.(name, start + seconds)?.point;
+        : carrier.prop.point?.(
+            name,
+            start + seconds,
+            carrier.state?.(start + seconds) ?? {},
+          )?.point;
     }
     for (const side of ["left", "right"] as const) {
       const name: string | undefined =

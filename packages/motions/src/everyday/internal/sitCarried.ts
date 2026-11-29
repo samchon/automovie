@@ -108,7 +108,7 @@ export namespace sitCarried {
     ): IAutoMovieRigidTransform | undefined {
       if (read.site !== undefined) return read.site(id, film);
       const point: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-        read.prop.point?.(id, film);
+        read.prop.point?.(id, film, read.state?.(film) ?? {});
       return point === undefined
         ? undefined
         : { position: point.point, rotation: point.rotation ?? fallback };

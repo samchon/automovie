@@ -132,9 +132,9 @@ export function test_motions_perform_human_object(): void {
       prop.motion === undefined &&
       near(moving.motion!(2).position, P(2, 0, 0)) &&
       near(turn(moving.motion!(2).rotation, P(0, 0, 1)), P(1, 0, 0)) &&
-      moving.point!("lever", 1) === undefined &&
-      near(moving.point!("pull", 3)!.point, P(3, 1, 0)) &&
-      near(moving.point!("pull", 3)!.normal, P(-1, 0, 0)),
+      moving.point!("lever", 1, {}) === undefined &&
+      near(moving.point!("pull", 3, {})!.point, P(3, 1, 0)) &&
+      near(moving.point!("pull", 3, {})!.normal, P(-1, 0, 0)),
   );
 
   // 3. A seat.

@@ -222,10 +222,8 @@ export function formatSceneChain(
           o.joints === undefined
             ? `${name}Ride.at(0).archetype.state`
             : `${name}State(0)`;
-        const read =
-          o.joints === undefined
-            ? `${name}Ride.frame(id as Parameters<typeof ${name}Ride.frame>[0], seconds)`
-            : `archetypes.AutoMovieArchetypeFrame.compose(${name}Ride.at(seconds).placement, ${name}.articulate(${state}).affordance(id as Parameters<typeof ${name}.affordance>[0]).frame)`;
+        // The performance's articulation state composes on the ride's own.
+        const read = `archetypes.AutoMovieArchetypeFrame.compose(${name}Ride.at(seconds).placement, ${name}Ride.at(seconds).archetype.articulate({ ...${state}, ...state }).affordance(id as Parameters<typeof ${name}.affordance>[0]).frame)`;
         const travel: string =
           aid !== undefined
             ? ", " +
@@ -240,7 +238,7 @@ export function formatSceneChain(
               : `, (seconds) => {
     const { translation, rotation } = ${name}Ride.at(seconds).placement;
     return { position: translation, rotation };
-  }, (id, seconds) => ${read}, Object.keys(${homeState}).map((articulation) => ({
+  }, (id, seconds, state) => ${read}, Object.keys(${homeState}).map((articulation) => ({
     articulation, start: 0, travel: (seconds) => Reflect.get(${state}, articulation) ?? 0,
   }))`;
         const made: string = `AutoMovieMotionHumanObject.prop(${JSON.stringify(o.subject)}, ${name}, ${name}At${travel})`;

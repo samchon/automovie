@@ -155,7 +155,11 @@ export namespace HumanPerformanceAim {
           });
         // A part that moves within the prop is where the prop says it is.
         const moving: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-          prop.point?.(target.point, seconds);
+          prop.point?.(
+            target.point,
+            seconds,
+            HumanPerformanceObject.state(self, prop, seconds),
+          );
         if (moving !== undefined) return moving;
         // A prop the performer carries is read on the performer's own body,
         // as their own region is (`HumanPerformanceRead.prop`).

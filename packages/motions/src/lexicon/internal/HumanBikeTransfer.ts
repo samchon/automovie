@@ -101,6 +101,7 @@ function planHumanBikeTransfer(
     const point: IAutoMovieVector3 | undefined = bicycle.prop.point?.(
       `${side}Pedal`,
       start,
+      bicycle.state?.(start) ?? {},
     )?.point;
     if (point !== undefined) pedals[side] = point;
   }
@@ -138,6 +139,7 @@ function planHumanBikeTransfer(
       const point: IAutoMovieVector3 | undefined = bicycle.prop.point?.(
         `${side}Pedal`,
         film,
+        bicycle.state?.(film) ?? {},
       )?.point;
       if (point !== undefined) now[side] = point;
     }

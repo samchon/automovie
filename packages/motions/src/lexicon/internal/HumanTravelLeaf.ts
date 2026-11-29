@@ -156,6 +156,7 @@ export namespace HumanTravelLeaf {
           const moved: IOpenDoorHandleMoved | undefined = door.prop.point?.(
             id,
             film,
+            door.state?.(film) ?? {},
           );
           const turn: IAutoMovieQuaternion | undefined =
             affordance?.frame.rotation;

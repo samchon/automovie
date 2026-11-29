@@ -98,7 +98,11 @@ function planHumanBicycleEffort(
   function point(
     id: string,
   ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined {
-    return bicycle.prop.point?.(id, context.start);
+    return bicycle.prop.point?.(
+      id,
+      context.start,
+      bicycle.state?.(context.start) ?? {},
+    );
   }
   const saddle: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
     point(seat);

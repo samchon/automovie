@@ -130,7 +130,7 @@ export namespace AquaticProp {
           });
         const placed = articulated
           ? undefined
-          : carrier.prop.point?.(id, seconds);
+          : carrier.prop.point?.(id, seconds, carrier.state?.(seconds) ?? {});
         return {
           affordance,
           world: {

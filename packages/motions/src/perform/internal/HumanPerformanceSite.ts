@@ -18,10 +18,11 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
 /*
  * A named point of a prop as a world frame at a film second: where the prop
  * itself places a part it moves (`IAutoMovieMotionHumanProp.point`, a pedal on
- * its crank, a stirrup on a trotting horse), its rotation the part's own or
- * else the prop's; otherwise the prop's displayed frame composed with the
- * point's own frame on the externally posed material, the driven articulation,
- * or the rest model. A contact planted on a moving part is held in that part's
+ * its crank, a stirrup on a trotting horse), with the performance's
+ * articulation state at that second composed on it, its rotation the part's
+ * own or else the prop's; otherwise the prop's displayed frame composed with
+ * the point's own frame on the externally posed material (the same state
+ * composed on it), the driven articulation, or the rest model. A contact planted on a moving part is held in that part's
  * frame. A point the prop names without a frame keeps the prop's own rotation.
  * Parameter self: The performance.
  * Parameter subject: The prop.
@@ -50,9 +51,14 @@ export function HumanPerformanceSite(
   const world: IAutoMovieRigidTransform =
     frame?.(seconds) ?? HumanPerformanceRead.prop(self, subject, seconds);
   // A part the prop itself moves (a pedal on its crank, a stirrup on a
-  // trotting horse) is where the prop places it, in the world.
+  // trotting horse) is where the prop places it, in the world, with the
+  // articulations the performance has moved composed on it.
   const placed: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-    prop.point?.(id, seconds);
+    prop.point?.(
+      id,
+      seconds,
+      HumanPerformanceObject.state(self, prop, seconds),
+    );
   if (placed !== undefined)
     return {
       position: placed.point,
@@ -60,8 +66,10 @@ export function HumanPerformanceSite(
         placed.rotation ?? world.rotation,
       ),
     };
-  const external: IAutoMovieMotionHumanProp.IPosed | undefined =
-    prop.poseAt?.(seconds);
+  const external: IAutoMovieMotionHumanProp.IPosed | undefined = prop.poseAt?.(
+    seconds,
+    HumanPerformanceObject.state(self, prop, seconds),
+  );
   const posed: readonly IAutoMovieAffordance[] | undefined =
     external?.affordances ??
     HumanPerformanceObject.driven(self, prop, seconds)?.affordances ??

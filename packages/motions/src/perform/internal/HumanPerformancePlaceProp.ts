@@ -85,7 +85,14 @@ export function HumanPerformancePlaceProp(
       prop,
       frame,
       snapshot: (seconds: number): IAutoMovieMotionHumanPropReader.ISnapshot =>
-        HumanPerformancePropSnapshot(prop, seconds, frame, driven),
+        HumanPerformancePropSnapshot(
+          prop,
+          seconds,
+          frame,
+          driven,
+          (at: number): Readonly<Record<string, number>> =>
+            HumanPerformanceObject.state(self, prop, at),
+        ),
       site: (id: string, seconds: number): IAutoMovieRigidTransform =>
         HumanPerformanceSite(self, subject, id, seconds, frame),
       restsThrough: (seconds: number): boolean =>

@@ -127,13 +127,17 @@ export namespace AutoMovieMotionHumanObject {
    *   absent.
    * @param contact The world frame of one of its contacts at a film second, for
    *   an object whose parts move within it, such as a pedal on its crank (an
-   *   archetype ride's `frame`); each contact moves rigidly with the object
-   *   when absent.
+   *   archetype ride's `frame`), with the performance's articulation state at
+   *   that second composed on the object's own movement
+   *   (`IAutoMovieMotionHumanProp.point`): an articulation the state names is
+   *   set on the moved model, one it leaves out keeps the travel the movement
+   *   gives it. Each contact moves rigidly with the object when absent.
    * @param tracks The object's own movements after a trigger, each an
    *   articulation's travel from its start (`IHumanProp.tracks`); none when
    *   absent.
-   * @param modelAt The model posed in its own frame at a film second, read when
-   *   action preparation asks for a material snapshot.
+   * @param modelAt The model posed in its own frame at a film second, with the
+   *   performance's articulation state composed on it as for `contact`, read
+   *   when action preparation asks for a material snapshot.
    * @returns The prop with the pose readers supplied by the model and its
    *   track.
    */
@@ -142,9 +146,16 @@ export namespace AutoMovieMotionHumanObject {
     model: IAutoMovieMotionHumanObject.IModel,
     placement: IAutoMovieMotionHumanObject.Placement,
     motion?: (seconds: number) => IAutoMovieMotionHumanObject.Placement,
-    contact?: (id: string, seconds: number) => IAutoMovieTransform,
+    contact?: (
+      id: string,
+      seconds: number,
+      state: Readonly<Record<string, number>>,
+    ) => IAutoMovieTransform,
     tracks?: readonly IAutoMovieMotionHumanProp.ITrack[],
-    modelAt?: (seconds: number) => IAutoMovieMotionHumanObject.IModel,
+    modelAt?: (
+      seconds: number,
+      state: Readonly<Record<string, number>>,
+    ) => IAutoMovieMotionHumanObject.IModel,
   ): IAutoMovieMotionHumanProp {
     const affordances: readonly IAutoMovieAffordance[] =
       model.affordances ?? [];
@@ -203,8 +214,11 @@ export namespace AutoMovieMotionHumanObject {
       ...(modelAt === undefined
         ? {}
         : {
-            poseAt: (seconds: number): IAutoMovieMotionHumanProp.IPosed =>
-              posedModel(modelAt(seconds)),
+            poseAt: (
+              seconds: number,
+              state: Readonly<Record<string, number>>,
+            ): IAutoMovieMotionHumanProp.IPosed =>
+              posedModel(modelAt(seconds, state)),
           }),
       ...(motion === undefined
         ? {}
@@ -218,9 +232,10 @@ export namespace AutoMovieMotionHumanObject {
             point: (
               id: string,
               seconds: number,
+              state: Readonly<Record<string, number>>,
             ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined => {
               if (!ids.has(id)) return undefined;
-              const at: IAutoMovieTransform = contact(id, seconds);
+              const at: IAutoMovieTransform = contact(id, seconds, state);
               return {
                 point: at.translation,
                 rotation: at.rotation,

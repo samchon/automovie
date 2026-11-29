@@ -515,7 +515,7 @@ function requireKeyboardClearance(
   const shapes: readonly IAutoMoviePhysicalShape[] =
     (
       snapshot?.posed ??
-      read.prop.poseAt?.(seconds) ??
+      read.prop.poseAt?.(seconds, read.state?.(seconds) ?? {}) ??
       read.prop.articulate?.(read.state?.(seconds) ?? {}) ??
       read.prop
     ).shapes ?? [];

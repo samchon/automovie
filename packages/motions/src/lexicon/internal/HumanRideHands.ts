@@ -123,7 +123,7 @@ export function HumanRideHands(
     const placed: IAutoMovieTransform | undefined = sample?.point(id);
     const part: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
       placed === undefined
-        ? support.prop.point?.(id, film)
+        ? support.prop.point?.(id, film, support.state?.(film) ?? {})
         : {
             point: placed.translation,
             rotation: placed.rotation,
@@ -228,7 +228,11 @@ export function HumanRideHands(
           : (): IAutoMovieRigidTransform | undefined => {
               const current:
                 | IAutoMovieMotionHumanProp.IPlacedPoint
-                | undefined = support.prop.point!(seat.id, heldAt);
+                | undefined = support.prop.point!(
+                seat.id,
+                heldAt,
+                support.state?.(heldAt) ?? {},
+              );
               if (current?.rotation === undefined) return undefined;
               return {
                 position: AutoMovieEngineVector3.add(

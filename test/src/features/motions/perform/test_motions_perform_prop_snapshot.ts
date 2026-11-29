@@ -20,19 +20,23 @@ const NEUTRAL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /**
  * An externally posed model supplies the snapshot at the very same film second
- * as the displayed frame. It owns even an absent collider list. An internally
- * driven model supplies local geometry only without an external pose; a rigid
- * model uses its declared rest geometry. A named world site uses the same posed
- * payload when no explicit world point owns it, including a site that the
- * payload removes.
+ * as the displayed frame, posed with the performance's articulation state of
+ * that second. It owns even an absent collider list. An internally driven model
+ * supplies local geometry only without an external pose; a rigid model uses its
+ * declared rest geometry. A named world site uses the same posed payload when
+ * no explicit world point owns it, including a site that the payload removes.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names carrier time, external geometry precedence, absent colliders, driven and rigid fallbacks, and world site ownership.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the snapshot and site owners with literal carrier, posed model and articulation callbacks, recording which reader runs and at what seconds. It checks geometry, removes the external site's payload, and tests the explicit world point without a model read.
- * @evidence contracts/development/testing.md#independent-expectations At 2 s the carrier X is 18 and the posed seat offset is 1/4, so its named world X is 18.25. The collider is another 1/4 m away. At 3 s the model omits its collider. An explicit world site at X = 32 + t returns 35 at 3 s.
+ * @evidence contracts/development/testing.md#independent-expectations At 2 s the carrier X is 18 and the posed seat offset is 1/4, so its named world X is 18.25. The collider is another 1/4 m away. At 3 s the model omits its collider. The state reader gives a slide of t/4, so the external pose receives 1/2 at 2 s and 3/4 at 3 s. An explicit world site at X = 32 + t returns 35 at 3 s.
  */
 export function test_motions_perform_prop_snapshot(): void {
   const modelReads: number[] = [];
   const drivenReads: number[] = [];
+  const composed: Readonly<Record<string, number>>[] = [];
+  function travel(seconds: number): Readonly<Record<string, number>> {
+    return { slide: seconds / 4 };
+  }
   const atRest: IAutoMovieMotionHumanObject.Placement = { at: x(0), yaw: 0 };
   const stateful: IAutoMovieMotionHumanObject.IModel = {
     ...model(1 / 8),
@@ -50,8 +54,12 @@ export function test_motions_perform_prop_snapshot(): void {
     }),
     undefined,
     undefined,
-    (seconds: number): IAutoMovieMotionHumanObject.IModel => {
+    (
+      seconds: number,
+      state: Readonly<Record<string, number>>,
+    ): IAutoMovieMotionHumanObject.IModel => {
       modelReads.push(seconds);
+      composed.push(state);
       return seconds === 4
         ? { affordances: [] }
         : model(seconds / 8, seconds < 3);
@@ -85,9 +93,9 @@ export function test_motions_perform_prop_snapshot(): void {
   );
 
   const tracked: IAutoMovieMotionHumanPropReader.ISnapshot =
-    HumanPerformancePropSnapshot(moving, 2, frame, driven);
+    HumanPerformancePropSnapshot(moving, 2, frame, driven, travel);
   const absent: IAutoMovieMotionHumanPropReader.ISnapshot =
-    HumanPerformancePropSnapshot(moving, 3, frame, driven);
+    HumanPerformancePropSnapshot(moving, 3, frame, driven, travel);
   TestValidator.equals(
     "the carrier view and posed geometry share film time",
     [
@@ -109,15 +117,20 @@ export function test_motions_perform_prop_snapshot(): void {
     [2, 3],
   );
   TestValidator.equals(
+    "the external pose receives the articulation state of its second",
+    composed,
+    [{ slide: 1 / 2 }, { slide: 3 / 4 }],
+  );
+  TestValidator.equals(
     "the external pose bypasses articulation",
     drivenReads,
     [],
   );
 
   const swung: IAutoMovieMotionHumanPropReader.ISnapshot =
-    HumanPerformancePropSnapshot(articulated, 2, frame, driven);
+    HumanPerformancePropSnapshot(articulated, 2, frame, driven, travel);
   const still: IAutoMovieMotionHumanPropReader.ISnapshot =
-    HumanPerformancePropSnapshot(rigid, 2, frame, () => undefined);
+    HumanPerformancePropSnapshot(rigid, 2, frame, () => undefined, travel);
   TestValidator.equals(
     "driven and rigid geometry stay in prop space",
     [

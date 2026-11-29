@@ -214,7 +214,11 @@ function planHumanHandrimStroke(
       frame: IAutoMovieRigidTransform,
     ): HumanHandrimStrokeData.Grip {
       const hit: ReturnType<NonNullable<typeof chair.prop.point>> =
-        chair.prop.point?.(rim, context.start + at);
+        chair.prop.point?.(
+          rim,
+          context.start + at,
+          chair.state?.(context.start + at) ?? {},
+        );
       if (hit === undefined) return HumanHandrimStrokeRefuseRim(on, rim, side);
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         frame.position,

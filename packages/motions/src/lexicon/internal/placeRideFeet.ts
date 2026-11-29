@@ -301,6 +301,7 @@ export namespace placeRideFeet {
       const began: IAutoMovieVector3 | undefined = support.prop.point?.(
         id,
         context.start,
+        support.state?.(context.start) ?? {},
       )?.point;
       if (began !== undefined) pedals.push({ side, id, began });
     }
@@ -471,7 +472,7 @@ export namespace placeRideFeet {
       contact,
       at(film: number): IAutoMovieMotionHumanProp.IPlacedPoint {
         const point: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-          support.prop.point?.(id, film);
+          support.prop.point?.(id, film, support.state?.(film) ?? {});
         if (point !== undefined) return point;
         const frame: IAutoMovieRigidTransform = support.frame(film);
         return {
