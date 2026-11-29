@@ -17,36 +17,35 @@ export namespace AutoMovieEngineMotionStride {
    * Plan one limb's stances and swings over a window, as a pure function of
    * time.
    *
-   * Stance `k` runs from the cycle's turns `k + touchdown` to
-   * `k + touchdown + duty`, read back to film seconds through the cycle's
-   * `when`: the touchdown share and duty factor of Hildebrand's
-   * gait diagram (Hildebrand, "Symmetrical gaits of horses", Science 150,
-   * 1965). Its plant is Raibert's neutral point (Raibert, Legged Robots That
-   * Balance, 1986, ch. 2): where the mount is at the stance's middle second,
-   * so the mount passes over the foot halfway through the stance and the leg
-   * sweeps symmetrically. On a straight at speed `v` that is `v T_s / 2` ahead
-   * of the mount's touchdown position for a stance of `T_s` seconds; on a
-   * curve or under acceleration it stays exact where the linear formula is
-   * not. Raibert's speed-error term `k (v − v_d)` is a feedback correction of
-   * a hopping controller and is zero for a kinematic plan, so it is omitted.
-   * The plant lies on the ground's height under it and faces the carrier's
-   * heading at the same second.
+   * Stance `k` runs from the cycle's turns `k + touchdown` to `k + touchdown +
+   * duty`, read back to film seconds through the cycle's `when`: the touchdown
+   * share and duty factor of Hildebrand's gait diagram (Hildebrand,
+   * "Symmetrical gaits of horses", Science 150, 1965). Its plant is Raibert's
+   * neutral point (Raibert, Legged Robots That Balance, 1986, ch. 2): where the
+   * mount is at the stance's middle second, so the mount passes over the foot
+   * halfway through the stance and the leg sweeps symmetrically. On a straight
+   * at speed `v` that is `v T_s / 2` ahead of the mount's touchdown position
+   * for a stance of `T_s` seconds; on a curve or under acceleration it stays
+   * exact where the linear formula is not. Raibert's speed-error term `k (v −
+   * v_d)` is a feedback correction of a hopping controller and is zero for a
+   * kinematic plan, so it is omitted. The plant lies on the ground's height
+   * under it and faces the carrier's heading at the same second.
    *
    * Between plants the foot moves horizontally on the minimum-jerk quintic
    * (Flash and Hogan 1985), so it lifts off and lands with zero horizontal
    * speed. Its height runs between the plants' heights on the same quintic,
    * plus `lift × sin(π u)` over the swing's progress `u` (as procedural
    * locomotion lifts a swing foot; Johansen, "Automated semi-procedural
-   * animation for character locomotion", 2009), so the apex is at mid-swing
-   * and the foot meets the ground descending. Its heading turns the shorter
-   * way on the quintic.
+   * animation for character locomotion", 2009), so the apex is at mid-swing and
+   * the foot meets the ground descending. Its heading turns the shorter way on
+   * the quintic.
    *
-   * Stances are found once from the cycle's inverse; a read only searches
-   * them, so the same second gives the same foot in any read order. A cycle
-   * that stops (its `when` infinite) leaves its last stance planted for good,
-   * plants it at the middle of that stance's part inside the window, and
-   * starts no later stance; before the first touchdown the foot stands on its
-   * first plant.
+   * Stances are found once from the cycle's inverse; a read only searches them,
+   * so the same second gives the same foot in any read order. A cycle that
+   * stops (its `when` infinite) leaves its last stance planted for good, plants
+   * it at the middle of that stance's part inside the window, and starts no
+   * later stance; before the first touchdown the foot stands on its first
+   * plant.
    *
    * @param props The carrier, mount, cycle, footfall row, lift, ground and
    *   window.
@@ -80,9 +79,7 @@ export namespace AutoMovieEngineMotionStride {
 
     // The first stance is the one in progress or last left at `from`; the last
     // is the one in progress at `to`, or the next one when `to` is in a swing.
-    const first: number = Math.floor(
-      props.cycle.turns(props.from) - touchdown,
-    );
+    const first: number = Math.floor(props.cycle.turns(props.from) - touchdown);
     const end: number = props.cycle.turns(props.to) - touchdown;
     const last: number =
       end - Math.floor(end) > duty ? Math.floor(end) + 1 : Math.floor(end);
@@ -93,18 +90,98 @@ export namespace AutoMovieEngineMotionStride {
       // exists. The first stance's touchdown is at or before the turns at
       // `from`, so it is always reached.
       if (start === Infinity) break;
-      stances.push(stance(props, ground, index, start));
+      const lift: number = props.cycle.when(index + touchdown + duty);
+      stances.push(stance(props, ground, index, start, lift));
     }
-
-    return {
-      success: true,
-      value: {
-        stances,
-        sample: (seconds: number): IAutoMovieMotionStride.IFoot =>
-          sample(props, stances, Math.min(Math.max(seconds, props.from), props.to)),
-      },
-    };
+    return assemble(props, stances);
   }
+
+  /**
+   * Plan one limb's swings between stances given as windows of film seconds, as
+   * a pure function of time: for a limb whose touchdown and duty change from
+   * stride to stride, as a legged law's stances do across a change of gait or
+   * at a square halt.
+   *
+   * Each window's plant is Raibert's neutral point, the mount's position at the
+   * window's middle second on the ground, facing the carrier's heading then; a
+   * window that never ends takes the middle of its part inside the planned
+   * window. Between windows the foot swings as in `plan`: minimum-jerk in plan
+   * and height, plus `lift × sin(π u)`. Before the first window the foot stands
+   * on its first plant, and after the last it stays there.
+   *
+   * @param props The carrier, mount, stance windows, lift, ground and window.
+   * @returns The plan, its stances indexed by their position among the given
+   *   windows, or a refusal when no window is given, a window ends before it
+   *   starts or starts before the one before it ends, the lift is negative or
+   *   the planned window ends before it starts.
+   */
+  export function place(
+    props: IAutoMovieMotionStride.IPlace,
+  ): IAutoMovieMotionStride.ISuccess | IAutoMovieMotionStride.IFailure {
+    if (props.stances.length === 0)
+      return { success: false, reason: "no stance window is given" };
+    for (let k: number = 0; k < props.stances.length; ++k) {
+      const window: IAutoMovieMotionStride.IWindow = props.stances[k]!;
+      if (window.end < window.start)
+        return {
+          success: false,
+          reason: `stance ${k} lifts at ${window.end} s before it lands at ${window.start} s`,
+        };
+      if (k > 0 && window.start < props.stances[k - 1]!.end)
+        return {
+          success: false,
+          reason: `stance ${k} lands at ${window.start} s before stance ${k - 1} lifts at ${props.stances[k - 1]!.end} s`,
+        };
+    }
+    if (props.lift < 0)
+      return { success: false, reason: `the lift ${props.lift} m is negative` };
+    if (props.to < props.from)
+      return {
+        success: false,
+        reason: `the window ends at ${props.to} s before it starts at ${props.from} s`,
+      };
+    const ground: IAutoMovieMotionGround = props.ground ?? LEVEL;
+    return assemble(
+      props,
+      props.stances.map(
+        (
+          window: IAutoMovieMotionStride.IWindow,
+          index: number,
+        ): IAutoMovieMotionStride.IStance =>
+          stance(props, ground, index, window.start, window.end),
+      ),
+    );
+  }
+}
+
+/*
+ * What a stance's plant and a swing's sample read: the carrier, the mount, the
+ * lift and the planned window.
+ */
+type IFrame = Pick<
+  IAutoMovieMotionStride.IPlace,
+  "carrier" | "mount" | "lift" | "from" | "to"
+>;
+
+/*
+ * The plan over its stances: reads clamp to the planned window.
+ */
+function assemble(
+  props: IFrame,
+  stances: IAutoMovieMotionStride.IStance[],
+): IAutoMovieMotionStride.ISuccess {
+  return {
+    success: true,
+    value: {
+      stances,
+      sample: (seconds: number): IAutoMovieMotionStride.IFoot =>
+        sample(
+          props,
+          stances,
+          Math.min(Math.max(seconds, props.from), props.to),
+        ),
+    },
+  };
 }
 
 /*
@@ -118,19 +195,17 @@ const LEVEL: IAutoMovieMotionGround = { height: (): number => 0 };
 const DEGREE: number = Math.PI / 180;
 
 /*
- * Stance `index` touching down at `start`: its lift-off from the cycle's
- * inverse and its plant at the window's middle second, or, for a stance the
- * cycle never ends, at the middle of its part inside the planned window.
+ * Stance `index` from `start` to `end`: its plant at the stance's middle
+ * second, or, for a stance that never ends, at the middle of its part inside
+ * the planned window.
  */
 function stance(
-  props: IAutoMovieMotionStride.IProps,
+  props: IFrame,
   ground: IAutoMovieMotionGround,
   index: number,
   start: number,
+  end: number,
 ): IAutoMovieMotionStride.IStance {
-  const end: number = props.cycle.when(
-    index + props.footfall.touchdown + props.footfall.duty,
-  );
   const middle: number =
     end === Infinity
       ? (start + Math.max(start, props.to)) / 2
@@ -151,7 +226,7 @@ function stance(
  * started, or swinging from it to the next.
  */
 function sample(
-  props: IAutoMovieMotionStride.IProps,
+  props: IFrame,
   stances: readonly IAutoMovieMotionStride.IStance[],
   seconds: number,
 ): IAutoMovieMotionStride.IFoot {

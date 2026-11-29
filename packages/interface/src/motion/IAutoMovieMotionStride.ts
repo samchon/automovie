@@ -8,11 +8,15 @@ import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
  * hoof or paw is planted on the ground and how it swings between plants, for
  * any legged entity.
  *
- * `AutoMovieEngineMotionStride.plan` reads them. A stance is a window of the
- * limb's cycle set by its touchdown phase and duty factor, the two variables of
- * Hildebrand's gait diagram (Hildebrand 1965). The plant is the neutral point
- * of Raibert's foot placement (Raibert 1986): where the limb's mount is at the
- * middle of the stance, so the leg sweeps symmetrically under it.
+ * `AutoMovieEngineMotionStride.plan` reads them for a steady gait: a stance is
+ * a window of the limb's cycle set by its touchdown phase and duty factor, the
+ * two variables of Hildebrand's gait diagram (Hildebrand 1965).
+ * `AutoMovieEngineMotionStride.place` reads stances given as windows of film
+ * seconds instead, for a limb whose touchdown and duty change from stride to
+ * stride, such as across a change of gait or at a square halt. Either way the
+ * plant is the neutral point of Raibert's foot placement (Raibert 1986): where
+ * the limb's mount is at the middle of the stance, so the leg sweeps
+ * symmetrically under it.
  */
 export namespace IAutoMovieMotionStride {
   /** One limb's stride to plan. */
@@ -38,12 +42,15 @@ export namespace IAutoMovieMotionStride {
 
     /**
      * The limb's row of the cycle's Hildebrand footfall table: its touchdown
-     * share in `[0, 1)` and its duty factor in `(0, 1)`, the share of the
-     * cycle the foot is planted; above 0.5 is a walk (Hildebrand 1965).
+     * share in `[0, 1)` and its duty factor in `(0, 1)`, the share of the cycle
+     * the foot is planted; above 0.5 is a walk (Hildebrand 1965).
      */
     footfall: IAutoMovieMotionCycle.IFootfall;
 
-    /** The swing's apex height above the line between plants, metres; nonnegative. */
+    /**
+     * The swing's apex height above the line between plants, metres;
+     * nonnegative.
+     */
     lift: number;
 
     /** The ground the foot is planted on; level at `y = 0` when absent. */
@@ -56,24 +63,79 @@ export namespace IAutoMovieMotionStride {
     to: number;
   }
 
+  /**
+   * One limb's stances given as windows, to plant and swing the foot between:
+   * what `AutoMovieEngineMotionStride.place` reads.
+   */
+  export interface IPlace {
+    /**
+     * The world frame the limb is mounted on at a film second, such as a trunk
+     * or a pelvis; its `+Z` is forward and its `+Y` is up.
+     */
+    carrier: (seconds: number) => IAutoMovieTransform;
+
+    /**
+     * The point in the carrier's frame that the foot is planted under, metres,
+     * such as the hip or shoulder's projection with the stance width. Its
+     * height is ignored: the plant lies on the ground.
+     */
+    mount: IAutoMovieVector3;
+
+    /**
+     * The stances in time order, at least one, each starting no earlier than
+     * the one before ends: a legged law's stances for this limb.
+     */
+    stances: readonly IAutoMovieMotionStride.IWindow[];
+
+    /**
+     * The swing's apex height above the line between plants, metres;
+     * nonnegative.
+     */
+    lift: number;
+
+    /** The ground the foot is planted on; level at `y = 0` when absent. */
+    ground?: IAutoMovieMotionGround;
+
+    /** The first film second the plan covers. */
+    from: number;
+
+    /** The last film second the plan covers; not before `from`. */
+    to: number;
+  }
+
+  /** A stance's window of film seconds. */
+  export interface IWindow {
+    /** The touchdown, film seconds. */
+    start: number;
+
+    /**
+     * The lift-off, film seconds, not before `start`; `Infinity` for a foot
+     * that stays planted.
+     */
+    end: number;
+  }
+
   /** One planted window of the foot. */
   export interface IStance {
-    /** The stance's cycle index: touchdown at turns `index + touchdown`. */
+    /**
+     * The stance's index: for `plan` its cycle index, touching down at turns
+     * `index + touchdown`; for `place` its position among the given windows.
+     */
     index: number;
 
     /** The touchdown, film seconds. */
     start: number;
 
     /**
-     * The lift-off, film seconds; `Infinity` when the cycle stops before it,
-     * so the foot stays planted.
+     * The lift-off, film seconds; `Infinity` when the cycle stops before it, so
+     * the foot stays planted.
      */
     end: number;
 
     /**
-     * The plant, world metres: the mount's plan position at the stance's
-     * middle second, on the ground. A stance that never ends takes the middle
-     * of its part inside the planned window.
+     * The plant, world metres: the mount's plan position at the stance's middle
+     * second, on the ground. A stance that never ends takes the middle of its
+     * part inside the planned window.
      */
     position: IAutoMovieVector3;
 
