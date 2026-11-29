@@ -20,7 +20,6 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionHumanTiming } from "../../../../../packages/motions/src/compose/internal/motionHumanTiming";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { motionHumanBody } from "../../internal/motionHumanBody";
@@ -32,8 +31,9 @@ const WATER: number = 0;
 const CIRCUMFERENCE: number = 0.7;
 const RADIUS: number = CIRCUMFERENCE / (2 * Math.PI);
 const CONTACT: number = 0.01;
-const RECEIVE: IAutoMovieVector3 = { x: -0.4, y: 0.3, z: 4.15 };
 const CORNER: IAutoMovieVector3 = { x: 1, y: 0.55, z: 9.25 };
+const PASSER: IAutoMovieVector3 = { x: -2.6, y: WATER, z: 3.95 };
+const RECEIVER: IAutoMovieVector3 = { x: 0, y: WATER, z: 4 };
 
 /**
  * A water-supported passer releases a held ball to a receiver who catches it
@@ -41,11 +41,20 @@ const CORNER: IAutoMovieVector3 = { x: 1, y: 0.55, z: 9.25 };
  *
  * Scenarios:
  *
- * 1. The ball launches from the displayed hold and reaches the authored pass
- *    point. A receiver facing the pass takes it with the right hand while the
- *    stock defender action keeps the body water-supported.
- * 2. The original side-on receiver exceeds the hand pace limit. Moving its catch
- *    20 ms later makes the arm sweep into the head.
+ * 1. The pass is aimed at the receiver's own reach: the right palm of the stock
+ *    defender, facing the passer, at the instant its arms reach their raised
+ *    key (the law's published `block`), the ball's centre one radius out along
+ *    the palm. The ball launches from the displayed hold and reaches that
+ *    point, and the receiver, timed so its `block` falls on the ball's
+ *    arrival, takes it with the right hand while the stock defender action
+ *    keeps the body water-supported.
+ * 2. The same receiver turned side-on to the pass exceeds the hand pace limit
+ *    at the published interception. No later side-on catch has a refusal that
+ *    geometry derives: the palm's seat on the ball comes no closer than 39.4 mm
+ *    to the receiver's head hull before the pass strikes the receiver's own
+ *    raised arm, 60 to 66 ms after the interception, more than a hand's
+ *    thickness. So no instant exists at which a hand meeting the ball must lie
+ *    in the head, and only the pace refusal is asserted.
  * 3. The ball stays continuous through capture, the pass earns no goal, and the
  *    three performers pass the shipped take audit.
  * 4. In a forward goal layout, the receiver keeps the same ball through the next
@@ -54,13 +63,26 @@ const CORNER: IAutoMovieVector3 = { x: 1, y: 0.55, z: 9.25 };
  *    its stock palms straight under it, cannot reach the ball with the left
  *    palm.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the held pass, the supported catch, the following goal, the three refusal cases and the whole take audits.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the held pass, the supported catch, the following goal, the two refusal cases and the whole take audits.
  * @evidence contracts/development/testing.md#behavioral-verification Composes held, passed, caught and shot states, and reads native flights, possession, displayed palms and body bones, the actual goal cue and both whole-take verdicts. Attempts the same shot with the keeper's staged two-hand interception and records its reach refusal.
- * @evidence contracts/development/testing.md#independent-expectations The aim fixes the pass point and the circumference gives the sphere radius independently of the displayed palms. The fixed aperture and actual second launch determine the scoring plane and keeper interception. The high keeper stands under that interception, its stock palms' midpoint straight below the ball and facing its arrival, read from the product's own keeper posture. Side-on, delayed and high-keeper layouts exercise pace, swept clearance and static reach separately.
+ * @evidence contracts/development/testing.md#independent-expectations The pass point is the stock defender's own palm at its published `block` instant, read from the product's defender posture with no catch, and the circumference gives the sphere radius independently of the displayed palms. The fixed aperture and actual second launch determine the scoring plane and keeper interception. The high keeper stands under that interception, its stock palms' midpoint straight below the ball and facing its arrival, read from the product's own keeper posture. Side-on and high-keeper layouts exercise pace and static reach separately.
  */
 export function test_motions_sport_water_polo_pass(): void {
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
-  const empty: AutoMovieMotionHumanPerformance = stage(body, [], "sideOn");
+  const receiver: IReceiverStand = {
+    at: RECEIVER,
+    yaw:
+      (Math.atan2(PASSER.x - RECEIVER.x, PASSER.z - RECEIVER.z) * 180) /
+      Math.PI,
+    side: "right",
+  };
+  const target: IAutoMovieVector3 = reached(body, receiver);
+  const empty: AutoMovieMotionHumanPerformance = stage(
+    body,
+    [],
+    "sideOn",
+    target,
+  );
   const held: IAutoMovieVector3 = HumanHand.frame(
     body,
     empty.bones("passer", 0),
@@ -85,6 +107,7 @@ export function test_motions_sport_water_polo_pass(): void {
     body,
     props,
     "sideOn",
+    target,
   );
   const pass = passOnly.flights("ball")[0];
   const intercept: number | undefined = pass?.published.aim?.seconds;
@@ -100,14 +123,14 @@ export function test_motions_sport_water_polo_pass(): void {
       nclose(pass.published.sphere!.radius, RADIUS) &&
       vclose(beforeRelease, release, CONTACT) &&
       vclose(release, pass.projectile.origin) &&
-      vclose(passOnly.prop("ball", arrival).position, RECEIVE),
+      vclose(passOnly.prop("ball", arrival).position, target),
   );
 
-  const receiver: IReceiverStand = placeReceiver(body, passOnly, arrival);
   const film: AutoMovieMotionHumanPerformance = stage(
     body,
     props,
     "facing",
+    target,
     intercept,
     undefined,
     receiver,
@@ -142,7 +165,7 @@ export function test_motions_sport_water_polo_pass(): void {
       nclose(captured, arrival) &&
       nclose(captured, film.instant({ of: "receive", event: "contact" })) &&
       vclose(flight.projectile.origin, release) &&
-      vclose(centre, RECEIVE) &&
+      vclose(centre, target) &&
       nclose(AutoMovieEngineVector3.distance(palm, centre), RADIUS, CONTACT),
   );
   TestValidator.predicate(
@@ -169,27 +192,17 @@ export function test_motions_sport_water_polo_pass(): void {
   assertTakeClean("the held water polo pass", film);
 
   const early = observeThrownValue(() =>
-    stage(body, props, "sideOn", intercept),
+    stage(body, props, "sideOn", target, intercept),
   ).error;
   TestValidator.predicate(
-    "the original side-on catch exceeds the native reach pace bound",
+    "the side-on catch at the interception exceeds the native reach pace bound",
     early instanceof AutoMovieMotionHumanRefusal &&
       early.kind === "reach" &&
       early.axis === "duration" &&
       typeof early.value === "number" &&
       early.value > 1,
   );
-  const late = observeThrownValue(() =>
-    stage(body, props, "sideOn", intercept + 0.02),
-  ).error;
-  TestValidator.predicate(
-    "the later side-on catch refuses the arm path past the head",
-    late instanceof AutoMovieMotionHumanRefusal &&
-      late.kind === "reach" &&
-      late.axis === "region" &&
-      late.reason.includes("head"),
-  );
-  assertPassShot(body, ball, pass, intercept, receiver);
+  assertPassShot(body, ball, pass, intercept, receiver, target);
 }
 
 function assertPassShot(
@@ -198,6 +211,7 @@ function assertPassShot(
   pass: IAutoMovieMotionHumanPropFlight.IFlight,
   intercept: number,
   receiver: IReceiverStand,
+  target: IAutoMovieVector3,
 ): void {
   const radians: number = (receiver.yaw * Math.PI) / 180;
   const forward: IAutoMovieVector3 = {
@@ -239,6 +253,7 @@ function assertPassShot(
     body,
     props,
     "facing",
+    target,
     intercept,
     attack,
     receiver,
@@ -352,6 +367,7 @@ function assertPassShot(
       body,
       props,
       "facing",
+      target,
       intercept,
       {
         ...attack,
@@ -385,6 +401,7 @@ function stage(
   body: IAutoMovieMotionHumanBody,
   props: readonly IAutoMovieMotionHumanProp[],
   layout: "sideOn" | "facing",
+  target: IAutoMovieVector3,
   intercept?: number,
   attack?: IWaterPoloShot,
   stand?: IReceiverStand,
@@ -394,15 +411,16 @@ function stage(
     {
       subject: "passer",
       body,
-      at: { x: -2.6, y: WATER, z: 3.95 },
+      at: PASSER,
       yaw: 90,
       proficiency: { level: "trained" },
     },
     {
       subject: "shooter",
       body,
-      // Facing the pass, the receiver stands where `placeReceiver` puts it.
-      at: facing ? stand!.at : { x: 0, y: WATER, z: 4 },
+      // Facing the pass, the receiver turns to the passer; side-on, it faces
+      // along the pool with the pass arriving from its right.
+      at: RECEIVER,
       yaw: facing ? stand!.yaw : 0,
       proficiency: { level: "trained" },
     },
@@ -420,7 +438,7 @@ function stage(
       role: "attack",
       side: "right",
       water: WATER,
-      ...(props.length === 0 ? {} : { prop: "ball", at: RECEIVE }),
+      ...(props.length === 0 ? {} : { prop: "ball", at: target }),
     },
     "pass",
   );
@@ -453,6 +471,15 @@ function stage(
           : { type: "anchor-event", of: "receiveSupport", event: "relax" },
       );
     });
+    // Facing the pass, the defender reaches its raised key as the ball
+    // arrives at the palm that key holds (`reached`).
+    if (facing)
+      receiver = receiver.sync({
+        of: "pass",
+        event: "release",
+        offset: intercept,
+        align: "block",
+      });
     if (!facing || attack !== undefined)
       receiver = receiver.registered(
         "aquatic",
@@ -570,122 +597,48 @@ interface IReceiverStand {
 }
 
 /**
- * Stand the receiver for the published pass from the stock defender's reach
- * posture, read from the product rather than stored, so a change of the body's
- * geometry that moves the defender's palm moves the stand with it.
+ * The pass point the receiver reaches: the right palm of the stock defender,
+ * standing where the receiver stands and facing the passer, at the instant its
+ * arms reach their raised key (the defend law's published `block`), the ball's
+ * centre one radius out along the palm's outward normal. It is read from the
+ * product's defender posture with no catch, so a change of the body's geometry
+ * moves the pass with it.
  *
- * Each candidate faces the ball's arrival head on or 30 degrees to either side,
- * with either side leading. Its right palm is read at the instant its reach
- * toward the ball begins (`motionHumanTiming.aimed` over the shoulders'
- * distance to the ball, settled over six rounds) and its stand shifted so the
- * palm meets the ball's surface horizontally. A candidate whose shoulders lie
- * beyond the arm's reach of the ball, or with the ball behind its chest, is
- * dropped; of the rest, the one whose palm best meets the ball's height and
- * faces it stands.
+ * @param body The receiver's body.
+ * @param stand Where and how the receiver stands.
+ * @returns The ball's centre at the reach, world metres.
  */
-function placeReceiver(
+function reached(
   body: IAutoMovieMotionHumanBody,
-  source: AutoMovieMotionHumanPerformance,
-  contact: number,
-): IReceiverStand {
-  const at: IAutoMovieVector3 = source.prop("ball", contact).position;
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
-      at,
-      source.prop("ball", contact - 1e-4).position,
-    ),
-  );
-  const surface: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-    at,
-    along,
-    RADIUS,
-  );
-  const headOn: number = (Math.atan2(-along.x, -along.z) * 180) / Math.PI;
-  const limit: number =
-    body.measure.upperArm +
-    body.measure.forearm +
-    body.measure.hand +
-    body.measure.shoulderHalfWidth;
-  const ranked: [number, IReceiverStand][] = [];
-  for (const side of ["right", "left"] as const)
-    for (const offset of [-30, 0, 30]) {
-      const yaw: number = headOn + offset;
-      const probe: AutoMovieMotionHumanPerformance =
-        new AutoMovieMotionHumanPerformance({
-          seed: "water-polo-goal",
-          laws: [AutoMovieMotionHumanSwim.aquatic],
-          performers: [
-            {
-              subject: "shooter",
-              body,
-              at: { x: 0, y: WATER, z: 0 },
-              yaw,
-              proficiency: { level: "trained" },
-            },
-          ],
-          composition: AutoMovieMotionHumanChain.subject("shooter").registered(
-            "aquatic",
-            { kind: "waterPolo", role: "defend", side, water: WATER },
-          ).node,
-        });
-      const posture = probe.bones("shooter", contact);
-      const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        posture.get("leftUpperArm")!.worldPosition,
-        posture.get("rightUpperArm")!.worldPosition,
-        0.5,
-      );
-      let reach: number = contact - motionHumanTiming.aimed(0.4, 2 * RADIUS);
-      let palm: ReturnType<typeof HumanHand.frame> = HumanHand.frame(
-        body,
-        probe.bones("shooter", reach),
-        "right",
-        "palm",
-      );
-      let shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-      let travel: number = 0;
-      for (let round: number = 0; round < 6; ++round) {
-        palm = HumanHand.frame(
+  stand: IReceiverStand,
+): IAutoMovieVector3 {
+  const probe: AutoMovieMotionHumanPerformance =
+    new AutoMovieMotionHumanPerformance({
+      seed: "water-polo-goal",
+      laws: [AutoMovieMotionHumanSwim.aquatic],
+      performers: [
+        {
+          subject: "shooter",
           body,
-          probe.bones("shooter", reach),
-          "right",
-          "palm",
-        );
-        shift = {
-          x: surface.x - palm.point.x,
-          y: 0,
-          z: surface.z - palm.point.z,
-        };
-        travel = AutoMovieEngineVector3.distance(
-          at,
-          AutoMovieEngineVector3.add(shoulders, shift),
-        );
-        reach = Math.max(
-          0,
-          contact - motionHumanTiming.aimed(travel, 2 * RADIUS),
-        );
-      }
-      const chest: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        shoulders,
-        shift,
-      );
-      const radians: number = (yaw * Math.PI) / 180;
-      const inFront: number =
-        (at.x - chest.x) * Math.sin(radians) +
-        (at.z - chest.z) * Math.cos(radians);
-      if (travel > limit || inFront < 0) continue;
-      const facing: number = AutoMovieEngineVector3.dot(
-        palm.normal,
-        AutoMovieEngineVector3.scale(along, -1),
-      );
-      ranked.push([
-        Math.abs(surface.y - palm.point.y) + 0.12 * (1 - facing),
-        { at: { x: shift.x, y: WATER, z: shift.z }, yaw, side },
-      ]);
-    }
-  const best: [number, IReceiverStand] | undefined = ranked.sort(
-    (a, b): number => a[0] - b[0],
-  )[0];
-  if (best === undefined)
-    throw new Error("No stock defender stand reaches the published pass.");
-  return best[1];
+          at: stand.at,
+          yaw: stand.yaw,
+          proficiency: { level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("shooter").registered(
+        "aquatic",
+        { kind: "waterPolo", role: "defend", side: stand.side, water: WATER },
+        "defend",
+      ).node,
+    });
+  const palm: ReturnType<typeof HumanHand.frame> = HumanHand.frame(
+    body,
+    probe.bones(
+      "shooter",
+      probe.instant({ of: "defend", event: "block" }),
+    ),
+    "right",
+    "palm",
+  );
+  return AutoMovieEngineVector3.addScaled(palm.point, palm.normal, RADIUS);
 }
