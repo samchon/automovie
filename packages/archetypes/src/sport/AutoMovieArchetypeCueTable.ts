@@ -152,11 +152,24 @@ export namespace AutoMovieArchetypeCueTable {
   /**
    * The affordance ids:
    *
-   * - `bed`: the playing surface.
+   * - `bed`: the playing surface at `height` above the floor, an unrotated frame
+   *   at its centre with `+Y` up; it is `width` along `X` and `length` along
+   *   `Z`.
    * - `headRail`, `footRail`, `leftRail`, `rightRail`: the cushions' nose lines
-   *   on `-Z`, `+Z`, `+X` and `-X`, ledges, each `+Z` out from the bed. The
-   *   side sites cover the sections nearest the head rail.
-   * - The six `Pocket` points are the open mouth centres at the bed's height.
+   *   on `-Z`, `+Z`, `+X` and `-X`, at the nose's height above the bed. Each is
+   *   a ledge with `+Y` up, `+X` along the cushion and `+Z` out from the bed,
+   *   where a hand bridges or a player leans. The head and foot sites run the
+   *   cushion between the corner pockets; the side sites run only the section
+   *   between the head's corner pocket and the side pocket.
+   * - `headLeftPocket`, `headRightPocket`: the corner pockets' mouth centres at
+   *   the head end on `+X` and `-X`.
+   * - `leftPocket`, `rightPocket`: the side pockets' mouth centres at the long
+   *   cushions' middles on `+X` and `-X`.
+   * - `footLeftPocket`, `footRightPocket`: the corner pockets' mouth centres at
+   *   the foot end on `+X` and `-X`.
+   *
+   * Every pocket is an unrotated socket frame at the bed's height, the target a
+   * shot sends a ball to.
    */
   export type Affordance =
     | "bed"

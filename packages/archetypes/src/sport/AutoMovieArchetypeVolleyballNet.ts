@@ -40,7 +40,18 @@ export namespace AutoMovieArchetypeVolleyballNet {
     | "post"
     | "width";
 
-  /** The contact identifiers for the apparatus. */
+  /**
+   * The affordance ids:
+   *
+   * - `leftPost`, `rightPost`: the round posts on `+X` and `-X`, `offset` outside
+   *   the side lines 9 m apart, each a bar gripped in a power grip over its
+   *   whole height (`post`). Each frame sits on the post's axis halfway up it,
+   *   with `+X` up the post and `+Y` along `+Z`; any turn about the post is the
+   *   same grasp.
+   * - `top`: the net's top edge at its class's height, a ledge the net's whole
+   *   length (`width`). Its frame sits at the middle with `+Y` up and `+X`
+   *   along the net.
+   */
   export type Affordance = "leftPost" | "rightPost" | "top";
 
   /** The identifier and overrides that apply to this profile. */

@@ -107,7 +107,12 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
   }
 
   /* The aperture and net dimensions for one deep-water reference field. */
-  /** Goal opening at the front face. */
+  /**
+   * The affordance id `mouth`: the scoring opening in the goal's front plane `Z
+   * = 0`, an unrotated frame at the waterline midway between the posts. The
+   * opening is the inside `width` along `X` and the inside `height` from the
+   * water to the crossbar, without the posts.
+   */
   export type Affordance = "mouth";
   /** Inside mouth width and height, post section, cleared pocket depth and mass. */
   export type Dimension = "width" | "height" | "bar" | "depth" | "mass";

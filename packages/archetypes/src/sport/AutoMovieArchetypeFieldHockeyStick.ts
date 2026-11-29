@@ -68,7 +68,19 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
    */
   export type Dimension = "head" | "length" | "mass" | "width";
 
-  /** The named contacts on this stick or bat. */
+  /**
+   * The affordance ids:
+   *
+   * - `blade`: the flat playing face of the head on `+Z`, where the stick meets
+   *   the ball. Its frame sits 2.5 cm along `+X` from the heel, halfway up the
+   *   head's foot, with `+Y` out of the face along `+Z` and `+X` along the toe.
+   *   The contact is the 0.1 m toe long across and the head's height (`head`)
+   *   deep.
+   * - `grip`: the whole round shaft above the head, held by both hands. Its frame
+   *   sits on the shaft's axis at the shaft's middle, with `+X` up the shaft
+   *   and `+Y` toward `+Z`, the face's side. The hands close round the shaft's
+   *   diameter (`width`), and any turn about it is the same grasp.
+   */
   export type Affordance = "blade" | "grip";
 
   /** The identifier and overrides available within this profile. */

@@ -69,7 +69,16 @@ export namespace AutoMovieArchetypeWaterPoloBall {
   }
 
   /* Physical circumference and mass and the spherical grip sites. */
-  /** The ball center and highest point. */
+  /**
+   * The affordance ids:
+   *
+   * - `grip`: the ball's centre at the model's origin, an unrotated frame where
+   *   one hand palms the ball in a power grip round its whole diameter. A
+   *   player holds, throws and catches the ball with one hand here, and any
+   *   turn is the same grasp.
+   * - `top`: the ball's highest point, one radius above its centre, an unrotated
+   *   frame with `+Y` up.
+   */
   export type Affordance = "grip" | "top";
   /** Ball circumference and weight. */
   export type Dimension = "circumference" | "mass";

@@ -12,7 +12,17 @@ export namespace AutoMovieArchetypeSphericalBall {
    */
   export type Dimension = "diameter" | "mass";
 
-  /** The contacts used by floor, grip and strike motions. */
+  /**
+   * The affordance ids:
+   *
+   * - `grip`: the ball's centre, one radius above the ground, where a hand or two
+   *   hands close round the ball's diameter. Its `+Y` points up and its `+X`
+   *   along the model's `+X`. A ball wider than
+   *   `AutoMovieArchetypeBall.TWO_HANDS` (0.2 m) is taken in two hands, a
+   *   smaller one in one hand's power grip; any turn is the same grasp.
+   * - `top`: the ball's highest point, an unrotated frame with `+Y` up, where
+   *   something set on the ball rests.
+   */
   export type Affordance = "grip" | "top";
 
   /** The sport profiles sharing this shape and its contacts. */

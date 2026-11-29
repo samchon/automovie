@@ -12,25 +12,26 @@ import { AutoMovieArchetypeStartingGateData } from "./internal/AutoMovieArchetyp
 /** Constructs the starting gate archetype from its recipe. */
 export namespace AutoMovieArchetypeStartingGate {
   /**
-   * A horse-racing starting gate: a row of stalls between padded partitions under
-   * an overhead frame, each with a pair of front doors that open together and a
-   * rear door a horse is loaded through.
+   * A horse-racing starting gate: a row of stalls between padded partitions
+   * under an overhead frame, each with a pair of front doors that open together
+   * and a rear door a horse is loaded through.
    *
    * The gate stands on level ground with the middle of its front at the origin,
-   * facing `+Z`, the way the field runs; the stalls reach back toward `-Z` by the
-   * stall's depth, numbered from `-X` to `+X`. The stall pitch is the 20-stall
-   * Derby gate's 65 feet over its stalls. Each stall's two front leaves meet at
-   * its middle, each hinged at its partition; `door0` is the first stall's leaf
-   * on `-X` and every other front leaf follows it, so one travel opens the whole
-   * front together up to 90 degrees, where each leaf lies along its partition and
-   * the stall's full clear width is open toward `+Z`. `rear<k>` is the k-th
-   * stall's rear door, hinged at its `+X` partition and swinging back toward `-Z`
-   * as far, set independently for loading. `stall<k>` is the floor of the k-th
-   * stall where a horse stands, facing `+Z`.
+   * facing `+Z`, the way the field runs; the stalls reach back toward `-Z` by
+   * the stall's depth, numbered from `-X` to `+X`. The stall pitch is the
+   * 20-stall Derby gate's 65 feet over its stalls. Each stall's two front
+   * leaves meet at its middle, each hinged at its partition; `door0` is the
+   * first stall's leaf on `-X` and every other front leaf follows it, so one
+   * travel opens the whole front together up to 90 degrees, where each leaf
+   * lies along its partition and the stall's full clear width is open toward
+   * `+Z`. `rear<k>` is the k-th stall's rear door, hinged at its `+X` partition
+   * and swinging back toward `-Z` as far, set independently for loading.
+   * `stall<k>` is the floor of the k-th stall where a horse stands, facing
+   * `+Z`.
    *
    * @param params The number of stalls and any dimension the author fixes.
-   * @param seed The seed that draws every free dimension inside its band; absent,
-   *   the middle of each band.
+   * @param seed The seed that draws every free dimension inside its band;
+   *   absent, the middle of each band.
    * @returns The gate.
    * @throws {AutoMovieArchetypeRefusal} For a number of stalls that is not a
    *   whole number from 1 to 20, or a fixed dimension outside its band.
@@ -199,9 +200,17 @@ export namespace AutoMovieArchetypeStartingGate {
    *
    * - `door<n>`: the front leaves' hinges, `door<2k>` on the stall's `-X` side
    *   and `door<2k+1>` on its `+X` side; every leaf follows `door0`, so
-   *   `door0`'s travel opens the whole front toward `+Z`.
-   * - `rear<k>`: the stall's rear door, swinging back toward `-Z`.
-   * - `stall<k>`: the stall's floor, facing up, its middle where a horse stands.
+   *   `door0`'s travel opens the whole front toward `+Z`. Each hinge sits at
+   *   the leaf's partition halfway up the door, its `+Y` the vertical turning
+   *   axis and its `+X` along the leaf toward the stall's middle; it travels up
+   *   to `SWING` degrees.
+   * - `rear<k>`: the stall's rear door, hinged at its `+X` partition halfway up
+   *   the door with `+X` along the leaf toward `-X`, swinging back toward `-Z`
+   *   up to `SWING` degrees, set on its own for loading.
+   * - `stall<k>`: the stall's floor at ground level, its frame at the stall's
+   *   middle with `+Y` up and `+X` along the model's `+X`, where a horse stands
+   *   facing `+Z`; it is the stall's clear width along `X` and its `depth`
+   *   along `Z`.
    */
   export type Affordance = `door${number}` | `rear${number}` | `stall${number}`;
 

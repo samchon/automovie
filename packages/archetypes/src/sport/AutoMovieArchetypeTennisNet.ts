@@ -40,7 +40,18 @@ export namespace AutoMovieArchetypeTennisNet {
     | "post"
     | "width";
 
-  /** The contact identifiers for the apparatus. */
+  /**
+   * The affordance ids:
+   *
+   * - `leftPost`, `rightPost`: the square posts on `+X` and `-X`, `offset`
+   *   outside the doubles court, each a bar gripped in a power grip over its
+   *   whole height, the cord's height at the posts (`post`) plus 2.5 cm. Each
+   *   frame sits on the post's axis halfway up it, with `+X` up the post and
+   *   `+Y` along `+Z`; the hand wraps the post's side (`bar`).
+   * - `top`: the net's lowest point at the centre strap, `height` above the
+   *   court, a ledge 5 cm long, the strap's width. Its `+Y` points up and its
+   *   `+X` along the net.
+   */
   export type Affordance = "leftPost" | "rightPost" | "top";
 
   /** The identifier and overrides that apply to this profile. */

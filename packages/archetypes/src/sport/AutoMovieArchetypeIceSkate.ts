@@ -20,7 +20,17 @@ export namespace AutoMovieArchetypeIceSkate {
     return createIceSkateImplementation(params, seed);
   }
 
-  /** The boot socket, runner centerline and its two lower edges. */
+  /**
+   * The affordance ids, each an unrotated socket frame with `+Y` up:
+   *
+   * - `boot`: the top of the boot's sole under the heel, a quarter of the foot's
+   *   length behind the boot's middle, where the wearer's foot seats.
+   * - `blade`: the runner's lowest line at its middle, the model's origin, where
+   *   the skate meets the ice.
+   * - `leftEdge`, `rightEdge`: the runner's two lower edges at its middle, half
+   *   the steel's thickness to `+X` and `-X`, the left and right of a skater
+   *   facing the toe; a skater carves on one of them.
+   */
   export type Affordance = "boot" | "blade" | "leftEdge" | "rightEdge";
 
   /** A scene id and optional fixed mass in kilograms. */

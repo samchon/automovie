@@ -82,8 +82,18 @@ export namespace AutoMovieArchetypeBaseballBat {
   export type Dimension = "diameter" | "handleDiameter" | "length" | "mass";
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids:
+   *
+   * - `grip`: the run of the slender handle that both hands take, one above the
+   *   other, in a two-hand power grip. The run starts at the top of the knob
+   *   and is 0.25 m long, or ends where the handle starts to taper when the
+   *   handle is shorter. Its frame sits on the bat's axis at the run's middle,
+   *   with `+X` along the bat toward the barrel and `+Y` toward `-Z`, the side
+   *   the hands close from. The handle is round, so any turn about it is the
+   *   same grasp.
+   * - `strike`: the barrel's sweet spot, 5.5 in (0.14 m) below the bat's tip on
+   *   the barrel's `+Z` surface, where a swing meets the ball. Its `+Y` points
+   *   out of the barrel along `+Z` and its `+X` along the model's `+X`.
    */
   export type Affordance = "grip" | "strike";
 

@@ -35,7 +35,22 @@ export namespace AutoMovieArchetypeFieldGoal {
    */
   export type Dimension = "bar" | "height" | "mass" | "width";
 
-  /** The contact identifiers for the apparatus. */
+  /**
+   * The affordance ids:
+   *
+   * - `crossbar`: the crossbar, a bar gripped in a power grip along its whole
+   *   length, the mouth's `width` plus both posts. Its frame sits on the bar's
+   *   axis above the mouth's middle, with `+X` along the bar and `+Y` along
+   *   `+Z`, the field's side. An ice hockey or lacrosse pipe gives the same
+   *   grasp at any turn; a square bar repeats it after half a turn.
+   * - `leftPost`, `rightPost`: the posts on `+X` and `-X`, each a bar gripped in
+   *   a power grip over its height from the ground to the crossbar's lower
+   *   edge. Each frame sits on the post's axis halfway up it, with `+X` up the
+   *   post and `+Y` along `+Z`; the hand wraps the post's section (`bar`).
+   * - `mouth`: the scoring opening in the goal's plane `Z = 0`, an unrotated
+   *   frame at the ground's middle between the posts. The opening is `width`
+   *   along `X` and `height` up from the ground.
+   */
   export type Affordance = "crossbar" | "leftPost" | "mouth" | "rightPost";
 
   /** Goals of the same rectangular frame family, in catalogue order. */

@@ -13,7 +13,18 @@ export namespace AutoMovieArchetypePuck {
    */
   export type Dimension = "diameter" | "length" | "mass";
 
-  /** The contacts used by floor, grip and strike motions. */
+  /**
+   * The affordance ids:
+   *
+   * - `grip`: the puck's centre, half its thickness above the ice, where one hand
+   *   closes on it across its thickness (`length`) in a power grip. Its `+Y`
+   *   points up and its `+X` along the model's `+X`.
+   * - `rim`: the puck's edge on `+Z` at half its thickness, the face a stick's
+   *   blade strikes. Its `+Y` points out along `+Z` and its `+X` along the
+   *   model's `+X`; the contact is the puck's diameter across and its thickness
+   *   deep.
+   * - `top`: the centre of the flat upper face, an unrotated frame with `+Y` up.
+   */
   export type Affordance = "grip" | "rim" | "top";
 
   /** The identifier, dimensions and choices of this shape. */

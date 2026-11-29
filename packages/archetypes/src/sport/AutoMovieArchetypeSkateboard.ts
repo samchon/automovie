@@ -195,14 +195,24 @@ export namespace AutoMovieArchetypeSkateboard {
   /**
    * The affordance ids:
    *
-   * - `deck`: the deck's top.
-   * - `nose`, `tail`: its ends on `-Z` and `+Z`, ledges along `X` with `+Z` out
-   *   from the deck.
-   * - `frontStance`, `rearStance`: the deck sites over the trucks.
-   * - `tailStrike`: the underside rear edge.
-   * - `tailStance`: the ball-of-foot target above the rear edge for the pop.
+   * - `deck`: the deck's top at its centre, an unrotated surface frame with `+Y`
+   *   up, the deck's `width` along `X` and `length` along `Z`.
+   * - `nose`, `tail`: the deck top's ends on `-Z` and `+Z`, ledges the deck's
+   *   width long with `+Y` up, `+X` along the end and `+Z` out from the deck.
+   * - `frontStance`, `rearStance`: the deck's top over the front (`-Z`) and back
+   *   (`+Z`) axles, where a rider's feet stand while riding; each is the deck's
+   *   width along `X` and 8 cm, a truck's baseplate, along `Z`.
+   * - `tailStrike`: the deck's underside at its rear edge, a ledge along `X` with
+   *   `+Y` up, used to compare the board's pitch with the ground when the tail
+   *   is struck down.
+   * - `tailStance`: the deck's top one wheel radius in from the rear edge, the
+   *   rear foot's ball target for the pop; it is the deck's width along `X` and
+   *   one wheel diameter along `Z`.
    * - `wheel-front-left`, `wheel-front-right`, `wheel-back-left`,
-   *   `wheel-back-right`: the local low lines across the wheels at rest.
+   *   `wheel-back-right`: each wheel's lowest line at rest, on the ground under
+   *   its axle at the front (`-Z`) or back (`+Z`) and on `+X` (left) or `-X`
+   *   (right). Each is a ledge with `+Y` up, 32 mm long along `X`, the wheel's
+   *   width.
    */
   export type Affordance =
     | "deck"

@@ -115,8 +115,17 @@ export namespace AutoMovieArchetypeSki {
   }
 
   /**
-   * The boot stance, lower contact strip and its left and right boundaries near
-   * the stance.
+   * The affordance ids, all at the stance, 20 mm behind the ski's centre:
+   *
+   * - `stance`: the ski's top under the boot, where the binding holds the boot,
+   *   an unrotated surface frame with `+Y` up, 98 mm wide, the waist's width.
+   * - `base`: the running surface under the stance at snow level, an unrotated
+   *   frame with `+Y` up, 109 mm wide (the afterbody's width) along `X` and 40
+   *   mm long along `Z`, a staged snow contact.
+   * - `leftEdge`, `rightEdge`: the base's two side edges on `+X` and `-X`, each a
+   *   ledge 40 mm long with `+Y` up and `+X` along the edge, toward the tip on
+   *   the left edge and toward the tail on the right; a turning skier sets the
+   *   ski on one of them.
    */
   export type Affordance = "stance" | "base" | "leftEdge" | "rightEdge";
 

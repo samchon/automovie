@@ -157,10 +157,30 @@ export namespace AutoMovieArchetypeBowlingLane {
     "pin10",
   ] as const;
 
-  /** The socket of a single pin spot. */
+  /**
+   * One pin spot's id, `pin1` the headpin 60 ft past the foul line through
+   * `pin10`, the last row's right end as the bowler sees it.
+   */
   export type Pin = (typeof PINS)[number];
 
-  /** Named surfaces, foul-line datum and pin positions. */
+  /**
+   * The affordance ids, each frame unrotated with `+Y` up unless stated:
+   *
+   * - `approach`: the 15 ft approach floor behind the foul line, centred at its
+   *   middle on `-Z`; it spans the lane and both gutters along `X`.
+   * - `lane`: the lane's top at floor level, centred at its middle on `+Z`; it
+   *   spans the lane's `width` along `X` and its length from the foul line to
+   *   the pit along `Z`.
+   * - `leftGutter`, `rightGutter`: the gutters' floors on `+X` and `-X`, the
+   *   bowler's left and right, 0.11 m below the lane and 9.25 in wide, running
+   *   the lane's length.
+   * - `foulLine`: the foul line's middle at the model's origin, a socket whose
+   *   `+Y` points down the lane along `+Z` and whose `+X` runs along the line;
+   *   a bowler's slide stops behind it.
+   * - `pin1` to `pin10`: the ten pin spots on the lane's top in the standard
+   *   triangle 12 in apart, a socket each a pin stands on, numbered by row from
+   *   the headpin and, in each row, from the bowler's left to right.
+   */
   export type Affordance =
     | "approach"
     | "lane"

@@ -72,7 +72,19 @@ export namespace AutoMovieArchetypeIceHockeyStick {
     | "reach"
     | "width";
 
-  /** The named contacts on this stick or bat. */
+  /**
+   * The affordance ids:
+   *
+   * - `blade`: the middle of the blade's `+Z` striking face, where the stick
+   *   meets the puck. Its `+Y` points out of the face along `+Z` and its `+X`
+   *   along the blade away from the heel. The contact is the blade's length
+   *   (`reach`) across and its height (`head`) deep.
+   * - `grip`: the whole rectangular shaft above the blade, held by both hands.
+   *   Its frame sits on the shaft's axis at the shaft's middle, with `+X` up
+   *   the shaft and `+Y` toward `+Z`, the face's side. The hands pinch the
+   *   shaft's depth (`depth`), and its two flat faces make the grasp repeat
+   *   after half a turn.
+   */
   export type Affordance = "blade" | "grip";
 
   /** The identifier and overrides available within this profile. */

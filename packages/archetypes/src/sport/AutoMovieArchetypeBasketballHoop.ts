@@ -42,7 +42,22 @@ export namespace AutoMovieArchetypeBasketballHoop {
     | "thickness"
     | "width";
 
-  /** The contact identifiers for the apparatus. */
+  /**
+   * The affordance ids:
+   *
+   * - `board`: the backboard's front face, the plane `Z = 0`, centred across the
+   *   board and halfway up it. Its `+Y` points out of the face along `+Z` and
+   *   its `+X` along the model's `+X`; the contact is the board's `width`
+   *   across and its height (`board`) deep.
+   * - `rim`: the ring's front, the point farthest from the backboard, a bar a
+   *   hand hangs from in a hook grip. Its frame sits on the metal's axis with
+   *   `+X` along the tangent there and `+Y` along `+Z`, away from the board.
+   *   The bar is one of the ring's 16 straight rods long, and the hand wraps
+   *   the metal's diameter (`bar`).
+   * - `rimOpening`: the ring's circular opening a ball scores through, its frame
+   *   at the ring's centre on the metal's axis with `+Y` up and its radius the
+   *   ring's inside radius.
+   */
   export type Affordance = "board" | "rim" | "rimOpening";
 
   /** The identifier and overrides that apply to this profile. */

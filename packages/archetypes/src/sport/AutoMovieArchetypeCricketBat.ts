@@ -56,7 +56,18 @@ export namespace AutoMovieArchetypeCricketBat {
    */
   export type Dimension = "depth" | "head" | "length" | "mass" | "width";
 
-  /** The named contacts on this stick or bat. */
+  /**
+   * The affordance ids:
+   *
+   * - `blade`: the middle of the blade's flat `+Z` face, where a stroke meets the
+   *   ball. Its `+Y` points out of the face along `+Z` and its `+X` across the
+   *   blade along the model's `+X`. The contact is the blade's width across and
+   *   the blade's length (`head`) from toe to shoulder.
+   * - `grip`: the whole round handle from the blade's shoulder to the handle's
+   *   top, held by both hands. Its frame sits on the handle's axis at the run's
+   *   middle, with `+X` up the handle and `+Y` toward `+Z`, the face's side.
+   *   The handle is round, so any turn about it is the same grasp.
+   */
   export type Affordance = "blade" | "grip";
 
   /** The identifier and overrides available within this profile. */

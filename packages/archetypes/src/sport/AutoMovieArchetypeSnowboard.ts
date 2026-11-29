@@ -21,7 +21,19 @@ export namespace AutoMovieArchetypeSnowboard {
     return createSnowboardImplementation(params, seed);
   }
 
-  /** Top deck, both binding sites and lower edges at the waist. */
+  /**
+   * The affordance ids, each an unrotated frame with `+Y` up:
+   *
+   * - `deck`: the board's top at its waist, the centre, 0.25 m wide along `X` and
+   *   the middle two thirds of the 1.54 m length along `Z`.
+   * - `frontBinding`, `rearBinding`: the tops of the binding pads, 0.53 m apart
+   *   about the centre, the front one toward the nose on `-Z`, where the
+   *   rider's feet stand. Each is the waist's width along `X` and 0.12 m along
+   *   `Z`.
+   * - `leftEdge`, `rightEdge`: the base's side edges at the waist on `+X` and
+   *   `-X`, socket points at snow level, the edges a turning rider sets the
+   *   board on.
+   */
   export type Affordance =
     | "deck"
     | "frontBinding"
