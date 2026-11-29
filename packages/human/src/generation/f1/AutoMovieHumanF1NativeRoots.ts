@@ -250,10 +250,22 @@ export namespace AutoMovieHumanF1NativeRoots {
         );
         const moved: boolean =
           name === "arm" && !LengthCourse.unchanged(prior, placed);
+        // The bone's course already carries the chain's move of the root's first centre (a trunk length moves the thorax and
+        // its children), and the root law adds the wall's own move at its anchor (`AutoMovieHumanF1NativeRootLaw.prepare`).
+        // The chain's move is taken out of the bone's course before the law carries it, so the root follows the wall once:
+        // carried twice, a tenth longer trunk lifted the arm's root 97 mm for the wall's 51 and the root's level solve refused it.
+        const chainMove: AutoMovieVector3Tuple = F.sub(
+          placed.centres[0]! as AutoMovieVector3Tuple,
+          prior.centres[0]! as AutoMovieVector3Tuple,
+        );
         const skin: IAutoMovieViewAxis.IAxis =
           prepared !== undefined
             ? moved
-              ? prepared.cutterAxis(boneAxis)
+              ? prepared.cutterAxis(
+                  chainMove.every((x: number): boolean => x === 0)
+                    ? boneAxis
+                    : translated(boneAxis, F.scale(chainMove, -1)),
+                )
               : prepared.axis
             : translated(
                 priorAxis,

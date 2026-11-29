@@ -434,15 +434,24 @@ export namespace AutoMovieHumanF1TrunkLength {
    */
   const NECK_END: number = NECK.side - WINDOW_MM;
 
+  /**
+   * Where the neck's level ramp turns from level on f1, mm: a window over
+   * suprasternale, so a neck's change moves nothing below suprasternale. The
+   * arm's root loop reaches 621.9 mm on the trunk, and its level solve refuses
+   * any change of the wall under it
+   * (`docs/techniques/centres-and-courses.md`).
+   */
+  const NECK_START: number = SUPRASTERNALE + WINDOW_MM;
+
   /*
    * The neck's level move per millimetre of its change at an f1 station, with
-   * its first two derivatives: 0 below suprasternale's window, 1 from the
-   * neck's side top up.
+   * its first two derivatives: 0 up to suprasternale, 1 from the neck's side
+   * top up.
    */
   function neckMove(s: number): [number, number, number] {
-    const a: [number, number, number] = rounded(s, SUPRASTERNALE, WINDOW_MM);
+    const a: [number, number, number] = rounded(s, NECK_START, WINDOW_MM);
     const b: [number, number, number] = rounded(s, NECK_END, WINDOW_MM);
-    const run: number = NECK_END - SUPRASTERNALE;
+    const run: number = NECK_END - NECK_START;
     return [(a[0] - b[0]) / run, (a[1] - b[1]) / run, (a[2] - b[2]) / run];
   }
 
@@ -523,7 +532,7 @@ export namespace AutoMovieHumanF1TrunkLength {
 
   /*
    * The neck's relief height per millimetre of its change at an f1 station and phase: the ramp that ends at this phase's top, read as the
-   * level ramp at the station scaled about suprasternale, less the level ramp itself. Zero below suprasternale's window, above the top
+   * level ramp at the station scaled about suprasternale, less the level ramp itself. Zero below suprasternale, above the top
    * and wherever the top is the side's.
    */
   function correction(s: number, t: number): number {
@@ -551,7 +560,7 @@ export namespace AutoMovieHumanF1TrunkLength {
   function unitNets(): IAutoMovieLoftRelief[] {
     if (nets !== undefined) return nets;
     const stations: IAutoMovieLoftRelief.IRange = {
-      start: SUPRASTERNALE - WINDOW_MM - 3 * NET_MM,
+      start: SUPRASTERNALE - 3 * NET_MM,
       end: NECK.back + 3 * NET_MM,
     };
     const [from, to]: readonly [number, number] = NECK.flat;
