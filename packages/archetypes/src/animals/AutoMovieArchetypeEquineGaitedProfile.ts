@@ -1,3 +1,5 @@
+import type { IAutoMovieGaitTable } from "@automovie/interface";
+
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeEquineGait } from "./AutoMovieArchetypeEquineGait";
@@ -184,7 +186,7 @@ export namespace AutoMovieArchetypeEquineGaitedProfile {
    */
   function gait(
     lateral: number,
-    rows: readonly AutoMovieArchetypeQuadrupedGait.IRow[],
+    rows: readonly IAutoMovieGaitTable.IRow[],
   ): AutoMovieArchetypeQuadrupedGait.IGait {
     const phases: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, number>
@@ -206,7 +208,7 @@ export namespace AutoMovieArchetypeEquineGaitedProfile {
     stride: number,
     hindDuty: number,
     foreShare: number,
-  ): AutoMovieArchetypeQuadrupedGait.IRow {
+  ): IAutoMovieGaitTable.IRow {
     return {
       speed: speed / REDUCE,
       stride: stride / REDUCE,

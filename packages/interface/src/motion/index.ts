@@ -18,6 +18,7 @@ export type * from "./IAutoMovieGait";
 export type * from "./IAutoMovieGaitCycle";
 export type * from "./IAutoMovieGaitLimb";
 export type * from "./IAutoMovieGaitRootBob";
+export type * from "./IAutoMovieGaitTable";
 export type * from "./IAutoMovieHumanoidRetargetCharacterization";
 export type * from "./IAutoMovieHumanoidRetargetProps";
 export type * from "./IAutoMovieHumanoidRetargetResult";

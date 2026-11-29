@@ -74,95 +74,11 @@ Traverses the ordered rows to one bracket, then interpolates its fields directly
 
 Gives the one- and two-cycle carriage values and their gait names.
 
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IElevation.fore
+# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.LIMBS
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Names the fore cannon landmarks defining both endpoints.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IElevation.hind
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Names the hind cannon landmarks defining both endpoints.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IGait.bob
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Defines the withers-relative amplitude of trunk movement.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IGait.change
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Names the preceding-gait relationship and the two cases without a rule.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IGait.elevation
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Identifies landmark swing targets as the replacement for relative clearance.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IGait.fold
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Names the two distal joint commands and their units.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IGait.lift
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Defines the per-pair mid-swing clearance relative to withers height.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IGait.nod
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Names the three existing pitch timing modes and the range unit.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IGait.phases
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Defines left-fore phase origin, normalized range and original lead.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IGait.rows
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-States the ordering and meaning of a one-point clock.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IRow.deviation
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Names the period spread in seconds and deterministic zero.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IRow.hindStance
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-States the optional per-row hind duration and fore fallback.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IRow.speed
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Defines the clock query coordinate in metres per second.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IRow.stance
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Defines the measured or authored fore contact time in seconds.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IRow.stride
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Defines the complete repeating stride period in seconds.
+States that every quadruped table declares these four limbs, left fore first as the reference foot, each with its pair and side.
 
 # src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IStride.gait
 
@@ -175,54 +91,6 @@ Identifies which catalogue clock is read.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Identifies the lead used by the phase permutation.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.ITable.collected
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Explains parent mapping and faster-course handling by the ride clock.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.ITable.explicit
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Identifies gaits requiring a named request.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.ITable.follow
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Defines fore and hind travel shares used in top-joint placement.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.ITable.gaits
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Relates each supplied definition to an automatic or explicit gait.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.ITable.hysteresis
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Names the speed offset and reference-height unit.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.ITable.order
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-States that ordering compares minima, allowing overlap.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.ITable.reference
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Names the height reference and its absolute-table use.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.ITable.scaling
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-States the absolute choice and result of leaving it unset.
 
 # src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.ITiming.deviation
 
@@ -282,47 +150,19 @@ The same gait labels index rows, phase offsets and selection rules.
 
 Shares one vocabulary with table, clock and ride selection.
 
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IElevation
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Locates the swing targets on the supporting limbs.
-
-## @evidence contracts/development/design.md#principled-representation
-
-Each normalized value is interpreted along its own supporting cannon.
-
-## @evidence contracts/development/design.md#minimal-and-owned-surface
-
-One share per limb pair specifies both vertical targets.
-
 # src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IGait
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Names the clock, touchdown, transition and pose data of one gait.
+Names a quadruped gait as the shared legged contract over this vocabulary and the four limbs.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-A gait owns its row timing and phase arrangement, with separate pose inputs for its ride.
+The instantiation binds the interface's generic gait (`IAutoMovieGaitTable.IGait`) to the four hooves or paws, so species data keeps its limb keys while the legged law reads one contract.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-This definition carries the fields the clock, selector and ride actually share.
-
-# src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IRow
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Defines one clock point and recorded input provenance.
-
-## @evidence contracts/development/design.md#principled-representation
-
-Period, spread and time in stance share the speed coordinate in the same row.
-
-## @evidence contracts/development/design.md#minimal-and-owned-surface
-
-One optional hind value preserves compact common-contact tables.
+An alias adds no field; every member is documented on the interface contract.
 
 # src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.IStride
 
@@ -342,15 +182,15 @@ A pair of names is enough to distinguish the relevant clock and geometry order.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Explains how a species declares automatic and named gaits and clock settings.
+Names a quadruped species' gait table as the shared legged contract and states that species producers own its values.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-One table ties both gait lists to their definitions, height scaling, transitions and support follow.
+The instantiation binds `IAutoMovieGaitTable` to this closed gait vocabulary and the four limbs, so species tables are checked against both closed unions.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-Reuses a single gait definition for clock sampling, admission and ride planning.
+An alias adds no field; every member is documented on the interface contract.
 
 # src/animals/AutoMovieArchetypeQuadrupedGait.ts#AutoMovieArchetypeQuadrupedGait.ITiming
 

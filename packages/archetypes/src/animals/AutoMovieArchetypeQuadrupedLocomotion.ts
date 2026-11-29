@@ -1,9 +1,10 @@
+import type { IAutoMovieGaitTable } from "@automovie/interface";
+
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import { CamelGait } from "./camel/CamelGait";
 import { DeerGait } from "./deer/DeerGait";
-import type { QuadrupedChange } from "./quadruped/QuadrupedChange";
 import { QuadrupedGaitAdmission } from "./quadruped/QuadrupedGaitAdmission";
 
 /**
@@ -118,15 +119,18 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
   /**
    * Validates and copies the clock and pose inputs for a complete gait table.
    *
-   * Automatic gaits start at increasing speeds. Each after the slowest has an
-   * entry rule, and explicit-only gaits have none. The four touchdown phases
-   * lie below one, with left fore at zero.
+   * The table declares the four limbs, left fore first, with their pairs and
+   * sides (`AutoMovieArchetypeQuadrupedGait.LIMBS`). Automatic gaits start at
+   * increasing speeds. Each after the slowest has an entry rule, and
+   * explicit-only gaits have none. The four touchdown phases lie below one,
+   * with left fore at zero.
    *
    * @param table Caller-owned gait table with declared clocks and pose inputs.
    * @returns An independent snapshot of the admitted table, including copied
    *   row, phase and pose records.
-   * @throws {AutoMovieArchetypeRefusal} For invalid scalar measurements, gait
-   *   choices, ordering, touchdown phases or transition rules.
+   * @throws {AutoMovieArchetypeRefusal} For other limbs, invalid scalar
+   *   measurements, gait choices, ordering, touchdown phases or transition
+   *   rules.
    */
   export function admit(
     table: AutoMovieArchetypeQuadrupedGait.ITable,
@@ -139,6 +143,24 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
     unit(table.follow.hind, "table.follow.hind");
     if (table.scaling !== undefined && table.scaling !== "absolute")
       refuse("table.scaling", table.scaling, "use absolute or omit scaling");
+    // The ride plants exactly the four limbs, left fore first as the stride's reference foot.
+    if (
+      table.limbs.length !== AutoMovieArchetypeQuadrupedGait.LIMBS.length ||
+      AutoMovieArchetypeQuadrupedGait.LIMBS.some(
+        (
+          limb: IAutoMovieGaitTable.ILimb<AutoMovieArchetypeQuadrupedBody.Limb>,
+          index: number,
+        ): boolean =>
+          table.limbs[index]!.effector !== limb.effector ||
+          table.limbs[index]!.pair !== limb.pair ||
+          table.limbs[index]!.side !== limb.side,
+      )
+    )
+      refuse(
+        "table.limbs",
+        table.limbs,
+        "declare the four limbs, left fore first, with their pairs and sides",
+      );
     const order: AutoMovieArchetypeQuadrupedGait.Gait[] = [];
     const explicit: AutoMovieArchetypeQuadrupedGait.Gait[] = [];
     const declared: readonly AutoMovieArchetypeQuadrupedGait.Gait[] = [
@@ -169,7 +191,7 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
       const axis: string = `table.gaits.${kind}`;
       if (source === undefined)
         refuse(axis, source, "supply every ordered gait");
-      const rows: AutoMovieArchetypeQuadrupedGait.IRow[] = admittedRows(
+      const rows: IAutoMovieGaitTable.IRow[] = admittedRows(
         source.rows,
         `${axis}.rows`,
       );
@@ -210,7 +232,7 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
           source.change,
           "omit automatic transitions for explicit-only gaits",
         );
-      const change: QuadrupedChange.Rule | undefined = automatic
+      const change: IAutoMovieGaitTable.Change | undefined = automatic
         ? transition(source.change, previous, rows, axis)
         : undefined;
       const current: AutoMovieArchetypeQuadrupedGait.IGait = {
@@ -244,6 +266,7 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
         "list every supplied gait in order or explicit",
       );
     return {
+      limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
       order,
       ...(explicit.length === 0 ? {} : { explicit }),
       ...QuadrupedGaitAdmission.collected(table.collected, order, explicit),
@@ -298,9 +321,9 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
   ): AutoMovieArchetypeQuadrupedGait.IGait {
     if (clocks.length === 0)
       refuse(`${gait}.rows`, clocks, "supply at least one authored clock");
-    const rows: AutoMovieArchetypeQuadrupedGait.IRow[] = Array.from(
+    const rows: IAutoMovieGaitTable.IRow[] = Array.from(
       clocks,
-      (clock: IClock, index: number): AutoMovieArchetypeQuadrupedGait.IRow => {
+      (clock: IClock, index: number): IAutoMovieGaitTable.IRow => {
         const axis: string = `${gait}.rows[${index}]`;
         positive(clock.hindStance, `${axis}.hindStance`);
         return {
@@ -316,7 +339,7 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
       ...pose,
       rows,
       phases,
-      change: { kind: "speed", speed: rows[0]!.speed },
+      change: { type: "speed", speed: rows[0]!.speed },
     };
   }
 
@@ -325,18 +348,18 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
    * reference.
    */
   function admittedRows(
-    rows: readonly AutoMovieArchetypeQuadrupedGait.IRow[],
+    rows: readonly IAutoMovieGaitTable.IRow[],
     axis: string,
-  ): AutoMovieArchetypeQuadrupedGait.IRow[] {
+  ): IAutoMovieGaitTable.IRow[] {
     if (rows.length === 0)
       refuse(axis, rows, "supply a nonempty speed-ordered row table");
     let previous: number = 0;
     return Array.from(
       rows,
       (
-        row: AutoMovieArchetypeQuadrupedGait.IRow,
+        row: IAutoMovieGaitTable.IRow,
         index: number,
-      ): AutoMovieArchetypeQuadrupedGait.IRow => {
+      ): IAutoMovieGaitTable.IRow => {
         const at: string = `${axis}[${index}]`;
         positive(row.speed, `${at}.speed`);
         positive(row.stride, `${at}.stride`);
@@ -378,11 +401,11 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
    * vocabulary.
    */
   function transition(
-    rule: QuadrupedChange.Rule | undefined,
+    rule: IAutoMovieGaitTable.Change | undefined,
     previous: AutoMovieArchetypeQuadrupedGait.IGait | undefined,
-    rows: readonly AutoMovieArchetypeQuadrupedGait.IRow[],
+    rows: readonly IAutoMovieGaitTable.IRow[],
     axis: string,
-  ): QuadrupedChange.Rule | undefined {
+  ): IAutoMovieGaitTable.Change | undefined {
     if (previous === undefined) {
       if (rule !== undefined)
         refuse(
@@ -403,19 +426,19 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
       );
     if (rule === undefined)
       refuse(`${axis}.change`, rule, "declare the faster gait's change rule");
-    if (rule.kind === "speed") {
+    if (rule.type === "speed") {
       positive(rule.speed, `${axis}.change.speed`);
-      return { kind: "speed", speed: rule.speed };
+      return { type: "speed", speed: rule.speed };
     }
-    if (rule.kind === "froude") {
+    if (rule.type === "froude") {
       positive(rule.froude, `${axis}.change.froude`);
-      return { kind: "froude", froude: rule.froude };
+      return { type: "froude", froude: rule.froude };
     }
-    if (rule.kind === "mass") {
+    if (rule.type === "mass") {
       positive(rule.speed, `${axis}.change.speed`);
       positive(rule.mass, `${axis}.change.mass`);
       return {
-        kind: "mass",
+        type: "mass",
         speed: rule.speed,
         mass: rule.mass,
         exponent: rule.exponent,
@@ -427,7 +450,7 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
         rule,
         "supply intersecting speed ranges for an overlap transition",
       );
-    return { kind: "overlap" };
+    return { type: "overlap" };
   }
 
   /*

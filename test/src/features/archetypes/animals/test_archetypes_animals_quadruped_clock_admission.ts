@@ -3,6 +3,7 @@ import {
   AutoMovieArchetypeQuadrupedGait as Gait,
   AutoMovieArchetypeQuadrupedLocomotion as Locomotion,
 } from "@automovie/archetypes";
+import type { IAutoMovieGaitTable } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 /**
@@ -10,8 +11,9 @@ import assert from "node:assert/strict";
  *
  * Scenarios:
  *
- * 1. A nonpositive stride, a negative spread, a stance as long as the stride and
- *    speeds that do not increase refuse on the fields that own them.
+ * 1. A nonpositive stride, a negative spread, a stance as long as the stride,
+ *    speeds that do not increase and limbs out of their order refuse on the
+ *    fields that own them.
  * 2. The least positive speed and a signed mass exponent are admitted.
  * 3. A camel pace row and the interpolated walk keep their authored clocks.
  *
@@ -32,13 +34,14 @@ export function test_archetypes_animals_quadruped_clock_admission(): void {
     lift: { fore: 0.1, hind: 0.15 },
   };
   const table: Gait.ITable = {
+    limbs: Gait.LIMBS,
     order: ["walk"],
     gaits: { walk },
     reference: 1,
     hysteresis: 0,
     follow: { fore: 0, hind: 0.25 },
   };
-  function withRow(changes: Partial<Gait.IRow>): Gait.ITable {
+  function withRow(changes: Partial<IAutoMovieGaitTable.IRow>): Gait.ITable {
     return {
       ...table,
       gaits: {
@@ -58,7 +61,7 @@ export function test_archetypes_animals_quadruped_clock_admission(): void {
         trot: {
           ...walk,
           rows: [{ speed: 5, stride: 1, deviation: 0.1, stance: 0.5 }],
-          change: { kind: "mass", speed: 5, mass: 20, exponent },
+          change: { type: "mass", speed: 5, mass: 20, exponent },
         },
       },
     };
@@ -68,6 +71,7 @@ export function test_archetypes_animals_quadruped_clock_admission(): void {
     ["table.gaits.walk.rows[0].deviation", withRow({ deviation: -0.1 })],
     ["table.gaits.walk.rows[0]", withRow({ stance: 1 })],
     ["table.gaits.walk.rows[0].speed", withRow({ speed: 0 })],
+    ["table.limbs", { ...table, limbs: [...Gait.LIMBS].reverse() }],
   ] as const)
     assert.throws(
       () => Locomotion.admit(refused),
@@ -80,7 +84,7 @@ export function test_archetypes_animals_quadruped_clock_admission(): void {
     Number.MIN_VALUE,
   );
   assert.deepEqual(Locomotion.admit(withExponent(-0.25)).gaits.trot!.change, {
-    kind: "mass",
+    type: "mass",
     speed: 5,
     mass: 20,
     exponent: -0.25,

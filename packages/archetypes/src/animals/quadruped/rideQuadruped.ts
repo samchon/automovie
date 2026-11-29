@@ -56,7 +56,7 @@ import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
  * the body passes over, then swings forward, lifted clear of the ground and of
  * any authored pole its hoof crosses, with its carpus or hock folded; a gait
  * that states its swing height by landmark
- * (`AutoMovieArchetypeQuadrupedGait.IElevation`) lifts the toe to that point of
+ * (`IAutoMovieGaitTable.IGait.elevation`) lifts the toe to that point of
  * the cannon. A planted foot stays at its recorded world footprint on level
  * straight and curved legs, including signed backing and gait changes. A route
  * pause holds the hoof clock and emits no new touchdown inside its stationary

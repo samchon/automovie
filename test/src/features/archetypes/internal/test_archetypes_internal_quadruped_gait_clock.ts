@@ -27,6 +27,7 @@ export function test_archetypes_internal_quadruped_gait_clock(): void {
   const source: gait.ClockSource = {
     archetype: "analytic gait",
     table: {
+      limbs: gait.LIMBS,
       order: ["canter"],
       reference: 1,
       hysteresis: 0,

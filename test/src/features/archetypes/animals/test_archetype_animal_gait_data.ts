@@ -1,4 +1,9 @@
-import { AutoMovieArchetypeEquineGait, AutoMovieArchetypeQuadrupedGait, AutoMovieArchetypeHorse, AutoMovieArchetypeQuadruped } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeEquineGait,
+  AutoMovieArchetypeHorse,
+  AutoMovieArchetypeQuadruped,
+  AutoMovieArchetypeQuadrupedGait,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -7,10 +12,11 @@ import { nclose } from "../../internal/nclose";
  * A single observed gait speed is a point, not an invented interpolation band.
  *
  * Scenarios:
- * 1. One authored point has a 0.6s cycle with0.3s fore and0.24s hind stance:
- *    the actual timing reader must return finite duty0.5/0.4 at exactly2.5m/s.
- * 2. Both adjacent out-of-range speeds refuse. Adding pace does not add a
- *    measured horse gait, while the generic phase reader accepts lateral pairs.
+ *
+ * 1. One authored point has a 0.6s cycle with0.3s fore and0.24s hind stance: the
+ *    actual timing reader must return finite duty0.5/0.4 at exactly2.5m/s.
+ * 2. Both adjacent out-of-range speeds refuse. Adding pace does not add a measured
+ *    horse gait, while the generic phase reader accepts lateral pairs.
  * 3. Existing measured two-row horse timing remains ordinary interpolation.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines one authored gait point, lateral pace phases, adjacent speed refusals and the established horse walk interpolation.
@@ -24,6 +30,7 @@ export function test_archetype_animal_gait_data(): void {
     stance: { fore: [0, 0, 0, 0], hind: [0, 0, 0, 0] },
     nodding: [],
     table: {
+      limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
       reference: 1,
       scaling: "absolute",
       hysteresis: 0,
@@ -80,9 +87,8 @@ export function test_archetype_animal_gait_data(): void {
       ) !== phase
     )
       findings.push(`${limb} did not retain its lateral pace phase`);
-  const horse: AutoMovieArchetypeQuadruped.ISpecies = AutoMovieArchetypeQuadruped.species(
-    AutoMovieArchetypeHorse.create({}, 1),
-  );
+  const horse: AutoMovieArchetypeQuadruped.ISpecies =
+    AutoMovieArchetypeQuadruped.species(AutoMovieArchetypeHorse.create({}, 1));
   try {
     AutoMovieArchetypeQuadrupedGait.of(horse, "pace");
     findings.push("an unmeasured horse pace was fabricated");

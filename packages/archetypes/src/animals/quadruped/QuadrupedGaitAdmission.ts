@@ -1,3 +1,5 @@
+import type { IAutoMovieGaitTable } from "@automovie/interface";
+
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 
@@ -17,7 +19,7 @@ export namespace QuadrupedGaitAdmission {
    * outside zero to one.
    */
   export function elevation(
-    elevation: AutoMovieArchetypeQuadrupedGait.IElevation | undefined,
+    elevation: IAutoMovieGaitTable.IPair | undefined,
     axis: string,
   ): Pick<AutoMovieArchetypeQuadrupedGait.IGait, "elevation"> {
     if (elevation === undefined) return {};

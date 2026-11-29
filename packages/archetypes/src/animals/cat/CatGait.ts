@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeEquineGait } from "../AutoMovieArchetypeEquineGait";
-import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
+import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import { CatBody } from "./CatBody";
 import { CatGaitData } from "./internal/CatGaitData";
 
@@ -28,6 +28,7 @@ export namespace CatGait {
    * separate diagonal touchdown phases and fore and hind support fractions.
    */
   export const TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
+    limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
     order: ["walk"],
     gaits: {
       walk: {

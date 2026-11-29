@@ -6,7 +6,7 @@ Names the independent snapshot, ordered gaits and normalized touchdown rules.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-Admission copies rows and pose data after validating finite scalars, complete phases and gait ordering. Every clock row has a finite reciprocal, and a mass rule keeps its finite signed exponent.
+Admission checks the four limbs against the canonical record, then copies rows and pose data after validating finite scalars, complete phases and gait ordering. Every clock row has a finite reciprocal, and a mass rule keeps its finite signed exponent.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

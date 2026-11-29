@@ -1,6 +1,7 @@
+import type { IAutoMovieGaitTable } from "@automovie/interface";
+
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import type { QuadrupedChange } from "./quadruped/QuadrupedChange";
+import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
 /**
  * The horse's gaits as measured: the stride and stance times by speed, the
@@ -32,7 +33,7 @@ export namespace AutoMovieArchetypeEquineGait {
    * the paper could be read at).
    */
   export const ROWS: Readonly<
-    Record<Gait, readonly AutoMovieArchetypeQuadrupedGait.IRow[]>
+    Record<Gait, readonly IAutoMovieGaitTable.IRow[]>
   > = {
     walk: [
       { speed: 1.0, stride: 1.121, deviation: 0.12, stance: 0.733 },
@@ -317,8 +318,8 @@ export namespace AutoMovieArchetypeEquineGait {
    */
   function gathered(
     gait: Gait,
-    nod: AutoMovieArchetypeQuadrupedGait.IGait["nod"]["timing"],
-    change?: QuadrupedChange.Rule,
+    nod: IAutoMovieGaitTable.INod["timing"],
+    change?: IAutoMovieGaitTable.Change,
   ): AutoMovieArchetypeQuadrupedGait.IGait {
     const column: number = gait === "walk" ? 0 : 1;
     return {
@@ -355,7 +356,7 @@ export namespace AutoMovieArchetypeEquineGait {
      * between the two rows interpolate the measured piaffe and passage, the
      * continuum a horse passes through in their transitions.
      */
-    const COLLECTED: readonly AutoMovieArchetypeQuadrupedGait.IRow[] = [
+    const COLLECTED: readonly IAutoMovieGaitTable.IRow[] = [
       {
         speed: 0.37 / 1.11 / DRESSAGE,
         stride: 1.11 / DRESSAGE,
@@ -394,14 +395,15 @@ export namespace AutoMovieArchetypeEquineGait {
     }
 
     return {
+      limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
       order: GAITS,
       explicit: ["passage", "piaffe"],
       collected: { passage: "trot", piaffe: "trot" },
       gaits: {
         walk: gathered("walk", "support"),
-        trot: gathered("trot", "bob", { kind: "froude", froude: FROUDE }),
-        canter: gathered("canter", "lead", { kind: "mass", ...GALLOP }),
-        gallop: gathered("gallop", "lead", { kind: "overlap" }),
+        trot: gathered("trot", "bob", { type: "froude", froude: FROUDE }),
+        canter: gathered("canter", "lead", { type: "mass", ...GALLOP }),
+        gallop: gathered("gallop", "lead", { type: "overlap" }),
         passage: collected({
           leftFore: 0,
           rightFore: 0.5,

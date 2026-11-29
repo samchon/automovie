@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeEquineGait } from "../AutoMovieArchetypeEquineGait";
-import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
+import { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
 import { CamelCohorts } from "./CamelCohorts";
 import { CamelGaitData } from "./internal/CamelGaitData";
 
@@ -37,6 +37,7 @@ export namespace CamelGait {
    * measured here.
    */
   export const TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
+    limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
     order: ["walk"],
     gaits: {
       walk: {
@@ -44,7 +45,8 @@ export namespace CamelGait {
         nod: { range: 0, timing: "support" },
         phases: {
           leftFore: 0,
-          rightFore: CamelGaitData.OPPOSITE_FORE_PHASE - CamelGaitData.FORE_PHASE,
+          rightFore:
+            CamelGaitData.OPPOSITE_FORE_PHASE - CamelGaitData.FORE_PHASE,
           leftHind: 1 - CamelGaitData.FORE_PHASE,
           rightHind: 0.5 - CamelGaitData.FORE_PHASE,
         },

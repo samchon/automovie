@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieGaitTable,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -184,7 +185,7 @@ export namespace QuadrupedHoofTrack {
    */
   export function elevation(
     chain: readonly IAutoMovieVector3[],
-    landmark: AutoMovieArchetypeQuadrupedGait.IElevation,
+    landmark: IAutoMovieGaitTable.IPair,
     fore: boolean,
   ): number {
     const share: number = fore ? landmark.fore : landmark.hind;
