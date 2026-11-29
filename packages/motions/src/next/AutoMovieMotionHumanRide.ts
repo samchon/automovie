@@ -73,23 +73,24 @@ export namespace AutoMovieMotionHumanRide {
    * provisional, not read from them). The sitting is `sit` onto the seat turned
    * to face out of the door; the swing turns the seated body about the seat's
    * middle by the minimum-jerk profile (Flash and Hogan 1985) over `SWING`
-   * seconds. The duck is a forward flexion of the spine added wherever the
-   * crown, inside the door's plane or within `HEAD` of it, would come nearer
-   * than `CLEAR` to the opening's top; it is solved at `SAMPLES` instants at
-   * plan time and grows and fades over `LEAD` seconds around each, so the head
-   * goes down before it reaches the edge.
+   * seconds. The duck bows the trunk, the neck and the head (`BOW`), each by
+   * one share of the flexion its range leaves, wherever the crown, inside the
+   * door's plane or within `HEAD` of it, would come nearer than `CLEAR` to the
+   * opening's top; it is solved at `SAMPLES` instants at plan time and grows
+   * and fades over `LEAD` seconds around each, so the head goes down before it
+   * reaches the edge.
    *
    * Refused: an opening narrower than the body's chest (`reach` on `aperture`,
-   * with the width needed), and one so low that even `DUCK` degrees of flexion
-   * leave the crown above its top (`reach` on `aperture`, with the height
-   * needed). First pass: the legs are carried round with the body and are not
+   * with the width needed), and one so low that the crown stays above its top
+   * even with the bowing joints flexed to the end of their range (`reach` on
+   * `aperture`, with the height needed). First pass: the legs are carried round with the body and are not
    * lifted over the sill, and the door's leaf is taken as open.
    *
    * The crown is read by one reader prepared for the entry
    * (`HumanTrunk.preparePoint`). Each sampled instant's search resolves the
-   * sitting posture there once and bisects the flexion on one
-   * forward-kinematics reader, each trial changing the spine's flexion alone; a
-   * refusal reports the excess the full duck leaves.
+   * sitting posture there once and bisects the duck's share, each trial
+   * changing the bowing joints' flexion alone; a refusal reports the excess
+   * the full duck leaves.
    */
   export import travelCar = HumanTravelCarLaw;
 

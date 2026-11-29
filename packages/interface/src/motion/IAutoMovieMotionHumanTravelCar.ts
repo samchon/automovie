@@ -22,16 +22,16 @@ import type { IAutoMovieMotionObstacleAperture } from "./IAutoMovieMotionObstacl
  * (`IAutoMovieMotionHumanSeated.ISeat.handholds`, a driver's steering wheel
  * rim) as the pelvis comes down, placed and turned as a ride holding it is, and
  * keeps it; the other arm hangs. Events: `pivot`, `leadIn`, `seated` and
- * `swung`. The duck is a forward flexion of the spine added wherever the crown,
- * inside the door's plane or within `HEAD` of it, would come nearer than
- * `CLEAR` to the opening's top; it is solved at `SAMPLES` instants at plan time
- * and grows and fades over `LEAD` seconds around each, so the head goes down
- * before it reaches the edge.
+ * `swung`. The duck bows the trunk, the neck and the head (`BOW`), each by one
+ * share of the flexion its range leaves, wherever the crown, inside the door's
+ * plane or within `HEAD` of it, would come nearer than `CLEAR` to the opening's
+ * top; it is solved at `SAMPLES` instants at plan time and grows and fades over
+ * `LEAD` seconds around each, so the head goes down before it reaches the edge.
  *
  * Refused: an opening narrower than the body's chest (`reach` on `aperture`,
- * with the width needed), and one so low that even `DUCK` degrees of flexion
- * leave the crown above its top (`reach` on `aperture`, with the height
- * needed). First pass: the door's leaf is taken as open, and the body is not
+ * with the width needed), and one so low that the crown stays above its top
+ * even with the bowing joints flexed to the end of their range (`reach` on
+ * `aperture`, with the height needed). First pass: the door's leaf is taken as open, and the body is not
  * checked against the door frame beyond the crown's duck.
  */
 export namespace IAutoMovieMotionHumanTravelCar {
