@@ -30,6 +30,9 @@ import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionH
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { HumanCarriedCouplingLoad } from "../../compose/internal/HumanCarriedCouplingLoad";
+import { HumanCarriedCouplingPose } from "../../compose/internal/HumanCarriedCouplingPose";
+import { HumanCarriedWristCircle } from "../../compose/internal/HumanCarriedWristCircle";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -41,12 +44,9 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { HumanCarried } from "./HumanCarried";
 import { HumanCarriedBorne } from "./HumanCarriedBorne";
 import { HumanCarriedCoupling } from "./HumanCarriedCoupling";
-import { HumanCarriedCouplingLoad } from "./HumanCarriedCouplingLoad";
-import { HumanCarriedCouplingPose } from "./HumanCarriedCouplingPose";
 import { HumanCarriedGrip } from "./HumanCarriedGrip";
 import { HumanCarriedLean } from "./HumanCarriedLean";
 import { HumanCarriedLift } from "./HumanCarriedLift";
-import { HumanCarriedWristCircle } from "./HumanCarriedWristCircle";
 
 /*
  * The plan of holding a person in a named carry (`HumanCarried.bearing`): the

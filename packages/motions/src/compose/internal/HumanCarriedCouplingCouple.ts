@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionCoupling,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
-  IAutoMovieMotionHumanCarriedCoupling,
   IAutoMovieMotionHumanCarriedCouplingPose,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
@@ -20,9 +19,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { AutoMovieMotionHumanTarget } from "./AutoMovieMotionHumanTarget";
 import { HumanCarriedCouplingFit } from "./HumanCarriedCouplingFit";
 import { HumanCarriedCouplingLoad } from "./HumanCarriedCouplingLoad";
 import { HumanCarriedCouplingPose } from "./HumanCarriedCouplingPose";
@@ -31,17 +30,17 @@ import { HumanCarriedNeckClear } from "./HumanCarriedNeckClear";
 import { HumanCarriedPitch } from "./HumanCarriedPitch";
 
 /*
- * The per-pair solve of a named carry's coupling (`HumanCarriedCoupling`): the
- * key pose that rests the borne body on the bearer, the contacts read on both
- * key bodies, the bearing shares and the capacity, in one record. The meeting
- * kind and the carry's tables stay with `HumanCarriedCoupling`, which delegates
- * its `couple` here.
+ * The solve of a body borne on others, the solver behind
+ * `AutoMovieMotionHumanBearing.couple`: the key pose that rests the borne body
+ * on the bearer, the contacts read on both key bodies, the bearing shares and
+ * the capacity, in one record. The caller supplies the key and the grips; this
+ * solver holds no table of named carries.
  */
 export namespace HumanCarriedCouplingCouple {
   /*
-   * The role names and contact tables supplied by `HumanCarriedCoupling`.
+   * The role names of the coupling.
    */
-  export interface IContacts {
+  export interface IRoles {
     /*
      * The first bearer's role name.
      */
@@ -53,7 +52,7 @@ export namespace HumanCarriedCouplingCouple {
     readonly BORNE: string;
 
     /*
-     * The trailing surface's role name for a drag.
+     * The floor's role name, for a borne region resting on it.
      */
     readonly GROUND: string;
 
@@ -61,51 +60,73 @@ export namespace HumanCarriedCouplingCouple {
      * The optional second helper's role name.
      */
     readonly SECOND: string;
-
-    /*
-     * Default held regions for every carry.
-     */
-    readonly HOLDS: Readonly<Record<IAutoMovieMotionHumanCarried.Carry, Grip>>;
-
-    /*
-     * Alternative grips in preference order, only for carries that provide
-     * them.
-     */
-    readonly NEARER: Readonly<
-      Partial<Record<IAutoMovieMotionHumanCarried.Carry, readonly Grip[]>>
-    >;
   }
 
   /*
-   * The coupling of a carry between two bodies, refused when the bearer cannot
-   * balance the borne mass.
-   * Parameter rules: The meeting's role names, default grips and nearer grips.
-   * Parameter bearer: The bearer's body.
+   * One bearer's key: the borne body's row on it and the grips its hands may
+   * take, the described one first.
+   */
+  export interface IKeyed {
+    /*
+     * The borne body's row on this bearer.
+     */
+    row: IAutoMovieMotionHumanCarried.IRow;
+
+    /*
+     * The borne regions the bearer's left and right hands hold: the described
+     * grip first, then nearer ones in preference order.
+     */
+    grips: readonly Grip[];
+
+    /*
+     * Whether the borne body's lowest region also rests on the floor, as in a
+     * drag.
+     */
+    ground: boolean;
+  }
+
+  /*
+   * A second helper on the borne body's other side: its body and its key.
+   */
+  export interface ISecond {
+    /*
+     * The second helper's body.
+     */
+    body: IAutoMovieMotionHumanBody;
+
+    /*
+     * The borne body's key on the second helper.
+     */
+    keyed: IKeyed;
+  }
+
+  /*
+   * The coupling of a borne body between its bearers, refused when a bearer
+   * cannot balance the borne mass.
+   * Parameter roles: The coupling's role names.
+   * Parameter bearer: The first bearer's body.
    * Parameter borne: The borne body.
-   * Parameter row: The carry's row.
-   * Parameter carry: The carry, for its holds.
+   * Parameter keyed: The borne body's key on the first bearer.
    * Parameter extra: Kilograms the borne person carries besides their body.
-   * Parameter second: A second helper on the carry's other side: its body, its
-   * side's row and carry; none when absent.
+   * Parameter second: A second helper on the other side; none when absent.
    * Returns: The coupling, its key, holds and centre in the frame of the
    * bearer's bone the resting region rides on.
    * A `participant` refusal on `mass` with the feasible
    * borne mass, when no lean of the bearer balances it; a `reach` refusal on
    * `carry` when no bearer's stance and borne legs within their ranges bring
    * a held region within the bearer's arm (`HumanCarriedCouplingFit.fit`) by
-   * the carry's described grip nor any of its nearer ones
-   * (`HumanCarriedCoupling.NEARER`); a `parameter` refusal on `mass` for a
-   * negative extra mass.
+   * any of the key's grips; a `parameter` refusal on `mass` for a negative
+   * extra mass.
    */
   export function couple(
-    rules: IContacts,
+    roles: IRoles,
     bearer: IAutoMovieMotionHumanBody,
     borne: IAutoMovieMotionHumanBody,
-    row: IAutoMovieMotionHumanCarried.IRow,
-    carry: IAutoMovieMotionHumanCarried.Carry,
+    keyed: IKeyed,
     extra: number = 0,
-    second?: IAutoMovieMotionHumanCarriedCoupling.ICoupleSecond,
+    second?: ISecond,
   ): IAutoMovieMotionCoupling {
+    const row: IAutoMovieMotionHumanCarried.IRow = keyed.row;
     if (extra < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -119,10 +140,7 @@ export namespace HumanCarriedCouplingCouple {
     // reach the holds; a second helper keeps both bearers upright. The
     // described grip is taken where it reaches, a nearer one only where it
     // does not, so a later grip costs a fit only when an earlier one missed.
-    const grips: readonly Grip[] = [
-      rules.HOLDS[carry],
-      ...(rules.NEARER[carry] ?? []),
-    ];
+    const grips: readonly Grip[] = keyed.grips;
     const secondBones: Bones | undefined =
       second === undefined
         ? undefined
@@ -131,11 +149,11 @@ export namespace HumanCarriedCouplingCouple {
       second === undefined
         ? undefined
         : {
-            region: second.row.mine,
+            region: second.keyed.row.mine,
             height: HumanCarriedCouplingPose.region(
               second.body,
               secondBones!,
-              second.row.theirs,
+              second.keyed.row.theirs,
             ).y,
           };
     // The grips are the carry's candidates in its order, each tested for
@@ -151,7 +169,7 @@ export namespace HumanCarriedCouplingCouple {
           bearer,
           borne,
           row,
-          rules.HOLDS[carry],
+          keyed.grips[0]!,
           second === undefined,
           grip,
           planted,
@@ -181,11 +199,9 @@ export namespace HumanCarriedCouplingCouple {
       row.theirs,
     );
     const anchored: IAutoMovieResolvedBone = theirs.get(anchor)!;
-    const keyed: IAutoMovieMotionHumanPosture = HumanCarriedCouplingPose.key(
-      row,
-      fit.legs,
-    );
-    const keyHeading: IAutoMovieQuaternion = humanPostureHeading(keyed);
+    const keyPosture: IAutoMovieMotionHumanPosture =
+      HumanCarriedCouplingPose.key(row, fit.legs);
+    const keyHeading: IAutoMovieQuaternion = humanPostureHeading(keyPosture);
     const root: IAutoMovieVector3 = fit.place({ x: 0, y: 0, z: 0 });
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       anchored.worldRotation,
@@ -199,22 +215,26 @@ export namespace HumanCarriedCouplingCouple {
 
     // A second helper stands where its side's region meets the borne
     // body's region on that side, facing as the first does.
-    const besides: IBearingSide[] = [{ role: rules.BEARER, row, held }];
+    const besides: IBearingSide[] = [{ role: roles.BEARER, row, held }];
     const bearers: Record<string, IAutoMovieMotionCoupling.IBearerFrame> = {};
     if (second !== undefined) {
       const still: Bones = secondBones!;
       const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         fit.place(
-          HumanCarriedCouplingPose.region(borne, mine, second.row.mine),
+          HumanCarriedCouplingPose.region(borne, mine, second.keyed.row.mine),
         ),
-        HumanCarriedCouplingPose.region(second.body, still, second.row.theirs),
+        HumanCarriedCouplingPose.region(
+          second.body,
+          still,
+          second.keyed.row.theirs,
+        ),
       );
       const own: AutoMovieHumanoidBone = HumanCarriedCouplingPose.anchor(
         second.body,
-        second.row.theirs,
+        second.keyed.row.theirs,
       );
       const bone: IAutoMovieResolvedBone = still.get(own)!;
-      bearers[rules.SECOND] = {
+      bearers[roles.SECOND] = {
         position: local(AutoMovieEngineVector3.add(bone.worldPosition, shift)),
         rotation: AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(inverse, bone.worldRotation),
@@ -225,12 +245,14 @@ export namespace HumanCarriedCouplingCouple {
       // the first of its carry's whose every held region lies within its
       // arm there (`HumanCarriedCouplingFit.gap`), or the described one.
       // Bound after narrowing: the hoisted `reaches` below reads it.
-      const helper: IAutoMovieMotionHumanCarriedCoupling.ICoupleSecond = second;
+      const helper: ISecond = second;
       function reaches(grip: Grip): boolean {
         return SIDES.every(
           (hand: AutoMovieHumanSide, index: number): boolean => {
             const region: HeldRegion =
-              helper.row.holds[index] === null ? null : (grip[index] ?? null);
+              helper.keyed.row.holds[index] === null
+                ? null
+                : (grip[index] ?? null);
             if (region === null) return true;
             const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
               borne.surfaces.regions[region];
@@ -240,7 +262,7 @@ export namespace HumanCarriedCouplingCouple {
                 mine.get(surface.bone)!,
               );
             const fingers: IAutoMovieVector3 | undefined =
-              helper.row.holds[index]?.fingers;
+              helper.keyed.row.holds[index]?.fingers;
             return (
               HumanCarriedCouplingFit.gap(
                 helper.body,
@@ -267,20 +289,17 @@ export namespace HumanCarriedCouplingCouple {
                         ),
                       }),
                 },
-                helper.row.holds[index]?.shape,
+                helper.keyed.row.holds[index]?.shape,
               ) <= 0
             );
           },
         );
       }
-      const options: readonly Grip[] = [
-        rules.HOLDS[second.carry],
-        ...(rules.NEARER[second.carry] ?? []),
-      ];
+      const options: readonly Grip[] = second.keyed.grips;
       besides.push({
-        role: rules.SECOND,
-        row: second.row,
-        held: options.find(reaches) ?? rules.HOLDS[second.carry],
+        role: roles.SECOND,
+        row: second.keyed.row,
+        held: options.find(reaches) ?? options[0]!,
       });
     }
 
@@ -315,11 +334,7 @@ export namespace HumanCarriedCouplingCouple {
     // `IAutoMovieMotionHumanCarriedDrag.Name`) leaves the dragged body's lowest
     // region on the floor, which bears its share of the weight with the
     // dragger's contacts.
-    if (
-      carry === "armpitDrag" ||
-      carry === "collarDrag" ||
-      carry === "ankleDrag"
-    ) {
+    if (keyed.ground) {
       let lowest: HeldRegion = null;
       let height: number = Number.POSITIVE_INFINITY;
       for (const name of Object.keys(
@@ -334,7 +349,7 @@ export namespace HumanCarriedCouplingCouple {
         }
       }
       if (lowest !== null)
-        bearing.push({ role: rules.GROUND, region: lowest, on: lowest });
+        bearing.push({ role: roles.GROUND, region: lowest, on: lowest });
     }
     // The clinging hands bear their share with the resting regions and the
     // palms under the held ones: each is a point support at its palm in the
@@ -362,7 +377,7 @@ export namespace HumanCarriedCouplingCouple {
       // region (its goal there), not where the key's arm happens to hang.
       ...clinging.map(
         (c: IClingContact): IAutoMovieVector3 =>
-          c.role === rules.BEARER
+          c.role === roles.BEARER
             ? HumanCarriedCouplingPose.region(bearer, theirs, c.cling)
             : fit.place(
                 HumanCarriedCouplingPose.region(borne, mine, palmOf(c.hand)),
@@ -395,8 +410,8 @@ export namespace HumanCarriedCouplingCouple {
       });
     });
     const coupling: IAutoMovieMotionCoupling = {
-      bearer: rules.BEARER,
-      borne: rules.BORNE,
+      bearer: roles.BEARER,
+      borne: roles.BORNE,
       contacts,
       mass: model.mass + extra,
       centre: local(centre),
@@ -414,12 +429,12 @@ export namespace HumanCarriedCouplingCouple {
       },
       ...(second === undefined ? {} : { bearers }),
     };
-    HumanCarriedCouplingLoad.bearable(bearer, coupling, rules.BEARER, theirs);
+    HumanCarriedCouplingLoad.bearable(bearer, coupling, roles.BEARER, theirs);
     if (second !== undefined)
       HumanCarriedCouplingLoad.bearable(
         second.body,
         coupling,
-        rules.SECOND,
+        roles.SECOND,
         secondBones,
       );
     return coupling;

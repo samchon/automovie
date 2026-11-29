@@ -19,13 +19,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { HumanCarriedCouplingPose } from "../../compose/internal/HumanCarriedCouplingPose";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanCarried } from "./HumanCarried";
 import { HumanCarriedCoupling } from "./HumanCarriedCoupling";
-import { HumanCarriedCouplingPose } from "./HumanCarriedCouplingPose";
 import { HumanCarriedLift } from "./HumanCarriedLift";
 
 /*

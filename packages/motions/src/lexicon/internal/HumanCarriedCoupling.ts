@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotionMeetingTiming,
 } from "@automovie/interface";
 
-import { HumanCarriedCouplingCouple } from "./HumanCarriedCouplingCouple";
+import { HumanCarriedCouplingCouple } from "../../compose/internal/HumanCarriedCouplingCouple";
 
 /*
  * The coupling of a named carry: the meeting kind whose borne role rests on the
@@ -112,7 +112,9 @@ export namespace HumanCarriedCoupling {
    * left, so each hand holds the borne region of the other side. Null where the
    * carry's own row has no hold on that side.
    */
-  export const HOLDS: HumanCarriedCouplingCouple.IContacts["HOLDS"] = {
+  export const HOLDS: Readonly<
+    Record<IAutoMovieMotionHumanCarried.Carry, Grip>
+  > = {
     piggyback: ["thighOuterLeft", "thighOuterRight"],
     cradle: ["upperBack", "kneeRight"],
     overShoulder: [null, "thighOuterRight"],
@@ -134,7 +136,9 @@ export namespace HumanCarriedCoupling {
    * British Red Cross, First Aid Manual, 10th ed., Dorling Kindersley 2014,
    * "Moving a casualty"). A carry absent here has no nearer grip.
    */
-  export const NEARER: HumanCarriedCouplingCouple.IContacts["NEARER"] = {
+  export const NEARER: Readonly<
+    Partial<Record<IAutoMovieMotionHumanCarried.Carry, readonly Grip[]>>
+  > = {
     supported: [[null, "lowerBack"]],
     supportedLeft: [["lowerBack", null]],
   };
@@ -227,10 +231,41 @@ export namespace HumanCarriedCoupling {
       HumanCarriedCoupling,
       bearer,
       borne,
-      row,
-      carry,
+      keyed(row, carry),
       extra,
-      second,
+      second === undefined
+        ? undefined
+        : { body: second.body, keyed: keyed(second.row, second.carry) },
     );
   }
+
+  /*
+   * A carry's key for the solver: its row, its described grip and then its
+   * nearer ones, and whether it drags the borne body on the floor.
+   */
+  function keyed(
+    row: IAutoMovieMotionHumanCarried.IRow,
+    carry: IAutoMovieMotionHumanCarried.Carry,
+  ): HumanCarriedCouplingCouple.IKeyed {
+    return {
+      row,
+      grips: [HOLDS[carry], ...(NEARER[carry] ?? [])],
+      ground: DRAGS.includes(carry),
+    };
+  }
+
+  /*
+   * The carries that drag the borne body, its lowest region on the floor.
+   */
+  const DRAGS: readonly IAutoMovieMotionHumanCarried.Carry[] = [
+    "armpitDrag",
+    "collarDrag",
+    "ankleDrag",
+  ];
 }
+
+/*
+ * The borne regions a bearer's left and right hands hold; null for a free
+ * hand.
+ */
+type Grip = HumanCarriedCouplingCouple.IKeyed["grips"][number];
