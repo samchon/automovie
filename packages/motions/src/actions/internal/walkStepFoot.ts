@@ -128,11 +128,26 @@ export namespace walkStepFoot {
    * `walkReach.TWIST`, linearly between (the interpolation is provisional, no
    * intermediate turn having been read), and a leg kept straight leaves the
    * floor nearly flat, a steep push-off needing the knee it does not bend.
+   *
+   * With a `reach`, a foot closer behind the other than the gait's full step
+   * pushes off less: the heel rises only as far as the trailing leg must
+   * lengthen to reach its foot behind the hip. In double support the hip lies
+   * midway between the feet, so a gap g between the footprint the foot leaves
+   * and the other foot's footprint at its toe-off puts its foot g/2 behind,
+   * which a leg of length l reaches by lengthening `sqrt(l^2 + (g/2)^2) - l`,
+   * about the square of the gap. In full stride the gap is one full step. The
+   * sine of the pitch, the heel's rise about the toes' joint, scales by that
+   * lengthening's share of the full step's: a shuffle of a few centimetres,
+   * or a first step leaving from beside the other foot, leaves the floor
+   * nearly flat, a full step at the full pitch, and a gap at or beyond the
+   * full step keeps the full pitch.
    * Parameter steps: The footfalls, in order; each one's `push` is set.
    * Parameter start: Each foot flat where the walk begins.
    * Parameter yaw: The pelvis's heading at a second, degrees.
-   * Parameter push: The straight step's push-off pitch, degrees toes-down.
+   * Parameter push: The straight full step's push-off pitch, degrees toes-down.
    * Parameter stiff: The leg kept straight, if any.
+   * Parameter reach: The leg and the full step a shorter gap is scaled
+   * against; every step pushes at the full pitch when absent.
    */
   export function pushed(
     steps: readonly IStep[],
@@ -140,25 +155,72 @@ export namespace walkStepFoot {
     yaw: (seconds: number) => number,
     push: number,
     stiff?: AutoMovieHumanSide,
+    reach?: IReach,
   ): void {
+    function lengthening(gap: number): number {
+      const l: number = reach!.leg;
+      return Math.sqrt(l * l + (gap * gap) / 4) - l;
+    }
+    const full: number =
+      reach === undefined || reach.full === 0 ? 0 : lengthening(reach.full);
+    // The footprint a foot stands on at a second: the last it landed on by
+    // then, or where it stood at the start.
+    function footprint(side: AutoMovieHumanSide, seconds: number): IAutoMovieVector3 {
+      let at: IAutoMovieVector3 = start[side].ankle;
+      for (const step of steps)
+        if (step.side === side && step.heelStrike <= seconds) at = step.flat.ankle;
+      return at;
+    }
     for (const side of ["left", "right"] as const) {
+      const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
       let leaving: number = HumanFoot.heading(start[side].rotation);
+      let from: IAutoMovieVector3 = start[side].ankle;
       for (const step of steps.filter((x: IStep): boolean => x.side === side)) {
         const turned: number = AutoMovieEngineMath.wrapDegrees(
           leaving -
             (yaw(step.toeOff) +
               (side === "left" ? stand.TOE_OUT : -stand.TOE_OUT)),
         );
+        // The gap along the floor from the footprint the foot leaves to the
+        // other foot's footprint at its toe-off.
+        const ahead: IAutoMovieVector3 = footprint(other, step.toeOff);
+        const gap: number = Math.hypot(ahead.x - from.x, ahead.z - from.z);
+        const pitch: number =
+          full === 0
+            ? push
+            : (Math.asin(
+                Math.sin((push * Math.PI) / 180) *
+                  Math.min(1, lengthening(gap) / full),
+              ) *
+                180) /
+              Math.PI;
         step.push =
-          -push *
+          -pitch *
           (1 -
             (1 - TURNED_SHARE) *
               Math.min(1, Math.abs(turned) / walkReach.TWIST));
         if (stiff === side)
           step.push = Math.max(step.push, -walkFoot.STIFF_PUSH);
         leaving = step.heading;
+        from = step.flat.ankle;
       }
     }
+  }
+
+  /*
+   * The leg and full step a shorter step's push-off is scaled against
+   * (`pushed`).
+   */
+  export interface IReach {
+    /*
+     * The leg's length, hip to floor, metres.
+     */
+    leg: number;
+
+    /*
+     * The gait's full step at its pace, metres.
+     */
+    full: number;
   }
 
   /*

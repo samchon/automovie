@@ -38,6 +38,20 @@ export function walkRoot(
   const similar: number = l / walkRoot.REFERENCE_HIP;
   const swayScale: number = walkRoot.SWAY * similar;
 
+  // The rise and fall is the inverted pendulum's (Cavagna, Heglund and Taylor
+  // 1977): a leg of length l vaulting over a step s lifts the hip
+  // `l - sqrt(l^2 - (s/2)^2)` above its double-support height. `BOB` is that
+  // excursion at the gait's full step at its pace, so a shorter step (the
+  // ramps of a short walk, a shuffle of a few centimetres) scales it by the
+  // pendulum's own ratio, about the square of the step's share, and a walk
+  // in place does not rise and fall at all.
+  function excursion(step: number): number {
+    return l - Math.sqrt(l * l - (step * step) / 4);
+  }
+  const pendulum: number =
+    props.full === 0 ? 0 : excursion(props.step) / excursion(props.full);
+  const bobScale: number = similar * pendulum;
+
   // The planned root sits as far under the entry root as the stance knee's
   // least flexion (`lowerHumanPosture.KNEE`) shortens the leg, so no
   // planted leg is planned at full stretch: the hip-to-ankle chord of a knee
@@ -72,7 +86,7 @@ export function walkRoot(
     const speed: number = props.walkingSpeed;
     const fast: number = Math.hypot(
       speed,
-      Math.sqrt(4 * AutoMovieEngineGravity.STANDARD * similar * walkRoot.BOB),
+      Math.sqrt(4 * AutoMovieEngineGravity.STANDARD * bobScale * walkRoot.BOB),
     );
 
     // The swing advances two steps in its swing time. Differentiate its
@@ -108,7 +122,7 @@ export function walkRoot(
     const sway: number = swayScale * a * Math.cos(phase / stride);
     const bob: number =
       props.bob === undefined
-        ? a * similar * (walkRoot.BOB_MEAN + walkRoot.BOB * Math.cos(phase / T))
+        ? a * bobScale * (walkRoot.BOB_MEAN + walkRoot.BOB * Math.cos(phase / T))
         : a *
           l *
           (props.bob.mean -
@@ -209,8 +223,9 @@ export namespace walkRoot {
 
   /*
    * The pelvis's rise and fall about its mean twice a stride at the reference
-   * hip, metres: 2.5 cm, half the 4 to 5 cm vertical excursion of the centre of
-   * mass (Perry and Burnfield).
+   * hip and the gait's full step, metres: 2.5 cm, half the 4 to 5 cm vertical
+   * excursion of the centre of mass (Perry and Burnfield). A shorter step
+   * scales it by the inverted pendulum's excursion (`walkRoot`).
    */
   export const BOB: number = 0.025;
 
@@ -273,6 +288,12 @@ interface IProps {
    * Cruising distance between consecutive footprints, metres.
    */
   step: number;
+
+  /*
+   * The gait's full step at its pace, metres: the longest step it takes, at
+   * which the walking bob is `walkRoot.BOB`.
+   */
+  full: number;
 
   /*
    * Opening-turn delay, seconds.

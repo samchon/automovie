@@ -63,6 +63,11 @@ export function walkStepsPelvis(
       yawAt,
       flight?.push ?? walkStepFoot.PUSH,
       input.gait?.stiff,
+      // A walking step shorter than the full one pushes off less; a flight
+      // gait's push is its stance's own.
+      flight === undefined
+        ? { leg: body.measure.hipHeight, full: input.longest }
+        : undefined,
     );
   const gaitBob: IPlanGaitBob | undefined = flight?.bob ?? input.gait?.bob;
   // A cruising stance runs from a heel strike to the same foot's toe-off
@@ -116,6 +121,7 @@ export function walkStepsPelvis(
           firstLeft,
           bob: gaitBob,
           step: pace.stride,
+          full: input.longest,
           ...(gaitBob !== undefined || input.travel !== undefined || swing >= T
             ? {}
             : { walkingSpeed: pace.stride / T }),
