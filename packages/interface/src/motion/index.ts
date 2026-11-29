@@ -47,6 +47,7 @@ export type * from "./IAutoMovieMotionInfluence";
 export type * from "./IAutoMovieMotionKeyTolerance";
 export type * from "./IAutoMovieMotionLead";
 export type * from "./IAutoMovieMotionModifier";
+export type * from "./IAutoMovieMotionOscillator";
 export type * from "./IAutoMovieMotionPhases";
 export type * from "./IAutoMovieMotionPlayback";
 export type * from "./IAutoMovieMotionPose";

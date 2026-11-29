@@ -24,6 +24,7 @@ export * from "./AutoMovieEngineMotionSlot";
 export * from "./AutoMovieEngineMotionSampling";
 export * from "./AutoMovieEngineMotionSecondary";
 export * from "./AutoMovieEngineMotionSuspension";
+export * from "./AutoMovieEngineMotionOscillator";
 
 // Entity-agnostic spatial kernels: stride, ground fit, support, lines,
 // conveyors and vehicle kinematics.

@@ -17,6 +17,18 @@ export namespace IAutoMovieMotionHumanIntercept {
     from: number;
     /** The latest second the meeting may fall at, since the action's start. */
     to: number;
+
+    /**
+     * The anchor of the partner action whose one launch of the prop is read;
+     * the launch carrying the prop at the window's close when absent.
+     */
+    partner?: string;
+
+    /**
+     * A meeting second pinned by the law, since the action's start, instead of
+     * the earliest; refused with `reach` when the object is beyond reach then.
+     */
+    at?: number;
   }
 
   /** A solved meeting. */
@@ -29,6 +41,18 @@ export namespace IAutoMovieMotionHumanIntercept {
     side: AutoMovieHumanSide;
     /** The object's velocity at the meeting, world metres per second. */
     velocity: IAutoMovieVector3;
+
+    /**
+     * The hand's travel from its entry place to the meeting point, metres: an
+     * aimed approach's reach.
+     */
+    reach: number;
+
+    /**
+     * The object's width across the catching hand, metres: an aimed approach's
+     * target width.
+     */
+    width: number;
   }
 
   /**
