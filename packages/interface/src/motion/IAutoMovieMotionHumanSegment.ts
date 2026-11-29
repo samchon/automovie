@@ -304,6 +304,17 @@ export namespace IAutoMovieMotionHumanSegment {
 
     /** The arm's solution there. */
     reference: IAutoMovieHumanLimbReference;
+
+    /**
+     * The holding hand's finger joints as the action that took hold left them,
+     * clinical degrees by bone: the grasp the hand keeps while it carries, as a
+     * grasp's `grasp_posture` is held while its object stays attached
+     * (`moveit_msgs/Grasp`). None when that pose gives the hand no finger
+     * joints.
+     */
+    digits?: Partial<
+      Record<AutoMovieHumanoidBone, readonly [number, number, number]>
+    >;
   }
 
   /** The `transition` of `IAutoMovieMotionHumanSegment`. */

@@ -264,14 +264,63 @@ export namespace HumanSegmentOverlay {
         for (const [limb, seed] of Object.entries(fitted.seeds))
           seeds.set(`leaf:${tag}:${limb}`, seed ?? null);
         let leaf: IAutoMoviePose = fitted.pose;
-        for (const [limb, goal] of HumanSegmentCarry.carries(
-          person,
+        const carriedHere: IAutoMovieMotionHumanSegment.IHeld[] =
           carried.filter(
             (h: IAutoMovieMotionHumanSegment.IHeld): boolean =>
               !used.some((o: IAutoMovieMotionHumanSegment.IOverlay): boolean =>
                 HumanSegment.drives(o.plan, h.side),
               ),
-          ),
+          );
+        // A carrying hand keeps the grasp it took hold with
+        // (`ICarry.digits`).
+        const grasp: NonNullable<
+          IAutoMovieMotionHumanSegment.ICarry["digits"]
+        > = HumanSegmentCarry.digits(person, carriedHere, resolution, prepared);
+        if (Object.keys(grasp).length !== 0)
+          leaf = {
+            ...leaf,
+            joints: [
+              ...leaf.joints.map(
+                (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
+                  const kept: readonly [number, number, number] | undefined =
+                    grasp[joint.bone];
+                  return kept === undefined
+                    ? joint
+                    : {
+                        bone: joint.bone,
+                        flexion: kept[0],
+                        abduction: kept[1],
+                        twist: kept[2],
+                      };
+                },
+              ),
+              ...Object.entries(grasp)
+                .filter(
+                  ([bone]: [
+                    string,
+                    readonly [number, number, number],
+                  ]): boolean =>
+                    !leaf.joints.some(
+                      (joint: IAutoMovieJointPose): boolean =>
+                        joint.bone === bone,
+                    ),
+                )
+                .map(
+                  ([bone, [flexion, abduction, twist]]: [
+                    string,
+                    readonly [number, number, number],
+                  ]): IAutoMovieJointPose => ({
+                    bone: bone as AutoMovieHumanoidBone,
+                    flexion,
+                    abduction,
+                    twist,
+                  }),
+                ),
+            ],
+          };
+        for (const [limb, goal] of HumanSegmentCarry.carries(
+          person,
+          carriedHere,
           resolution,
           prepared,
         )) {

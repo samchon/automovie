@@ -276,9 +276,19 @@ export namespace HumanSegmentPose {
           ),
       );
     }
+    // A carrying hand keeps the grasp it took hold with (`ICarry.digits`).
     if (kept.length !== 0)
       posture = {
         ...posture,
+        joints: {
+          ...posture.joints,
+          ...HumanSegmentCarry.digits(
+            person,
+            kept,
+            prepared.resolution,
+            prepared,
+          ),
+        },
         limbs: {
           ...posture.limbs,
           ...Object.fromEntries(

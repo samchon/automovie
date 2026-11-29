@@ -261,6 +261,16 @@ export namespace HumanSegmentCarry {
         AutoMovieEngineVector3.subtract(point, anchor.worldPosition),
       );
     }
+    // The grasp the hand keeps: its finger joints as the action left them.
+    const digits: NonNullable<IAutoMovieMotionHumanSegment.ICarry["digits"]> =
+      {};
+    for (const joint of pose.joints)
+      if (finger(joint.bone, held.side))
+        digits[joint.bone] = [
+          joint.flexion ?? 0,
+          joint.abduction ?? 0,
+          joint.twist ?? 0,
+        ];
     return {
       frame,
       position: local(hand.worldPosition),
@@ -272,7 +282,38 @@ export namespace HumanSegmentCarry {
         pose,
         held.side === "left" ? "leftArm" : "rightArm",
       ),
+      ...(Object.keys(digits).length === 0 ? {} : { digits }),
     };
+  }
+
+  /*
+   * The finger joints the carrying hands keep (`ICarry.digits`): each hold's
+   * grasp as the action that took hold left it, so a later pose that carries
+   * the prop keeps the hand closed on it rather than taking its own hand's
+   * fingers under the held prop.
+   * Parameter person: The person.
+   * Parameter holds: The holds carried.
+   * Parameter resolution: Optional exact FK reader from the same evaluation.
+   * Parameter prepared: Optional same-body preparation.
+   * Returns: The finger joints by bone; empty when no hold keeps any.
+   */
+  export function digits(
+    person: IAutoMovieMotionHumanSegment.IPerson,
+    holds: readonly IAutoMovieMotionHumanSegment.IHeld[],
+    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+    prepared?: prepareHumanSegmentPose.IPrepared,
+  ): NonNullable<IAutoMovieMotionHumanSegment.ICarry["digits"]> {
+    const read: ReturnType<typeof prepareHumanPoseResolution> | undefined =
+      resolution === undefined
+        ? undefined
+        : prepareHumanPoseResolution(resolution);
+    const out: NonNullable<IAutoMovieMotionHumanSegment.ICarry["digits"]> = {};
+    for (const h of holds)
+      Object.assign(
+        out,
+        (h.carry ?? capture(person, h, read, prepared)).digits ?? {},
+      );
+    return out;
   }
 
   /*
@@ -297,6 +338,17 @@ type CarriesResult = "leftArm" | "rightArm";
  * The alternatives of `CarriesItemResult`'s site.
  */
 type CarriesItemResult = "leftArm" | "rightArm";
+
+/*
+ * Whether a bone is a finger of a side's hand: a thumb or finger phalanx, not
+ * the hand itself.
+ */
+function finger(
+  bone: AutoMovieHumanoidBone,
+  side: AutoMovieHumanSide,
+): boolean {
+  return bone.startsWith(side) && /Thumb|Index|Middle|Ring|Little/.test(bone);
+}
 
 /*
  * The bone a hold laid in the world is carried on (`capture`): the chest, the
