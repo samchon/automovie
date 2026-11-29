@@ -16,7 +16,7 @@ Use these sources for implementation and failure checks. Derive movement targets
 
 [Full Body IK](https://dev.epicgames.com/documentation/en-us/unreal-engine/control-rig-full-body-ik-in-unreal-engine) and [Two Bone IK](https://docs.unity3d.com/Packages/com.unity.animation.rigging@1.3/manual/constraints/TwoBoneIKConstraint.html) inform how to pose a body from effector goals with per-goal strength, a bend hint and per-joint limits, keeping the input pose where no goal pulls.
 
-[Flash and Hogan](https://pubmed.ncbi.nlm.nih.gov/4020415/) studied unconstrained horizontal reaches. Use its minimum-jerk model with compatible endpoint conditions. [Putnam](https://pubmed.ncbi.nlm.nih.gov/8505347/) describes the sequencing and interaction of segments in fast actions. Use measurements of the depicted action for timing and contact speed.
+[Flash and Hogan](https://pubmed.ncbi.nlm.nih.gov/4020415/) studied unconstrained horizontal reaches; `AutoMovieMotionHumanPhases` applies its minimum-jerk model to progress between instants. Where the depicted endpoint conditions differ, time the phases from measurements instead. [Putnam](https://pubmed.ncbi.nlm.nih.gov/8505347/) describes the sequencing and interaction of segments in fast actions. Use measurements of the depicted action for timing and contact speed.
 
 ## Prepared motion
 

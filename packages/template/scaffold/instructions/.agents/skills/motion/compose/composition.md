@@ -11,7 +11,7 @@ Choose the smallest implementation that performs those details.
 1. Use a shipped action or row when its mechanics and defaults fit the beat.
 2. Set supported parameters or compose actions for expressible changes.
 3. Register a row to reuse a fitted set of parameters with a name.
-4. Register a law with [effector goals](../laws/authoring.md) for channels or times with new mechanics.
+4. [Declare a law](../laws/declaring.md) for channels or times with new mechanics.
 
 Use [scene recipes](scene-recipes.md) to find staged examples that combine supported roles and actions.
 
@@ -19,7 +19,7 @@ For example, a startled retreat needs the abrupt reactions and steps observed fo
 
 Keep fitted phases around a custom interval and join at admitted events or cuts. Overlay when the carrier yields the required channels and retains root motion and held contacts.
 
-Create a row with `AutoMovieMotionHumanActionRow.of(name, law, fixed)`. Pass rows and custom laws in the `laws` input to `AutoMovieMotionHumanPerformance`. Use `AutoMovieMotionHumanChain.extend` for typed calls under their own names.
+Create a row with `AutoMovieMotionHumanActionRow.of(name, law, fixed)`. Pass rows in the `laws` input to `AutoMovieMotionHumanPerformance`. Use `AutoMovieMotionHumanChain.extend` for typed calls under their own names.
 
 ## Actions
 

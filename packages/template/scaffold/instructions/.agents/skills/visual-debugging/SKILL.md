@@ -7,7 +7,7 @@ description: Captures, compares and corrects a production's pictures.
 
 Use diagnostic stills for form, placement and contact. Judge pace in continuous playback.
 
-The inspector and capture share a renderer request. Use the production README for commands and the renderer README for request keys. Report missing views, passes or selections before judging.
+The inspector and capture share a renderer request. Use the production README for commands and the JSDoc of `AutoMovieRenderInspectionKeys` in `@automovie/render` for request keys. Report missing views, passes or selections before judging.
 
 | Read | To |
 | --- | --- |

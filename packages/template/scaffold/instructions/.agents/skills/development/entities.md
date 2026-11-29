@@ -20,7 +20,7 @@ Attach worn and held equipment as objects, fitted to the wearer under [rigging](
 
 Instantiate the archetype from the subject's facts and seed. Use its model, dimensions and connection frames for drawing and interaction.
 
-An affordance defines where and how an action meets an object. Pass it to the installed motion vocabulary.
+An affordance defines where and how an action meets an object. Pass it to the installed motion vocabulary. Take the object's own movement, such as a ride, a gait or a fixture's run, from the installed law that publishes it.
 
 If no archetype exists, build a coarse form with the required affordances, mass and articulations.
 

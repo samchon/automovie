@@ -1,6 +1,6 @@
 # Evidence configuration
 
-Make `evidence.config.ts` select the work the commission has. The installed evidence package's README and types own its options, their spelling, its selectors and its annotations.
+Make `evidence.config.ts` select the work the commission has. The installed evidence package's types and JSDoc own its options, their spelling, its selectors and its annotations.
 
 ## Engineering
 
