@@ -610,7 +610,7 @@ preferred`), or its range"preferred"`), or its range
       parts.flatMap((part: IPlacedSegment): IAutoMovieVector3[] =>
         part.segment.shapes.flatMap(
           (shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] =>
-            planPoints(shape).map(
+            AutoMovieEnginePhysics.physicalShapeCore(shape).map(
               (local: IAutoMovieVector3): IAutoMovieVector3 =>
                 AutoMovieEngineVector3.add(
                   part.pose.position,
@@ -784,30 +784,6 @@ function bounds(
       max.z = Math.max(max.z, box.max.z);
     }
   return { min, max };
-}
-
-/*
- * Points of a collider, in its own frame, whose plan hull has the edges a
- * narrowest strip lies flush with: a hull's vertices and a box's corners
- * exactly; a sphere's centre and a capsule's axis ends, whose rounding the
- * exact bounds then add.
- */
-function planPoints(shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] {
-  if (shape.kind === "hull") return shape.points;
-  if (shape.kind === "sphere") return [{ x: 0, y: 0, z: 0 }];
-  if (shape.kind === "capsule")
-    return [
-      { x: 0, y: -shape.halfLength, z: 0 },
-      { x: 0, y: shape.halfLength, z: 0 },
-    ];
-  const { x, y, z }: IAutoMovieVector3 = shape.halfExtents;
-  return [-1, 1].flatMap((i: number): IAutoMovieVector3[] =>
-    [-1, 1].flatMap((j: number): IAutoMovieVector3[] =>
-      [-1, 1].map(
-        (k: number): IAutoMovieVector3 => ({ x: i * x, y: j * y, z: k * z }),
-      ),
-    ),
-  );
 }
 
 /*

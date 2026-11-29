@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanSheath,
   IAutoMoviePhysicalSegment,
@@ -110,20 +113,13 @@ export async function test_motions_handling_sheath_hang(): Promise<void> {
 
 /**
  * The points of a hull or a box whose projections bound the shape in any
- * direction, in the shape's own frame.
+ * direction, in the shape's own frame (`physicalShapeCore`, which has no
+ * rounding to add for these two kinds).
  */
 function corners(shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] {
-  if (shape.kind === "hull") return shape.points;
-  if (shape.kind !== "box")
+  if (shape.kind !== "hull" && shape.kind !== "box")
     throw new Error(
       `The hips carry a ${shape.kind}, which this test reads not`,
     );
-  const { x, y, z }: IAutoMovieVector3 = shape.halfExtents;
-  return [-1, 1].flatMap((i: number): IAutoMovieVector3[] =>
-    [-1, 1].flatMap((j: number): IAutoMovieVector3[] =>
-      [-1, 1].map(
-        (k: number): IAutoMovieVector3 => ({ x: i * x, y: j * y, z: k * z }),
-      ),
-    ),
-  );
+  return AutoMovieEnginePhysics.physicalShapeCore(shape);
 }

@@ -16,6 +16,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../../math/internal/convexHull2D";
 import { physicalShapeBoundsImplementation } from "../../physics/internal/physicalShapeBoundsImplementation";
+import { physicalShapeCore } from "../../physics/internal/physicalShapeCore";
 import { physicalShapeHull } from "../../physics/internal/physicalShapeHull";
 import { AutoMovieHumanoidNeutralBounds } from "./AutoMovieHumanoidNeutralBounds";
 import { resolveAutoMovieHumanoidSurfaces } from "./resolveAutoMovieHumanoidSurfaces";
@@ -277,7 +278,7 @@ function measureHumanoidBodyRun(
       (part: IAutoMoviePhysicalSegment): IAutoMovieVector3[] =>
         part.shapes.flatMap(
           (shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] =>
-            planPoints(shape).map(
+            physicalShapeCore(shape).map(
               (local: IAutoMovieVector3): IAutoMovieVector3 =>
                 AutoMovieEngineVector3.add(
                   part.neutral.position,
@@ -399,30 +400,6 @@ function measureHumanoidBodyRun(
  * The +Y axis the foot's plan turns about.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/*
- * Points of a collider, in its own frame, whose plan hull has the edges a
- * narrowest strip lies flush with: a hull's vertices and a box's corners
- * exactly; a sphere's centre and a capsule's axis ends, whose rounding the
- * exact bounds then add.
- */
-function planPoints(shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] {
-  if (shape.kind === "hull") return shape.points;
-  if (shape.kind === "sphere") return [{ x: 0, y: 0, z: 0 }];
-  if (shape.kind === "capsule")
-    return [
-      { x: 0, y: -shape.halfLength, z: 0 },
-      { x: 0, y: shape.halfLength, z: 0 },
-    ];
-  const { x, y, z }: IAutoMovieVector3 = shape.halfExtents;
-  return [-1, 1].flatMap((i: number): IAutoMovieVector3[] =>
-    [-1, 1].flatMap((j: number): IAutoMovieVector3[] =>
-      [-1, 1].map(
-        (k: number): IAutoMovieVector3 => ({ x: i * x, y: j * y, z: k * z }),
-      ),
-    ),
-  );
-}
 
 interface IMeasureHumanoidBodyRunHead {
   min: IAutoMovieVector3;

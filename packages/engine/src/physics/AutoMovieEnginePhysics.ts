@@ -142,6 +142,7 @@ import { physicalRootExternal as physicalRootExternalImplementation } from "./in
 import { physicalRootTransitions as physicalRootTransitionsImplementation } from "./internal/physicalRootTransitions";
 import { physicalShapeBoundsImplementation } from "./internal/physicalShapeBoundsImplementation";
 import { physicalShapeContactManifold as physicalShapeContactManifoldImplementation } from "./internal/physicalShapeContactManifold";
+import { physicalShapeCore as physicalShapeCoreImplementation } from "./internal/physicalShapeCore";
 import { physicalShapeFaceContactImplementation } from "./internal/physicalShapeFaceContactImplementation";
 import { physicalShapeGjkCast as physicalShapeGjkCastImplementation } from "./internal/physicalShapeGjkCast";
 import { physicalShapeGjkImplementation } from "./internal/physicalShapeGjkImplementation";
@@ -1036,6 +1037,21 @@ export namespace AutoMovieEnginePhysics {
     axis: IAutoMovieVector3,
   ): readonly [number, number] {
     return physicalShapeSpanImplementation(pose, shape, axis);
+  }
+
+  /**
+   * A collider's core points, in its own frame: the points whose convex hull,
+   * grown by the shape's rounding, is the shape. A hull's vertices and a box's
+   * corners exactly, with no rounding; a sphere's centre and a capsule's axis
+   * ends, grown by their radius.
+   *
+   * @param shape The collider.
+   * @returns The core points, in the shape's own frame.
+   */
+  export function physicalShapeCore(
+    shape: IAutoMoviePhysicalShape,
+  ): IAutoMovieVector3[] {
+    return physicalShapeCoreImplementation(shape);
   }
 
   /**
