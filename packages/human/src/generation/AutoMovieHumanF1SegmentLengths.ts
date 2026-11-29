@@ -93,6 +93,12 @@ export namespace AutoMovieHumanF1SegmentLengths {
     function uniform(ratio: number): Scaling.IUniform {
       return ({ type: "uniform", ratio });
     }
+    // The upper arm moves the elbow along the arm course's run from its shoulder turn, not along the humerus (`elbow`).
+    function upper(ratio: number, length: number): Scaling.IScale {
+      return ratio === 1
+        ? uniform(1)
+        : { type: "offset", transform: (offset: AutoMovieVector3Tuple): AutoMovieVector3Tuple => elbow(offset, length) };
+    }
     // A trunk length moves its far origin along the trunk's course (`AutoMovieHumanF1TrunkLength.offset`).
     function trunk(segment: "thorax" | "head", ratio: number, length: number): Scaling.IScale {
       return ratio === 1
@@ -103,7 +109,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
           };
     }
     const scales: Map<string, Scaling.IScale> = new Map<string, Scaling.IScale>([
-      ["forearm", uniform(k.upperArm)],
+      ["forearm", upper(k.upperArm, fields.upperArm)],
       ["hand", uniform(k.forearm)],
       ["tibia", uniform(k.thigh)],
       ["foot", uniform(k.shank)],
@@ -171,6 +177,37 @@ export namespace AutoMovieHumanF1SegmentLengths {
     }
     return placed.local;
   }
+
+  /**
+   * The elbow's centre at a person's upper arm, in the humerus's frame: on the line from the arm course's shoulder turn (`armTurn`, a datum
+   * the humerus carries) through f1's elbow, at the upper arm's length from the glenohumeral centre.
+   *
+   * The arm's skin root, the armscye, is levelled in the arm's caliper frame at station 42 of its course, inside the shoulder turn's
+   * window, and the turn's angle is set by the run from `armTurn` to the elbow. `armTurn` stands 22 mm off the line from the
+   * glenohumeral centre to the elbow, so an elbow moved along the humerus turned that run by 0.4 degrees at a tenth more length, the frame
+   * at station 42 tilted with it, and the armscye's level solve refused the arm on its fold arc under the arm
+   * (`docs/techniques/centres-and-courses.md`). Moved along the run, the turn keeps its angle, the root keeps its frame, and the upper
+   * arm keeps its length exactly; the humerus turns by the same 0.4 degrees instead, a posture the bind's rest angle absorbs.
+   *
+   * @param offset f1's elbow offset in the humerus's frame, mm.
+   * @param length The person's upper arm, glenohumeral centre to elbow centre, mm.
+   * @returns The person's elbow offset.
+   */
+  export function elbow(offset: AutoMovieVector3Tuple, length: number): AutoMovieVector3Tuple {
+    const turn: AutoMovieVector3Tuple = TURN;
+    const run: AutoMovieVector3Tuple = F.sub(offset, turn);
+    const a: number = F.dot(run, run);
+    const b: number = 2 * F.dot(turn, run);
+    const c: number = F.dot(turn, turn) - length * length;
+    const disc: number = b * b - 4 * a * c;
+    if (disc < 0) throw new Error("upper arm " + length + " mm cannot reach the shoulder turn's run");
+    return F.add(turn, F.scale(run, (-b + Math.sqrt(disc)) / (2 * a)));
+  }
+
+  /*
+   * The arm course's shoulder turn in the humerus's frame on f1.
+   */
+  const TURN: AutoMovieVector3Tuple = F.toLocal(Placement.frame("humerus"), Placement.point("armTurn"));
 
   /*
    * f1's ankle centre's height over the floor, mm: the foot's origin in the reference.

@@ -256,6 +256,55 @@ export namespace AutoMovieHumanCourseRuns {
     };
   }
 
+  /**
+   * The integral of the quintic smoothstep turning from 0 to 1 over `[c - w, c + w]`, with its first two derivatives: 0 below the
+   * window, `s - c` above it, C2 throughout; a window of 0 is the corner itself. A weighted sum of these draws a piecewise-linear function
+   * with every corner rounded over its window, and moves nothing outside the windows of the corners it has passed.
+   *
+   * @param s The station, mm.
+   * @param c The corner, mm.
+   * @param w The window's half length, mm.
+   * @returns `[value, first derivative, second derivative]`.
+   */
+  export function rounded(s: number, c: number, w: number): [number, number, number] {
+    if (w === 0) return s <= c ? [0, 0, 0] : [s - c, 1, 0];
+    const x: number = (s - c + w) / (2 * w);
+    if (x <= 0) return [0, 0, 0];
+    if (x >= 1) return [s - c, 1, 0];
+    return [2 * w * x * x * x * x * (2.5 + x * (-3 + x)), x * x * x * (10 + x * (-15 + 6 * x)), (30 * x * x * (1 - x) * (1 - x)) / (2 * w)];
+  }
+
+  /**
+   * The material map whose move is each run's own ratio, piecewise linear in the reference's stations with every corner rounded over
+   * its window (`rounded`). Unlike `smooth` it solves no ratio across the windows, so a run whose ends do not move keeps every station
+   * exactly outside its windows; the price is that a corner's station lands within its window's rounding of its run end (at most
+   * `w |k_i - k_(i-1)| / 2` off). Equal runs return the shared identity.
+   *
+   * @param from The reference run ends, mm, increasing.
+   * @param to The person's run ends, mm, increasing.
+   * @param halves The half window of each interior run end, mm.
+   * @returns The map.
+   */
+  export function cornered(from: IRuns, to: IRuns, halves: readonly number[]): IMap {
+    const n: number = from.length - 1;
+    if (n < 1 || from.length !== to.length || halves.length !== n - 1) throw new Error("cornered material map needs matching run ends and one window per interior end");
+    if (from.every((s: number, k: number): boolean => Object.is(s, to[k]))) return identity;
+    const moves: number[] = from.slice(1).map((s: number, i: number): number => (to[i + 1]! - to[i]!) / (s - from[i]!) - 1);
+    if (!moves.every((g: number): boolean => g > -1)) throw new Error("cornered material map is not monotone: a run's ratio is not positive");
+    function jet(s: number): [number, number, number] {
+      const out: [number, number, number] = [s + to[0]! - from[0]! + moves[0]! * (s - from[0]!), 1 + moves[0]!, 0];
+      for (let i: number = 1; i < n; ++i) {
+        const r: [number, number, number] = rounded(s, from[i]!, halves[i - 1]!);
+        const g: number = moves[i]! - moves[i - 1]!;
+        out[0] += g * r[0];
+        out[1] += g * r[1];
+        out[2] += g * r[2];
+      }
+      return out;
+    }
+    return Object.assign((s: number): number => jet(s)[0], { jet });
+  }
+
   /** The identity station map, shared by every unchanged course: its input bit for bit, slope one, no bend. */
   export const identity: IMap = Object.assign((s: number): number => s, { jet: (s: number): [number, number, number] => [s, 1, 0] });
 

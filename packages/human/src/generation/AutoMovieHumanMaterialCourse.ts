@@ -110,16 +110,23 @@ export namespace AutoMovieHumanMaterialCourse {
         : [Runs.joints(reference.centres, reference.halves), Runs.joints(person.centres, person.halves)];
     const halves: readonly number[] = reference.centres.length < 3 ? [] : reference.halves;
     if (hold === undefined) return Runs.smooth(from!, to!, halves);
-    if (hold.station <= 0 || hold.window < 0 || hold.station >= from![1]! || hold.station >= to![1]!)
-      throw new Error("material course: the held root must end inside the first run of both courses");
+    // A root may hold past interior run ends (the arm's, past its shoulder turn); those ends stand at the same stations on both
+    // courses, since everything before the held end is the host's and does not move with the bone.
+    const kept: number = from!.findIndex((s: number, k: number): boolean => k > 0 && s > hold.station);
+    if (hold.station <= 0 || hold.window < 0 || kept < 1 || hold.station >= to![kept]!)
+      throw new Error("material course: the held root must end inside the course on both courses");
+    for (let k: number = 1; k < kept; ++k)
+      if (Math.abs(from![k]! - to![k]!) > 1e-9 * Math.max(1, from![k]!))
+        throw new Error("material course: a run end inside the held root moved: " + from![k] + " to " + to![k]);
 
-    // The held root is a run of its own with the same end on both courses, so its ratio is one but for what the window lends.
-    return Runs.smooth([0, hold.station, ...from!.slice(1)], [0, hold.station, ...to!.slice(1)], [hold.window, ...halves]);
+    // The held root is a run of its own with the same end on both courses. Its map is cornered, not solved across the windows, so the
+    // root keeps every station exactly up to its window: a solved map lends each run a little of its neighbours' ratios.
+    return Runs.cornered([0, hold.station, ...from!.slice(kept)], [0, hold.station, ...to!.slice(kept)], [hold.window, ...halves.slice(kept - 1)]);
   }
 
   /**
-   * A root the part's host owns: the stretch of the first run, from the course's first centre, that keeps its stations when the run's
-   * bone changes length. A limb's first centre is its joint centre, inside its host, while its skin begins at a rail on the host's
+   * A root the part's host owns: the stretch of the course from its first centre that keeps its stations when a bone past it changes
+   * length. A limb's first centre is its joint centre, inside its host, while its skin begins at a rail on the host's
    * skin, a tenth of a metre down a thigh. The host places that rail (a split's end ring, a port's loop), so the run that stretches
    * with the bone starts past it: without this the rail's station is carried by the bone's ratio like any other, and a thigh 0.9 times
    * as long lifts the leg's first ring, 104 mm down the course, by 10.4 mm into the trunk's end.
