@@ -37,7 +37,10 @@ import { drawFromCarrierJudge } from "./drawFromCarrierJudge";
 import { drawFromCarrierOver } from "./drawFromCarrierOver";
 import { drawFromCarrierPivot } from "./drawFromCarrierPivot";
 import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
+import { humanReachStance } from "./humanReachStance";
 import { pickUp } from "./pickUp";
+import { pickUpAdjust } from "./pickUpAdjust";
+import type { pickUpPosture } from "./pickUpPosture";
 import { putDownTarget } from "./putDownTarget";
 
 /*
@@ -56,7 +59,10 @@ import { putDownTarget } from "./putDownTarget";
  * The hand follows on its grip, its wrist placed through the grip's rigid
  * offset read from the displayed frames at the start, and takes the object over
  * at the opening. The rest of the body holds the posture the action was entered
- * in, so the carrier, worn or placed, holds still under the line. Adult
+ * in, so the carrier, worn or placed, holds still under the line, unless the
+ * drawn wrist lies beyond the arm from it: the body then stoops, leans, turns
+ * or takes one adjustment step toward it over the draw (`humanReachStance`),
+ * as a put down does, a worn carrier riding its wearer. Adult
  * insertion trials separate the transport to an opening from the aligned
  * insertion (Ossmy et al. 2020,
  * https://pmc.ncbi.nlm.nih.gov/articles/PMC6851484/); this is the aligned part
@@ -106,7 +112,8 @@ export const drawFromCarrier: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHum
  * Parameter context: The entry with the object gripped and seated.
  * Returns: The draw.
  * On `prop` when the hand does not hold it or the drawn
- * wrist lies beyond the arm, on `from` when the carrier is not named, on
+ * wrist lies beyond the arm from every stance tried, on `from` when the
+ * carrier is not named, on
  * `from.aperture` when the two affordances are not a straight aligned line or
  * the fitted hand leaves its planned place on the grip by more than
  * `drawFromCarrierJudge.GRIP`, and on `from.point` when the object is not
@@ -264,7 +271,18 @@ function plan(
   }
   const end: IAutoMovieRigidTransform =
     pivot === null ? wrist(opening) : wrist(bladeAt(1));
-  pickUp.reachable(context, side, end.position, turnedAway);
+  // A drawn wrist beyond the arm of the standing body is reached as a put
+  // down reaches its place (`humanReachStance`): the body stoops, leans,
+  // turns or takes one step toward it over the draw, a worn carrier riding
+  // its wearer, where it refused the draw before (f1's arming sword, its
+  // drawn hilt 0.570 m from the shoulder against a 0.479 m arm). A pulled
+  // carrier turns the trunk away instead, and over a carrier the carrier
+  // keeps the body.
+  const stance: pickUpPosture.IStance | null =
+    pulled === null && context.carrier === undefined
+      ? humanReachStance(context, side, end.rotation, [end.position])
+      : null;
+  pickUp.reachable(context, side, end.position, stance?.posture ?? turnedAway);
 
   // One loaded, aligned movement along the line: straight for a carrier
   // that holds still, along the pivoting line for a pulled one, on the
@@ -348,20 +366,26 @@ function plan(
       { name: "drawn", share: 1 },
     ],
     contacts: [
-      {
-        part: "leftFoot",
-        kind: "plant",
-        from: 0,
-        to: 1,
-        support: { kind: "ground" },
-      },
-      {
-        part: "rightFoot",
-        kind: "plant",
-        from: 0,
-        to: 1,
-        support: { kind: "ground" },
-      },
+      // Both feet planted throughout; a stance's stepping foot leaves and
+      // lands over the draw on the pick up's share (`pickUpAdjust.plants`).
+      ...(stance === null
+        ? [
+            {
+              part: "leftFoot" as const,
+              kind: "plant" as const,
+              from: 0,
+              to: 1,
+              support: { kind: "ground" as const },
+            },
+            {
+              part: "rightFoot" as const,
+              kind: "plant" as const,
+              from: 0,
+              to: 1,
+              support: { kind: "ground" as const },
+            },
+          ]
+        : pickUpAdjust.plants(stance, duration, duration, 0, 1)),
       // The hand follows the object on its grip without carrying it: the
       // carrier's slide guides it until the hand takes it at the opening.
       {
@@ -422,7 +446,11 @@ function plan(
       const t: number = Math.min(duration, Math.max(0, seconds));
       const body: IAutoMovieMotionHumanPosture =
         pulled === null
-          ? held
+          ? stance === null
+            ? held
+            : stance.at(
+                AutoMovieEngineMotionSampling.minimumJerkShare(t / duration),
+              )
           : StrikingBlade.turned(
               held,
               pulled.turn *
