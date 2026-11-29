@@ -475,8 +475,7 @@ export namespace wardrobeFootPassage {
 
     /*
      * The spine's lean: the least that brings the working shoulder within the
-preferred`), or its range"preferred"`), or its range
-     * (`"range"`).
+     * preferred reach of the grip (`"preferred"`), or its range (`"range"`).
      */
     lean: "preferred" | "range";
   }
