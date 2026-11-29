@@ -40,12 +40,19 @@ import { throwsError } from "../../internal/throwsError";
  * 2. Each view, resolved through `resolveView`, puts the camera at its station's
  *    eye looking at its target, as the engine places the station clear of the
  *    wardrobe furnishing the bedroom's `+x -z` corner.
- * 3. The wardrobe moves that corner's eye off the 5 % rung it takes in a bare
+ * 3. Each eye stands where the rooms' wall-centreline extents put it at the 1.4 m
+ *    reading height (half the 2.8 m storey): the living room's centre at (2.5,
+ *    2), its `-x -z` corner walking (2.5t, 2t) until z reaches 0.25, so at
+ *    (0.3125, 0.25), its front and inner doors 0.25 m in from their walls, and
+ *    the bedroom's `-x -z` corner and inner door 0.25 m in from x = 5.
+ * 4. The wardrobe's corner eye lies on its diagonal x + z = 9, exactly 0.3 m in
+ *    plan from the wardrobe's box, and any point before it is nearer.
+ * 5. The wardrobe moves only that corner's eye off the place it takes in a bare
  *    room, while the building's own walls, slabs and doors are no obstacle:
- *    every other eye stands where it stands in a bare room, so threshold eyes 5
- *    % in from a door are not pushed away from the door's own wall.
- * 4. A production view with the same key wins once merged over the station views.
- * 5. A space whose id holds a space character is refused, naming the space and
+ *    every other eye stands where it stands in a bare room, so threshold eyes
+ *    0.25 m in from a door are not pushed 0.3 m off the door's own wall.
+ * 6. A production view with the same key wins once merged over the station views.
+ * 7. A space whose id holds a space character is refused, naming the space and
  *    station, and so is a space id two buildings share.
  */
 export function test_render_scene_station_views(): void {
@@ -250,7 +257,59 @@ export function test_render_scene_station_views(): void {
         }),
     ],
     [
-      "the wardrobe moves its corner's eye, and the building's own pieces move none",
+      "each eye stands where the rooms and the 0.25 m wall clearance put it",
+      (): boolean =>
+        (
+          [
+            ["station/ground/living/center-x-plus", { x: 2.5, y: 1.4, z: 2 }],
+            [
+              "station/ground/living/corner-x-minus-z-minus",
+              { x: 0.3125, y: 1.4, z: 0.25 },
+            ],
+            [
+              "station/ground/living/threshold-ground/front",
+              { x: 2.5, y: 1.4, z: 0.25 },
+            ],
+            [
+              "station/ground/living/threshold-ground/inner",
+              { x: 4.75, y: 1.4, z: 2 },
+            ],
+            ["station/ground/bedroom/center-z-minus", { x: 7, y: 1.4, z: 2 }],
+            [
+              "station/ground/bedroom/corner-x-minus-z-minus",
+              { x: 5.25, y: 1.4, z: 0.25 },
+            ],
+            [
+              "station/ground/bedroom/threshold-ground/inner",
+              { x: 5.25, y: 1.4, z: 2 },
+            ],
+          ] as const
+        ).every(
+          ([key, position]: readonly [string, IAutoMovieVector3]): boolean =>
+            views[key] !== undefined &&
+            vclose(views[key]!(0).position, position),
+        ),
+    ],
+    [
+      "the wardrobe's corner eye is the first diagonal point 0.3 m clear",
+      (): boolean => {
+        const eye: IAutoMovieVector3 =
+          views["station/ground/bedroom/corner-x-plus-z-minus"]!(0).position;
+        // The walk from (9, 0) toward the anchor (7, 2) keeps x + z = 9.
+        const back: IAutoMovieVector3 = {
+          x: eye.x + 1e-6,
+          y: eye.y,
+          z: eye.z - 1e-6,
+        };
+        return (
+          Math.abs(eye.x + eye.z - 9) <= 1e-9 &&
+          Math.abs(planDistance(box, eye) - 0.3) <= 1e-9 &&
+          planDistance(box, back) < 0.3
+        );
+      },
+    ],
+    [
+      "the wardrobe moves its corner's eye; the building's pieces move none",
       (): boolean =>
         furnished.every(
           (
@@ -313,6 +372,19 @@ export function test_render_scene_station_views(): void {
       .map(([name]: [string, boolean]): string => name)
       .join("; ")}`,
     Object.values(facts).every((ok: boolean): boolean => ok) &&
-      Object.keys(facts).length === 6,
+      Object.keys(facts).length === 8,
+  );
+}
+
+/*
+ * The plan distance from a point to a box's plan rectangle, zero inside it.
+ */
+function planDistance(
+  box: IAutoMovieSubjectBox,
+  point: IAutoMovieVector3,
+): number {
+  return Math.hypot(
+    Math.max(box.min.x - point.x, 0, point.x - box.max.x),
+    Math.max(box.min.z - point.z, 0, point.z - box.max.z),
   );
 }

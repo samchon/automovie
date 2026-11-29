@@ -8,6 +8,7 @@ import {
 } from "@automovie/interface";
 
 import { createMeshWindingQuery } from "../../geometry/internal/createMeshWindingQuery";
+import { builtSpaceContainmentSlack } from "./builtSpaceContainmentSlack";
 
 /*
  * Does one logical space's own stated volume contain a point?
@@ -40,15 +41,10 @@ export function builtSpaceContainsPoint(
         plane.normal.x * point.x +
           plane.normal.y * point.y +
           plane.normal.z * point.z <=
-        plane.offset + CONTAINMENT_EPSILON,
+        plane.offset + builtSpaceContainmentSlack,
     ),
   );
 }
-
-/*
- * Slack, in the plane's own scale, within which a point counts as on it.
- */
-const CONTAINMENT_EPSILON: number = 1e-9;
 
 /*
  * Is a point inside or on a closed shell?

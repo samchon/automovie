@@ -29,21 +29,28 @@ import { namedFacts, throwsError, vclose } from "../internal/predicates";
  *
  * 1. The rectangular hall owes exactly nine stations, in one deterministic order:
  *    four from its centre, four from its corners, one at its door.
- * 2. Every one of those positions equals the metres typed by hand from the room's
- *    own extent, and each is inside the room's own stated volume.
+ * 2. Every one of those positions equals the metres derived by hand from the
+ *    room's own extent, and each is inside the room's own stated volume: a
+ *    corner eye walks the diagonal from (0, 0) toward the centre (2, 3) until
+ *    it is 0.25 m from both walls, which the x wall reaches last, at t = 0.125,
+ *    so it stands at (0.25, 0.375); the door's eye walks from (2, 0) until it
+ *    is 0.25 m from its own wall.
  * 3. Selected centre stations look along horizontal axes, and selected corner and
  *    threshold directions point back toward the centre.
  * 4. A second opening on the same room adds a tenth station, so the population
  *    follows the topology rather than a fixed count. An uncut opening is placed
  *    from its host face, since a passage with no void still has an arrival.
- * 5. The L-shaped wing owes eight stations and no threshold, and the corner of its
- *    bounding box that falls in the notch is present with no pose, because no
- *    point on the ladder toward the centre is inside the room.
+ * 5. The L-shaped wing owes eight stations and no threshold. Its box centre (2, 2)
+ *    is the L's inner corner, on its boundary, so the centre stations have no
+ *    pose rather than moving off it; the three outer corners stand 0.25 m from
+ *    both walls; and the corner of its bounding box that falls in the notch is
+ *    present with no pose, because its diagonal reaches the room only at that
+ *    inner corner, past the 0.8 reach.
  * 6. A space that states no volume is a name rather than a room and owes nothing.
  * 7. A space the record does not hold is refused by name.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls actual station derivation and observes ordered identities, literal metre positions, outward/inward aim, added threshold membership, a retained unplaced notch corner, empty semantic population and unknown-space Error. It catches fixed counts, wrong role order and off-shape extent assumptions.
- * @evidence contracts/development/testing.md#independent-expectations A 4 by 3 by 6 metre box has midpoint (2, 1.5, 3); the declared five-percent inward observation step gives corner/door offsets 0.1 and 0.15, and normalized diagonal offsets give the expected aim. Authored opening ids and L-cell inequalities determine added membership and the absent notch pose. Product containment is only a consistency observation and rendered visibility is unobserved.
+ * @evidence contracts/development/testing.md#independent-expectations A 4 by 3 by 6 metre box has midpoint (2, 1.5, 3); Pascal's 0.25 m wall clearance along the corner diagonal (2t, 3t) gives t = 0.125 and the corner (0.25, 0.375), along a door's normal gives 0.25 m, and normalized diagonal offsets give the expected aim. Authored opening ids and L-cell inequalities determine added membership and the absent notch pose. Product containment is only a consistency observation and rendered visibility is unobserved.
  * @evidence contracts/development/common.md#meaningful-documentation The rectangular hall pins ordered station positions and look directions. Another opening adds a threshold, the L-shaped wing has none, and unbounded names and unknown spaces have separate outcomes.
  */
 export function test_architecture_space_stations(): void {
@@ -81,11 +88,11 @@ export function test_architecture_space_stations(): void {
       { x: 2, y: 1.5, z: 3 },
       { x: 2, y: 1.5, z: 3 },
       { x: 2, y: 1.5, z: 3 },
-      { x: 0.1, y: 1.5, z: 0.15 },
-      { x: 0.1, y: 1.5, z: 5.85 },
-      { x: 3.9, y: 1.5, z: 0.15 },
-      { x: 3.9, y: 1.5, z: 5.85 },
-      { x: 2, y: 1.5, z: 0.15 },
+      { x: 0.25, y: 1.5, z: 0.375 },
+      { x: 0.25, y: 1.5, z: 5.625 },
+      { x: 3.75, y: 1.5, z: 0.375 },
+      { x: 3.75, y: 1.5, z: 5.625 },
+      { x: 2, y: 1.5, z: 0.25 },
     ]),
     {
       "center-x-minus": true,
@@ -169,8 +176,8 @@ export function test_architecture_space_stations(): void {
           station.role === "threshold",
       ),
       [
-        { x: 2, y: 1.5, z: 0.15 },
-        { x: 3.9, y: 1.5, z: 3 },
+        { x: 2, y: 1.5, z: 0.25 },
+        { x: 3.75, y: 1.5, z: 3 },
       ],
     ),
     {
@@ -186,13 +193,13 @@ export function test_architecture_space_stations(): void {
     placedAt(
       AutoMovieEngineBuiltEnvironment.spaceObservationStations(wing, "hall"),
       [
-        { x: 2, y: 1.5, z: 2 },
-        { x: 2, y: 1.5, z: 2 },
-        { x: 2, y: 1.5, z: 2 },
-        { x: 2, y: 1.5, z: 2 },
-        { x: 0.1, y: 1.5, z: 0.1 },
-        { x: 0.1, y: 1.5, z: 3.9 },
-        { x: 3.9, y: 1.5, z: 0.1 },
+        null,
+        null,
+        null,
+        null,
+        { x: 0.25, y: 1.5, z: 0.25 },
+        { x: 0.25, y: 1.5, z: 3.75 },
+        { x: 3.75, y: 1.5, z: 0.25 },
         null,
       ],
     ),

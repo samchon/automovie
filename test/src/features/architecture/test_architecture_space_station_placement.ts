@@ -23,9 +23,8 @@ import { namedFacts, vclose } from "../internal/predicates";
  * outside, a height fallback and a convex-cell anchor fallback.
  *
  * Stations that cannot acquire a valid eye/target retain identity with a null
- * pose. The point-volume case separates centre direction from coincident
- * corner/target refusal; faceless and distant thresholds retain membership
- * without a pose.
+ * pose. The point volume holds no eye 0.25 m inside itself; faceless and
+ * distant thresholds retain membership without a pose.
  *
  * Scenarios:
  *
@@ -33,29 +32,32 @@ import { namedFacts, vclose } from "../internal/predicates";
  *    threshold, placing none because there is no extent to lay them out in.
  * 2. A shelled space whose bounding-box centre falls outside its own solid places
  *    none either, since a shell carries no cell to take a point from.
- * 3. A space narrowing toward its floor keeps the box centre when the reading
- *    height would leave it, instead of standing the camera in the wall.
+ * 3. A space narrowing toward its floor keeps the box centre (2, 2, 1) as the
+ *    anchor its corners aim at when the reading height would leave it. That
+ *    centre lies on the `x <= y` cut, so the centre stations have no pose, and
+ *    the `-x -z` corner walks (2t, t) at y = 2 until it is 0.25 m from the z =
+ *    0 wall, standing at (0.5, 2, 0.25).
  * 4. A space with two bounded cells after an unbounded cell takes its anchor from
- *    the first bounded cell when the box centre falls in its notch.
- * 5. A space whose stated volume is a single point places its centre stations,
- *    which look one millimetre outward, and leaves its corner stations unaimed,
- *    because a corner and the centre are the same point there.
+ *    the first bounded cell when the box centre falls in its notch, and the
+ *    seam between the cells is no wall the anchor must keep clear of.
+ * 5. A space whose stated volume is a single point places no station, because no
+ *    point of it is 0.25 m from its own boundary.
  * 6. An opening on a separation carrying no face keeps its threshold station and
  *    reports no place to stand, and so does an opening whose face stands so far
- *    off the room that no step toward the centre reaches inside it.
+ *    off the room that its walk reaches the room only past 0.8 of the way.
  * 7. An opening in a space with no extent at all keeps its threshold station
  *    without the opening ever being placed, because there is no anchor to walk
  *    toward.
  * 8. A 0.6 m wardrobe filling the hall's `-x -z` corner moves that corner's eye
- *    from the 5 % rung to the 35 % rung, the first more than 0.3 m clear of it
- *    in plan, and leaves every other station where it was.
+ *    along its diagonal to (0.6, 1.5, 0.9), the nearest point exactly 0.3 m
+ *    clear of it in plan, and leaves every other station where it was.
  * 9. A wardrobe filling a whole one-metre room leaves all eight stations with null
  *    poses.
  * 10. Without obstacles, with no obstacle, and with a low table under the eye
  *     height, every pose is identical.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls actual station derivation on unbounded cells, a tetrahedral shell, a wedge, a notched cell union, a point volume and unreachable thresholds, observing retained counts, null poses and hand-authored anchor/target coordinates. It catches unplaced stations disappearing or bounding-box assumptions placing an invalid eye.
- * @evidence contracts/development/testing.md#independent-expectations The unit tetrahedron excludes its box centre because x + y + z = 1.5 exceeds one; x <= y excludes the wedge eye at x=2,y=1.6 while admitting its centre at y=2. The notch's first bounded cell has centre (2, 1.5, 0.5). Coincident point-volume corners cannot aim at themselves, while the declared one-millimetre probe fixes the positive-X centre target; these are analytic inputs rather than saved station output.
+ * @evidence contracts/development/testing.md#independent-expectations The unit tetrahedron excludes its box centre because x + y + z = 1.5 exceeds one; x <= y excludes the wedge eye at x=2,y=1.6 while admitting its centre at y=2, and the wedge corner's 0.25 m clearance from z = 0 along (2t, t) gives t = 0.25. The notch's first bounded cell has centre (2, 1.5, 0.5), 0.5 m from its outer walls. A point volume is within 0.25 m of itself everywhere; these are analytic inputs rather than saved station output.
  * @evidence contracts/development/common.md#meaningful-documentation Unbounded, shelled, narrowing, disconnected and point spaces exercise distinct station anchors. Openings retain threshold stations when a face or extent is absent.
  */
 export function test_architecture_space_station_placement(): void {
@@ -100,14 +102,18 @@ export function test_architecture_space_station_placement(): void {
     namedFacts([
       [
         "a space narrowing toward its floor keeps its box centre",
-        (): boolean =>
-          vclose(
+        (): boolean => {
+          const stations: IAutoMovieSpaceObservationStation[] =
             AutoMovieEngineBuiltEnvironment.spaceObservationStations(
               room(wedge()),
               "hall",
-            )[0]!.pose!.position,
-            { x: 2, y: 2, z: 1 },
-          ),
+            );
+          return (
+            stations[0]!.pose === null &&
+            vclose(stations[4]!.pose!.target, { x: 2, y: 2, z: 1 }) &&
+            vclose(stations[4]!.pose!.position, { x: 0.5, y: 2, z: 0.25 })
+          );
+        },
       ],
       [
         "a space whose box centre is in its own notch uses its first cell",
@@ -149,39 +155,9 @@ export function test_architecture_space_station_placement(): void {
   );
 
   TestValidator.equals(
-    "a point-sized volume looks outward from itself and never at itself",
-    namedFacts([
-      [
-        "its centre stations have poses and the positive-X target is one millimetre away",
-        (): boolean =>
-          point
-            .filter(
-              (station: IAutoMovieSpaceObservationStation): boolean =>
-                station.role === "center",
-            )
-            .every(
-              (station: IAutoMovieSpaceObservationStation): boolean =>
-                station.pose !== null,
-            ) && vclose(point[1]!.pose!.target, { x: 0.001, y: 0, z: 0 }),
-      ],
-      [
-        "and its corner stations have nothing to aim at",
-        (): boolean =>
-          point
-            .filter(
-              (station: IAutoMovieSpaceObservationStation): boolean =>
-                station.role === "corner",
-            )
-            .every(
-              (station: IAutoMovieSpaceObservationStation): boolean =>
-                station.pose === null,
-            ),
-      ],
-    ]),
-    {
-      "its centre stations have poses and the positive-X target is one millimetre away": true,
-      "and its corner stations have nothing to aim at": true,
-    },
+    "a point-sized volume has nowhere 0.25 m inside itself to stand",
+    unplaced(point),
+    { count: 8, placed: 0 },
   );
 
   const faceless: IAutoMovieSpaceObservationStation[] =
@@ -217,7 +193,10 @@ export function test_architecture_space_station_placement(): void {
   );
 
   // The four-by-six hall reads at 1.5 m, half its height, so its anchor is
-  // (2, 1.5, 3) and its -x -z corner eye walks from (0, 1.5, 0) toward it.
+  // (2, 1.5, 3) and its -x -z corner eye walks (2t, 3t) from (0, 1.5, 0)
+  // toward it. The 0.6 m wardrobe's rounded expansion by 0.3 m holds that walk
+  // until z = 0.9, where x = 0.6 and t = 0.3: the eye is then 0.3 m past its
+  // z = 0.6 face and 0.6 m from either wall.
   const hall: IAutoMovieBuiltEnvironment = room({
     id: "hall",
     kind: "room",
@@ -231,13 +210,16 @@ export function test_architecture_space_station_placement(): void {
       obstacles: [{ min: { x: 0, y: 0, z: 0 }, max: { x: 0.6, y: 2, z: 0.6 } }],
     });
   TestValidator.equals(
-    "a wardrobe in a corner moves only that corner's eye, to the next clear rung",
+    "a corner wardrobe moves only its corner's eye, to the nearest clear point",
     namedFacts([
       [
-        "the corner's eye stands at the 35 % rung, 0.46 m clear of the wardrobe",
+        "the corner's eye stands exactly 0.3 m past the wardrobe",
         (): boolean =>
-          vclose(cornered[4]!.pose!.position, { x: 0.7, y: 1.5, z: 1.05 }) &&
-          vclose(cornered[4]!.pose!.target, { x: 2, y: 1.5, z: 3 }),
+          vclose(
+            cornered[4]!.pose!.position,
+            { x: 0.6, y: 1.5, z: 0.9 },
+            1e-9,
+          ) && vclose(cornered[4]!.pose!.target, { x: 2, y: 1.5, z: 3 }),
       ],
       [
         "every other station keeps its pose",
@@ -254,7 +236,7 @@ export function test_architecture_space_station_placement(): void {
       ],
     ]),
     {
-      "the corner's eye stands at the 35 % rung, 0.46 m clear of the wardrobe": true,
+      "the corner's eye stands exactly 0.3 m past the wardrobe": true,
       "every other station keeps its pose": true,
     },
   );

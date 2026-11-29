@@ -9,10 +9,10 @@ import type { IAutoMovieSubjectBox } from "../production/IAutoMovieSubjectBox";
  * the corners of the space's own extent, and one threshold view for every
  * opening on one of its boundaries, in that order with thresholds sorted by
  * opening id. A space that states no volume owes no station. A station whose
- * point cannot be placed inside the space, or clear of the stated obstacles,
- * keeps its identity and reports a null pose, because a station that
- * disappeared would shrink the denominator exactly where the topology is
- * hardest to read.
+ * point cannot be placed inside the space, clear of its boundary and of the
+ * stated obstacles, keeps its identity and reports a null pose, because a
+ * station that disappeared would shrink the denominator exactly where the
+ * topology is hardest to read.
  */
 export interface IAutoMovieSpaceObservationStation {
   /**
@@ -41,7 +41,9 @@ export namespace IAutoMovieSpaceObservationStation {
   export type IPose = {
     /**
      * World eye position in metres, accepted by the space's numerical
-     * containment predicate and clear of every stated obstacle.
+     * containment predicate, at least 0.25 m in plan from the boundary of the
+     * space's section at its height, and at least 0.3 m in plan from every
+     * stated obstacle standing through that height.
      */
     position: IAutoMovieVector3;
 
@@ -59,9 +61,11 @@ export namespace IAutoMovieSpaceObservationStation {
      *
      * An eye is refused when an obstacle stands through its height (the box's
      * bottom at or below the eye and its top at or above it) and the eye lies
-     * inside the box's plan rectangle or within 0.3 m of it in plan, the
+     * inside the box's plan rectangle or less than 0.3 m from it in plan, the
      * clearance Pascal Editor keeps an interior eye from a floor piece. A
-     * refused eye takes the next rung of its ladder. Omitted or empty, no eye
+     * corner or threshold eye then stands at the nearest point of its walk
+     * toward the anchor that is clear, exactly 0.3 m past the obstacle; a
+     * refused centre eye leaves its stations unplaced. Omitted or empty, no eye
      * is refused for furniture.
      */
     obstacles?: readonly IAutoMovieSubjectBox[];
