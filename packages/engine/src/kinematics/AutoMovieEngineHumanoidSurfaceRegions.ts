@@ -33,13 +33,11 @@ export namespace AutoMovieEngineHumanoidSurfaceRegions {
         z,
       };
     }
-    // The cranium's middle: halfway up from the head joint to the crown, so
-    // a jaw shaped below the joint leaves every face ray where it was.
     const head: IAutoMovieHumanoidSurfaceRegions.IStation = {
       type: "station",
       bone: "head",
-      toward: "top",
-      share: 0.5,
+      toward: "centre",
+      share: 0,
     };
     const neck: IAutoMovieHumanoidSurfaceRegions.IStation = {
       type: "station",

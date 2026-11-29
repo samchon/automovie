@@ -155,16 +155,6 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
         middle.z *= 0.5;
         return middle;
       }
-      if (s.toward === "top") {
-        // Straight up from the joint to its colliders' top: a collider that
-        // reaches below the joint, as a head's jaw does, moves no station.
-        const joint: IAutoMovieVector3 = at(s.bone).worldPosition;
-        return {
-          x: joint.x,
-          y: joint.y + s.share * (bounds(s.bone).max.y - joint.y),
-          z: joint.z,
-        };
-      }
       return AutoMovieEngineVector3.lerp(
         at(s.bone).worldPosition,
         at(s.toward).worldPosition,

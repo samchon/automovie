@@ -1,7 +1,6 @@
 import { AutoMovieEngineHumanoidSurfaceRegions } from "@automovie/engine";
 import type {
   IAutoMovieHumanBindBone,
-  IAutoMovieHumanoidSurfaceRegions,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -28,17 +27,7 @@ export function resolveHumanPolygonFaceAnchors(
   const rightEye: IAutoMovieHumanBindBone | undefined = bones.get("rightEye");
   if (head === undefined || leftEye === undefined || rightEye === undefined)
     return undefined;
-  // The ray starts where the engine starts the region's ray, read in the
-  // drawing's head frame, whose origin is the head joint: a share of the way
-  // up to the drawn head's top for a `top` station, or the drawn bounds'
-  // centre.
-  function station(site: "nose" | "mouth"): THREE.Vector3 {
-    const at: IAutoMovieHumanoidSurfaceRegions.IOrigin =
-      AutoMovieEngineHumanoidSurfaceRegions.TABLE[site]!.station;
-    return at.type === "station" && at.toward === "top"
-      ? new THREE.Vector3(0, at.share * box.max.y, 0)
-      : box.getCenter(new THREE.Vector3());
-  }
+  const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
   const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     geometry.getAttribute("position");
   const index: THREE.BufferAttribute = geometry.getIndex()!;
@@ -51,13 +40,12 @@ export function resolveHumanPolygonFaceAnchors(
     const d: IAutoMovieVector3 =
       AutoMovieEngineHumanoidSurfaceRegions.TABLE[site]!.direction;
     // The engine directions are canonical. Reflect them into the drawing's
-    // head frame, then use the same station on its actual triangles.
+    // head frame, then use the same centred station on its actual triangles.
     const direction: THREE.Vector3 = new THREE.Vector3(
       d.z,
       d.y,
       d.x,
     ).normalize();
-    const centre: THREE.Vector3 = station(site);
     const ray: THREE.Ray = new THREE.Ray(centre, direction);
     let far: number = -Infinity;
     let point: [number, number] | undefined;

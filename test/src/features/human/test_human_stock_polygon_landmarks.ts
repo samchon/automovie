@@ -329,12 +329,11 @@ function checkHead(
       normal: { ...right.normal, x: -right.normal.x },
     },
   );
-  // The head's face station is the cranium's middle, halfway up from the
-  // joint to the crown; the jaw below the joint does not move it.
   TestValidator.predicate(
-    "profiles without the landmark keep the cranial station",
-    Math.abs(fallback.regions.earRight.point.y - head.max[1] / 2) <
-      FLOAT32_MARGIN,
+    "profiles without the landmark keep the bounds-centre station",
+    Math.abs(
+      fallback.regions.earRight.point.y - (head.min[1] + head.max[1]) / 2,
+    ) < FLOAT32_MARGIN,
   );
   TestValidator.equals(
     "mouth is independent of the neutral ear station",
