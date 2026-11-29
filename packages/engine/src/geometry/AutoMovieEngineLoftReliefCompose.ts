@@ -39,7 +39,7 @@ export namespace AutoMovieEngineLoftReliefCompose {
       admitPole(h, collapsed);
       const d: number = h[0];
       if (d === 0) continue;
-      const e: V = AutoMovieEngineLoftRelief.direction(relief, t)[0];
+      const e: V = AutoMovieEngineLoftRelief.along(relief, s, t);
       for (let k: number = 0; k < 3; k++) p[k]! += d * e[k]!;
     }
   }
@@ -59,7 +59,13 @@ export namespace AutoMovieEngineLoftReliefCompose {
         t,
       );
       admitPole(h, collapsed);
-      const [e, e1]: [V, V, V] = AutoMovieEngineLoftRelief.direction(relief, t);
+      // A direction field turns with the phase by its own net's phase derivative (`AutoMovieEngineLoftRelief.bearing`).
+      const [e, e1]: V[] =
+        relief.bearing === undefined
+          ? AutoMovieEngineLoftRelief.direction(relief, t)
+          : (([p, , q]: V[]): V[] => [p!, q!])(
+              AutoMovieEngineLoftRelief.bearing(relief, s, t),
+            );
       for (let k: number = 0; k < 3; k++) {
         value.p[k]! += h[0] * e[k]!;
         value.t[k]! += h[2] * e[k]! + h[0] * e1[k]!;
@@ -80,6 +86,37 @@ export namespace AutoMovieEngineLoftReliefCompose {
     for (const relief of reliefs) {
       const h: number[] = AutoMovieEngineLoftRelief.jet(relief, s, t);
       if (h.every((x: number): boolean => x === 0)) continue;
+      if (relief.bearing !== undefined) {
+        // A direction field varies along the station as well: the product rule over `h e` with every partial of `e`.
+        const [e, es, et, ess, est, ett] = AutoMovieEngineLoftRelief.bearing(
+          relief,
+          s,
+          t,
+        ) as [V, V, V, V, V, V];
+        value.p = sum(value.p, scale(e, h[0]!));
+        value.s = sum(value.s, scale(e, h[1]!), scale(es, h[0]!));
+        value.t = sum(value.t, scale(e, h[2]!), scale(et, h[0]!));
+        value.ss = sum(
+          value.ss,
+          scale(e, h[3]!),
+          scale(es, 2 * h[1]!),
+          scale(ess, h[0]!),
+        );
+        value.st = sum(
+          value.st,
+          scale(e, h[4]!),
+          scale(et, h[1]!),
+          scale(es, h[2]!),
+          scale(est, h[0]!),
+        );
+        value.tt = sum(
+          value.tt,
+          scale(e, h[5]!),
+          scale(et, 2 * h[2]!),
+          scale(ett, h[0]!),
+        );
+        continue;
+      }
       const [e, e1, e2]: [V, V, V] = AutoMovieEngineLoftRelief.direction(
         relief,
         t,

@@ -85,6 +85,14 @@ export namespace AutoMovieHumanConicRelief {
           original.name +
           " carries a station map, which no twin reflects",
       );
+    // A direction field's angles turn toward the original's own `turn`; the twin's would need them reflected with its window, which no
+    // twin does yet, and copied as they are they would cast the twin's height across the median plane.
+    if (original.bearing !== undefined)
+      throw new Error(
+        "twin: " +
+          original.name +
+          " carries a direction field, which no twin reflects",
+      );
     const { rows, columns }: IAutoMovieLoftRelief = original;
     const heights: number[] = new Array<number>(rows * columns);
     for (let a: number = 0; a < rows; ++a)

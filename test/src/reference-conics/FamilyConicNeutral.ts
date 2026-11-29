@@ -10,6 +10,7 @@ import {
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionNode,
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionRealization,
   IAutoMovieHumanConicLoft,
@@ -50,6 +51,30 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
  * area and the sharpest fold between two triangles on an edge in the cell, the
  * sharpest first. The reference is not read: a comparison with it means nothing
  * at another pose.
+ *
+ * `--pose-control=<directory> [--pose=<joint>,...]` realizes the whole figure
+ * with the named joints on their reference rotations and every other
+ * articulated joint at the built neutral, no bind; with no joints named, the
+ * reference pose. With `--region=<arm|leg|ear>` it realizes only the +Z
+ * side's split hand with its fingers, split foot with its toes, or ear on the
+ * trunk's wall, in under a minute where the figure takes about nine, and adds:
+ *
+ * - `edges.txt`: every edge folding by `EDGE_DEGREES` or more, with each
+ *   side's owner and chart point (station mm and phase rad; on a split's band,
+ *   the cross station and the clock), so a fold is placed on its band's column.
+ * - `columns.txt`: each band column that turns back against its own chord, and
+ *   each row step between neighbouring columns that runs against the order of
+ *   the loop and the rail, the band crossing itself.
+ * - `chords.txt`: every band column's chord, from its first to its last own
+ *   vertex, and its least step share, to compare two placements column by
+ *   column.
+ * - `seams.txt` (hand and foot): each web's plane against both neighbouring
+ *   digits' rails (`seams`).
+ * - `joins.txt`: the angle each traced join's walls meet at along its trace,
+ *   with every point under `GRAZING_DEGREES`.
+ *
+ * Its frames are the region's own, from the front, the back, its side, above,
+ * below and both obliques.
  *
  * `--measure` writes `measures.txt`, the joints' premises read on the lofted
  * walls at both poses, nothing realized: the thumb capsule's seed line against
@@ -120,8 +145,13 @@ namespace FamilyConicNeutral {
       const placed = AutoMovieHumanF1.assemble(
         held === undefined ? undefined : (name) => (held.includes(name) ? undefined : P.NEUTRAL(name)),
       );
+      const region: string | undefined = process.argv
+        .find((arg) => arg.startsWith("--region="))
+        ?.slice("--region=".length);
+      if (region !== undefined && !(REGIONS as readonly string[]).includes(region))
+        throw new Error("--region takes one of " + REGIONS.join(", "));
       await fs.mkdir(poseControl, { recursive: true });
-      await realize(poseControl, placed);
+      await realize(poseControl, placed, undefined, undefined, region as (typeof REGIONS)[number] | undefined);
       return;
     }
     const output = process.argv
@@ -914,6 +944,145 @@ namespace FamilyConicNeutral {
    */
   const CELL_MM: number = 30;
 
+  /**
+   * An orthographic camera looking back along `direction` and fitted to
+   * `points` as `NodeCanvasCamera.fit` fits its named views, for the views it
+   * does not name: a region is read from below as well, where the sole's and
+   * the palm's forks are.
+   */
+  function aimed(
+    name: string,
+    direction: N.Point,
+    points: readonly N.Point[],
+    width: number,
+    height: number,
+  ): N.Camera {
+    const back: N.Point = NodeCanvasCamera.unit(direction);
+    const right: N.Point = NodeCanvasCamera.unit(
+      NodeCanvasCamera.cross(Math.abs(back[1]) > 0.99 ? [-1, 0, 0] : [0, 1, 0], back),
+    );
+    const up: N.Point = NodeCanvasCamera.cross(back, right);
+    const low: N.Point = [Infinity, Infinity, Infinity];
+    const high: N.Point = [-Infinity, -Infinity, -Infinity];
+    for (const p of points)
+      for (let c: number = 0; c < 3; ++c) {
+        low[c] = Math.min(low[c]!, p[c]!);
+        high[c] = Math.max(high[c]!, p[c]!);
+      }
+    const target: N.Point = [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2];
+    let across: number = 0;
+    let tall: number = 0;
+    for (const p of points) {
+      const d: N.Point = [p[0] - target[0], p[1] - target[1], p[2] - target[2]];
+      across = Math.max(across, Math.abs(NodeCanvasCamera.dot(d, right)));
+      tall = Math.max(tall, Math.abs(NodeCanvasCamera.dot(d, up)));
+    }
+    const scale: number =
+      0.88 * Math.min((width - 40) / Math.max(2 * across, 0.001), (height - 110) / Math.max(2 * tall, 0.001));
+    return { name, target, back, right, up, scale, width, height };
+  }
+
+  /**
+   * Each web's plane against the rails of the two digits beside it: the plane
+   * the split lays the seam in (the chord between its forks on the end ring and
+   * the heading squared to it, `AutoMovieEngineConstructionSplitSeam`), and
+   * each digit's ring 3 mm past its first station (the fan's `rail`), read
+   * every 2 degrees. A digit's band leaves the seam along the plane's normal
+   * toward that digit's side, so ring points on the far side of the plane are
+   * rail points its seam columns must reach backward. Each line: the seam, the
+   * digit, the share of its ring on the far side and the deepest such point,
+   * mm, and the plane's distance from the digit's ring centre.
+   */
+  function seams(placed: IAutoMovieHumanF1.IAssembly, region: "arm" | "leg"): string[] {
+    const fan = AutoMovieHumanF1.fanSeams(region, placed);
+    const host: IAutoMovieHumanConicLoft.IFamily = AutoMovieHumanF1.sourceScope(placed, region === "arm" ? "hand" : "leg").family;
+    const end: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create({ ...host, tips: undefined }, host.knots);
+    if (end.chain === null) return ["the " + region + "'s end does not loft"];
+    const names: string[] =
+      region === "arm"
+        ? ["finger.pinky", "finger.ring", "finger.middle", "finger.index"]
+        : ["toe.little", "toe.ring", "toe.middle", "toe.index", "toe.big"];
+    const rings: { centre: number[]; points: number[][] }[] = names.map((name: string) => {
+      const digit: IAutoMovieHumanConicLoft.IFamily = placed.digits.find((d) => d.family.name === name)!.family;
+      const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create({ ...digit, tips: [null, digit.tips?.[1] ?? null] }, digit.knots);
+      if (loft.chain === null) throw new Error(name + " does not loft");
+      const at: (phase: number) => number[] = AutoMovieEngineLoftChain.sampler(loft.chain, digit.knots[0]! + 3);
+      const points: number[][] = Array.from({ length: 180 }, (_: unknown, k: number): number[] => at((2 * Math.PI * k) / 180));
+      return { centre: [0, 1, 2].map((c: number): number => points.reduce((s: number, p: number[]): number => s + p[c]!, 0) / points.length), points };
+    });
+    const lines: string[] = ["seam  digit  far share  deepest far mm  centre's distance mm"];
+    fan.seams.forEach(([a, b]: [number, number], j: number): void => {
+      const pa: number[] = AutoMovieEngineLoftChain.point(end.chain!, fan.station, a);
+      const pb: number[] = AutoMovieEngineLoftChain.point(end.chain!, fan.station, b);
+      const e1: N.Point = NodeCanvasCamera.unit([pb[0]! - pa[0]!, pb[1]! - pa[1]!, pb[2]! - pa[2]!]);
+      const h: N.Point = fan.headings[j]!;
+      let e2: N.Point = NodeCanvasCamera.unit([0, 1, 2].map((k: number): number => h[k]! - e1[k]! * NodeCanvasCamera.dot(h, e1)) as N.Point);
+      if (NodeCanvasCamera.dot(e2, fan.normal as N.Point) < 0) e2 = [-e2[0], -e2[1], -e2[2]];
+      const normal: N.Point = NodeCanvasCamera.cross(e1, e2);
+      const signed = (p: number[]): number => NodeCanvasCamera.dot([p[0]! - pa[0]!, p[1]! - pa[1]!, p[2]! - pa[2]!], normal);
+      for (const c of [j, j + 1]) {
+        const ring = rings[c]!;
+        const side: number = Math.sign(signed(ring.centre));
+        const far: number[] = ring.points.map((p: number[]): number => side * signed(p)).filter((d: number): boolean => d < 0);
+        lines.push(
+          [j, names[c], (far.length / ring.points.length).toFixed(3), (far.length === 0 ? 0 : -Math.min(...far)).toFixed(2), (side * signed(ring.centre)).toFixed(2)].join("  "),
+        );
+      }
+    });
+    return lines;
+  }
+
+  /** The regions `--region` realizes alone. */
+  const REGIONS = ["arm", "leg", "ear"] as const;
+
+  /**
+   * The least fold `edges.txt` lists, degrees: past a right angle the two
+   * triangles face away from each other, a crease no skin of f1 carries.
+   */
+  const EDGE_DEGREES: number = 90;
+
+  /** The angle under which `joins.txt` lists a join's traced points, degrees: walls this close to touching. */
+  const GRAZING_DEGREES: number = 15;
+
+  /**
+   * The +Z side's subtree of one region: the split of the hand or the foot
+   * into its digits (`fan.<family>`), or the ear's joins rebuilt on the
+   * trunk's leaf alone, so neither the arms, the legs nor the rest of the
+   * figure is realized with it.
+   */
+  function regionRoot(
+    declared: IAutoMovieHumanF1.IConstruction,
+    placed: IAutoMovieHumanF1.IAssembly,
+    region: (typeof REGIONS)[number],
+  ): IAutoMovieConstructionNode {
+    function find(node: unknown, test: (n: IAutoMovieConstructionNode) => boolean): IAutoMovieConstructionNode | undefined {
+      if (node === null || typeof node !== "object") return undefined;
+      if (typeof (node as { type?: unknown }).type === "string" && test(node as IAutoMovieConstructionNode))
+        return node as IAutoMovieConstructionNode;
+      for (const value of Object.values(node))
+        for (const item of Array.isArray(value) ? value : [value]) {
+          const found: IAutoMovieConstructionNode | undefined = find(item, test);
+          if (found !== undefined) return found;
+        }
+      return undefined;
+    }
+    const name = (n: IAutoMovieConstructionNode): string => ("name" in n ? String(n.name) : "");
+    if (region !== "ear") {
+      const face: string = region === "leg" ? placed.body.leg.name : placed.body.hand.name;
+      const split = find(declared.root, (n) => n.type === "split" && name(n) === "fan." + face);
+      if (split === undefined) throw new Error("the construction has no fan." + face);
+      return split;
+    }
+    const cut = find(declared.root, (n) => n.type === "join" && name(n) === "cut." + placed.concha.name);
+    if (cut === undefined) throw new Error("the construction has no cut." + placed.concha.name);
+    const trunk: IAutoMovieConstructionNode = { type: "source", name: placed.body.trunk.name, source: placed.body.trunk.name };
+    function rebuilt(node: IAutoMovieConstructionNode): IAutoMovieConstructionNode {
+      if (node.type !== "join") throw new Error("the ear's chain leaves its joins at " + name(node));
+      return { ...node, host: name(node).startsWith("root.") ? trunk : rebuilt(node.host) };
+    }
+    return rebuilt(cut);
+  }
+
   /** The neutral's bound joints turned on the realized skin (`AutoMovieHumanF1Bind`), the assembly built at `P.NEUTRAL`. */
   function bind(
     built: IAutoMovieHumanF1.IAssembly,
@@ -938,6 +1107,7 @@ namespace FamilyConicNeutral {
     neutral: IAutoMovieHumanF1.IAssembly,
     thumbBase?: "identity" | "reference" | "bind",
     deform?: (positions: number[], owner: (v: number) => string, mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "coordinates" | "owners">) => void,
+    region?: (typeof REGIONS)[number],
   ): Promise<void> {
     function message(error: unknown): string {
       return error instanceof Error ? (error.stack ?? error.message) : String(error);
@@ -948,7 +1118,9 @@ namespace FamilyConicNeutral {
       const declared: IAutoMovieHumanF1.IConstruction =
         AutoMovieHumanF1.constructionFrom(neutral);
       real = AutoMovieEngineConstruction.realize(
-        { name: "f1.neutral", root: declared.root, fills: declared.fills },
+        region === undefined
+          ? { name: "f1.neutral", root: declared.root, fills: declared.fills }
+          : { name: "f1." + region, root: regionRoot(declared, neutral, region), fills: [] },
         { chord: 0.001, sources: declared.sources },
       );
     } catch (error) {
@@ -1110,7 +1282,26 @@ namespace FamilyConicNeutral {
         camera: thumbBase === undefined ? undefined : camera,
       });
     }
-    for (const view of thumbBase === undefined
+    if (region !== undefined) {
+      // The region's own parts, without the host they leave: the digits and their bands, or the auricle on the head.
+      const host: string = region === "arm" ? neutral.body.hand.name : region === "leg" ? neutral.body.leg.name : neutral.body.trunk.name;
+      const parts: N.Point[] = bounds.filter((_: N.Point, v: number): boolean => owner(v) !== host);
+      const views: [string, N.Point][] = [
+        ["front", [1, 0, 0]],
+        ["back", [-1, 0, 0]],
+        ["left", [0, 0, 1]],
+        ["top", [0, 1, 0]],
+        ["bottom", [0, -1, 0]],
+        ["high-oblique", [1, 0.7, 1]],
+        ["low-oblique", [1, -0.7, 1]],
+      ];
+      for (const [view, direction] of views) {
+        const camera: N.Camera = aimed(view, direction, parts, 1000, 1000);
+        await shoot(region + "." + view + ".clay.png", camera, clay, "f1 | " + region + " | " + view);
+        await shoot(region + "." + view + ".owners.png", camera, owners, "f1 | " + region + " owners | " + view);
+      }
+    }
+    for (const view of thumbBase === undefined && region === undefined
       ? ["front", "back", "left", "right", "top"]
       : []) {
       const camera: N.Camera = NodeCanvasCamera.fit(view, bounds, 900, 1500);
@@ -1146,9 +1337,11 @@ namespace FamilyConicNeutral {
       ["thumb", "thumb2", 0.04, 1],
       ["thumb.twin", "thumb2", 0.04, -1],
     ];
-    for (const [zone, datum, radius, side] of thumbBase === undefined
-      ? zones
-      : thumbZones) {
+    for (const [zone, datum, radius, side] of region !== undefined
+      ? []
+      : thumbBase === undefined
+        ? zones
+        : thumbZones) {
       const at: number[] = follow(
         neutral
           .point(datum)
@@ -1270,6 +1463,7 @@ namespace FamilyConicNeutral {
       return found;
     }
     const first: Map<number, number> = new Map();
+    const sharp: { fold: number; text: string }[] = [];
     const vertices: number = mesh.positions.length / 3;
     for (let t: number = 0; t < count; ++t) {
       const n: N.Point = normal(t);
@@ -1311,6 +1505,20 @@ namespace FamilyConicNeutral {
           const found: { area: number; fold: number } = share(middle, name);
           found.fold = Math.max(found.fold, fold);
         }
+        if (region !== undefined && fold >= EDGE_DEGREES) {
+          const chart = (v: number): string =>
+            owner(v) + " " + mesh.coordinates[v * 3 + 1]!.toFixed(3) + " " + mesh.coordinates[v * 3 + 2]!.toFixed(4);
+          sharp.push({
+            fold,
+            text: [
+              fold.toFixed(1),
+              owned[t] === owned[other] ? owned[t]! : owned[t] + "|" + owned[other],
+              middle.map((x: number): string => (x * 1000).toFixed(1)).join(","),
+              chart(i!),
+              chart(j!),
+            ].join("  "),
+          });
+        }
       }
     }
     const folds: {
@@ -1341,6 +1549,111 @@ namespace FamilyConicNeutral {
       .sort(
         (a: { fold: number }, b: { fold: number }): number => b.fold - a.fold,
       );
+    if (region !== undefined) {
+      // Each band column, its vertices at one clock ordered by cross station: the least share of a step along the column's own chord
+      // (loop to rail). A negative share is a column that turns back on itself, which the strip keeps (`scale.backward`).
+      const columns: Map<string, Map<number, number[]>> = new Map();
+      for (let v: number = 0; v < vertices; ++v) {
+        const name: string = owner(v);
+        if (!name.startsWith("band.")) continue;
+        const clock: number = Math.round(mesh.coordinates[v * 3 + 2]! * 1e4);
+        const band: Map<number, number[]> = columns.get(name) ?? new Map();
+        columns.set(name, band);
+        band.set(clock, [...(band.get(clock) ?? []), v]);
+      }
+      const reports: string[] = ["band  clock rad  least step share along the chord  chord mm  cross station of the step"];
+      const chords: string[] = ["band  clock rad  chord mm (first to last own vertex)  least step share"];
+      for (const [name, band] of [...columns].sort((a, b) => a[0].localeCompare(b[0]))) {
+        let back: number = 0;
+        for (const [clock, ids] of [...band].sort((a, b) => a[0] - b[0])) {
+          const column: number[] = [...new Set(ids)].sort(
+            (a: number, b: number): number => mesh.coordinates[a * 3 + 1]! - mesh.coordinates[b * 3 + 1]!,
+          );
+          const [p, q]: N.Point[] = [corner(column[0]!), corner(column.at(-1)!)];
+          const chord: N.Point = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+          const length: number = Math.hypot(...chord);
+          let least: number = Infinity;
+          let at: number = 0;
+          for (let k: number = 1; k < column.length; ++k) {
+            const [a, b]: N.Point[] = [corner(column[k - 1]!), corner(column[k]!)];
+            const step: N.Point = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+            const share: number = NodeCanvasCamera.dot(step, chord) / (Math.hypot(...step) * length || 1);
+            if (share < least) {
+              least = share;
+              at = mesh.coordinates[column[k]! * 3 + 1]!;
+            }
+          }
+          chords.push([name, (clock / 1e4).toFixed(4), (length * 1000).toFixed(2), least.toFixed(3)].join("  "));
+          if (least < 0) {
+            ++back;
+            reports.push([name, (clock / 1e4).toFixed(4), least.toFixed(3), (length * 1000).toFixed(2), at.toFixed(2)].join("  "));
+          }
+        }
+        reports.push(name + ": " + back + " of " + band.size + " columns turn back");
+        // Each row (the same place in every column) against the order of the loop and the rail it runs between: a step between
+        // neighbouring columns that runs against it is a row folding over its neighbour, the band crossing itself between two columns.
+        const ordered: number[][] = [...band]
+          .sort((a, b) => a[0] - b[0])
+          .map(([, ids]): number[] =>
+            [...new Set(ids)].sort((a: number, b: number): number => mesh.coordinates[a * 3 + 1]! - mesh.coordinates[b * 3 + 1]!),
+          );
+        const rows: number = Math.min(...ordered.map((column: number[]): number => column.length));
+        const crossed: string[] = [];
+        for (let c: number = 0; c + 1 < ordered.length; ++c) {
+          const [here, next]: number[][] = [ordered[c]!, ordered[c + 1]!];
+          // The order a row is expected to keep: the loop's step at the band's start, the rail's at its end, mixed by the row's place.
+          const stepAt = (r: number): N.Point => {
+            const [a, b]: N.Point[] = [corner(here[r]!), corner(next[r]!)];
+            return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+          };
+          const [loopStep, railStep]: N.Point[] = [stepAt(0), stepAt(rows - 1)];
+          for (let r: number = 1; r + 1 < rows; ++r) {
+            const t: number = r / (rows - 1);
+            const expected: N.Point = [0, 1, 2].map(
+              (k: number): number => (1 - t) * loopStep[k]! / (Math.hypot(...loopStep) || 1) + t * railStep[k]! / (Math.hypot(...railStep) || 1),
+            ) as N.Point;
+            const step: N.Point = stepAt(r);
+            const share: number = NodeCanvasCamera.dot(step, expected) / (Math.hypot(...step) * Math.hypot(...expected) || 1);
+            if (share < 0)
+              crossed.push(
+                [name, "row", r, "of", rows, "clock", (mesh.coordinates[here[r]! * 3 + 2]!).toFixed(4), "share", share.toFixed(3), "station", mesh.coordinates[here[r]! * 3 + 1]!.toFixed(2)].join(" "),
+              );
+          }
+        }
+        reports.push(...crossed, name + ": " + crossed.length + " row steps run against the loop");
+      }
+      await fs.writeFile(path.join(out, "columns.txt"), reports.join("\n") + "\n");
+      await fs.writeFile(path.join(out, "chords.txt"), chords.join("\n") + "\n");
+      if (region !== "ear") await fs.writeFile(path.join(out, "seams.txt"), seams(neutral, region).join("\n") + "\n");
+      // Each traced join: the angle its two walls meet at along the trace (`IAutoMovieSolidIntersection.IPoint.angle`, zero where
+      // they touch), its least, and every traced point where they meet within `GRAZING_DEGREES`.
+      await fs.writeFile(
+        path.join(out, "joins.txt"),
+        real.joins
+          .flatMap((entry): string[] => {
+            const points = entry.join.curve.points;
+            if (points.length === 0) return [entry.name + ": no traced point"];
+            const degrees = (r: number): number => (r * 180) / Math.PI;
+            const least = points.reduce((a, b) => (b.angle < a.angle ? b : a));
+            return [
+              entry.name + ": " + points.length + " points, least " + degrees(least.angle).toFixed(1) + " deg at t " + least.t.toFixed(4) + " (" + least.point.map((x: number): string => x.toFixed(1)).join(",") + ")",
+              ...points
+                .filter((p): boolean => degrees(p.angle) < GRAZING_DEGREES)
+                .map((p): string => "  t " + p.t.toFixed(4) + "  " + degrees(p.angle).toFixed(1) + " deg  " + p.point.map((x: number): string => x.toFixed(1)).join(",")),
+            ];
+          })
+          .join("\n") + "\n",
+      );
+      await fs.writeFile(
+        path.join(out, "edges.txt"),
+        [
+          "fold deg  triangle owners  middle mm  each end: owner, station mm, phase rad",
+          ...sharp
+            .sort((a: { fold: number }, b: { fold: number }): number => b.fold - a.fold)
+            .map((edge: { text: string }): string => edge.text),
+        ].join("\n") + "\n",
+      );
+    }
     await fs.writeFile(
       path.join(out, "folds.json"),
       JSON.stringify({

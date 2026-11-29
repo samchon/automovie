@@ -113,6 +113,7 @@ The arm and digits loft in their own bone frames: sections square to each bone, 
 A web is a saddle: above its crest the two children are one sheet, the parent continued, and below it two walls leave sideways. Mesh it even in `w = sqrt(z)` about its crest, with level rows and a translational chart near the pinches.
 
 - A web's crest is where neighbouring fingers part, the site of the palm length and the datum of a finger's own length; keep each child's line through its root there, or the web surface bends between the parent and the child.
+- A web line recorded at one pose holds only there. *Measured 2026-11-29* (`FamilyConicNeutral.ts --pose-control --region`): every fold of f1's finger and toe bands lies on a band's seam stretch, none on its arcs. At the reference pose the toe bands fold by 151 to 180 degrees where rows cross their neighbours mid-band (8 to 13 mm across) on the 13 to 18 mm deep webs, and 42 of the little toe's 192 columns leave nearly opposite to their chord. At the neutral placement the finger bands fold by 166 to 176 degrees (71 at most at the reference pose): each finger turns about its knuckle, so its rail's web side swings back toward the fixed web (the pinky's web columns shorten from 8 to 11 mm to 2.9 to 5.8 mm) while the far side lengthens. Two causes were ruled out. Landing each rail 3 mm past its webs' crests on its own course left the ring, middle and index fingers' folds as they were and threw the little toe's rail past its tip (43.6 mm against a domain of 20 to 33.6), where the split refuses. No rail ring crosses its web's plane at either pose: each ring's centre stays 5 to 15 mm on its own side. The remedy is the composed end of ray territories ([joints](techniques/joints-one-shot.md#parts-on-a-hosts-end-the-composed-end-of-ray-territories)).
 
 ## Neck and head
 
@@ -157,6 +158,8 @@ A web is a saddle: above its crest the two children are one sheet, the parent co
 ## Ear
 
 Sample the ear's sections at uniform indices, and fade a join's correction with distance from the parent's ring.
+
+- A round tube merged on a sheet it lies along has no contact to blend. *Measured 2026-11-29* on f1 at the reference pose (`FamilyConicNeutral.ts --pose-control --region=ear`, `joins.txt`): the helix's merge onto the plate folds by 161.5 degrees at trace parameter 1.0 to 1.1 (behind the rim at 1,577 mm) and by 150.2 at 5.99 (under its top at 1,596 mm), exactly where the two walls meet at 6.9 to 14.1 and 12.5 degrees. The antihelix's walls meet at 32.3 degrees or more and its blend does not fold. The helix's own 152.6 degree fold is the pole of its crus's end, which stands outside the head's wall in the bowl. The concha cut's width law (rails under half the radius of the tighter turn) is not the remedy: on both ridges it never binds, the rails stay at the 0.25 mm cap, and the fold falls only to 150.3 degrees. The remedy is the plate's height nets ([face](techniques/face-one-shot.md#the-auricle)).
 
 ## Rig
 
