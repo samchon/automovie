@@ -82,6 +82,26 @@ export namespace AutoMovieHumanF1Placing {
       ],
     },
     {
+      name: "eye",
+      parent: "head",
+      offset: [69.2493531227112, 31.0150451660156, 31.5256661176682],
+      rotation: [
+        [0.972443203895813, -6.93889390390723e-18, -0.23313990477146],
+        [0.0426257412267916, 0.983143926181201, 0.177795012859976],
+        [0.229210081326524, -0.182833313192679, 0.956051629466357],
+      ],
+    },
+    {
+      name: "mouth",
+      parent: "head",
+      offset: [79.0725102742513, -41.028564453125, 0],
+      rotation: [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ],
+    },
+    {
       name: "breast",
       parent: "thorax",
       offset: [83.6537255903163, -154.30280474398978, 70.3985610212542],
@@ -648,6 +668,16 @@ export namespace AutoMovieHumanF1Placing {
     },
     nasion: { frame: "nose", local: [0, 60.693291227284746, 0] },
     subnasale: { frame: "nose", local: [0, 0, 0] },
+    alarBase: { frame: "nose", local: [-8.35391081850813, 7.69067713971194, 18.1908328465789] },
+    globe: { frame: "eye", local: [0, 0, 0] },
+    endocanthion: { frame: "eye", local: [6.57102299172023, -3.32723403124205, -18.7580410755942] },
+    exocanthion: { frame: "eye", local: [6.57102299172023, -3.32723403124205, 15.760573648777] },
+    stomion: { frame: "mouth", local: [12.75, 0, 0] },
+    cheilion: { frame: "mouth", local: [4.24253527323405, -2.70889282226563, 22.1338272094727] },
+    labraleInferius: { frame: "mouth", local: [18.7264474080627, -10, 0] },
+    sublabiale: { frame: "mouth", local: [9.18127794675686, -18, 0] },
+    pogonion: { frame: "mouth", local: [10.010118524355, -25, 0] },
+    cervical: { frame: "head", local: [38.2334001674413, -86.1733218532584, 0] },
     metacarpalBase: {
       frame: "hand",
       local: [5.050283395925881, -28.2276803428414, 3.1192627467399356],

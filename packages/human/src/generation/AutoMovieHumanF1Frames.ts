@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanF1FaceCentres as C } from "./AutoMovieHumanF1FaceCentres";
 import { AutoMovieHumanF1Joints } from "./AutoMovieHumanF1Joints";
 import { AutoMovieHumanF1Landmarks } from "./AutoMovieHumanF1Landmarks";
 import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
@@ -21,7 +22,7 @@ import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
  * definition: `segments` applies them to the landmarks, which at the reference pose are themselves read through the stored chain, and a
  * unit test holds that the rules return that chain within rounding, so a rule and the stored chain cannot part unnoticed.
  *
- * The tree: pelvis (root) > thorax > head > ear and nose; thorax > breast; thorax > humerus > forearm > hand > each finger's proximal,
+ * The tree: pelvis (root) > thorax > head > ear, nose, eye and mouth; thorax > breast; thorax > humerus > forearm > hand > each finger's proximal,
  * middle and distal phalanges, and hand > the thumb's metacarpal, proximal and distal phalanges; pelvis > femur > tibia > foot > each
  * toe's phalanges. Pelvis, thorax and head are distinct frames although one trunk family carries all three, so the ear, the nose and the
  * breast have their anatomical parents; they are rigid to each other for now.
@@ -154,7 +155,7 @@ export namespace AutoMovieHumanF1Frames {
       "Origin IJ (Wu et al. 2005 2.3.1). Axes parallel to the pelvis's: ISB's Y runs from the PX/T8 midpoint to the IJ/C7 midpoint, and the skin shows neither PX, T8 nor C7 (C7's reading was refused at -6.3 SD of ANSUR II cervicale height, below IJ), so the thoracic inclination is not measured.",
       F.parallel(L.suprasternale, pelvis),
     );
-    add(
+    const head: IAutoMovieHumanSegmentFrame = add(
       "head",
       "thorax",
       "Origin the bitragion midpoint (Farkas 1994), tragion read at the tragus's crest. Axes parallel to the thorax's: the Frankfort plane needs orbitale, which the skin does not show, so the Frankfort plane is not measured.",
@@ -179,6 +180,18 @@ export namespace AutoMovieHumanF1Frames {
         F.sub(L.nasion, L.subnasale),
         F.cross(F.sub(L.pronasale, L.subnasale), F.sub(L.nasion, L.subnasale)),
       ),
+    );
+    add(
+      "eye",
+      "head",
+      "Origin the globe's centre. Z the canthal line, from endocanthion to exocanthion; X the head's X made square to Z, forward; Y = Z x X (`AutoMovieHumanF1FaceCentres.eye`).",
+      C.eye(L.globe, L.endocanthion, L.exocanthion, head.axes[0]),
+    );
+    add(
+      "mouth",
+      "head",
+      "Origin the incisors' front, the lips' margin tissue behind stomion along the head's X; Z the head's Z made square to X; X the head's X (`AutoMovieHumanF1FaceCentres.muzzle`).",
+      C.muzzle(L.stomion, L.cheilion, head.axes[0], head.axes[2]).frame,
     );
     const normal: AutoMovieVector3Tuple = F.unit(
       F.sub(J.breastTip, J.breastRoot),
