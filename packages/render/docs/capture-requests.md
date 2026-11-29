@@ -14,7 +14,7 @@ The inspector URL and the CLI accept the same capture request keys. In a command
 | `views` | A semicolon-separated list of delivery, fixed or named cameras |
 | `passes` | Multiple shades drawn with the same camera |
 
-The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and target, with optional `@ortho=<metres per pixel>` or `@up=x,y,z`. A named view such as `front` fits the drawn geometry. Add `@ortho` for an orthographic view, `@focus=<pattern>` for a part or `@flagged` for marked findings. Add `@follow` to fit independently at each second. Reuse a recorded cell's fixed camera text to repeat its framing.
+The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and target, with optional `@ortho=<metres per pixel>` or `@up=x,y,z`. A named view such as `front` fits the drawn geometry. Add `@ortho` for an orthographic view, `@focus=<pattern>` for a part or `@flagged` for marked findings. Add `@follow` to fit independently at each second. A subject may also offer views of its own, such as a built set's `station/<space>/<station>` observation stations. Reuse a recorded cell's fixed camera text to repeat its framing.
 
 ## Drawn content
 
@@ -65,8 +65,26 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | `--mark` | A review receipt to reopen or bind to a new file position |
 | `--note` | The reviewer's observation at the selected position |
 | `--reviewer`, `--decision`, `--viewed` | The reviewer, decision and observation method for file review |
+| `--resume` | Reuse an interrupted drawn capture's proven stills |
+| `--world-root` | Seal a drawn capture's root for a retained comparison |
+| `--retained`, `--record-sha256` | A complete capture's record and its SHA-256 |
+| `--frames`, `--limit` | Retained native frames and the most one lookup returns |
+| `--view`, `--pass` | The recorded view and pass of retained stills |
+| `--projection-key`, `--video-sha256`, `--stream` | Which retained record |
+| `--review-rate`, `--review-frames`, `--decisive` | A native review plan |
+| `--checkpoint-dir`, `--checkpoint-identity` | Verified render frames |
 
 For capture, `--module` is required when no `--file` is supplied. `review --file film.mp4 --at 2.5 --note <note> --pick 0.42:0.61 --module src/subjects.ts` draws one `film` cell of the subject at the marked frame into the mark's `pick/` folder and records the hits under each point with the cell's record and its SHA-256. The picks describe the production as it builds now, `current-source`, not proven to be the source of the delivered file. A rebind picks the earlier points again on the new file. The default output is `media/capture/<subject>/` for capture, `media/automovie/<subject>/videos/` for render and `media/automovie/review/` for playback review.
+
+`capture --module <file> --resume` reuses the stills an interrupted capture of the same plan and source proved, draws the rest and prints how many it reused. It needs the production in a git checkout, which proves the source each still was drawn from.
+
+`--world-root <role>=<path>` seals a drawn capture's inputs so a later retained comparison can read the role's root at `path`; `trail` also selects it.
+
+`capture --retained <record> --record-sha256 <hex> --frames <first>:<end> --subject <name>` opens a complete capture's recorded native stills instead of capturing. The end frame is excluded, and one lookup returns at most `--limit` frames, 1 to 256 and 32 by default. `--view` and `--pass` name the recorded view and pass, `film` or `file` and `beauty` by default. A drawn record also needs its exact `--projection-key`, and a decoded one its `--video-sha256` and `--stream` index. It prints one JSON line with each frame's file and SHA-256, and exits 1 when a frame cannot be verified.
+
+`capture --review-rate <n>[/<d>] --review-frames <first>:<last>` prints the native review frames planned at that exact frame rate, both ends included. `--decisive <a>:<b>,...` lists intervals reviewed at every frame. Neither read mode opens a browser, a decoder or the capture folder.
+
+`render --checkpoint-dir <folder> --checkpoint-identity <sha256>` retains the native draw data of every completed frame, guide passes included, so a retry reuses each saved frame after checking its identity and digest. Compute the identity from a manifest of the exact inputs, and use a new folder after changing an input or render host. The render report lists the reused and retained frame indices.
 
 With `render --passes`, guide passes other than `beauty` are drawn at each frame into `controls/` beside the video. A transparent render writes `film.mov` under `media/automovie/<subject>/transparent/` by default. It draws only the beauty pass.
 

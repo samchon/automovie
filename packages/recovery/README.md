@@ -14,6 +14,6 @@ npm install @automovie/recovery @automovie/interface
 2. Fit and save the curve artifact returned by `AutoMovieRecoveryObservation.observeMesh`.
 3. Pass the saved artifact to `AutoMovieRecoveryReconstruction.reconstructModel` for a model in metres.
 
-A partial result includes usable geometry and diagnostics about unresolved domains. Check the status and diagnostics before adopting the model. See the [recovery guide](https://github.com/samchon/automovie/blob/master/.agents/skills/3d-modeling/crafting/recovery.md) and [API reference](https://samchon.github.io/automovie/api/).
+A result with `success: true` carries the model, and its `type` is `complete` or `partial`; a partial result includes usable geometry and diagnostics about unresolved domains. Check `success`, `type` and the diagnostics before adopting the model. See the [recovery guide](https://github.com/samchon/automovie/blob/master/.agents/skills/3d-modeling/crafting/recovery.md) and [API reference](https://samchon.github.io/automovie/api/).
 
 Import shared data contracts such as `IAutoMovieRecoveryRegisteredInput` and `IAutoMovieRecoveryResult` from `@automovie/interface`. For file publication, use `IAutoMovieFileReceipt` and `IAutoMovieFilePublicationOptions` in place of the former `IAutoMovieRecoveryPublication` and `IAutoMovieRecoveryPublicationOptions` names.
