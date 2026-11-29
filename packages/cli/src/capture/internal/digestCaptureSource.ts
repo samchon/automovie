@@ -184,7 +184,7 @@ async function readInstalledPackages(
     ])
     .sort(
       (a: [string, InstalledPackage], b: [string, InstalledPackage]): number =>
-        a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0,
+        AutoMovieEngineText.compareCodeUnits(a[0], b[0]),
     )
     .map(([, row]: [string, InstalledPackage]): InstalledPackage => row);
 }
