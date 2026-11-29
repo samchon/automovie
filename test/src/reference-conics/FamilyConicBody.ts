@@ -1557,6 +1557,13 @@ export namespace FamilyConicBody {
     /** Also emitted mirrored in the median plane `z = 0`. */
     mirrored: boolean;
 
+    /**
+     * Whether the family crosses the median plane along its course and is symmetric about it there (the face's lips, from corner to
+     * corner): its domain starts at the median's station, only that half is read and fitted, its fields even about the median
+     * (`FamilyConicFit.fit` with `even`), and it is stored whole (`FamilyConicFit.mirror`), so both halves are one law.
+     */
+    even?: boolean;
+
     /** Largest distance between neighbouring phases, mm, written into the module (`AutoMovieHumanConicLoft.IFamily.pitch`); absent, the model's default. */
     pitch?: number;
 
@@ -1779,7 +1786,8 @@ export namespace FamilyConicBody {
       return faceSkinMesh;
     }
     // `--face-lips-groove=<k,...>`: the lips' layout with a groove after those anchors of the limb at depth 1 (the lips' line, the design's
-    // groove of an inflection, a concave floor and an inflection); absent, the plain limb layouts.
+    // groove of an inflection, a concave floor and an inflection); absent, after the first extreme, where the lips' chart puts the line
+    // (`FamilyConicHeadParts`). On the plain limb layouts the line was bridged: 5.7 mm at its floor along the whole mouth, against 4.0.
     const FACE_LIPS_GROOVE: number[] = (process.argv.find((a: string): boolean => a.startsWith("--face-lips-groove="))?.slice(19) ?? "").split(",").filter((x: string): boolean => x.length > 0).map(Number);
     // The widest open gap the wall's planes are read across: the lid fissure's 11 mm height with room (`IPart.bridge`).
     const FACE_FISSURE_BRIDGE_MM: number = 15;
@@ -1803,25 +1811,32 @@ export namespace FamilyConicBody {
         },
       );
       return built.map(
-        (part: FamilyConicHeadParts.IPart): IPart => ({
+        (part: FamilyConicHeadParts.IPart): IPart => {
+          // A course that crosses the median plane (the lips', corner to corner) is symmetric about the station where it does: the family
+          // is fitted from there on and stored whole by reflection (`IPart.even`).
+          const [z0, z1]: number[] = [part.centres[0][2], part.centres[1][2]];
+          const median: number | null = part.domain[1] !== null && z0 * z1 < 0 ? (part.domain[1] * z0) / (z0 - z1) : null;
+          return {
           name: "face." + part.name,
           centres: part.centres,
           course: JSON.stringify(part.centres),
           halves: [],
           up: part.up,
-          domain: part.domain[1] === null ? "auto" : [part.domain[0], part.domain[1]],
+          domain: part.domain[1] === null ? "auto" : [median ?? part.domain[0], part.domain[1]],
+          ...(median === null ? {} : { even: true }),
           head: true,
           step: 1,
           gap: 3,
           mirrored: false,
           skin: "outer",
-          layouts: part.layout === "bilateral" ? (FACE_DEPTH === undefined ? BILATERAL : [{ layout: C.bilateral(FACE_DEPTH), depth: FACE_DEPTH }]) : part.name === "lips" && FACE_LIPS_GROOVE.length > 0 ? [{ layout: C.inflected(1, FACE_LIPS_GROOVE), depth: 1 }] : LIMB,
+          layouts: part.layout === "bilateral" ? (FACE_DEPTH === undefined ? BILATERAL : [{ layout: C.bilateral(FACE_DEPTH), depth: FACE_DEPTH }]) : part.name === "lips" ? [{ layout: C.inflected(1, FACE_LIPS_GROOVE.length > 0 ? FACE_LIPS_GROOVE : [0]), depth: 1 }] : LIMB,
           clip: part.outside,
           // A part on the wall's side keeps only its face; behind it each section closes round its course point across the wall it
           // stands on (`opening` with `around`), a closure that is no observation (the joints' shared-loop join, step 2).
           ...(part.name === "head" ? { tip: true, bridge: FACE_FISSURE_BRIDGE_MM } : { opening: part.outside, around: FACE_AROUND }),
           reliefs: [],
-        }),
+          };
+        },
       );
     }
     const parts: IPart[] = (
@@ -3005,13 +3020,19 @@ export namespace FamilyConicBody {
       // The stored wall's own reliefs and ends as read (`--wall`), for `--refit-reliefs`.
       let carried: { reliefs: IAutoMovieLoftRelief[]; tips: K.IStored["tips"] } | null = null;
       const trail: unknown[] = [];
+      // An even part (`IPart.even`) is fitted on its half's knots and read whole wherever it is stored or realized.
+      const even: boolean = part.even === true;
+      function wholeOf(knots: number[], values: number[][]): { knots: number[]; values: number[][] } {
+        return even ? F.mirror(knots, values) : { knots, values };
+      }
       function attempt(knots: number[], layout: C.ILayout, initial: number[][] | undefined, note: string, power: number = 4): F.IResult {
-        const fitted: F.IResult = F.fit(rows, knots, layout, power, initial, part.margin);
+        const half: F.IResult = F.fit(rows, knots, layout, power, initial, part.margin, true, even);
+        const fitted: F.IResult = half.fault !== null ? half : { ...half, ...wholeOf(half.knots, half.values) };
         // A candidate the construction's own path refuses is no candidate: the fit's admissibility reads the fields at each station, the
         // engine reads the derived numbers between stations by its own spline, and the slit cutter refitted on the corrected trunk, held
         // admissible every 0.25 mm, was refused there (arc 5's tangent lines meeting behind its end, b -0.227).
-        const native: string[] = fitted.fault !== null ? [] : K.refusals({ name: part.name, centres: part.centres.map((c: R.V): number[] => c.map(round)), halves: part.halves, up: part.up, ...(part.roll === undefined ? {} : { roll: part.roll }), layout: fitted.layout, knots: fitted.knots.map(round), values: fitted.values.map((field: number[], f: number): number[] => field.map(C.units(fitted.layout)[f] === "mm" ? round : round4)) } as unknown as K.IStored);
-        const result: F.IResult = native.length === 0 ? fitted : { ...fitted, fault: NATIVE_REFUSAL + native[0]!.slice(0, 200) };
+        const native: string[] = fitted.fault !== null ? [] : K.refusals({ name: part.name, centres: part.centres.map((c: R.V): number[] => c.map(round)), halves: part.halves, up: part.up, ...(part.roll === undefined ? {} : { roll: part.roll }), layout: fitted.layout, knots: fitted.knots.map(round), values: fitted.values.map((field: number[], f: number): number[] => field.map((x: number): number => F.storedOf(x, C.units(fitted.layout)[f]!))) } as unknown as K.IStored);
+        const result: F.IResult = native.length === 0 ? half : { ...half, fault: NATIVE_REFUSAL + native[0]!.slice(0, 200) };
         const row = { note, fields: result.layout.anchors.length === 0 ? 0 : C.units(layout).length, knots: knots.length, scalars: knots.length * (1 + C.units(layout).length), trainMaxMm: round(result.training.maximumMm), trainMeanMm: round(result.training.meanMm), heldMaxMm: round(result.heldout.maximumMm), heldMeanMm: round(result.heldout.meanMm), fault: result.fault, ms: Math.round(result.milliseconds) };
         trail.push(row);
         log("family-body-candidate", { part: part.name, ...row });
@@ -3382,7 +3403,7 @@ export namespace FamilyConicBody {
         const inserted: number[] = fading.filter((s: number, i: number): boolean => s > domain[0] && s < domain[1] && result.knots.every((k: number): boolean => Math.abs(k - s) >= gap(s)) && fading.slice(0, i).every((t: number): boolean => Math.abs(t - s) >= gap(s)));
         if (result.fault === null && inserted.length > 0) {
           const next: number[] = [...result.knots, ...inserted].sort((a: number, b: number): number => a - b);
-          const trial: F.IResult = attempt(next, layout, F.resample(result.values, result.knots, next), "feature knots");
+          const trial: F.IResult = attempt(next, layout, F.resample(result.values, result.knots, next, even), "feature knots");
           if (trial.fault === null && trial.training.meanMm < result.training.meanMm) result = trial;
         }
 
@@ -3400,7 +3421,7 @@ export namespace FamilyConicBody {
           for (const r of open) if (added.length < 4 && added.every((s: number): boolean => Math.abs(s - r.s) >= 2 * gap(r.s))) added.push(r.s);
           if (added.length === 0) break;
           const next: number[] = [...held.knots, ...added].sort((a: number, b: number): number => a - b);
-          const trial: F.IResult = attempt(next, layout, F.resample(held.values, held.knots, next), "grow");
+          const trial: F.IResult = attempt(next, layout, F.resample(held.values, held.knots, next, even), "grow");
           if (trial.fault === null && (held.fault !== null || trial.training.meanMm < 0.97 * held.training.meanMm)) {
             result = trial;
             idle = 0;
@@ -3424,7 +3445,7 @@ export namespace FamilyConicBody {
           const limitMean: number = 1.05 * base.training.meanMm;
           for (let k: number = thinned.knots.length - 2; k >= 1; --k) {
             const next: number[] = thinned.knots.filter((_: number, i: number): boolean => i !== k);
-            const trial: F.IResult = attempt(next, thinned.layout, F.resample(thinned.values, thinned.knots, next), "prune", 2);
+            const trial: F.IResult = attempt(next, thinned.layout, F.resample(thinned.values, thinned.knots, next, even), "prune", 2);
             if (trial.fault === null && trial.training.maximumMm <= limitMax && trial.training.meanMm <= limitMean) thinned = trial;
           }
           if (thinned.knots.length < best.knots.length) {
@@ -3522,8 +3543,9 @@ export namespace FamilyConicBody {
         }
         best = { ...best, values };
       }
-      const led: { knots: number[]; values: number[][] } = part.lead === undefined ? { knots: best.knots, values: best.values } :{ knots: [...[3, 2, 1].map((k: number): number => best!.knots[0]! - (part.lead! * k) / 3), ...best.knots], values: best.values.map((field: number[]): number[] => [field[0]!, field[0]!, field[0]!, ...field]) };
-      const stored: string = JSON.stringify({ name: part.name, centres: part.centres.map((c: R.V): number[] => c.map(round)), halves: part.halves, up: part.up, ...(part.roll === undefined ? {} : { roll: part.roll }), layout: best.layout, knots: led.knots.map(round), values: led.values.map((field: number[], f: number): number[] => field.map(C.units(best!.layout)[f] === "mm" ? round : round4)) });
+      const stood: { knots: number[]; values: number[][] } = wholeOf(best.knots, best.values);
+      const led: { knots: number[]; values: number[][] } = part.lead === undefined ? stood : { knots: [...[3, 2, 1].map((k: number): number => stood.knots[0]! - (part.lead! * k) / 3), ...stood.knots], values: stood.values.map((field: number[]): number[] => [field[0]!, field[0]!, field[0]!, ...field]) };
+      const stored: string = JSON.stringify({ name: part.name, centres: part.centres.map((c: R.V): number[] => c.map(round)), halves: part.halves, up: part.up, ...(part.roll === undefined ? {} : { roll: part.roll }), layout: best.layout, knots: led.knots.map(round), values: led.values.map((field: number[], f: number): number[] => field.map((x: number): number => F.storedOf(x, C.units(best!.layout)[f]!))) });
       await fs.writeFile(path.join(out, part.name + ".family.json"), stored);
       const definition: K.IStored = JSON.parse(stored) as K.IStored;
 

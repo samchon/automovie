@@ -10,9 +10,10 @@ import { AutoMovieHumanF1FaceCentres as C } from "@automovie/human";
  * and none is left out, which `FamilyConicFace.ts --divides` counts on the reference's vertices. A paired part is declared on +Z only;
  * the wall, which is fitted as one half, reads a -Z point through its reflection.
  *
- * Where two parts' surfaces overlap (the eye's cylinder and the nose's plane beside the nose's root, the nose's plane and the lips' wedge
- * under the columella) the part joined later keeps the skin: the nose stands on the eye and on the lips, so their clips leave the nose's
- * skin out. `--divides` counts every vertex two parts keep and every vertex none keeps.
+ * Where two parts' surfaces overlap, one keeps the skin by declaration. Beside the nose's root the eye's cylinder and the nose's plane
+ * both hold the medial upper lid, which is the eye's: the nose's clip leaves the orbit's skin out. Under the columella the nose's plane
+ * and the lips' wedge both hold subnasale, which is the nose's: the lips' clip leaves the nose's skin out. `--divides` counts every vertex
+ * two parts keep and every vertex none keeps.
  *
  * The auricle is not a part here: its root surface is the joints batch's. The wall leaves out the skin inside the auricle's outline
  * (`auricle`) when one is given, so it runs on under the ear without reading it. The stations each family ends at are read on the skin
@@ -79,7 +80,7 @@ export namespace FamilyConicHeadParts {
     /**
      * Whether a point is this part's skin. A point exactly on a surface is the part's whose surface it is (the nose's on its plane, the
      * eye's on its cylinder, the lips' on their wedge) and never a neighbour's, so every point above the ring is exactly one part's: the
-     * nose's where it stands on or inside the nose's surface; else the eye's on or inside its cylinder; else the lips' on or inside their
+     * eye's where it stands on or inside its cylinder; else the nose's on or inside the nose's surface; else the lips' on or inside their
      * wedge; else the wall's.
      */
     keeps: (p: V) => boolean;
@@ -171,9 +172,27 @@ export namespace FamilyConicHeadParts {
     const rise: V = sub(origin, ring.point);
     const crown: V = along(origin, rise, PAST_ORIGIN_MM / Math.hypot(...rise));
 
-    // The nose's course: parallel to subnasale to nasion, through the median point level with the alar bases and as deep as they stand.
-    const root: V = [m.alarBase[0], m.alarBase[1], 0];
+    // The nose's course: parallel to subnasale to nasion, through the median point as deep as the alar bases stand, and starting at
+    // subnasale's level, so a station is the nasal surface's own distance along the line and the domain, subnasale's level to nasion's,
+    // is the skin the surface keeps. Started level with the alar bases (7 mm higher on f1), the course missed the base below them and
+    // ran past nasion's level, where its last 15 sections kept under three points.
     const bridge: V = sub(m.nasion, m.subnasale);
+    const axis: V = along([0, 0, 0], bridge, 1 / Math.hypot(...bridge));
+    const level: V = [m.alarBase[0], m.alarBase[1], 0];
+    const root: V = along(level, axis, -dot(sub(level, m.subnasale), axis));
+    // The lips' chart starts on the upper lip, halfway between stomion's and subnasale's directions about the mouth's line (f1: 19.4
+    // degrees above the lips' line, labrale superius 20.6). The chart turns `v = u x t`, downward here, so the lips' line lies after the
+    // first extreme, where a groove of the layout may stand; started on the line, the line was that extreme itself and no groove reached it.
+    function square(p: V): V {
+      const d: V = sub(p, mouth.frame.origin);
+      const t: V = mouth.frame.axes[2];
+      const q: V = along(d, t, -dot(d, t));
+      return along([0, 0, 0], q, 1 / Math.hypot(...q));
+    }
+    const upper: V = square(m.subnasale);
+    const seal: V = square(m.stomion);
+    const bisector: V = [upper[0] + seal[0], upper[1] + seal[1], upper[2] + seal[2]];
+    const lipsUp: V = along([0, 0, 0], bisector, 1 / Math.hypot(...bisector));
     const parts: Omit<IPart, "domain">[] = [
       {
         name: "head",
@@ -191,27 +210,29 @@ export namespace FamilyConicHeadParts {
       },
       {
         name: "nose",
-        keeps: (p: V): boolean => tent(p) <= 0,
+        keeps: (p: V): boolean => tent(p) <= 0 && orbit([p[0], p[1], Math.abs(p[2])]) > 0,
         centres: [root, [root[0] + bridge[0], root[1] + bridge[1], root[2] + bridge[2]]],
         up: axes[0],
         layout: "bilateral",
-        outside: tent,
+
+        // Beside the nose's root the medial upper lids stand as far forward as the nose's plane (f1: x 107.5 to 108.2 at 1,596 to
+        // 1,598 mm), across the medial canthal hollow behind it, so the skin both surfaces hold there is the eye's: kept by the nose,
+        // its sections near nasion took a lid on each side and every ray from the course met the skin twice.
+        outside: (p: V): number => Math.max(tent(p), -orbit([p[0], p[1], Math.abs(p[2])])),
       },
       {
         name: "eye",
-        keeps: (p: V): boolean => tent(p) > 0 && orbit(p) <= 0,
+        keeps: (p: V): boolean => orbit(p) <= 0,
         centres: [along(m.globe, line, dot(sub(m.endocanthion, m.globe), line) - PAST_CANTHUS_MM), along(m.globe, line, dot(sub(m.exocanthion, m.globe), line) + PAST_CANTHUS_MM)],
         up: frame.axes[0],
         layout: "inflected",
-
-        // The nose is joined after the eye and stands on it beside the root, so the skin both surfaces hold is the nose's.
-        outside: (p: V): number => Math.max(orbit(p), -tent(p)),
+        outside: orbit,
       },
       {
         name: "lips",
         keeps: (p: V): boolean => tent(p) > 0 && orbit([p[0], p[1], Math.abs(p[2])]) > 0 && wedge(p) <= 0,
         centres: [along(mouth.frame.origin, mouth.frame.axes[2], -mouth.half), along(mouth.frame.origin, mouth.frame.axes[2], mouth.half)],
-        up: mouth.frame.axes[0],
+        up: lipsUp,
         layout: "inflected",
 
         // As the eye: under the columella the skin both surfaces hold is the nose's.
