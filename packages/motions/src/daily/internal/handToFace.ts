@@ -45,6 +45,7 @@ import { HumanHeldUse } from "../../handling/internal/HumanHeldUse";
 import { planHumanHeldSupport } from "../../handling/internal/planHumanHeldSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { poseBones } from "../../posture/internal/poseBones";
 import { handToFaceArm } from "./handToFaceArm";
 import { handToFaceDrinkable } from "./handToFaceDrinkable";
@@ -128,6 +129,33 @@ export namespace handToFace {
       IAutoMovieMotionHumanHandToFaceRows.IRow
     >
   > = handToFaceRows.ROWS;
+
+  /*
+   * How finely the arm planner resolves the turn about the region's normal at
+   * which it lays a held tool's flat face on its region (a phone's screen on
+   * the ear), degrees. The face lies flat at every turn about the normal, so
+   * the turn spans the whole circle and the planner's nearest-first search
+   * keeps the admitted turn nearest the row's tangent
+   * (`IAutoMovieMotionHumanTouch.ITouch.turn`); no located measurement bounds
+   * how far a phone turns at the ear. The admissible turns have no closed form
+   * (each turn's admission reads the whole elbow-swivel circle against the
+   * joint ranges and the body), so they are sampled, as finely as the
+   * admission tells two places apart: between neighbouring candidates no point
+   * of the hand moves farther than the trajectory's tolerance
+   * (`HumanArmTrajectoryTerms.TOLERANCE`). The hand lies within its length of
+   * the turn's axis through the contact, so the step is that tolerance over
+   * the hand's length, in radians: about 0.3 degrees on an average man.
+   * Parameter body: The body.
+   * Returns: The resolution, degrees.
+   */
+  export function turnResolution(
+    body: IAutoMovieMotionHumanActionContext["body"],
+  ): number {
+    return (
+      ((HumanArmTrajectoryTerms.TOLERANCE / 1000 / body.measure.hand) * 180) /
+      Math.PI
+    );
+  }
 
   /*
    * Plan a hand-to-face task.
@@ -221,10 +249,15 @@ export namespace handToFace {
             ],
           ]),
     ];
+    // A held phone's screen is a flat face brought to the ear: it rests on
+    // the head there (`handToFaceRegion`), as its displayed check asks.
+    const screen: boolean =
+      isPhone && p.prop !== undefined && (p.point ?? "screen") === "screen";
     const region: ReturnType<typeof handToFaceRegion> = handToFaceRegion(
       context,
       row,
       bones,
+      screen ? first : undefined,
     );
 
     // The head turns as the hand arrives, or, drinking from a vessel, once
@@ -451,6 +484,21 @@ export namespace handToFace {
         bend,
         reference: arm.reference,
         lay,
+        ...(screen && side === first
+          ? {
+              turn: {
+                key: `handToFace:${context.subject}:${side}:face`,
+                axis: {
+                  from: 0,
+                  to: 180,
+                  resolution: turnResolution(body),
+                  unit: "deg",
+                  symmetric: true,
+                  periodic: true,
+                },
+              },
+            }
+          : {}),
         ...(facing === undefined ? {} : { facing }),
         ...(lean === undefined ? {} : { lean }),
         ...(own === null || drunk !== undefined
@@ -509,9 +557,8 @@ export namespace handToFace {
     });
 
     if (
-      isPhone &&
+      screen &&
       p.prop !== undefined &&
-      (p.point ?? "screen") === "screen" &&
       body.profile.earRayOrigin !== undefined
     ) {
       const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] =

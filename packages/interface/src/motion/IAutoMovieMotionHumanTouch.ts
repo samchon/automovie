@@ -87,6 +87,24 @@ export namespace IAutoMovieMotionHumanTouch {
     /** The nominal touch dwell, seconds; 1 when absent, a brief greeting. */
     hold?: number;
   }
+
+  /**
+   * A touch's turn of the laid effector about the region's normal, chosen by
+   * the arm planner (`ITouch.turn`).
+   */
+  export interface ITurn {
+    /**
+     * The family's identity across the touch's instants
+     * (`IAutoMovieHumanLimbGoal.IFamily.key`).
+     */
+    key: string;
+
+    /**
+     * The admitted turns, degrees about the region's outward normal, the laid
+     * direction at 0.
+     */
+    axis: IAutoMovieHumanLimbGoal.IAxis.IRange;
+  }
   /** The `touch` parameters a preset fixes: `kind`. */
   export type ITouchKindPreset = Pick<
     IAutoMovieMotionHumanTouch.IParams,
@@ -385,6 +403,18 @@ export namespace IAutoMovieMotionHumanTouch {
      * effector is laid by `lay` when absent.
      */
     held?: IAutoMovieQuaternion;
+
+    /**
+     * A turn of the laid effector about the region's normal that the arm
+     * planner chooses for the hold, as a goal family
+     * (`IAutoMovieHumanLimbGoal.family`): the effector's along axis is turned
+     * about the normal by the chosen value from the direction `lay` gives it, in
+     * degrees within the axis's range, preferred at its `from`. A flat face
+     * resting on its region lies flat at every turn about the normal (a held
+     * phone's screen on the ear), so the arm's admission alone decides it. The
+     * effector lies as `lay` lays it when absent.
+     */
+    turn?: IAutoMovieMotionHumanTouch.ITurn;
 
     /**
      * With `upright`, the level world direction the effector faces against

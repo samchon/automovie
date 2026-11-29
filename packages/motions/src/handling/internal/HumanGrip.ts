@@ -129,7 +129,9 @@ export namespace HumanGrip {
   }
 
   /*
-   * Close a hand's digits on an object.
+   * Close a hand's digits on an object. On a box thinner than the digits'
+   * phalanges (a phone's case), they close behind its face away from the palm
+   * (`farFaces`).
    * Parameter body: The body.
    * Parameter side: The hand.
    * Parameter kind: The grip kind.
@@ -184,6 +186,22 @@ export namespace HumanGrip {
       }),
     );
     const digits: readonly IAutoMovieMotionHumanGrip.Digit[] = CLOSING[kind];
+    const chains: IAutoMovieCurlChainUntilContact.IChain[] = digits.map(
+      (d: IAutoMovieMotionHumanGrip.Digit): IAutoMovieCurlChainUntilContact.IChain =>
+        chain(body, side, d),
+    );
+    const stops: IAutoMovieCurlChainUntilContact.ICollider[] = farFaces(
+      moved,
+      rest.worldPosition,
+      Math.max(
+        ...chains.flatMap(
+          (c: IAutoMovieCurlChainUntilContact.IChain): number[] => [
+            ...c.radii,
+          ],
+        ),
+      ),
+      body.measure.hand,
+    );
     const result: IAutoMovieCurlChainUntilContact.IResult =
       AutoMovieEngineKinematicsChains.curlChainUntilContact({
         skeleton: body.skeleton,
@@ -204,12 +222,8 @@ export namespace HumanGrip {
             }),
           ),
         },
-        chains: digits.map(
-          (
-            d: IAutoMovieMotionHumanGrip.Digit,
-          ): IAutoMovieCurlChainUntilContact.IChain => chain(body, side, d),
-        ),
-        colliders: moved,
+        chains,
+        colliders: [...moved, ...stops],
         jointAxes: AutoMovieEngineHumanoidJointAxes,
         restFrames: AutoMovieEngineHumanoidRestFrame,
         topology: body.topology,
@@ -322,6 +336,104 @@ export namespace HumanGrip {
     };
   }
 }
+
+/*
+ * The stops beyond each thin slab's far face that the closing digits curl
+ * against (`HumanGrip.close`). A digit wrapping the side of a box thinner than
+ * its own phalanx lies with that phalanx's capsule straddling the box's
+ * mid-plane, so the capsule reaches past the face away from the palm by its
+ * radius less half the thickness (a phone's case and the screen beyond it).
+ * The digits of a hand holding a slab stay on its back and sides, behind the
+ * far face: a region beyond that face stops every phalanx where its capsule
+ * first meets the face's plane. The far face is the one farther from the
+ * wrist. The region is a hand's length thick and reaches a hand's length past
+ * the slab's other faces, since no digit reaches farther from the wrist.
+ * Parameter colliders: The object's colliders in the rest hand's frame.
+ * Parameter wrist: The rest hand's wrist joint, same frame.
+ * Parameter radius: The thickest closing phalanx's radius, metres.
+ * Parameter hand: The hand's length, metres.
+ * Returns: One stop per box thinner than the phalanx's diameter.
+ */
+function farFaces(
+  colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+  wrist: IAutoMovieVector3,
+  radius: number,
+  hand: number,
+): IAutoMovieCurlChainUntilContact.ICollider[] {
+  return colliders.flatMap(
+    (
+      collider: IAutoMovieCurlChainUntilContact.ICollider,
+    ): IAutoMovieCurlChainUntilContact.ICollider[] => {
+      const shape: IAutoMoviePhysicalShape = collider.shape;
+      if (shape.kind !== "box") return [];
+      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        collider.frame.rotation,
+        shape.transform.rotation,
+      );
+      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        collider.frame.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          collider.frame.rotation,
+          shape.transform.position,
+        ),
+      );
+      // The box's thinnest axis, in its own frame.
+      const half: IAutoMovieVector3 = shape.halfExtents;
+      const thin: FarFacesAxis =
+        half.x <= half.y && half.x <= half.z
+          ? "x"
+          : half.y <= half.z
+            ? "y"
+            : "z";
+      if (half[thin] >= radius) return [];
+      const unit: IAutoMovieVector3 = {
+        x: thin === "x" ? 1 : 0,
+        y: thin === "y" ? 1 : 0,
+        z: thin === "z" ? 1 : 0,
+      };
+      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        unit,
+      );
+      const far: number =
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(centre, wrist),
+          axis,
+        ) >= 0
+          ? 1
+          : -1;
+      return [
+        {
+          shape: {
+            ...shape,
+            id: `${shape.id}:far`,
+            transform: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+            halfExtents: {
+              x: thin === "x" ? hand / 2 : half.x + hand,
+              y: thin === "y" ? hand / 2 : half.y + hand,
+              z: thin === "z" ? hand / 2 : half.z + hand,
+            },
+          },
+          frame: {
+            position: AutoMovieEngineVector3.add(
+              centre,
+              AutoMovieEngineVector3.scale(axis, far * (half[thin] + hand / 2)),
+            ),
+            rotation,
+          },
+        },
+      ];
+    },
+  );
+}
+
+/*
+ * The alternatives of `FarFacesAxis`'s site: a box's own axis.
+ */
+type FarFacesAxis = "x" | "y" | "z";
 
 /*
  * The alternatives of `PrepareApertureTipDigit`'s site.

@@ -158,6 +158,7 @@ import { physicalShapePairDistanceWires as physicalShapePairDistanceWiresImpleme
 import { physicalShapeQueryImplementation } from "./internal/physicalShapeQueryImplementation";
 import { physicalShapeSpan as physicalShapeSpanImplementation } from "./internal/physicalShapeSpan";
 import { physicalShapeSupport as physicalShapeSupportImplementation } from "./internal/physicalShapeSupport";
+import { physicalShapeSupportingNormal as physicalShapeSupportingNormalImplementation } from "./internal/physicalShapeSupportingNormal";
 import { physicalShapeSurfaceAnchor as physicalShapeSurfaceAnchorImplementation } from "./internal/physicalShapeSurfaceAnchor";
 import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
 import { physicalSupportPoint as physicalSupportPointImplementation } from "./internal/physicalSupportPoint";
@@ -331,6 +332,47 @@ export namespace AutoMovieEnginePhysics {
       shape,
       point,
       fallback,
+    );
+  }
+
+  /**
+   * Read the outward normal of a collider's supporting plane at a point of its
+   * surface that lies nearest a preferred direction.
+   *
+   * A plane through a point of a convex solid's surface leaves the solid behind
+   * it only when its outward normal lies in the solid's normal cone at that
+   * point (Rockafellar 1970, Convex Analysis, section 23). The cone is one
+   * face's normal inside a face, the arc between two faces' normals on a ridge,
+   * and the spherical polygon of the faces about a corner. On a sphere's or a
+   * capsule's rounded surface it is the one radial normal. A rigid flat face
+   * rests on the solid at the point only in such a plane, so this is the
+   * normal a flat face laid there takes with the least turn from the preferred
+   * one.
+   *
+   * The preferred direction is returned unchanged where it already lies in the
+   * cone. Otherwise the cone's element of greatest dot product with it is
+   * returned. Where no plane through the point supports the collider (a point
+   * off its surface), the preferred direction is returned as given. Unlike
+   * {@link physicalShapeNormal}, whose smooth maximum leans off a face near a
+   * ridge, the normal returned here always supports the collider.
+   *
+   * @param pose The collider's parent pose, world metres.
+   * @param shape The collider.
+   * @param point The point of its surface, world metres.
+   * @param preferred The preferred outward direction, world, unit length.
+   * @returns The supporting plane's outward unit normal, world frame.
+   */
+  export function physicalShapeSupportingNormal(
+    pose: IAutoMovieRigidTransform,
+    shape: IAutoMoviePhysicalShape,
+    point: IAutoMovieVector3,
+    preferred: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return physicalShapeSupportingNormalImplementation(
+      pose,
+      shape,
+      point,
+      preferred,
     );
   }
   /**
