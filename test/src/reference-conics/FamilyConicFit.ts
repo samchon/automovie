@@ -1441,12 +1441,14 @@ export namespace FamilyConicFit {
             }
             // The trials of this round, by their steps, so the step the search accepts is read back with its residuals.
             const tried: Map<readonly number[], { total: number; residuals: number[][] }> = new Map();
+            // The round's point, held for the trials judged against it: `current` is rebound only once the round accepts a step.
+            const standing: { total: number; residuals: number[][] } = current;
             const found: IDescended | null = descend({
               normal: JTJ,
               gradient: JTr,
               lambda,
               held: (a: number): boolean => held.has(Math.floor(a / M)),
-              current: current.total,
+              current: standing.total,
               singular: (): void => void ++refusedSteps.singular,
               // The margins a refused trial leaves negative (`margins`, what `admissible` asks to be positive), one per run of
               // neighbouring dense stations, at its worst, with its gradient over the knot values: the section numbers' finite
@@ -1503,15 +1505,18 @@ export namespace FamilyConicFit {
                   else ++refusedSteps.residual;
                   return null;
                 }
-                if (!(trial.total < current.total)) ++refusedSteps.worse;
+                if (!(trial.total < standing.total)) ++refusedSteps.worse;
                 tried.set(delta, trial);
                 return trial.total;
               },
             });
             if (found === null) break;
-            const converged: boolean = (current.total - found.cost) / current.total < 1e-6;
+            // `descend` returns only a step its `trial` judged, and every judged step is recorded.
+            const reached: { total: number; residuals: number[][] } | undefined = tried.get(found.delta);
+            if (reached === undefined) throw new Error("descend accepted a step no trial judged");
+            const converged: boolean = (standing.total - found.cost) / standing.total < 1e-6;
             Y = moved(found.delta);
-            current = tried.get(found.delta)!;
+            current = reached;
             lambda = found.lambda;
             ++iterations;
             if (converged) break;
@@ -2730,7 +2735,9 @@ export namespace FamilyConicFit {
    * `SLIDE_INSIDE` of it (the active-set step;
    * Nocedal and Wright, Numerical Optimization, ch. 16), through the Schur complement of the damped system; a constraint it crosses again,
    * by the wall's curvature, takes the second-order correction (ibid., ch. 15.6), its target lowered by the linearisation's miss, and the
-   * newly crossed join the held set. Only shortened, a step whose direction leaves the region creeps to the wall and stops there for
+   * newly crossed join the held set. The projected Levenberg-Marquardt method (Kanzow, Yamashita and Fukushima, J. Comput. Appl. Math. 172,
+   * 2004, 375-397) projects the free step onto the region instead; it needs a cheap projection, and this region is bounded by margins read
+   * through every section's chain at every dense station, so the step holds the crossed margins linearised instead. Only shortened, a step whose direction leaves the region creeps to the wall and stops there for
    * every damping: the face's lips stopped so on a tangent meeting at the mouth's corner, 4e-7 inside its margin, every round after.
    */
   export function descend(d: IDescent): IDescended | null {
