@@ -44,10 +44,23 @@ export namespace AutoMovieArchetypeUmbrellaRunner {
   /** The opening table's step, degrees. */
   export const STEP: number = 15;
 
-  /** A rib's hinge id. */
+  /**
+   * A rib's hinge id, `rib0` to `rib7`, rib `i` at `i` eighths of a turn from
+   * `+Z` toward `+X`.
+   */
   export type Rib = `rib${number}`;
 
-  /** The runner and the rib hinges. */
+  /**
+   * The affordance ids this mechanism adds to an umbrella:
+   *
+   * - `runner`: the runner on the shaft at its furled place, a slider whose
+   *   travel pushes it up the shaft (along the frame's `+X`) to open the
+   *   umbrella; the hand pushes it up or draws it down.
+   * - `rib0` to `rib7`: each rib's hinge at the top notch, its axis along the
+   *   tangent there, opening up to `OPEN` degrees from hanging. Each follows
+   *   the runner's travel through the stretcher's triangle, tabled every `STEP`
+   *   degrees, so every rib opens together as the runner rises.
+   */
   export type Affordance = "runner" | Rib;
 
   /**

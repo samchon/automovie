@@ -26,8 +26,14 @@ export namespace AutoMovieArchetypeStagePrimingWire {
   }
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids. The wire stands along `+Y` with its ring at the bottom:
+   *
+   * - `grip`: the ring's centre, a handle a finger and thumb pinch in a precision
+   *   grip across the wire, the ring's diameter long. Its `+Y` points along
+   *   `+X` and its `+X` up; the grasp repeats after half a turn.
+   * - `face`: the stem's point at the wire's `length`, an unrotated working
+   *   surface whose `+Y` runs out along the stem, pushed through a vent to
+   *   prick the cartridge.
    */
   export type Affordance = "face" | "grip";
 

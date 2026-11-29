@@ -26,7 +26,20 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
     return createStageFittedCarrierImplementation(params);
   }
 
-  /** The wear hook, the physical mouth and the two pose frames. */
+  /**
+   * The affordance ids. The carrier stands on its closed base with its square
+   * channel open upward along `+Y`:
+   *
+   * - `mouth`: the channel's open top at the carrier's `length`, an unrotated
+   *   socket the display's tip enters.
+   * - `seated`: where the display's root frame sits when the display rests in the
+   *   carrier, its guard just above the mouth, a socket whose `+Y` points down
+   *   so the display hangs point first.
+   * - `opening`: where the display's root frame sits once the whole display has
+   *   cleared the mouth, above `seated` on the same axis, framed the same way.
+   * - `belt`: a hook on the carrier's `-X` side near the mouth, its `+Y` pointing
+   *   out along `-X` toward the wearer, which hangs the carrier from a belt.
+   */
   export type Affordance = "belt" | "mouth" | "opening" | "seated";
 
   /** The outer length along +Y and square clear channel width, metres. */

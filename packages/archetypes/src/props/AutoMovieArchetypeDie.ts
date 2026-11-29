@@ -23,8 +23,15 @@ export namespace AutoMovieArchetypeDie {
   }
 
   /**
-   * Upper precision `grip` and `top` socket, with a `base` socket on the
-   * resting face.
+   * The affordance ids. The die rests on one face at the origin:
+   *
+   * - `grip`: the centre of the upper face, a handle the fingertips pinch in a
+   *   precision grip across the cube's side, its `+Y` up; any turn about it is
+   *   the same grasp.
+   * - `base`: the resting face's centre at the origin, an unrotated socket set
+   *   down on a table or on another die's `top`.
+   * - `top`: the upper face's centre, one side up, an unrotated socket another
+   *   die stacks on.
    */
   export type Affordance = TabletopStack.Contact;
 

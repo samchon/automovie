@@ -9,11 +9,12 @@ import { AutoMovieArchetypeStageShaftProp } from "./AutoMovieArchetypeStageShaft
 /** Constructs the stage weapon prop archetype from its recipe. */
 export namespace AutoMovieArchetypeStageWeaponProp {
   /**
-   * A digital stage prop with a padded silhouette. The mace has a round ornament,
-   * the pike a narrow upright capsule, the shuo a wider elongated oval, and the
-   * halberd a side ornament. Additional profiles provide blade marks, an offset
-   * ornament, and a linked ornament with an authored hinge. The model stands from
-   * the origin along +Y at rest. The round shaft's grip is approached from -Z.
+   * A digital stage prop with a padded silhouette. The mace has a round
+   * ornament, the pike a narrow upright capsule, the shuo a wider elongated
+   * oval, and the halberd a side ornament. Additional profiles provide blade
+   * marks, an offset ornament, and a linked ornament with an authored hinge.
+   * The model stands from the origin along +Y at rest. The round shaft's grip
+   * is approached from -Z.
    *
    * @param params The outline, scene id and optional overall display height in
    *   metres.
@@ -114,10 +115,32 @@ export namespace AutoMovieArchetypeStageWeaponProp {
   export type Kind = (typeof KINDS)[number];
 
   /**
-   * The common hand grip, shaft bar and two discrete support sites on the blade
-   * profiles, and outline-dependent tip, edge, rear, face, hinge and end: a
-   * pole blade's `rear` is the back of its marked edge cell, facing away from
-   * the edge.
+   * The affordance ids. Every form stands along `+Y` on its shaft's foot at the
+   * origin, its silhouette in the `XY` plane; each kind builds the subset its
+   * own producer lists:
+   *
+   * - `grip`: every form's hand grip at the shaft's middle, a handle one hand
+   *   holds in a power grip round the shaft, at most 0.14 m long, with `+X` up
+   *   the shaft and `+Y` toward `-Z`.
+   * - `grip-lower`, `grip-upper`: a pole blade's two hand places at 0.3 and 0.7
+   *   of the shaft's height, framed like `grip`.
+   * - `shaft`: a pole blade's whole shaft, a bar both hands hold in a two-hand
+   *   grip.
+   * - `tip`: a pole blade's point at the form's top, a working surface whose `+Y`
+   *   runs up along the form.
+   * - `edge`: the middle of a pole blade's marked cutting edge on the outline's
+   *   `+X` side, a working surface whose `+Y` is the edge's outward normal.
+   * - `side-edge`: a side blade's ornament edge, framed like `edge`.
+   * - `rear`: the back of a pole blade's marked edge cell on the outline's `-X`
+   *   side, its `+Y` facing away from the edge, so a scene can tell the cutting
+   *   side from the spine.
+   * - `face`: an offset hammer's striking face on its block's `+X` side, 0.9 of
+   *   the height up, its `+Y` along `+X`.
+   * - `link`: a linked form's joint at the shaft's top, a hinge whose `+Y` axis
+   *   points out of the silhouette along `+Z`, swinging the connector and
+   *   ornament up to 180 degrees.
+   * - `end`: a linked form's ornament top at the form's height, a working surface
+   *   with `+Y` up at rest, riding `link`.
    */
   export type Affordance =
     | "grip"

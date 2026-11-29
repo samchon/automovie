@@ -11,12 +11,12 @@ import { AutoMovieArchetypeInfantData } from "./internal/AutoMovieArchetypeInfan
 /** Constructs the infant archetype from its recipe. */
 export namespace AutoMovieArchetypeInfant {
   /**
-   * A swaddled infant: a coarse bundle with a head, carried as a prop. Its origin
-   * is the seat, the bottom of the bundle, with `+Y` along the body toward the
-   * head and `+Z` out of the face. `seat` is where a hand takes the bundle from
-   * below; `nape` and `back` are the support sites behind the neck and the back,
-   * facing `-Z`; `mouth` is the teat's place, facing `+Z`; `head` the head's
-   * centre.
+   * A swaddled infant: a coarse bundle with a head, carried as a prop. Its
+   * origin is the seat, the bottom of the bundle, with `+Y` along the body
+   * toward the head and `+Z` out of the face. `seat` is where a hand takes the
+   * bundle from below; `nape` and `back` are the support sites behind the neck
+   * and the back, facing `-Z`; `mouth` is the teat's place, facing `+Z`; `head`
+   * the head's centre.
    *
    * @param params Scene identity and dimensions within their bands.
    * @param seed Draws free dimensions within their bands.
@@ -118,7 +118,22 @@ export namespace AutoMovieArchetypeInfant {
   }
 
   /* Dimensions and sites of {@link createInfant}. */
-  /** The seat, the support sites, the mouth and the head. */
+  /**
+   * The affordance ids. The bundle's origin is its bottom, with `+Y` along the
+   * body toward the head and `+Z` out of the face:
+   *
+   * - `seat`: the bundle's bottom at the origin, a 0.14 m handle a hand takes
+   *   from below in a power grip round the bundle's 0.12 m depth, its `+Y` down
+   *   and its `+X` along `X`.
+   * - `nape`: the support behind the neck, at the top of the body on its `-Z`
+   *   side, an 8 cm surface whose `+Y` points out along `-Z`, where a hand
+   *   cradles the neck.
+   * - `back`: the support behind the back, 55% of the way up the body on its `-Z`
+   *   side, a 12 cm surface whose `+Y` points out along `-Z`.
+   * - `mouth`: the mouth on the face, a socket whose `+Y` points out along `+Z`,
+   *   where a bottle's teat goes.
+   * - `head`: the head's centre, an unrotated socket.
+   */
   export type Affordance = "seat" | "nape" | "back" | "mouth" | "head";
 
   /** The crown-to-seat length, the head's diameter and the mass. */

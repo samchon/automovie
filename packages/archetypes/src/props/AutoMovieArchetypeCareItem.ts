@@ -17,10 +17,10 @@ export namespace AutoMovieArchetypeCareItem {
    *   measurements. Only tube and razor recipes use the model field.
    * @param seed Numeric seed for omitted values and models. Without it the
    *   default tube is `alltub13_5` and the default razor is `edwinJagger`.
-   * @returns The named prop with its measured dimensions and local contacts. The
-   *   default scene ID is `careItem`.
-   * @throws {AutoMovieArchetypeRefusal} If the kind, chosen model or fixed value
-   *   is inadmissible.
+   * @returns The named prop with its measured dimensions and local contacts.
+   *   The default scene ID is `careItem`.
+   * @throws {AutoMovieArchetypeRefusal} If the kind, chosen model or fixed
+   *   value is inadmissible.
    */
   export function create(
     params: AutoMovieArchetypeCareItem.IParams,
@@ -105,7 +105,20 @@ export namespace AutoMovieArchetypeCareItem {
   /** Exposed length of the lipstick bullet in metres, 0.015. */
   export const BULLET: typeof GroomingPropDraw.BULLET = GroomingPropDraw.BULLET;
 
-  /** Grips and working faces for all six props, plus a turning cap for the tube. */
+  /**
+   * The affordance ids across the six kinds; each kind's own producer documents
+   * its places:
+   *
+   * - `grip`: where the hand holds the item: a precision pinch through a tissue's
+   *   thickness or across a lipstick's case, a lateral grip along a comb's
+   *   spine, a power grip at a toothbrush's or razor's handle middle, or round
+   *   a tube's body.
+   * - `face`: the working face: a tissue's wiping face up, a comb's teeth down, a
+   *   toothbrush's bristles up, a razor's cartridge up, a lipstick bullet's tip
+   *   along its axis, or a tube's nozzle along its axis.
+   * - `cap`: a tube's cap, a control turned two turns to open; only the tube has
+   *   it.
+   */
   export type Affordance = GroomingPropDraw.Affordance;
 
   /**

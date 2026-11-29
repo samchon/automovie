@@ -114,7 +114,16 @@ export namespace AutoMovieArchetypeLongCane {
     return builder.build(d.mass);
   }
 
-  /** The contacts: the grip the hand holds and the floor tip. */
+  /**
+   * The affordance ids. The cane lies along `+Y` from its tip at the origin:
+   *
+   * - `grip`: the handle at the top, `GRIP` long and centred half that below the
+   *   top, where one hand holds the cane in a power grip as an extension of the
+   *   index finger. Its frame sits on the axis with `+X` along the shaft and
+   *   `+Y` along `+Z`; any turn about it is the same grasp.
+   * - `tip`: the tip at the origin that touches the floor, a surface whose `+Y`
+   *   points down.
+   */
   export type Affordance = "grip" | "tip";
 
   /** The dimensions the author may fix inside their bands. */

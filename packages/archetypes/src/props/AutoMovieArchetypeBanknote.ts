@@ -24,7 +24,17 @@ export namespace AutoMovieArchetypeBanknote {
     return createBanknoteImplementation(params);
   }
 
-  /** The shared pinch, underside and upper sockets. */
+  /**
+   * The affordance ids. The note lies flat on its underside at the origin:
+   *
+   * - `grip`: the centre of the upper face, a handle the fingertips pinch in a
+   *   precision grip across the note's thickness, its `+Y` up; any turn about
+   *   it is the same grasp.
+   * - `base`: the underside's centre at the origin, an unrotated socket set down
+   *   on a table or on another note's `top`.
+   * - `top`: the upper face's centre, one thickness up, an unrotated socket
+   *   another note stacks on.
+   */
   export type Affordance = TabletopStack.Contact;
 
   /** The note's length, width, thickness and mass. */

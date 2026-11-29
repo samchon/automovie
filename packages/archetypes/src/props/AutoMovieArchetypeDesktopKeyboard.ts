@@ -36,7 +36,16 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
    */
   export type Dimension = "depth" | "height" | "mass" | "width";
 
-  /** The identifiers of contacts this producer builds. */
+  /**
+   * The affordance ids. The keyboard lies flat with its front edge toward `+Z`,
+   * and each frame is unrotated with `+Y` up on the keys' top:
+   *
+   * - `keys`: the key field, five 19.05 mm key rows deep from 1 cm behind the
+   *   front edge and the board's width less 1 cm a side across, framed at its
+   *   centre.
+   * - `homeRow`: the home row, the third row from the front, ten keys wide and
+   *   one key deep, framed at its middle, where the fingers rest to type.
+   */
   export type Affordance = "homeRow" | "keys";
 
   /** The constructor input. */

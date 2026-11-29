@@ -35,8 +35,27 @@ export namespace AutoMovieArchetypeStationery {
   export const KINDS: typeof StationeryDraw.KINDS = StationeryRecipe.KINDS;
 
   /**
-   * Contact names for precision grips, writing faces, and articulated book and
-   * map panels. Each prop exposes its applicable subset.
+   * The affordance ids across the kinds; each kind builds the subset its own
+   * producer lists:
+   *
+   * - `grip`: where the hand holds the prop: a precision pinch at a sheet's,
+   *   map's or clipboard's `+Z` edge or on a pen's barrel, or a power grip on a
+   *   closed book's spine on `-X`.
+   * - `face`: the working face: the upper face written or read on, a pen's
+   *   writing tip along `+Z`, a book's front cover riding `hinge`, or a map's
+   *   moving panel riding `fold`.
+   * - `hinge`: a book cover's hinge along the spine on `-X`, opening 180 degrees.
+   * - `edge`: the book cover's free edge on `+X`, pinched to open it, riding
+   *   `hinge`.
+   * - `page`: a book leaf's hinge at the spine, turning 180 degrees.
+   * - `page-edge`: the leaf's free edge on `+X`, pinched to turn it, riding
+   *   `page`.
+   * - `fold`: a folded map's crease on `+X`, a hinge along `-Z` that unfolds the
+   *   moving panel 180 degrees.
+   * - `fold-edge`: the map's moving panel's free edge, pinched to unfold it,
+   *   riding `fold`.
+   * - `support-grip`: the map's fixed layer's `+Z` edge, pinched by the other
+   *   hand.
    */
   export type Affordance = StationeryDraw.Affordance;
 

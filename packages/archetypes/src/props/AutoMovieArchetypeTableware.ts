@@ -156,9 +156,16 @@ export namespace AutoMovieArchetypeTableware {
   export const OUTLINE: number = 16;
 
   /**
-   * Names the upper stacking region, opposed X-side pinches and downward
-   * support. The `leftRim` is on `+X` and the `rightRim` is on `-X`, at half
-   * height.
+   * The affordance ids. The piece rests on its underside at the origin:
+   *
+   * - `top`: the piece's top at its `height`, an unrotated stack-top whose
+   *   footprint is the piece's outline, where food or another piece is set.
+   * - `leftRim`, `rightRim`: the edge at the `+X` and `-X` ends at half the
+   *   height, handles the fingers pinch from above in a precision grip across
+   *   the piece's height. Each frame has `+Y` up and `+X` along the edge; its
+   *   two faces make the grasp repeat after half a turn.
+   * - `underside`: the bottom at the origin, a surface whose `+Y` points down,
+   *   the piece's length along `X` by its width along `Z`, set on a table.
    */
   export type Affordance = "top" | "leftRim" | "rightRim" | "underside";
 

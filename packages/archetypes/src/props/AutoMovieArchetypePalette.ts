@@ -34,7 +34,19 @@ export namespace AutoMovieArchetypePalette {
   /** Both kinds. */
   export const KINDS: readonly Kind[] = PaletteRecipe.KINDS;
 
-  /** The hold and the working face. */
+  /**
+   * The affordance ids. The board lies flat in `XZ`, centred on the origin with
+   * its upper face up:
+   *
+   * - `hold`: where the holding hand takes the board, on its underside 4 cm in
+   *   from the `-X` edge: a palette's thumb hole, or a cloth's or ribbon's edge
+   *   pinched between thumb and fingers. It is a 5 cm handle held in a
+   *   precision grip across the board's thickness, framed with `+Y` down and
+   *   `+X` along `+Z`; the grasp exists at one turn only.
+   * - `face`: the upper face, the working surface, an unrotated frame with `+Y`
+   *   up. It spans the board's `width` less 10 cm along `X`, set toward `+X`
+   *   away from the hold, and its whole `depth` along `Z`.
+   */
   export type Affordance = "hold" | "face";
 
   /** The width, the depth and the mass. */
@@ -51,16 +63,16 @@ export namespace AutoMovieArchetypePalette {
 
   /** A board's size, metres and kilograms. */
   export interface ISize {
-    /** Along `X`. */
+    /** The board's extent along `X`, from the held edge across, metres. */
     width: number;
 
-    /** Along `Z`. */
+    /** The board's extent along `Z`, metres. */
     depth: number;
 
-    /** Along `Y`. */
+    /** The board's thickness along `Y`, metres, which the holding hand pinches. */
     thickness: number;
 
-    /** The mass. */
+    /** The board's mass, kilograms. */
     mass: number;
   }
 }

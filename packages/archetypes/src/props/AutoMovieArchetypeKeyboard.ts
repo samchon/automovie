@@ -29,7 +29,15 @@ export namespace AutoMovieArchetypeKeyboard {
   /** The two saved kinds. */
   export type Kind = KeyboardHardware.Kind;
 
-  /** The union of the original contact identifiers. */
+  /**
+   * The affordance ids across both kinds:
+   *
+   * - `keys`, `homeRow`: the key field and its home row on the deck's top, both
+   *   kinds; see `AutoMovieArchetypeDesktopKeyboard.Affordance`.
+   * - `screen`, `lid`: a laptop's display face and the lid's top edge; see
+   *   `AutoMovieArchetypeLaptop.Display`. The laptop producer also builds the
+   *   display's `hinge`.
+   */
   export type Affordance = KeyboardHardware.Affordance;
 
   /** Outside dimensions in metres and mass in kilograms. */

@@ -48,7 +48,12 @@ export namespace GroomingPropDraw {
   /** Estimated exposed Z length of the lipstick bullet, 0.015 metres. */
   export const BULLET: number = 0.015;
 
-  /** Holds and working faces shared across the care items, plus the tube's cap. */
+  /**
+   * The care items' affordance ids: `grip`, where the hand holds the item;
+   * `face`, its working face (a tissue's or toothbrush's top, a comb's teeth, a
+   * razor's cartridge, a lipstick's or tube's tip); and `cap`, a tube's turning
+   * cap, which only the tube builds.
+   */
   export type Affordance = "grip" | "face" | "cap";
 
   /**

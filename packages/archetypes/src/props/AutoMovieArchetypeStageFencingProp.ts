@@ -39,8 +39,17 @@ export namespace AutoMovieArchetypeStageFencingProp {
   export type Dimension = "length";
 
   /**
-   * The contacts this producer builds: the grip, the point and, on the sabre,
-   * the edge.
+   * The affordance ids. The weapon stands along `+Y` from the handle's end at
+   * the origin:
+   *
+   * - `grip`: the handle from its end, a handle one hand holds in a power grip,
+   *   framed at its middle with `+X` up the weapon and `+Y` toward `-Z`; any
+   *   turn about it is the same grasp.
+   * - `point`: the blade's tip at the weapon's `length`, a working surface whose
+   *   `+Y` runs out along the blade, where a touch lands.
+   * - `edge`: a sabre's striking edge on the `+Z` side over `SABRE_EDGE`, the
+   *   blade above the guard, a ledge whose `+Y` faces out along `+Z`. Only the
+   *   sabre builds it.
    */
   export type Affordance = "grip" | "point" | "edge";
 

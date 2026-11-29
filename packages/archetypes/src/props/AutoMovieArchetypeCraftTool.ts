@@ -35,7 +35,21 @@ export namespace AutoMovieArchetypeCraftTool {
   /** Every kind. */
   export const KINDS: readonly Kind[] = CraftToolRecipe.KINDS;
 
-  /** The hold, the working point and a knitting needle's stitch. */
+  /**
+   * The affordance ids. The tool runs along `+Z` from its butt at the origin to
+   * its tip at its `length`:
+   *
+   * - `grip`: the held run from the butt, framed at its middle with `+Y` down and
+   *   `+X` along `+Z`: a power grip round a baton's bulb, 4 cm long, or a
+   *   precision grip on a paintbrush (12 cm), a needle (1 cm) or a knitting
+   *   needle (10 cm). The hand closes round the shaft's diameter.
+   * - `tip`: the working point at the shaft's end, an unrotated socket that
+   *   touches over a disc of the shaft's `radius`: a brush's bristles, a
+   *   baton's point or a needle's point.
+   * - `stitch`: a knitting needle's flat 2 cm behind its tip, on the shaft's `+Y`
+   *   side, where a stitch sits and the other needle's tip enters, an unrotated
+   *   surface 1 cm along `X` by 3 cm along `Z`. Only a knitting needle has it.
+   */
   export type Affordance = "grip" | "tip" | "stitch";
 
   /** The length, the radius and the mass. */
@@ -52,16 +66,16 @@ export namespace AutoMovieArchetypeCraftTool {
 
   /** A tool's size, metres and kilograms. */
   export interface ISize {
-    /** Butt to tip. */
+    /** The tool's length from butt to tip along `Z`, metres. */
     length: number;
 
-    /** The shaft's radius. */
+    /** The shaft's radius, metres, which also sizes the tip's contact disc. */
     radius: number;
 
-    /** The held span from the butt. */
+    /** The length of the held run from the butt, metres. */
     grip: number;
 
-    /** The mass. */
+    /** The tool's mass, kilograms. */
     mass: number;
   }
 }

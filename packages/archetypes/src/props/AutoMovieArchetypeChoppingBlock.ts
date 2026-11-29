@@ -11,9 +11,9 @@ import { AutoMovieArchetypeChoppingBlockData } from "./internal/AutoMovieArchety
 /** Constructs the chopping block archetype from its recipe. */
 export namespace AutoMovieArchetypeChoppingBlock {
   /**
-   * A chopping block: a sawn round standing on its end, on which logs are split.
-   * Its origin is the centre of its foot on the ground, `+Y` up; `top` is the
-   * chopping surface facing up.
+   * A chopping block: a sawn round standing on its end, on which logs are
+   * split. Its origin is the centre of its foot on the ground, `+Y` up; `top`
+   * is the chopping surface facing up.
    *
    * @param params Scene identity and dimensions within their bands.
    * @param seed Draws free dimensions within their bands.
@@ -61,7 +61,11 @@ export namespace AutoMovieArchetypeChoppingBlock {
   }
 
   /* Dimensions and the surface of {@link createChoppingBlock}. */
-  /** The chopping surface. */
+  /**
+   * The affordance id `top`: the round block's chopping face at its `height`,
+   * an unrotated surface frame at its centre with `+Y` up, its `radius` twice
+   * across, where wood is set to be split.
+   */
   export type Affordance = "top";
 
   /** The round's radius and height, and its mass. */

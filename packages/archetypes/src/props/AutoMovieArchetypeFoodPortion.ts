@@ -33,7 +33,16 @@ export namespace AutoMovieArchetypeFoodPortion {
   /** Every kind. */
   export const KINDS: readonly Kind[] = FoodPortionRecipe.KINDS;
 
-  /** The upper face, the underside and the pick point. */
+  /**
+   * The affordance ids. The portion is a slab standing on its underside at the
+   * origin, its width along `X`, and each frame is unrotated with `+Y` up:
+   *
+   * - `top`: the upper face at the portion's height, the surface a knife saws and
+   *   a fork's tines pin, its width along `X` by its depth along `Z`.
+   * - `base`: the underside at the origin, the socket set down on a plate.
+   * - `pick`: the centre of the upper face, a socket where a fork's tines or
+   *   chopstick tips take the portion.
+   */
   export type Affordance = "top" | "base" | "pick";
 
   /** The width, the height and the mass. */
@@ -50,16 +59,16 @@ export namespace AutoMovieArchetypeFoodPortion {
 
   /** A portion's size, metres and kilograms. */
   export interface ISize {
-    /** Along `X`. */
+    /** The portion's width along `X`, metres. */
     width: number;
 
-    /** Along `Y`. */
+    /** The portion's height along `Y`, metres. */
     height: number;
 
-    /** Along `Z`. */
+    /** The portion's depth along `Z`, metres. */
     depth: number;
 
-    /** The mass. */
+    /** The portion's mass, kilograms. */
     mass: number;
   }
 }

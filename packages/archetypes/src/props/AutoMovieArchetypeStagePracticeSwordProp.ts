@@ -36,7 +36,19 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
    */
   export type Dimension = "length";
 
-  /** The contacts this producer builds: the grip, the point and the edge. */
+  /**
+   * The affordance ids. The sword stands along `+Y` from the handle's end at
+   * the origin:
+   *
+   * - `grip`: the handle from its end, a handle both hands hold in a two-hand
+   *   grip, framed at its middle with `+X` up the sword and `+Y` toward `-Z`;
+   *   any turn about it is the same grasp.
+   * - `point`: the end cap's tip at the sword's `length`, a working surface whose
+   *   `+Y` runs out along the sword, where a thrust lands.
+   * - `edge`: the striking part on the `+Z` side, from `EDGE`'s start (0.77 of
+   *   the length) to the tip, a ledge as long as that part whose `+Y` faces out
+   *   along `+Z` and whose `+X` runs up the sword.
+   */
   export type Affordance = "grip" | "point" | "edge";
 
   /**

@@ -22,7 +22,17 @@ export namespace AutoMovieArchetypeGamingChip {
     return createGamingChipImplementation(params);
   }
 
-  /** Upper `grip` and `top` socket, and centered underside `base` socket. */
+  /**
+   * The affordance ids. The chip lies flat on its underside at the origin:
+   *
+   * - `grip`: the centre of the upper face, a handle the fingertips pinch in a
+   *   precision grip across the chip's diameter, its `+Y` up; any turn about it
+   *   is the same grasp.
+   * - `base`: the underside's centre at the origin, an unrotated socket set down
+   *   on a table or on another chip's `top`.
+   * - `top`: the upper face's centre, one thickness up, an unrotated socket
+   *   another chip stacks on.
+   */
   export type Affordance = TabletopStack.Contact;
 
   /** Disc diameter and thickness in metres, and whole mass in kilograms. */

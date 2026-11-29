@@ -17,7 +17,8 @@ export namespace AutoMovieArchetypeScenicStandard {
    * keeps a fixed silhouette through the authored carry. The head is mounted
    * ahead of the staff, its back on the staff's front. `face` spans the head's
    * `headSpan` square on its front, read with model `+Y` up; on a roundel the
-   * square's corners lie outside the disc, so content placed there overhangs it.
+   * square's corners lie outside the disc, so content placed there overhangs
+   * it.
    *
    * @param params The silhouette and any fixed set dimensions.
    * @param seed The seed for the remaining dimensions.
@@ -128,7 +129,17 @@ export namespace AutoMovieArchetypeScenicStandard {
   /** The recognized silhouette choices. */
   export const KINDS: readonly Kind[] = ["banner", "roundel"];
 
-  /** The clear shaft handle and the front of the displayed head. */
+  /**
+   * The affordance ids. The staff stands up `+Y` from its foot at the origin:
+   *
+   * - `grip`: the clear shaft below the head, a handle the carrying hands hold
+   *   anywhere along it in a power grip round the `shaftDiameter`. Its frame
+   *   sits on the axis at the run's middle, with `+X` up the shaft and `+Y`
+   *   toward `-Z`; any turn about it is the same grasp.
+   * - `face`: the head's front at its centre, ahead of the staff, a surface whose
+   *   `+Y` points out along `+Z`, read with model `+Y` up. It spans the
+   *   `headSpan` square, so on a roundel its corners lie outside the disc.
+   */
   export type Affordance = "grip" | "face";
 
   /** The overall shaft height, diameter, head width, head depth and model mass. */

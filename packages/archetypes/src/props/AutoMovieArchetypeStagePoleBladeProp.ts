@@ -38,9 +38,10 @@ export namespace AutoMovieArchetypeStagePoleBladeProp {
   export type Dimension = "height";
 
   /**
-   * The createStageWeaponProp contact set its shared construction types. This
-   * producer builds edge, grip, grip-lower, grip-upper, rear, shaft, side-edge,
-   * tip.
+   * The stage weapon props' shared affordance ids, documented on
+   * `AutoMovieArchetypeStageWeaponProp.Affordance`. This producer builds
+   * `grip`, `grip-lower`, `grip-upper`, `shaft`, `tip`, `edge` and `rear`, and
+   * `side-edge` on the side blade only.
    */
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 

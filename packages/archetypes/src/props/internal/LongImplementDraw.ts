@@ -77,6 +77,8 @@ export namespace LongImplementDraw {
    * - `shaft`: the shaft, a bar both hands hold at sites along it.
    * - `grip`: a shovel's D grip at its top, held from above; a fishing rod's grip
    *   at its butt, taken from `-Z`.
+   * - `upperGrip`, `lowerGrip`: a mop's two hand places on its shaft, at 0.73
+   *   and 0.53 of the shaft above the pad.
    * - `face`: the working side of the head, facing down onto the floor or the
    *   ground; an axe's edge, facing `+Z`, its `+X` along the edge; a rammer
    *   head's or a handspike's lower end, facing down; a worm's point, `+Y` down

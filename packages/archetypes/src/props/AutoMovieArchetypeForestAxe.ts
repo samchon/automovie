@@ -29,8 +29,16 @@ export namespace AutoMovieArchetypeForestAxe {
   }
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids. The axe stands on its head with the handle up `+Y` and
+   * the blade toward `+Z`:
+   *
+   * - `face`: the cutting edge at the head's `+Z` end, halfway up it, the working
+   *   face that strikes. Its `+Y` points out along `+Z` and its `+X` up the
+   *   edge, which is the head's height (`edge`) long.
+   * - `shaft`: the handle above the head, a bar both hands hold in a two-hand
+   *   grip, the lead hand sliding along it. Its frame sits on the axis at the
+   *   handle's middle, with `+X` up the handle and `+Y` toward `-Z`; any turn
+   *   about it is the same grasp.
    */
   export type Affordance = "face" | "shaft";
 

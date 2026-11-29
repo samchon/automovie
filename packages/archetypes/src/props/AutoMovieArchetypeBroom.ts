@@ -29,8 +29,15 @@ export namespace AutoMovieArchetypeBroom {
   }
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids. The broom stands on its head with the shaft up `+Y`:
+   *
+   * - `face`: the bristles' underside at the model's origin, the working face
+   *   that sweeps the floor. Its `+Y` points down, out of the bristles, and its
+   *   `+X` along the 0.3 m wide head.
+   * - `shaft`: the whole shaft above the 8 cm head, a bar both hands hold at
+   *   places along it in a two-hand grip round the `shaftDiameter`. Its frame
+   *   sits on the axis at the shaft's middle, with `+X` up the shaft and `+Y`
+   *   toward `-Z`; any turn about it is the same grasp.
    */
   export type Affordance = "face" | "shaft";
 

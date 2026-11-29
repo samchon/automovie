@@ -5,7 +5,12 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 /** Places shared grip and stacking frames on small tabletop objects. */
 export namespace TabletopStack {
-  /** Precision `grip`, underside `base` socket and upper `top` socket. */
+  /**
+   * The shared tabletop contact ids: `grip`, a precision pinch at the upper
+   * face's centre with `+Y` up; `base`, an unrotated socket at the underside's
+   * centre, the model's origin; and `top`, an unrotated socket at the upper
+   * face's centre that another piece's `base` stacks on.
+   */
   export type Contact = "grip" | "base" | "top";
 
   /**

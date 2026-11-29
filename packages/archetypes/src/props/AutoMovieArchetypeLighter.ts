@@ -99,8 +99,19 @@ export namespace AutoMovieArchetypeLighter {
 
   /* The authorable settings, contacts and dimensions of {@link AutoMovieArchetypeLighter}. */
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids. The lighter stands upright on its base, its height up
+   * `+Y`, its width along `X` and its thickness along `Z`:
+   *
+   * - `grip`: the body below the spark wheel, a handle the hand closes round in a
+   *   power grip across the body's thickness, the body's height long. Its frame
+   *   sits at the body's centre with `+X` up and `+Y` toward `-Z`; the grasp
+   *   exists at one turn only.
+   * - `wheel`: the spark wheel across the top, a knob the thumb rolls a quarter
+   *   turn (90 degrees, an estimate) about its `+Y` axis along `X`.
+   * - `valve`: the gas lever on top of the body toward `-Z`, behind the wheel, an
+   *   unrotated button the thumb presses 3 mm (an estimate).
+   * - `flame`: the point 15 mm above the top, toward `+Z`, where the flame
+   *   stands, an unrotated socket whose `+Y` runs up out of the lighter.
    */
   export type Affordance = "flame" | "grip" | "valve" | "wheel";
 

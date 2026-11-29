@@ -146,8 +146,23 @@ export namespace AutoMovieArchetypeCamera {
   export type Dimension = "height" | "mass" | "thickness" | "width";
 
   /**
-   * Grip bar, underside support, front lens, rear screen and top shutter
-   * button.
+   * The affordance ids. The camera stands upright with the lens toward `+Z` and
+   * the grip bar on `-X`, the photographer's right:
+   *
+   * - `grip`: the round grip bar at the body's `-X` end, a handle the right hand
+   *   holds in a power grip across the body's `thickness`, the body's full
+   *   `height` long. Its frame sits halfway up with `+X` up the bar and `+Y`
+   *   out along `-X`; the grasp exists at one turn only.
+   * - `support`: the lower outer edge at the `+X` end, where the left thumb and
+   *   index finger brace the body from below in a precision grip across its
+   *   `height`. Its frame has `+Y` down and `+X` along `+Z`.
+   * - `lens`: the lens's front, 2 cm ahead of the body's front face, a working
+   *   surface whose `+Y` points out along `+Z`.
+   * - `screen`: the rear screen on the `-Z` face, a surface whose `+Y` points out
+   *   along `-Z`, 60% of the `width` across and 80% of the `height` tall, read
+   *   with its `+X` toward `-X`.
+   * - `button`: the shutter button on top of the grip bar, an unrotated button
+   *   the right index finger presses.
    */
   export type Affordance = "button" | "grip" | "lens" | "screen" | "support";
 

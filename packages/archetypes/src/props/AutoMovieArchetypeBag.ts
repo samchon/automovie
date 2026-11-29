@@ -81,6 +81,12 @@ export namespace AutoMovieArchetypeBag {
    *   on the back.
    * - `telescope`: a suitcase's telescopic handle, a slider travelling up.
    * - `pull`: the bar of that handle, which rides the telescope.
+   * - `opening`: a tote's open top at the rim's centre, an aperture whose `+Y`
+   *   points down into the bag, the inside width along `X` by the inside depth
+   *   across, through which a hand reaches in.
+   * - `inside`: a tote's floor inside, on top of its bottom, an unrotated surface
+   *   frame with `+Y` up, the inside width by the inside depth, where things
+   *   put in the bag rest.
    */
   export type Affordance =
     | "handle"

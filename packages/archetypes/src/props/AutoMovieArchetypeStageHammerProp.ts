@@ -35,8 +35,9 @@ export namespace AutoMovieArchetypeStageHammerProp {
   export type Dimension = "height";
 
   /**
-   * The createStageWeaponProp contact set its shared construction types. This
-   * producer builds face, grip.
+   * The stage weapon props' shared affordance ids, documented on
+   * `AutoMovieArchetypeStageWeaponProp.Affordance`. This producer builds `grip`
+   * on the shaft and the block's striking `face`.
    */
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 

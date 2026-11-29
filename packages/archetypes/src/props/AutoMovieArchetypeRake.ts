@@ -12,9 +12,9 @@ import { AutoMovieArchetypeRakeData } from "./internal/AutoMovieArchetypeRakeDat
 export namespace AutoMovieArchetypeRake {
   /**
    * A garden rake or a hoe: a crosswise head on a long handle, pulled along the
-   * ground in two hands. Its head lies at the origin with the handle up `+Y` and
-   * the tines (a hoe's blade) toward `+Z`; `face` is the line of the tine tips
-   * facing `+Z`, and `shaft` the handle the two hands hold.
+   * ground in two hands. Its head lies at the origin with the handle up `+Y`
+   * and the tines (a hoe's blade) toward `+Z`; `face` is the line of the tine
+   * tips facing `+Z`, and `shaft` the handle the two hands hold.
    *
    * @param params Scene identity, the kind and dimensions within their bands.
    * @param seed Draws free dimensions within their bands.
@@ -97,7 +97,18 @@ export namespace AutoMovieArchetypeRake {
   /** A tined rake, or a bladed hoe. */
   export type Kind = "rake" | "hoe";
 
-  /** The tine tips, and the handle held in two hands. */
+  /**
+   * The affordance ids. The tool lies on its head with the handle up `+Y` and
+   * the tines toward `+Z`:
+   *
+   * - `face`: the line of the tine tips (a hoe's blade edge), 9.5 cm out along
+   *   `+Z`, the working face pulled through the ground. Its `+Y` points out
+   *   along `+Z`, its `+X` up, and it is the head's `width` across.
+   * - `shaft`: the handle above the 3 cm head, a bar both hands hold in a
+   *   two-hand grip round its 28 mm. Its frame sits on the axis at the handle's
+   *   middle, with `+X` up the handle and `+Y` toward `-Z`; any turn about it
+   *   is the same grasp.
+   */
   export type Affordance = "face" | "shaft";
 
   /** The overall length, the head's width and the mass. */

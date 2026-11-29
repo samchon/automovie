@@ -73,7 +73,16 @@ export namespace AutoMovieArchetypeDiveMask {
   }
 
   /* Dimensions and the socket of {@link createDiveMask}. */
-  /** The skirt's seat on the face, and the nose pocket. */
+  /**
+   * The affordance ids. The mask's origin is the lens's centre, `+Z` out of the
+   * face and `+Y` up:
+   *
+   * - `wear`: the skirt's inside, 2 cm behind the lens, a socket whose `+Y`
+   *   points back toward the face along `-Z` and whose `+X` runs along `X`. It
+   *   seats on the wearer's face over the eyes and nose.
+   * - `nose`: the nose pocket at the lens's bottom edge, 1 cm forward, an
+   *   unrotated socket a hand pinches to equalize.
+   */
   export type Affordance = "wear" | "nose";
 
   /** The lens' width and height, and the mask's mass. */

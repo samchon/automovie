@@ -28,7 +28,26 @@ export namespace AutoMovieArchetypePotteryWheel {
     return createPotteryWheelImplementation(params);
   }
 
-  /** The head's crank, the wall's rise and its two faces. */
+  /**
+   * The affordance ids. The wheel stands on the floor with its head's axis
+   * along `+Y`, the clay centred on the head:
+   *
+   * - `head`: the wheel head's articulation at the centre of its top, 0.45 m up,
+   *   a crank that turns without limit about the vertical, so an act spins it
+   *   with the clay.
+   * - `raise`: the clay wall's rise, a slider at the wall's top on the axis, 8 cm
+   *   above the head, whose travel lifts the wall by up to 0.1 m along `+Y` as
+   *   the hands draw it up.
+   * - `outside`: the wall's outer face at its top, 6 cm out along `+Z`, a socket
+   *   the outer hand presses, its `+Y` pointing out along `+Z`. It rides
+   *   `raise`.
+   * - `inside`: the wall's inner face at its top, 8 mm inside the outer face, a
+   *   socket the inner fingers press, its `+Y` pointing in along `-Z`. It rides
+   *   `raise`.
+   *
+   * The clay is round about the axis, so the outer and inner faces at one
+   * height are the same contacts however far the head has turned.
+   */
   export type Affordance = "head" | "raise" | "outside" | "inside";
 
   /** The head's height, the clay's radius, the rise and the mass. */
@@ -42,25 +61,25 @@ export namespace AutoMovieArchetypePotteryWheel {
 
   /** The wheel's size, metres and kilograms. */
   export interface ISize {
-    /** The head's top above the floor. */
+    /** The height of the head's top above the floor, metres. */
     height: number;
 
-    /** The head's diameter. */
+    /** The wheel head's diameter, metres. */
     head: number;
 
-    /** The clay's outer radius. */
+    /** The clay wall's outer radius about the head's axis, metres. */
     clay: number;
 
-    /** The wall's thickness. */
+    /** The clay wall's thickness, metres. */
     wall: number;
 
-    /** The wall's top above the head at rest. */
+    /** The height of the wall's top above the head at rest, metres. */
     start: number;
 
-    /** How far the wall rises. */
+    /** The farthest the wall rises as it is drawn up, metres. */
     rise: number;
 
-    /** The mass. */
+    /** The wheel's mass, kilograms. */
     mass: number;
   }
 }

@@ -28,8 +28,23 @@ export namespace AutoMovieArchetypeFireExtinguisher {
   }
 
   /**
-   * The carrying handle, the lever and its tip, the pin and its ring, and the
-   * nozzle.
+   * The affordance ids. The cylinder stands along `+Y` with the valve on top,
+   * the horn toward `+Z` and the handle and lever reaching back toward `-Z`:
+   *
+   * - `handle`: the carrying handle under the valve, a handle the hand closes on
+   *   from below in a power grip round its 30 mm, its `+Y` down and its `+X`
+   *   along `-Z`; the grasp exists at one turn only.
+   * - `lever`: the operating lever's hinge above the handle, its `+Y` axis along
+   *   `X`. The holding hand's fingers squeeze the lever down by up to 20
+   *   degrees to discharge.
+   * - `leverTip`: the lever's free end 8 cm back from the valve, an unrotated
+   *   button the fingers press, riding `lever`.
+   * - `pin`: the safety pin through the valve, a slider pulled out along `+X` by
+   *   up to 4 cm before the lever can move.
+   * - `ring`: the pin's ring on its `+X` end, a handle the free hand pulls in a
+   *   precision grip, 25 mm across, riding `pin`.
+   * - `nozzle`: the horn's outlet 9 cm ahead of the valve, a socket whose `+Y` is
+   *   the discharge direction along `+Z`.
    */
   export type Affordance =
     | "handle"

@@ -93,7 +93,18 @@ export namespace AutoMovieArchetypeSledgehammer {
   /** A blunt sledgehammer, or a pickaxe whose point strikes. */
   export type Kind = "sledgehammer" | "pickaxe";
 
-  /** The striking face, and the handle held in two hands. */
+  /**
+   * The affordance ids. The tool stands on its head with the handle up `+Y`:
+   *
+   * - `face`: the striking face at the head's `+Z` end, 4 cm up: a sledgehammer's
+   *   flat face, 8 cm across, half the head's length (`head`) from the handle,
+   *   or a pickaxe's point, 2 cm across, 0.28 m out. Its `+Y` points out along
+   *   `+Z` and its `+X` up.
+   * - `shaft`: the handle above the 8 cm head, a bar both hands hold in a
+   *   two-hand grip round its 36 mm, the lead hand sliding along it. Its frame
+   *   sits on the axis at the handle's middle, with `+X` up the handle and `+Y`
+   *   toward `-Z`; any turn about it is the same grasp.
+   */
   export type Affordance = "face" | "shaft";
 
   /** The overall length, the head's length, the head's mass and the whole mass. */

@@ -29,8 +29,19 @@ export namespace AutoMovieArchetypeShovel {
   }
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids. The shovel stands on its blade's edge with the shaft up
+   * `+Y`:
+   *
+   * - `face`: the blade's lower edge at the model's origin, the working face that
+   *   cuts into the ground. Its `+Y` points down and its `+X` along the 0.22 m
+   *   wide blade.
+   * - `shaft`: the shaft from the 0.29 m blade's top to the D grip's yoke, a bar
+   *   both hands hold in a two-hand grip round the `shaftDiameter`. Its frame
+   *   sits on the axis at the shaft's middle, with `+X` up the shaft and `+Y`
+   *   toward `-Z`; any turn about it is the same grasp.
+   * - `grip`: the D grip's cross bar at the top, 0.11 m long along `X`, a handle
+   *   one hand holds from above in a power grip. Its frame is unrotated on the
+   *   bar's axis, so `+X` runs along the bar.
    */
   export type Affordance = "face" | "grip" | "shaft";
 

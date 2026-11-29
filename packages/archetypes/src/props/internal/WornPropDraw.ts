@@ -34,8 +34,9 @@ export namespace WornPropDraw {
   export const STRAP: number = 0.02;
 
   /**
-   * A hold and wear site for all four props, and an upward dial face on the
-   * wristwatch.
+   * The worn props' affordance ids: `hold`, where a hand takes the item to put
+   * it on; `wear`, the socket that seats on the head, nose or wrist; and
+   * `face`, the watch's upward dial, which only the watch builds.
    */
   export type Affordance = "hold" | "wear" | "face";
 

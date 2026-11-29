@@ -70,7 +70,11 @@ export namespace AutoMovieArchetypeLure {
     return builder.build(d.mass);
   }
 
-  /** The contact: the eye the line ties to. */
+  /**
+   * The affordance id `eye`: the ring at the body's front end, half the lure's
+   * `length` along `+Z` from its centre, a socket the line ties to. Its `+Y`
+   * points out along `+Z` and its `+X` along `X`.
+   */
   export type Affordance = "eye";
 
   /** The dimensions the author may fix inside their bands. */

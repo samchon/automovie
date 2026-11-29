@@ -34,7 +34,22 @@ export namespace AutoMovieArchetypeStageFootwear {
   /** The selected coarse footwear form. */
   export type Kind = (typeof KINDS)[number];
 
-  /** The rear pull, the heel counter's side grips, open top and heel wear seat. */
+  /**
+   * The affordance ids. The footwear sits on its sole with the toe toward `+Z`:
+   *
+   * - `hold`: the pull loop behind the heel, 7 cm above the upper, a 6 cm handle
+   *   a hand holds in a power grip round its 26 mm, with `+X` along `X` and
+   *   `+Y` pointing back along `-Z`; any turn about it is the same grasp.
+   * - `heelLeft`, `heelRight`: the heel counter's rim on `+X` and `-X`, 15 mm
+   *   ahead of the heel wall, handles a hand pinches in a precision grip across
+   *   the wall to pull the footwear on or off. Each `+Y` points out from the
+   *   foot and each `+X` toward the heel.
+   * - `opening`: the open top, an aperture framed at its toe end at the upper's
+   *   rim with `+Y` pointing back toward the heel, the clear `width` across and
+   *   the clear `length` long, through which the foot goes in.
+   * - `wear`: the heel seat on top of the sole, 15 mm ahead of the heel wall, an
+   *   unrotated socket where the wearer's heel rests.
+   */
   export type Affordance =
     | "hold"
     | "heelLeft"

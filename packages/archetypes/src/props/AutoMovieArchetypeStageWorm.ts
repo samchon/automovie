@@ -29,8 +29,14 @@ export namespace AutoMovieArchetypeStageWorm {
   }
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids. The worm stands along `+Y` with its iron coil at the
+   * origin:
+   *
+   * - `face`: the coil's point at the origin, the working end that draws a charge
+   *   out of the bore, its `+Y` pointing down along the tool.
+   * - `shaft`: the ash staff above the 9 in iron, a bar both hands hold in a
+   *   two-hand grip round its 1.5 in, framed at its middle with `+X` up the
+   *   staff and `+Y` toward `-Z`; any turn about it is the same grasp.
    */
   export type Affordance = "face" | "shaft";
 

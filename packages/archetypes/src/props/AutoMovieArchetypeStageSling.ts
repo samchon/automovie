@@ -29,8 +29,16 @@ export namespace AutoMovieArchetypeStageSling {
   }
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids. The sling hangs folded from the hand at the top, both
+   * cords running down to the pouch at the origin:
+   *
+   * - `grip`: the finger loop where the cords meet the hand, on `+X`, a handle a
+   *   finger hooks through in a hook grip, 25 mm across; any turn about it is
+   *   the same grasp.
+   * - `release`: the release cord's knot beside the loop on `-X`, held between
+   *   the thumb and the first finger in a lateral grip and let go to throw.
+   * - `pouch`: the pouch's top at the origin, an unrotated socket with `+Y` up
+   *   where the stone sits.
    */
   export type Affordance = "grip" | "pouch" | "release";
 

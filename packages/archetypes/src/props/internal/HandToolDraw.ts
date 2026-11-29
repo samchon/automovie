@@ -67,8 +67,9 @@ export namespace HandToolDraw {
   export const BOWL: number = 0.02;
 
   /**
-   * A tool's hand `grip` and its working `face`, each placed by the chosen
-   * builder.
+   * A hand tool's affordance ids: `grip`, where the hand holds it, and `face`,
+   * the working face or tip (a hammer's head, a saw's teeth, a knife's edge, a
+   * bowl, or a shank's or tines' tip). Each kind's builder places them.
    */
   export type Affordance = "grip" | "face";
 

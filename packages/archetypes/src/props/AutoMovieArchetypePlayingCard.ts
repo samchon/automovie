@@ -22,7 +22,17 @@ export namespace AutoMovieArchetypePlayingCard {
     return createPlayingCardImplementation(params);
   }
 
-  /** Upper `grip` and `top` socket, with `base` at the underside centre. */
+  /**
+   * The affordance ids. The card lies flat on its underside at the origin:
+   *
+   * - `grip`: the centre of the upper face, a handle the fingertips pinch in a
+   *   precision grip across the card's thickness, its `+Y` up; any turn about
+   *   it is the same grasp.
+   * - `base`: the underside's centre at the origin, an unrotated socket set down
+   *   on a table or on another card's `top`.
+   * - `top`: the upper face's centre, one thickness up, an unrotated socket
+   *   another card stacks on.
+   */
   export type Affordance = TabletopStack.Contact;
 
   /**

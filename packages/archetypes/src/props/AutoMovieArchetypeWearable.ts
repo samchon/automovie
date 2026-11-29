@@ -43,8 +43,17 @@ export namespace AutoMovieArchetypeWearable {
   export const STRAP: typeof WornPropDraw.STRAP = WornPropDraw.STRAP;
 
   /**
-   * A holding grasp and wearing socket on each kind, plus the watch's readable
-   * dial.
+   * The affordance ids across the four kinds; each kind's own producer states
+   * its places:
+   *
+   * - `hold`: where a hand takes the item to put it on or take it off: a hat's or
+   *   helmet's brim on its right, the spectacles' bridge at the front, or a
+   *   watch's case side.
+   * - `wear`: the socket that seats on the body: the crown's inside onto the
+   *   head, facing down, for a hat or helmet; the bridge's back onto the nose
+   *   for spectacles; the strap's inside onto the wrist for a watch.
+   * - `face`: a watch's dial, facing up, which the wearer reads; only the watch
+   *   has it.
    */
   export type Affordance = WornPropDraw.Affordance;
 

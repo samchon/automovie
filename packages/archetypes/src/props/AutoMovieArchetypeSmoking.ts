@@ -32,7 +32,19 @@ export namespace AutoMovieArchetypeSmoking {
   /** The original kinds for the saved smoking prop recipe. */
   export const KINDS: typeof SmokingPropDraw.KINDS = SmokingRecipe.KINDS;
 
-  /** The original affordance for the saved smoking prop recipe. */
+  /**
+   * The affordance ids across both kinds; see
+   * `AutoMovieArchetypeCigarette.Affordance` and
+   * `AutoMovieArchetypeLighter.Affordance` for their places:
+   *
+   * - `grip`: a cigarette's pinch just beyond its filter, or the hand round a
+   *   lighter's body.
+   * - `mouth`: a cigarette's filter end, which the lips take.
+   * - `flame`: where the fire is: a cigarette's lit end, or the point above a
+   *   lighter's top where its flame stands.
+   * - `wheel`: a lighter's spark wheel, a knob the thumb rolls a quarter turn.
+   * - `valve`: a lighter's gas lever, a button the thumb presses 3 mm.
+   */
   export type Affordance = SmokingPropDraw.Affordance;
 
   /** The original dimension for the saved smoking prop recipe. */

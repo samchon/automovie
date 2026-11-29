@@ -29,8 +29,16 @@ export namespace AutoMovieArchetypeStageAtlatl {
   }
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids. The thrower lies along `+Y` from its butt at the
+   * origin:
+   *
+   * - `grip`: the handle at the butt, the `gripSetback` from the butt, a handle
+   *   one hand holds in a power grip across the 12 mm shaft, framed at its
+   *   middle with `+X` up the shaft and `+Y` toward `-Z`; the grasp exists at
+   *   one turn only.
+   * - `spur`: the hook the `spurSetback` short of the far end, on the shaft's
+   *   `+Z` face, a socket whose groove takes the dart's butt. Its `+Y` points
+   *   back along the shaft toward the butt.
    */
   export type Affordance = "grip" | "spur";
 

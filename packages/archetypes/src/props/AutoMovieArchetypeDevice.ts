@@ -43,8 +43,19 @@ export namespace AutoMovieArchetypeDevice {
   export const KINDS: readonly Kind[] = DeviceRecipe.KINDS;
 
   /**
-   * Grip, pinch, support, screen, lens, button and speaker IDs available across
-   * the variants.
+   * The affordance ids across the kinds; each kind builds the subset its own
+   * producer lists:
+   *
+   * - `grip`: the hand's power grip on the case's back, across its thickness;
+   *   every kind.
+   * - `pinch`: a lateral pinch across the case 2 cm above its bottom; a phone and
+   *   a remote.
+   * - `support`: the lower outer edge braced from below; a camera.
+   * - `screen`: the display, on the front of a phone or tablet and on the back of
+   *   a camera.
+   * - `lens`: the lens on a camera's front or a phone's back.
+   * - `button`: a remote's front button or a camera's shutter button.
+   * - `speaker`: a walkie-talkie's front speaker grille.
    */
   export type Affordance = HandheldDevice.Affordance;
 

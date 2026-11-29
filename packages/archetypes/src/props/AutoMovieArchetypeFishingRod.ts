@@ -9,13 +9,13 @@ export namespace AutoMovieArchetypeFishingRod {
   /**
    * Fishing rod standing on its butt, with a lower grip and an axial tip.
    *
-   * @param params The optional scene ID, shaft diameter in metres and Daiwa model
-   *   of the rendered rod.
+   * @param params The optional scene ID, shaft diameter in metres and Daiwa
+   *   model of the rendered rod.
    * @param seed The seed for the recorded recipe. Without a seed, the draw uses
    *   the original defaults.
    * @returns The model with its named contact frames in model space.
-   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
-   *   outside its admitted recipe.
+   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter
+   *   lies outside its admitted recipe.
    */
   export function create(
     params: AutoMovieArchetypeFishingRod.IParams = {},
@@ -86,8 +86,14 @@ export namespace AutoMovieArchetypeFishingRod {
   }
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids. The rod stands on its butt along `+Y`:
+   *
+   * - `grip`: the rod's lowest 0.12 m from the butt, a handle one hand holds in a
+   *   power grip round the `shaftDiameter`. Its frame sits on the axis at the
+   *   grip's middle, with `+X` up the rod and `+Y` toward `-Z`; any turn about
+   *   it is the same grasp.
+   * - `tip`: the rod's end at its `length`, an unrotated working surface whose
+   *   `+Y` runs out along the rod, the point a cast swings.
    */
   export type Affordance = "grip" | "tip";
 

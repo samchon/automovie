@@ -32,7 +32,17 @@ export namespace AutoMovieArchetypeWalker {
    */
   export type Dimension = "depth" | "diameter" | "height" | "mass" | "width";
 
-  /** The contact IDs declared by this producer. */
+  /**
+   * The affordance ids. The frame stands on four legs with its open back toward
+   * `-Z`, where the user stands, and its front bar on `+Z`:
+   *
+   * - `leftGrip`, `rightGrip`: the side rails' tops on `+X` and `-X` at the
+   *   handle `height`, handles the hands hold in a power grip round the tube's
+   *   `diameter`. Each runs the frame's depth, framed at its middle with `+Y`
+   *   up and `+X` along `+Z`; any turn about it is the same grasp.
+   * - `tip`: the floor reference at the model's origin, between the legs, a
+   *   surface whose `+Y` points down onto the floor.
+   */
   export type Affordance = "leftGrip" | "rightGrip" | "tip";
 
   /** The admitted settings and optional model ID. */

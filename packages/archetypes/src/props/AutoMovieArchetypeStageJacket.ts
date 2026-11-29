@@ -29,8 +29,23 @@ export namespace AutoMovieArchetypeStageJacket {
   }
 
   /**
-   * Distinct sleeve opening/exit sites, the front collar hold, the back collar
-   * hold a dresser behind the wearer takes, the wear site and the zip.
+   * The affordance ids. The jacket's origin is the middle of the upper back,
+   * `+Y` up and `+Z` forward:
+   *
+   * - `leftSleeveOpening`, `rightSleeveOpening`: each sleeve's top opening at the
+   *   shoulder line on `+X` and `-X`, an aperture `sleeveWidth` square whose
+   *   `+Y` points back along `-Z`, through which the arm goes in.
+   * - `leftSleeveExit`, `rightSleeveExit`: where the arm leaves each sleeve, at
+   *   the sleeve's bottom `sleeveLength` below, an unrotated socket.
+   * - `hold`: the front collar edge, a 7 cm handle a hand holds in a power grip
+   *   round its 36 mm, its `+Y` out along `+Z`; any turn about it is the same
+   *   grasp.
+   * - `backCollar`: the same handle on the back panel's collar edge, its `+Y` out
+   *   along `-Z`, which a dresser standing behind the wearer takes.
+   * - `wear`: the origin, an unrotated socket that seats on the wearer's upper
+   *   back.
+   * - `zip`: the zipper pull on the front placket, a slider whose travel moves it
+   *   up toward the neck by up to `zipTravel`.
    */
   export type Affordance =
     | "leftSleeveOpening"

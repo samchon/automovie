@@ -31,7 +31,19 @@ export namespace AutoMovieArchetypeInfusionStand {
    */
   export type Dimension = "diameter" | "height" | "mass" | "width";
 
-  /** The contact IDs declared by this producer. */
+  /**
+   * The affordance ids. The stand rolls on five castors with its tube up `+Y`:
+   *
+   * - `grip`: the outer tube above the leg hub, a handle one hand holds in a
+   *   power grip round the tube's `diameter` to push the stand, the outer
+   *   tube's length long. Its frame sits on the axis at the tube's middle, with
+   *   `+X` up the tube and `+Y` toward `-Z`; any turn about it is the same
+   *   grasp.
+   * - `hook`: the top of the inner tube at the stand's `height`, an unrotated
+   *   frame with `+Y` up, where an infusion bag hangs.
+   * - `tip`: the floor reference at the model's origin under the hub, a surface
+   *   whose `+Y` points down onto the floor.
+   */
   export type Affordance = "grip" | "hook" | "tip";
 
   /** The admitted settings and optional model ID. */

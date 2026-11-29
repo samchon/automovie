@@ -29,8 +29,18 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
   }
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids. The implement stands along `+Y` with the rammer head at
+   * the origin and the sponge at the top:
+   *
+   * - `face`, `rammer`: the rammer head's end at the origin, the working face
+   *   that drives a charge home, its `+Y` pointing down out of the head. Both
+   *   ids name the same place.
+   * - `tip`, `sponge`: the sponge's end at the implement's `length`, the face
+   *   that swabs the bore, its `+Y` pointing up out of the end. Both ids name
+   *   the same place.
+   * - `shaft`: the ash staff between the two heads, a bar both hands hold in a
+   *   two-hand grip round its 1.5 in, framed at its middle with `+X` up the
+   *   staff and `+Y` toward `-Z`; any turn about it is the same grasp.
    */
   export type Affordance = "face" | "shaft" | "tip" | "rammer" | "sponge";
 

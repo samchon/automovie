@@ -132,7 +132,20 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
     return builder.build(d.mass);
   }
 
-  /** The contacts: the handgrip, the floor tip and the underarm pad's top. */
+  /**
+   * The affordance ids. The crutch stands on its tip at the origin with the pad
+   * up `+Y`:
+   *
+   * - `grip`: the handgrip across the side rails, `GRIP` of the crutch's `length`
+   *   above the tip, a handle `GRIP_LENGTH` long that one hand bears the body's
+   *   weight on in a power grip. Its frame sits on the handgrip's axis with
+   *   `+Y` up and `+X` along `+Z`; any turn about it is the same grasp.
+   * - `tip`: the rubber tip at the origin, the floor contact, a surface whose
+   *   `+Y` points down.
+   * - `pad`: the underarm pad's top at the crutch's `length`, an unrotated
+   *   surface frame with `+Y` up, `PAD_DEPTH` along `X` by `PAD_WIDTH` along
+   *   `Z`, which the side of the chest presses below the armpit.
+   */
   export type Affordance = "grip" | "tip" | "pad";
 
   /** The dimensions the author may fix inside their bands. */

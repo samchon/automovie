@@ -25,8 +25,11 @@ export namespace StationeryDraw {
   ];
 
   /**
-   * Available grip, face, cover, page and fold contact names across stationery
-   * models.
+   * The stationery affordance ids: `grip` and `face` on every kind; a book's
+   * cover `hinge` and its free `edge`, and its leaf's `page` hinge and
+   * `page-edge`; and a folded map's crease `fold`, the moving panel's
+   * `fold-edge` and the fixed layer's `support-grip`. The public
+   * `AutoMovieArchetypeStationery.Affordance` states each one's place.
    */
   export type Affordance =
     | "grip"

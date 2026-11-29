@@ -35,8 +35,10 @@ export namespace AutoMovieArchetypeStageLinkedProp {
   export type Dimension = "height";
 
   /**
-   * The createStageWeaponProp contact set its shared construction types. This
-   * producer builds end, grip, link.
+   * The stage weapon props' shared affordance ids, documented on
+   * `AutoMovieArchetypeStageWeaponProp.Affordance`. This producer builds `grip`
+   * on the shaft, the `link` hinge at the shaft's top and the ornament's
+   * `end`.
    */
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 

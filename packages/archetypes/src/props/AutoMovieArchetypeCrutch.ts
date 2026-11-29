@@ -118,7 +118,17 @@ export namespace AutoMovieArchetypeCrutch {
   }
 
   /* The settings and local contacts of {@link createCrutch}. */
-  /** The handle and the tip's floor contact. */
+  /**
+   * The affordance ids. The crutch stands on its base at the origin with its
+   * handle reaching along `+Z`:
+   *
+   * - `grip`: the handle at the floor-to-grip `height`, 4.25 in long, a handle
+   *   one hand bears on in a power grip round its 1.5 in. Its frame sits at the
+   *   handle's middle with `+Y` up and `+X` along `+Z`; any turn about it is
+   *   the same grasp.
+   * - `tip`: the base's bottom face at the origin, the floor contact, a surface
+   *   whose `+Y` points down.
+   */
   export type Affordance = "grip" | "tip";
 
   /** Vertical distance from the floor to the handle axis, in metres. */

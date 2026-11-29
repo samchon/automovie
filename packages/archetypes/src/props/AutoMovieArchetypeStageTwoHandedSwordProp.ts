@@ -34,8 +34,9 @@ export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
   export type Dimension = "length";
 
   /**
-   * The stage blades' shared contacts; this producer builds the grip and the
-   * point and declares no edge.
+   * The stage blades' shared affordance ids, documented on
+   * `AutoMovieArchetypeStageBladeProp.Affordance`. This producer builds the
+   * `grip`, held in two hands, and the `point`; it declares no `edge`.
    */
   export type Affordance = AutoMovieArchetypeStageBladeProp.Affordance;
 

@@ -35,7 +35,23 @@ export namespace AutoMovieArchetypeServingTray {
    */
   export type Dimension = "depth" | "height" | "mass" | "width";
 
-  /** The contact IDs declared by this producer. */
+  /**
+   * The affordance ids. The tray lies flat on its floor's underside at the
+   * origin, its width along `X`:
+   *
+   * - `inside`: the floor's top inside the walls, an unrotated surface frame at
+   *   its centre with `+Y` up, the inside width by the inside depth, where
+   *   glasses and dishes stand.
+   * - `leftHandle`, `rightHandle`: the end walls on `+X` and `-X` at half their
+   *   height, handles the fingers hook over in a hook grip across the wall's
+   *   thickness, half the tray's depth long. Each frame's `+Y` points out from
+   *   the tray and its `+X` along `+Z`; the grasp exists at one turn only.
+   * - `palm`: the underside of the floor's centre, where a waiter's flat hand
+   *   carries the tray with the fingers spread forward, a handle with `+Y` down
+   *   and `+X` along `+Z`.
+   * - `rest`: the floor's centre on top, an unrotated socket where a glass
+   *   stands.
+   */
   export type Affordance =
     | "inside"
     | "leftHandle"

@@ -12,8 +12,8 @@ import { AutoMovieArchetypeFeedingBottleData } from "./internal/AutoMovieArchety
 export namespace AutoMovieArchetypeFeedingBottle {
   /**
    * A feeding bottle with a teat. Its origin is the base's centre, `+Y` up the
-   * bottle to the teat. `grip` is the barrel a hand holds; `teat` the teat's tip,
-   * facing `+Y`, which goes to an infant's mouth.
+   * bottle to the teat. `grip` is the barrel a hand holds; `teat` the teat's
+   * tip, facing `+Y`, which goes to an infant's mouth.
    *
    * @param params Scene identity and dimensions within their bands.
    * @param seed Draws free dimensions within their bands.
@@ -79,7 +79,17 @@ export namespace AutoMovieArchetypeFeedingBottle {
   }
 
   /* Dimensions and contacts of {@link createFeedingBottle}. */
-  /** The barrel held, and the teat's tip. */
+  /**
+   * The affordance ids. The bottle stands on its base's centre with the teat up
+   * `+Y`:
+   *
+   * - `grip`: the barrel, the bottle's `height` less 3 cm, a handle one hand
+   *   holds in a power grip round its 6 cm. Its frame sits on the axis halfway
+   *   up the barrel, with `+X` up the bottle and `+Y` toward `-Z`; any turn
+   *   about it is the same grasp.
+   * - `teat`: the teat's tip at the bottle's `height`, an unrotated socket with
+   *   `+Y` up that goes to an infant's mouth.
+   */
   export type Affordance = "grip" | "teat";
 
   /** The height to the teat's tip, and the mass. */

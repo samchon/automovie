@@ -26,8 +26,14 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
   }
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids. The handspike stands along `+Y` with its conical lower
+   * end at the origin:
+   *
+   * - `face`: the lower end at the origin, the face set under a gun's trail to
+   *   lever it, its `+Y` pointing down out of the end.
+   * - `shaft`: the long taper above the 9.5 in cone, a bar both hands hold in a
+   *   two-hand grip round its mean diameter, framed at its middle with `+X` up
+   *   the lever and `+Y` toward `-Z`; any turn about it is the same grasp.
    */
   export type Affordance = "face" | "shaft";
 
