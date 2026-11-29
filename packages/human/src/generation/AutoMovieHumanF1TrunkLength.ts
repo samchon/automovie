@@ -387,23 +387,6 @@ export namespace AutoMovieHumanF1TrunkLength {
   /** The run from the hip centres to suprasternale on f1, mm. */
   const RUN: number = SUPRASTERNALE - HIP;
 
-  /*
-   * The integral of the quintic smoothstep turning from 0 to 1 over
-   * `[c - w, c + w]`, with its first two derivatives: 0 below the window,
-   * `s - c` above it, C2 throughout. A weighted sum of these draws a
-   * piecewise-linear function with every corner rounded over its window.
-   */
-  function rounded(s: number, c: number, w: number): [number, number, number] {
-    const x: number = (s - c + w) / (2 * w);
-    if (x <= 0) return [0, 0, 0];
-    if (x >= 1) return [s - c, 1, 0];
-    return [
-      2 * w * x * x * x * x * (2.5 + x * (-3 + x)),
-      smoothstep(x),
-      (30 * x * x * (1 - x) * (1 - x)) / (2 * w),
-    ];
-  }
-
   /**
    * The trunk's corners on f1, mm: the hip centres, every anchor and
    * suprasternale.
@@ -434,7 +417,11 @@ export namespace AutoMovieHumanF1TrunkLength {
         k + 1 < CORNERS.length
           ? (MOVES[k + 1]! - MOVES[k]!) / (CORNERS[k + 1]! - CORNERS[k]!)
           : 0;
-      const r: [number, number, number] = rounded(s, CORNERS[k]!, WINDOW_MM);
+      const r: [number, number, number] = Runs.rounded(
+        s,
+        CORNERS[k]!,
+        WINDOW_MM,
+      );
       for (let d: number = 0; d < 3; ++d)
         out[d] = out[d]! + (after - before) * r[d]!;
       before = after;
@@ -463,8 +450,8 @@ export namespace AutoMovieHumanF1TrunkLength {
    * top up.
    */
   function neckMove(s: number): [number, number, number] {
-    const a: [number, number, number] = rounded(s, NECK_START, WINDOW_MM);
-    const b: [number, number, number] = rounded(s, NECK_END, WINDOW_MM);
+    const a: [number, number, number] = Runs.rounded(s, NECK_START, WINDOW_MM);
+    const b: [number, number, number] = Runs.rounded(s, NECK_END, WINDOW_MM);
     const run: number = NECK_END - NECK_START;
     return [(a[0] - b[0]) / run, (a[1] - b[1]) / run, (a[2] - b[2]) / run];
   }
@@ -482,7 +469,7 @@ export namespace AutoMovieHumanF1TrunkLength {
    * to 1 at the crown.
    */
   function headMove(s: number): [number, number, number] {
-    const r: [number, number, number] = rounded(s, VAULT, WINDOW_MM);
+    const r: [number, number, number] = Runs.rounded(s, VAULT, WINDOW_MM);
     const run: number = END - VAULT;
     return [r[0] / run, r[1] / run, r[2] / run];
   }

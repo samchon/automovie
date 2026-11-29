@@ -189,6 +189,20 @@ export namespace AutoMovieHumanF1NativeRoots {
       const k: number = wallStretch(name);
       return k === 1 ? r : [r[0] * k, r[1]];
     }
+    /*
+     * The arm's root, held through its shoulder turn: the armscye is levelled in the arm's caliper frame at station 42, inside the turn's
+     * window (from its first run end less its half length to that end plus it), so a bone's length past the turn stretches the course
+     * only beyond the window. Carried by the material map's blend across the turn, a shorter upper arm moved station 42's frame by
+     * 0.9 mm and the armscye's level solve refused the arm on its fold arc under the arm. The hold's window is a tenth of the turn's half.
+     */
+    function armHold(prior: IAutoMovieHumanConicLoft.IFamily): {
+      station: number;
+      window: number;
+    } {
+      const ends: number[] = Runs.joints(prior.centres, prior.halves);
+      const half: number = prior.halves[0]!;
+      return { station: ends[1]! + half + half / 10, window: half / 10 };
+    }
     function prepareRoot(
       name: "arm" | "breast" | "nose",
       side: 1 | -1,
@@ -248,7 +262,9 @@ export namespace AutoMovieHumanF1NativeRoots {
                 station: (originalMaximum + legRelease) / 2,
                 window: (legRelease - originalMaximum) / 2,
               }
-            : undefined,
+            : name === "arm"
+              ? armHold(prior)
+              : undefined,
         );
         const moved: boolean =
           name === "arm" && !LengthCourse.unchanged(prior, placed);
