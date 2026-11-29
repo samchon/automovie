@@ -395,13 +395,15 @@ function fingers(
           const key: AutoMovieHumanDigit = `${side}${goal.digit === "thumb" ? "Thumb" : "Index"}`;
           const sample: IAutoMovieMotionHumanOperateDrive.IPlace =
             goal.at(seconds);
+          // A pinch lays each pad on its face of the tab, sliding on it: the
+          // seed opposes the pads along the axis the hand turns onto the tab,
+          // and the plane contact keeps each pad on its face and facing it
+          // whatever the wrist's residual turn.
           digits[key] = {
             point: sample.point,
-            // The opposed points already set the orientation of the pinch.
-            // Its fingertip fit corrects positions without forcing each tip's
-            // anatomical axis perpendicular to the tab.
-            ...(pinch === undefined ? { normal: sample.normal } : {}),
-            surface: "tip",
+            normal: sample.normal,
+            surface: pinch === undefined ? "tip" : "pad",
+            ...(pinch === undefined ? {} : { slide: true }),
             contact: true,
           };
         }

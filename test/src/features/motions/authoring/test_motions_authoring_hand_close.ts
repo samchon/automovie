@@ -1,0 +1,201 @@
+import { AutoMovieArchetypeBox } from "@automovie/archetypes";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieCurlChainUntilContact,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanProp,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+import {
+  AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
+import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
+
+/**
+ * `AutoMovieMotionHumanHand.close` closes the digits on a prop's site at an
+ * instant, holds them, and opens them after its closing instant.
+ *
+ * On an m-average performer whose posture holds a right-arm goal at a
+ * carton's side bar, over a reach's phases (approach 0.6 s, hold 0.5 s,
+ * release 0.4 s), closing at `contact` and opening at `release`:
+ *
+ * 1. The part is one primitive on the right hand's channel from the
+ *    `grip.closure` default before `contact` to the `grip.open` default after
+ *    `release`, with `gripClosed` and `gripOpen` events and both defaults
+ *    reported.
+ * 2. At `contact` the hand holds exactly the angles `closed` gives for the
+ *    arm goal's hand and the carton's solids at that second, from the digits
+ *    the posture had as closing began.
+ * 3. Before the window and after it the posture is unchanged.
+ * 4. A performer's own site refuses on `target`; a posture with no right-arm
+ *    goal refuses on `side`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the identity with `closed`, the window and the two refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds the part through the owner on a stored body and a stock carton and runs its primitive.
+ * @evidence contracts/development/testing.md#independent-expectations At the closing instant the minimum-jerk weight is 1, so the blend gives the closure's own angles; outside its window the weight is 0.
+ */
+export async function test_motions_authoring_hand_close(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const model: ReturnType<typeof AutoMovieArchetypeBox.create> =
+    AutoMovieArchetypeBox.create({
+      width: 0.43,
+      height: 0.33,
+      depth: 0.36,
+      sideHandles: true,
+    });
+  const carton: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+    "carton",
+    model,
+    { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
+  );
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { props: [carton] },
+  );
+  const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
+    context,
+    { approach: 0.6, hold: 0.5, release: 0.4 },
+  );
+  const goal: IAutoMovieHumanLimbGoal = {
+    point: { x: -0.3, y: 0.95, z: 0.4 },
+    bend: { x: -0.6, y: 0.9, z: 0.1 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const holding: IAutoMovieMotionHumanPosture = {
+    ...entry,
+    limbs: { ...entry.limbs, rightArm: goal },
+  };
+  const before: IAutoMovieMotionHumanPrimitive.Reader = () => holding;
+  const armless: IAutoMovieMotionHumanPosture = {
+    ...entry,
+    limbs: { ...entry.limbs, rightArm: undefined },
+  };
+
+  const part: IAutoMovieMotionHumanAuthoring.IPart =
+    AutoMovieMotionHumanHand.close(context, {
+      phases,
+      side: "right",
+      target: { type: "site", entity: "carton", site: "right" },
+      at: "contact",
+      until: "release",
+    });
+  const primitive: IAutoMovieMotionHumanPrimitive = part.primitives[0]!;
+  const closing: number = phases.at("contact");
+  const opening: number = phases.at("release");
+  TestValidator.predicate(
+    "one primitive on the right hand over the closing and opening window",
+    part.primitives.length === 1 &&
+      JSON.stringify(primitive.channels) === JSON.stringify(["rightHand"]) &&
+      nclose(primitive.from, closing - 0.15, EPSILON) &&
+      nclose(primitive.to, opening + 0.2, EPSILON) &&
+      JSON.stringify(part.events.map((e: IAutoMovieMotionEvent): string => e.name)) ===
+        JSON.stringify(["gripClosed", "gripOpen"]) &&
+      JSON.stringify(
+        part.defaults.map((use: IAutoMovieMotionHumanDefault.IUse): string => use.key),
+      ) === JSON.stringify(["grip.closure", "grip.open"]),
+  );
+
+  const frame: IAutoMovieRigidTransform = context
+    .prop("carton")
+    .frame(context.start + closing);
+  const start: IAutoMovieMotionHumanPosture["joints"] = {};
+  for (const bone of Object.keys(holding.joints) as AutoMovieHumanoidBone[])
+    if (/^right(Thumb|Index|Middle|Ring|Little)/.test(bone))
+      start[bone] = holding.joints[bone]!;
+  const expected: IAutoMovieMotionHumanGrip.ICloseResult =
+    AutoMovieMotionHumanHand.closed(body, {
+      side: "right",
+      grip: "power",
+      hand: { point: goal.point, rotation: goal.rotation! },
+      colliders: (carton.shapes ?? []).map(
+        (
+          shape: IAutoMoviePhysicalShape,
+        ): IAutoMovieCurlChainUntilContact.ICollider => ({ shape, frame }),
+      ),
+      from: start,
+    });
+  const closed: IAutoMovieMotionHumanPosture = primitive.write(
+    holding,
+    closing,
+    before,
+  );
+  TestValidator.predicate(
+    "at the closing instant the hand holds the closure's angles",
+    (Object.keys(expected.joints) as AutoMovieHumanoidBone[])
+      .filter((bone: AutoMovieHumanoidBone): boolean => bone.startsWith("right"))
+      .every((bone: AutoMovieHumanoidBone): boolean =>
+        [0, 1, 2].every((axis: number): boolean =>
+          nclose(closed.joints[bone]![axis]!, expected.joints[bone]![axis]!, 1e-6),
+        ),
+      ),
+  );
+  TestValidator.predicate(
+    "before and after the window the posture is unchanged",
+    primitive.write(holding, closing - 0.2, before) === holding &&
+      primitive.write(holding, phases.duration, before) === holding,
+  );
+
+  TestValidator.predicate(
+    "a performer's own site refuses on the target",
+    refuses(
+      (): unknown =>
+        AutoMovieMotionHumanHand.close(context, {
+          phases,
+          side: "right",
+          target: { type: "site", site: "leftForearm" },
+          at: "contact",
+        }),
+      "affordance",
+      "target",
+    ),
+  );
+  TestValidator.predicate(
+    "a hand with no arm goal refuses on the side",
+    refuses(
+      (): unknown =>
+        AutoMovieMotionHumanHand.close(context, {
+          phases,
+          side: "right",
+          target: { type: "site", entity: "carton", site: "right" },
+          at: "contact",
+        }).primitives[0]!.write(armless, closing, () => armless),
+      "parameter",
+      "side",
+    ),
+  );
+}
+
+function refuses(run: () => unknown, kind: string, axis: string): boolean {
+  try {
+    run();
+    return false;
+  } catch (error: unknown) {
+    return (
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === kind &&
+      error.axis === axis
+    );
+  }
+}
+
+/* Rounding of a second, seconds. */
+const EPSILON: number = 1e-9;

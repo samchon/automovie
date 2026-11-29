@@ -24,6 +24,17 @@ export interface IAutoMovieHumanDigitGoal {
   surface: "tip" | "pad";
 
   /**
+   * Whether the surface may slide on the face: with `normal`, the digit lays
+   * its surface on the plane through `point` square to `normal`, facing
+   * against it, and draws it toward `point` only as far as that leaves free.
+   * Use it for a pad pressed on a face (a pinched tab, a key): a finger meets
+   * a plane and a facing exactly, where an exact point and a facing ask more
+   * than its joints give. Ignored without `normal`; the point is met first
+   * when absent.
+   */
+  slide?: boolean;
+
+  /**
    * The bone the goal rides, when it moves with the body: `point` and `normal`
    * are then in its posed frame, read from the pose as fitted, so a fingertip
    * on the other hand's palm stays there. A goal on a prop is written by its

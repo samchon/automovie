@@ -14,11 +14,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanGrasp } from "./HumanGrasp";
 import { HumanGraspDemand } from "./HumanGraspDemand";
+import { HumanGraspHand } from "./HumanGraspHand";
 import { HumanGraspSearch } from "./HumanGraspSearch";
+import { HumanGrip } from "./HumanGrip";
 import { HumanGraspUse } from "./HumanGraspUse";
 import { PickUpSearchData } from "./PickUpSearchData";
 import { pickUpPosture } from "./pickUpPosture";
@@ -58,19 +61,24 @@ export function pickUpSearch(
   );
 
   // Without a use, the hand takes the grip as the archetype declares it:
-  // never tilted, and turned about the wrapped axis only as far as the
-  // grip is the same turned (`IAutoMovieAffordance.symmetry`).
+  // turned about the wrapped axis only as far as the grip is the same turned
+  // (`IAutoMovieAffordance.symmetry`), and tilted only where a round handle
+  // is taken in a power grip, whose handle lies diagonally across the palm
+  // (`pickUpSearch.tilts`).
   function goal(turn: number, tilt: number): IAutoMovieMotionHumanHand.IWrist {
     return HumanGrasp.hand(body, side, HumanGrasp.around(authored, turn), tilt);
   }
-  const declared: readonly number[] =
-    pickUpSearch.TURNS[
-      context
-        .prop(context.params.prop)
-        .prop.affordances?.find(
-          (a: IAutoMovieAffordance): boolean => a.id === context.params.handle,
-        )?.symmetry ?? "none"
-    ];
+  const symmetry: NonNullable<IAutoMovieAffordance["symmetry"]> =
+    context
+      .prop(context.params.prop)
+      .prop.affordances?.find(
+        (a: IAutoMovieAffordance): boolean => a.id === context.params.handle,
+      )?.symmetry ?? "none";
+  const declared: readonly number[] = pickUpSearch.TURNS[symmetry];
+  const tilted: readonly number[] =
+    symmetry === "round" && authored.grip === "power"
+      ? pickUpSearch.tilts(body, side)
+      : [0];
 
   // The keys a grip must hold besides the grasp: the lifted pose, any
   // use's pose, and every pose the performer's next action on the prop
@@ -202,6 +210,22 @@ export function pickUpSearch(
   );
   const floor: number | undefined =
     floors.length === 0 ? undefined : Math.min(...floors);
+  // A round handle's power grip, taken at any of its turns and tilts, must
+  // close on the handle without its fingers passing into the object: a turn
+  // that lays the hand's fingers into the box behind a carton's rail is no
+  // grip of that rail (Miller and Allen 2004, the grasps that collide with
+  // the object rejected). Read on the closure itself (`HumanGrip.close`),
+  // every closing digit ending within the contact tolerance of the object.
+  const wraps: boolean = tilted.length > 1;
+  function closes(wrist: IAutoMovieMotionHumanHand.IWrist): boolean {
+    return Object.values(
+      HumanGrip.close(body, side, authored.grip, wrist, authored.colliders)
+        .gaps,
+    ).every(
+      (gap: number | undefined): boolean =>
+        gap === undefined || gap >= -CONTACT,
+    );
+  }
   const admits: ReturnType<typeof pickUpPosture.reaches> = (
     wrist: IAutoMovieMotionHumanHand.IWrist,
   ): boolean =>
@@ -212,7 +236,8 @@ export function pickUpSearch(
           wrist.point.y +
             AutoMovieEngineQuaternion.rotateVector(wrist.rotation, tip).y >=
           floor,
-      ));
+      )) &&
+    (!wraps || closes(wrist));
   function search(
     tilts: readonly number[],
     turns: readonly number[],
@@ -237,7 +262,7 @@ export function pickUpSearch(
       ? search(HumanGraspUse.OBLIQUE, HumanGraspUse.AROUND)
       : ((): IAutoMovieMotionHumanGrasp.IReach => {
           const first: IAutoMovieMotionHumanGrasp.IReach = search(
-            [0],
+            tilted,
             declared,
           );
           return required === undefined ||
@@ -253,25 +278,55 @@ export function pickUpSearch(
  * The grasp a pick up chooses from a stance (`pickUp`): the grip's turn and
  * tilt the arm reaches best, judged by the fit over the grasp, the lifted pose
  * and any use's pose. Without a use, the grip is taken as the archetype
- * declares it: untilted, and turned only within its declared symmetry
- * (`TURNS`).
+ * declares it: turned only within its declared symmetry (`TURNS`), and tilted
+ * only where a round handle lies diagonally across a power grip's palm
+ * (`tilts`).
  */
 export namespace pickUpSearch {
   /*
+   * The step a round grip's turns and tilts are tried at, degrees.
+   */
+  const STEP: number = 15;
+
+  /*
    * The turns about the wrapped axis a grip is taken at without a use, degrees,
-   * by its declared symmetry: any side of a round grip, in steps of 15, the two
-   * sides of a half-symmetric one, and only the declared side of the rest.
+   * by its declared symmetry: any side of a round grip, in steps of `STEP`, the
+   * two sides of a half-symmetric one, and only the declared side of the rest.
    */
   export const TURNS: Readonly<
     Record<NonNullable<IAutoMovieAffordance["symmetry"]>, readonly number[]>
   > = {
     round: Array.from(
-      { length: 24 },
-      (_: unknown, i: number): number => -180 + 15 * i,
+      { length: 360 / STEP },
+      (_: unknown, i: number): number => -180 + STEP * i,
     ),
     half: [0, 180],
     none: [0],
   };
+
+  /*
+   * The tilts a round handle is taken at in a power grip, degrees: from the
+   * untilted grasp to the palm's diagonal the handle lies along
+   * (`HumanGraspHand.oblique`, the hypothenar to the web between the thumb
+   * and the index finger; Napier 1956, Young 2003), at the round turns' own
+   * step (`TURNS`) and the diagonal itself. Every one is a candidate from the
+   * start, ranked by the fit as the turns are, so a grasp whose untilted
+   * attitude the arm cannot reach loses to a tilted one it reaches.
+   * Parameter body: The body.
+   * Parameter side: The hand.
+   * Returns: The tilts, the untilted first.
+   */
+  export function tilts(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+  ): number[] {
+    const diagonal: number = HumanGraspHand.oblique(body, side);
+    const steps: number = Math.max(1, Math.ceil(Math.abs(diagonal) / STEP));
+    return Array.from(
+      { length: steps + 1 },
+      (_: unknown, i: number): number => (diagonal * i) / steps,
+    );
+  }
 
   /*
    * A grasp chosen from its actual stance and hanging elbow hint.
@@ -293,3 +348,9 @@ export namespace pickUpSearch {
     stance: pickUpPosture.IStance;
   }
 }
+
+/*
+ * How deep a closing digit may end in the object it grips, metres: the arm
+ * solver's own feasibility tolerance (`HumanArmTrajectoryTerms.TOLERANCE`).
+ */
+const CONTACT: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;

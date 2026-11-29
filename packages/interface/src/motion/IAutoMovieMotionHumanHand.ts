@@ -105,13 +105,18 @@ export namespace IAutoMovieMotionHumanHand {
     colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[];
     /** The digit angles the closure starts from; the rest hand when absent. */
     from?: IAutoMovieMotionHumanPosture["joints"];
+    /**
+     * Another hand's phalanges in the world at the grasp, which no digit
+     * closes into (two hands on one handle); none when absent.
+     */
+    others?: readonly IAutoMovieCurlChainUntilContact.ICollider[];
   }
 
-  /** A plane a pinched item rests on. */
+  /** A plane: a point on it and its outward unit normal, in the frame its owner names. */
   export interface IPlane {
-    /** A point on the plane, world metres. */
+    /** A point on the plane, metres. */
     point: IAutoMovieVector3;
-    /** Its outward unit normal, pointing up. */
+    /** Its outward unit normal. */
     normal: IAutoMovieVector3;
   }
 
@@ -119,18 +124,45 @@ export namespace IAutoMovieMotionHumanHand {
   export interface IPinch {
     /** The hand. */
     side: AutoMovieHumanSide;
-    /** The pinched box. */
+    /** What is pinched: two faces a width apart, or a box by its x faces. */
+    item: IPinchWidth | IPinchBox;
+  }
+
+  /** Two parallel faces a width apart, such as a tab or a zip pull. */
+  export interface IPinchWidth {
+    /** The variant's tag. */
+    type: "width";
+    /** The distance between the two pinched faces, metres; about 0.001 to 0.03. */
+    width: number;
+  }
+
+  /** A box pinched by its two x faces, `2 * box.halfExtents.x` apart. */
+  export interface IPinchBox {
+    /** The variant's tag. */
+    type: "box";
+    /** The box; turn its shape so the faces to pinch are its x faces. */
     box: IAutoMoviePhysicalShape.IBox;
-    /** The plane the box rests on; none in the air. */
+    /**
+     * The face the box rests on, in the box's own frame (its centre the
+     * origin), its normal square to x and pointing out of the box toward the
+     * support's free side; none when the box is pinched in the air.
+     */
     support?: IPlane;
   }
 
-  /** A solved pinch. */
+  /** A solved pinch, wrist-relative in the hand's rest frame. */
   export interface IPinched {
-    /** The item's frame relative to the wrist, square to the pads' opposition axis. */
-    item: IAutoMovieRigidTransform;
-    /** The digit angles. */
+    /** The hand's joint angles, clinical degrees. */
     joints: IAutoMovieMotionHumanPosture["joints"];
+    /** The midpoint between the two pads, metres from the wrist joint. */
+    contact: IAutoMovieVector3;
+    /** The unit opposition axis, from the index pad toward the thumb pad. */
+    axis: IAutoMovieVector3;
+    /**
+     * The box's frame relative to the wrist joint, its x along `axis`, its x
+     * faces on the pads; present for a box.
+     */
+    item?: IAutoMovieRigidTransform;
   }
 
   /**

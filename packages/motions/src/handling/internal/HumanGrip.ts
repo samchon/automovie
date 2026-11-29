@@ -24,6 +24,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 
@@ -42,7 +43,11 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
  * - `power`, `lateral` and `two-hand`: the four fingers, then the thumb;
  * - `hook`: the four fingers, the thumb left relaxed;
  * - `precision`: the thumb, the index and the middle finger, the ring and little
- *   fingers left relaxed.
+ *   fingers tucked (`TUCKED`).
+ *
+ * The digits curl one at a time in closing order, each against the object and
+ * the phalanges of every digit already closed, so no finger folds through a
+ * neighbour; another hand's phalanges (`others`) are obstacles to every digit.
  *
  * The curl runs on the hand alone, from its rest or from the open shape a law
  * passes (an offered hand opens its thumb before it closes), with the object
@@ -52,7 +57,12 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
  * chain reads the profile's phalanx capsules and distal core tip, each phalanx
  * closing at its own capsule's radius, so a proximal phalanx wider than the
  * distal one stops at its own surface. Missing digit capsules are refused
- * rather than replaced with guessed thickness.
+ * rather than replaced with guessed thickness. A power grip on a bar (the
+ * capsule the grasp lays its palm on, `barLine`) wraps it along its line
+ * across the palm, however obliquely the
+ * grasp lays it: each finger closes in the plane square to the bar, its
+ * knuckle abducted within its range (`wrapped`), and a thumb that would start
+ * inside the bar starts from its base opened (`clearThumb`).
  */
 export namespace HumanGrip {
   /*
@@ -66,6 +76,23 @@ export namespace HumanGrip {
     "two-hand": ["Index", "Middle", "Ring", "Little", "Thumb"],
     hook: ["Index", "Middle", "Ring", "Little"],
     precision: ["Thumb", "Index", "Middle"],
+  };
+
+  /*
+   * The digits a grip kind leaves idle but tucks, curled after the closing
+   * digits until each phalanx meets the object or the digit closes into the
+   * palm. A pinch's ring and little fingers left straight reach past the small
+   * item into the surface it rests on (a die pinched from a bench put them
+   * 26 mm into the bench), so they fold out of the way within the hand.
+   */
+  export const TUCKED: Readonly<
+    Record<AutoMovieGripKind, readonly IAutoMovieMotionHumanGrip.Digit[]>
+  > = {
+    power: [],
+    lateral: [],
+    "two-hand": [],
+    hook: [],
+    precision: ["Ring", "Little"],
   };
 
   /*
@@ -140,6 +167,8 @@ export namespace HumanGrip {
    * Parameter colliders: The object's colliders in the world at the grasp.
    * Parameter from: The digit angles the closure starts from, clinical degrees; the
    * rest hand when absent.
+   * Parameter others: Another hand's phalanges in the world at the grasp, which
+   * no digit closes into; none when absent.
    * Returns: The closed finger angles of that hand and each closing digit's
    * final gap, metres.
    */
@@ -150,6 +179,7 @@ export namespace HumanGrip {
     hand: IAutoMovieMotionHumanHand.IWrist,
     colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
     from: IAutoMovieMotionHumanPosture["joints"] = {},
+    others: readonly IAutoMovieCurlChainUntilContact.ICollider[] = [],
   ): IAutoMovieMotionHumanGrip.ICloseResult {
     // Carry the object into the rest hand's frame: rest = R0 R^-1 (world - W) + P0.
     const rest: IAutoMovieResolvedBone = poseBones(
@@ -185,10 +215,37 @@ export namespace HumanGrip {
         },
       }),
     );
-    const digits: readonly IAutoMovieMotionHumanGrip.Digit[] = CLOSING[kind];
+    // The closing digits first, then the tucked ones, whose gaps are no grip's.
+    const closing: readonly IAutoMovieMotionHumanGrip.Digit[] = CLOSING[kind];
+    const tucked: readonly IAutoMovieMotionHumanGrip.Digit[] = TUCKED[kind];
+    const digits: readonly IAutoMovieMotionHumanGrip.Digit[] = [
+      ...closing,
+      ...tucked,
+    ];
     const chains: IAutoMovieCurlChainUntilContact.IChain[] = digits.map(
       (d: IAutoMovieMotionHumanGrip.Digit): IAutoMovieCurlChainUntilContact.IChain =>
         chain(body, side, d),
+    );
+    // Another hand's phalanges, carried into this rest hand's frame as the
+    // object is, so no digit closes into them.
+    const beside: IAutoMovieCurlChainUntilContact.ICollider[] = others.map(
+      (
+        c: IAutoMovieCurlChainUntilContact.ICollider,
+      ): IAutoMovieCurlChainUntilContact.ICollider => ({
+        shape: c.shape,
+        frame: {
+          position: AutoMovieEngineVector3.add(
+            rest.worldPosition,
+            AutoMovieEngineQuaternion.rotateVector(
+              carry,
+              AutoMovieEngineVector3.subtract(c.frame.position, hand.point),
+            ),
+          ),
+          rotation: AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(carry, c.frame.rotation),
+          ),
+        },
+      }),
     );
     const stops: IAutoMovieCurlChainUntilContact.ICollider[] = farFaces(
       moved,
@@ -202,14 +259,18 @@ export namespace HumanGrip {
       ),
       body.measure.hand,
     );
-    const result: IAutoMovieCurlChainUntilContact.IResult =
-      AutoMovieEngineKinematicsChains.curlChainUntilContact({
+    function curl(
+      start: IAutoMovieMotionHumanPosture["joints"],
+      curled: IAutoMovieCurlChainUntilContact.IChain,
+      fixed: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+    ): IAutoMovieCurlChainUntilContact.IResult {
+      return AutoMovieEngineKinematicsChains.curlChainUntilContact({
         skeleton: body.skeleton,
         pose: {
           skeleton: body.skeleton.id,
           root: null,
           joints: (
-            Object.entries(from) as [
+            Object.entries(start) as [
               AutoMovieHumanoidBone,
               readonly [number, number, number],
             ][]
@@ -222,22 +283,63 @@ export namespace HumanGrip {
             }),
           ),
         },
-        chains,
-        colliders: [...moved, ...stops],
+        chains: [curled],
+        colliders: [...moved, ...stops, ...beside, ...fixed],
         jointAxes: AutoMovieEngineHumanoidJointAxes,
         restFrames: AutoMovieEngineHumanoidRestFrame,
         topology: body.topology,
         resolution: body.poseResolution,
       });
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const j of result.pose.joints)
-      joints[j.bone] = [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
+    }
+    // A power grip on a bar wraps the bar along its line across the palm
+    // (`wrapped`), and a thumb that would start inside the bar starts from
+    // its base opened instead (`clearThumb`).
+    const line: IAutoMovieVector3 | undefined =
+      kind === "power"
+        ? barLine(
+            moved,
+            AutoMovieEngineVector3.add(
+              rest.worldPosition,
+              AutoMovieEngineQuaternion.rotateVector(
+                rest.worldRotation,
+                HumanHand.offset(body, side, "palm", "flat").point,
+              ),
+            ),
+          )
+        : undefined;
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...(line === undefined ? from : wrapped(body, side, rest, line, from)),
+    };
+    function read(pose: IAutoMoviePose): void {
+      for (const j of pose.joints)
+        joints[j.bone] = [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
+    }
+    // Each digit curls in closing order against the object and every digit
+    // already closed, its phalanges at the body's own radii, so no finger
+    // folds through a neighbour (a ring finger through the middle finger's
+    // base, a tucked finger through a closed one).
     const gaps: Partial<Record<IAutoMovieMotionHumanGrip.Digit, number>> = {};
-    result.chains.forEach(
-      (c: IAutoMovieCurlChainUntilContact.IChainResult, i: number): void => {
-        gaps[digits[i]!] = c.gap;
-      },
-    );
+    digits.forEach((digit: IAutoMovieMotionHumanGrip.Digit, i: number): void => {
+      const placed: IAutoMovieCurlChainUntilContact.ICollider[] = phalanges(
+        body,
+        joints,
+        digits
+          .slice(0, i)
+          .flatMap(
+            (d: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
+              bones(side, d),
+          ),
+      );
+      let result: IAutoMovieCurlChainUntilContact.IResult = curl(
+        joints,
+        chains[i]!,
+        placed,
+      );
+      if (digit === "Thumb" && line !== undefined && result.chains[0]!.gap < 0)
+        result = curl(clearThumb(body, side, joints), chains[i]!, placed);
+      read(result.pose);
+      if (i < closing.length) gaps[digit] = result.chains[0]!.gap;
+    });
     return { joints, gaps };
   }
 
@@ -429,6 +531,254 @@ function farFaces(
     },
   );
 }
+
+/*
+ * The line of the bar a power grip wraps: of the object's capsule colliders,
+ * the one whose core passes nearest the palm, when the palm lies within the
+ * bar's diameter of that core. A grasp lays the palm on the near surface of
+ * the part it wraps (`HumanGraspHand`), so that is the bar the closing fist is
+ * around (a carton's side rail among its box and its other handles). Its core
+ * axis, unit, in the frame the colliders are given in; none where no bar is
+ * gripped, and the fingers close as they rest.
+ * Parameter colliders: The object's colliders, in the rest hand's frame.
+ * Parameter socket: The rest hand's flat palm point, same frame.
+ * Returns: The line, or none.
+ */
+/*
+ * The named phalanges as colliders on the rest hand under a hand's angles:
+ * each bone's own capsules from the body's profile, at the bone's resolved
+ * frame.
+ */
+function phalanges(
+  body: IAutoMovieMotionHumanBody,
+  joints: IAutoMovieMotionHumanPosture["joints"],
+  names: readonly AutoMovieHumanoidBone[],
+): IAutoMovieCurlChainUntilContact.ICollider[] {
+  const resolved: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    poseBones(
+      body,
+      {
+        skeleton: body.skeleton.id,
+        root: null,
+        joints: (Object.keys(joints) as AutoMovieHumanoidBone[]).map(
+          (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
+            const [flexion, abduction, twist] = joints[bone]!;
+            return { bone, flexion, abduction, twist };
+          },
+        ),
+      },
+      undefined,
+      new Set<AutoMovieHumanoidBone>(names),
+    );
+  const out: IAutoMovieCurlChainUntilContact.ICollider[] = [];
+  for (const name of names) {
+    const placed: IAutoMovieResolvedBone | undefined = resolved.get(name);
+    const segment: IAutoMoviePhysicalSegment | undefined =
+      body.profile.segments.find(
+        (s: IAutoMoviePhysicalSegment): boolean => s.bone === name,
+      );
+    if (placed === undefined || segment === undefined) continue;
+    for (const shape of segment.shapes)
+      if (shape.kind === "capsule")
+        out.push({
+          shape,
+          frame: {
+            position: placed.worldPosition,
+            rotation: placed.worldRotation,
+          },
+        });
+  }
+  return out;
+}
+
+function barLine(
+  colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+  socket: IAutoMovieVector3,
+): IAutoMovieVector3 | undefined {
+  let nearest: number = Infinity;
+  let line: IAutoMovieVector3 | undefined;
+  for (const { shape, frame } of colliders) {
+    if (shape.kind !== "capsule") continue;
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      frame.rotation,
+      shape.transform.rotation,
+    );
+    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      { x: 0, y: 1, z: 0 },
+    );
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        shape.transform.position,
+      ),
+    );
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      socket,
+      centre,
+    );
+    const along: number = Math.max(
+      -shape.halfLength,
+      Math.min(shape.halfLength, AutoMovieEngineVector3.dot(offset, axis)),
+    );
+    const distance: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.addScaled(offset, axis, -along),
+    );
+    if (distance <= 2 * shape.radius && distance < nearest) {
+      nearest = distance;
+      line = axis;
+    }
+  }
+  return line;
+}
+
+/*
+ * The start a power grip closes from on a bar: each finger's knuckle abducted
+ * so the finger flexes in the plane square to the bar's line across the palm,
+ * as the fingers of a hand wrapping a handle laid diagonally across its palm
+ * deviate toward the little finger's side to wrap it (Napier 1956, J Bone
+ * Joint Surg 38-B:902). The abduction is the signed turn, about the palm's
+ * normal, from the finger's direction at the start to the bar's
+ * perpendicular nearest it, the turn's sense on the knuckle read from one
+ * degree of abduction, within the knuckle's range.
+ * Parameter body: The body.
+ * Parameter side: The hand.
+ * Parameter rest: The rest hand bone, whose frame the line is given in.
+ * Parameter line: The bar's line, unit, in the rest hand's frame.
+ * Parameter from: The digit angles the closure would start from.
+ * Returns: Those angles with each finger's knuckle abducted.
+ */
+function wrapped(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  rest: IAutoMovieResolvedBone,
+  line: IAutoMovieVector3,
+  from: IAutoMovieMotionHumanPosture["joints"],
+): IAutoMovieMotionHumanPosture["joints"] {
+  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineQuaternion.rotateVector(
+      rest.worldRotation,
+      HumanHand.offset(body, side, "grip", "flat").normal,
+    ),
+  );
+  function onPalm(direction: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.addScaled(
+        direction,
+        normal,
+        -AutoMovieEngineVector3.dot(direction, normal),
+      ),
+    );
+  }
+  const square: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.cross(normal, onPalm(line)),
+  );
+  // The signed angle from one palm direction to another about the normal.
+  function turn(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+    return (
+      (Math.atan2(
+        AutoMovieEngineVector3.dot(normal, AutoMovieEngineVector3.cross(a, b)),
+        AutoMovieEngineVector3.dot(a, b),
+      ) *
+        180) /
+      Math.PI
+    );
+  }
+  const out: IAutoMovieMotionHumanPosture["joints"] = { ...from };
+  for (const digit of WRAPPING) {
+    const [proximal, intermediate]: AutoMovieHumanoidBone[] = HumanGrip.bones(
+      side,
+      digit,
+    );
+    const at: readonly [number, number, number] = out[proximal!] ?? [0, 0, 0];
+    function direction(abduction: number): IAutoMovieVector3 {
+      const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+        poseBones(
+          body,
+          {
+            skeleton: body.skeleton.id,
+            root: null,
+            joints: [
+              {
+                bone: proximal!,
+                flexion: at[0],
+                abduction,
+                twist: at[2],
+              },
+            ],
+          },
+          undefined,
+          new Set<AutoMovieHumanoidBone>([proximal!, intermediate!]),
+        );
+      return onPalm(
+        AutoMovieEngineVector3.subtract(
+          bones.get(intermediate!)!.worldPosition,
+          bones.get(proximal!)!.worldPosition,
+        ),
+      );
+    }
+    const finger: IAutoMovieVector3 = direction(at[1]);
+    const toward: IAutoMovieVector3 =
+      AutoMovieEngineVector3.dot(finger, square) >= 0
+        ? square
+        : AutoMovieEngineVector3.scale(square, -1);
+    // One degree of abduction turns the finger this sense about the normal.
+    const sense: number = Math.sign(turn(finger, direction(at[1] + 1))) || 1;
+    const range: { min: number; max: number } | null | undefined =
+      AutoMovieEngineKinematics.getConstraint(
+        proximal!,
+        body.bones.get(proximal!)?.constraint ?? null,
+      )?.abduction;
+    const asked: number = at[1] + sense * turn(finger, toward);
+    out[proximal!] = [
+      at[0],
+      range === null || range === undefined
+        ? asked
+        : Math.min(range.max, Math.max(range.min, asked)),
+      at[2],
+    ];
+  }
+  return out;
+}
+
+/*
+ * A closure's start with the thumb's base opened: its carpometacarpal joint
+ * at the end of its range that carries the thumb back from the palm
+ * (retroposition, the low end of its flexion), so a thumb whose start lies
+ * inside the object begins clear of it and closes over the fingers.
+ * Parameter body: The body.
+ * Parameter side: The hand.
+ * Parameter from: The digit angles the closure would start from.
+ * Returns: Those angles with the thumb's base opened.
+ */
+function clearThumb(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  from: IAutoMovieMotionHumanPosture["joints"],
+): IAutoMovieMotionHumanPosture["joints"] {
+  const base: AutoMovieHumanoidBone = HumanGrip.bones(side, "Thumb")[0]!;
+  const at: readonly [number, number, number] = from[base] ?? [0, 0, 0];
+  const flexion: { min: number; max: number } | null | undefined =
+    AutoMovieEngineKinematics.getConstraint(
+      base,
+      body.bones.get(base)?.constraint ?? null,
+    )?.flexion;
+  return {
+    ...from,
+    [base]: [flexion?.min ?? at[0], at[1], at[2]],
+  };
+}
+
+/*
+ * The fingers a power grip wraps a bar with, whose knuckles `wrapped` turns.
+ */
+const WRAPPING: readonly IAutoMovieMotionHumanGrip.Digit[] = [
+  "Index",
+  "Middle",
+  "Ring",
+  "Little",
+];
 
 /*
  * The alternatives of `FarFacesAxis`'s site: a box's own axis.

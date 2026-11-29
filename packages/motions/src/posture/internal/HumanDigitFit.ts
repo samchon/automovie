@@ -58,6 +58,14 @@ import { selectHumanDigitGoals } from "./selectHumanDigitGoals";
  */
 export namespace HumanDigitFit {
   /*
+   * The distal interphalangeal joint's flexion as a share of the proximal one's:
+   * the coupling of hand animation, DIP = 2/3 PIP (Rijpkema and Girard 1991,
+   * SIGGRAPH 25(4):339-348, as relayed by the hand-animation literature).
+   * Provisional until read at the source.
+   */
+  export const COUPLING: number = 2 / 3;
+
+  /*
    * The pose with every digit goal fitted.
    * Parameter body: The performer's body.
    * Parameter pose: The pose with its limbs fitted.
@@ -130,8 +138,10 @@ export namespace HumanDigitFit {
                   AutoMovieEngineVector3.normalize(world.normal),
                   -1,
                 ),
+                // A sliding pad meets the face's plane and facing first.
+                ...(goal.slide === true ? { plane: true } : {}),
               }),
-          ...(name === "Thumb" ? {} : { coupling: COUPLING }),
+          ...(name === "Thumb" ? {} : { coupling: HumanDigitFit.COUPLING }),
           // A goal in free space is eased short near the digit's full reach,
           // where a joint's rate per millimetre has no bound; a goal on a bone
           // is a contact, which is met or it is no contact, so it is not eased.
@@ -422,13 +432,6 @@ type IFittedWorld = { point: IAutoMovieVector3; normal?: IAutoMovieVector3 };
  */
 type FittedSide = "Left" | "Right";
 
-/*
- * The distal interphalangeal joint's flexion as a share of the proximal one's:
- * the coupling of hand animation, DIP = 2/3 PIP (Rijpkema and Girard 1991,
- * SIGGRAPH 25(4):339-348, as relayed by the hand-animation literature).
- * Provisional until read at the source.
- */
-const COUPLING: number = 2 / 3;
 
 /*
  * The radial extension rate soft IK is derived for, degrees per metre: 5

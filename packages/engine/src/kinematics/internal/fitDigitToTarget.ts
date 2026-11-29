@@ -46,6 +46,13 @@ import { resolvePose } from "./resolvePose";
  * misses the ratio. The point goal, optionally eased by soft IK as described
  * below, is never traded against a normal or a coupling it does not allow.
  *
+ * A face contact (`plane` with a normal) reorders the tasks: a finger has
+ * about three effective freedoms and a pad on a face needs three conditions,
+ * where a point and a normal ask five. The first task is then the effector's
+ * distance from the plane through the target square to the normal, and the
+ * normal's misalignment as the same arc; the second draws the effector's place
+ * within the plane toward the target, then keeps the coupling.
+ *
  * Each descent is `fitDigitDescent`: damped task-priority least squares
  * (Nakamura, Hanafusa and Yoshikawa 1987; Chiaverini 1997) with the active set
  * of a projected Newton method (Bertsekas 1982) for the joints on a bound, and
@@ -257,29 +264,49 @@ export function fitDigitToTarget(
   // The secondary, metres: the normal's misalignment and the coupling, each
   // as an arc length on the distal phalanx.
   const length: number = AutoMovieEngineVector3.length(input.effector.point);
-  function primary(x: readonly number[]): number[] {
-    const at: IFrame = reading(x).frame;
-    return [
-      at.point.x - target.x,
-      at.point.y - target.y,
-      at.point.z - target.z,
-    ];
-  }
   const targetNormal: IAutoMovieVector3 | undefined =
     input.normal === undefined
       ? undefined
       : AutoMovieEngineVector3.normalize(input.normal);
+  // A face contact (`plane`) asks the plane and the normal first and the
+  // place within the plane second; otherwise the point is first and the
+  // normal second.
+  const face: IAutoMovieVector3 | undefined =
+    input.plane === true ? targetNormal : undefined;
+  function misaligned(at: IFrame, normal: IAutoMovieVector3): number[] {
+    const miss: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      at.normal,
+      normal,
+    );
+    return [miss.x * length, miss.y * length, miss.z * length];
+  }
+  function primary(x: readonly number[]): number[] {
+    const at: IFrame = reading(x).frame;
+    const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      at.point,
+      target,
+    );
+    if (face !== undefined)
+      return [AutoMovieEngineVector3.dot(off, face), ...misaligned(at, face)];
+    return [off.x, off.y, off.z];
+  }
   function secondary(x: readonly number[]): number[] {
     const candidate: IReading = reading(x);
     const list: IAutoMovieJointPose[] = candidate.joints;
     const r: number[] = [];
-    if (targetNormal !== undefined) {
-      const miss: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-        candidate.frame.normal,
-        targetNormal,
+    if (face !== undefined) {
+      const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        candidate.frame.point,
+        target,
       );
-      r.push(miss.x * length, miss.y * length, miss.z * length);
-    }
+      const within: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        off,
+        face,
+        -AutoMovieEngineVector3.dot(off, face),
+      );
+      r.push(within.x, within.y, within.z);
+    } else if (targetNormal !== undefined)
+      r.push(...misaligned(candidate.frame, targetNormal));
     if (coupling !== null && input.bones.length >= 3) {
       const middle: number = list[1]!.flexion ?? 0;
       const distal: number = list[2]!.flexion ?? 0;
@@ -297,7 +324,7 @@ export function fitDigitToTarget(
     variables.reduce(
       (sum: number, _v: IVariable, i: number): number =>
         sum +
-        Math.hypot(J1[0]![i]!, J1[1]![i]!, J1[2]![i]!) *
+        Math.hypot(...J1.map((row: readonly number[]): number => row[i]!)) *
           AutoMovieEngineRomTolerance,
       0,
     );
@@ -338,9 +365,17 @@ export function fitDigitToTarget(
     joints: fitted,
     point: at.point,
     normal: at.normal,
-    residual: AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(at.point, input.target),
-    ),
+    residual:
+      face === undefined
+        ? AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(at.point, input.target),
+          )
+        : Math.abs(
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(at.point, input.target),
+              face,
+            ),
+          ),
   };
 }
 

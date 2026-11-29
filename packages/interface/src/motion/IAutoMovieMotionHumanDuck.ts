@@ -1,19 +1,18 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /** Contracts of passing the head and trunk under an edge (`AutoMovieMotionHumanDuck`). */
 export namespace IAutoMovieMotionHumanDuck {
-  /** An edge passed under: a point on its underside, its downward normal and its line. */
-  export interface IEdge {
-    /** A point on the edge's underside, world metres. */
-    point: IAutoMovieVector3;
-    /** The unit normal, pointing down from the underside. */
-    normal: IAutoMovieVector3;
-    /** The edge's line, a unit vector; the crown is measured square to it. */
-    along: IAutoMovieVector3;
-  }
+  /**
+   * An edge passed under, as a world frame: its origin on the underside, its
+   * +Y the underside's outward normal (pointing down, toward the head), its +X
+   * along the edge. The underside's plane passes through the
+   * origin square to +Y, and the head stays below it: on its +Y side, the
+   * side +Y points to.
+   */
+  export type IEdge = IAutoMovieRigidTransform;
 
   /** The duck one posture needs under an edge. */
   export interface IDepth {
