@@ -269,7 +269,22 @@ export namespace AutoMovieArchetypeEscalator {
   }
 
   /* The escalator's dimensions, rated speed, step-band profile and moving tread. */
-  /** The two fixed landings and the two handrails at their lower horizontal run. */
+  /**
+   * The affordance ids. The steps rise toward `+Z` from the lower comb at `Z =
+   * 0`:
+   *
+   * - `lowerLanding`: the fixed floor plate before the lower comb, an unrotated
+   *   surface frame at `y = 0` with `+Y` up, the step band's `width` across and
+   *   1 m deep along `-Z`, where a rider waits and steps on.
+   * - `upperLanding`: the fixed floor plate past the upper comb at `y = rise`,
+   *   the same `width` across and 1 m deep along `+Z`, where a rider steps
+   *   off.
+   * - `leftHandrail`, `rightHandrail`: the handrails on `+X` and `-X`, 0.1 m
+   *   outside the steps' edges at the `handrail` height, along the lower
+   *   horizontal run of steps. Each is a handle a hand grips in a power grip
+   *   round its 80 mm, framed at the run's middle with `+Y` up and `+X` along
+   *   `+Z`, the run's length long; any turn about it is the same grasp.
+   */
   export type Affordance =
     | "lowerLanding"
     | "upperLanding"
@@ -291,7 +306,18 @@ export namespace AutoMovieArchetypeEscalator {
     | "upperRadius"
     | "lowerRadius";
 
-  /** A moving tread's surface and the handrail grip points that move with it. */
+  /**
+   * A moving tread's affordance ids, in the tread's own frame, which the ride
+   * carries along the step band:
+   *
+   * - `tread`: the step's top at the origin, an unrotated surface frame with `+Y`
+   *   up, the step band's width across and one 0.4 m step pitch deep, where a
+   *   rider stands.
+   * - `leftRail`, `rightRail`: the stretch of handrail beside the step on `+X`
+   *   and `-X`, 0.1 m outside its edges at the handrail's height, that moves
+   *   with it. Each is a handle a hand grips in a power grip round its 80 mm,
+   *   one step pitch long, with `+Y` up and `+X` along `+Z`.
+   */
   export type TreadAffordance = "tread" | "leftRail" | "rightRail";
 
   /** A moving tread's width and depth in metres and mass in kilograms. */

@@ -26,7 +26,13 @@ export namespace AutoMovieArchetypeLampPost {
     return createLampPostImplementation(params, seed);
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance id `post`: the shaft from the top of its base (`baseHeight`)
+   * to the luminaire (`height`), a bar a hand grips in a power grip round the
+   * shaft's `diameter`, or a person leans on. Its frame sits on the axis
+   * halfway up that run, with `+X` up the shaft and `+Y` along `+Z`; any turn
+   * about the shaft is the same grasp.
+   */
   export type Affordance = "post";
 
   /** The dimensions the author may fix inside the producer's bands. */

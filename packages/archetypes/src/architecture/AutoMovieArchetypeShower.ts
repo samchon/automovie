@@ -28,7 +28,26 @@ export namespace AutoMovieArchetypeShower {
     return createShowerImplementation(params, seed);
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids. The stall's back wall stands at `Z = 0`, and its open
+   * front faces `+Z`:
+   *
+   * - `tray`: the stall's floor at the `threshold` height, an unrotated surface
+   *   frame at its middle, the `interior` square, where the bather stands.
+   * - `threshold`: the tray's front edge at the entry, a ledge the interior's
+   *   width long with `+Y` up and `+X` along it, stepped over on the way in.
+   * - `entry`: the opening across the front from the tray's edge to the walls'
+   *   top, an aperture the interior's width wide and the walls' height above
+   *   the tray tall. Its `+Y` points up and its `+Z` into the stall.
+   * - `seat`: the folding seat on the `+X` wall at the `seat` height, running
+   *   from the back wall to 75 mm short of the entry, `seatDepth` deep; it
+   *   faces `-X`, its front edge at its frame, which sits at the seat's middle
+   *   with `+Y` up.
+   * - `control`: the valve on the `-X` wall across from the seat's middle, at the
+   *   `control` height, a knob a hand grips in a power grip, its `+Y` out of
+   *   the wall along `+X`. It states no travel, since no source gives its
+   *   turn.
+   */
   export type Affordance = "control" | "entry" | "seat" | "threshold" | "tray";
 
   /** The dimensions the author may fix inside the producer's bands. */

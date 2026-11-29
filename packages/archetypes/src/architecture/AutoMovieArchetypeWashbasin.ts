@@ -27,7 +27,25 @@ export namespace AutoMovieArchetypeWashbasin {
     return createWashbasinImplementation(params, seed);
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids. The basin stands against the wall at `Z = 0` and faces
+   * `+Z`:
+   *
+   * - `rim`: the basin top's front edge at the `rim` height, a ledge the basin's
+   *   `width` long with `+Y` up and `+X` along it, where hands rest or a person
+   *   leans.
+   * - `bowl`: the opening over the basin at rim height, an unrotated surface
+   *   frame at the basin's middle, `bowlWidth` along `X` by `bowlDepth` along
+   *   `Z`, where hands wash.
+   * - `tap`: the mixer's lever on top of its body on the deck behind the bowl, a
+   *   knob a fingertip turns in a precision grip about its vertical `+Y` axis,
+   *   50 degrees toward `+X` and as far the other way.
+   * - `lift`: the lever's lift about a level axis across it, a hinge whose `+Y`
+   *   runs along `-X`, raising the lever up to 39 degrees from closed to full
+   *   flow. It rides `tap`, so a turned lever lifts in its turned plane.
+   * - `spout`: the mixer's mouth, `tapReach` in front of its body at the outlet
+   *   height, a socket whose `+Y` points down where the water leaves.
+   */
   export type Affordance = "bowl" | "lift" | "rim" | "spout" | "tap";
 
   /** The dimensions the author may fix inside the producer's bands. */

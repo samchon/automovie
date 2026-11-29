@@ -30,7 +30,17 @@ export namespace AutoMovieArchetypeBollard {
   /** The `model` choices this producer admits. */
   export type Model = "R-1007-04" | "R-1007-06" | "R-1007-08" | "R-1007-10";
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids:
+   *
+   * - `post`: the whole shaft from the ground to its top, a bar a hand grips in a
+   *   power grip round the shaft's `diameter`. Its frame sits on the axis
+   *   halfway up, with `+X` up the shaft and `+Y` along `+Z`; any turn about
+   *   the shaft is the same grasp.
+   * - `top`: the centre of the shaft's top at `height`, an unrotated surface
+   *   frame with `+Y` up, the `diameter` across, where something rests or a
+   *   person sits.
+   */
   export type Affordance = "post" | "top";
 
   /** The dimensions an author may fix, in the same units. */

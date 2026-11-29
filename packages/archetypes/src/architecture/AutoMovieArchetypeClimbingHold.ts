@@ -91,7 +91,17 @@ export namespace AutoMovieArchetypeClimbingHold {
   }
 
   /* The ledge's dimensions, scene placement inputs and named actor contacts. */
-  /** The exposed lip and the top bearing patch. */
+  /**
+   * The affordance ids:
+   *
+   * - `grip`: the ledge's upper front lip, `depth` out from the wall at the top
+   *   `rise`, a handle the fingers hook over in a hook grip along the ledge's
+   *   whole `width`. Its frame sits at the lip's middle with `+X` along it and
+   *   `+Y` out along `+Z`; the grasp exists at one turn only.
+   * - `toe`: the ledge's whole top face, an unrotated surface frame at its centre
+   *   with `+Y` up, `width` along `X` by `depth` along `Z`, where a foot
+   *   stands.
+   */
   export type Affordance = "grip" | "toe";
 
   /**

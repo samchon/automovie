@@ -30,7 +30,30 @@ export namespace AutoMovieArchetypeWashingMachine {
     return createWashingMachineImplementation(params, seed);
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids. The machine faces `+Z` with its back at `Z = 0`, and
+   * its round door's centre sits one door radius below the 0.15 m control
+   * panel:
+   *
+   * - `door`: the door's hinge on its `-X` edge in the door's front plane, its
+   *   `+Y` the vertical axis and its `+X` along the door toward `+X`. It opens
+   *   up to 160 degrees toward `+Z` and carries the door ring and its handle.
+   * - `doorHandle`: a 0.1 m upright bar near the door's free `+X` edge, a handle
+   *   one hand pulls in a power grip round its 20 mm; any turn about it is the
+   *   same grasp. Its frame has `+X` up the bar and `+Y` along `+Z`, and rides
+   *   the door.
+   * - `drumAperture`: the loading porthole in the body's front plane behind the
+   *   door, an aperture about 0.29 m wide and tall centred on the door's axis,
+   *   its `+Y` pointing out along `+Z`.
+   * - `loadOpening`: the porthole's centre in that plane, an unrotated socket
+   *   where a load first passes in.
+   * - `drumEntry`: the drum's front behind the 3 cm rubber lip, on the same axis,
+   *   an unrotated socket.
+   * - `drumSeat`: the drum floor's front edge below the entry, an unrotated
+   *   socket where a load comes to rest.
+   * - `top`: the cabinet's top at its centre, an unrotated stack-top with `+Y`
+   *   up, its footprint the whole `width` by `depth`.
+   */
   export type Affordance =
     | "door"
     | "doorHandle"

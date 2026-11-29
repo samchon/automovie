@@ -16,10 +16,10 @@ export namespace AutoMovieArchetypeSeesaw {
    * A playground seesaw: a pivot post with a beam along `z` balanced on it, a
    * seat at each end and a handle inboard of each seat.
    *
-   * The pivot axis runs along `x` at `y = pivot`, `z = 0`, above the ground at `y
-   * = 0`. This model draws the fixed post. The beam with its seats and handles is
-   * a separate rigid model, `createSeesaw.beam`, whose origin is the pivot, so a
-   * rotation of its frame about the pivot axis rocks it
+   * The pivot axis runs along `x` at `y = pivot`, `z = 0`, above the ground at
+   * `y = 0`. This model draws the fixed post. The beam with its seats and
+   * handles is a separate rigid model, `createSeesaw.beam`, whose origin is the
+   * pivot, so a rotation of its frame about the pivot axis rocks it
    * (`AutoMovieArchetypeSeesaw.ride`).
    *
    * @param params Fixed dimensions.
@@ -77,13 +77,31 @@ export namespace AutoMovieArchetypeSeesaw {
   }
 
   /* The seesaw's dimensions and its rocking beam. */
-  /** The ground around the seesaw. */
+  /**
+   * The post's affordance id `ground`: the ground under the beam, an unrotated
+   * surface frame at the origin with `+Y` up, 1 m along `X` and the beam's
+   * `length` along `Z`, where riders stand, push off and land.
+   */
   export type Affordance = "ground";
 
   /** Pivot height and beam length in metres, and post mass in kilograms. */
   export type Dimension = "pivot" | "length" | "mass";
 
-  /** Each end's seat and handle on the beam. */
+  /**
+   * The beam's affordance ids, in the beam's own frame, whose origin is the
+   * pivot. Each rider sits facing the pivot:
+   *
+   * - `frontSeat`, `rearSeat`: the seats near the `+Z` and `-Z` ends, 8 cm above
+   *   the beam's axis, each 0.3 m wide and 0.3 m deep. Each frame sits at the
+   *   seat's inboard front edge, 0.3 m from its end, with `+Y` up and `+Z`
+   *   pointing back toward the end.
+   * - `frontLeftHandle`, `frontRightHandle`, `rearLeftHandle`, `rearRightHandle`:
+   *   the two hands' places on each end's handle bar, 0.3 m inboard of the seat
+   *   and 0.45 m above it, 0.12 m to either side of the beam, named for the
+   *   rider's left and right. Each is a 0.1 m handle a hand grips in a power
+   *   grip round its 30 mm, with `+X` across the beam and `+Y` pointing toward
+   *   that end; any turn about it is the same grasp.
+   */
   export type BeamAffordance =
     | "frontSeat"
     | "rearSeat"

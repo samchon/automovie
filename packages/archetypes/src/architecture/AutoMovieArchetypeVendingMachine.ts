@@ -29,7 +29,15 @@ export namespace AutoMovieArchetypeVendingMachine {
     return createVendingMachineImplementation(params, seed);
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids, each a surface at the middle of a face with `+Y` out of
+   * it, where a person stands at, leans on or pushes the cabinet:
+   *
+   * - `front`: the front face on `+Z`, the cabinet's width across and its
+   *   `height` tall.
+   * - `side`: the `+X` side face, on the right of someone facing the front, the
+   *   cabinet's `depth` across and its `height` tall.
+   */
   export type Affordance = "front" | "side";
 
   /** The dimensions an author may fix, in the same units. */

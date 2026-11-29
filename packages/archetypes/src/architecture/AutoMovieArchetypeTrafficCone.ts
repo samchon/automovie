@@ -29,7 +29,12 @@ export namespace AutoMovieArchetypeTrafficCone {
   /** The `model` choices this producer admits. */
   export type Model = "cone 18 in" | "cone 28 in";
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance id `top`: the cone's tip at its `height`, a handle one hand
+   * grips in a power grip to lift or carry the cone. Its frame sits on the axis
+   * with `+X` up the cone and `+Y` along `+Z`; any turn about the axis is the
+   * same grasp.
+   */
   export type Affordance = "top";
 
   /** The dimensions an author may fix, in the same units. */

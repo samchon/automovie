@@ -28,7 +28,16 @@ export namespace AutoMovieArchetypePayStation {
     return createPayStationImplementation(params, seed);
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids, each a surface at the middle of a face of the body
+   * under the head, with `+Y` out of it, where a person stands at or leans on
+   * the station:
+   *
+   * - `front`: the body's front face on `+Z`, its `width` across and its `height`
+   *   tall.
+   * - `side`: the body's `+X` side face, on the right of someone facing the
+   *   front, its `depth` across and its `height` tall.
+   */
   export type Affordance = "front" | "side";
 
   /** The dimensions the author may fix inside the producer's bands. */

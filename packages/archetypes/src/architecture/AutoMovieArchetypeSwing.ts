@@ -17,11 +17,12 @@ export namespace AutoMovieArchetypeSwing {
    * A playground swing: a crossbeam on two posts and a seat hung on two chains
    * from the beam's pivot axis.
    *
-   * The pivot axis runs along `x` at `y = pivot`, `z = 0`, above the ground at `y
-   * = 0`; the seat hangs below it and swings in the `y`-`z` plane. This model
-   * draws the fixed frame. The seat with its chains is a separate rigid model,
-   * `createSwing.seat`, whose origin is the pivot, so a rotation of its frame
-   * about the pivot axis swings it (`AutoMovieArchetypeSwing.ride`).
+   * The pivot axis runs along `x` at `y = pivot`, `z = 0`, above the ground at
+   * `y = 0`; the seat hangs below it and swings in the `y`-`z` plane. This
+   * model draws the fixed frame. The seat with its chains is a separate rigid
+   * model, `AutoMovieArchetypeSwing.seat`, whose origin is the pivot, so a
+   * rotation of its frame about the pivot axis swings it
+   * (`AutoMovieArchetypeSwing.ride`).
    *
    * @param params Fixed dimensions.
    * @param seed The seed for any unfixed dimension.
@@ -106,7 +107,12 @@ export namespace AutoMovieArchetypeSwing {
   }
 
   /* The swing's dimensions and its hanging seat. */
-  /** The ground under the swing, where a rider stands and lands. */
+  /**
+   * The frame's affordance id `ground`: the ground under the beam, an unrotated
+   * surface frame at the origin with `+Y` up, where a rider stands, pushes off
+   * and lands. It spans the posts along `X`, the seat's width plus 0.6 m, and
+   * twice the `pivot` height along `Z`, the seat's swing.
+   */
   export type Affordance = "ground";
 
   /**
@@ -121,7 +127,17 @@ export namespace AutoMovieArchetypeSwing {
     | "grip"
     | "mass";
 
-  /** The hanging seat's sitting surface and the two chain grips. */
+  /**
+   * The hanging seat's affordance ids, in the seat's own frame, whose origin is
+   * the pivot:
+   *
+   * - `seat`: the sitting surface, `length` below the pivot, an unrotated seat
+   *   frame at its front edge on `+Z`, `seatWidth` wide and `seatDepth` deep.
+   * - `leftChain`, `rightChain`: where the seated rider holds the chains on `+X`
+   *   and `-X`, the swing's `grip` above the seat. Each is a 0.2 m handle a
+   *   hand grips in a power grip round its 20 mm, with `+X` up the chain and
+   *   `+Y` along `-Z`; any turn about it is the same grasp.
+   */
   export type SeatAffordance = "seat" | "leftChain" | "rightChain";
 
   /**

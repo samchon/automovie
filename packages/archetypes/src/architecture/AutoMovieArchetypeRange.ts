@@ -28,7 +28,18 @@ export namespace AutoMovieArchetypeRange {
     return createRangeImplementation(params, seed);
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids, each an unrotated stack-top with `+Y` up at the hob's
+   * `height`, where a pan is set. The range faces `+Z` with its back at `Z =
+   * 0`:
+   *
+   * - `top`: the whole hob at its centre, its footprint the `width` by the body
+   *   behind the oven door.
+   * - `zone1` to `zone4`: the cooking zones at the centres of the hob's quarters,
+   *   their footprints squares of the zones' diameters, 145, 145, 180 and 210
+   *   mm: `zone1` front left (`-X`), `zone2` front right (`+X`), `zone3` back
+   *   left and `zone4` back right, as a cook facing the range sees them.
+   */
   export type Affordance = "top" | `zone${number}`;
 
   /** The dimensions the author may fix inside the producer's bands. */

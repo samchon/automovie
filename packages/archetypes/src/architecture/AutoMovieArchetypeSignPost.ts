@@ -36,8 +36,17 @@ export namespace AutoMovieArchetypeSignPost {
   export type Model = "STOP 30 in" | "STOP 36 in";
 
   /**
-   * The named contacts built by this producer: the post's bar and the blank's
-   * front `face`.
+   * The affordance ids:
+   *
+   * - `post`: the square post from the ground to the sign's lower edge
+   *   (`height`), a bar a hand grips in a power grip across the post's side
+   *   (`diameter`). Its frame sits on the axis halfway up, with `+X` up the
+   *   post and `+Y` along `+Z`; its flat faces make the grasp repeat after half
+   *   a turn.
+   * - `face`: the sign blank's front at its centre, a surface whose `+Y` points
+   *   out along `+Z`, read with local `+X` to the reader's right and local `-Z`
+   *   up. It is the blank's across-flats size (`head`) square, and its outline
+   *   is the octagon, so graphics stop at the cut corners.
    */
   export type Affordance = "post" | "face";
 

@@ -27,7 +27,18 @@ export namespace AutoMovieArchetypeToilet {
     return createToiletImplementation(params, seed);
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids. The toilet stands against the wall at `Z = 0` and faces
+   * `+Z`:
+   *
+   * - `seat`: the seat ring's front edge at the `seat` height, an unrotated seat
+   *   frame facing `+Z`, the toilet's `width` wide and `seatDepth` deep back
+   *   from that edge.
+   * - `lid`: the lid's hinge at the back of the ring, `seatDepth` behind the
+   *   seat's front edge at seat height, its `+Y` axis along `X`. The lid stands
+   *   open, upright, at rest, and a travel of up to 90 degrees lowers it
+   *   forward onto the ring.
+   */
   export type Affordance = "lid" | "seat";
 
   /** The dimensions the author may fix inside the producer's bands. */

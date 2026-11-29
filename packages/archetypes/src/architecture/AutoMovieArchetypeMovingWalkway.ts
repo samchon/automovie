@@ -143,8 +143,21 @@ export namespace AutoMovieArchetypeMovingWalkway {
 
   /* The walkway's dimensions and its moving pallet band. */
   /**
-   * The two fixed landings, the moving band's resting surface and the two
-   * handrails.
+   * The affordance ids. The band runs from the entry comb at `Z = 0` to the
+   * exit comb at `Z = length`, all flush at `y = 0`, and every surface is an
+   * unrotated frame with `+Y` up, the band's `width` across:
+   *
+   * - `entryLanding`: the fixed plate before the entry comb, 1 m deep along `-Z`,
+   *   where a rider waits and steps on.
+   * - `exitLanding`: the fixed plate past the exit comb, 1 m deep along `+Z`,
+   *   where a rider steps off.
+   * - `band`: the pallet band's top between the combs at its middle, the band's
+   *   `length` deep, where a rider stands or walks while carried.
+   * - `leftHandrail`, `rightHandrail`: the handrails on `+X` and `-X`, 0.1 m
+   *   (`RAIL_OFFSET`) outside the band's edges at the `handrail` height. Each
+   *   is a handle the band's `length` long that a hand grips in a power grip
+   *   round its 80 mm, framed at the middle with `+Y` up and `+X` along `+Z`;
+   *   any turn about it is the same grasp.
    */
   export type Affordance =
     | "entryLanding"

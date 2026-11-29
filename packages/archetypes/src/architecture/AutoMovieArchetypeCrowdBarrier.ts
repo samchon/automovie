@@ -27,7 +27,13 @@ export namespace AutoMovieArchetypeCrowdBarrier {
     return createCrowdBarrierImplementation(params, seed);
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance id `rail`: the barrier's top rail, its axis one tube radius
+   * below `height`, a bar a hand grips in a power grip round the `tube`'s
+   * diameter or a person leans on. It runs the barrier's `length` less one tube
+   * at each end, framed at its middle with `+Y` up and `+X` along the rail; any
+   * turn about it is the same grasp. The barrier is approached from `+Z`.
+   */
   export type Affordance = "rail";
 
   /** The dimensions the author may fix inside the producer's bands. */

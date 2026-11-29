@@ -20,12 +20,12 @@ export namespace AutoMovieArchetypeCellFront {
    * The width is the cell's, a site dimension as a wall's run is, so the author
    * gives it; the bars are as many as fit inside it at the maker's centres,
    * centred on it, so no gap is wider than the centres allow.
-   * `createCellFront.REFERENCE` is the narrowest front the read code admits, for
-   * a caller that needs one without a cell.
+   * `AutoMovieArchetypeCellFront.REFERENCE` is the narrowest front the read
+   * code admits, for a caller that needs one without a cell.
    *
-   * The grille stands in the `XY` plane on the floor, centred on the origin, the
-   * cell behind it toward `-Z`. `bar1` to `barN` are the upright bars from `-X`,
-   * each a bar along `+Y` a hand grips through the gaps.
+   * The grille stands in the `XY` plane on the floor, centred on the origin,
+   * the cell behind it toward `-Z`. `bar1` to `barN` are the upright bars from
+   * `-X`, each a bar along `+Y` a hand grips through the gaps.
    *
    * @param params The cell's width and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -123,7 +123,14 @@ export namespace AutoMovieArchetypeCellFront {
     return builder.build(d.mass * bars);
   }
 
-  /** The affordance ids: `bar1` upward from `-X`, each upright bar. */
+  /**
+   * The affordance ids `bar1` to `barN`: the upright round bars counted from
+   * `-X`, `spacing` apart and centred on the front. Each is a bar a hand grips
+   * through the gaps in a power grip round its `diameter`, over its whole
+   * `height` from the floor to the ceiling. Each frame sits on the bar's axis
+   * halfway up, with `+X` up the bar and `+Y` along `+Z`, out of the cell; any
+   * turn about the bar is the same grasp.
+   */
   export type Affordance = `bar${number}`;
 
   /**

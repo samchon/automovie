@@ -115,8 +115,21 @@ export namespace AutoMovieArchetypeSaloonDoor {
   }
 
   /**
-   * Independent `leftLeaf` and `rightLeaf` hinges and their front push
-   * surfaces, with a fixed `passage` aperture at floor level.
+   * The affordance ids. The doors hang in the plane `Z = 0` with their front
+   * toward `+Z`:
+   *
+   * - `leftLeaf`, `rightLeaf`: each leaf's hinge at the opening's `+X` and `-X`
+   *   jamb, halfway up the leaf on its front face, its `+Y` the vertical axis
+   *   and its `+X` along the leaf toward the middle. Each swings on its own up
+   *   to 125 degrees either way, so a person passes from the front or the
+   *   back.
+   * - `leftPush`, `rightPush`: the middle of each leaf's front face, where a hand
+   *   or shoulder pushes it open, a surface whose `+Y` points out along `+Z` at
+   *   rest, half the `opening` across and the leaf's `height` tall. Each rides
+   *   its leaf's hinge.
+   * - `passage`: the doorway itself, an unrotated aperture at the floor's middle,
+   *   the catalogue `opening` wide and tall from the floor to the closed
+   *   leaves' top (`gap` plus `height`).
    */
   export type Affordance =
     | "leftLeaf"

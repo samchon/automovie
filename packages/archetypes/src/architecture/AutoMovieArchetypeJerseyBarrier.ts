@@ -29,7 +29,16 @@ export namespace AutoMovieArchetypeJerseyBarrier {
     return createJerseyBarrierImplementation(params, seed);
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids:
+   *
+   * - `top`: the narrow top face at `height`, centred over the base, an unrotated
+   *   surface frame with `+Y` up where a foot steps or a hand rests; it is the
+   *   barrier's `length` along `X` and the top's width (`top`) along `Z`.
+   * - `edge`: the top's front edge on `+Z`, the side the barrier is approached
+   *   from, a ledge the barrier's `length` long with `+Y` up and `+X` along
+   *   it.
+   */
   export type Affordance = "edge" | "top";
 
   /** The dimensions the author may fix inside the producer's bands. */

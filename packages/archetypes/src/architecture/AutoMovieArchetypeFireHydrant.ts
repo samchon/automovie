@@ -28,7 +28,18 @@ export namespace AutoMovieArchetypeFireHydrant {
     return createFireHydrantImplementation(params, seed);
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids. The outlets stand at the nozzles' height
+   * (`nozzleHeight`), and each outlet is a socket a hose couples onto, its `+Y`
+   * pointing out of the opening:
+   *
+   * - `pumper`: the large pumper outlet's mouth on `+Z`, `pumperReach` out from
+   *   the barrel's axis.
+   * - `hoseLeft`, `hoseRight`: the two hose outlets' mouths on `+X` and `-X`,
+   *   `hoseReach` out from the axis.
+   * - `nut`: the operating nut's top at `height`, an unrotated knob frame with
+   *   `+Y` up that a hydrant wrench turns to open the valve.
+   */
   export type Affordance = "hoseLeft" | "hoseRight" | "nut" | "pumper";
 
   /** The dimensions the author may fix inside the producer's bands. */

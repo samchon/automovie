@@ -28,7 +28,23 @@ export namespace AutoMovieArchetypeRefrigerator {
     return createRefrigeratorImplementation(params, seed);
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids. The fridge-freezer faces `+Z` with its back at `Z = 0`,
+   * the freezer in the lower 87/302 of its height and the fridge above:
+   *
+   * - `fridgeDoor`, `freezerDoor`: each door's hinge on its `+X` edge in the
+   *   door's front plane, halfway up the door, its `+Y` the vertical axis and
+   *   its `+X` along the leaf toward `-X`. Each opens up to 90 degrees toward
+   *   `+Z` and carries its leaf and handle bar.
+   * - `fridgeHandle`, `freezerHandle`: each door's handle bar near its free `-X`
+   *   edge, standing 4 cm out from the door, a handle one hand pulls in a power
+   *   grip; any turn about it is the same grasp. The fridge's sits at
+   *   `pullHeight`, the freezer's at the freezer door's top. Each frame has
+   *   `+X` up the bar and `+Y` along `+Z`, and rides its door.
+   * - `shelf1` to `shelf4`: the fridge's glass shelves from the bottom up, at
+   *   even steps inside it, each an unrotated stack-top with `+Y` up whose
+   *   footprint is the inside width by the shelf's depth, where food is set.
+   */
   export type Affordance =
     | "freezerDoor"
     | "freezerHandle"

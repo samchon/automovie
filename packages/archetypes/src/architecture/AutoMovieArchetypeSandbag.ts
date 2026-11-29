@@ -27,7 +27,19 @@ export namespace AutoMovieArchetypeSandbag {
     return createSandbagImplementation(params, seed);
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids:
+   *
+   * - `top`: the laid bag's upper face at its centre, `height` above the ground,
+   *   an unrotated surface frame with `+Y` up; it is the bag's `length` along
+   *   `X` and its `width` along `Z`.
+   * - `edge`: the top's front edge on `+Z`, the side the bag is approached from,
+   *   a ledge the bag's `length` long with `+Y` up and `+X` along it.
+   * - `leftEnd`, `rightEnd`: the top edges of the bag's ends on `+X` and `-X`,
+   *   handles a hand on each end grips in a power grip to lift the bag. Each is
+   *   the bag's `width` long, framed at the edge's middle with `+Y` up and `+X`
+   *   along `+Z`; the grasp exists at one turn only.
+   */
   export type Affordance = "edge" | "leftEnd" | "rightEnd" | "top";
 
   /** The dimensions the author may fix inside the producer's bands. */

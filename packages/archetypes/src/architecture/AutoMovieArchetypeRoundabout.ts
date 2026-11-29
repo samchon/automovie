@@ -11,12 +11,12 @@ import { AutoMovieArchetypeRoundaboutData } from "./internal/AutoMovieArchetypeR
 /** Constructs the roundabout archetype from its recipe. */
 export namespace AutoMovieArchetypeRoundabout {
   /**
-   * A playground roundabout's base: the spindle the disc turns on, whose axis is
-   * `+y` through the origin, with the ground at `y = 0`.
+   * A playground roundabout's base: the spindle the disc turns on, whose axis
+   * is `+y` through the origin, with the ground at `y = 0`.
    *
    * The rotating disc with its grab bars is a separate rigid model,
-   * `AutoMovieArchetypeRoundabout.disc`, whose origin is on the spindle at ground
-   * level, so a rotation of its frame about `+y` turns it
+   * `AutoMovieArchetypeRoundabout.disc`, whose origin is on the spindle at
+   * ground level, so a rotation of its frame about `+y` turns it
    * (`AutoMovieArchetypeRoundaboutRide.ride`).
    *
    * @param params Fixed dimensions.
@@ -75,13 +75,28 @@ export namespace AutoMovieArchetypeRoundabout {
   }
 
   /* The roundabout's dimensions and its rotating disc. */
-  /** The ground around the roundabout. */
+  /**
+   * The base's affordance id `ground`: the ground round the spindle, an
+   * unrotated surface frame at the origin with `+Y` up, a square the disc's
+   * diameter plus 2 m on a side, where riders stand, step on and push off.
+   */
   export type Affordance = "ground";
 
   /** Disc radius and platform height in metres, and base mass in kilograms. */
   export type Dimension = "radius" | "height" | "mass";
 
-  /** The platform and the four grab bars, numbered around the disc. */
+  /**
+   * The disc's affordance ids, in the disc's own frame, which turns about `+Y`:
+   *
+   * - `platform`: the disc's top at its centre, `height` above the ground, an
+   *   unrotated surface frame the disc's diameter across, where riders stand or
+   *   sit.
+   * - `bar0` to `bar3`: the four grab bars, bar `k` at `k` quarter turns from
+   *   `+Z` toward `+X`, 0.1 m inboard of the rim and 0.7 m above the platform.
+   *   Each is a 0.2 m upright handle a hand grips in a power grip round its 30
+   *   mm, its `+X` up and its `+Y` pointing out toward the rim; any turn about
+   *   it is the same grasp.
+   */
   export type DiscAffordance = "platform" | "bar0" | "bar1" | "bar2" | "bar3";
 
   /** The disc's radius and height in metres and mass in kilograms. */
