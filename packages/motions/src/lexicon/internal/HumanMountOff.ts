@@ -18,7 +18,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -40,9 +39,8 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { hipJoints } from "../../posture/internal/hipJoints";
+import { humanHangingGoals } from "../../posture/internal/humanHangingGoals";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMount } from "./HumanMount";
 import { HumanMountOffSupports } from "./HumanMountOffSupports";
 import { HumanMountPush } from "./HumanMountPush";
@@ -724,7 +722,8 @@ export namespace HumanMountOff {
           });
     }
     // The hands' goals over the release: eased from the palms on the thighs
-    // to the hanging hands, met at its end (`hangingGoals`), hanging after.
+    // to the hanging hands, met at its end (`humanHangingGoals`), hanging
+    // after.
     const released: IAutoMovieMotionHumanActionPlan = {
       ...swung,
       posture: (
@@ -739,7 +738,7 @@ export namespace HumanMountOff {
           swung.posture(t, channels, resolution, projection),
         );
         if (t > handRelease) return hanging;
-        if (t === handRelease) return hangingGoals(body, hanging);
+        if (t === handRelease) return humanHangingGoals(body, hanging);
         return seated.arms(
           body,
           hanging,
@@ -773,32 +772,6 @@ export namespace HumanMountOff {
       with: [{ side: "right", span: release }],
     });
   }
-}
-
-/*
- * A posture whose hands are their own goals: each hand where the posture
- * shows it, its wrist and turn, the elbow as the bend hint, so a planned
- * course ending on the hanging hands reads a goal at its last instant, where
- * the eased palm goals have none left.
- */
-function hangingGoals(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanPosture {
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, posture),
-  );
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-  for (const side of ["left", "right"] as const) {
-    const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
-    limbs[`${side}Arm`] = {
-      point: hand.worldPosition,
-      rotation: hand.worldRotation,
-      bend: bones.get(`${side}LowerArm`)!.worldPosition,
-    };
-  }
-  return { ...posture, limbs };
 }
 
 /*
