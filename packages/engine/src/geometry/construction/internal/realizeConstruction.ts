@@ -186,10 +186,10 @@ export function realizeConstruction(
       const override: IAutoMovieConstructionState.IOverride | undefined =
         state.overrides.get(node.name);
       if (override !== undefined) {
-        const replaced: IAutoMovieLoftChain | string = override.apply(chain);
-        if (typeof replaced === "string") override.error = replaced;
+        const replaced: IAutoMovieResult<IAutoMovieLoftChain> = override.apply(chain);
+        if (!replaced.success) override.error = replaced.reason;
         else {
-          chain = replaced;
+          chain = replaced.value;
           override.applied = true;
         }
       }

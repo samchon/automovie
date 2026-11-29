@@ -1,12 +1,8 @@
-import { AutoMovieHumanLoftStations } from "../lofting/AutoMovieHumanLoftStations";
-import { AutoMovieHumanConicRecentre } from "./AutoMovieHumanConicRecentre";
-import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
-import { admitHumanConicLeast } from "./internal/admitHumanConicLeast";
 import {
   AutoMovieEngineLoftChain,
   AutoMovieEngineNaturalSpline,
-  AutoMovieEngineViewAxis as AutoMovieViewAxis,
   AutoMovieEngineViewAxisJet,
+  AutoMovieEngineViewAxis as AutoMovieViewAxis,
   AutoMovieEngineViewLoft as AutoMovieViewLoft,
 } from "@automovie/engine";
 import type {
@@ -26,19 +22,24 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { AutoMovieHumanLoftStations } from "../lofting/AutoMovieHumanLoftStations";
+import { AutoMovieHumanConicRecentre } from "./AutoMovieHumanConicRecentre";
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
+import { admitHumanConicLeast } from "./internal/admitHumanConicLeast";
+
 /**
  * A conic family as it is authored, and its generation through the engine's
  * view loft.
  *
- * A family is one part's tape wall: along a jointed course every section is
- * an `AutoMovieHumanConicSection` whose fields are natural cubics through
- * their values at a few shared station knots. Reliefs carry what lies inside
- * that wall. Nothing else defines the part's surface.
+ * A family is one part's tape wall: along a jointed course every section is an
+ * `AutoMovieHumanConicSection` whose fields are natural cubics through their
+ * values at a few shared station knots. Reliefs carry what lies inside that
+ * wall. Nothing else defines the part's surface.
  */
 export namespace AutoMovieHumanConicLoft {
-
   /**
-   * The eased roll's angle and its first two derivatives along the station (`IRoll.eases`).
+   * The eased roll's angle and its first two derivatives along the station
+   * (`IRoll.eases`).
    *
    * @evidence contracts/development/implementation.md#principled-implementation On a stretch the slope is `m S(x / a)` over the first ease, `m` between, `m S((L - x) / b)` over the last, `S` the quintic smoothstep whose integral over its window is half the window, so the angle is the closed-form integral and reaches the second value exactly with `m = d / (L - (a + b) / 2)`.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One stretch search and one polynomial per read.
@@ -48,12 +49,23 @@ export namespace AutoMovieHumanConicLoft {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure borrows the roll's three arrays.
    * @evidence contracts/development/common.md#meaningful-documentation States the law, its units and each refusal.
    */
-  export function eased(roll: IAutoMovieHumanConicLoft.IRoll): (station: number) => [number, number, number] {
+  export function eased(
+    roll: IAutoMovieHumanConicLoft.IRoll,
+  ): (station: number) => [number, number, number] {
     const { knots, values }: IAutoMovieHumanConicLoft.IRoll = roll;
     const eases: number[] | undefined = roll.eases;
-    if (eases === undefined || eases.length !== knots.length || values.length !== knots.length || knots.length < 2) throw new Error("roll: an eased roll needs one value and one ease per knot, at least two knots");
+    if (
+      eases === undefined ||
+      eases.length !== knots.length ||
+      values.length !== knots.length ||
+      knots.length < 2
+    )
+      throw new Error(
+        "roll: an eased roll needs one value and one ease per knot, at least two knots",
+      );
     for (let i: number = 0; i + 1 < knots.length; ++i) {
-      if (knots[i + 1]! <= knots[i]!) throw new Error("roll: the knots must increase");
+      if (knots[i + 1]! <= knots[i]!)
+        throw new Error("roll: the knots must increase");
       const start: number = eases[i]!;
       const end: number = eases[i + 1]!;
       // Placement holds the material angle across a turn. Its represented
@@ -63,12 +75,24 @@ export namespace AutoMovieHumanConicLoft {
         end < 0 ||
         (values[i] !== values[i + 1] && start + end > knots[i + 1]! - knots[i]!)
       )
-        throw new Error("roll: the eases of the stretch from " + knots[i] + " to " + knots[i + 1] + " mm are negative or longer than it");
+        throw new Error(
+          "roll: the eases of the stretch from " +
+            knots[i] +
+            " to " +
+            knots[i + 1] +
+            " mm are negative or longer than it",
+        );
     }
     // The quintic smoothstep, its integral from 0 and its derivative, at a share of its window.
-    const step = (t: number): number => t * t * t * (10 + t * (-15 + 6 * t));
-    const lift = (t: number): number => t * t * t * t * (2.5 + t * (-3 + t));
-    const rate = (t: number): number => 30 * t * t * (1 - t) * (1 - t);
+    function step(t: number): number {
+      return t * t * t * (10 + t * (-15 + 6 * t));
+    }
+    function lift(t: number): number {
+      return t * t * t * t * (2.5 + t * (-3 + t));
+    }
+    function rate(t: number): number {
+      return 30 * t * t * (1 - t) * (1 - t);
+    }
     return (station: number): [number, number, number] => {
       if (station <= knots[0]!) return [values[0]!, 0, 0];
       if (station >= knots.at(-1)!) return [values.at(-1)!, 0, 0];
@@ -76,37 +100,56 @@ export namespace AutoMovieHumanConicLoft {
       while (station > knots[i + 1]!) ++i;
       const [from, to]: [number, number] = [values[i]!, values[i + 1]!];
       if (from === to) return [from, 0, 0];
-      const [L, a, b]: [number, number, number] = [knots[i + 1]! - knots[i]!, eases[i]!, eases[i + 1]!];
+      const [L, a, b]: [number, number, number] = [
+        knots[i + 1]! - knots[i]!,
+        eases[i]!,
+        eases[i + 1]!,
+      ];
       const m: number = (to - from) / (L - (a + b) / 2);
       const x: number = station - knots[i]!;
-      if (x < a) return [from + m * a * lift(x / a), m * step(x / a), (m * rate(x / a)) / a];
+      if (x < a)
+        return [
+          from + m * a * lift(x / a),
+          m * step(x / a),
+          (m * rate(x / a)) / a,
+        ];
       if (x <= L - b) return [from + m * (x - a / 2), m, 0];
       const t: number = (L - x) / b;
       return [to - m * b * lift(t), m * step(t), (-m * rate(t)) / b];
     };
   }
 
-  /** Share of a cap's first section's size under which a coordinate keeps the shared factor (`ITip.own`). */
+  /**
+   * Share of a cap's first section's size under which a coordinate keeps the
+   * shared factor (`ITip.own`).
+   */
   const OWN_LEAST: number = 0.05;
 
   /**
-   * Knots of a cap between its end section and its tip, besides those two. Where the tube's taper meets the cap's law the outlines' natural
-   * cubics ripple, and the ripple falls by about 0.27 per knot; twelve leave 1e-7 of it at the pole, where a section is small enough for any
-   * coordinate out of proportion to break its chain.
+   * Knots of a cap between its end section and its tip, besides those two.
+   * Where the tube's taper meets the cap's law the outlines' natural cubics
+   * ripple, and the ripple falls by about 0.27 per knot; twelve leave 1e-7 of
+   * it at the pole, where a section is small enough for any coordinate out of
+   * proportion to break its chain.
    */
   const CAP_KNOTS: number = 12;
 
   /**
-   * Bounds of a cap's taper `q` (`ITip`): below 1 the tip stands upright, and at 0 the cap leaves a wall that still widens toward its tip
-   * level instead of widening on. Allowed to widen on (to -0.5), the nose's cap swelled 14 % past its bulb and the nostrils' cuts came out
-   * through its sides: a cap that widens on extrapolates past the skin the wall was fitted to.
+   * Bounds of a cap's taper `q` (`ITip`): below 1 the tip stands upright, and
+   * at 0 the cap leaves a wall that still widens toward its tip level instead
+   * of widening on. Allowed to widen on (to -0.5), the nose's cap swelled 14 %
+   * past its bulb and the nostrils' cuts came out through its sides: a cap that
+   * widens on extrapolates past the skin the wall was fitted to.
    */
   const TAPER: { least: number; most: number } = { least: 0, most: 0.95 };
 
   /**
-   * When a station is added midway between two: the model's section there stands off the mean of the two by more than `length` mm in a point's
-   * coordinate or by more than `share` in a tangent's angle, rad, or a shoulder. No interval is cut below `least` mm. At a tenth of these
-   * tolerances nearly every interval was cut whatever spacing was asked for, and the body's skin held 580,000 triangles at any setting.
+   * When a station is added midway between two: the model's section there
+   * stands off the mean of the two by more than `length` mm in a point's
+   * coordinate or by more than `share` in a tangent's angle, rad, or a
+   * shoulder. No interval is cut below `least` mm. At a tenth of these
+   * tolerances nearly every interval was cut whatever spacing was asked for,
+   * and the body's skin held 580,000 triangles at any setting.
    */
   const REFINE: { length: number; share: number; least: number } = {
     length: 0.5,
@@ -121,13 +164,19 @@ export namespace AutoMovieHumanConicLoft {
   const PHASE_MM: number = AutoMovieHumanLoftStations.BODY_PITCH_MM;
 
   /**
-   * The part's course as the engine reads it, its chart turned by the part's roll and its origin on the part's origin line.
+   * The part's course as the engine reads it, its chart turned by the part's
+   * roll and its origin on the part's origin line.
    *
-   * The origin line is applied last, in the rolled chart the section values are written in. Absent, or with every shift zero, the result
-   * is the course's own axis object, so a family without a line reads exactly as before the line existed.
+   * The origin line is applied last, in the rolled chart the section values are
+   * written in. Absent, or with every shift zero, the result is the course's
+   * own axis object, so a family without a line reads exactly as before the
+   * line existed.
    */
   export function axis(
-    family: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up" | "roll" | "native"> &
+    family: Pick<
+      IAutoMovieHumanConicLoft.IFamily,
+      "centres" | "halves" | "up" | "roll" | "native"
+    > &
       Partial<Pick<IAutoMovieHumanConicLoft.IFamily, "origin" | "knots">>,
   ): IAutoMovieViewAxis.IAxis {
     if (family.native !== undefined) return family.native.axis;
@@ -144,9 +193,15 @@ export namespace AutoMovieHumanConicLoft {
     return AutoMovieHumanConicRecentre.axis(base, family.knots, line);
   }
 
-  /** The course through the centres with its chart turned by the roll: the line the origin line is measured from. */
+  /**
+   * The course through the centres with its chart turned by the roll: the line
+   * the origin line is measured from.
+   */
   function carried(
-    family: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up" | "roll">,
+    family: Pick<
+      IAutoMovieHumanConicLoft.IFamily,
+      "centres" | "halves" | "up" | "roll"
+    >,
   ): IAutoMovieViewAxis.IAxis {
     const madeResult: IAutoMovieResult<IAutoMovieViewAxis.IAxis> =
       AutoMovieViewAxis.jointed(family.centres, family.halves, family.up);
@@ -157,23 +212,34 @@ export namespace AutoMovieHumanConicLoft {
     const read: (station: number) => [number, number, number] =
       family.roll.eases !== undefined
         ? eased(family.roll)
-        : ((spline: IAutoMovieNaturalCubicSpline) =>
+        : (
+            (spline: IAutoMovieNaturalCubicSpline) =>
             (station: number): [number, number, number] =>
-              AutoMovieEngineNaturalSpline.read(spline, station))(
-            AutoMovieEngineNaturalSpline.create(family.roll.knots, family.roll.values),
+              AutoMovieEngineNaturalSpline.read(spline, station)
+          )(
+            AutoMovieEngineNaturalSpline.create(
+              family.roll.knots,
+              family.roll.values,
+            ),
           );
     // With c = cos(a) and s = sin(a): u' = c u + s v and v' = c v - s u, so with the angle's derivatives a' and a'' along the station,
     // u'_1 = c u_1 + s v_1 + a' v', v'_1 = c v_1 - s u_1 - a' u', and
     // u'_2 = c u_2 + s v_2 + 2 a' (c v_1 - s u_1) + a'' v' - a'^2 u', v'_2 = c v_2 - s u_2 - 2 a' (c u_1 + s v_1) - a'' u' - a'^2 v'.
-    const turn = (
+    function turn(
       u: readonly number[],
       v: readonly number[],
       c: number,
       s: number,
-    ): [AutoMovieVector3Tuple, AutoMovieVector3Tuple] => [
-      [0, 1, 2].map((k: number): number => c * u[k]! + s * v[k]!) as AutoMovieVector3Tuple,
-      [0, 1, 2].map((k: number): number => c * v[k]! - s * u[k]!) as AutoMovieVector3Tuple,
-    ];
+    ): [AutoMovieVector3Tuple, AutoMovieVector3Tuple] {
+      return [
+        [0, 1, 2].map(
+          (k: number): number => c * u[k]! + s * v[k]!,
+        ) as AutoMovieVector3Tuple,
+        [0, 1, 2].map(
+          (k: number): number => c * v[k]! - s * u[k]!,
+        ) as AutoMovieVector3Tuple,
+      ];
+    }
     return {
       at: (station: number): IAutoMovieLoftSectionFrame => {
         const frame: IAutoMovieLoftSectionFrame = base.at(station);
@@ -197,9 +263,12 @@ export namespace AutoMovieHumanConicLoft {
               if (jet === null) return null;
               const [a, a1, a2]: [number, number, number] = read(station);
               const [c, s]: [number, number] = [Math.cos(a), Math.sin(a)];
-              const [u, v]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = turn(jet.value.u, jet.value.v, c, s);
-              const [u1, v1]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = turn(jet.first.u, jet.first.v, c, s);
-              const [u2, v2]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = turn(jet.second.u, jet.second.v, c, s);
+              const [u, v]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] =
+                turn(jet.value.u, jet.value.v, c, s);
+              const [u1, v1]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] =
+                turn(jet.first.u, jet.first.v, c, s);
+              const [u2, v2]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] =
+                turn(jet.second.u, jet.second.v, c, s);
               const rolled: IAutoMovieViewAxisJet.IJet = {
                 value: { origin: jet.value.origin, u, v },
                 first: {
@@ -223,7 +292,11 @@ export namespace AutoMovieHumanConicLoft {
                   ) as AutoMovieVector3Tuple,
                 },
               };
-              return AutoMovieEngineViewAxisJet.parameter(rolled, parameter, station);
+              return AutoMovieEngineViewAxisJet.parameter(
+                rolled,
+                parameter,
+                station,
+              );
             },
           }),
     };
@@ -244,10 +317,11 @@ export namespace AutoMovieHumanConicLoft {
   }
 
   /**
-   * Read complete controls in the caller's actual cap/relief scope before lofting.
-   * Native requests share the canonical source owner. Ordinary requests use the
-   * existing source producer with turn-density sampling absent; scalar functions
-   * retain the caller's explicit station grid and actual caps.
+   * Read complete controls in the caller's actual cap/relief scope before
+   * lofting. Native requests share the canonical source owner. Ordinary
+   * requests use the existing source producer with turn-density sampling
+   * absent; scalar functions retain the caller's explicit station grid and
+   * actual caps.
    */
   export function source(
     family: IAutoMovieHumanConicLoft.IFamily,
@@ -261,14 +335,15 @@ export namespace AutoMovieHumanConicLoft {
    * The engine's view part of a family.
    *
    * The engine reads a section as four guides on its box with conic pieces
-   * between them. Those guide coordinates, touch offsets, piece points,
-   * tangent angles and shoulders are not authored: at every requested
-   * station they are resolved from the family's fields through
+   * between them. Those guide coordinates, touch offsets, piece points, tangent
+   * angles and shoulders are not authored: at every requested station they are
+   * resolved from the family's fields through
    * `AutoMovieHumanConicSection.resolve` and handed over as derived outlines
    * with one knot per station.
    *
    * @param family The authored definition.
-   * @param stations Stations of the emitted layers and of the derived outlines, mm, increasing.
+   * @param stations Stations of the emitted layers and of the derived outlines,
+   *   mm, increasing.
    */
   export function part(
     family: IAutoMovieHumanConicLoft.IFamily,
@@ -277,10 +352,10 @@ export namespace AutoMovieHumanConicLoft {
     if (family.native !== undefined)
       return family.native.part(family, requested);
     const read: (s: number) => number[] = reader(family);
-    const [bottom, top]: [IAutoMovieHumanConicLoft.ITip | null, IAutoMovieHumanConicLoft.ITip | null] = family.tips ?? [
-      null,
-      null,
-    ];
+    const [bottom, top]: [
+      IAutoMovieHumanConicLoft.ITip | null,
+      IAutoMovieHumanConicLoft.ITip | null,
+    ] = family.tips ?? [null, null];
 
     // The fields own the stations between the caps; each cap starts on a station of its own.
     const owned: number[] = [
@@ -296,16 +371,22 @@ export namespace AutoMovieHumanConicLoft {
     // The engine reads every derived number between two stations by its own spline, not through the section model, so where the model's
     // section turns faster than that reading follows, the engine's chain loses an arc though the model's never does. Wherever the model's
     // section midway between two stations stands off the mean of their two by more than the tolerances, the midway station is added.
-    type Section = { station: number; chain: IAutoMovieHumanConicSection.IChain };
+    type Section = {
+      station: number;
+      chain: IAutoMovieHumanConicSection.IChain;
+    };
     const resolveSection = AutoMovieHumanConicSection.prepare(family.layout);
-    const resolve = (s: number): IAutoMovieHumanConicSection.IChain =>
-      resolveSection(read(s));
-    const section = (station: number): Section => ({
-      station,
-      chain: resolve(station),
-    });
+    function resolve(s: number): IAutoMovieHumanConicSection.IChain {
+      return resolveSection(read(s));
+    }
+    function section(station: number): Section {
+      return {
+        station,
+        chain: resolve(station),
+      };
+    }
     const sections: Section[] = [];
-    const between = (left: Section, right: Section): void => {
+    function between(left: Section, right: Section): void {
       if (right.station - left.station <= 2 * REFINE.least) return;
       const middle = section((left.station + right.station) / 2);
       const { chain: low } = left;
@@ -313,8 +394,9 @@ export namespace AutoMovieHumanConicLoft {
       const { chain: high } = right;
       const off: boolean = mid.input.points.some(
         (p: AutoMovieVector2Tuple, k: number): boolean => {
-          const turn = (t: AutoMovieVector2Tuple): number =>
-            Math.atan2(t[1], t[0]);
+          function turn(t: AutoMovieVector2Tuple): number {
+            return Math.atan2(t[1], t[0]);
+          }
           const swing: number =
             turn(high.input.tangents[k]!) - turn(low.input.tangents[k]!);
           const lean: number =
@@ -341,7 +423,7 @@ export namespace AutoMovieHumanConicLoft {
       between(left, middle);
       sections.push(middle);
       between(middle, right);
-    };
+    }
     for (const station of owned) {
       const current: Section = section(station);
       const previous: Section | undefined = sections.at(-1);
@@ -359,35 +441,40 @@ export namespace AutoMovieHumanConicLoft {
         "the layout names " + guides.length + " engine guides instead of four",
       );
 
-    const size = (chain: IAutoMovieHumanConicSection.IChain): number =>
-      chain.guides.reduce(
+    function size(chain: IAutoMovieHumanConicSection.IChain): number {
+      return chain.guides.reduce(
         (sum: number, g: number, q: number): number =>
           sum + Math.abs(chain.input.points[g]![q % 2]),
         0,
       );
+    }
     // All outlines consume the same adjacent sections. The first difference
     // measures taper and the second measures bend in the cap's own length.
-    const prepareCap = (
+    function prepareCap(
       end: IAutoMovieHumanConicLoft.ITip,
       first: IAutoMovieHumanConicSection.IChain,
-    ) => {
+    ): ICap {
       const inward: number = Math.sign(end.from - end.tip);
       const length: number = Math.abs(end.from - end.tip);
-      const one = resolve(end.from + inward);
-      const two = end.covered !== true || end.own === true
-        ? resolve(end.from + 2 * inward)
-        : undefined;
+      const one: IAutoMovieHumanConicSection.IChain = resolve(
+        end.from + inward,
+      );
+      const two: IAutoMovieHumanConicSection.IChain | undefined =
+        end.covered !== true || end.own === true
+          ? resolve(end.from + 2 * inward)
+          : undefined;
       const s0: number = size(first);
       const s1: number = size(one);
       const taper: number = Math.min(
         TAPER.most,
         Math.max(TAPER.least, (s1 / s0 - 1) * length),
       );
-      const bend: number = end.covered === true
-        ? 0
-        : ((size(two!) - 2 * s1 + s0) / s0) * (end.from - end.tip) ** 2;
+      const bend: number =
+        end.covered === true
+          ? 0
+          : ((size(two!) - 2 * s1 + s0) / s0) * (end.from - end.tip) ** 2;
       return { end, length, one, two, s0, taper, bend };
-    };
+    }
     const bottomCap = bottom === null ? null : prepareCap(bottom, chains[0]!);
     const topCap = top === null ? null : prepareCap(top, chains.at(-1)!);
 
@@ -402,13 +489,13 @@ export namespace AutoMovieHumanConicLoft {
     // A coordinate along chart axis `along` gathers about the end's `centre` while it shrinks (`ITip.centre`).
     // With `own`, a coordinate that stands clear of its centre takes the taper and the bend of its own outline (`ITip.own`), from its values
     // one and two millimetres away from the tip.
-    const cap = (
-      prepared: ReturnType<typeof prepareCap>,
+    function cap(
+      prepared: ICap,
       value: number,
       along: 0 | 1 | null,
       site: string,
       pick: (chain: IAutoMovieHumanConicSection.IChain) => number,
-    ): IAutoMovieViewPart.IKnot[] => {
+    ): IAutoMovieViewPart.IKnot[] {
       const { end, length, one, two, s0, taper, bend } = prepared;
       const middle: number = along === null ? 0 : (end.centre?.[along] ?? 0);
       // The own end's next two section reads, or null where the end is not its own.
@@ -440,52 +527,68 @@ export namespace AutoMovieHumanConicLoft {
             along === null ? value : value * g + 2 * middle * g * (1 - g) ** 2,
         };
       });
-    };
+    }
 
     // The cap's rings: without them the engine meshed a cap from its first section straight to its pole, a cone ending in a flat disc.
-    const rings = (end: IAutoMovieHumanConicLoft.ITip): number[] =>
-      (end.rings === undefined
-        ? capShares
-        : Array.from(
-            { length: end.rings + 1 },
-            (_: unknown, k: number): number => k / (end.rings! + 1),
-          )
+    function rings(end: IAutoMovieHumanConicLoft.ITip): number[] {
+      return (
+        end.rings === undefined
+          ? capShares
+          : Array.from(
+              { length: end.rings + 1 },
+              (_: unknown, k: number): number => k / (end.rings! + 1),
+            )
       )
         .slice(1)
         .map((x: number): number => end.tip + (end.from - end.tip) * x * x);
-    const closing = (
+    }
+    function closing(
       pick: (chain: IAutoMovieHumanConicSection.IChain) => number,
       along: 0 | 1 | null,
-    ): IAutoMovieViewPart.IOutline => ({
-      knots: [
-        ...(bottomCap === null
-          ? []
-          : cap(bottomCap, pick(chains[0]!), along, "tip.bottom", pick)),
-        ...stations.map(
-          (station: number, i: number): IAutoMovieViewPart.IKnot => ({
-            site: "s" + i,
-            station,
-            value: pick(chains[i]!),
-          }),
-        ),
-        ...(topCap === null
-          ? []
-          : cap(topCap, pick(chains.at(-1)!), along, "tip.top", pick).reverse()),
-      ],
-    });
-    const outline = (
+    ): IAutoMovieViewPart.IOutline {
+      return {
+        knots: [
+          ...(bottomCap === null
+            ? []
+            : cap(bottomCap, pick(chains[0]!), along, "tip.bottom", pick)),
+          ...stations.map(
+            (station: number, i: number): IAutoMovieViewPart.IKnot => ({
+              site: "s" + i,
+              station,
+              value: pick(chains[i]!),
+            }),
+          ),
+          ...(topCap === null
+            ? []
+            : cap(
+                topCap,
+                pick(chains.at(-1)!),
+                along,
+                "tip.top",
+                pick,
+              ).reverse()),
+        ],
+      };
+    }
+    function outline(
       pick: (chain: IAutoMovieHumanConicSection.IChain) => number,
       along: 0 | 1,
-    ): IAutoMovieViewPart.IOutline => closing(pick, along);
-    const share = (
+    ): IAutoMovieViewPart.IOutline {
+      return closing(pick, along);
+    }
+    function share(
       pick: (chain: IAutoMovieHumanConicSection.IChain) => number,
-    ): IAutoMovieViewPart.IOutline => closing(pick, null);
-    const quarters = <X>(
+    ): IAutoMovieViewPart.IOutline {
+      return closing(pick, null);
+    }
+    function quarters<X>(
       make: (q: number) => X,
-    ): IAutoMovieViewPart.IQuarters<X> => [make(0), make(1), make(2), make(3)];
+    ): IAutoMovieViewPart.IQuarters<X> {
+      return [make(0), make(1), make(2), make(3)];
+    }
 
     // A tangent angle is kept on one branch along the station so its outline never jumps by a turn.
-    const angle = (at: number): IAutoMovieViewPart.IOutline => {
+    function angle(at: number): IAutoMovieViewPart.IOutline {
       let previous: number | null = null;
       return share((chain: IAutoMovieHumanConicSection.IChain): number => {
         let value: number = Math.atan2(
@@ -497,8 +600,8 @@ export namespace AutoMovieHumanConicLoft {
         previous = value;
         return value;
       });
-    };
-    const pieces = (q: number): IAutoMovieViewPart.ISplit[] => {
+    }
+    function pieces(q: number): IAutoMovieViewPart.ISplit[] {
       const out: IAutoMovieViewPart.ISplit[] = [];
       for (
         let at: number = (guides[q]! + 1) % count;
@@ -525,16 +628,17 @@ export namespace AutoMovieHumanConicLoft {
         });
       }
       return out;
-    };
-    const coordinate = (
+    }
+    function coordinate(
       q: number,
       axisIndex: 0 | 1,
-    ): IAutoMovieViewPart.IOutline =>
-      outline(
+    ): IAutoMovieViewPart.IOutline {
+      return outline(
         (chain: IAutoMovieHumanConicSection.IChain): number =>
           chain.input.points[guides[q]!]![axisIndex],
         axisIndex,
       );
+    }
 
     // Phases round the part: its widest section's girth, as the ellipse on its half extents (Ramanujan's perimeter), at `PHASE_MM` apart.
     const girth: number = Math.max(
@@ -616,7 +720,10 @@ export namespace AutoMovieHumanConicLoft {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing.
    */
   export function phaseCount(
-    family: Pick<IAutoMovieHumanConicLoft.IFamily, "pitch" | "phase" | "reliefs">,
+    family: Pick<
+      IAutoMovieHumanConicLoft.IFamily,
+      "pitch" | "phase" | "reliefs"
+    >,
     girth: number,
   ): number {
     const finest: number = Math.min(
@@ -637,10 +744,10 @@ export namespace AutoMovieHumanConicLoft {
   }
 
   /**
-   * Apply the existing phase-turn density rule to the actual original part.
-   * The supplied stations are regular wall rings, including cap starts and
-   * excluding collapsed poles/cap interiors. All emitted cap layers remain
-   * in the supplied part's own stations.
+   * Apply the existing phase-turn density rule to the actual original part. The
+   * supplied stations are regular wall rings, including cap starts and
+   * excluding collapsed poles/cap interiors. All emitted cap layers remain in
+   * the supplied part's own stations.
    *
    * @evidence contracts/development/implementation.md#principled-implementation Reuses the existing native loft/spacing owner on the supplied source, with the caller's pitch/phase/turn and real relief windows; scalar source generation is separate from mesh density.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure The ordinary and invocation-owned part factories call this one existing sampling rule.
@@ -651,7 +758,10 @@ export namespace AutoMovieHumanConicLoft {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The temporary raw chain belongs to this synchronous sampling call and only its bounded phase list survives with the part.
    */
   export function sampled(
-    family: Pick<IAutoMovieHumanConicLoft.IFamily, "turn" | "pitch" | "phase" | "reliefs">,
+    family: Pick<
+      IAutoMovieHumanConicLoft.IFamily,
+      "turn" | "pitch" | "phase" | "reliefs"
+    >,
     made: IAutoMovieViewPart,
     stations: readonly number[],
   ): IAutoMovieViewPart {
@@ -685,10 +795,12 @@ export namespace AutoMovieHumanConicLoft {
   /**
    * A part's ring phases spaced by its rings' length and turn (`IFamily.turn`).
    *
-   * Every station's ring of the lofted chain is read at `SPACING_SAMPLES` phases. Over each step between two of them the density is the
-   * largest any ring asks for: its chord over `pitch`, its turn there over `turn`, or the step over `finest`, the finest relief net's
-   * column. The phases stand at equal shares of that density's integral from phase 0, a multiple of 8 of them and at least 48, as the
-   * uniform rule's count is.
+   * Every station's ring of the lofted chain is read at `SPACING_SAMPLES`
+   * phases. Over each step between two of them the density is the largest any
+   * ring asks for: its chord over `pitch`, its turn there over `turn`, or the
+   * step over `finest`, the finest relief net's column. The phases stand at
+   * equal shares of that density's integral from phase 0, a multiple of 8 of
+   * them and at least 48, as the uniform rule's count is.
    *
    * @param chain The part lofted on uniform phases.
    * @param stations The stations its fields own, mm.
@@ -706,18 +818,25 @@ export namespace AutoMovieHumanConicLoft {
     const M: number = SPACING_SAMPLES;
     const step: number = (2 * Math.PI) / M;
     const density: number[] = new Array<number>(M).fill(step / finest);
-    const unit = (a: readonly number[], b: readonly number[]): number[] => {
+    function unit(a: readonly number[], b: readonly number[]): number[] {
       const d: number[] = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!];
       const l: number = Math.hypot(d[0]!, d[1]!, d[2]!);
       return d.map((x: number): number => x / l);
-    };
+    }
     for (const s of stations) {
-      const at: (t: number) => number[] = AutoMovieEngineLoftChain.sampler(chain, s);
+      const at: (t: number) => number[] = AutoMovieEngineLoftChain.sampler(
+        chain,
+        s,
+      );
       const ring: number[][] = Array.from(
         { length: M },
         (_: unknown, j: number): number[] => at(j * step),
       );
-      if (ring.some((p: number[]): boolean => p.some((x: number): boolean => Math.abs(x) === Infinity)))
+      if (
+        ring.some((p: number[]): boolean =>
+          p.some((x: number): boolean => Math.abs(x) === Infinity),
+        )
+      )
         continue;
       // Over the step from sample j to j + 1: its chord, and the larger of the turns at its two ends.
       const turns: number[] = ring.map((b: number[], j: number): number => {
@@ -767,19 +886,28 @@ export namespace AutoMovieHumanConicLoft {
   /**
    * The family's twin across the median plane `z = 0`, as a family of its own.
    *
-   * The course and the chart seed are reflected, and the roll negated. A course's chart is `v = u x t`, so the reflected course charts the
-   * reflected section with `v` negated, which also reverses its travel: the twin's anchors are the original's in reverse
-   * order from the first, each extreme with its `v` negated, and the arc after the twin's anchor `j` is the original's arc
-   * before its anchor `K - j`. A feature point is read again on the twin's frame from the reflected section at every knot. An inflection's neighbours swap, so its share is `1 - t` and its turn `-d`, and the twin's
-   * dependent anchors keep the original's order of resolution. A relief keeps its stations and heights and takes the
-   * negated phase window, the reflected axis and its columns in reverse.
+   * The course and the chart seed are reflected, and the roll negated. A
+   * course's chart is `v = u x t`, so the reflected course charts the reflected
+   * section with `v` negated, which also reverses its travel: the twin's
+   * anchors are the original's in reverse order from the first, each extreme
+   * with its `v` negated, and the arc after the twin's anchor `j` is the
+   * original's arc before its anchor `K - j`. A feature point is read again on
+   * the twin's frame from the reflected section at every knot. An inflection's
+   * neighbours swap, so its share is `1 - t` and its turn `-d`, and the twin's
+   * dependent anchors keep the original's order of resolution. A relief keeps
+   * its stations and heights and takes the negated phase window, the reflected
+   * axis and its columns in reverse.
    *
    * @param family A family whose layout is not itself a mirror layout.
    * @param name The twin's chain name.
    */
-  export function mirror(family: IAutoMovieHumanConicLoft.IFamily, name: string): IAutoMovieHumanConicLoft.IFamily {
+  export function mirror(
+    family: IAutoMovieHumanConicLoft.IFamily,
+    name: string,
+  ): IAutoMovieHumanConicLoft.IFamily {
     if (family.native !== undefined) return family.native.mirror(family, name);
-    const anchors: IAutoMovieHumanConicSection.IAnchor[] = family.layout.anchors;
+    const anchors: IAutoMovieHumanConicSection.IAnchor[] =
+      family.layout.anchors;
     const K: number = anchors.length;
     if (family.layout.mirror)
       throw new Error(
@@ -794,16 +922,17 @@ export namespace AutoMovieHumanConicLoft {
     const order: number[] = AutoMovieHumanConicSection.dependents(
       family.layout,
     );
-    const resolved = (
+    function resolved(
       anchor: IAutoMovieHumanConicSection.IAnchor,
       k: number,
-    ): IAutoMovieHumanConicSection.IAnchor =>
-      anchor.kind === "m" || anchor.kind === "i"
+    ): IAutoMovieHumanConicSection.IAnchor {
+      return anchor.kind === "m" || anchor.kind === "i"
         ? {
             ...anchor,
             level: (anchor.level ?? 1) + order.indexOf(k) / (2 * order.length),
           }
         : anchor;
+    }
     const values: number[][] = [];
     for (let j: number = 0; j < K; ++j) {
       const k: number = (K - j) % K;
@@ -903,7 +1032,9 @@ export namespace AutoMovieHumanConicLoft {
             roll: {
               knots: [...family.roll.knots],
               values: family.roll.values.map((angle: number): number => -angle),
-              ...(family.roll.eases === undefined ? {} : { eases: [...family.roll.eases] }),
+              ...(family.roll.eases === undefined
+                ? {}
+                : { eases: [...family.roll.eases] }),
             },
           }),
       // The reflected chart keeps `u` and negates `v`, so the twin's origin line is the original's with its `v` shifts negated.
@@ -912,9 +1043,7 @@ export namespace AutoMovieHumanConicLoft {
         : {
             origin: {
               u: [...family.origin.u],
-              v: family.origin.v.map((x: number): number =>
-                x === 0 ? 0 : -x,
-              ),
+              v: family.origin.v.map((x: number): number => (x === 0 ? 0 : -x)),
             },
           }),
       // The twin's anchor `j` is the original's `(K - j) % K`, so its arc `j`, from anchor `j` to `j + 1`, is the original's arc `K - 1 - j`
@@ -955,11 +1084,17 @@ export namespace AutoMovieHumanConicLoft {
       ...(family.tips === undefined
         ? {}
         : {
-            tips: family.tips.map((tip: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null =>
-              tip === null || tip.centre === undefined
-                ? tip
-                : { ...tip, centre: [tip.centre[0], -tip.centre[1]] },
-            ) as [IAutoMovieHumanConicLoft.ITip | null, IAutoMovieHumanConicLoft.ITip | null],
+            tips: family.tips.map(
+              (
+                tip: IAutoMovieHumanConicLoft.ITip | null,
+              ): IAutoMovieHumanConicLoft.ITip | null =>
+                tip === null || tip.centre === undefined
+                  ? tip
+                  : { ...tip, centre: [tip.centre[0], -tip.centre[1]] },
+            ) as [
+              IAutoMovieHumanConicLoft.ITip | null,
+              IAutoMovieHumanConicLoft.ITip | null,
+            ],
           }),
       ...(family.pitch === undefined ? {} : { pitch: family.pitch }),
       ...(family.turn === undefined ? {} : { turn: family.turn }),
@@ -969,8 +1104,8 @@ export namespace AutoMovieHumanConicLoft {
             reliefs: family.reliefs.map(
               (relief: IAutoMovieLoftRelief): IAutoMovieLoftRelief => {
                 const turn: number = relief.phases.end > 0 ? 2 * Math.PI : 0;
-                const reverse = (net: number[]): number[] =>
-                  net.map(
+                function reverse(net: number[]): number[] {
+                  return net.map(
                     (_: number, i: number): number =>
                       net[
                         i -
@@ -980,10 +1115,14 @@ export namespace AutoMovieHumanConicLoft {
                           (i % relief.columns)
                       ]!,
                   );
+                }
                 return {
                   ...relief,
                   name: relief.name + ".mirror",
-                  phases: { start: turn - relief.phases.end, end: turn - relief.phases.start },
+                  phases: {
+                    start: turn - relief.phases.end,
+                    end: turn - relief.phases.start,
+                  },
                   axis: flip(relief.axis),
                   heights: reverse(relief.heights),
                   ...(relief.shift === undefined
@@ -1010,5 +1149,21 @@ export namespace AutoMovieHumanConicLoft {
     stations: number[],
   ): IAutoMovieViewLoft.IResult {
     return AutoMovieViewLoft.create(part(family, stations));
+  }
+
+  /*
+   * A closed end's cap read from its next sections: the end, its length, the
+   * section one and two millimetres inward (two absent where a covered end
+   * does not own its read), the end section's size, and the taper and bend
+   * measured in the cap's own length.
+   */
+  interface ICap {
+    end: IAutoMovieHumanConicLoft.ITip;
+    length: number;
+    one: IAutoMovieHumanConicSection.IChain;
+    two: IAutoMovieHumanConicSection.IChain | undefined;
+    s0: number;
+    taper: number;
+    bend: number;
   }
 }
