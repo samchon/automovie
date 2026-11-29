@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { stageCatch } from "./stageCatch";
 import { stageDeflectRebound } from "./stageDeflectRebound";
@@ -57,7 +58,7 @@ function planStageDeflect(
     stageCatch.plan(context);
   const { ball, partner: from }: IAutoMovieMotionHumanCatchObject.IStageParams =
     context.params;
-  const contact: number = caught.contact!;
+  const contact: number = motionHumanContact.seconds(caught)!;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(ball);
   const restitution: number | undefined = reader.prop.body?.restitution;
   if (restitution === undefined)

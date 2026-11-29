@@ -434,7 +434,7 @@ export namespace handspring {
       duration,
       events,
       contacts,
-      contact: touchdown,
+      contact: "touchdown",
       posture: (
         seconds: number,
         _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],

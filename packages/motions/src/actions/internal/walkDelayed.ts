@@ -46,7 +46,8 @@ export function walkDelayed(
         to: share(c.to),
       }),
     ),
-    ...(plan.contact === undefined ? {} : { contact: wait + plan.contact }),
+    // The contact is one of the events, moved with them.
+    ...(plan.contact === undefined ? {} : { contact: plan.contact }),
     posture: (
       seconds: number,
       channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],

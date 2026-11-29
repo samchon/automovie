@@ -8,9 +8,12 @@ import { StrikingEventVerdicts } from "../../../../../packages/motions/src/execu
 import { StrikingVerdicts } from "../../../../../packages/motions/src/executable/cases/StrikingVerdicts";
 import type { IMotionCaptureCase } from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
 
-/** A strike over 1 to 2 s on a 1 s plan with its events. */
+/**
+ * A strike over 1 to 2 s on a 1 s plan with its events, its contact one of
+ * them.
+ */
 function timed(
-  contact: number | undefined,
+  contact: string | undefined,
   events: IAutoMovieMotionEvent[],
 ): StrikingVerdicts.ITimed {
   return {
@@ -62,7 +65,7 @@ export function test_motions_executable_striking_verdicts(): void {
   TestValidator.equals(
     "the contact, then the shown event",
     [
-      StrikingVerdicts.peak(timed(0.4, [])),
+      StrikingVerdicts.peak(timed("impact", [{ name: "impact", share: 0.4 }])),
       StrikingVerdicts.peak(
         timed(undefined, [
           { name: "chamber", share: 0.2 },

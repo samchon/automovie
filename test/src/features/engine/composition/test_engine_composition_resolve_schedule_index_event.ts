@@ -1,4 +1,8 @@
-import { AutoMovieEngineComposition, AutoMovieEngineScheduleError, AutoMovieEngineSchedule } from "@automovie/engine";
+import {
+  AutoMovieEngineComposition,
+  AutoMovieEngineSchedule,
+  AutoMovieEngineScheduleError,
+} from "@automovie/engine";
 import type {
   IAutoMovieIntent,
   IAutoMovieIntentTiming,
@@ -16,8 +20,8 @@ import { TestValidator } from "@nestia/e2e";
  * Scenarios:
  *
  * 1. A part aligned to a 2 s kick anchored "k" with `index` 1 and no event throws
- *    an `AutoMovieEngineScheduleError` of code `index` whose value is 1 and whose
- *    `of` is "k".
+ *    an `AutoMovieEngineScheduleError` of code `index` whose value is 1 and
+ *    whose `of` is "k".
  * 2. The same part aligned with the event `impact` and `index` 0 starts at the
  *    kick's impact, 1.0 s.
  *
@@ -29,7 +33,11 @@ export function test_engine_composition_resolve_schedule_index_event(): void {
   const laws: IAutoMovieScheduleLaws = {
     timing: (intent: IAutoMovieIntent): IAutoMovieIntentTiming =>
       intent.capability === "kick"
-        ? { duration: 2, contact: 1, events: [{ name: "impact", share: 0.5 }] }
+        ? {
+            duration: 2,
+            contact: "impact",
+            events: [{ name: "impact", share: 0.5 }],
+          }
         : { duration: 1 },
   };
   const kick: IAutoMovieIntent & { anchor: string } = {
@@ -64,7 +72,10 @@ export function test_engine_composition_resolve_schedule_index_event(): void {
   const placed: IAutoMovieSchedule = AutoMovieEngineSchedule.resolve(
     AutoMovieEngineComposition.parallel(
       kick,
-      AutoMovieEngineComposition.at("k", step, 0, { event: "impact", index: 0 }),
+      AutoMovieEngineComposition.at("k", step, 0, {
+        event: "impact",
+        index: 0,
+      }),
     ),
     laws,
   );

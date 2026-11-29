@@ -213,7 +213,7 @@ export namespace pickUpOver {
         },
       ],
       channels: [`${side}Arm`, `${side}Hand`],
-      contact: reach,
+      contact: "gripClosed",
       posture: (
         seconds: number,
         channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],

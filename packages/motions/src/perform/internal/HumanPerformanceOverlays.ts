@@ -257,7 +257,7 @@ export namespace HumanPerformanceOverlays {
  */
 type IPlaceResult = {
   duration: number;
-  contact?: number;
+  contact?: string;
   events: IPlaceEventsItemResult[];
 };
 

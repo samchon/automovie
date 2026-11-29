@@ -126,10 +126,13 @@ export interface IAutoMovieMotionHumanActionPlan {
   wields?: IAutoMovieMotionWieldedTool;
 
   /**
-   * Seconds from the start to the decisive instant (an impact, a landing, a
-   * grip), when the action has one.
+   * The name of the event in `events` at the decisive instant (an impact, a
+   * landing, a grip), when the action has one. The instant is that event's: its
+   * seconds are its share times the duration, the same reading as every other
+   * event's and as a cut's at it, so no second form of the instant can disagree
+   * with it.
    */
-  contact?: number;
+  contact?: string;
 
   /**
    * Seconds from the start to the contact a feint pretends: the instant its

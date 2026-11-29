@@ -24,6 +24,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -174,7 +175,8 @@ export namespace punch {
       from.plan.contact !== undefined
     ) {
       const elapsed: number =
-        from.share * from.plan.duration - from.plan.contact;
+        from.share * from.plan.duration -
+        motionHumanContact.seconds(from.plan)!;
       const same: boolean =
         hand(from.params as IAutoMovieMotionHumanPunch.IParams) === which;
       delivery = Math.max(
@@ -368,7 +370,7 @@ export namespace punch {
       record: (): IAutoMovieMotionHumanStrikingRecord.IRecord =>
         geometry().record,
       ...(p.feint === undefined
-        ? { contact: delivery }
+        ? { contact: "impact" }
         : { feigned: delivery }),
       posture: (
         seconds: number,

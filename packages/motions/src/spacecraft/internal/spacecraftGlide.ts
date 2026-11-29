@@ -260,7 +260,7 @@ function plan(
       { name: "catch", share: catchAt / duration },
       { name: "stop", share: 1 },
     ],
-    contact: catchAt,
+    contact: "catch",
     contacts: [
       {
         part,

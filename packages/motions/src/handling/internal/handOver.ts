@@ -418,7 +418,7 @@ export namespace handOver {
           support: { kind: "prop", subject: context.params.prop },
         },
       ],
-      contact: shared.offer,
+      contact: "offered",
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
         HumanHandoverUpright.posed(frameAt(seconds), side, turn(seconds)),
     };

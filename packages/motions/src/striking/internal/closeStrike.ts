@@ -568,7 +568,7 @@ export namespace closeStrike {
     return {
       duration,
       events,
-      ...(p.feint === undefined ? { contact: shown } : {}),
+      ...(p.feint === undefined ? { contact: "impact" } : {}),
       get contacts(): IAutoMovieMotionHumanActionPlan["contacts"] {
         return build().contacts;
       },

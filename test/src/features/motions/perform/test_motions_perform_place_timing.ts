@@ -8,16 +8,20 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanPerformanceLayers } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceLayers";
 import { HumanPerformancePlaceTiming } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePlaceTiming";
 
-/** A 4 s plan with its contact at 3 s and events at a quarter, half and end. */
+/**
+ * A 4 s plan with events at a quarter, half, three quarters and end, its
+ * contact the `hit` at 3 s.
+ */
 const PLAN: Pick<
   IAutoMovieMotionHumanActionPlan,
   "duration" | "contact" | "events"
 > = {
   duration: 4,
-  contact: 3,
+  contact: "hit",
   events: [
     { name: "a", share: 0.25 },
     { name: "b", share: 0.5 },
+    { name: "hit", share: 0.75 },
     { name: "c", share: 1 },
   ],
 };
@@ -38,10 +42,11 @@ function listed(cues: readonly IAutoMovieScheduleCue[]): string {
  *
  * Scenarios:
  *
- * 1. Entered half way, the plan's 2 s left hold its contact at 1 s, its event at a
- *    half at the start and its end's at the end; the quarter's is gone.
- * 2. Entered past the contact, no contact is left; entered at the end, the end's
- *    event falls at the start of nothing.
+ * 1. Entered half way, the plan's 2 s left hold its contact, the `hit` event, at a
+ *    half (1 s), its event at a half at the start and its end's at the end; the
+ *    quarter's is gone.
+ * 2. Entered past the contact's event, no contact is left; entered at the end, the
+ *    end's event falls at the start of nothing.
  * 3. A window from 1 to 3 s fading 0.5 s is full at 1.5 s and leaves at 2.5 s; a 5
  *    s fade is held to half the window; with none asked the overlay's 0.2 s
  *    fade is used.
@@ -56,9 +61,10 @@ export function test_motions_perform_place_timing(): void {
     HumanPerformancePlaceTiming(PLAN, 0.5),
     {
       duration: 2,
-      contact: 1,
+      contact: "hit",
       events: [
         { name: "b", share: 0 },
+        { name: "hit", share: 0.5 },
         { name: "c", share: 1 },
       ],
     } satisfies IAutoMovieIntentTiming,

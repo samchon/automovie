@@ -380,7 +380,7 @@ export namespace StrikingBlade {
         ...StrikingHeld.grips(tool),
         ...(supporting === undefined ? [] : [motionHumanHeld.grip(supporting)]),
       ],
-      contact: clock.at(stroke.decisive ?? "stroke"),
+      contact: stroke.decisive ?? "stroke",
       holds: [
         ...StrikingHeld.holds(context, tool),
         ...(supporting === undefined

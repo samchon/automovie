@@ -268,7 +268,8 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     duration,
     contacts: base.contacts,
     hands: ["left", "right"],
-    contact: firstAt,
+    // The first pitched string the sweep crosses.
+    contact: down ? "string3" : "string2",
     events: [
       { name: "stop", share: stopAt / duration },
       { name: "sweepStart", share: sweepStartAt / duration },

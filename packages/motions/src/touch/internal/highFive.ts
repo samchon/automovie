@@ -433,7 +433,7 @@ export namespace highFive {
           ? c
           : { ...c, from: c.from <= 0 ? 0 : share(c.from), to: share(c.to) },
       ),
-      ...(plan.contact === undefined ? {} : { contact: plan.contact + lead }),
+      // The plan's contact names one of the events, moved with them.
       posture: (
         seconds: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],

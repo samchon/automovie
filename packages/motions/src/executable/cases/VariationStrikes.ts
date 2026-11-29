@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
 import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -351,7 +352,10 @@ function defended(
       audit: AutoMovieEngineVector3.subtract(record.planned, record.offset),
       point: StrikingBody.region(
         struck,
-        standing.bones("b", punch.start + punch.plan.contact),
+        standing.bones(
+          "b",
+          punch.start + motionHumanContact.seconds(punch.plan)!,
+        ),
         "abdomen",
         punch.plan.aimed,
       ).point,

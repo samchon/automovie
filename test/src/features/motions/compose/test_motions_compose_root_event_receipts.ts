@@ -3,16 +3,11 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
-import {
-  AutoMovieMotionHumanBase
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBase";
-import {
-  composeMotionHumanAction
-} from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBase";
+import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 
 /**
  * Construct one action with two event names at the same physical instant.
@@ -45,15 +40,17 @@ export function test_motions_compose_root_event_receipts(): void {
     4,
     posture,
   );
-  const unmarked: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({ base, clock, primitives: [] });
-  const marked: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base,
-      clock,
-      primitives: [],
-      contact: "signal",
-    });
+  const unmarked: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock,
+    primitives: [],
+  });
+  const marked: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock,
+    primitives: [],
+    contact: "signal",
+  });
   TestValidator.equals(
     "both event identities appear at the same share",
     unmarked.events,
@@ -65,6 +62,6 @@ export function test_motions_compose_root_event_receipts(): void {
   );
   TestValidator.predicate(
     "only the explicitly named optional contact becomes a receipt",
-    marked.contact === 1 && unmarked.contact === undefined,
+    marked.contact === "signal" && unmarked.contact === undefined,
   );
 }

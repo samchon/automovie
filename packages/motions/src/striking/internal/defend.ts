@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPunch,
 } from "@automovie/interface";
 
+import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { DefenceOutcome } from "./DefenceOutcome";
@@ -143,7 +144,7 @@ export namespace defend {
       (e) => e.name === "shown" || e.name === "chamber",
     )?.share;
     const decisive: number | undefined =
-      attack.plan.contact ??
+      motionHumanContact.seconds(attack.plan) ??
       attack.plan.feigned ??
       (shown === undefined ? undefined : shown * attack.plan.duration);
     if (decisive === undefined)

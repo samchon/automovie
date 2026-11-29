@@ -43,7 +43,7 @@ export const ropeSkip = {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRopeSkip.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const hop: ropeSkipHop.IHop = ropeSkipHop(context.params, context.start);
-    const { duration, takeoff, landed, under } = hop;
+    const { duration, takeoff, landed } = hop;
     if (
       context.entry.base.kind !== "standing" ||
       SIDES.some(
@@ -90,7 +90,7 @@ export const ropeSkip = {
     return {
       duration,
       events: hop.events,
-      contact: under,
+      contact: "ropeUnder",
       contacts: SIDES.flatMap(
         (
           side: (typeof SIDES)[number],

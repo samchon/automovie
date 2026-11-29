@@ -428,7 +428,7 @@ function planHumanSittingVolley(
       { name: "palmRelease", share: HumanSittingVolleyData.RELEASE },
       { name: "receive", share: HumanSittingVolleyData.RECEIVE },
     ],
-    contact: HumanSittingVolleyData.RECEIVE * seconds,
+    contact: "receive",
     contacts: [
       {
         part: "seat",

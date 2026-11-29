@@ -11,8 +11,9 @@ import type {
  * Everything that reads a plan trusts its declarations: an author cuts at an
  * event, a reaction aligns to one, the foot audit reads the plant windows. A
  * plan whose event lies outside its action, whose two events share a name,
- * whose window ends before it starts or whose decisive instant lies after its
- * end misleads all of them without any pose looking wrong. `faults` reads those
+ * whose window ends before it starts, whose decisive instant is none of its
+ * events or whose feint lies after its end misleads all of them without any
+ * pose looking wrong. `faults` reads those
  * declarations against what their owners document; `order` and `shared` read
  * the named instants a law's contract speaks of.
  */
@@ -55,11 +56,12 @@ export namespace AutoMovieMotionHumanAuditTiming {
         for (const c of span.plan.contacts)
           if (c.from < 0 || c.from > c.to || c.to > 1)
             say(`${c.kind} of ${c.part} from ${c.from} to ${c.to}`);
-        for (const key of ["contact", "feigned"] as const) {
-          const at: number | undefined = span.plan[key];
-          if (at !== undefined && (at < 0 || at > D + eps))
-            say(`${key} at ${at} s of ${D}`);
-        }
+        // The contact is one of the events, whose shares are read above.
+        if (span.plan.contact !== undefined && !names.has(span.plan.contact))
+          say(`contact ${span.plan.contact} is none of its events`);
+        const feigned: number | undefined = span.plan.feigned;
+        if (feigned !== undefined && (feigned < 0 || feigned > D + eps))
+          say(`feigned at ${feigned} s of ${D}`);
         if (span.plan.contact !== undefined && span.plan.feigned !== undefined)
           say("both a contact and a feigned contact");
       },

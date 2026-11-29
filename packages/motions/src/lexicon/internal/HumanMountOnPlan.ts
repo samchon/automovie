@@ -842,7 +842,7 @@ export function HumanMountOnPlan(
       { name: "seated", share: climb / duration },
     ],
     contacts,
-    contact: touch,
+    contact: "seatContact",
     base: { kind: "seated", seat },
     posture: (seconds: number): IAutoMovieMotionHumanPosture => {
       const t: number = Math.min(duration, Math.max(0, seconds));

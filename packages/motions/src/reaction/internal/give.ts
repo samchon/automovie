@@ -214,14 +214,14 @@ export namespace give {
                   clock.envelope(rise, fall, seconds),
               ),
           });
-    return {
-      ...composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.under(context, clock.duration),
-        clock,
-        primitives: [primitive],
-      }),
-      contact: 0,
-    };
+    // The decisive instant is the start: the phrase's `ready`, which no
+    // preparation delays.
+    return composeMotionHumanAction({
+      base: AutoMovieMotionHumanBase.under(context, clock.duration),
+      clock,
+      primitives: [primitive],
+      contact: "ready",
+    });
   }
 
   /*

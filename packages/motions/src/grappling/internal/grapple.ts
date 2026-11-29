@@ -198,9 +198,7 @@ export namespace grapple {
         ...floor,
         base,
         events: beats,
-        ...(landing === undefined
-          ? {}
-          : { contact: landing.share * floor.duration }),
+        ...(landing === undefined ? {} : { contact: landing.name }),
       };
 
     const regions: ReturnType<typeof grappleStances.regions> =
@@ -238,7 +236,7 @@ export namespace grapple {
       base,
       events: beats,
       contacts,
-      contact: clock.at("take"),
+      contact: "grip",
     };
   }
 

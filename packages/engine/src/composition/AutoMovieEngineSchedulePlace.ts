@@ -23,14 +23,17 @@ import { AutoMovieEngineScheduleWalk } from "./AutoMovieEngineScheduleWalk";
 export namespace AutoMovieEngineSchedulePlace {
   /**
    * Place one intent: its timing, its cut, its entry with the outcome and the
-   * state the laws read of it, and its anchor.
+   * state the laws read of it, and its anchor. The entry's contact is the
+   * timing's contact event placed as every event is, `start + share *
+   * duration`, kept when its share is no later than the cut's.
    *
    * @param walk The walk.
    * @param intent The intent.
    * @param start Where it starts, film seconds.
    * @returns Where it ends, film seconds.
-   * @throws {AutoMovieEngineScheduleError} When its timing is invalid, its cut
-   *   is, or its anchor is already placed.
+   * @throws {AutoMovieEngineScheduleError} When its duration is negative, its
+   *   contact names none of its events, its cut is invalid, or its anchor is
+   *   already placed.
    */
   export function intent(
     walk: IAutoMovieScheduleWalk.IWalk,
@@ -58,16 +61,21 @@ export namespace AutoMovieEngineSchedulePlace {
         `Invalid duration of ${intent.subject}.${intent.capability}`,
         { ...who, code: "timing", value: timing.duration },
       );
-    if (
-      timing.contact !== undefined &&
-      (timing.contact < 0 || timing.contact > timing.duration)
-    )
+    // The contact is one of the timing's events, placed where that event is.
+    const contact: IAutoMovieMotionEvent | undefined =
+      timing.contact === undefined
+        ? undefined
+        : timing.events?.find(
+            (e: IAutoMovieMotionEvent): boolean => e.name === timing.contact,
+          );
+    if (timing.contact !== undefined && contact === undefined)
       throw new AutoMovieEngineScheduleError(
-        `Contact outside ${intent.subject}.${intent.capability}`,
+        `The contact ${timing.contact} of ${intent.subject}.${intent.capability} is none of its events`,
         { ...who, code: "timing", value: timing.contact },
       );
     // A cut ends the entry early at a share or a named event; a contact
-    // after the cut never happens.
+    // after the cut never happens. Both are shares of the duration, so a cut
+    // at the contact's own event keeps it.
     const cut: IAutoMovieScheduleCut.ICut | undefined =
       AutoMovieEngineScheduleCut.of(walk, intent, timing, start, context);
     const length: number =
@@ -79,9 +87,10 @@ export namespace AutoMovieEngineSchedulePlace {
       subject: intent.subject,
       intent,
       start,
-      ...(timing.contact === undefined || timing.contact > length
+      ...(contact === undefined ||
+      (cut !== undefined && contact.share > cut.share)
         ? {}
-        : { contact: start + timing.contact }),
+        : { contact: start + contact.share * timing.duration }),
       end: start + length,
       ...(cut === undefined ? {} : { cut }),
       ...(timing.events === undefined

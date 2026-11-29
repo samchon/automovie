@@ -505,7 +505,7 @@ export namespace footStrike {
     return {
       duration,
       events: clock.events(),
-      contact: shown,
+      contact: "impact",
       get contacts(): IAutoMovieMotionHumanActionPlan["contacts"] {
         return shape.read().contacts;
       },

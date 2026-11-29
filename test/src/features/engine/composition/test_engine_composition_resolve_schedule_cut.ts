@@ -43,6 +43,11 @@ import { TestValidator } from "@nestia/e2e";
  * 9. A saved proximity cut, read at the raw boundary, reaches the timing, cut,
  *    alignment, outcome and state laws as one tagged intent. Repeated
  *    references share it, preserving synced resume and interruption.
+ * 10. A sit whose contact is its `seatContact` event, cut at that event, keeps the
+ *     contact at the cut's end. Its duration, 2.471393930169902 s, puts the
+ *     event's share times the duration a rounding below the contact's second,
+ *     1.5013939301699017 s, so a contact kept in seconds against a cut's length
+ *     was dropped there (campaign #4329).
  *
  * @evidence contracts/development/common.md#meaningful-documentation Distinguishes fixed, event, anchored and proximity cuts, exact legacy variant admission, contact retention, and same-subject and cross-subject resume.
  * @evidence contracts/development/testing.md#behavioral-verification Resolves small typed sequences and parallel compositions with prepared timing and proximity laws. Reads start and end times, cut and interruption fields, refusal details and recorded normalized intent identities.
@@ -54,15 +59,21 @@ export function test_engine_composition_resolve_schedule_cut(): void {
       intent.capability === "kick"
         ? {
             duration: 2,
-            contact: 1,
+            contact: "impact",
             events: [
               { name: "chamber", share: 0.3 },
               { name: "impact", share: 0.5 },
             ],
           }
-        : intent.capability === "guard"
-          ? { duration: 2 }
-          : { duration: 1 },
+        : intent.capability === "sit"
+          ? {
+              duration: SIT,
+              contact: "seatContact",
+              events: [{ name: "seatContact", share: SEATED / SIT }],
+            }
+          : intent.capability === "guard"
+            ? { duration: 2 }
+            : { duration: 1 },
   };
   function kick(until?: IAutoMovieIntent["until"]): IAutoMovieIntent {
     return {
@@ -391,4 +402,24 @@ export function test_engine_composition_resolve_schedule_cut(): void {
     "another subject's synced part keeps the cursor",
     close(other.entries.find((e) => e.intent.capability === "stand")!.start, 2),
   );
+
+  // 10. A cut at the contact's own event keeps the contact.
+  const seated: IAutoMovieScheduleEntry = run({
+    subject: "a",
+    capability: "sit",
+    until: { type: "event", event: "seatContact" },
+  }).entries[0]!;
+  TestValidator.predicate(
+    "a cut at the contact's event keeps the contact at the cut",
+    seated.contact !== undefined && seated.contact === seated.end,
+  );
 }
+
+/**
+ * A sit's duration, seconds: its contact share times it falls a rounding below
+ * the contact's second.
+ */
+const SIT: number = 2.471393930169902;
+
+/** The sit's contact second, as its clock reads it. */
+const SEATED: number = 1.5013939301699017;

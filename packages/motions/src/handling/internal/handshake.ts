@@ -362,7 +362,7 @@ export namespace handshake {
           },
         },
       ],
-      contact: reach,
+      contact: "gripClosed",
       posture: playback.posture,
     };
 

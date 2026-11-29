@@ -390,7 +390,7 @@ export function putDownPlan(
             },
           ],
         }),
-    contact: down,
+    contact: "placed",
     posture: (
       seconds: number,
       _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],

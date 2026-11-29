@@ -20,6 +20,7 @@ import type {
 
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
 import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
@@ -353,7 +354,8 @@ export namespace HumanSwordParry {
         reason: `${p.against} wields no blade for a parry to meet`,
         fix: "parry the anchor of a cut or a thrust made with a blade, or leave `against` out to drill the parry",
       });
-    const decisive: number = attack.plan.contact ?? attack.plan.duration;
+    const decisive: number =
+      motionHumanContact.seconds(attack.plan) ?? attack.plan.duration;
     const seconds: number = attack.start + decisive;
 
     // The stopped attack stays where it was met until it turns back.

@@ -22,6 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { handOver } from "../../handling/internal/handOver";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -132,7 +133,7 @@ export namespace disarm {
     });
     const duration: number = grabbed.duration;
     const closed: number =
-      grabbed.contact ??
+      motionHumanContact.seconds(grabbed) ??
       duration *
         (grabbed.events.find(
           (e: IAutoMovieMotionEvent): boolean => e.name === "stroke",

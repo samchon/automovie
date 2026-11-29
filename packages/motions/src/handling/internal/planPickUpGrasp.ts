@@ -352,7 +352,7 @@ export function planPickUpGrasp(
           : { use: context.params.use }),
       },
     ],
-    contact: reach,
+    contact: "gripClosed",
     posture: (
       seconds: number,
       _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],

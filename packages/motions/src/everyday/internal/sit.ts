@@ -463,7 +463,7 @@ export namespace sit {
           { name: "seated", share: descent / duration },
         ],
         contacts,
-        contact,
+        contact: "seatContact",
         base,
         posture: (
           seconds: number,

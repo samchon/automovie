@@ -291,7 +291,7 @@ export namespace cartwheel {
       duration,
       events,
       contacts: borne,
-      contact: inverted,
+      contact: "inverted",
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
         seconds >= duration ? landed() : turning(seconds),
     };

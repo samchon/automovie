@@ -286,7 +286,7 @@ export namespace kick {
                 StrikingSkill.strike(context.skill) -
               offset,
           }
-        : { contact: timing.impact - offset }),
+        : { contact: "impact" }),
       posture: (
         seconds: number,
         _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],

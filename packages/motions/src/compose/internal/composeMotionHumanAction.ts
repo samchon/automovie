@@ -1,5 +1,6 @@
 import type {
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanComposeAutoMovieMotionHumanAction,
   IAutoMovieMotionHumanContactWindow,
@@ -14,6 +15,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
+import { motionHumanContact } from "./motionHumanContact";
 
 /*
  * An action composed of part primitives over a base.
@@ -273,9 +275,13 @@ export function composeMotionHumanAction(
           : [],
     ),
   ];
+  const events: IAutoMovieMotionEvent[] = props.clock.events();
+  // The contact is one of the plan's events, named (`motionHumanContact`).
+  if (props.contact !== undefined)
+    motionHumanContact.share({ contact: props.contact, events });
   const plan: IAutoMovieMotionHumanActionPlan = {
     duration,
-    events: props.clock.events(),
+    events,
     contacts,
     ...(follows.length === 0 ? {} : { follows }),
     ...(legsStill === undefined ? {} : { legsStill }),
@@ -285,9 +291,7 @@ export function composeMotionHumanAction(
           written(p).includes(c),
         ),
     ),
-    ...(props.contact === undefined
-      ? {}
-      : { contact: props.clock.at(props.contact) }),
+    ...(props.contact === undefined ? {} : { contact: props.contact }),
     ...(base.holds === undefined ? {} : { holds: base.holds }),
     // Solved once the performance is placed: the base's own solution, then
     // each primitive's on the posture so far (`IAutoMovieMotionHumanPrimitive.ready`).

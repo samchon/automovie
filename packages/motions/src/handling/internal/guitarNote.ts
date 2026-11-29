@@ -133,7 +133,7 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
     duration,
     contacts: base.contacts,
     hands: ["left", "right"],
-    contact: pluckAt,
+    contact: "pluck",
     events: [
       { name: "stop", share: stopAt / duration },
       { name: "pluck", share: pluckAt / duration },

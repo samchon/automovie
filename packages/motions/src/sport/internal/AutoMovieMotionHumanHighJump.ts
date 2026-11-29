@@ -433,7 +433,7 @@ export namespace AutoMovieMotionHumanHighJump {
       duration,
       events,
       contacts,
-      contact: off + rising,
+      contact: "apex",
       base: { kind: "lying" },
       posture: (
         seconds: number,

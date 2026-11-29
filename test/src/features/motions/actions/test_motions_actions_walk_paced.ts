@@ -1,12 +1,8 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import {
-  walkPaced
-} from "../../../../../packages/motions/src/actions/internal/walkPaced";
-import type {
-  walkStation
-} from "../../../../../packages/motions/src/gait/internal/walkStation";
 import { TestValidator } from "@nestia/e2e";
 
+import { walkPaced } from "../../../../../packages/motions/src/actions/internal/walkPaced";
+import type { walkStation } from "../../../../../packages/motions/src/gait/internal/walkStation";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a few linear products, seconds. */
@@ -19,14 +15,15 @@ const ROUNDING: number = 1e-12;
  * the first film second that reaches it.
  *
  * Scenarios, a 2 s plan with `strike` at a quarter, a plant over its second
- * half and a contact at 1.5 s, on a table of half-second entries 0, 0, 0.5, 1,
- * 1, 2 (a late start, a stand at 1 s and a hurry to the end):
+ * half and its contact the event `touch` at 1.5 s, on a table of half-second
+ * entries 0, 0, 0.5, 1, 1, 2 (a late start, a stand at 1 s and a hurry to the
+ * end):
  *
  * 1. The paced plan lasts 2.5 s; its posture at 0.75 s reads the plan at 0.25 s,
  *    at 1.6 s at 1 s, standing, and at 2.25 s at 1.5 s.
  * 2. The strike at plan 0.5 s moves to 1 s, share 0.4; the plant's start at plan 1
- *    s to 1.5 s, the first second the clock reaches it, share 0.6; the contact
- *    at plan 1.5 s to 2.25 s.
+ *    s to 1.5 s, the first second the clock reaches it, share 0.6; the contact,
+ *    still named `touch`, with its event at plan 1.5 s to 2.25 s.
  * 3. A table of one entry returns the plan as it is.
  *
  * @evidence contracts/development/common.md#meaningful-documentation A tabulated walk holds or advances the plan clock and moves events and contacts to their first reachable film seconds.
@@ -36,7 +33,10 @@ const ROUNDING: number = 1e-12;
 export function test_motions_actions_walk_paced(): void {
   const plan: walkStation.IPlan = {
     duration: 2,
-    events: [{ name: "strike", share: 0.25 }],
+    events: [
+      { name: "strike", share: 0.25 },
+      { name: "touch", share: 0.75 },
+    ],
     contacts: [
       {
         part: "leftFoot",
@@ -46,7 +46,7 @@ export function test_motions_actions_walk_paced(): void {
         support: { kind: "ground" },
       },
     ],
-    contact: 1.5,
+    contact: "touch",
     posture: (seconds: number): IAutoMovieMotionHumanPosture => ({
       root: { x: seconds, y: 0, z: 0 },
       yaw: 0,
@@ -69,7 +69,8 @@ export function test_motions_actions_walk_paced(): void {
     nclose(paced.events[0]!.share, 0.4, ROUNDING) &&
       nclose(paced.contacts[0]!.from, 0.6, ROUNDING) &&
       nclose(paced.contacts[0]!.to, 1, ROUNDING) &&
-      nclose(paced.contact!, 2.25, ROUNDING),
+      paced.contact === "touch" &&
+      nclose(paced.events[1]!.share, 2.25 / 2.5, ROUNDING),
   );
   TestValidator.predicate("one entry", walkPaced(plan, 0.5, [0]) === plan);
 }

@@ -415,7 +415,7 @@ function planHumanHandrimStroke(
   return {
     ...base,
     hands: active,
-    contact: approach,
+    contact: "catch",
     events: phases.events,
     contacts: [...base.contacts, ...windows],
     posture,

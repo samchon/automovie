@@ -1,8 +1,7 @@
 import type { IAutoMovieMotionHumanAuditTiming } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditTiming
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTiming";
 import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanAuditTiming } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTiming";
 
 /**
  * `AutoMovieMotionHumanAuditTiming` reads what placed actions declare about
@@ -16,7 +15,8 @@ import { TestValidator } from "@nestia/e2e";
  * 1. The two cohere: no fault.
  * 2. A nod entered at 2.5 s, before the wave ends at 3 s, with an event at share
  *    1.5, two events named `ready`, a grip window ending before it starts, and
- *    a contact past its end alongside a feigned contact, lists each fault.
+ *    a contact naming none of its events alongside a feigned contact, lists
+ *    each fault.
  * 3. The wave's `ready` falls at 1.5 s; its order `relax`, `ready` puts `ready`
  *    before `relax`, and a missing `stroke` is named; its `ready` and the nod's
  *    are 2 s apart; an undeclared event is refused.
@@ -77,7 +77,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_timing(): void 
           support: { kind: "ground" },
         },
       ],
-      contact: 2,
+      contact: "impact",
       feigned: 0.5,
     },
   };
@@ -89,7 +89,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_timing(): void 
       "1 nod: event ready twice",
       "1 nod: event late at share 1.5",
       "1 nod: grip of rightHand from 0.6 to 0.4",
-      "1 nod: contact at 2 s of 1",
+      "1 nod: contact impact is none of its events",
       "1 nod: both a contact and a feigned contact",
     ],
   );

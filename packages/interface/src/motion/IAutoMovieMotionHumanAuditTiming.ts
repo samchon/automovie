@@ -16,8 +16,8 @@ import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHuman
  */
 export namespace IAutoMovieMotionHumanAuditTiming {
   /**
-   * A placed action as this audit reads it. `AutoMovieMotionHumanPerformance.segments` yields
-   * such spans.
+   * A placed action as this audit reads it.
+   * `AutoMovieMotionHumanPerformance.segments` yields such spans.
    */
   export interface ISpan {
     /** The action's name, for findings. */
@@ -47,8 +47,8 @@ export namespace IAutoMovieMotionHumanAuditTiming {
     /** The declared contact windows, shares of the duration. */
     contacts: readonly IAutoMovieMotionHumanContactWindow[];
 
-    /** Seconds from the start to the decisive instant. */
-    contact?: number;
+    /** The name of the event at the decisive instant. */
+    contact?: string;
 
     /** Seconds from the start to the contact a feint pretends. */
     feigned?: number;

@@ -357,7 +357,7 @@ export function poleVaultFinish(
     contacts,
     launches: [launch],
     drives,
-    contact: off,
+    contact: "takeoff",
     base: { kind: "lying" },
     posture: (
       t: number,

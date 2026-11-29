@@ -470,7 +470,7 @@ export namespace knee {
       duration,
       events,
       contacts,
-      contact: impact,
+      contact: "impact",
       record,
       prepare: (): void => {
         shown = {};

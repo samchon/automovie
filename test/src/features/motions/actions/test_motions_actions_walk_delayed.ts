@@ -2,11 +2,10 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  walkDelayed
-} from "../../../../../packages/motions/src/actions/internal/walkDelayed";
 import { TestValidator } from "@nestia/e2e";
 
+import { walkDelayed } from "../../../../../packages/motions/src/actions/internal/walkDelayed";
+import { motionHumanContact } from "../../../../../packages/motions/src/compose/internal/motionHumanContact";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of one share's division, unitless. */
@@ -27,7 +26,8 @@ const ROUNDING: number = 1e-12;
  *    stays at 0.
  * 3. A contact open from the start stays open from it; its end at half the plan
  *    moves to 2 / 3.
- * 4. The plan's contact second 1 moves to 2.
+ * 4. The plan's contact, its event at half the plan (second 1), keeps its name and
+ *    moves to second 2 with the event.
  * 5. A read inside the wait reads the plan's start; a read at 2.5 s reads it at
  *    1.5 s.
  *
@@ -51,7 +51,7 @@ export function test_motions_actions_walk_delayed(): void {
         support: { kind: "ground" },
       },
     ],
-    contact: 1,
+    contact: "middle",
     posture: (seconds: number): IAutoMovieMotionHumanPosture => ({
       root: { x: seconds, y: 0, z: 0 },
       yaw: 0,
@@ -85,8 +85,12 @@ export function test_motions_actions_walk_delayed(): void {
       nclose(delayed.contacts[0]!.to, 2 / 3, ROUNDING),
   );
 
-  // 4. The contact second.
-  TestValidator.equals("the contact second", delayed.contact, 2);
+  // 4. The contact, the event at half the plan, moves with it.
+  TestValidator.predicate(
+    "the contact second",
+    delayed.contact === "middle" &&
+      nclose(motionHumanContact.seconds(delayed)!, 2, ROUNDING),
+  );
 
   // 5. The reads.
   TestValidator.equals("inside the wait", delayed.posture(0.5).root.x, 0);

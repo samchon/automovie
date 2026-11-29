@@ -14,6 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingLimb } from "./StrikingLimb";
@@ -172,10 +173,13 @@ export namespace StrikingVerdicts {
    * Returns: The second.
    */
   export function peak(segment: ITimed): number {
+    const contact: number | undefined = motionHumanContact.seconds(
+      segment.plan,
+    );
     return Math.min(
       segment.end,
-      segment.plan.contact !== undefined
-        ? segment.start + segment.plan.contact
+      contact !== undefined
+        ? segment.start + contact
         : (at(segment, "shown") ?? at(segment, "chamber") ?? segment.end),
     );
   }
@@ -204,7 +208,8 @@ export namespace StrikingVerdicts {
     const g: IAutoMovieMotionHumanSegment = strike.segment;
     const name: string = `${strike.id} ${g.id} contact`;
     const params: StrikingVerdicts.IDeclared = g.params;
-    if (g.plan.contact !== undefined && g.end < g.start + g.plan.contact - 1e-9)
+    const landing: number | undefined = motionHumanContact.seconds(g.plan);
+    if (landing !== undefined && g.end < g.start + landing - 1e-9)
       return {
         name,
         passed: strike.stop === undefined,

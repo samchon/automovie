@@ -277,7 +277,7 @@ export namespace roundOff {
       duration,
       events,
       contacts: borne,
-      contact: feetDown * duration,
+      contact: "feetDown",
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
         lay(carried(seconds), Math.min(duration, Math.max(0, seconds))),
     };

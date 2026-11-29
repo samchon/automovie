@@ -18,6 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { touch } from "../../touch/internal/touch";
 import { PairWalk } from "./PairWalk";
@@ -114,7 +115,7 @@ export namespace hostageHold {
       params: hold,
     });
     const duration: number = held.duration;
-    const placed: number = held.contact ?? duration / 3;
+    const placed: number = motionHumanContact.seconds(held) ?? duration / 3;
     if (back === 0)
       return {
         ...held,

@@ -495,7 +495,7 @@ export namespace receive {
           }
         : {}),
       hands: [side],
-      contact: shared.gripClosed,
+      contact: "gripClosed",
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
         HumanHandoverUpright.posed(frameAt(seconds), side, turn(seconds)),
     };

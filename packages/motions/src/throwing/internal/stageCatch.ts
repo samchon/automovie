@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
+import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { catchObject } from "./catchObject";
 
@@ -134,7 +135,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
       context,
       interception,
     );
-    const contact: number | undefined = plan.contact;
+    const contact: number | undefined = motionHumanContact.seconds(plan);
     if (
       contact === undefined ||
       released < source.entryTime ||

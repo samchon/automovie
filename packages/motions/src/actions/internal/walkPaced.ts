@@ -75,7 +75,8 @@ export function walkPaced(
         to: moved(c.to),
       }),
     ),
-    ...(plan.contact === undefined ? {} : { contact: toFilm(plan.contact) }),
+    // The contact is one of the events, moved with them.
+    ...(plan.contact === undefined ? {} : { contact: plan.contact }),
     ...(source === undefined
       ? {}
       : {

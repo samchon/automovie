@@ -277,7 +277,7 @@ function planHumanLanceCouch(
         share: Math.min(1, (strike + params.lower) / duration),
       },
     ],
-    contact: strike,
+    contact: "strike",
     contacts: windows,
     base: entered,
     holds: StrikingHeld.holds(context, tool),
