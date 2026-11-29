@@ -637,16 +637,14 @@ Unfinished:
 | Fits, the tree, the shared round | Not started; they wait for the joints batch |
 | Wiring requests | Written above; none made |
 
-*Read 2026-11-29*, the queue's first command (`FamilyConicBody.ts face.<part> --precheck`, the parts declared from `FamilyConicHeadParts.build` on the stored landmarks, each the head's skin clipped by its region; the eye, the nose and the lips closing behind their faces by `opening` with `around` 0.5):
+*Read 2026-11-29*, the queue's first command (`FamilyConicBody.ts face.<part> --precheck`). The parts are declared from `FamilyConicHeadParts.build` on the stored landmarks, each the head's skin clipped by its region. They read the head's skin that sees the outside (`FamilyConicOuterSkin`: its largest piece past the whole head, 41,023 of 64,094 triangles; read through the mouth's lining, the lips' course point stood in the oral cavity and no section of the lips was read). The eye, the nose and the lips close behind their faces by a polar Hermite round the course, since they have no whole section whose tube a closure could continue (across the chord, every section of the eye and the nose left its course point outside):
 
-| Part | Sections read | Finding |
+| Part | Sections read | Rays that fold, of 720 |
 | --- | --- | --- |
-| `face.head` | 141, none skipped | Rays fold at stations 52.5 to 72 (up to 136 of 720 rays), where the design expected none about this course: to be read against the jaw's floor before the wall's fit |
-| `face.nose` | 107 | Every section closed across its opening's chord, so the course point stands outside it: the closure round the course does not take |
-| `face.eye` | 81 | The same: the lids' arc is too short for the closure's two arcs to stand ahead of the course, and the chord closes it |
-| `face.lips` | 11 | Stations 3 to 41.5 have no loop round the course on the head's piece (`no loop round the course`) |
-
-So before any fit, the opening's closure must be made to hold a part whose kept skin is a front arc (the eye, the lips, the nose), and the lips' sagittal sections need the head's piece closed across the neck. The precheck's other rows are in that run's `family-conic-body` folder.
+| `face.head` | 141, none skipped | At stations 57 to 72, up to 52, under the jaw; the design expected none about this course |
+| `face.nose` | 107 | Up to 117 at stations 0.5 to 4.5, where the base meets the lip; all at 48.5 and 50 to 51, near nasion |
+| `face.eye` | 81 | 1 to 8, with all at station 23 |
+| `face.lips` | 89, none skipped | 1 to 5 |
 
 First steps on resumption:
 

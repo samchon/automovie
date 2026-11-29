@@ -3,6 +3,7 @@ import { FamilyConicDivide } from "./FamilyConicDivide";
 import { FamilyConicExcursion as X } from "./FamilyConicExcursion";
 import { FamilyConicFit as F } from "./FamilyConicFit";
 import { FamilyConicHeadParts } from "./FamilyConicHeadParts";
+import { FamilyConicOuterSkin } from "./FamilyConicOuterSkin";
 import { FamilyConicLoft as K } from "./FamilyConicLoft";
 import { FamilyConicLoop } from "./FamilyConicLoop";
 import { FamilyConicRelief as H } from "./FamilyConicRelief";
@@ -1758,6 +1759,18 @@ export namespace FamilyConicBody {
     // The face's parts (`docs/techniques/face-one-shot.md`, The design, decided): the head's wall on the neck's and the head's course, the
     // nose on its own course, the +Z eye on the canthal line and the lips on the muzzle line, each the head's skin clipped by the face's
     // dividing surfaces (`FamilyConicHeadParts`), complementary by construction. The neck's base centre is the face instrument's.
+    // The face's parts read the head's skin that sees the outside (`FamilyConicOuterSkin`): its largest piece, the eyeballs left out, past
+    // the whole head; the mouth's lining, the nasal vestibules and the eye sockets drop out. Built once a run.
+    let faceSkinMesh: R.ISource["body"] | undefined;
+    function faceSkin(): R.ISource["body"] {
+      if (faceSkinMesh === undefined) {
+        const head: R.ISource["body"] = source.head;
+        const piece: number[] = FamilyConicOuterSkin.pieces(head)[0]!;
+        faceSkinMesh = { positions: head.positions, indices: FamilyConicOuterSkin.outer({ positions: head.positions, indices: piece }, head) };
+        log("family-body-face-skin", { headTriangles: head.indices.length / 3, skinTriangles: piece.length / 3, outerTriangles: faceSkinMesh.indices.length / 3 });
+      }
+      return faceSkinMesh;
+    }
     const FACE_AROUND: number = Number(process.argv.find((a: string): boolean => a.startsWith("--face-around="))?.slice(14) ?? 0.5);
     function faceParts(): IPart[] {
       const L = AutoMovieHumanF1Landmarks;
@@ -2224,7 +2237,7 @@ export namespace FamilyConicBody {
       function gap(s: number): number {
         return (typeof part.gap === "function" ? part.gap(s) : (part.gap ?? GAP_MM));
       }
-      const skin: R.ISource["body"] = part.head === true ? source.head : part.whole === true ? source.all : source.body;
+      const skin: R.ISource["body"] = part.name.startsWith("face.") ? faceSkin() : part.head === true ? source.head : part.whole === true ? source.all : source.body;
       // `--air-skin=<directory>`: an air part's walls are the reference's skin and the generated trunk's together (a `zone` dump:
       // `mesh.positions.bin` in metres, `mesh.indices.bin`, `mesh.owners.json`, its faces owned by `trunk`), the nearest crossing along
       // each ray kept. A cutter must stay inside the walls it cuts: the stored slit cutter, read from the reference's walls alone, lost its
@@ -5100,6 +5113,33 @@ export namespace FamilyConicBody {
           return made;
         }
         report?.("outside", `continued: ${made}`, span);
+      }
+      // Round the course with no tube to continue (`IPart.around` on a part that is never whole, the face's eye, lips and nose, whose
+      // kept skin is a front arc on the wall): the dropped stretch runs round the course point the loop's own way, from the exit's phase
+      // to the entry's, and the closure is the polar cubic Hermite of the radius over that sweep with the kept skin's radius and its
+      // slope at both ends, so it meets the skin with its tangent and keeps the course inside. It is buried in the wall and observes
+      // nothing. Closed across the chord or by the conic instead, every section of these parts left its course point outside.
+      if (around !== undefined && tube === undefined) {
+        const a: number = Math.atan2(e1[1], e1[0]);
+        const sweep: number = (((Math.atan2(e2[1], e2[0]) - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        const [r1, r2]: number[] = [Math.hypot(e1[0], e1[1]), Math.hypot(e2[0], e2[1])];
+        // dr/dphi of the skin at an end: its tangent's radial over its circumferential part, times the radius.
+        function slope(at: C.P, along: C.P): number {
+          const radial: number = (along[0] * at[0] + along[1] * at[1]) / Math.hypot(at[0], at[1]);
+          const turn: number = (along[1] * at[0] - along[0] * at[1]) / Math.hypot(at[0], at[1]);
+          return Math.abs(turn) < 1e-6 ? 0 : (radial / turn) * Math.hypot(at[0], at[1]);
+        }
+        const [m1, m2]: number[] = [slope(e1, t1), slope(e2, t2)];
+        const steps: number = Math.max(8, Math.ceil(sweep / ((2 * Math.PI) / 180)));
+        const made: C.P[] = [];
+        for (let i: number = 1; i < steps; ++i) {
+          const t: number = i / steps;
+          const [h00, h10, h01, h11]: number[] = [2 * t * t * t - 3 * t * t + 1, t * t * t - 2 * t * t + t, -2 * t * t * t + 3 * t * t, t * t * t - t * t];
+          const r: number = Math.max(CLOSURE_LEAST, h00 * r1 + h10 * sweep * m1 + h01 * r2 + h11 * sweep * m2);
+          made.push([r * Math.cos(a + sweep * t), r * Math.sin(a + sweep * t)]);
+        }
+        report?.("around", `polar round the course over ${((sweep * 180) / Math.PI).toFixed(0)} degrees`);
+        return made;
       }
       const plain = meet(e1, t1, e2, [-t2[0], -t2[1]]);
       if (plain.a > 0 && plain.b > 0) {
