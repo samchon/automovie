@@ -571,25 +571,40 @@ export namespace AutoMovieArchetypeRide {
 
   /** One element of `instants` of `IRide`. */
   export interface IRideInstant {
+    /** The instant's second on the ride's clock. */
     seconds: number;
+
+    /** The instant's name, from the course or the support. */
     label: string;
   }
 
   /** One element of the `instants` argument of `along`. */
   export interface IAlongInstant {
+    /** The added instant's second on the ride's clock. */
     seconds: number;
+
+    /** The added instant's name, such as a crank's top dead centre. */
     label: string;
   }
 
   /** One element of `instants` of the `options` argument of `articulated`. */
   export interface IArticulatedOptionsInstant {
+    /** The added instant's second on the ride's clock. */
     seconds: number;
+
+    /** The added instant's name. */
     label: string;
   }
 
   /** The `options` argument of `articulated`. */
   export interface IArticulatedOptions {
+    /** Instants the support adds to the course's; none when absent. */
     instants?: readonly IArticulatedOptionsInstant[];
+
+    /**
+     * The model's root placement at a course state and second; the course
+     * state's own placement when absent.
+     */
     placement?: (
       state: AutoMovieArchetypeCourse.IState,
       seconds: number,

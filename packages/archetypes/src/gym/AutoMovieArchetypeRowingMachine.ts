@@ -330,14 +330,22 @@ export namespace AutoMovieArchetypeRowingMachine {
 
   /** The `SEAT`. */
   export interface ISeat {
+    /** The seat's width, metres. */
     width: number;
+
+    /** The seat's depth, metres. */
     depth: number;
+
+    /** The seat's thickness, metres. */
     thick: number;
   }
 
   /** The `PLATE`. */
   export interface IPlate {
+    /** Each stretcher plate's width, metres. */
     width: number;
+
+    /** Each stretcher plate's height, metres. */
     height: number;
   }
 }

@@ -11,38 +11,39 @@ import { bowLimbs } from "./internal/bowLimbs";
 /** Constructs the bow archetype from its recipe. */
 export namespace AutoMovieArchetypeBow {
   /**
-   * A bow an archer braces, draws and looses: a longbow, an Olympic recurve or a
-   * Korean horse bow.
+   * A bow an archer braces, draws and looses: a longbow, an Olympic recurve or
+   * a Korean horse bow.
    *
-   * It stands braced on its lower tip with its back toward `-Z`, the way an arrow
-   * flies, and its string toward `+Z`, the archer's side. Each limb runs straight
-   * from the grip at the bow's centre to its nock, hinged at the grip, and the
-   * string's two halves run from the limb tips to the nocking point, each a span
-   * laid again at every pose. `grip` is the bow's centre, taken from `+Z` in one
-   * hand with the stave along `+X`. `string` is the nocking point drawn back
-   * along `+Z`, from brace to the kind's draw length from the grip; `upperLimb`
-   * and `lowerLimb` follow it, each turned so its tip stays the string's half
-   * length from the nocking point, so naming a limb in a state is refused with
-   * `string` as its leader. `nock` rides the string, where an arrow's nock sits
-   * and the drawing hand takes it; `rest` is the stave's side at the grip, the
-   * `nockHeight` below the nocking point (Easton's half inch for a recurve,
-   * borrowed and provisional for the others), where the arrow's shaft lies. Its
-   * draw force at its stated draw length is a dimension, and `launchSpeed` gives
-   * the speed an arrow leaves at for a draw. A longbow's limbs and grip are wood,
-   * the approximations' wych elm; it stands on its wooden lower tip, so its
-   * body's friction is wood's on concrete. A horse bow is braced its read brace
-   * height clear of its grip, a recurve its maker's; their grips are the power
-   * grip band applied, and their bow lengths are taken as their lengths nock to
-   * nock, a choice the string's place reads; no maker read names their material,
-   * so they declare no surface and carry no friction. A crossbow, Payne-Gallwey's
-   * sporting crossbow with its cranequin (`CROSSBOW`), lies on its stock along
-   * `+Z` from the butt at the origin, its bolt flying `+Z` along the stock's
-   * groove: its `string` slides back toward the butt, following its `crank` by
-   * the cranequin's thirty turns for the string's travel, so naming the string in
-   * a state is refused with `crank` as its leader; its bow's halves follow the
-   * string as a bow's limbs do; `grip` and `foreEnd` mark separate hand contacts,
-   * `rail` gives the presentation line, `rest` marks the groove, `butt` the
-   * stock's end against the shoulder, `trigger` the trigger under the stock and
+   * It stands braced on its lower tip with its back toward `-Z`, the way an
+   * arrow flies, and its string toward `+Z`, the archer's side. Each limb runs
+   * straight from the grip at the bow's centre to its nock, hinged at the grip,
+   * and the string's two halves run from the limb tips to the nocking point,
+   * each a span laid again at every pose. `grip` is the bow's centre, taken
+   * from `+Z` in one hand with the stave along `+X`. `string` is the nocking
+   * point drawn back along `+Z`, from brace to the kind's draw length from the
+   * grip; `upperLimb` and `lowerLimb` follow it, each turned so its tip stays
+   * the string's half length from the nocking point, so naming a limb in a
+   * state is refused with `string` as its leader. `nock` rides the string,
+   * where an arrow's nock sits and the drawing hand takes it; `rest` is the
+   * stave's side at the grip, the `nockHeight` below the nocking point
+   * (Easton's half inch for a recurve, borrowed and provisional for the
+   * others), where the arrow's shaft lies. Its draw force at its stated draw
+   * length is a dimension, and `launchSpeed` gives the speed an arrow leaves at
+   * for a draw. A longbow's limbs and grip are wood, the approximations' wych
+   * elm; it stands on its wooden lower tip, so its body's friction is wood's on
+   * concrete. A horse bow is braced its read brace height clear of its grip, a
+   * recurve its maker's; their grips are the power grip band applied, and their
+   * bow lengths are taken as their lengths nock to nock, a choice the string's
+   * place reads; no maker read names their material, so they declare no surface
+   * and carry no friction. A crossbow, Payne-Gallwey's sporting crossbow with
+   * its cranequin (`CROSSBOW`), lies on its stock along `+Z` from the butt at
+   * the origin, its bolt flying `+Z` along the stock's groove: its `string`
+   * slides back toward the butt, following its `crank` by the cranequin's
+   * thirty turns for the string's travel, so naming the string in a state is
+   * refused with `crank` as its leader; its bow's halves follow the string as a
+   * bow's limbs do; `grip` and `foreEnd` mark separate hand contacts, `rail`
+   * gives the presentation line, `rest` marks the groove, `butt` the stock's
+   * end against the shoulder, `trigger` the trigger under the stock and
    * `stirrup` the iron ahead of the fore-end a foot holds down while spanning.
    *
    * @param params The kind, the model and a horse bow's draw weight, and any
@@ -205,9 +206,16 @@ export namespace AutoMovieArchetypeBow {
    * without read models.
    */
   export interface IKindModels {
+    /** The longbow approximations S1, S2 and S3. */
     longbow: "s1" | "s2" | "s3";
+
+    /** Hoyt's 68 and 70 in recurves on a 25 in Grand Prix riser. */
     recurve: "hoyt68" | "hoyt70";
+
+    /** The Freddie Warrior and Zenith horse bows. */
     horseBow: "warrior" | "zenith";
+
+    /** None: the crossbow has no read models. */
     crossbow: never;
   }
 
@@ -367,26 +375,58 @@ export namespace AutoMovieArchetypeBow {
 
   /** The `CROSSBOW`. */
   export interface ICrossbow {
+    /** The stock's extreme length, metres. */
     stock: number;
+
+    /** The stock's depth at the fore-end, metres. */
     fore: number;
+
+    /** The nut's centre from the fore-end, metres. */
     nut: number;
+
+    /** The string at rest ahead of the nut's centre, metres. */
     rest: number;
+
+    /** The string's travel along the stock to the lock's catch, metres. */
     travel: number;
+
+    /** The cranequin handle's full turns to span the string. */
     turns: number;
+
+    /** The cranequin handle's length, metres. */
     handle: number;
+
+    /** The cranequin's pin behind the catch, metres. */
     axle: number;
+
+    /** The trigger handle's length, metres. */
     trigger: number;
+
+    /** The trigger handle's diameter, metres. */
     triggerDiameter: number;
+
+    /** The trigger point's travel into the nut's notch, metres; provisional. */
     release: number;
+
+    /** The stirrup tread's width, metres. */
     stirrup: number;
+
+    /** The bow's thickness at its centre, metres. */
     thickness: number;
   }
 
   /** The `KOOI`. */
   export interface IKooi {
+    /** The straight-end bow's stroke factor, reused as authored. */
     straight: number;
+
+    /** The modern recurve's stroke factor, reused as authored. */
     recurve: number;
+
+    /** The borrowed launch efficiency, a ratio. */
     efficiency: number;
+
+    /** The arrow mass the efficiency was measured at, kilograms. */
     arrow: number;
   }
 }

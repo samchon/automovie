@@ -103,12 +103,16 @@ export namespace AutoMovieArchetypeSeat {
 
   /** A one-place seat; `places` can only be 1. */
   export interface ISingleParams extends ISharedParams {
+    /** Any one-place furniture kind: every kind but a bench or sofa. */
     kind: Exclude<Kind, "bench" | "sofa">;
+
+    /** The one place it seats; 1 when absent. */
     places?: 1;
   }
 
   /** A bench or sofa with one to four places. */
   export interface ISharedSeatParams extends ISharedParams {
+    /** A bench or sofa, whose one shared contact seats several. */
     kind: "bench" | "sofa";
   }
 

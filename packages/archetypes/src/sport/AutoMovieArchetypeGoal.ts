@@ -15,8 +15,8 @@ export namespace AutoMovieArchetypeGoal {
    *   choices the author supplied.
    * @param seed The seed used by the selected producer.
    * @returns The original model and its contacts.
-   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or dimension
-   *   cannot be realized.
+   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or
+   *   dimension cannot be realized.
    */
   export function create(
     params: AutoMovieArchetypeGoal.IParams,
@@ -138,13 +138,28 @@ export namespace AutoMovieArchetypeGoal {
    * without read nets.
    */
   export interface IKindNets {
+    /** None: a football goal has no read nets. */
     footballGoal: never;
+
+    /** None: a field hockey goal has no read nets. */
     fieldHockeyGoal: never;
+
+    /** None: an ice hockey goal has no read nets. */
     iceHockeyGoal: never;
+
+    /** None: a lacrosse goal has no read nets. */
     lacrosseGoal: never;
+
+    /** None: a handball goal has no read nets. */
     handballGoal: never;
+
+    /** None: a basketball hoop has no read nets. */
     basketballHoop: never;
+
+    /** FIVB 2.1.1's men's and women's net classes. */
     volleyballNet: "men" | "women";
+
+    /** None: a tennis net has no read nets. */
     tennisNet: never;
   }
 

@@ -20,6 +20,10 @@ export namespace AutoMovieArchetypeBowlingPin {
 
   /** The `params` argument of `create`. */
   export interface ICreateParams {
+    /**
+     * Scene object ID, distinct across the rack; the archetype's name when
+     * absent.
+     */
     id?: string;
   }
 }

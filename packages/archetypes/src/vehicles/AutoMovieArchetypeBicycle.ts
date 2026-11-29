@@ -666,7 +666,10 @@ export namespace AutoMovieArchetypeBicycle {
 
   /** The `PEDAL`. */
   export interface IPedal {
+    /** The pedal platform's width, metres. */
     width: number;
+
+    /** The pedal platform's depth, metres. */
     depth: number;
   }
 }

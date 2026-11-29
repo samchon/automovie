@@ -18,8 +18,8 @@ export namespace AutoMovieArchetypeInstrument {
    *   choices the author supplied.
    * @param seed The seed used by the selected producer.
    * @returns The original model and its contacts.
-   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or dimension
-   *   cannot be realized.
+   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or
+   *   dimension cannot be realized.
    */
   export function create(
     params: AutoMovieArchetypeInstrument.IParams,
@@ -38,12 +38,12 @@ export namespace AutoMovieArchetypeInstrument {
    * (https://ae.zildjian.com/wp-content/uploads/Zildjian_Drum_Method_Lesson_11.pdf).
    * The 0.85 m plate height is a scenic setting within Yamaha's CS650A range
    * (https://usa.yamaha.com/products/musical_instruments/drums/ac_drums/hardware/cymbal_stands/specs.html).
-   * The plate thickness, bell and stand proportions and assembly mass are scenic
-   * estimates for the rigid prop.
+   * The plate thickness, bell and stand proportions and assembly mass are
+   * scenic estimates for the rigid prop.
    *
    * @param params The scene id.
-   * @returns The mounted cymbal with the upward-facing `edge` on the rim at local
-   *   −Z and `bell` at the raised center.
+   * @returns The mounted cymbal with the upward-facing `edge` on the rim at
+   *   local −Z and `bell` at the raised center.
    */
   export function createCymbal(
     params: ICreateCymbalParams = {},
@@ -52,13 +52,13 @@ export namespace AutoMovieArchetypeInstrument {
   }
 
   /**
-   * A scenic wooden drumstick along +Y, with its butt at the origin. The overall
-   * length and shaft diameter follow the Vic Firth American Classic 5A
+   * A scenic wooden drumstick along +Y, with its butt at the origin. The
+   * overall length and shaft diameter follow the Vic Firth American Classic 5A
    * (https://vicfirth.com/products/american-classicr-5a-doubleglaze-double-coat-of-lacquer-finish).
    * The shoulder, spherical bead, grip placement and 50 g mass are scenic
-   * estimates. `face` is the bead's tangent point on +Z. The grip frame is offset
-   * by the same amount, so the line to the face follows the stick and the shaft
-   * clears the head when the bead lands.
+   * estimates. `face` is the bead's tangent point on +Z. The grip frame is
+   * offset by the same amount, so the line to the face follows the stick and
+   * the shaft clears the head when the bead lands.
    *
    * @param params The scene id.
    * @returns A rigid wooden stick with `grip` and `face` contacts.
@@ -70,10 +70,10 @@ export namespace AutoMovieArchetypeInstrument {
   }
 
   /**
-   * A full-size violin bow along +X, hair on the bottom, with a grip by the frog.
-   * The overall length (745 mm), hair length (649 mm), mass (61 g) and head
-   * height (23 mm) follow Birmingham City University's James Tubbs bow catalogue
-   * 10.31
+   * A full-size violin bow along +X, hair on the bottom, with a grip by the
+   * frog. The overall length (745 mm), hair length (649 mm), mass (61 g) and
+   * head height (23 mm) follow Birmingham City University's James Tubbs bow
+   * catalogue 10.31
    * (https://www.bcu.ac.uk/conservatoire/research/hic/the-collection/string-bow/10-31).
    * Stick diameter, frog width, grip placement and ribbon section are coarse
    * estimates. The stick is rigid. The hair contacts mark the underside of the
@@ -228,16 +228,19 @@ export namespace AutoMovieArchetypeInstrument {
 
   /** The `params` argument of `createCymbal`. */
   export interface ICreateCymbalParams {
+    /** Scene object ID; the archetype's name when absent. */
     id?: string;
   }
 
   /** The `params` argument of `createDrumstick`. */
   export interface ICreateDrumstickParams {
+    /** Scene object ID; the archetype's name when absent. */
     id?: string;
   }
 
   /** The `params` argument of `createViolinBow`. */
   export interface ICreateViolinBowParams {
+    /** Scene object ID; the archetype's name when absent. */
     id?: string;
   }
 }

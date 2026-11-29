@@ -283,8 +283,13 @@ export namespace AutoMovieArchetypeShield {
    * without read models.
    */
   export interface IKindModels {
+    /** The Wallace Collection's bucklers A315 and A316. */
     buckler: "a315" | "a316";
+
+    /** None: a round shield has no read models. */
     round: never;
+
+    /** None: a strapped shield has no read models. */
     strapped: never;
   }
 

@@ -330,13 +330,19 @@ export namespace AutoMovieArchetypeMotorcycle {
 
   /** A motorcycle with one of its read machines. */
   export interface IMotorcycleParams extends ISharedParams {
+    /** Selects the motorcycle. */
     kind: "motorcycle";
+
+    /** The CB500 Hornet or MT-07; drawn from the seed when absent. */
     model?: Exclude<Model, "pcx125">;
   }
 
   /** A scooter, the PCX125. */
   export interface IScooterParams extends ISharedParams {
+    /** Selects the scooter. */
     kind: "scooter";
+
+    /** The PCX125, the scooter's one read machine. */
     model?: "pcx125";
   }
 
@@ -462,7 +468,10 @@ export namespace AutoMovieArchetypeMotorcycle {
 
   /** The `SEAT`. */
   export interface ISeat {
+    /** The seat's width across the machine, metres. */
     width: number;
+
+    /** The seat's depth along the machine, metres. */
     depth: number;
   }
 

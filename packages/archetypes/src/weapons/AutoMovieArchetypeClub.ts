@@ -13,8 +13,8 @@ export namespace AutoMovieArchetypeClub {
    *   choices the author supplied.
    * @param seed The seed used by the selected producer.
    * @returns The original model and its contacts.
-   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or dimension
-   *   cannot be realized.
+   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or
+   *   dimension cannot be realized.
    */
   export function create(
     params: AutoMovieArchetypeClub.IParams,
@@ -137,7 +137,10 @@ export namespace AutoMovieArchetypeClub {
    * without read models.
    */
   export interface IKindModels {
+    /** The four maple bats S154, S155, T153 and T156. */
     bat: "s154" | "s155" | "t153" | "t156";
+
+    /** The Monadnock MP24 and MP26 batons. */
     baton: "mp24" | "mp26";
   }
 

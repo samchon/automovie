@@ -173,6 +173,7 @@ export namespace AutoMovieArchetypeWheelchair {
    * it.
    */
   export interface IKindModels {
+    /** The self-propelled series, seat widths and casters the sheet lists. */
     selfPropelled:
       | "ergo3-410-7"
       | "ergo3-460-7"
@@ -186,6 +187,8 @@ export namespace AutoMovieArchetypeWheelchair {
       | "sErgo115-400-7"
       | "sErgo115-450-7"
       | "sErgo115-500-7";
+
+    /** The transport series, seat widths and casters the sheet lists. */
     transport:
       | "ergo3-410-6"
       | "ergo3-460-6"

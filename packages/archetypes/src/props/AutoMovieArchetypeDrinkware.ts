@@ -167,12 +167,28 @@ export namespace AutoMovieArchetypeDrinkware {
    * without read models.
    */
   export interface IKindModels {
+    /** None: a mug has no read models. */
     mug: never;
+
+    /** None: a cup has no read models. */
     cup: never;
+
+    /** None: a glass has no read models. */
     glass: never;
+
+    /** None: a wine glass has no read models. */
     wineGlass: never;
+
+    /**
+     * The longneck beer bottles read: O-I's 30416, 30242 and 30001, and Berlin
+     * Packaging's Long Neck SE 330 ml.
+     */
     beerBottle: "oi30416" | "oi30242" | "oi30001" | "berlinSE330";
+
+    /** None: a water bottle has no read models. */
     waterBottle: never;
+
+    /** None: a wine bottle has no read models. */
     wineBottle: never;
   }
 

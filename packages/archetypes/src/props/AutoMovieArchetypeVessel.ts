@@ -15,8 +15,8 @@ export namespace AutoMovieArchetypeVessel {
    *
    * @param params Saved kind, optional scene ID and applicable finite
    *   measurements. The model field selects only a bowl or ashtray.
-   * @param seed Numeric seed for omitted band values or catalogue choice. Omit it
-   *   for the original first models and band defaults.
+   * @param seed Numeric seed for omitted band values or catalogue choice. Omit
+   *   it for the original first models and band defaults.
    * @returns The named vessel with its supported inside floor, opening rim and
    *   kind-specific grips. The default ID is `vessel`.
    * @throws {AutoMovieArchetypeRefusal} If the kind, compatible model or fixed
@@ -195,10 +195,19 @@ export namespace AutoMovieArchetypeVessel {
    * without read models.
    */
   export interface IKindModels {
+    /** The three recorded bowls. */
     bowl: "ikea365" | "sunnyDay18" | "sunnyDayCereal";
+
+    /** The two recorded glass ashtrays. */
     ashtray: "nachtmann" | "harris";
+
+    /** None: a saucepan has no read models. */
     saucepan: never;
+
+    /** None: a stockpot has no read models. */
     stockpot: never;
+
+    /** None: a vase has no read models. */
     vase: never;
   }
 

@@ -489,7 +489,10 @@ export namespace AutoMovieArchetypeRailCarriage {
 
   /** The `REFERENCE`. */
   export interface IReference {
+    /** The carriage's outside width, metres. */
     width: number;
+
+    /** The floor's height above the rail, metres. */
     floor: number;
   }
 

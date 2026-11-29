@@ -74,7 +74,10 @@ export namespace AutoMovieArchetypeShowcase {
 
   /** The `DOORS`. */
   export interface IDoors {
+    /** Clerk-side door width, metres. */
     width: number;
+
+    /** Clerk-side door height, metres. */
     height: number;
   }
 }

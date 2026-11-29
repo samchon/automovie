@@ -28,21 +28,21 @@ export namespace AutoMovieArchetypeCart {
    * chariot, an artillery limber, a four-wheeled wagon or a closed carriage.
    *
    * The carrier stands on the floor with its front toward `+Z`. A trolley and a
-   * wheelbarrow are pushed from behind at `-Z`: a trolley by the one `handle` bar
-   * across its back, a wheelbarrow lifted and pushed by its two handles,
-   * `leftHandle` on `+X`; `load` is the floor of the basket or the tray. A drawn
-   * kind's (rear) axle runs along `X` under the origin, and its `coupling` is
-   * where it is drawn from, ahead along `+Z`: a cart's shafts at the horse's
-   * tugs, a rickshaw's shafts at the runner's hands, a chariot's, a limber's, a
-   * wagon's or a carriage's pole at its end. A wagon's and a carriage's front
-   * axle turns on `frontAxle` about its pivot, `wheelbase` ahead of the rear
-   * axle, carrying the pole. `AutoMovieArchetypeRide.along` moves a pushed kind
-   * along a course, and `AutoMovieArchetypeRide.towed` draws a drawn kind by its
-   * `coupling` behind a leader's hitch, a four-wheeler with `front` set to its
-   * pivot and `frontAxle`; each road wheel spins on a `knob` the ride turns by
-   * the distance covered. A cart drawn by a horse in harness takes its traces and
-   * driving lines from `lines`, which the towing ride lays between the two at
-   * every second.
+   * wheelbarrow are pushed from behind at `-Z`: a trolley by the one `handle`
+   * bar across its back, a wheelbarrow lifted and pushed by its two handles,
+   * `leftHandle` on `+X`; `load` is the floor of the basket or the tray. A
+   * drawn kind's (rear) axle runs along `X` under the origin, and its
+   * `coupling` is where it is drawn from, ahead along `+Z`: a cart's shafts at
+   * the horse's tugs, a rickshaw's shafts at the runner's hands, a chariot's, a
+   * limber's, a wagon's or a carriage's pole at its end. A wagon's and a
+   * carriage's front axle turns on `frontAxle` about its pivot, `wheelbase`
+   * ahead of the rear axle, carrying the pole. `AutoMovieArchetypeRide.along`
+   * moves a pushed kind along a course, and `AutoMovieArchetypeRide.towed`
+   * draws a drawn kind by its `coupling` behind a leader's hitch, a
+   * four-wheeler with `front` set to its pivot and `frontAxle`; each road wheel
+   * spins on a `knob` the ride turns by the distance covered. A cart drawn by a
+   * horse in harness takes its traces and driving lines from `lines`, which the
+   * towing ride lays between the two at every second.
    *
    * @param params The kind, its read model and options, and any dimension the
    *   author fixes.
@@ -530,7 +530,10 @@ export namespace AutoMovieArchetypeCart {
 
   /** The `RESTS`. */
   export interface IRestsEntry {
+    /** The tyre material the kind rests on; absent when no source names it. */
     rests?: AutoMovieArchetypeFriction.Material;
+
+    /** The ground it rests on; the default ground when absent. */
     ground?: AutoMovieArchetypeFriction.Material;
   }
 }

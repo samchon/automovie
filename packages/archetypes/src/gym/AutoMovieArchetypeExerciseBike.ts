@@ -331,13 +331,19 @@ export namespace AutoMovieArchetypeExerciseBike {
 
   /** The `FOOTPRINT`. */
   export interface IFootprint {
+    /** Floor length along the bike, metres. */
     length: number;
+
+    /** Floor width across the bike, metres. */
     width: number;
   }
 
   /** The `PEDAL`. */
   export interface IPedal {
+    /** The pedal plate's width, metres. */
     width: number;
+
+    /** The pedal plate's depth, metres. */
     depth: number;
   }
 }

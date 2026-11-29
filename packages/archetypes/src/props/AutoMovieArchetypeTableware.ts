@@ -15,19 +15,20 @@ import { AutoMovieArchetypeTablewareData } from "./internal/AutoMovieArchetypeTa
  */
 export namespace AutoMovieArchetypeTableware {
   /**
-   * Build a level ceramic plate, platter or saucer with its base at model Y zero.
+   * Build a level ceramic plate, platter or saucer with its base at model Y
+   * zero.
    *
-   * Round forms use a 16-point stacking outline. A platter's rectangular outline
-   * has its long side along X. The model uses a level slab across the whole face,
-   * including the rim and centre.
+   * Round forms use a 16-point stacking outline. A platter's rectangular
+   * outline has its long side along X. The model uses a level slab across the
+   * whole face, including the rim and centre.
    *
-   * @param params Shape, optional scene ID, applicable finite fixed values and a
-   *   model where the shape uses catalogue figures. The ID defaults to
+   * @param params Shape, optional scene ID, applicable finite fixed values and
+   *   a model where the shape uses catalogue figures. The ID defaults to
    *   `tableware`.
-   * @param seed Numeric seed for an omitted model or band value. Omit it for the
-   *   side plate, 27 cm serving platter or recorded saucer.
-   * @returns The slab with `top` at full height, rim pinches at opposite X edges
-   *   and a downward `underside` at its base.
+   * @param seed Numeric seed for an omitted model or band value. Omit it for
+   *   the side plate, 27 cm serving platter or recorded saucer.
+   * @returns The slab with `top` at full height, rim pinches at opposite X
+   *   edges and a downward `underside` at its base.
    * @throws {AutoMovieArchetypeRefusal} If the shape, model or fixed value is
    *   inadmissible.
    */
@@ -208,8 +209,13 @@ export namespace AutoMovieArchetypeTableware {
    * without read models.
    */
   export interface IKindModels {
+    /** The round plate models. */
     plate: "sidePlate" | "dinnerPlate" | "joyn27" | "sunnyDay27";
+
+    /** The rectangular serving platter models. */
     platter: "serving27" | "loft34" | "midas33";
+
+    /** None: the saucer has one recorded size. */
     saucer: never;
   }
 

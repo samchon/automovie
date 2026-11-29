@@ -21,21 +21,22 @@ export namespace AutoMovieArchetypeFood {
    *
    * - A loaf lies along `X` in two halves that meet at its middle; the hand at
    *   `grip` holds it from above at its middle, and `bite` is its `-X` end. Two
-   *   hands tear it: one holds the `-X` half at `hold`, the other draws the `+X`
-   *   half away along `+X` on the `tear` slider.
+   *   hands tear it: one holds the `-X` half at `hold`, the other draws the
+   *   `+X` half away along `+X` on the `tear` slider.
    * - An apple sits on its base with its stalk up; `grip` closes round it and
    *   `bite` is its side toward `+Z`, `+Y` the skin's outward normal.
-   * - A drumstick lies along `X`, its meat toward `-X` and its bare knuckle toward
-   *   `+X`; `grip` closes round the knuckle and `bite` is the meat's `-X` end.
+   * - A drumstick lies along `X`, its meat toward `-X` and its bare knuckle
+   *   toward `+X`; `grip` closes round the knuckle and `bite` is the meat's
+   *   `-X` end.
    *
    * @param params The kind, the kind's model where it has read models, and any
    *   dimension the author fixes.
-   * @param seed The seed that picks the model when none is given and draws every
-   *   dimension left free inside its band; absent, the first model and the middle
-   *   of each band.
+   * @param seed The seed that picks the model when none is given and draws
+   *   every dimension left free inside its band; absent, the first model and
+   *   the middle of each band.
    * @returns The food.
-   * @throws {AutoMovieArchetypeRefusal} For a model the kind does not have, or a
-   *   fixed dimension outside its band.
+   * @throws {AutoMovieArchetypeRefusal} For a model the kind does not have, or
+   *   a fixed dimension outside its band.
    */
   export function create(
     params: AutoMovieArchetypeFood.IParams,
@@ -329,8 +330,13 @@ export namespace AutoMovieArchetypeFood {
    * without read models.
    */
   export interface IKindModels {
+    /** None: a loaf has no read models. */
     bread: never;
+
+    /** USDA's extra small, small, medium and large apple portions. */
     apple: "extraSmall" | "small" | "medium" | "large";
+
+    /** None: a drumstick has no read models. */
     drumstick: never;
   }
 
@@ -414,19 +420,28 @@ export namespace AutoMovieArchetypeFood {
 
   /** The `STALK`. */
   export interface IStalk {
+    /** The apple stalk's radius, metres. */
     radius: number;
+
+    /** The apple stalk's length, metres. */
     length: number;
   }
 
   /** The `KNUCKLE`. */
   export interface IKnuckle {
+    /** The bare knuckle's length along the drumstick, metres. */
     length: number;
+
+    /** The bare knuckle's diameter, metres. */
     diameter: number;
   }
 
   /** The `ESTIMATES`. */
   export interface IEstimates {
+    /** The drumstick's length, metres. */
     length: number;
+
+    /** The drumstick meat's diameter, metres. */
     diameter: number;
   }
 }

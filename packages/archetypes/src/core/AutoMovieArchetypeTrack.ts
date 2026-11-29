@@ -500,10 +500,19 @@ export namespace AutoMovieArchetypeTrack {
 
   /** The `props` argument of `swing`. */
   export interface ISwingProps {
+    /** The film second the body is released. */
     start: number;
+
+    /** The travel it is released at, at rest, degrees. */
     release: number;
+
+    /** How long it swings, seconds, after which it holds. */
     seconds: number;
+
+    /** The swinging body's figures; `pendulum(archetype, hinge)` when absent. */
     pendulum?: IPendulum;
+
+    /** A travel whose first passing is the launch; none when absent. */
     launch?: number;
   }
 }

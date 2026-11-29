@@ -17,8 +17,8 @@ export namespace AutoMovieArchetypeMobilityAid {
    * @param seed Draws the omitted settings. Omit it for the original seedless
    *   defaults.
    * @returns The original generated model and its local contacts.
-   * @throws {AutoMovieArchetypeRefusal} If the selector or any author setting is
-   *   outside its admitted range.
+   * @throws {AutoMovieArchetypeRefusal} If the selector or any author setting
+   *   is outside its admitted range.
    */
   export function create(
     params: AutoMovieArchetypeMobilityAid.IParams,
@@ -140,8 +140,13 @@ export namespace AutoMovieArchetypeMobilityAid {
    * without read models.
    */
   export interface IKindModels {
+    /** None: a cane has no read models. */
     cane: never;
+
+    /** Drive Medical's adult and junior deluxe folding walkers. */
     walker: "adult" | "junior";
+
+    /** None: an infusion stand has no read models. */
     infusionStand: never;
   }
 
@@ -175,11 +180,22 @@ export namespace AutoMovieArchetypeMobilityAid {
 
   /** The `STAND`. */
   export interface IStand {
+    /** The number of base legs. */
     legs: number;
+
+    /** Each castor's diameter, metres. */
     castor: number;
+
+    /** Each base leg's diameter, metres. */
     leg: number;
+
+    /** The outer tube's length, metres. */
     outer: number;
+
+    /** The inner tube's diameter, metres. */
     inner: number;
+
+    /** The weighted base's mass, kilograms. */
     base: number;
   }
 }

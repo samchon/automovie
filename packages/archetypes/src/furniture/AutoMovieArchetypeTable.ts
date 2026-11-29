@@ -58,13 +58,28 @@ export namespace AutoMovieArchetypeTable {
    * without read sizes.
    */
   export interface IKindSizes {
+    /** None: a dining table has no read sizes. */
     dining: never;
+
+    /** None: a desk has no read sizes. */
     desk: never;
+
+    /** None: a counter has no read sizes. */
     counter: never;
+
+    /** None: a coffee table has no read sizes. */
     coffee: never;
+
+    /** None: a bar table has no read sizes. */
     bar: never;
+
+    /** Delfield's 30, 36 and 50 in service counter lengths. */
     serviceCounter: "length30" | "length36" | "length50";
+
+    /** None: a workbench has no read sizes. */
     workbench: never;
+
+    /** Smith System's pupil desk heights, 19 to 31 in in 1 in steps. */
     pupilDesk:
       | "height19"
       | "height20"
@@ -79,6 +94,8 @@ export namespace AutoMovieArchetypeTable {
       | "height29"
       | "height30"
       | "height31";
+
+    /** None: an altar has no read sizes. */
     altar: never;
   }
 
@@ -203,7 +220,10 @@ export namespace AutoMovieArchetypeTable {
 
   /** The `ALTAR_PEDESTAL`. */
   export interface IAltarPedestal {
+    /** Each pedestal's width as a share of the top's length. */
     width: number;
+
+    /** Each pedestal's depth as a share of the top's depth. */
     depth: number;
   }
 }

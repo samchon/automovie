@@ -14,8 +14,8 @@ export namespace AutoMovieArchetypeLight {
   /**
    * Build the selected practical-light prop from a saved recipe.
    *
-   * @param params Saved kind, optional scene ID and applicable finite dimensions
-   *   in metres or kilograms. The ID defaults to `light`.
+   * @param params Saved kind, optional scene ID and applicable finite
+   *   dimensions in metres or kilograms. The ID defaults to `light`.
    * @param seed Numeric seed for omitted measurements. Omit it to use the
    *   recorded band defaults.
    * @returns The named prop with a local `light` emitter socket and its
@@ -206,8 +206,13 @@ export namespace AutoMovieArchetypeLight {
 
   /** The `LANTERN_ESTIMATES`. */
   export interface ILanternEstimates {
+    /** The fount's burner height, metres. */
     fount: number;
+
+    /** The bail wire's diameter, metres. */
     wire: number;
+
+    /** The blended globe's opacity, in [0, 1]. */
     globe: number;
   }
 }

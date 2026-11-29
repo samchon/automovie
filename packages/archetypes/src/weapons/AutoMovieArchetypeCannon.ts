@@ -119,9 +119,16 @@ export namespace AutoMovieArchetypeCannon {
    * without read models.
    */
   export interface IKindModels {
+    /** None: a field gun has no read models. */
     fieldGun: never;
+
+    /** None: a naval gun has no read models. */
     navalGun: never;
+
+    /** The US 10-inch siege mortar and the 24-pounder Coehorn, model 1841. */
     mortar: "siege10" | "coehorn24";
+
+    /** None: a swivel gun has no read models. */
     swivelGun: never;
   }
 

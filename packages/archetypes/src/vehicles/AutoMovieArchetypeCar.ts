@@ -289,29 +289,49 @@ export namespace AutoMovieArchetypeCar {
 
   /** A sedan with one of its read models, on its single tyre. */
   export interface ISedanParams extends ISharedParams {
+    /** Selects the sedan class. */
     kind: "sedan";
+
+    /** The Corolla or Camry; drawn from the seed when absent. */
     model?: "corolla" | "camry";
+
+    /** Never present: a sedan model has a single tyre. */
     tyre?: never;
   }
 
   /** A hatchback with one of its Jazz or Civic grades, on its single tyre. */
   export interface IHatchbackParams extends ISharedParams {
+    /** Selects the hatchback class. */
     kind: "hatchback";
+
+    /** A Jazz or Civic grade; drawn from the seed when absent. */
     model?: Extract<Model, `jazz${string}` | `civic${string}`>;
+
+    /** Never present: a hatchback grade has a single tyre. */
     tyre?: never;
   }
 
   /** A van with one of its Transit models and tyres. */
   export interface IVanParams extends ISharedParams {
+    /** Selects the van class. */
     kind: "van";
+
+    /** The Transit Custom L1 or L2; drawn from the seed when absent. */
     model?: "transitL1" | "transitL2";
+
+    /** Which of the model's two tyres; drawn from the seed when absent. */
     tyre?: "r16c" | "r17c";
   }
 
   /** A pickup with one of its Ranger models and tyres. */
   export interface IPickupParams extends ISharedParams {
+    /** Selects the pickup class. */
     kind: "pickup";
+
+    /** The Ranger 4x2 or 4x4; drawn from the seed when absent. */
     model?: "ranger4x2" | "ranger4x4";
+
+    /** Which of the model's two tyres; drawn from the seed when absent. */
     tyre?: "r17" | "r18";
   }
 
@@ -384,8 +404,13 @@ export namespace AutoMovieArchetypeCar {
 
   /** The `HANDLE`. */
   export interface IHandle {
+    /** The handle's middle below the belt line, metres. */
     drop: number;
+
+    /** The handle's middle ahead of the door's rear edge, metres. */
     aft: number;
+
+    /** The handle's length, metres. */
     length: number;
   }
 

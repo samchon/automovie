@@ -459,10 +459,28 @@ export namespace AutoMovieArchetypeBuilder {
 
   /** The `contact` argument of `AutoMovieArchetypeBuilder.build`. */
   export interface IBuildContact {
+    /**
+     * The material the archetype rests on its support with; absent leaves its
+     * friction unknown.
+     */
     rests?: AutoMovieArchetypeFriction.Material;
+
+    /**
+     * The support material the resting material is paired with; the default
+     * ground when absent.
+     */
     ground?: AutoMovieArchetypeFriction.Material;
+
+    /**
+     * Explicit normal restitution ratio in [0, 1]; unknown when absent, since a
+     * material never supplies one.
+     */
     restitution?: number;
+
+    /** The launched body's flight drag; none when absent. */
     drag?: IAutoMovieBodyDrag;
+
+    /** The launched body's contact outcome; none when absent. */
     outcome?: IAutoMovieBodyContact;
   }
 }

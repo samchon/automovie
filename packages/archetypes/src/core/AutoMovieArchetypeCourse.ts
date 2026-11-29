@@ -492,7 +492,10 @@ export namespace AutoMovieArchetypeCourse {
 
   /** One element of `instants` of `IPlan`. */
   export interface IPlanInstant {
+    /** The instant's second on the course's clock. */
     seconds: number;
+
+    /** The instant's name, such as `depart`, `cruise` or `stop<k>`. */
     label: string;
   }
 }

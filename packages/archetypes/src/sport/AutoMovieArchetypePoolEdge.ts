@@ -370,10 +370,19 @@ export namespace AutoMovieArchetypePoolEdge {
 
   /** The `ESTIMATES`. */
   export interface IEstimates {
+    /** How far the deck extends behind the lip, setting `deckFace`, metres. */
     deck: number;
+
+    /** The rest ledge's thickness, metres. */
     ledge: number;
+
+    /** The starting platform top's thickness, metres, from FR 2.7. */
     slab: number;
+
+    /** How far the pedestal stands behind the wall, metres. */
     recess: number;
+
+    /** The grab bar's drawn diameter, metres. */
     grip: number;
   }
 }

@@ -25,8 +25,8 @@ export namespace AutoMovieArchetypeStorage {
    *   for band midpoints and the first available catalogue entry.
    * @returns The selected storage model with its geometry and kind-specific
    *   motion contacts.
-   * @throws {AutoMovieArchetypeRefusal} If the chosen kind, a supplied model or a
-   *   fixed known dimension is inadmissible for that kind.
+   * @throws {AutoMovieArchetypeRefusal} If the chosen kind, a supplied model or
+   *   a fixed known dimension is inadmissible for that kind.
    */
   export function create(
     params: AutoMovieArchetypeStorage.IParams,
@@ -183,10 +183,19 @@ export namespace AutoMovieArchetypeStorage {
    * only its bands.
    */
   export interface IKindModels {
+    /** The wardrobe catalogue models. */
     wardrobe: "CLIP top 95" | "CLIP top 110";
+
+    /** The chest catalogue models, which set its 3832E drawer slide length. */
     chest: "3832-E12" | "3832-E14" | "3832-E16";
+
+    /** None: a filing cabinet uses only its bands. */
     filingCabinet: never;
+
+    /** The Lyon locker body width by depth, in inches. */
     locker: "12x12" | "12x15" | "12x18" | "15x18" | "18x18" | "18x21";
+
+    /** None: a bookcase uses only its bands. */
     bookcase: never;
   }
 

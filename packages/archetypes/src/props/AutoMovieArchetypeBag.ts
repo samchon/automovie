@@ -127,13 +127,19 @@ export namespace AutoMovieArchetypeBag {
 
   /** A suitcase, with its cabin-limit model and pull height. */
   export interface ISuitcaseParams extends ISharedParams {
+    /** Selects the suitcase. */
     kind: "suitcase";
   }
 
   /** A bag other than a suitcase, which has no model or pull height. */
   export interface IOtherBagParams extends ISharedParams {
+    /** Any bag kind but the suitcase. */
     kind: Exclude<Kind, "suitcase">;
+
+    /** Never present: only a suitcase has a cabin-limit model. */
     model?: never;
+
+    /** Never present: only a suitcase has a pull height. */
     pull?: never;
   }
 
@@ -173,7 +179,10 @@ export namespace AutoMovieArchetypeBag {
 
   /** The `HANDLE`. */
   export interface IHandle {
+    /** The handle's least length, metres. */
     length: number;
+
+    /** The handle's least clearance above the top, metres. */
     clearance: number;
   }
 

@@ -134,12 +134,25 @@ export namespace AutoMovieArchetypeSword {
    * without read models.
    */
   export interface IKindModels {
+    /** Albion's Crecy and Regent longswords. */
     longsword: "crecy" | "regent";
+
+    /** Albion's Knight and Poitiers arming swords. */
     armingSword: "knight" | "poitiers";
+
+    /** The 1796 sabre's officer's and trooper's patterns. */
     sabre: "officer" | "trooper";
+
+    /** None: a katana has no read models. */
     katana: never;
+
+    /** None: a rapier has no read models. */
     rapier: never;
+
+    /** None: a dagger has no read models. */
     dagger: never;
+
+    /** None: a knife has no read models. */
     knife: never;
   }
 

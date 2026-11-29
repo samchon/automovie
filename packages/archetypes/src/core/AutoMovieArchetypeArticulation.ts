@@ -370,7 +370,10 @@ export namespace AutoMovieArchetypeArticulation {
 
   /** The result of `range`. */
   export interface IRangeResult {
+    /** Least travel in the kind's unit, or null for an end without a limit. */
     minimum: number | null;
+
+    /** Greatest travel in the kind's unit, or null for an end without a limit. */
     maximum: number | null;
   }
 }

@@ -25,7 +25,10 @@ export namespace AutoMovieArchetypeExerciseMat {
    * without read sizes.
    */
   export interface IKindSizes {
+    /** The Manduka PRO's 71 in and 85 in lengths. */
     yoga: "71in" | "85in";
+
+    /** None: a gym mat has one size. */
     gym: never;
   }
 

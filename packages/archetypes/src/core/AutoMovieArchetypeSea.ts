@@ -375,7 +375,10 @@ export namespace AutoMovieArchetypeSea {
 
   /** The result of `ISea.slope`. */
   export interface ISeaSlopeResult {
+    /** The surface's rise per metre along `X`. */
     x: number;
+
+    /** The surface's rise per metre along `Z`. */
     z: number;
   }
 

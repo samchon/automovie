@@ -305,11 +305,22 @@ export namespace AutoMovieArchetypeMicrophone {
 
   /** The `ESTIMATES`. */
   export interface IEstimates {
+    /** The stand's lower tube diameter, metres. */
     lower: number;
+
+    /** The stand's upper tube diameter, metres. */
     upper: number;
+
+    /** The stand's leg tube diameter, metres. */
     leg: number;
+
+    /** The legs' hub height, metres. */
     hub: number;
+
+    /** How far the upper tube runs inside the lower at its lowest, metres. */
     overlap: number;
+
+    /** The clip's height, metres. */
     clip: number;
   }
 }

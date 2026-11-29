@@ -61,13 +61,28 @@ export namespace AutoMovieArchetypeArmour {
    * without read models.
    */
   export interface IKindModels {
+    /** The open helmets, by Metropolitan Museum object ID. */
     openHelmet: "met26453" | "met25388";
+
+    /** The closed helmets, by Metropolitan Museum object ID. */
     closedHelmet: "met23232" | "met26508";
+
+    /** The brimmed helmets, by Metropolitan Museum object ID. */
     brimmedHelmet: "met26512" | "met21972";
+
+    /** The cuirasses, by Metropolitan Museum object ID. */
     cuirass: "met22359" | "met23084";
+
+    /** The mail pieces, by Metropolitan Museum object ID. */
     mail: "met34324" | "met22415" | "met633538" | "met27635";
+
+    /** The gauntlets, by Metropolitan Museum object ID. */
     gauntlet: "met23255" | "met23256" | "met23199";
+
+    /** The vambraces, by Metropolitan Museum object ID. */
     vambrace: "met24896" | "met35850";
+
+    /** The greaves, by Metropolitan Museum object ID. */
     greave: "met22970" | "met22276";
   }
 

@@ -173,8 +173,13 @@ export namespace AutoMovieArchetypePolearm {
    * without read models.
    */
   export interface IKindModels {
+    /** None: a staff has no read models. */
     staff: never;
+
+    /** Met 1989.220 and Museum Wales' medieval iron spearhead. */
     spear: "met1989" | "walesIron";
+
+    /** None: the lance has no read models. */
     lance: never;
   }
 

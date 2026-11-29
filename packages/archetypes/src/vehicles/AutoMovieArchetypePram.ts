@@ -216,7 +216,10 @@ export namespace AutoMovieArchetypePram {
 
   /** The `WHEEL`. */
   export interface IWheel {
+    /** Each front wheel's radius, metres. */
     front: number;
+
+    /** Each rear wheel's radius, metres. */
     rear: number;
   }
 }

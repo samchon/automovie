@@ -17,8 +17,8 @@ export namespace AutoMovieArchetypeTray {
    * @param seed Draws the omitted settings. Omit it for the original seedless
    *   defaults.
    * @returns The original generated model and its local contacts.
-   * @throws {AutoMovieArchetypeRefusal} If the selector or any author setting is
-   *   outside its admitted range.
+   * @throws {AutoMovieArchetypeRefusal} If the selector or any author setting
+   *   is outside its admitted range.
    */
   export function create(
     params: AutoMovieArchetypeTray.IParams,
@@ -172,7 +172,10 @@ export namespace AutoMovieArchetypeTray {
    * without read models.
    */
   export interface IKindModels {
+    /** IKEA's SMÖRLING, GRILLTIDER and SMULA trays. */
     tray: "smorling" | "grilltider" | "smula";
+
+    /** IKEA's two RISATORP baskets. */
     basket: "risatorp25" | "risatorp42";
   }
 
