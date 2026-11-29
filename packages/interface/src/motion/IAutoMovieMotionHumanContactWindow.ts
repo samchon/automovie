@@ -150,17 +150,33 @@ export namespace IAutoMovieMotionHumanContactWindow {
     | IAutoMovieMotionHumanFoot.Socket
     | ISavedSocketPoint;
 
+  /**
+   * The tagged held point; a bare socket name and a saved bare point are its
+   * untagged forms.
+   */
   export type SocketSelection = INamedSocket | ISocketPoint;
 
+  /** A held point named as one of the foot's sole sockets. */
   export interface INamedSocket extends ISocketSelection {
+    /** Discriminant of the named socket. */
     type: "named";
+
+    /** The sole socket that holds its place. */
     name: IAutoMovieMotionHumanFoot.Socket;
+
+    /** Never present: a named socket states no point. */
     point?: never;
   }
 
+  /** A held point in the foot's rest frame relative to its ankle joint. */
   export interface ISocketPoint extends ISocketSelection {
+    /** Discriminant of the explicit point. */
     type: "point";
+
+    /** The point in the foot's rest frame relative to the ankle, metres. */
     point: IAutoMovieVector3;
+
+    /** Never present: an explicit point names no socket. */
     name?: never;
   }
 
@@ -172,6 +188,7 @@ export namespace IAutoMovieMotionHumanContactWindow {
    */
   export type Support = IGround | IPropSupport | PersonSupport;
 
+  /** A prop subject, or one of its named points, bearing the contact. */
   export interface IPropSupport {
     /** Support discriminant: ground, prop or another person. */
     kind: "prop";
@@ -187,21 +204,40 @@ export namespace IAutoMovieMotionHumanContactWindow {
     point?: string;
   }
 
+  /**
+   * Another person bearing the contact through one bone segment or one region;
+   * saved records omit the tag.
+   */
   export type PersonSupport =
     | IPersonBone
     | IPersonRegion
     | ISavedPersonBone
     | ISavedPersonRegion;
 
+  /**
+   * A person's segment bearing the contact: the bone it lies along, where a
+   * region's point and frame would not say which part of the segment.
+   */
   export interface IPersonBone extends IPersonSupport {
+    /** Discriminant of the bone-segment support. */
     type: "bone";
+
+    /** The supporting person's bone whose segment bears the contact. */
     bone: AutoMovieHumanoidBone;
+
+    /** Never present: a bone support names no region. */
     region?: never;
   }
 
+  /** A person's surface region bearing the contact. */
   export interface IPersonRegion extends IPersonSupport {
+    /** Discriminant of the region support. */
     type: "region";
+
+    /** The supporting person's region that bears the contact. */
     region: AutoMovieHumanoidRegion;
+
+    /** Never present: a region support names no bone. */
     bone?: never;
   }
 

@@ -75,14 +75,24 @@ export interface IAutoMovieMotionHumanPosture {
 }
 
 export namespace IAutoMovieMotionHumanPosture {
+  /** Inverse-kinematics goals by limb; a limb without one is left free. */
   export type LimbGoals = Partial<
     Record<AutoMovieHumanLimb, IAutoMovieHumanLimbGoal>
   >;
 
+  /**
+   * A same-body range-of-motion projector: returns the pose with every direct
+   * joint clamped into the body's ranges.
+   */
   export type Projection = (pose: IAutoMoviePose) => IAutoMoviePose;
 
+  /**
+   * A callback that receives a posture's direct assembly during one evaluation,
+   * before any limb fit.
+   */
   export type ReceiveAssembly = (direct: IAssembled) => void;
 
+  /** A posture's direct assembly: its clamped pose and turned limb goals. */
   export interface IAssembled {
     /** The posture as authored. */
     posture: IAutoMovieMotionHumanPosture;

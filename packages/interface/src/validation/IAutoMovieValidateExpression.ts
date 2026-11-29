@@ -28,6 +28,7 @@ export namespace IAutoMovieValidateExpression {
     collector?: Sink;
   };
 
+  /** The expression to admit and the diagnostic address it reports under. */
   export interface IInput {
     /**
      * Borrowed preset and optional blendshape weights with inclusive 0..1

@@ -202,42 +202,75 @@ export namespace IAutoMovieMotionHumanHand {
     | ISavedBetweenDirection
     | ISavedExplicitDirection;
 
+  /**
+   * A tagged direction; a bare axis name and saved untagged records are its
+   * other authored forms.
+   */
   export type DirectionSource =
     | IAxisDirection
     | IBetweenDirection
     | IExplicitDirection;
 
+  /** A direction along one named floor-frame axis. */
   export interface IAxisDirection {
+    /** Discriminant of the named axis. */
     type: "axis";
+
+    /** The floor-frame axis. */
     axis: Axis;
+
+    /** Never present: an axis direction blends no axes. */
     between?: never;
+
+    /** Never present: an axis direction has no blend share. */
     share?: never;
+
+    /** Never present: an axis direction states no components. */
     explicit?: never;
+
+    /** Never present: an axis direction needs no citation. */
     source?: never;
   }
 
+  /** A direction a share of the way from one named axis to another. */
   export interface IBetweenDirection {
+    /** Discriminant of the blended axes. */
     type: "between";
     /** The two axes; they must not be opposite. */
     between: readonly [Axis, Axis];
     /** How far from the first to the second, in [0, 1]. */
     share: number;
+
+    /** Never present: a blend names no single axis. */
     axis?: never;
+
+    /** Never present: a blend states no components. */
     explicit?: never;
+
+    /** Never present: a blend needs no citation. */
     source?: never;
   }
 
+  /** A direction given by explicit components, with their source. */
   export interface IExplicitDirection {
+    /** Discriminant of the explicit components. */
     type: "explicit";
     /** The components. */
     explicit: IExplicitComponents;
     /** A citation, or `provisional: <capture case name>`. */
     source: string;
+
+    /** Never present: explicit components name no single axis. */
     axis?: never;
+
+    /** Never present: explicit components blend no axes. */
     between?: never;
+
+    /** Never present: explicit components have no blend share. */
     share?: never;
   }
 
+  /** Direction components in the acting side's floor frame; any non-zero length. */
   export interface IExplicitComponents {
     /** Unitless component away from the performer's midline on the acting side. */
     out: number;

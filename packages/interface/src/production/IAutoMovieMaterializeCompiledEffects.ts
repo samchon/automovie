@@ -30,6 +30,7 @@ export namespace IAutoMovieMaterializeCompiledEffects {
    */
   export type IProps = IShot | IFilm;
 
+  /** The world tables, step and cues both owner branches materialize. */
   export interface IInputs {
     /**
      * Borrowed recipe and zone tables. IDs are resolved by maps, with the last
@@ -51,7 +52,12 @@ export namespace IAutoMovieMaterializeCompiledEffects {
     cues: readonly IAutoMovieShotEffectCue[];
   }
 
+  /**
+   * Shot-local cues owned by a shot contract, seeded by protocol
+   * `automovie.effect-stream.v1`.
+   */
   export interface IShot extends IInputs {
+    /** Discriminant of the shot-contract owner. */
     type: "shot";
 
     /**
@@ -60,13 +66,18 @@ export namespace IAutoMovieMaterializeCompiledEffects {
      */
     contract: IAutoMovieShotContract;
     /**
-     * Film seed identity; forbidden in the shot-contract branch. Both
-     * strings enter the film seed hash unchanged.
+     * Film seed identity; forbidden in the shot-contract branch. Both strings
+     * enter the film seed hash unchanged.
      */
     seedOwner?: never;
   }
 
+  /**
+   * Film-global cues owned by a production and film pair, seeded by protocol
+   * `automovie.film-effect-seed.v1`.
+   */
   export interface IFilm extends IInputs {
+    /** Discriminant of the film owner. */
     type: "film";
 
     /**
@@ -75,21 +86,22 @@ export namespace IAutoMovieMaterializeCompiledEffects {
      */
     contract?: never;
     /**
-     * Film seed identity; forbidden in the shot-contract branch. Both
-     * strings enter the film seed hash unchanged.
+     * Film seed identity; forbidden in the shot-contract branch. Both strings
+     * enter the film seed hash unchanged.
      */
     seedOwner: IFilmSeedOwner;
   }
 
+  /** The production and film pair whose identity seeds film-global streams. */
   export interface IFilmSeedOwner {
     /**
-     * Production identity in the film seed domain; identity admission
-     * belongs to materializeProductionFilmEffects.
+     * Production identity in the film seed domain; identity admission belongs
+     * to materializeProductionFilmEffects.
      */
     production: string;
     /**
-     * Film identity within the production, included in the seed
-     * independently of the cue id.
+     * Film identity within the production, included in the seed independently
+     * of the cue id.
      */
     film: string;
   }

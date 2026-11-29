@@ -10,6 +10,7 @@
  */
 
 export namespace IAutoMovieGhoshConicApproximationDisplacement {
+  /** A source point and its unit normal in the endpoint tangent triangle. */
   export type ICoordinate = {
     /**
      * Dimensionless barycentric source-point coordinates in the endpoint

@@ -31,6 +31,10 @@ export type IAutoMovieMotionTarget =
   | IAutoMovieMotionTarget.IShadow;
 
 export namespace IAutoMovieMotionTarget {
+  /**
+   * A region of another subject's body, committed to at the action's commit
+   * event and tracked afterwards.
+   */
   export interface IPerson {
     /** Discriminator. */
     kind: "person";
@@ -40,6 +44,10 @@ export namespace IAutoMovieMotionTarget {
     region: AutoMovieHumanoidRegion;
   }
 
+  /**
+   * A region of the performer's own body, read on the posture the performer is
+   * in.
+   */
   export interface ISelf {
     /** Discriminator. */
     kind: "self";
@@ -47,6 +55,7 @@ export namespace IAutoMovieMotionTarget {
     region: AutoMovieHumanoidRegion;
   }
 
+  /** A named point of a prop, as the prop's profile declares it. */
   export interface IProp {
     /** Discriminator. */
     kind: "prop";
@@ -56,6 +65,10 @@ export namespace IAutoMovieMotionTarget {
     point: string;
   }
 
+  /**
+   * A fixed point in the world or in the performer's own frame, with the way
+   * its surface faces.
+   */
   export interface IPoint {
     /** Discriminator. */
     kind: "point";
@@ -76,6 +89,10 @@ export namespace IAutoMovieMotionTarget {
     normal?: IAutoMovieVector3;
   }
 
+  /**
+   * No target: a virtual opponent of the performer's own measure, for shadow
+   * work and drills in the air.
+   */
   export interface IShadow {
     /** Discriminator. */
     kind: "none";

@@ -4,6 +4,7 @@ export type IAutoMovieProductionAcousticResponse =
   | IAutoMovieProductionAcousticResponse.IUnavailable;
 
 export namespace IAutoMovieProductionAcousticResponse {
+  /** A bounded room-path response the mix consumes. */
   export interface IAvailable {
     /** A bounded response is available. */
     success: true;
@@ -27,9 +28,15 @@ export namespace IAutoMovieProductionAcousticResponse {
     transmissionGain: number | null;
   }
 
+  /** No response was consumed, with the path class and the reason. */
   export interface IUnavailable {
     /** Response could not be claimed or was not evaluated. */
     success: false;
+
+    /**
+     * `unsupported` when the response could not be claimed, `not-run` when it
+     * was not evaluated.
+     */
     type: "unsupported" | "not-run";
 
     /** Path classification, or null when room binding itself was unavailable. */

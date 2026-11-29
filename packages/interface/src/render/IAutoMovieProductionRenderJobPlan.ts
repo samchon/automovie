@@ -58,6 +58,7 @@ export interface IAutoMovieProductionRenderJobPlan {
 }
 
 export namespace IAutoMovieProductionRenderJobPlan {
+  /** The planned caption, audio and effect tracks beside the video. */
   export interface ITracks {
     /** Canonical WebVTT text of the timeline's caption placements. */
     captions: string;

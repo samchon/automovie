@@ -65,6 +65,7 @@ export interface IAutoMovieShotProgram {
 }
 
 export namespace IAutoMovieShotProgram {
+  /** The one authoritative measurement time of one contract event. */
   export type IEventSample = {
     /** Id of an event the registered contract declares. */
     id: string;

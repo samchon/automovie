@@ -27,17 +27,30 @@ export namespace IAutoMovieMotionHumanFitGoals {
     price?: number;
   }
 
+  /** A desired included angle: one exact value or an inclusive range. */
   export type Degrees = IExactDegrees | IRangeDegrees;
 
+  /** One exact included angle. */
   export interface IExactDegrees {
+    /** Discriminant of the exact angle. */
     type: "exact";
+
+    /** The desired included angle, degrees in (0, 180). */
     value: number;
+
+    /** Never present: an exact angle has no lower bound. */
     minimum?: never;
+
+    /** Never present: an exact angle has no upper bound. */
     maximum?: never;
   }
 
+  /** An inclusive range of included angles. */
   export interface IRangeDegrees extends IRange {
+    /** Discriminant of the angle range. */
     type: "range";
+
+    /** Never present: a range states no exact value. */
     value?: never;
   }
 
@@ -77,17 +90,30 @@ export namespace IAutoMovieMotionHumanFitGoals {
     price?: number;
   }
 
+  /** One projection axis a centre goal holds. */
   export type Axis = ICardinalAxis | IDirectionAxis;
 
+  /** A world coordinate axis. */
   export interface ICardinalAxis {
+    /** Discriminant of a world coordinate axis. */
     type: "axis";
+
+    /** The world axis held. */
     axis: "x" | "y" | "z";
+
+    /** Never present: a cardinal axis states no direction. */
     direction?: never;
   }
 
+  /** An arbitrary world direction, normalized by the reading. */
   export interface IDirectionAxis {
+    /** Discriminant of a world direction. */
     type: "direction";
+
+    /** The finite nonzero world direction held. */
     direction: IAutoMovieVector3;
+
+    /** Never present: a direction names no world axis. */
     axis?: never;
   }
 }

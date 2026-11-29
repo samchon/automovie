@@ -8,6 +8,7 @@ export type IAutoMovieHumanAnatomicalChain =
   | IAutoMovieHumanAnatomicalChain.IToe;
 
 export namespace IAutoMovieHumanAnatomicalChain {
+  /** A paired limb or eye chain on one anatomical side. */
   export type ISided = {
     /** Discriminant selecting the anatomical chain family. */
     region: "arm" | "leg" | "eyes";
@@ -15,11 +16,13 @@ export namespace IAutoMovieHumanAnatomicalChain {
     side: AutoMovieHumanSide;
   };
 
+  /** A midline chain, which has no side. */
   export type IAxial = {
     /** Discriminant selecting the anatomical chain family. */
     region: "spine" | "neck" | "pelvis";
   };
 
+  /** One finger chain of one hand. */
   export interface IFinger {
     /** Discriminant selecting the anatomical chain family. */
     region: "finger";
@@ -32,6 +35,7 @@ export namespace IAutoMovieHumanAnatomicalChain {
     digit: "thumb" | "index" | "middle" | "ring" | "little";
   }
 
+  /** One toe chain of one foot. */
   export interface IToe {
     /** Discriminant selecting the anatomical chain family. */
     region: "toe";

@@ -45,6 +45,8 @@ export namespace IAutoMovieAnalysisOutcome {
   export interface IUnsupported {
     /** This host cannot perform the analysis at all. */
     success: false;
+
+    /** Discriminant: the host has no adapter for the requested analysis. */
     type: "unsupported";
 
     /** Non-blank statement of what is missing. */
@@ -58,6 +60,8 @@ export namespace IAutoMovieAnalysisOutcome {
   export interface INotRun {
     /** An adapter exists but was not executed. */
     success: false;
+
+    /** Discriminant: an adapter exists but its input was not supplied. */
     type: "not-run";
 
     /** Non-blank statement of why it was skipped. */

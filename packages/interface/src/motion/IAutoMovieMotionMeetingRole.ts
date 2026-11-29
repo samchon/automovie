@@ -46,7 +46,10 @@ export interface IAutoMovieMotionMeetingRole {
 export namespace IAutoMovieMotionMeetingRole {
   /** The `entry` of `IAutoMovieMotionMeetingRole`. */
   export interface IEntry {
+    /** The performer's posture where the meeting starts. */
     posture: IAutoMovieMotionHumanPosture;
+
+    /** The resolved pose of that posture. */
     pose: IAutoMoviePose;
   }
 }

@@ -7,5 +7,10 @@ export interface IAutoMovieRecoveryTerminated extends IAutoMovieRecoveryOutcome 
    * no usable value.
    */
   success: false;
+
+  /**
+   * `refused` when the operation was declined, `failed` when it broke, and
+   * `cancelled` when it stopped cooperatively.
+   */
   type: "refused" | "failed" | "cancelled";
 }

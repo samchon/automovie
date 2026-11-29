@@ -107,6 +107,7 @@ export namespace IAutoMovieCaptureRecord {
     readonly time: IAutoMovieCaptureTime;
   }
 
+  /** The record of a capture still writing its files. */
   export interface IRunning {
     /** Written before the first file; the capture has not finished. */
     state: "running";

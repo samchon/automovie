@@ -29,6 +29,7 @@ export namespace IAutoMovieValidatePose {
     collector?: Sink;
   };
 
+  /** The pose to admit, its rig and the diagnostic address it reports under. */
   export interface IInput {
     /**
      * Borrowed pose; null joint angles mean rest and invalid angles are

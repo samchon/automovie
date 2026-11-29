@@ -4,6 +4,10 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /** Data and callback contracts shared by the ContactMask operations. */
 export namespace IAutoMovieContactMask {
+  /**
+   * A per-frame lookup entry carrying only an effector's resolved position,
+   * accepted in place of a complete resolved bone.
+   */
   export type IResolvedPosition = {
     worldPosition: IAutoMovieVector3;
   };

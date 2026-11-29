@@ -7,6 +7,10 @@ import type { IAutoMovieScheduleEntry } from "./IAutoMovieScheduleEntry";
  * mutable records.
  */
 export namespace IAutoMovieMeasureSchedule {
+  /**
+   * One entry's signed displacement in the production's own lateral and linear
+   * convention.
+   */
   export type IDisplacement = {
     /** Lateral displacement in metres under the classifier's chosen frame. */
     lateral: number;
@@ -14,6 +18,7 @@ export namespace IAutoMovieMeasureSchedule {
     linear: number;
   };
 
+  /** The film-second interval in which one subject is present. */
   export type IPresence = {
     /**
      * First film second of the subject's presence; defaults to zero when the

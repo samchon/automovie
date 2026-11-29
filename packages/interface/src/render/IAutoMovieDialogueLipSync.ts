@@ -19,6 +19,10 @@ export type IAutoMovieDialogueLipSync =
   | IAutoMovieDialogueLipSync.IUnmeasured;
 
 export namespace IAutoMovieDialogueLipSync {
+  /**
+   * The identity of a measured line, joined with its lag measurement in the
+   * report entry.
+   */
   export interface IMeasuredLine {
     /** Line id. */
     line: string;
@@ -28,6 +32,7 @@ export namespace IAutoMovieDialogueLipSync {
     status: "measured";
   }
 
+  /** A line listed without a measurement; it does not block publication. */
   export interface IUnmeasured {
     /** Line id. */
     line: string;

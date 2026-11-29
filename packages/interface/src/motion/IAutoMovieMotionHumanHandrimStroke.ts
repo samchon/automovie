@@ -30,7 +30,10 @@ export interface IAutoMovieMotionHumanHandrimStroke {
 export namespace IAutoMovieMotionHumanHandrimStroke {
   /** The `rims` of `IAutoMovieMotionHumanHandrimStroke`. */
   export interface IRims {
+    /** Wheel affordance id on the seat's left side. */
     left: string;
+
+    /** Wheel affordance id on the seat's right side. */
     right: string;
   }
 }

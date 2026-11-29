@@ -37,6 +37,7 @@ export interface IAutoMovieBuiltFloatingBody {
 }
 
 export namespace IAutoMovieBuiltFloatingBody {
+  /** The nearest measurable body under a floating one, and the gap to it. */
   export type IBelow = {
     /** The body owning the highest part under this one. */
     body: IAutoMovieBuiltPlacementBodyLocator;

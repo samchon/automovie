@@ -25,6 +25,7 @@ export interface IAutoMovieMeshPlaneIntersection {
 }
 
 export namespace IAutoMovieMeshPlaneIntersection {
+  /** One original physical edge occurrence that emitted the canonical point. */
   export type ISourceEdge = {
     /**
      * First original source vertex address of the emitting intersection

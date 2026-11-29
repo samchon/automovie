@@ -146,15 +146,34 @@ export namespace IAutoMovieConstructionComposedEnd {
 
   /** The result of `at` of `ISection`. */
   export interface ISectionAtResult {
+    /** The section's point at the child phase, mm. */
     point: AutoMovieVector3Tuple;
+
+    /** First derivative of the point in the phase, mm per radian. */
     first: AutoMovieVector3Tuple;
+
+    /**
+     * Second derivative in the phase, mm per squared radian, when the section
+     * supplies one.
+     */
     second?: AutoMovieVector3Tuple;
   }
 
   /** The result of `at` of `IOutline`. */
   export interface IOutlineAtResult {
+    /** The outline's point at the parameter, mm. */
     point: AutoMovieVector3Tuple;
+
+    /**
+     * First derivative of the point in the outline parameter, mm per unit; it
+     * turns at each whole parameter, a fork.
+     */
     first: AutoMovieVector3Tuple;
+
+    /**
+     * Second derivative in the outline parameter, mm per squared unit, when the
+     * piece's section supplies one.
+     */
     second?: AutoMovieVector3Tuple;
   }
 }

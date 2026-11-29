@@ -45,6 +45,7 @@ export interface IAutoMoviePerformance {
 }
 
 export namespace IAutoMoviePerformance {
+  /** The author's self-review of the draft and the corrected program, if any. */
   export type IRevision = {
     /** Range, causality, region, camera and timing assessment; never read. */
     review: string;

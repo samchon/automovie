@@ -123,8 +123,13 @@ export namespace IAutoMovieSolidSharedCurve {
 
   /** The result of `Loop`. */
   export interface ILoopResult {
+    /** The loop's point on the host face's chart at the clock. */
     point: [number, number];
+
+    /** First derivative of the chart point in the clock, per radian. */
     first: [number, number];
+
+    /** Second derivative of the chart point, per squared radian of clock. */
     second: [number, number];
   }
 }

@@ -53,6 +53,7 @@ export namespace IAutoMovieRecoveryCurveBundle {
 
   /** The `loft` of `IAutoMovieRecoveryCurveBundle`. */
   export interface ILoft {
+    /** The contour loft's sections, each with its closed loops. */
     sections: readonly IAutoMovieRecoveryCurveBundle.ISection[];
   }
 
@@ -61,21 +62,25 @@ export namespace IAutoMovieRecoveryCurveBundle {
    * `IAutoMovieRecoveryCurveBundle`.
    */
   export interface IReportOpenItem {
+    /** The open arc's saved cubic. */
     curve: IAutoMovieRecoveryCurveBundle.Curve;
   }
 
   /** One element of `curveOverrides` of `IAutoMovieRecoveryCurveBundle`. */
   export interface ICurveOverride {
+    /** The replacement curve's saved cubic. */
     curve: IAutoMovieRecoveryCurveBundle.Curve;
   }
 
   /** One element of `loops` of `ISection`. */
   export interface ISectionLoop {
+    /** The closed loop's saved cubic. */
     curve: Curve;
   }
 
   /** One element of `reports` of `IAutoMovieRecoveryCurveBundle`. */
   export interface IReport {
+    /** The section report's open arcs. */
     open: readonly IAutoMovieRecoveryCurveBundle.IReportOpenItem[];
   }
 }

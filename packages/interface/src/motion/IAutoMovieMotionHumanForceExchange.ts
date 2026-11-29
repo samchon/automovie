@@ -215,7 +215,13 @@ export namespace IAutoMovieMotionHumanForceExchange {
 
   /** The result of `ISwing.sample`. */
   export interface ISwingSampleResult {
+    /**
+     * The centre's angle from the vertical through the fulcrum, radians; held
+     * at its release value after release.
+     */
     angle: number;
+
+    /** The angular rate, radians per second; held at release afterward. */
     rate: number;
   }
 }

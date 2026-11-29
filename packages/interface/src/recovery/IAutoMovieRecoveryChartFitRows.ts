@@ -1,6 +1,7 @@
 /** Callable stream of a position row and optional physical tangent rows. */
 
 export namespace IAutoMovieRecoveryChartFitRows {
+  /** One weighted chart observation: a position and optional tangents. */
   export type ISample = {
     /** Local normalized U parameter of this observation. */
     u: number;
@@ -18,11 +19,13 @@ export namespace IAutoMovieRecoveryChartFitRows {
     physicalJet?: IPhysicalJet;
   };
 
+  /** A two-direction physical tangent observation from a source triangle. */
   export type IPhysicalJet = {
     /** Two signed chart derivative operators with their millimetre targets. */
     directions: readonly IDirection[];
   };
 
+  /** One signed chart derivative operator and its millimetre target. */
   export type IDirection = {
     /** U derivative contribution in the scaled local tangent operator. */
     du: number;
@@ -37,6 +40,7 @@ export namespace IAutoMovieRecoveryChartFitRows {
     targetMm: readonly [number, number, number];
   };
 
+  /** One assembled least-squares row: a position or a physical gradient. */
   export type IRow = {
     /**
      * Closed representation discriminator selecting the corresponding

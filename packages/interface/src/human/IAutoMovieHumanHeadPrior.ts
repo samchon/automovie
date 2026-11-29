@@ -214,6 +214,10 @@ export namespace IAutoMovieHumanHeadPrior {
     bridge: number;
   }
 
+  /**
+   * Clinical lip peak-protrusion priors perpendicular to the Sn-Pg' line, in
+   * millimetres: Legan and Burstone 1980.
+   */
   export type IProfileLips = {
     /** Upper lip's clinical peak-protrusion prior, millimetres. */
     upper: number;

@@ -125,6 +125,7 @@ export namespace IAutoMoviePlacedContinuity {
 
   /** The success variant of `IResult`. */
   export interface IResultChecked {
+    /** The pair was checked; `violations` holds any findings. */
     readonly success: true;
 
     /** Finds malformed required facts or a known expectation violation. */
@@ -139,13 +140,19 @@ export namespace IAutoMoviePlacedContinuity {
 
   /** The `type: "excluded"` failure variant of `IResult`. */
   export interface IResultExcluded {
+    /** The pair was not checked. */
     readonly success: false;
+
+    /** Discriminant: the pair is intentionally excluded from the check. */
     readonly type: "excluded";
   }
 
   /** The `type: "unsupported"` failure variant of `IResult`. */
   export interface IResultUnsupported {
+    /** The pair was not checked. */
     readonly success: false;
+
+    /** Discriminant: the check does not cover this pair. */
     readonly type: "unsupported";
   }
 }

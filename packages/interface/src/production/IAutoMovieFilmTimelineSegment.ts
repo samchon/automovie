@@ -29,13 +29,16 @@ export interface IAutoMovieFilmTimelineSegment {
 }
 
 export namespace IAutoMovieFilmTimelineSegment {
+  /** A segment boundary: a hard cut or a timed transition. */
   export type Transition = ICut | ITimedTransition;
 
+  /** A hard cut with no duration. */
   export interface ICut {
     /** Zero-duration boundary. */
     kind: "cut";
   }
 
+  /** A dissolve or fade with an admitted length in production frames. */
   export interface ITimedTransition {
     /** Overlap or in-segment fade, respectively. */
     kind: "dissolve" | "fade";

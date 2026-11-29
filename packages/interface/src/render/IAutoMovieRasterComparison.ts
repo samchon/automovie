@@ -26,6 +26,7 @@ export interface IAutoMovieRasterComparison {
 }
 
 export namespace IAutoMovieRasterComparison {
+  /** An inclusive pixel box measured from the top-left corner. */
   export interface IBounds {
     /** Inclusive leftmost changed pixel column, from zero. */
     left: number;

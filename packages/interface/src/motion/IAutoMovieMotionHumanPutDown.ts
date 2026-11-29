@@ -27,30 +27,53 @@ export namespace IAutoMovieMotionHumanPutDown {
   /** Parameters. */
   export type IParams = Placement | ISavedWorld | ISavedBone | ISavedSocket;
 
+  /**
+   * The tagged placement: a world point, a performer bone or a receiving
+   * socket. Saved records omit the tag and are read by which of `to`, `on` and
+   * `onto` they supply.
+   */
   export type Placement = IWorld | IBone | ISocket;
 
+  /** Set the prop down with its origin at a world point. */
   export interface IWorld extends IPlacementOptions {
+    /** Discriminant of the world-point placement. */
     type: "world";
     /**
      * Target prop origin in world metres. Required when `on` and `onto` are
      * both absent.
      */
     to: IAutoMovieVector3;
+
+    /** Never present: a world placement wears the prop on no bone. */
     on?: never;
+
+    /** Never present: a world placement mounts the prop on no socket. */
     onto?: never;
   }
 
+  /** Wear the prop on a performer bone from `placed`. */
   export interface IBone extends IPlacementOptions {
+    /** Discriminant of the bone placement. */
     type: "bone";
+
+    /** Never present: a bone placement has no world point. */
     to?: never;
     /** A performer bone and local frame that carry the prop from `placed`. */
     on: IParamsOn;
+
+    /** Never present: a bone placement mounts the prop on no socket. */
     onto?: never;
   }
 
+  /** Mount the prop on another prop's named socket from `placed`. */
   export interface ISocket extends IPlacementOptions {
+    /** Discriminant of the socket placement. */
     type: "socket";
+
+    /** Never present: a socket placement has no world point. */
     to?: never;
+
+    /** Never present: a socket placement wears the prop on no bone. */
     on?: never;
     /**
      * The other prop's socket the prop is set on, riding it from `placed` as

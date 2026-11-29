@@ -79,6 +79,8 @@ export namespace IAutoMovieRecoveryChartBatch {
   export interface INetworkRefusal extends IBoundaryEvidence {
     /** The boundary network never produced a chart. */
     success: false;
+
+    /** Discriminant: the boundary network refused the chart. */
     type: "boundary-network-refused";
 
     /** There is no registered chart. */
@@ -101,6 +103,8 @@ export namespace IAutoMovieRecoveryChartBatch {
   export interface IFitRefusal extends IBoundaryEvidence {
     /** The chart reached the local map and fit stage. */
     success: false;
+
+    /** Discriminant: the chart's local map or fit refused. */
     type: "chart-fit-refused";
 
     /** The boundary network's chart before local chord refinement. */

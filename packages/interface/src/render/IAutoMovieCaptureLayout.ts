@@ -41,6 +41,7 @@ export interface IAutoMovieCaptureLayout {
 }
 
 export namespace IAutoMovieCaptureLayout {
+  /** One cell's still area on a sheet, in output pixels. */
   export interface ICellSize {
     /**
      * Cell width in output pixels, preserving the source aspect to integer

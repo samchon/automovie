@@ -43,18 +43,33 @@ export namespace IAutoMovieMotionHumanRange {
     "internal",
   ])[number];
 
+  /** A named level alone. */
   export interface ILevel {
+    /** Discriminant of the bare level. */
     type: "level";
+
+    /** The level. */
     level: Level;
+
+    /** Never present: a bare level is unscaled. */
     scale?: never;
+
+    /** Never present: a level states no explicit degrees. */
     degrees?: never;
+
+    /** Never present: a level needs no citation. */
     source?: never;
   }
 
   /** A level with a scale. */
   export interface IScaled {
+    /** Discriminant of the scaled level. */
     type: "scaled";
+
+    /** Never present: a scaled level states no explicit degrees. */
     degrees?: never;
+
+    /** Never present: a scaled level needs no citation. */
     source?: never;
 
     /** The level. */
@@ -66,8 +81,13 @@ export namespace IAutoMovieMotionHumanRange {
 
   /** Explicit degrees with where they come from. */
   export interface IExplicit {
+    /** Discriminant of the explicit degrees. */
     type: "explicit";
+
+    /** Never present: explicit degrees name no level. */
     level?: never;
+
+    /** Never present: explicit degrees take no scale. */
     scale?: never;
 
     /** The magnitude, degrees; not negative, since the motion gives the sign. */
@@ -80,10 +100,16 @@ export namespace IAutoMovieMotionHumanRange {
   /** An amount on one of three rungs. */
   export type Amount = ShareAmount | IExplicit | ISavedExplicit;
 
+  /**
+   * An amount on the share rungs: a bare level name, a tagged level, or a saved
+   * untagged scaled level.
+   */
   export type ShareAmount = Level | LevelSource | ISavedScaled;
 
+  /** A tagged amount on any of the three rungs. */
   export type AmountSource = LevelSource | IExplicit;
 
+  /** A tagged amount on the share rungs: a level, plain or scaled. */
   export type LevelSource = ILevel | IScaled;
 
   interface ISavedScaled extends Omit<IScaled, "type"> {

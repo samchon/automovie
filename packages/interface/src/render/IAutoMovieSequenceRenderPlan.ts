@@ -62,13 +62,11 @@ export interface IAutoMovieSequenceRenderPlan {
 }
 
 export namespace IAutoMovieSequenceRenderPlan {
+  /** The sequence a render manifest resolves. */
   export interface ITarget {
     /** This manifest resolves a sequence rather than a single shot. */
     kind: "sequence";
-    /**
-     * Sequence id matched against the render spec target by
-     * planSequenceRender.
-     */
+    /** Sequence id matched against the render spec target by planSequenceRender. */
     id: string;
   }
 }

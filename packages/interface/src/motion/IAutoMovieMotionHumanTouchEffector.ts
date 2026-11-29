@@ -54,23 +54,45 @@ export namespace IAutoMovieMotionHumanTouchEffector {
    */
   export type Direction = DirectionChoice | Axis | IWeights;
 
+  /**
+   * A tagged direction; a bare axis name and flat weights are its untagged
+   * forms.
+   */
   export type DirectionChoice = IAxisDirection | IWeightedDirection;
 
+  /** A direction along one hand axis. */
   export interface IAxisDirection {
+    /** Discriminant of the single axis. */
     readonly type: "axis";
+
+    /** The hand axis. */
     readonly axis: Axis;
+
+    /** Never present: a single axis blends no weights. */
     readonly weights?: never;
   }
 
+  /** A normalized blend of the three anatomical hand axes. */
   export interface IWeightedDirection {
+    /** Discriminant of the weighted blend. */
     readonly type: "weights";
+
+    /** The weights of the blended axes. */
     readonly weights: IWeights;
+
+    /** Never present: a blend names no single axis. */
     readonly axis?: never;
   }
 
+  /** Weights of the three anatomical hand axes; the weighted sum is normalized. */
   export interface IWeights {
+    /** Weight of the fingers' direction; 0 when absent. */
     readonly fingers?: number;
+
+    /** Weight of the palm's facing; 0 when absent. */
     readonly palm?: number;
+
+    /** Weight of the thumb's direction at rest; 0 when absent. */
     readonly thumb?: number;
   }
 

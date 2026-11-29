@@ -4,6 +4,7 @@
  */
 
 export namespace IAutoMovieRecoveryChartPhysicalJet {
+  /** One affine source triangle, its chart parameters and leaf bounds. */
   export type IInput = {
     /** Three original physical triangle vertices in registered millimetres. */
     pointsMm: readonly [
@@ -29,6 +30,10 @@ export namespace IAutoMovieRecoveryChartPhysicalJet {
     lengthMm: number;
   };
 
+  /**
+   * The triangle's two first-derivative observations and the measurements that
+   * qualify them.
+   */
   export type IResult = {
     /** Two independent chart derivative operators and their physical targets. */
     directions: [IDirection, IDirection];
@@ -46,6 +51,7 @@ export namespace IAutoMovieRecoveryChartPhysicalJet {
     reconstructionErrorMm: number;
   };
 
+  /** One chart derivative operator and its observed physical target. */
   export type IDirection = {
     /**
      * Coefficient of the local u derivative in the declared physical

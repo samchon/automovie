@@ -26,8 +26,16 @@ export namespace IAutoMovieEnvironmentItem {
 
   /** A position in environment-local metres. */
   export interface IAbsolutePlacement extends IAutoMovieVector3 {
+    /**
+     * Discriminant of the absolute placement; may be omitted, in which case the
+     * coordinates and the missing `anchor` identify it.
+     */
     type?: "absolute";
+
+    /** Never present: an absolute placement attaches to no anchor. */
     anchor?: never;
+
+    /** Never present: an absolute placement has no anchor offset. */
     offset?: never;
   }
 
@@ -36,14 +44,25 @@ export namespace IAutoMovieEnvironmentItem {
    * offset.
    */
   export interface IAnchorPlacement {
+    /**
+     * Discriminant of the anchor placement; may be omitted, in which case the
+     * present `anchor` identifies it.
+     */
     type?: "anchor";
+
     /** Environment-relative item key or `item/anchor` path. */
     anchor: string;
 
     /** Translation in the anchor's frame in metres, defaulting to zero. */
     offset?: IAutoMovieVector3;
+
+    /** Never present: an anchor placement states no absolute x. */
     x?: never;
+
+    /** Never present: an anchor placement states no absolute y. */
     y?: never;
+
+    /** Never present: an anchor placement states no absolute z. */
     z?: never;
   }
 }

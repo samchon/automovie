@@ -53,6 +53,12 @@ export interface IAutoMovieEditPlan {
 }
 
 export namespace IAutoMovieEditPlan {
+  /**
+   * One shot placement in the edit, optionally trimmed by two built events.
+   *
+   * It is a sequence entry without `exactSourceEnd`, which `cutSequence` sets
+   * itself when it resolves a symbolic trim.
+   */
   export type IEntry = Omit<IAutoMovieSequenceEntry, "exactSourceEnd"> & {
     /**
      * Resolve both bounds in the referenced shot's built events before applying
@@ -63,6 +69,7 @@ export namespace IAutoMovieEditPlan {
     trimByEvents?: IEventTrim;
   };
 
+  /** Symbolic trim bounds named by two built event ids of the placed shot. */
   export type IEventTrim = {
     /** Exact id of the event at the trim start. */
     startEvent: string;
@@ -71,6 +78,10 @@ export namespace IAutoMovieEditPlan {
     endEvent: string;
   };
 
+  /**
+   * Requirement that one playback entry keeps exactly one event with the given
+   * id after trimming and seam assignment.
+   */
   export type IRequiredEvent = {
     /** Zero-based index into `entries` in playback order. */
     entry: number;
@@ -79,6 +90,10 @@ export namespace IAutoMovieEditPlan {
     event: string;
   };
 
+  /**
+   * Requirement that one sampled prop channel matches across the hard cut into
+   * a playback entry, within a tolerance.
+   */
   export type IPropContinuity = {
     /** Zero-based index of the incoming play, at least 1. */
     entry: number;

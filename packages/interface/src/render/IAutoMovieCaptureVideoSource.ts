@@ -69,6 +69,7 @@ export namespace IAutoMovieCaptureVideoSource {
     readonly ticks: number;
   }
 
+  /** One scene cut FFmpeg's scene detection found in the video. */
   export interface ICut {
     /** Video-local second of the first frame after the detected cut. */
     seconds: number;

@@ -8,6 +8,7 @@ export type IAutoMovieProductionAudioProcessing =
   | IAutoMovieProductionAudioProcessing.IStereo;
 
 export namespace IAutoMovieProductionAudioProcessing {
+  /** The conversion of a mono source: a copy or a resample. */
   export interface IMono extends IOutput {
     /** Copy a mono source at the target rate, or resample it at another rate. */
     kind: "copy" | "resample";
@@ -16,6 +17,7 @@ export namespace IAutoMovieProductionAudioProcessing {
     matrix: readonly [readonly [1]];
   }
 
+  /** The conversion of a stereo source: an equal-gain downmix to mono. */
   export interface IStereo extends IOutput {
     /** Downmix stereo, then resample it when a different rate is requested. */
     kind: "downmix" | "downmix-resample";

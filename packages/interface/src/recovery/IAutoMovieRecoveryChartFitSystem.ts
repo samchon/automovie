@@ -4,6 +4,10 @@
  */
 
 export namespace IAutoMovieRecoveryChartFitSystem {
+  /**
+   * The assembled normalized least-squares system of a reduced chart fit and
+   * its rank diagnostics.
+   */
   export type IResult = {
     /** Original normalized Gram diagonal in independent slot order. */
     diagonal: Float64Array;

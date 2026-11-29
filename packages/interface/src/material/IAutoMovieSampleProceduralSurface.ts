@@ -17,6 +17,7 @@ export namespace IAutoMovieSampleProceduralSurface {
 
   /** A sample of a surface that has no `piece`. */
   export interface IObject {
+    /** Discriminant of the object-space sample. */
     type: "object";
 
     /** The admitted surface. */
@@ -28,6 +29,7 @@ export namespace IAutoMovieSampleProceduralSurface {
 
   /** A sample of one pattern piece's surface. */
   export interface IPiece {
+    /** Discriminant of the pattern-piece sample. */
     type: "piece";
 
     /** The admitted surface, which carries `piece`. */

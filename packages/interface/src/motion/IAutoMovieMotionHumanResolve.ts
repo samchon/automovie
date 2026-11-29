@@ -18,22 +18,39 @@ import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTar
  * `y` up, `z` forward.
  */
 export namespace IAutoMovieMotionHumanResolve {
+  /** A tagged elbow preset: a named arm preset or explicit shares. */
   export type BendPreset = INamedBend | IExplicitBend;
 
+  /**
+   * An elbow preset as authored: tagged, a bare preset name read as `preset`,
+   * or flat shares read as `shares`.
+   */
   export type BendPresetInput =
     | BendPreset
     | IAutoMovieMotionHumanBend.Arm
     | IAutoMovieMotionHumanBend.IShares;
 
+  /** An elbow preset by its arm preset name. */
   export interface INamedBend {
+    /** Discriminant of the named preset. */
     readonly type: "preset";
+
+    /** The arm preset whose shares the elbow takes. */
     readonly name: IAutoMovieMotionHumanBend.Arm;
+
+    /** Never present: a named preset states no shares. */
     readonly shares?: never;
   }
 
+  /** An elbow preset given by its shares. */
   export interface IExplicitBend {
+    /** Discriminant of the explicit shares. */
     readonly type: "shares";
+
+    /** The elbow's shares. */
     readonly shares: IAutoMovieMotionHumanBend.IShares;
+
+    /** Never present: explicit shares name no preset. */
     readonly name?: never;
   }
 

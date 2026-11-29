@@ -10,6 +10,7 @@ import type {
  */
 
 export namespace IAutoMovieReconstructRecovery {
+  /** Controls of one reconstruction call. */
   export type IOptions = {
     /**
      * Collect available execution timing observations when true. Omission
@@ -24,6 +25,10 @@ export namespace IAutoMovieReconstructRecovery {
     analytic?: IAutoMovieRecoveryAnalyticRealization;
   };
 
+  /**
+   * A saved cubic bundle to reconstruct: Bernstein tensor families, or the same
+   * bundle in Hermite form, converted with its saved phase widths.
+   */
   export type ModelInput =
     | IAutoMovieRecoveryTensorFamiliesInput
     | AutoMovieRecoveryCurveData<

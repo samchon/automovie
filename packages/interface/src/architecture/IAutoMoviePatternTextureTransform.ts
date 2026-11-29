@@ -23,6 +23,7 @@ export interface IAutoMoviePatternTextureTransform {
 }
 
 export namespace IAutoMoviePatternTextureTransform {
+  /** Normalized UV offset, in turns of the texture sheet. */
   export type IOffset = {
     /** Offset along the texture's own U axis. */
     x: number;
@@ -31,6 +32,7 @@ export namespace IAutoMoviePatternTextureTransform {
     y: number;
   };
 
+  /** Normalized UV scale per texture axis; a negative `x` mirrors the piece. */
   export type IScale = {
     /** Scale along the texture's own U axis. */
     x: number;

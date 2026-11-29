@@ -41,6 +41,7 @@ export interface IAutoMovieProductionVideoProfile {
 }
 
 export namespace IAutoMovieProductionVideoProfile {
+  /** The MP4 brands the delivered container must declare. */
   export interface IContainerBrands {
     /** Required MP4 major brand. */
     major: "isom";
@@ -48,6 +49,7 @@ export namespace IAutoMovieProductionVideoProfile {
     requiredCompatible: readonly string[];
   }
 
+  /** The ITU-T H.273 code points the track's `nclx` box must declare. */
   export interface IColorEncoding {
     /** BT.709 primaries code point in the nclx declaration. */
     primaries: 1;

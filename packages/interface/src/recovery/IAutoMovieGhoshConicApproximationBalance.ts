@@ -14,6 +14,14 @@ import type { IAutoMovieGhoshConicApproximationDisplacement } from "./IAutoMovie
  */
 
 export namespace IAutoMovieGhoshConicApproximationBalance {
+  /**
+   * A deterministic source observation, cached per parameter for one call.
+   *
+   * @param t Source parameter within the balanced domain.
+   * @returns The source point and unit normal in the endpoint tangent triangle,
+   *   or `undefined` when no observation exists there, which leaves the balance
+   *   absent.
+   */
   export type Sample = (
     t: number,
   ) => IAutoMovieGhoshConicApproximationDisplacement.ICoordinate | undefined;

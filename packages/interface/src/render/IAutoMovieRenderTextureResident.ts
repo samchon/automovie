@@ -43,6 +43,7 @@ export interface IAutoMovieRenderTextureResident {
 }
 
 export namespace IAutoMovieRenderTextureResident {
+  /** One shadow-casting light of a live scope and its filtering draws. */
   export interface IShadowCasterDemand {
     /**
      * Light id within this live scope, matching the target's shadow

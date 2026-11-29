@@ -74,6 +74,7 @@ export interface IAutoMovieCaptureSubject
 }
 
 export namespace IAutoMovieCaptureSubject {
+  /** The subject's name, clock and still size. */
   export interface IIdentity {
     /**
      * Name of the subject, as the request's `subject` names it and the record

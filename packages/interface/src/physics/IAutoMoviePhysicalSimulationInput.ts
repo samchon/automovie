@@ -392,6 +392,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
     thickness: number;
   };
 
+  /** The floor's upper horizontal corner, world metres. */
   export type IInputFloorBoundsMax = {
     /** Finite upper world X extent of the floor, metres; strictly above min.x. */
     x: number;
@@ -400,6 +401,7 @@ export namespace IAutoMoviePhysicalSimulationInput {
     z: number;
   };
 
+  /** The floor's lower horizontal corner, world metres. */
   export type IInputFloorBoundsMin = {
     /** Finite lower world X extent of the floor, metres; strictly below max.x. */
     x: number;

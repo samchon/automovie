@@ -147,13 +147,19 @@ export namespace IAutoMoviePrepareChainFit {
 
   /** The result of the `read` argument of `IRig.hingeRange`. */
   export interface IRigHingeRangeReadResult {
+    /** Least rotation about the mid joint's own hinge, radians. */
     min: number;
+
+    /** Greatest rotation about the mid joint's own hinge, radians. */
     max: number;
   }
 
   /** The result of `IRig.hingeRange`. */
   export interface IRigHingeRangeResult {
+    /** Least rotation about the mid joint's own hinge, radians. */
     min: number;
+
+    /** Greatest rotation about the mid joint's own hinge, radians. */
     max: number;
   }
 }

@@ -120,23 +120,36 @@ export namespace IAutoMovieMotionHumanObject {
    */
   export type Placement = PlacementSelection | LegacyPlacement;
 
+  /** A tagged placement: a rigid world frame or a floor point and yaw. */
   export type PlacementSelection = IRigidPlacement | IFloorPlacement;
 
+  /**
+   * An earlier untagged placement, identified by whether it gives a rigid
+   * `position` and `rotation` or a floor `at` and `yaw`.
+   */
   export type LegacyPlacement = ILegacyRigidPlacement | ILegacyFloorPlacement;
 
+  /** An object placed by a rigid world transform. */
   export interface IRigidPlacement extends IRigidPlacementFields {
+    /** Discriminant of the rigid world frame. */
     type: "rigid";
   }
 
+  /** An object stood on a floor point with a yaw. */
   export interface IFloorPlacement extends IFloorPlacementFields {
+    /** Discriminant of the floor placement. */
     type: "floor";
   }
 
+  /** An earlier untagged rigid placement, read as `IRigidPlacement`. */
   export interface ILegacyRigidPlacement extends IRigidPlacementFields {
+    /** Absent: the supplied `position` and `rotation` identify it. */
     type?: never;
   }
 
+  /** An earlier untagged floor placement, read as `IFloorPlacement`. */
   export interface ILegacyFloorPlacement extends IFloorPlacementFields {
+    /** Absent: the supplied `at` and `yaw` identify it. */
     type?: never;
   }
 

@@ -82,6 +82,7 @@ export namespace IAutoMovieDrawnVideoResult {
     lipSync: IAutoMovieDialogueLipSync[];
   }
 
+  /** One adopted line's sample digest. */
   export interface IAudioReceipt {
     /** Line id. */
     line: string;

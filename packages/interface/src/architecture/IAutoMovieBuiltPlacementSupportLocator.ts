@@ -16,6 +16,10 @@ export type IAutoMovieBuiltPlacementSupportLocator =
   | IAutoMovieBuiltPlacementSupportLocator.ISurface;
 
 export namespace IAutoMovieBuiltPlacementSupportLocator {
+  /**
+   * Locator for one authored support surface, measured by its footprint and
+   * height rule rather than by drawn geometry.
+   */
   export interface ISurface {
     /** Address an authored support surface and its height rule. */
     kind: "surface";

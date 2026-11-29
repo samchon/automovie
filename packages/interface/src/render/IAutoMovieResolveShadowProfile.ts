@@ -52,6 +52,7 @@ export namespace IAutoMovieResolveShadowProfile {
     | IAutoMovieResolveShadowProfile.IRefused
     | IAutoMovieResolveShadowProfile.IResolved;
 
+  /** The policy was refused because an enabled point light uses VSM. */
   export interface IRefused {
     /** Enabled point-light VSM was refused; inspect source-path violations. */
     success: false;
@@ -68,6 +69,7 @@ export namespace IAutoMovieResolveShadowProfile {
     casters?: undefined;
   }
 
+  /** The supported effective policy and its shadow casters. */
   export interface IResolved {
     /**
      * Policy is supported; does not independently validate all light scalar
@@ -87,6 +89,7 @@ export namespace IAutoMovieResolveShadowProfile {
     violations?: undefined;
   }
 
+  /** One shadow-casting light and the submissions its shadow map costs. */
   export interface ICaster {
     /** Authored light id, scoped by the caller's scene or resident. */
     light: string;

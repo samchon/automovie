@@ -12,6 +12,7 @@ export type IAutoMovieDesignAnalysisOutcome =
   | IAutoMovieDesignAnalysisOutcome.INotRun;
 
 export namespace IAutoMovieDesignAnalysisOutcome {
+  /** The success variant of `IAutoMovieDesignAnalysisOutcome`. */
   export interface IObserved {
     /** The reading ran and produced candidates. */
     success: true;
@@ -28,18 +29,27 @@ export namespace IAutoMovieDesignAnalysisOutcome {
     candidates: string[];
   }
 
+  /**
+   * The `type: "unsupported"` failure variant of
+   * `IAutoMovieDesignAnalysisOutcome`.
+   */
   export interface IUnsupported {
     /** This host cannot perform the reading at all. */
     success: false;
+
+    /** Discriminant: this host has no means to perform the reading. */
     type: "unsupported";
 
     /** Non-blank statement of what is missing. */
     reason: string;
   }
 
+  /** The `type: "not-run"` failure variant of `IAutoMovieDesignAnalysisOutcome`. */
   export interface INotRun {
     /** The reading is possible but was not executed. */
     success: false;
+
+    /** Discriminant: the reading is possible but was never executed. */
     type: "not-run";
 
     /** Non-blank statement of why it was skipped. */

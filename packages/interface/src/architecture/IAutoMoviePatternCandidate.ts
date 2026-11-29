@@ -41,6 +41,7 @@ export interface IAutoMoviePatternCandidate {
 }
 
 export namespace IAutoMoviePatternCandidate {
+  /** Module footprint along its own axes before rotation, in metres. */
   export type ISize = {
     /**
      * Module extent along its own U axis before rotation, in metres; it need

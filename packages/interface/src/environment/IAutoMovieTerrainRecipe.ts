@@ -94,25 +94,39 @@ export namespace IAutoMovieTerrainRecipe {
 
   /** A reference to a named environment frame. */
   export interface IAnchorPoint {
+    /**
+     * Discriminant of the frame reference; may be omitted, in which case the
+     * present `anchor` identifies it.
+     */
     type?: "anchor";
     /** Environment-relative frame name. */
     readonly anchor: string;
+    /** Never present: a frame reference states no local X. */
     readonly x?: never;
+    /** Never present: a frame reference states no local Z. */
     readonly z?: never;
+    /** Never present: a frame reference states no local height. */
     readonly height?: never;
   }
 
   /** A height given explicitly as a terrain-local offset. */
   export interface ILocalHeight {
+    /** Discriminant of the tagged terrain-local height. */
     type: "local";
     /** Vertical offset in metres from the module origin. */
     readonly height: number;
+    /** Never present: a local height names no frame. */
     readonly anchor?: never;
   }
 
   /** A plan point given in terrain-local coordinates. */
   export interface ILocalPoint extends IXzPoint {
+    /**
+     * Discriminant of the terrain-local plan point; may be omitted, in which
+     * case the missing `anchor` identifies it.
+     */
     type?: "local";
+    /** Never present: a local plan point names no frame. */
     readonly anchor?: never;
   }
 

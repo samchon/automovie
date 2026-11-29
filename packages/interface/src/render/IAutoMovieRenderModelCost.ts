@@ -36,6 +36,7 @@ export interface IAutoMovieRenderModelCost {
 }
 
 export namespace IAutoMovieRenderModelCost {
+  /** Recipe geometry's processing completeness and retained findings. */
   export interface IGeometryRealization {
     /**
      * Whether every requested recipe region finished realization within its

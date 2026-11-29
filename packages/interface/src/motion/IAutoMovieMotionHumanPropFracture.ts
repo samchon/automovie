@@ -70,7 +70,10 @@ export namespace IAutoMovieMotionHumanPropFracture {
 
   /** The `budget` of `IRequest`. */
   export interface IRequestBudget {
+    /** Authored fracture energy, in joules. */
     energy: number;
+
+    /** Authored fragment momentum in the model's frame, in kg m/s. */
     momentum: IAutoMovieVector3;
   }
 }

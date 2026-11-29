@@ -42,11 +42,13 @@ export interface IAutoMovieCaptureStorage {
 }
 
 export namespace IAutoMovieCaptureStorage {
+  /** Options of `mkdir`; the capture always creates directories recursively. */
   export interface IMkdirOptions {
     /** Create any missing parent directories as well as the destination. */
     recursive: true;
   }
 
+  /** Options of `rm`; the capture always tolerates an absent file. */
   export interface IRemoveOptions {
     /**
      * Treat an absent file as successful deletion; other storage errors still

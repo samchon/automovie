@@ -13,13 +13,21 @@ export type IAutoMovieMotionHumanClasp =
   | IAutoMovieMotionHumanClasp.ISavedMounted;
 
 export namespace IAutoMovieMotionHumanClasp {
+  /** A clasp held while standing on one's own support. */
   export interface IStanding extends IBase {
+    /** Discriminant of the standing clasp. */
     type: "standing";
+
+    /** Never present: a standing clasp rides no carrier. */
     on?: never;
+
+    /** Never present: a standing clasp has no carrier contact. */
     frame?: never;
   }
 
+  /** A clasp held while riding a carrier's contact. */
   export interface IMounted extends IBase {
+    /** Discriminant of the mounted clasp. */
     type: "mounted";
 
     /** The carrier the body rides. */
@@ -36,7 +44,9 @@ export namespace IAutoMovieMotionHumanClasp {
     | ISavedPartnerBone
     | ISavedPropContact;
 
+  /** A hand's hold on one bone of a partner. */
   export interface IPartnerBone {
+    /** Discriminant of the partner bone hold. */
     type: "bone";
 
     /** The partner's subject id. */
@@ -47,10 +57,14 @@ export namespace IAutoMovieMotionHumanClasp {
      * leg-up.
      */
     bone: AutoMovieHumanoidBone;
+
+    /** Never present: a bone hold names no prop contact. */
     contact?: never;
   }
 
+  /** A hand's hold on one contact of a prop. */
   export interface IPropContact {
+    /** Discriminant of the prop contact hold. */
     type: "contact";
 
     /** The prop's subject id. */
@@ -58,26 +72,32 @@ export namespace IAutoMovieMotionHumanClasp {
 
     /** The prop's contact held, as a led horse's lead. */
     contact: string;
+
+    /** Never present: a contact hold names no partner bone. */
     bone?: never;
   }
 
   /** A standing clasp saved before the carrier mode was tagged. */
   export interface ISavedStanding extends Omit<IStanding, "type"> {
+    /** Absent: the missing `on` identifies the standing clasp. */
     type?: never;
   }
 
   /** A mounted clasp saved before the carrier mode was tagged. */
   export interface ISavedMounted extends Omit<IMounted, "type"> {
+    /** Absent: the supplied `on` identifies the mounted clasp. */
     type?: never;
   }
 
   /** A partner's bone hold saved before the hold was tagged. */
   export interface ISavedPartnerBone extends Omit<IPartnerBone, "type"> {
+    /** Absent: the missing `contact` identifies the bone hold. */
     type?: never;
   }
 
   /** A prop contact hold saved before the hold was tagged. */
   export interface ISavedPropContact extends Omit<IPropContact, "type"> {
+    /** Absent: the supplied `contact` identifies the contact hold. */
     type?: never;
   }
 

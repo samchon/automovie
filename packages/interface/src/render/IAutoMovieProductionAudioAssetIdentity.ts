@@ -20,11 +20,13 @@ export type IAutoMovieProductionAudioAssetIdentity =
     );
 
 export namespace IAutoMovieProductionAudioAssetIdentity {
+  /** A guide stem in the sound plan's 48 kHz stereo format, no WAVE facts. */
   export interface IPlaceholderStem {
     /** A deterministic guide stem with no decoded source. */
     kind: "placeholder-audio-stem";
   }
 
+  /** A decoded WAVE source with its format and processing records. */
   export interface IWaveSource {
     /** A decoded RIFF/WAVE source. */
     kind: "wave";

@@ -42,25 +42,40 @@ export namespace IAutoMovieMotionHumanTargetGrid {
     | ISavedBetween
     | ISavedExplicit;
 
+  /** A tagged place on any of the three rungs. */
   export type PlaceSource = BaseSource | INudged | IBetween | IExplicit;
 
+  /**
+   * A named place: a bare whole-place name, an untagged grid record, or a
+   * tagged named or grid place.
+   */
   export type Base = IAutoMovieMotionHumanTarget.Name | IGrid | BaseSource;
 
+  /** A tagged named place: a whole-place name or three grid names. */
   export type BaseSource = INamed | IGridPlace;
 
+  /** A whole place by its name. */
   export interface INamed
     extends IWithoutGrid, IWithoutAdjustment, IWithoutExplicit {
+    /** Discriminant of the whole-place name. */
     type: "named";
+
+    /** The place's name. */
     name: IAutoMovieMotionHumanTarget.Name;
   }
 
+  /** A place by its three grid names, tagged. */
   export interface IGridPlace extends Omit<IGrid, "type"> {
+    /** Discriminant of the grid place. */
     type: "grid";
   }
 
   /** A place of the air around the performer, by three names. */
   export interface IGrid extends IWithoutAdjustment, IWithoutExplicit {
+    /** Absent: the untagged grid record is identified by its three names. */
     type?: never;
+
+    /** Never present: a grid place names no whole place. */
     name?: never;
 
     /** How high. */
@@ -106,9 +121,16 @@ export namespace IAutoMovieMotionHumanTargetGrid {
 
   /** A named place with a nudge. */
   export interface INudged extends IWithoutGrid, IWithoutExplicit {
+    /** Discriminant of the nudged place. */
     type: "nudged";
+
+    /** Never present: the nudged place is given by `at`. */
     name?: never;
+
+    /** Never present: a nudged place blends no places. */
     between?: never;
+
+    /** Never present: a nudged place has no blend share. */
     share?: never;
 
     /** The place nudged. */
@@ -120,8 +142,13 @@ export namespace IAutoMovieMotionHumanTargetGrid {
 
   /** A place a share of the way from one named place to another. */
   export interface IBetween extends IWithoutGrid, IWithoutExplicit {
+    /** Discriminant of the place between two places. */
     type: "between";
+
+    /** Never present: the places are given by `between`. */
     name?: never;
+
+    /** Never present: the places are given by `between`. */
     at?: never;
 
     /** The two places. */
@@ -136,7 +163,10 @@ export namespace IAutoMovieMotionHumanTargetGrid {
 
   /** A place stated as its share record, with where the shares come from. */
   export interface IExplicit extends IWithoutGrid, IWithoutAdjustment {
+    /** Discriminant of the explicit share record. */
     type: "explicit";
+
+    /** Never present: an explicit record names no place. */
     name?: never;
 
     /** The share record. */

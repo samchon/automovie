@@ -9,6 +9,7 @@ import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
  * performer's frame, or the virtual opponent of no target.
  */
 export namespace IAutoMovieMotionHumanPerformanceAim {
+  /** A target's resolved world point and outward normal at a film second. */
   export type IResult = {
     /** Resolved target point in world metres. */
     point: IAutoMovieVector3;

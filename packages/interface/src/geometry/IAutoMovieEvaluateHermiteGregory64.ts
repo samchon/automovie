@@ -2,13 +2,34 @@ import type { AutoMovieVector3Tuple } from "./AutoMovieVector3Tuple";
 
 /** Position and analytic partials of a rational Hermite-Gregory chart. */
 export namespace IAutoMovieEvaluateHermiteGregory64 {
+  /**
+   * One boundary's position and first derivatives at one edge parameter, all in
+   * the common frame and length unit.
+   */
   export interface IBoundaryJet {
+    /** Position on the edge. */
     point: AutoMovieVector3Tuple;
+
+    /** Derivative of the position along the edge, per unit edge parameter. */
     tangent: AutoMovieVector3Tuple;
+
+    /**
+     * Derivative across the edge, along increasing chart v for the bottom and
+     * top edges and increasing chart u for the right and left edges.
+     */
     cross: AutoMovieVector3Tuple;
+
+    /** Derivative of `cross` along the edge, per unit edge parameter. */
     crossTangent: AutoMovieVector3Tuple;
   }
 
+  /**
+   * One edge of the unit-square chart as a jet field.
+   *
+   * The parameter `t` in `[0, 1]` is chart u on the bottom and top edges and
+   * chart v on the right and left edges, increasing with that coordinate
+   * whatever the boundary walk.
+   */
   export type Boundary = (t: number) => IBoundaryJet;
 
   /**

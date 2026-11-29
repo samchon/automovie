@@ -97,6 +97,10 @@ export namespace IAutoMovieExternalModelInspection {
     resolveResource?: AutoMovieExternalModelResourceResolver;
   }
 
+  /**
+   * Lengths of the container's declared top-level glTF arrays; an absent array
+   * counts zero.
+   */
   export type ICounts = {
     /** Number of `nodes` entries. */
     nodes: number;

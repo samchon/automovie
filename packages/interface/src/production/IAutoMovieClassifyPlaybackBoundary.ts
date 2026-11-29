@@ -31,6 +31,7 @@ export namespace IAutoMovieClassifyPlaybackBoundary {
     readonly discontinuities?: readonly IDiscontinuity[];
   }
 
+  /** One deliberate break in an authored take. */
   export interface IDiscontinuity {
     /** Id of the shot whose take breaks. */
     readonly shot: string;
@@ -64,15 +65,25 @@ export namespace IAutoMovieClassifyPlaybackBoundary {
    */
   export type IResult = IAvailable | IUnavailable;
 
+  /** Both instants lie on the timeline: their relation and shot clocks. */
   export interface IAvailable extends IEndpoints {
+    /** Both instants were classified. */
     readonly success: true;
+
+    /** How the two instants relate across the edit. */
     readonly boundary: "continuous" | "cut" | "discontinuity";
   }
 
+  /**
+   * An instant is not finite, the instants are reversed, or either lies outside
+   * `[0, runtime)`.
+   */
   export interface IUnavailable {
+    /** The instants could not be classified. */
     readonly success: false;
   }
 
+  /** The live shot clocks at the two instants. */
   export interface IEndpoints {
     /** Live shot clock at `before`. */
     readonly before: IEndpoint;

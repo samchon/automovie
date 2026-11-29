@@ -6,6 +6,11 @@ import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
  * rotation-to-clinical projector.
  */
 export namespace IAutoMoviePrepareJointRotationProjection {
+  /**
+   * Proposed swivels in degrees within `[-180, 180)`, possibly none; `all` when
+   * every swivel lies on the surface; `null` when the projector declines or
+   * finite arithmetic cannot separate the cases.
+   */
   export type ISwivelCandidates = readonly number[] | "all" | null;
 
   /**

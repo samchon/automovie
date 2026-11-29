@@ -12,6 +12,7 @@ export type IAutoMovieCaptureSelection =
   | IAutoMovieCaptureSelection.ISwept;
 
 export namespace IAutoMovieCaptureSelection {
+  /** The request's own selection, drawn whole. */
   export interface IWhole {
     /** The request's own `parts` and `hide`. */
     kind: "whole";
@@ -19,6 +20,7 @@ export namespace IAutoMovieCaptureSelection {
     parts: string[];
   }
 
+  /** One unit of a sweep, alone or with the neighbours it touches. */
   export interface ISwept {
     /** One swept unit alone, or with the neighbours within the sweep's margin. */
     kind: "alone" | "neighbours";

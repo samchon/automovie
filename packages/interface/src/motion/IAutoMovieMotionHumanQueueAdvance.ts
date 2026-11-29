@@ -25,8 +25,13 @@ export interface IAutoMovieMotionHumanQueueAdvance {
 export namespace IAutoMovieMotionHumanQueueAdvance {
   /** The `on` of `IAutoMovieMotionHumanQueueAdvance`. */
   export interface IOn {
+    /** Name of the cue track whose event releases the head. */
     of: string;
+
+    /** Name of the releasing event on that track. */
     event: string;
+
+    /** Zero-based occurrence of a repeated event; defaults to 0. */
     index?: number;
   }
 }

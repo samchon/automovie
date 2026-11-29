@@ -83,6 +83,7 @@ export interface IAutoMovieDesignSourceFrame {
 }
 
 export namespace IAutoMovieDesignSourceFrame {
+  /** Source-space extent of a frame: pixels for raster, user units for vector. */
   export type IBounds = {
     /** Finite, strictly positive width in source units. */
     width: number;
@@ -91,6 +92,7 @@ export namespace IAutoMovieDesignSourceFrame {
     height: number;
   };
 
+  /** Source-space point that the frame maps onto its world origin. */
   export type IAnchor = {
     /** Finite source-space x, inside `[0, bounds.width]`. */
     x: number;

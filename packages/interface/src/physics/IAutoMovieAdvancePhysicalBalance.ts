@@ -51,5 +51,10 @@ export namespace IAutoMovieAdvancePhysicalBalance {
     pair?: IResultSwingPair;
   };
 
+  /**
+   * The second lifted swing's path, metres: `height` is the clearance it rises
+   * by and `hang` how much further its lowest point hangs below its endpoint
+   * than when planted.
+   */
   export type IResultSwingPair = { height: number; hang: number };
 }

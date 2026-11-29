@@ -144,6 +144,8 @@ export namespace IAutoMoviePlacedContact {
   export interface IInvalidResult {
     /** The contact could not be measured. */
     readonly success: false;
+
+    /** Discriminant: inputs or measurements were not representable. */
     readonly type: "invalid";
 
     /** Findings for malformed inputs or unrepresentable measured quantities. */
@@ -154,6 +156,8 @@ export namespace IAutoMoviePlacedContact {
   export interface IUnsupportedResult {
     /** The contact is outside this check. */
     readonly success: false;
+
+    /** Discriminant: the check does not cover this contact. */
     readonly type: "unsupported";
   }
 }

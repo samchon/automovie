@@ -44,11 +44,21 @@ export namespace IAutoMovieConstructionRealization {
     profiles?: ReadonlyMap<string, IAutoMovieConstructionProfileSource>;
   }
 
+  /**
+   * Realization controls that explicitly decline the final skin, selecting the
+   * `IWithoutSkin` result whose `mesh` is `null`.
+   */
   export interface IWithoutSkinProps extends IProps {
+    /** Skip final tessellation; every other record is still produced. */
     skin: false;
   }
 
+  /**
+   * Realization controls that request the final skin, selecting the
+   * `IRealization` result with its tessellated `mesh`.
+   */
   export interface IWithSkinProps extends IProps {
+    /** Draw the final skin; omitted means the same. */
     skin?: true;
   }
 

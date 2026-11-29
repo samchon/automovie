@@ -59,6 +59,10 @@ export interface IAutoMovieMotionCoupling {
  * each role's law performs alone in the air.
  */
 export namespace IAutoMovieMotionCoupling {
+  /**
+   * A further bearer's anchor frame in the first bearer's anchor frame at the
+   * key pose, with the bone that anchors it.
+   */
   export type IBearerFrame = {
     /**
      * Further bearer's anchor position in the first bearer's anchor frame,
@@ -74,6 +78,10 @@ export namespace IAutoMovieMotionCoupling {
     anchor: AutoMovieHumanoidBone;
   };
 
+  /**
+   * The borne body's root frame in the bearer's anchor frame at the coupling's
+   * key pose, its legs there and the bearer's stance it was placed on.
+   */
   export type IKey = {
     /** Metres. */
     position: IAutoMovieVector3;
@@ -96,6 +104,10 @@ export namespace IAutoMovieMotionCoupling {
     stance: IStance;
   };
 
+  /**
+   * The first bearer's stance at the key: trunk inclination and knee-bend
+   * lowering, both none when upright.
+   */
   export type IStance = {
     /** Forward trunk inclination in degrees. */
     incline: number;

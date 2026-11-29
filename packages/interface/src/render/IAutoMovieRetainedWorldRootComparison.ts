@@ -277,6 +277,8 @@ export namespace IAutoMovieRetainedWorldRootComparison {
   export interface IMissing extends ISided {
     /** Some input could not be read. */
     readonly success: false;
+
+    /** Discriminant: a required input is absent. */
     readonly type: "missing";
 
     /** The missing input. */
@@ -293,6 +295,8 @@ export namespace IAutoMovieRetainedWorldRootComparison {
   export interface IStale extends ISided {
     /** Some input changed since capture. */
     readonly success: false;
+
+    /** Discriminant: an input no longer matches its sealed digest. */
     readonly type: "stale";
 
     /** The changed input. */
@@ -303,6 +307,8 @@ export namespace IAutoMovieRetainedWorldRootComparison {
   export interface IUnsupported extends ISided {
     /** Some input cannot support this comparison. */
     readonly success: false;
+
+    /** Discriminant: an input lacks an admissible form. */
     readonly type: "unsupported";
 
     /** The unsupported input. */
@@ -313,6 +319,8 @@ export namespace IAutoMovieRetainedWorldRootComparison {
   export interface IIncomparable extends ISided {
     /** The sides disagree or are ambiguous. */
     readonly success: false;
+
+    /** Discriminant: the sides disagree or are ambiguous. */
     readonly type: "incomparable";
 
     /** The disagreement or ambiguity. */

@@ -27,6 +27,7 @@ export interface IAutoMovieProductionEncoderIdentity {
 }
 
 export namespace IAutoMovieProductionEncoderIdentity {
+  /** The encoder settings that can change the output bytes. */
   export interface IEncoderArguments {
     /** The encoder's quantization parameter; lower values keep more detail. */
     quantizationParameter: number;

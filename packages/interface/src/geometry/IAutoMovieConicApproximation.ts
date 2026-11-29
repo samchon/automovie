@@ -41,6 +41,11 @@ export namespace IAutoMovieConicApproximation {
   export interface IFitted extends IObservation {
     /** `complete` covers the domain. `partial` omits unresolved intervals. */
     success: true;
+
+    /**
+     * Whether the arcs cover the whole supplied domain or omit the intervals
+     * that `diagnostics` reports unresolved.
+     */
     type: "complete" | "partial";
 
     /** Arc coefficients in source interval order. */

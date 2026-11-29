@@ -91,6 +91,10 @@ export namespace IAutoMovieConstructionSplitBand {
     hostPhases: number[];
   }
 
+  /**
+   * One built band of a split into more than two, its loop running through host
+   * arcs and shared seams in order.
+   */
   export interface IFan extends IStrip {
     /**
      * Each column's host phase, radians: an arc column's, and a seam's first
@@ -100,8 +104,15 @@ export namespace IAutoMovieConstructionSplitBand {
     phases: (number | null)[];
   }
 
+  /**
+   * A plain strip rebuilt with its profiles' interior cross sections, each laid
+   * inward from the plain strip's own point.
+   */
   export interface IProfiled {
+    /** The profiled strip chain, on the plain strip's rail layers, mm. */
     chain: IAutoMovieLoftChain;
+
+    /** The profiled chain's surface, chart `(station, clock)`, mm. */
     surface: IAutoMovieSolidSurface;
   }
 

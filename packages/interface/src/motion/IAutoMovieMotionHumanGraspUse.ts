@@ -15,28 +15,49 @@ import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
  * the line of its use.
  */
 export namespace IAutoMovieMotionHumanGraspUse {
+  /** Where a tool is used, which is where the grasp must also hold. */
   export type Place = IAhead | IMouth | IRegion;
 
+  /** The tool presented ahead of the shoulder, as a blade is aimed. */
   export interface IAhead {
+    /** Discriminant of the place ahead of the shoulder. */
     type: "ahead";
+
+    /** Never present: the place ahead names no body region. */
     region?: never;
   }
 
+  /** The tool's working point brought to the performer's own mouth. */
   export interface IMouth {
+    /** Discriminant of the place at the mouth. */
     type: "mouth";
+
+    /** Never present: the mouth place names no other body region. */
     region?: never;
   }
 
+  /** The tool brought to a named region of the performer's own body. */
   export interface IRegion {
+    /** Discriminant of a place at a body region. */
     type: "region";
+
+    /** The performer's own region the tool is used on, such as the jaw. */
     region: AutoMovieHumanoidRegion;
   }
 
+  /** An earlier untagged region place, read as `IRegion`. */
   export interface ILegacyRegion {
+    /** Absent: the supplied `region` identifies the variant. */
     type?: never;
+
+    /** The performer's own region the tool is used on, such as the jaw. */
     region: AutoMovieHumanoidRegion;
   }
 
+  /**
+   * A place as authored: tagged, the bare words `ahead` or `mouth`, or an
+   * untagged region record.
+   */
   export type PlaceInput = Place | "ahead" | "mouth" | ILegacyRegion;
 
   /** The use a tool is taken up for. */

@@ -39,25 +39,34 @@ export namespace IAutoMovieMotionPropWear {
    */
   export type ILink = Link | ISavedBone | ISavedTarget;
 
+  /** The tagged second end of a binding; saved records omit the tag. */
   export type Link = IBone | ITarget;
 
+  /** A binding to another of the wearer's bones, such as the other wrist. */
   export interface IBone extends ISlack {
+    /** Discriminant of a binding to a second bone. */
     type: "bone";
     /**
      * The wearer's other bound bone, such as the other wrist; absent when the
      * prop binds to a target.
      */
     bone: AutoMovieHumanoidBone;
+
+    /** Never present: a bone binding names no scene target. */
     target?: never;
   }
 
+  /** A binding to a scene point, such as a chair's back. */
   export interface ITarget extends ISlack {
+    /** Discriminant of a binding to a scene target. */
     type: "target";
     /**
      * The scene point the worn bone is bound to, such as a chair's back; absent
      * when the prop binds a second bone.
      */
     target: IAutoMovieMotionTarget;
+
+    /** Never present: a target binding names no second bone. */
     bone?: never;
   }
 

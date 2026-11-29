@@ -22,6 +22,7 @@ export interface IAutoMovieSequenceRenderFrame {
 }
 
 export namespace IAutoMovieSequenceRenderFrame {
+  /** The outgoing shot's tail blended into a transition frame. */
   export interface IOutgoingBlend {
     /** Outgoing shot id. */
     shot: string;
@@ -33,8 +34,8 @@ export namespace IAutoMovieSequenceRenderFrame {
      */
     alpha: number;
     /**
-     * The transition's kind; a `fade` dips through black, weighing its shots
-     * as `IAutoMovieTransition` states.
+     * The transition's kind; a `fade` dips through black, weighing its shots as
+     * `IAutoMovieTransition` states.
      */
     kind: IAutoMovieTransition["kind"];
   }

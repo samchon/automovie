@@ -15,6 +15,10 @@ export type IAutoMovieCaptureSampling =
   | IAutoMovieCaptureSampling.IExplicit;
 
 export namespace IAutoMovieCaptureSampling {
+  /**
+   * Seconds at an even rate over `[from, to)`, each moved to the nearest frame
+   * of the subject's grid.
+   */
   export interface IEven {
     /** Samples at an even rate. */
     kind: "even";
@@ -26,6 +30,7 @@ export namespace IAutoMovieCaptureSampling {
     rate: number;
   }
 
+  /** Seconds drawn exactly as written. */
   export interface IExplicit {
     /** Explicit seconds. */
     kind: "at";

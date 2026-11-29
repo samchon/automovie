@@ -41,6 +41,7 @@ export namespace IAutoMovieRecoverySourceLineage {
   export interface IPublicationClosed {
     /** Fitter published a closed loop in the associated section. */
     success: true;
+    /** Discriminant: a closed loop was published. */
     type: "closed";
     /** Index of the published closed loop in the section's loop array. */
     loopIndex: number;
@@ -55,6 +56,7 @@ export namespace IAutoMovieRecoverySourceLineage {
   export interface IPublicationOpen {
     /** Fitter published an open fit in the station report. */
     success: true;
+    /** Discriminant: an open fit was published. */
     type: "open";
     /** Index of this fit in the report's open array. */
     reportIndex: number;
@@ -69,6 +71,7 @@ export namespace IAutoMovieRecoverySourceLineage {
   export interface IPublicationDegenerate {
     /** The raw observation had insufficient points for its corresponding curve. */
     success: false;
+    /** Discriminant: the observation had too few points to fit. */
     type: "degenerate";
   }
 
@@ -79,6 +82,7 @@ export namespace IAutoMovieRecoverySourceLineage {
   export interface IPublicationFailed {
     /** The raw contour's fit was attempted and failed. */
     success: false;
+    /** Discriminant: the attempted fit failed. */
     type: "failed";
     /** Observed cause of the contour fit failure. */
     diagnostic: string;

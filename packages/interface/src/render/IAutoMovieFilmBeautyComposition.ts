@@ -14,6 +14,7 @@ export type IAutoMovieFilmBeautyComposition<
   | IAutoMovieFilmBeautyComposition.IDissolve<Layer>;
 
 export namespace IAutoMovieFilmBeautyComposition {
+  /** One layer output at full contribution. */
   export interface IDirect<Layer extends IAutoMovieFilmBeautyLayer> {
     /**
      * Composition branch selecting direct output, black fade, or two-layer
@@ -27,6 +28,7 @@ export namespace IAutoMovieFilmBeautyComposition {
     layer: Layer;
   }
 
+  /** One layer mixed against opaque black by a weight. */
   export interface IFade<Layer extends IAutoMovieFilmBeautyLayer> {
     /**
      * Composition branch selecting direct output, black fade, or two-layer
@@ -45,6 +47,7 @@ export namespace IAutoMovieFilmBeautyComposition {
     weight: number;
   }
 
+  /** Two layers mixed by complementary weights. */
   export interface IDissolve<Layer extends IAutoMovieFilmBeautyLayer> {
     /**
      * Composition branch selecting direct output, black fade, or two-layer

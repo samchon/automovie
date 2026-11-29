@@ -42,13 +42,19 @@ export interface IAutoMovieMotionHumanBicycleEffort {
 export namespace IAutoMovieMotionHumanBicycleEffort {
   /** The `feet` of `IAutoMovieMotionHumanBicycleEffort`. */
   export interface IFeet {
+    /** Point id of the pedal under the left foot. */
     left: string;
+
+    /** Point id of the pedal under the right foot. */
     right: string;
   }
 
   /** The `hands` of `IAutoMovieMotionHumanBicycleEffort`. */
   export interface IHands {
+    /** Point id of the bar grip under the left hand. */
     left: string;
+
+    /** Point id of the bar grip under the right hand. */
     right: string;
   }
 }

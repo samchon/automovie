@@ -84,7 +84,10 @@ export namespace IAutoMovieMotionPropLaunch {
 
   /** The `aim` of `IAutoMovieMotionPropLaunch`. */
   export interface IAim {
+    /** World point the flight reaches, metres; a sphere aims its centre. */
     readonly point: IAutoMovieVector3;
+
+    /** Positive flight seconds from the displayed release to the point. */
     readonly seconds: number;
   }
 }

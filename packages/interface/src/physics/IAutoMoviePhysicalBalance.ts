@@ -76,6 +76,10 @@ export namespace IAutoMoviePhysicalBalance {
     pair?: IResultStepPair;
   };
 
+  /**
+   * The diagonal partner limb that steps with the proposed one by the same
+   * displacement.
+   */
   export type IResultStepPair = {
     /** The partner's supported endpoint. */
     bone: string;

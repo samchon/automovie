@@ -21,8 +21,16 @@ export interface IAutoMovieMotionHumanBikeTransfer {
 export namespace IAutoMovieMotionHumanBikeTransfer {
   /** The `line` of `IAutoMovieMotionHumanBikeTransfer`. */
   export interface ILine {
+    /** World X of a point on the line, in metres. */
     x: number;
+
+    /** World Z of a point on the line, in metres. */
     z: number;
+
+    /**
+     * Course heading in degrees about world +Y, zero along world +Z. A mount
+     * sole must land past the line along it; a dismount sole short of it.
+     */
     heading: number;
   }
 }

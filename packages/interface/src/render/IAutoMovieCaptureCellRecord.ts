@@ -18,6 +18,7 @@ export type IAutoMovieCaptureCellRecord =
     (IAutoMovieCaptureCellRecord.IDrawn | IAutoMovieCaptureCellRecord.IFailed);
 
 export namespace IAutoMovieCaptureCellRecord {
+  /** What a planned cell draws and where it sits, whatever its outcome. */
   export interface ICellMetadata {
     /** Position in the plan, from zero. */
     index: number;
@@ -60,6 +61,7 @@ export namespace IAutoMovieCaptureCellRecord {
     column: number;
   }
 
+  /** A cell whose draw failed, with the failure's message. */
   export interface IFailed {
     /** The draw function failed; the sheet shows a marked cell in its place. */
     success: false;

@@ -124,26 +124,52 @@ export interface IAutoMovieMotionHumanPrimitive {
  * preparation and writing share this same borrowed-result rule.
  */
 export namespace IAutoMovieMotionHumanPrimitive {
+  /**
+   * A tagged dependency declaration: one fixed channel set or a set sampled per
+   * second.
+   */
   export type Reads = IFixedReads | ISampledReads;
 
+  /**
+   * A dependency declaration as authored: tagged, a bare channel list read as
+   * `fixed`, or a bare callback read as `sampled`.
+   */
   export type ReadInput =
     | Reads
     | readonly AutoMovieMotionHumanChannel[]
     | ReadChannels;
 
+  /**
+   * A pure time-local callback naming the channels a write depends on.
+   *
+   * @param seconds Action-local seconds of the write.
+   * @returns The channels whose prior values that write reads.
+   */
   export type ReadChannels = (
     seconds: number,
   ) => readonly AutoMovieMotionHumanChannel[];
 
+  /** The same channels read at every second. */
   export interface IFixedReads {
+    /** Discriminant of a fixed channel set. */
     readonly type: "fixed";
+
+    /** The channels every write reads. */
     readonly channels: readonly AutoMovieMotionHumanChannel[];
+
+    /** Never present: a fixed set is not sampled. */
     readonly sample?: never;
   }
 
+  /** Channels read that vary with the written second. */
   export interface ISampledReads {
+    /** Discriminant of a sampled channel set. */
     readonly type: "sampled";
+
+    /** Names the channels read at each written second. */
     readonly sample: ReadChannels;
+
+    /** Never present: a sampled set lists no fixed channels. */
     readonly channels?: never;
   }
 

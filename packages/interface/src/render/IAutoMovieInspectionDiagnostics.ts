@@ -261,13 +261,25 @@ export namespace IAutoMovieInspectionDiagnostics {
     readonly unresolvedRequiredCoverage: boolean;
   }
 
+  /** An obligation the inspection checked. */
   export interface ICheckedCoverage {
+    /** The obligation was checked. */
     readonly success: true;
   }
 
+  /** An obligation the inspection did not check, with why. */
   export interface IUnperformedCoverage {
+    /** The obligation was not checked. */
     readonly success: false;
+
+    /**
+     * `deferred` when the check was postponed, as one over its work budget is;
+     * `unsupported` when it cannot be performed; `excluded` when it was
+     * intentionally left out.
+     */
     readonly type: "deferred" | "unsupported" | "excluded";
+
+    /** Why the obligation was not checked. */
     readonly reason: string;
   }
 }

@@ -103,16 +103,35 @@ export interface IAutoMovieBuiltEnvironment {
 }
 
 export namespace IAutoMovieBuiltEnvironment {
+  /**
+   * One support patch reported for a logical space.
+   *
+   * Support and walkability are separate facts: a patch may carry a prop
+   * without being somewhere a performer may walk.
+   */
   export type ISpaceSurface = {
+    /** Id of the space that owns the patch: the asked one or a descendant. */
     space: string;
+
+    /** Stable surface id of the patch, as the lowered stage space cites it. */
     surface: string;
+
+    /** Whether {@link IAutoMovieBuiltEnvironment.walkable} lists the patch. */
     walkable: boolean;
   };
 
+  /** A record member that may carry an operation with named states. */
   export type OperatingMember =
     | IAutoMovieBuiltOpening
     | IAutoMovieBuiltConnector;
 
+  /**
+   * Which operating state to stage when measuring element world matrices.
+   *
+   * A string selects that state name on every operation that declares it; an
+   * operation without it stays at rest. A function chooses a state name per
+   * member, and `null` keeps that member at rest.
+   */
   export type StateSelection =
     | string
     | ((member: OperatingMember) => string | null);

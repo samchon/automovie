@@ -14,6 +14,7 @@ export type IAutoMovieCaptureCellComparison =
   | IAutoMovieCaptureCellComparison.IUnmatched;
 
 export namespace IAutoMovieCaptureCellComparison {
+  /** A paired cell drawn by the same backend, compared pixel by pixel. */
   export interface IDifference {
     /**
      * Both captures hold the cell and their stills were measured against each
@@ -49,6 +50,7 @@ export namespace IAutoMovieCaptureCellComparison {
     difference: string | null;
   }
 
+  /** A paired cell drawn by different or unstated backends, shown side by side. */
   export interface ISideBySide {
     /** Both captures hold the cell, drawn by different or unstated backends. */
     state: "paired";
@@ -66,6 +68,7 @@ export namespace IAutoMovieCaptureCellComparison {
     earlier: string;
   }
 
+  /** A cell without a compatible counterpart, with the cause. */
   export interface IUnmatched {
     /** A compatible counterpart is absent, ambiguous or undrawn. */
     state: "unmatched";

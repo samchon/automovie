@@ -14,19 +14,27 @@ export type IAutoMovieMotionHumanLogRoll =
 
 /** Companion types of {@link IAutoMovieMotionHumanLogRoll}. */
 export namespace IAutoMovieMotionHumanLogRoll {
+  /** A roll of a given number of half turns. */
   export interface IByHalfTurns extends IBase {
+    /** Discriminant of the roll by half turns. */
     type: "halfTurns";
 
     /** How many half turns are rolled. */
     halfTurns: number;
+
+    /** Never present: a counted roll names no floor point. */
     to?: never;
   }
 
+  /** A roll to a named floor point. */
   export interface ITo extends IBase {
+    /** Discriminant of the roll to a place. */
     type: "to";
 
     /** The floor point the pelvis rolls to, along the side rolled toward. */
     to: IAutoMovieVector3;
+
+    /** Never present: the place sets the half turns. */
     halfTurns?: never;
   }
 

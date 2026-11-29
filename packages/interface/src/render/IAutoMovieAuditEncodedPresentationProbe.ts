@@ -9,6 +9,7 @@ export interface IAutoMovieAuditEncodedPresentationProbe {
 }
 
 export namespace IAutoMovieAuditEncodedPresentationProbe {
+  /** One FFprobe stream record, field names as FFprobe spells them. */
   export interface IStream {
     /** FFprobe stream kind. */ codec_type: string;
     /** FFprobe codec name. */ codec_name: string;

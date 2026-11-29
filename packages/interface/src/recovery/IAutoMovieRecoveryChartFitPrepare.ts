@@ -6,6 +6,10 @@ import type {
 /** Callable preparation of one constrained chart fit in normalized coordinates. */
 
 export namespace IAutoMovieRecoveryChartFitPrepare {
+  /**
+   * The prepared normalization, slot reduction and basis of one constrained
+   * chart fit.
+   */
   export type IResult = {
     /** Original lower physical control bound in millimetres. */
     lower: Readonly<AutoMovieVector3Tuple>;

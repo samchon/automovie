@@ -43,9 +43,12 @@ export namespace IAutoMovieSweptCapsuleCollision {
   /** A deterministic result for the supplied geometry and work budget. */
   export type IResult = IClear | ISampled | IDeferred;
 
+  /** The permitted depth is proved to hold over the whole interval. */
   export interface IClear {
     /** A bound proves the permitted depth holds over every elementary interval. */
     success: true;
+
+    /** Discriminant of the proved clearance. */
     type: "clear";
     /** Whether every participating capsule describes the actual displayed solid. */
     basis: "displayed" | "proxy";
@@ -53,9 +56,15 @@ export namespace IAutoMovieSweptCapsuleCollision {
     compared: number;
   }
 
+  /** One sampled violation of the permitted depth, with its witness. */
   export interface ISampled {
     /** One sampled violation within a checked interval. */
     success: true;
+
+    /**
+     * `confirmed` when every capsule is the displayed solid, `proxy` when a
+     * proxy capsule participates.
+     */
     type: "confirmed" | "proxy";
     /** Seconds of the actual sample, on the input clock. */
     seconds: number;
@@ -77,6 +86,7 @@ export namespace IAutoMovieSweptCapsuleCollision {
     compared: number;
   }
 
+  /** No proof or violation for the remaining coverage, with why. */
   export interface IDeferred {
     /** The complete interval lacks a proof. */
     success: false;

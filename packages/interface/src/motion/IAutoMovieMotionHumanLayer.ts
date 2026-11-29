@@ -218,32 +218,69 @@ export namespace IAutoMovieMotionHumanLayer {
    */
   export type IScheduled = WindowSource | ISavedScheduled;
 
+  /**
+   * A performer's layer as authored: tagged, or an untagged record that
+   * predates the tag.
+   *
+   * A bare layer is read as `wholeFilm`; an untagged scheduled record is read
+   * as `factory` when its `layer` is a function and as `value` otherwise.
+   */
   export type Input = Source | ISavedWholeFilm | ISavedScheduled;
 
+  /** A tagged layer source: the whole film or one window. */
   export type Source = IWholeFilm | WindowSource;
 
+  /** A tagged layer source that runs inside one window. */
   export type WindowSource = IValue | IFactory;
 
+  /** A layer that runs for the whole film without fading. */
   export interface IWholeFilm extends IWholeFilmOptions {
+    /** Discriminant of the whole-film source. */
     type: "wholeFilm";
+
+    /** The layer applied throughout. */
     layer: IAutoMovieMotionHumanLayer;
+
+    /** Never present: the source wraps a layer rather than being one. */
     apply?: never;
   }
 
+  /** A given layer that runs inside its window. */
   export interface IValue extends IWindowTiming {
+    /** Discriminant of the windowed layer value. */
     type: "value";
+
+    /** The layer applied inside the window. */
     layer: IAutoMovieMotionHumanLayer;
+
+    /** Never present: a value source needs no factory. */
     factory?: never;
+
+    /** Never present: the source wraps a layer rather than being one. */
     apply?: never;
   }
 
+  /** A layer built from its own window once the window is placed. */
   export interface IFactory extends IWindowTiming {
+    /** Discriminant of the windowed layer factory. */
     type: "factory";
+
+    /** Builds the layer from the window's film seconds. */
     factory: LayerFactory;
+
+    /** Never present: the factory supplies the layer. */
     layer?: never;
+
+    /** Never present: the source wraps a layer rather than being one. */
     apply?: never;
   }
 
+  /**
+   * Build a layer that times itself inside its placed window.
+   *
+   * @param window The window's start and end, film seconds.
+   * @returns The layer to apply inside that window.
+   */
   export type LayerFactory = (window: IWindow) => IAutoMovieMotionHumanLayer;
 
   /** One element of `events` of `IAction`. */

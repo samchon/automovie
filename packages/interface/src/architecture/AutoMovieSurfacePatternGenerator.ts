@@ -26,6 +26,11 @@ export type AutoMovieSurfacePatternGenerator = (
 ) => readonly IAutoMoviePatternCandidate[];
 
 export namespace AutoMovieSurfacePatternGenerator {
+  /**
+   * One lattice cell handed to the generator, in face-local coordinates.
+   *
+   * The cell's origin is the zone origin plus `column` and `row` whole periods.
+   */
   export type ICell = {
     /** Integer lattice column along the face's U axis. */
     column: number;

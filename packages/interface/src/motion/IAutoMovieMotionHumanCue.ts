@@ -18,20 +18,35 @@ export namespace IAutoMovieMotionHumanCue {
     | ISavedSectionSeconds
     | ISavedSectionMetres;
 
+  /** Sections cued at authored film seconds, one per section in order. */
   export interface ISectionSeconds {
+    /** Discriminant of section timing by film seconds. */
     type: "seconds";
     /**
      * Nondecreasing, nonnegative film seconds. Equal seconds cue sections
      * together.
      */
     seconds: readonly number[];
+
+    /** Never present: seconds timing states no path distances. */
     distances?: never;
+
+    /** Never present: seconds timing has no wave start. */
     from?: never;
+
+    /** Never present: seconds timing has no propagation speed. */
     speed?: never;
   }
 
+  /**
+   * Sections cued by a wave travelling along the authored path: each section
+   * fires at `from + distance / speed`.
+   */
   export interface ISectionMetres {
+    /** Discriminant of section timing by path distance. */
     type: "metres";
+
+    /** Never present: distance timing states no film seconds. */
     seconds?: never;
     /**
      * Nondecreasing nonnegative distances in metres along the path. Equal marks

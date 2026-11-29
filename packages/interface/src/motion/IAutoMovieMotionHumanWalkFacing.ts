@@ -16,23 +16,36 @@ export namespace IAutoMovieMotionHumanWalkFacing {
    */
   export type IFacing = Selection | Legacy;
 
+  /** A tagged facing: a fixed heading or toward a floor point. */
   export type Selection = IYaw | IToward;
 
+  /**
+   * An earlier untagged facing, identified by whether it gives `yaw` or
+   * `toward`.
+   */
   export type Legacy = ILegacyYaw | ILegacyToward;
 
+  /** Facing a fixed heading throughout the walk. */
   export interface IYaw extends IYawFields {
+    /** Discriminant of the fixed heading. */
     type: "yaw";
   }
 
+  /** Facing toward a world point, read at each footprint. */
   export interface IToward extends ITowardFields {
+    /** Discriminant of the facing toward a point. */
     type: "toward";
   }
 
+  /** An earlier untagged fixed heading, read as `IYaw`. */
   export interface ILegacyYaw extends IYawFields {
+    /** Absent: the supplied `yaw` identifies the variant. */
     type?: never;
   }
 
+  /** An earlier untagged facing toward a point, read as `IToward`. */
   export interface ILegacyToward extends ITowardFields {
+    /** Absent: the supplied `toward` identifies the variant. */
     type?: never;
   }
 

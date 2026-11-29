@@ -256,10 +256,13 @@ export interface IAutoMovieMotionHumanPerformanceState {
 }
 /** Companion types of {@link HumanPerformanceState}. */
 export namespace IAutoMovieMotionHumanPerformanceState {
+  /** A placed action segment together with the performer who plays it. */
   export type IPlacedSubject = IAutoMovieMotionHumanSegment & {
+    /** Scene subject id of the performer playing the segment. */
     subject: string;
   };
 
+  /** One cached mutual-action meeting and the performer who computed it. */
   export type IMeetingEntry = {
     /**
      * Scene subject id of the performer owning the anchored action, or of the

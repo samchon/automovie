@@ -40,25 +40,42 @@ export type IAutoMovieProficiency =
  * HumanSkill axis lookup.
  */
 export namespace IAutoMovieProficiency {
+  /** A tagged proficiency: a named level or a continuous value. */
   export type Selection = ILevel | IContinuous;
 
+  /**
+   * An earlier untagged proficiency, identified by whether it gives `level` or
+   * `p`.
+   */
   export type Legacy = ILegacyLevel | ILegacyContinuous;
 
+  /**
+   * A named skill level: `novice` 0, `amateur` 1/3, `trained` 2/3 and `elite`
+   * 1.
+   */
   export type Level = "novice" | "amateur" | "trained" | "elite";
 
+  /** Proficiency by a named level. */
   export interface ILevel extends ILevelFields {
+    /** Discriminant of the named level. */
     type: "level";
   }
 
+  /** Proficiency by a continuous value in [0, 1]. */
   export interface IContinuous extends IContinuousFields {
+    /** Discriminant of the continuous value. */
     type: "continuous";
   }
 
+  /** An earlier untagged named level, read as `ILevel`. */
   export interface ILegacyLevel extends ILevelFields {
+    /** Absent: the supplied `level` identifies the variant. */
     type?: never;
   }
 
+  /** An earlier untagged continuous value, read as `IContinuous`. */
   export interface ILegacyContinuous extends IContinuousFields {
+    /** Absent: the supplied `p` identifies the variant. */
     type?: never;
   }
 

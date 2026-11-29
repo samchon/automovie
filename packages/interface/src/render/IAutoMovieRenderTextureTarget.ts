@@ -58,6 +58,7 @@ export interface IAutoMovieRenderTextureTarget {
 }
 
 export namespace IAutoMovieRenderTextureTarget {
+  /** The live scope, light and role a shadow render target serves. */
   export interface IShadowAddress {
     /** Live resident owner whose shadow allocation this target satisfies. */
     scope: string;

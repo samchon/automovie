@@ -15,23 +15,36 @@ export type IAutoMovieProductionWaveSourceFormat =
   | IAutoMovieProductionWaveSourceFormat.IExtensibleFloat;
 
 export namespace IAutoMovieProductionWaveSourceFormat {
+  /**
+   * A legacy `WAVEFORMATEX` source: 16-bit PCM or 32-bit float, mono or stereo,
+   * with the default speaker semantics implied.
+   */
   export type ILegacy = IFacts &
     ILegacyHeader &
     (IPcm | IFloat) &
     (IMono<ILegacyLayout> | IStereo<ILegacyLayout>);
 
+  /**
+   * A `WAVEFORMATEXTENSIBLE` source of 16-bit PCM, its speakers declared by the
+   * channel mask.
+   */
   export type IExtensiblePcm = IFacts &
     IExtensibleHeader &
     IPcm &
     IPcmSubFormat &
     (IMono<IMonoMask> | IStereo<IStereoMask>);
 
+  /**
+   * A `WAVEFORMATEXTENSIBLE` source of 32-bit IEEE float, its speakers declared
+   * by the channel mask.
+   */
   export type IExtensibleFloat = IFacts &
     IExtensibleHeader &
     IFloat &
     IFloatSubFormat &
     (IMono<IMonoMask> | IStereo<IStereoMask>);
 
+  /** A one-channel source with its speaker layout. */
   export interface IMono<Layout> {
     /** Source channel count, before the mono downmix. */
     channels: 1;
@@ -39,6 +52,7 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     layout: IMonoSpeakers & Layout;
   }
 
+  /** A two-channel source with its speaker layout. */
   export interface IStereo<Layout> {
     /** Source channel count, before the mono downmix. */
     channels: 2;
@@ -46,6 +60,7 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     layout: IStereoSpeakers & Layout;
   }
 
+  /** Speaker semantics a legacy header implies, with no channel mask. */
   export interface ILegacyLayout {
     /** A legacy header implied the speakers. */
     source: "legacy-default";
@@ -53,6 +68,7 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     mask: null;
   }
 
+  /** The extensible channel mask of a front-center mono source. */
   export interface IMonoMask {
     /** An extensible header declared the speaker. */
     source: "channel-mask";
@@ -60,6 +76,7 @@ export namespace IAutoMovieProductionWaveSourceFormat {
     mask: 0x4;
   }
 
+  /** The extensible channel mask of a front-left/front-right stereo source. */
   export interface IStereoMask {
     /** An extensible header declared the speakers. */
     source: "channel-mask";

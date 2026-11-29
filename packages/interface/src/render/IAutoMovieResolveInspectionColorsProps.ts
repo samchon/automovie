@@ -23,6 +23,7 @@ export interface IAutoMovieResolveInspectionColorsProps {
 }
 
 export namespace IAutoMovieResolveInspectionColorsProps {
+  /** A picture colour used for something other than a mark kind. */
   export interface IReservedColor {
     /** Human-readable identity owning this reserved picture color. */
     use: string;

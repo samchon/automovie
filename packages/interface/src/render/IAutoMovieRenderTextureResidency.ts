@@ -50,6 +50,7 @@ export interface IAutoMovieRenderTextureResidency {
 }
 
 export namespace IAutoMovieRenderTextureResidency {
+  /** The decoded extent of the retained PMREM scratch render target. */
   export interface IPmremRaster {
     /**
      * Retained scratch width in pixels; invalid storage extents leave bytes
@@ -57,12 +58,16 @@ export namespace IAutoMovieRenderTextureResidency {
      */
     width: number;
     /**
-     * Retained scratch height in pixels, measured on the target rather than
-     * its source image.
+     * Retained scratch height in pixels, measured on the target rather than its
+     * source image.
      */
     height: number;
   }
 
+  /**
+   * One active film display compositor: two source display copies and one
+   * last-completed display, all RGBA8 without mip levels.
+   */
   export interface IDisplayCompositor {
     /** Stable nonblank compositor identity, unique among these live rows. */
     owner: string;
@@ -78,12 +83,13 @@ export namespace IAutoMovieRenderTextureResidency {
     height: number;
   }
 
+  /** One retained renderer data texture and its generating owner. */
   export interface IRuntimeTexture {
     /** Stable nonblank runtime-texture owner, unique within this list. */
     owner: string;
     /**
-     * Observed upload/allocation facts; this generated texture has no
-     * authored asset id.
+     * Observed upload/allocation facts; this generated texture has no authored
+     * asset id.
      */
     texture: Omit<IAutoMovieRenderTextureSource, "asset">;
     /** Implicit lookup role supplied by the actual material/light producer. */
