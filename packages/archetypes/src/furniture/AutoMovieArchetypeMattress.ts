@@ -31,7 +31,18 @@ export namespace AutoMovieArchetypeMattress {
    */
   export type Dimension = "length" | "mass" | "thickness" | "width";
 
-  /** The upper `surface` and seats facing out from both long edges. */
+  /**
+   * The affordance ids. The mattress lies on the floor with its head toward
+   * `-Z`:
+   *
+   * - `surface`: its top, `thickness` above the floor, an unrotated surface frame
+   *   at its centre, `width` along `X` by `length` along `Z`, where a sleeper
+   *   lies.
+   * - `leftSide`, `rightSide`: its long edges on `+X` and `-X`, seats facing
+   *   outward where a person sits on the edge. Each frame sits at the edge's
+   *   middle with `+Y` up; the seat runs the `length` and reaches half the
+   *   `width` in.
+   */
   export type Affordance = "leftSide" | "rightSide" | "surface";
 
   /**

@@ -43,8 +43,20 @@ export namespace AutoMovieArchetypeHospitalBed {
     | "width";
 
   /**
-   * The mattress `surface`, opposed side-edge seats and fixed `leftRail` and
-   * `rightRail` bar contacts.
+   * The affordance ids. The bed's head is toward `-Z`:
+   *
+   * - `surface`: the mattress's top, the `litter` height plus the mattress
+   *   `thickness` above the floor, an unrotated surface frame at its centre,
+   *   `width` along `X` by `length` along `Z`, where a patient lies.
+   * - `leftSide`, `rightSide`: the mattress's long edges on `+X` and `-X`, seats
+   *   facing outward where a patient sits on the edge. Each frame sits at the
+   *   edge's middle with `+Y` up; the seat runs the `length` and reaches half
+   *   the `width` in.
+   * - `leftRail`, `rightRail`: the fixed siderails' tops on `+X` and `-X`, the
+   *   `rail` rise above the mattress, bars a hand grips in a power grip along
+   *   the mattress's `length`. Each frame sits at the rail's middle with `+X`
+   *   along `+Z` and `+Y` pointing out from the bed; the flat panel top makes
+   *   the grasp repeat after half a turn.
    */
   export type Affordance =
     | "leftRail"

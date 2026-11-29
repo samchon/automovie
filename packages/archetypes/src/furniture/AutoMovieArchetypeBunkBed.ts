@@ -41,8 +41,22 @@ export namespace AutoMovieArchetypeBunkBed {
     | "width";
 
   /**
-   * Lower `surface` and side seats, `upper` mattress plane and `guard` at the
-   * continuous upper bar's centreline.
+   * The affordance ids. The bed's head is toward `-Z`:
+   *
+   * - `surface`: the lower mattress's top, `clearance` plus the mattress
+   *   `thickness` above the floor, an unrotated surface frame at its centre,
+   *   `width` along `X` by `length` along `Z`, where a sleeper lies.
+   * - `leftSide`, `rightSide`: the lower mattress's long edges on `+X` and `-X`,
+   *   seats facing outward where a person sits on the bed's edge. Each frame
+   *   sits at the edge's middle with `+Y` up; the seat runs the bed's `length`
+   *   and reaches half the `width` in.
+   * - `upper`: the upper mattress's top, framed like `surface`; the upper
+   *   mattress rests `gap` above the lower one.
+   * - `guard`: the continuous guardrail along the upper bed's `-X` side, a bar a
+   *   hand grips in a power grip round its 30 mm, its top 130 mm above the
+   *   thickest upper mattress. It runs between the posts, framed at its middle
+   *   with `+X` along `+Z` and `+Y` pointing out along `-X`; any turn about it
+   *   is the same grasp.
    */
   export type Affordance =
     | "guard"

@@ -37,7 +37,17 @@ export namespace AutoMovieArchetypePlatformBed {
    */
   export type Dimension = "height" | "length" | "mass" | "thickness" | "width";
 
-  /** The mattress `surface`, left-edge seat on `+X` and right-edge seat on `-X`. */
+  /**
+   * The affordance ids. The headboard stands at the `-Z` end:
+   *
+   * - `surface`: the mattress's top at `height`, an unrotated surface frame at
+   *   its centre, `width` along `X` by `length` along `Z`, where a sleeper
+   *   lies.
+   * - `leftSide`, `rightSide`: the mattress's long edges on `+X` and `-X`, seats
+   *   facing outward where a person sits on the bed's edge. Each frame sits at
+   *   the edge's middle with `+Y` up; the seat runs the `length` and reaches
+   *   half the `width` in.
+   */
   export type Affordance = "leftSide" | "rightSide" | "surface";
 
   /** Required bed size and optional scene ID and fixed band dimensions. */

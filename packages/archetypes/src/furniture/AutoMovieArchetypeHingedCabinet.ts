@@ -51,8 +51,30 @@ export namespace AutoMovieArchetypeHingedCabinet {
     | "width";
 
   /**
-   * The common `push` and `top`, paired wardrobe door and pull contacts, or a
-   * locker's `door` and `shelf1`.
+   * The affordance ids. The cabinet faces `+Z`:
+   *
+   * - `push`: both kinds' `+X` side face at its middle, where the cabinet is
+   *   pushed to move it, a surface whose `+Y` points out along `+X`, the
+   *   cabinet's `depth` across and its full height tall.
+   * - `top`: both kinds' top face at its centre, an unrotated surface frame with
+   *   `+Y` up, the `width` by the `depth`.
+   * - `leftDoor`, `rightDoor`: a wardrobe's two doors' hinges on the `+X` and
+   *   `-X` outer edges of the front, at `pullHeight`. Each hinge's `+Y` is the
+   *   vertical axis and its `+X` runs along the leaf toward the middle; each
+   *   door swings out toward `+Z` up to the drawn `swing` and carries its
+   *   pull.
+   * - `leftPull`, `rightPull`: a wardrobe's two pulls, 4 cm either side of the
+   *   middle where the doors meet, at `pullHeight` and standing 12 mm off the
+   *   doors. Each is a 0.12 m upright handle a hand pulls in a power grip, with
+   *   `+X` up and `+Y` along `+Z`, and rides its door; the grasp exists at one
+   *   turn only.
+   * - `door`: a locker's door hinge on the front's `-X` edge, halfway up the
+   *   body, its `+Y` the vertical axis and its `+X` along the door toward `+X`.
+   *   It states no travel, since no source gives a locker door's opening, so
+   *   the door stays shut.
+   * - `shelf1`: a locker's hat shelf, 48 in above the locker's bottom, an
+   *   unrotated stack-top with `+Y` up whose footprint is the inside width by
+   *   the inside depth, where things are set.
    */
   export type Affordance =
     | "door"

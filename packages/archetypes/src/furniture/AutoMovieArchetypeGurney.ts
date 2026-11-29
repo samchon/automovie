@@ -38,8 +38,15 @@ export namespace AutoMovieArchetypeGurney {
     | "width";
 
   /**
-   * The `surface` at litter height plus mattress thickness, with opposed
-   * side-edge seats.
+   * The affordance ids. The stretcher's head is toward `-Z`:
+   *
+   * - `surface`: the mattress's top, the `litter` height plus the mattress
+   *   `thickness` above the floor, an unrotated surface frame at its centre,
+   *   `width` along `X` by `length` along `Z`, where a patient lies.
+   * - `leftSide`, `rightSide`: the mattress's long edges on `+X` and `-X`, seats
+   *   facing outward where a patient sits on the edge. Each frame sits at the
+   *   edge's middle with `+Y` up; the seat runs the `length` and reaches half
+   *   the `width` in.
    */
   export type Affordance = "leftSide" | "rightSide" | "surface";
 
