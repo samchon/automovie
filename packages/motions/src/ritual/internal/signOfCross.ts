@@ -6,7 +6,10 @@ import { TOUCH_HOLD } from "./TOUCH_HOLD";
 
 /*
  * Append the sign of the cross: forehead, sternum, then both shoulders in the
- * rite's order, with one hand's fingertips.
+ * rite's order, with one hand's fingertips. The Latin rite crosses from the
+ * left shoulder to the right; the Byzantine rite, Orthodox and Eastern
+ * Catholic, from the right to the left (Encyclopaedia Britannica, "sign of the
+ * cross"; OrthodoxWiki, "Sign of the Cross").
  * Parameter chain: The performer's chain.
  * Parameter params: The signing `hand` (the right when absent) and the `rite` (the
  * Latin rite when absent).
