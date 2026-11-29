@@ -26,7 +26,7 @@ import type { seatedHandsThighs } from "./seatedHandsThighs";
  * Parameter projection: Optional genuine parent ROM source, released with this
  * call.
  * Parameter kept: Each palm's slide along its thigh the rise keeps from where
- * it rested (`seated.slides`), so a bearing hand stays where it rests as the
+ * it rested (`seated.entered`), so a bearing hand stays where it rests as the
  * trunk leans over it.
  * Returns: The same canonical lowered and hand-rested posture as the two
  * original operations.

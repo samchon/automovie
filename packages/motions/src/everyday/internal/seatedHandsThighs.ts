@@ -10,7 +10,6 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieAngleRange,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -20,10 +19,8 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanArmStill } from "../../compose/internal/motionHumanArmStill";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { handReach } from "./handReach";
 import type { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { prepareThighSkin } from "./prepareThighSkin";
@@ -103,7 +100,7 @@ export namespace seatedHandsThighs {
 
   /*
    * How far each resting palm lies slid along its thigh toward the knee from
-   * the thigh's front region, metres (`slides`).
+   * the thigh's front region, metres (`entered`).
    */
   export type Slides = Partial<Record<AutoMovieHumanSide, number>>;
 
@@ -114,8 +111,9 @@ export namespace seatedHandsThighs {
    * Parameter bones: Its resolved thigh, knee, shoulder and hand bones.
    * Parameter sides: The hands to rest.
    * Parameter skin: The palms and thigh skin prepared once for the law.
-   * Parameter fixed: Each palm's slide along its thigh, metres, that its action
-   * found once (`slides`); the thigh's front region where none is kept.
+   * Parameter fixed: Each palm's slide along its thigh, metres, where its
+   * action keeps a palm where it already lies (`entered`); the thigh's front
+   * region where none is kept.
    * Returns: Each resting arm's goal.
    */
   export function thighs(
@@ -135,48 +133,8 @@ export namespace seatedHandsThighs {
         side,
         skin,
         fixed?.[side] ?? 0,
-      ).goal;
+      );
     return limbs;
-  }
-
-  /*
-   * How far each resting palm slides along its thigh on a posture so the arm
-   * the planner holds there is clear (`thighs`), found once by the action that
-   * keeps the rest: the planner's own judgement of the still arm
-   * (`motionHumanArmStill`), its allowances read from the arm the action's
-   * course leaves from, the measure that admits or refuses the course.
-   * Parameter body: The body.
-   * Parameter posture: The posture with its legs placed.
-   * Parameter bones: Its resolved thigh, knee, shoulder and hand bones.
-   * Parameter sides: The hands to rest.
-   * Parameter references: Each arm as the action's course leaves from it.
-   * Parameter skin: The palms and thigh skin prepared once for the law.
-   * Returns: Each palm's slide, metres.
-   */
-  export function slides(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    sides: readonly AutoMovieHumanSide[],
-    references: Readonly<
-      Partial<
-        Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmClearance.IArm>
-      >
-    >,
-    skin?: PalmRests,
-  ): Slides {
-    const found: Slides = {};
-    for (const side of sides)
-      found[side] = restOn(
-        body,
-        posture,
-        bones,
-        side,
-        skin,
-        undefined,
-        references[side],
-      ).slide;
-    return found;
   }
 
   /*
@@ -218,12 +176,8 @@ export namespace seatedHandsThighs {
   }
 
   /*
-   * One resting palm's goal and its slide along the thigh: the given slide;
-   * or, for an action finding its rest against the arm its course leaves
-   * from (`reference`), the palm at the thigh's front region, slid toward the
-   * knee where the planner's still arm is not clear there by the least
-   * distance that clears it, by bisection to a millimetre; the hand stays on
-   * the thigh, the slide stopping a hand's length short of the knee.
+   * One resting palm's goal: the palm at the thigh's front region, slid the
+   * given distance toward the knee.
    */
   function restOn(
     body: IAutoMovieMotionHumanBody,
@@ -231,9 +185,8 @@ export namespace seatedHandsThighs {
     bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     side: AutoMovieHumanSide,
     skin: PalmRests | undefined,
-    fixed?: number,
-    reference?: IAutoMovieMotionHumanArmClearance.IArm,
-  ): IRest {
+    slide: number,
+  ): IAutoMovieHumanLimbGoal {
     const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
       body.surfaces.regions[
         `thighFront${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion
@@ -252,104 +205,54 @@ export namespace seatedHandsThighs {
       thigh.worldPosition,
     );
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(along);
-    function goal(slide: number): IAutoMovieHumanLimbGoal {
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-        region,
-        toward,
-        slide,
-      );
-      // The palm lies on the thigh at any heading about its normal: the
-      // fingers point along the thigh where the arm's own line from the
-      // shoulder to the contact allows it, and within the wrist's deviation
-      // of that line otherwise (`heading`). Along an astride rider's splayed
-      // thigh the fingers asked the forearm for a twist beyond its range,
-      // which the fit met at the range's end with the forearm folded into
-      // the trunk.
-      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        point,
-        bones.get(`${side}UpperArm`)!.worldPosition,
-      );
-      const laidReach: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-        reach,
-        normal,
-        -AutoMovieEngineVector3.dot(reach, normal),
-      );
-      const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
-        fingers: heading(
-          side,
-          along,
-          laidReach,
-          normal,
-          AutoMovieEngineVector3.subtract(thigh.worldPosition, posture.root),
-        ),
-        palm: AutoMovieEngineVector3.scale(normal, -1),
-      });
-      return AutoMovieMotionHumanArm.goal(body, side, {
-        surface: "palm",
-        shape: "flat",
-        point: laid(
-          body,
-          posture,
-          side,
-          rotation,
-          frame.bone,
-          thigh,
-          point,
-          normal,
-          skin?.[side],
-          slide > 0,
-        ),
-        rotation,
-        bend: AutoMovieMotionHumanBend.hang(body, posture, side, 0.2),
-      });
-    }
-    if (fixed !== undefined || reference === undefined)
-      return { goal: goal(fixed ?? 0), slide: fixed ?? 0 };
-    const held: IAutoMovieMotionHumanArmClearance.IArm = reference;
-    function excess(at: IAutoMovieHumanLimbGoal): number {
-      return motionHumanArmStill(
-        body,
-        resolveHumanPosture(body, {
-          ...posture,
-          limbs: { ...posture.limbs, [`${side}Arm`]: at },
-        }),
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      region,
+      toward,
+      slide,
+    );
+    // The palm lies on the thigh at any heading about its normal: the
+    // fingers point along the thigh where the arm's own line from the
+    // shoulder to the contact allows it, and within the wrist's deviation of
+    // that line otherwise (`heading`). Along an astride rider's splayed thigh
+    // the fingers asked the forearm for a twist beyond its range, which the
+    // fit met at the range's end with the forearm folded into the trunk.
+    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      bones.get(`${side}UpperArm`)!.worldPosition,
+    );
+    const laidReach: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      reach,
+      normal,
+      -AutoMovieEngineVector3.dot(reach, normal),
+    );
+    const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
+      fingers: heading(
         side,
-        at,
-        held,
-      ).depth;
-    }
-    let rest: IAutoMovieHumanLimbGoal = goal(0);
-    let slide: number = 0;
-    if (excess(rest) > 0) {
-      const most: number = Math.max(
-        0,
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(
-            bones.get(`${side}LowerLeg`)!.worldPosition,
-            region,
-          ),
-          toward,
-        ) - body.measure.hand,
-      );
-      const far: IAutoMovieHumanLimbGoal = goal(most);
-      rest = far;
-      slide = most;
-      if (excess(far) <= 0) {
-        let low: number = 0;
-        let high: number = most;
-        while (high - low > SLIDE_STEP) {
-          const middle: number = (low + high) / 2;
-          const at: IAutoMovieHumanLimbGoal = goal(middle);
-          if (excess(at) > 0) low = middle;
-          else {
-            high = middle;
-            rest = at;
-            slide = middle;
-          }
-        }
-      }
-    }
-    return { goal: rest, slide };
+        along,
+        laidReach,
+        normal,
+        AutoMovieEngineVector3.subtract(thigh.worldPosition, posture.root),
+      ),
+      palm: AutoMovieEngineVector3.scale(normal, -1),
+    });
+    return AutoMovieMotionHumanArm.goal(body, side, {
+      surface: "palm",
+      shape: "flat",
+      point: laid(
+        body,
+        posture,
+        side,
+        rotation,
+        frame.bone,
+        thigh,
+        point,
+        normal,
+        skin?.[side],
+        slide > 0,
+      ),
+      rotation,
+      bend: AutoMovieMotionHumanBend.hang(body, posture, side, 0.2),
+    });
   }
 
   /*
@@ -408,26 +311,6 @@ export namespace seatedHandsThighs {
  * anthropometric ratio).
  */
 const PALM_BREADTH: number = 0.45;
-
-/*
- * A resting palm's goal and its slide along the thigh.
- */
-interface IRest {
-  /*
-   * The arm's goal.
-   */
-  goal: IAutoMovieHumanLimbGoal;
-
-  /*
-   * The palm's slide toward the knee from the thigh's front region, metres.
-   */
-  slide: number;
-}
-
-/*
- * The resolution of a resting palm's slide along its thigh, metres.
- */
-const SLIDE_STEP: number = 0.001;
 
 /*
  * The fingers' direction for a palm laid on a surface: the surface's own

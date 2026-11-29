@@ -309,8 +309,9 @@ export namespace seated {
    * Parameter projection: Optional genuine same-query ROM source; actual joints
    * still project.
    * Parameter palms: The contact geometry prepared for this seated phase.
-   * Parameter kept: Each palm's slide along its thigh its action found once
-   * (`slides`); the thigh's front region when absent.
+   * Parameter kept: Each palm's slide along its thigh where the action keeps
+   * a palm where it already lies (`entered`); the thigh's front region when
+   * absent.
    * Returns: Arm goals.
    */
   export function hands(
@@ -386,9 +387,8 @@ export namespace seated {
    * Parameter projection: Optional genuine same-body ROM metadata from that
    * placement.
    * Parameter kept: Each palm's slide along its thigh, metres, for a caller
-   * that keeps the rest it found (`slides`); found on this posture otherwise:
-   * the palm at the thigh's front region, or slid toward the knee until its
-   * forearm rests on the trunk rather than in it.
+   * that keeps a palm where it already lies (`entered`); the thigh's front
+   * region otherwise.
    * Returns: The posture with arm goals, or unchanged at 0; a hand on an
    * armrest bears once it is down.
    */
@@ -412,27 +412,6 @@ export namespace seated {
       projection,
       kept,
     );
-  }
-
-  /*
-   * How far each palm resting on its thigh lies slid along it toward the knee
-   * so the arm the planner holds there is clear, found once by the action
-   * that keeps the rest (`rested`, `hands`): the planner's own judgement of
-   * the still arm, its allowances read from the arm the action's course
-   * leaves from.
-   * Parameter body: The body.
-   * Parameter posture: The posture with its legs placed and no arm goals.
-   * Parameter sides: The hands that rest on their thighs.
-   * Parameter references: Each arm as the action's course leaves from it.
-   * Returns: Each palm's slide, metres.
-   */
-  export function slides(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    sides: readonly AutoMovieHumanSide[],
-    references: Parameters<typeof seatedHands.slides>[3],
-  ): seatedHandsThighs.Slides {
-    return seatedHands.slides(body, posture, sides, references);
   }
 
   /*

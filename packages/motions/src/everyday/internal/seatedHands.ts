@@ -33,8 +33,9 @@ import { seatedHandsThighs } from "./seatedHandsThighs";
 export namespace seatedHands {
   /*
    * Lay both palms on their own front thighs, fingers toward the knees, each
-   * at the slide its action keeps (`slides`), the thigh's front region when
-   * none. The input's leg goals are solved before the surface is measured.
+   * at the slide its action keeps (`seatedHandsThighs.entered`), the thigh's
+   * front region when none. The input's leg goals are solved before the
+   * surface is measured.
    */
   export function hands(
     body: IAutoMovieMotionHumanBody,
@@ -64,35 +65,10 @@ export namespace seatedHands {
   }
 
   /*
-   * How far each resting palm slides along its thigh on a posture so the arm
-   * the planner holds there is clear (`seatedHandsThighs.slides`), found once
-   * by the action that keeps the rest.
-   * Parameter body: The body.
-   * Parameter posture: The posture with its legs placed.
-   * Parameter sides: The hands to rest.
-   * Parameter references: Each arm as the action's course leaves from it.
-   * Returns: Each palm's slide, metres.
-   */
-  export function slides(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    sides: readonly AutoMovieHumanSide[],
-    references: Parameters<typeof seatedHandsThighs.slides>[4],
-  ): seatedHandsThighs.Slides {
-    return seatedHandsThighs.slides(
-      body,
-      posture,
-      resolved(body, posture, thighBones(body, sides, false)),
-      sides,
-      references,
-    );
-  }
-
-  /*
    * Move the hands from their posed hanging origins to their thighs by a
    * caller-eased share, clamped by the endpoint branches at zero and one.
    * Each palm keeps the given slide along its thigh where one is given
-   * (`slides`).
+   * (`seatedHandsThighs.entered`).
    */
   export function arms(
     body: IAutoMovieMotionHumanBody,
@@ -120,7 +96,8 @@ export namespace seatedHands {
    * Rest each hand on its armrest when supplied, otherwise on its thigh. Inputs
    * contain placed legs and directly authored hanging arms; share is zero
    * hanging to one bearing, and armrest coordinates are world metres. A palm
-   * on a thigh keeps the given slide along it where one is given (`slides`).
+   * on a thigh keeps the given slide along it where one is given
+   * (`seatedHandsThighs.entered`).
    */
   export function rested(
     body: IAutoMovieMotionHumanBody,
