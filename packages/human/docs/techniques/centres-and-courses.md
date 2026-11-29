@@ -74,6 +74,12 @@ Today they are one family: 31 knots of a `bilateral(1)` tape hull on a straight 
 - **The sections are to be centred on the origin line**: the area centroids smoothed along the course at half the mean guide reach (`AutoMovieHumanF1TrunkCentre`; *recorded*: least back to front reach ratio 0.343 to 0.671, least star-shape margin 0.456 to 0.483, origin line slope at most 0.32 mm a millimetre).
 - **The forms a level section cannot hold leave the trunk family**: lips, lids, the alae and the ear's folds become families of their own in the head's frame, and the breast one mound.
 
+### The head's height, generated
+
+`headHeight` is the head above the bitragion midpoint to the vertex along the trunk's course: f1's crown datum, 142 mm. ANSUR II reads the stature's same part as tragion to top of head (women 126.5 mm, SD 6.5). The crown follows the field (`AutoMovieHumanF1SegmentLengths.local`), and the trunk's map stretches the cranial vault evenly from 845 mm on f1's course up to the crown (`AutoMovieHumanF1TrunkLength.VAULT`), rounded over the same 20 mm window. The ear reaches 820.7 mm and the nose's band 801.2 mm, so the window under the vault clears both. The face, the eyes, the ears and the nose stand rigid on the head, and the ports there see no change of the wall under them.
+
+*Measured 2026-11-29* at a 2 mm chord on the native path, the head's height at 0.915 and 1.085 times f1's (ANSUR II women's 5th and 95th percentiles of tragion to top of head): both realize with no diagnostic, 1,495,540 triangles and 343 edges folding by 60 degrees or more as f1, the vertex 11.15 mm lower and higher, and the ear's top unmoved. The side and oblique views read as a lower or a higher vault on f1's face.
+
 ### Why a trunk length was refused
 
 Three findings by landmark arithmetic on f1's trunk stations (the pelvis's origin at 124.8 mm, suprasternale at 635.5, the bitragion midpoint at 783.0, the course's end at 925.0), *measured 2026-11-17*:
@@ -121,7 +127,7 @@ The top is flat between 80 and 100 degrees of phase and turns to the front's and
 ### Open
 
 - Which way the neck's and the head's sections face. Planes square to the neck's lean (f1's centre line leans up to 0.61 mm a millimetre between 646 and 740) are near parallel to the mandibular plane, which would lay the floor under the jaw along the sections. The choice needs the star-shape margin and the grazing angle of the jaw's floor over the candidate courses (`test/src/reference-conics/FamilyConicStar.ts`) before any refit.
-- The head's height above the bitragion midpoint and the pelvis's below the hip centres have no field yet.
+- The pelvis's height below the hip centres has no field yet.
 
 ## Sources
 

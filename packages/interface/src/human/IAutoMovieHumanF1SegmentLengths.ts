@@ -36,6 +36,12 @@ export namespace IAutoMovieHumanF1SegmentLengths {
      */
     thoraxToHead: number;
     /**
+     * The head above the bitragion midpoint: its height to the vertex along
+     * the trunk's course (the crown datum's offset in the head), the stature's
+     * part ANSUR II reads as tragion to top of head.
+     */
+    headHeight: number;
+    /**
      * The hand along its axis: wrist centre to the third metacarpal head (the
      * middle finger's first joint).
      */

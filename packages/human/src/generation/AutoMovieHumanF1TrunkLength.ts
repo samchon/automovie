@@ -230,18 +230,32 @@ export namespace AutoMovieHumanF1TrunkLength {
    * @returns The map; the shared identity for f1's frames or whenever the
    *   trunk's ends are f1's.
    */
-  export function map(frames: IAutoMovieHumanF1Placement.IFrames): Runs.IMap {
-    if (frames === Placement.REFERENCE) return Runs.identity;
-    const read: IReading = reading(frames);
-    if (read.shift === 0 && read.trunk === 0 && read.neck === 0)
+  export function map(
+    frames: IAutoMovieHumanF1Placement.IFrames,
+    crown?: AutoMovieVector3Tuple,
+  ): Runs.IMap {
+    if (frames === Placement.REFERENCE && crown === undefined)
+      return Runs.identity;
+    const read: IReading = reading(frames, crown);
+    if (
+      read.shift === 0 &&
+      read.trunk === 0 &&
+      read.neck === 0 &&
+      read.head === 0
+    )
       return Runs.identity;
     function jet(s: number): [number, number, number] {
       const t: [number, number, number] = trunkMove(s);
       const n: [number, number, number] = neckMove(s);
+      const h: [number, number, number] = headMove(s);
       return [
-        s + read.shift + read.trunk * t[0] + read.neck * n[0],
-        1 + read.trunk * t[1] + read.neck * n[1],
-        read.trunk * t[2] + read.neck * n[2],
+        s +
+          read.shift +
+          read.trunk * t[0] +
+          read.neck * n[0] +
+          read.head * h[0],
+        1 + read.trunk * t[1] + read.neck * n[1] + read.head * h[1],
+        read.trunk * t[2] + read.neck * n[2] + read.head * h[2],
       ];
     }
     return Object.assign((s: number): number => jet(s)[0], { jet });
@@ -454,6 +468,24 @@ export namespace AutoMovieHumanF1TrunkLength {
     const run: number = NECK_END - NECK_START;
     return [(a[0] - b[0]) / run, (a[1] - b[1]) / run, (a[2] - b[2]) / run];
   }
+  /**
+   * Where the head's height starts to stretch on f1, mm: the cranial vault over
+   * the ears. The ear reaches 820.7 mm and the nose's band 801.2 mm on f1's
+   * trunk course, so the window under this station clears both, and the face,
+   * the eyes, the ears and the nose stand rigid on the head.
+   */
+  export const VAULT: number = 845;
+
+  /*
+   * The head's move per millimetre of its height's change at an f1 station,
+   * with its first two derivatives: 0 below the vault's window, rising evenly
+   * to 1 at the crown.
+   */
+  function headMove(s: number): [number, number, number] {
+    const r: [number, number, number] = rounded(s, VAULT, WINDOW_MM);
+    const run: number = END - VAULT;
+    return [r[0] / run, r[1] / run, r[2] / run];
+  }
 
   /**
    * What a person's frames say of the trunk course: its direction and length,
@@ -480,14 +512,21 @@ export namespace AutoMovieHumanF1TrunkLength {
 
     /** The change of the suprasternale-to-bitragion run, mm. */
     neck: number;
+
+    /** The change of the head's height above the bitragion midpoint, mm. */
+    head: number;
   }
 
   /*
    * The person's trunk course read from the person's frames.
    */
-  function reading(frames: IAutoMovieHumanF1Placement.IFrames): IReading {
+  function reading(
+    frames: IAutoMovieHumanF1Placement.IFrames,
+    vertex?: AutoMovieVector3Tuple,
+  ): IReading {
     const floor: AutoMovieVector3Tuple = Placement.point("axisFloor", frames);
-    const crown: AutoMovieVector3Tuple = Placement.point("axisCrown", frames);
+    const crown: AutoMovieVector3Tuple =
+      vertex ?? Placement.point("axisCrown", frames);
     const tangent: AutoMovieVector3Tuple = F.unit(F.sub(crown, floor));
     function station(p: AutoMovieVector3Tuple): number {
       return F.dot(F.sub(p, floor), tangent);
@@ -497,14 +536,16 @@ export namespace AutoMovieHumanF1TrunkLength {
       Placement.frame("thorax", frames).origin,
     );
     const bitragion: number = station(Placement.frame("head", frames).origin);
+    const end: number = Runs.length([floor, crown]);
     return {
       tangent,
-      end: Runs.length([floor, crown]),
+      end,
       hip,
       suprasternale,
       shift: hip - HIP,
       trunk: suprasternale - hip - RUN,
       neck: bitragion - suprasternale - (BITRAGION - SUPRASTERNALE),
+      head: end - bitragion - (END - BITRAGION),
     };
   }
 
