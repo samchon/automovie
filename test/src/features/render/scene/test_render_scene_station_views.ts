@@ -222,7 +222,12 @@ export function test_render_scene_station_views(): void {
         keys.filter((key: string): boolean =>
           key.startsWith("station/ground/bedroom/"),
         ).length === 9 &&
-        JSON.stringify(keys) === JSON.stringify([...expected].sort()) &&
+        JSON.stringify(keys) ===
+          JSON.stringify(
+            [...expected].sort((a: string, b: string): number =>
+              a < b ? -1 : a > b ? 1 : 0,
+            ),
+          ) &&
         furnished.every(
           (station: IAutoMovieSpaceObservationStation): boolean =>
             station.pose !== null,
