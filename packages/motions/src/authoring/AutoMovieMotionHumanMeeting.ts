@@ -143,12 +143,12 @@ export namespace AutoMovieMotionHumanMeeting {
    * Source: riding aids as cue tracks (a transition admitted only when an aid
    * cues it).
    *
-   * @param context The occurrence's context.
+   * @param _context The occurrence's context, which a cue does not read.
    * @param props The phases, the entity, the cue's name and its instant.
    * @returns The part with the cue.
    */
   export function cue(
-    context: IAutoMovieMotionHumanActionContext,
+    _context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.ICue,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return motionHumanMeetingCue(props);

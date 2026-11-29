@@ -4,8 +4,9 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
 /** Contracts of closed-form secondary motion (`AutoMovieMotionHumanSecondary`). */
 export namespace IAutoMovieMotionHumanSecondary {
   /**
-   * A chain that follows its driver with damped motion over a window: hair, a
-   * ponytail, a hanging strap, a relaxed hand's follow-through.
+   * A chain of the body that swings after its driver over a window
+   * (`AutoMovieMotionHumanSecondary.follow`): a limp hand, a leg out of a lost
+   * stirrup, a lolling head.
    *
    * @template Instant The instants the phases name.
    */
@@ -14,17 +15,32 @@ export namespace IAutoMovieMotionHumanSecondary {
   > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
-    /** The chain's links, from the root outward, as rig link ids. */
-    chain: readonly string[];
+
+    /**
+     * The bones that swing, from the driver outward, at least one: each the
+     * child of the one before, the first a child of `driver`.
+     */
+    chain: readonly AutoMovieHumanoidBone[];
+
     /** The bone whose motion drives the chain. */
     driver: AutoMovieHumanoidBone;
-    /** The natural frequency, hertz; the defaults key `secondary.frequency` when absent. */
+
+    /**
+     * The natural frequency, hertz, positive: higher follows the driver more
+     * tightly. The defaults key `secondary.frequency` when absent.
+     */
     frequency?: number;
-    /** The damping ratio; the defaults key `secondary.damping` when absent. */
+
+    /**
+     * The damping ratio, 0 or more: 1 settles without overshoot, below 1
+     * overshoots and rings. The defaults key `secondary.damping` when absent.
+     */
     damping?: number;
-    /** The instant the chain starts following. */
+
+    /** The instant the chain starts swinging, at rest in its shape then. */
     from: Instant;
-    /** The instant it stops. */
+
+    /** The instant it has returned to the posture beneath, after `from`. */
     to: Instant;
   }
 }

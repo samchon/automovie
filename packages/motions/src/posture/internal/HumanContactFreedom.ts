@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -313,6 +314,53 @@ export namespace HumanContactFreedom {
   }
 
   /*
+   * A path freedom as the cylinder it is at one second, in closed form: the
+   * run is the line through the frame's origin along its +X, `length` long and
+   * centred there; the contact's nearest point on it (its projection, clamped
+   * to the run's ends) gives the slide left to each end, and the run's
+   * direction, carried into the hand's frame, is the axis the hand rolls
+   * about. Every planner reads the cylinder, never the path.
+   * Parameter freedom: The path freedom.
+   * Parameter run: The run's world frame at the second.
+   * Parameter contact: The contact's world point at the second.
+   * Parameter hand: The hand's world rotation at the second.
+   * Returns: The cylinder, its axis in the hand's frame.
+   */
+  export function resolved(
+    freedom: IAutoMovieMotionContactFreedom.IPath,
+    run: IAutoMovieRigidTransform,
+    contact: IAutoMovieVector3,
+    hand: IAutoMovieQuaternion,
+  ): IAutoMovieMotionContactFreedom.ICylinder {
+    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineQuaternion.rotateVector(run.rotation, {
+        x: 1,
+        y: 0,
+        z: 0,
+      }),
+    );
+    const half: number = freedom.length / 2;
+    const along: number = Math.min(
+      half,
+      Math.max(
+        -half,
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(contact, run.position),
+          direction,
+        ),
+      ),
+    );
+    return {
+      type: "cylinder",
+      axis: AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(hand),
+        direction,
+      ),
+      slide: { back: along + half, ahead: half - along },
+    };
+  }
+
+  /*
    * A free axis and the bounds of the turn about it.
    */
   export interface IAxis {
@@ -498,12 +546,13 @@ function between(
 }
 
 /*
- * A path freedom reaching a planner: the grip resolves every path, each
- * second, into a cylinder with a slide before any goal is planned, so this is
- * an invariant broken upstream, never an authored case.
+ * A path freedom reaching a planner: the command that writes a goal resolves
+ * every path, each second, into a cylinder with a slide
+ * (`motionHumanContactFreedom`) before any goal is planned, so this is an
+ * invariant broken upstream, never an authored case.
  */
 function unresolved(): Error {
   return new Error(
-    "An unresolved path freedom reached the planner; the grip resolves a path into a cylinder each second",
+    "An unresolved path freedom reached the planner; resolve it into a cylinder at each second with motionHumanContactFreedom when the goal is written",
   );
 }
