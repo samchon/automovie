@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanForceExchange,
   IAutoMovieMotionHumanForceResponse,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSustainedForce,
@@ -20,6 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanForceExchange } from "../../authoring/AutoMovieMotionHumanForceExchange";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -31,8 +33,6 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { HumanForceDrawn } from "./HumanForceDrawn";
-import { HumanForceExchange } from "./HumanForceExchange";
 import { HumanForceThrow } from "./HumanForceThrow";
 
 /*
@@ -247,8 +247,12 @@ export function humanForceRespond(
         fix: "give a smaller impulse, or let the body fall",
       });
     const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(direction, -1);
-    const behind: number = HumanForceExchange.edge(centre, back, base);
-    const shift: number | null = HumanForceExchange.resisted({
+    const behind: number = AutoMovieMotionHumanForceExchange.edge({
+      centre,
+      direction: back,
+      support: base,
+    });
+    const shift: number | null = AutoMovieMotionHumanForceExchange.resisted({
       mass: model.mass,
       force,
       height: grip,
@@ -288,8 +292,12 @@ export function humanForceRespond(
   }
 
   // The base breaks where the extrapolated centre leaves it.
-  const edge: number = HumanForceExchange.edge(centre, direction, base);
-  const broken: number = HumanForceExchange.broken({
+  const edge: number = AutoMovieMotionHumanForceExchange.edge({
+    centre,
+    direction,
+    support: base,
+  });
+  const broken: number = AutoMovieMotionHumanForceExchange.broken({
     mass: model.mass,
     frequency: w,
     edge,
@@ -304,7 +312,7 @@ export function humanForceRespond(
         kind: "range",
         minimum:
           span > 0
-            ? HumanForceExchange.breaking({
+            ? AutoMovieMotionHumanForceExchange.breaking({
                 mass: model.mass,
                 frequency: w,
                 edge: Math.max(edge, Number.MIN_VALUE),
@@ -319,11 +327,12 @@ export function humanForceRespond(
     });
   const yielded: IAutoMovieMotionHumanActionPlan =
     AutoMovieMotionHumanBase.under(context, broken);
-  const motion: HumanForceDrawn.IMotion = HumanForceDrawn.prepare({
-    mass: model.mass,
-    frequency: w,
-    force,
-  });
+  const motion: IAutoMovieMotionHumanForceExchange.IPendulum =
+    AutoMovieMotionHumanForceExchange.pendulum({
+      mass: model.mass,
+      frequency: w,
+      force,
+    });
   const drawYield: ReturnType<typeof drawn> = drawn(direction);
   function yieldAt(seconds: number): IAutoMovieMotionHumanPosture {
     return drawYield(
@@ -351,7 +360,8 @@ export function humanForceRespond(
       posture: yieldAt,
     };
   const postureAtBreak: IAutoMovieMotionHumanPosture = yielded.posture(broken);
-  const motionAtBreak: HumanForceDrawn.IState = motion.sample(broken);
+  const motionAtBreak: IAutoMovieMotionHumanForceExchange.IDrawnResult =
+    motion.sample(broken);
   const frozenAtBreak: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
     body,
     drawYield(postureAtBreak, motionAtBreak.offset),

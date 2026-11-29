@@ -24,10 +24,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanForceExchange } from "../../authoring/AutoMovieMotionHumanForceExchange";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { HumanForceExchange } from "./HumanForceExchange";
 
 /*
  * The throw of a pulled body whose base has broken: the swing over the
@@ -121,7 +121,7 @@ export namespace HumanForceThrow {
       0,
     );
     const swing: IAutoMovieMotionHumanForceExchange.ISwing | null =
-      HumanForceExchange.swing({
+      AutoMovieMotionHumanForceExchange.swing({
         mass: model.mass,
         inertia: about,
         radius,

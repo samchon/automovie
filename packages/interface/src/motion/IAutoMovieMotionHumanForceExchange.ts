@@ -35,7 +35,7 @@ import type { AutoMovieHumanForceSite } from "./AutoMovieHumanForceSite";
  *
  * The phases' timing (kuzushi, tsukuri, kake) is not taken from a study of
  * seoi-nage: the instants are the mechanics' own, from the forces and the
- * bodies.
+ * bodies. `AutoMovieMotionHumanForceExchange` computes every form here.
  */
 export namespace IAutoMovieMotionHumanForceExchange {
   /** A throw's swing about the fulcrum, read by time from the base's break. */
@@ -45,11 +45,14 @@ export namespace IAutoMovieMotionHumanForceExchange {
 
     /**
      * The centre's angle from the vertical through the fulcrum at a second
-     * since the break, radians.
+     * since the break, radians; held at its release value after release.
      */
     angle(seconds: number): number;
 
-    /** The angular rate at a second since the break, radians per second. */
+    /**
+     * The angular rate at a second since the break, radians per second; held at
+     * its release value after release.
+     */
     rate(seconds: number): number;
 
     /**
@@ -62,86 +65,139 @@ export namespace IAutoMovieMotionHumanForceExchange {
     sample?(seconds: number): ISwingSampleResult;
   }
 
-  /**
-   * The constant horizontal pull that breaks a base at a declared instant.
-   * Input props of HumanForceExchange.breaking. The partner's mass,
-   * eigenfrequency, the base's extent along the pull and the instant.
-   */
-  export type IBreakingProps = {
-    /** Kilograms. */
-    mass: number;
+  /** The result of `ISwing.sample`. */
+  export interface ISwingSampleResult {
+    /**
+     * The centre's angle from the vertical through the fulcrum, radians; held
+     * at its release value after release.
+     */
+    angle: number;
 
-    /** The pendulum's eigenfrequency, 1/s. */
-    frequency: number;
-
-    /** The base's extent along the pull, metres. */
-    edge: number;
-
-    /** Seconds from the pull's start to the broken base. */
-    seconds: number;
-  };
+    /** The angular rate, radians per second; held at release afterward. */
+    rate: number;
+  }
 
   /**
-   * When a constant pull breaks a base: the inverse of `breaking`. Input props
-   * of HumanForceExchange.broken. The partner's mass, eigenfrequency, the
-   * base's extent along the pull and the pull.
+   * A base's extent along a horizontal direction: the centre, the direction and
+   * the support points (`AutoMovieMotionHumanForceExchange.edge`).
    */
-  export type IBrokenProps = {
-    /** Kilograms. */
+  export interface IEdgeProps {
+    /** The centre, world metres; its height is ignored. */
+    centre: IAutoMovieVector3;
+
+    /** The horizontal direction, unit, world. */
+    direction: IAutoMovieVector3;
+
+    /** The support points, world metres; their heights are ignored. */
+    support: readonly IAutoMovieVector3[];
+  }
+
+  /**
+   * A partner as an inverted pendulum under a constant horizontal pull from
+   * rest (`AutoMovieMotionHumanForceExchange.pendulum`).
+   */
+  export interface IPendulumProps {
+    /** Kilograms, positive. */
     mass: number;
 
-    /** The pendulum's eigenfrequency, 1/s. */
+    /** The pendulum's eigenfrequency `sqrt(g / l)`, 1/s, positive. */
     frequency: number;
 
-    /** The base's extent along the pull, metres. */
-    edge: number;
-
-    /** Newtons. */
+    /** The pull, newtons, horizontal; zero leaves the centre at rest. */
     force: number;
-  };
+  }
 
   /**
-   * The centre's travel along a constant pull from rest: its offset, its speed
-   * and its extrapolated offset. Input props of HumanForceExchange.drawn. The
-   * partner's mass, eigenfrequency, the pull and the seconds since it started.
+   * The pendulum's travel along the pull, read by time since the pull began.
+   * Negative seconds read the rest state.
    */
-  export type IDrawnProps = {
-    /** Kilograms. */
-    mass: number;
+  export interface IPendulum {
+    /**
+     * The centre's offset along the pull.
+     *
+     * @param seconds Seconds since the pull began.
+     * @returns Metres.
+     */
+    offset(seconds: number): number;
 
-    /** The pendulum's eigenfrequency, 1/s. */
-    frequency: number;
+    /**
+     * The centre's offset, speed and extrapolated offset.
+     *
+     * @param seconds Seconds since the pull began.
+     * @returns A fresh state.
+     */
+    sample(seconds: number): IDrawnResult;
+  }
 
-    /** Newtons. */
-    force: number;
-
-    /** Seconds since the pull started. */
+  /**
+   * The centre's travel along a constant pull at one second
+   * (`AutoMovieMotionHumanForceExchange.drawn`).
+   */
+  export interface IDrawnProps extends IPendulumProps {
+    /** Seconds since the pull started; negative reads the rest state. */
     seconds: number;
-  };
+  }
 
   /**
-   * The centre's travel along a constant pull from rest: its offset, its speed
-   * and its extrapolated offset. Result returned by HumanForceExchange.drawn.
-   * Metres, metres per second and metres along the pull.
+   * The centre's state along a constant pull: its offset, its speed and its
+   * extrapolated offset.
    */
-  export type IDrawnResult = {
+  export interface IDrawnResult {
     /** Horizontal centre displacement along the pull, metres. */
     offset: number;
+
     /** Horizontal centre velocity along the pull, metres per second. */
     speed: number;
-    /** Extrapolated centre position offset + speed / pendulum frequency, metres. */
+
+    /**
+     * The extrapolated centre `offset + speed / frequency` (Hof, Gazendam and
+     * Sinke 2005), metres along the pull.
+     */
     extrapolated: number;
-  };
+  }
 
   /**
-   * How far a resisting partner's centre of pressure moves toward the pull: the
-   * pull's moment at grip height over the weight; null when that passes the
-   * base's extent along the pull, where no counter-lean resists. Input props of
-   * HumanForceExchange.resisted. The partner's mass, the pull, the grip's
-   * height and the base's extent along the pull.
+   * The constant horizontal pull that breaks a base at a declared instant
+   * (`AutoMovieMotionHumanForceExchange.breaking`).
    */
-  export type IResistedProps = {
-    /** Kilograms. */
+  export interface IBreakingProps {
+    /** Kilograms, positive. */
+    mass: number;
+
+    /** The pendulum's eigenfrequency, 1/s, positive. */
+    frequency: number;
+
+    /** The base's extent along the pull, metres, positive. */
+    edge: number;
+
+    /** Seconds from the pull's start to the broken base, positive. */
+    seconds: number;
+  }
+
+  /**
+   * When a constant pull breaks a base, the inverse of `breaking`
+   * (`AutoMovieMotionHumanForceExchange.broken`).
+   */
+  export interface IBrokenProps {
+    /** Kilograms, positive. */
+    mass: number;
+
+    /** The pendulum's eigenfrequency, 1/s, positive. */
+    frequency: number;
+
+    /** The base's extent along the pull, metres. */
+    edge: number;
+
+    /** Newtons; a pull of zero or less never breaks the base. */
+    force: number;
+  }
+
+  /**
+   * How far a resisting partner's centre of pressure moves toward a pull
+   * (`AutoMovieMotionHumanForceExchange.resisted`).
+   */
+  export interface IResistedProps {
+    /** Kilograms, positive. */
     mass: number;
 
     /** Newtons, horizontal. */
@@ -152,23 +208,24 @@ export namespace IAutoMovieMotionHumanForceExchange {
 
     /** The base's extent from the centre along the pull, metres. */
     edge: number;
-  };
+
+    /** Gravitational acceleration, m/s²; standard gravity when absent. */
+    gravity?: number;
+  }
 
   /**
    * A throw's swing about the fulcrum, from the momentum the pull left to the
-   * release where the centre comes level with the fulcrum. Input props of
-   * HumanForceExchange.swing. The partner's mass, inertia about its centre on
-   * the swing's axis, the centre's distance from the fulcrum, its starting
-   * angle and rate.
+   * release where the centre comes level with the fulcrum
+   * (`AutoMovieMotionHumanForceExchange.swing`).
    */
-  export type ISwingProps = {
-    /** Kilograms. */
+  export interface ISwingProps {
+    /** Kilograms, positive. */
     mass: number;
 
     /** The moment of inertia about the centre on the swing's axis, kg m². */
     inertia: number;
 
-    /** The centre's distance from the fulcrum, metres. */
+    /** The centre's distance from the fulcrum, metres, positive. */
     radius: number;
 
     /** The starting angle from the vertical, radians, positive toward the throw. */
@@ -185,25 +242,26 @@ export namespace IAutoMovieMotionHumanForceExchange {
 
     /** Seconds since the break the pull lasts; none when absent. */
     until?: number;
-  };
+
+    /** Gravitational acceleration, m/s²; standard gravity when absent. */
+    gravity?: number;
+  }
 
   /**
-   * The pull as the force input's sustained records: the force spread equally
-   * over the grip sites, constant over the window. Input props of
-   * HumanForceExchange.pull. The pulled person, the grip sites, the horizontal
-   * direction, the force and the window.
+   * A pull as the force input's sustained records
+   * (`AutoMovieMotionHumanForceExchange.sustained`).
    */
-  export type IPullProps = {
+  export interface ISustainedProps {
     /** The pulled person. */
     subject: string;
 
-    /** The grip sites on that person. */
+    /** The grip sites on that person; no record when empty. */
     sites: readonly AutoMovieHumanForceSite.Input[];
 
     /** The horizontal pull direction, unit, world. */
     direction: IAutoMovieVector3;
 
-    /** Newtons in all. */
+    /** Newtons in all, spread equally over the sites. */
     force: number;
 
     /** Film seconds, start. */
@@ -211,17 +269,5 @@ export namespace IAutoMovieMotionHumanForceExchange {
 
     /** Film seconds, end. */
     to: number;
-  };
-
-  /** The result of `ISwing.sample`. */
-  export interface ISwingSampleResult {
-    /**
-     * The centre's angle from the vertical through the fulcrum, radians; held
-     * at its release value after release.
-     */
-    angle: number;
-
-    /** The angular rate, radians per second; held at release afterward. */
-    rate: number;
   }
 }
