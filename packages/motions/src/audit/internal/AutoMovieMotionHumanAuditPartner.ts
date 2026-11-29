@@ -1,5 +1,9 @@
-import { AutoMovieEngineSchedule } from "@automovie/engine";
+import {
+  AutoMovieEngineSchedule,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditPartner,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -9,6 +13,7 @@ import type {
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { AutoMovieMotionHumanAuditTangleMargin as Margin } from "./AutoMovieMotionHumanAuditTangleMargin";
+import { AutoMovieMotionHumanAuditTangleModel as TangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
 
 /*
  * How deep two people's bodies pass into one another: the hand that sinks into
@@ -33,10 +38,34 @@ export namespace AutoMovieMotionHumanAuditPartner {
    * readings: a directed pair read at an instant is read again only at the
    * first instant its margin does not certify
    * (`AutoMovieMotionHumanAuditTangleMargin`, `advanceGrid`).
+   *
+   * With a `limit`, the reading also bounds every instant between the grid's,
+   * so whether a pair passes deeper than the limit does not depend on where
+   * the grid falls. A probe's depth in a segment grows no faster than the
+   * probe and the segment's surface move toward each other, at most the two
+   * segments' travel (`AutoMovieMotionHumanAuditTangleMargin`). Over an
+   * interval from `a` to `b` whose two segments travel `T` in all, the depth at
+   * an instant `t` is therefore at most `d(a) + T(a, t)` and at most `d(b) +
+   * T(t, b)`, and since `T(a, t) + T(t, b) = T` the greater of the two lesser
+   * values is `(d(a) + d(b) + T) / 2`, the interval's bound. Each directed pair
+   * of each grid interval whose bound passes the limit is read at the
+   * interval's middle, on the motion's own pose there, and each half is bounded
+   * the same way, until its bound is within the limit, a reading passes the
+   * limit, or the middle can no longer be told from an end. A pair whose
+   * bounding spheres stay apart over an interval, as their gap, which moves no
+   * faster than the travel, shows (half the two ends' gaps less the travel
+   * kept above zero), holds no depth there and is not read. The travel is the
+   * margin's (`AutoMovieMotionHumanAuditTangleMargin.travel`): a segment's
+   * origin's move plus its extent times the chord of its turn, which is its
+   * points' path where each moves along its chord between the two instants;
+   * the halving reads the motion itself, so a curved path is read where it
+   * turns, and each half's chord approaches its path.
    * Parameter motion: The motion.
    * Parameter one: One person.
    * Parameter other: The other person.
    * Parameter rate: Grid samples per second.
+   * Parameter limit: The depth, metres, whose passing between the grid's
+   * instants is read too; the grid's instants alone when absent.
    * Returns: The deepest pair and every pair.
    * When the rate is not positive.
    */
@@ -45,6 +74,7 @@ export namespace AutoMovieMotionHumanAuditPartner {
     one: IAutoMovieMotionHumanAuditPartner.IPerson,
     other: IAutoMovieMotionHumanAuditPartner.IPerson,
     rate: number = 24,
+    limit?: number,
   ): IAutoMovieMotionHumanAuditPartner.IResult {
     const deepest: Map<string, IAutoMovieMotionHumanAuditPartner.IPair> =
       new Map();
@@ -119,20 +149,32 @@ export namespace AutoMovieMotionHumanAuditPartner {
             },
           },
         )) {
-          const key: string = `${from.person.subject}|${pair.a}|${pair.b}`;
-          const known: IAutoMovieMotionHumanAuditPartner.IPair | undefined =
-            deepest.get(key);
-          if (known === undefined || pair.depth > known.depth)
-            deepest.set(key, {
-              subject: from.person.subject,
-              part: pair.a,
-              other: to.person.subject,
-              into: pair.b,
-              depth: pair.depth,
-              seconds: times[k]!,
-            });
+          keep(from, to, pair.a, pair.b, pair.depth, times[k]!);
         }
       }
+    function keep(
+      from: IPerson,
+      to: IPerson,
+      a: AutoMovieHumanoidBone,
+      b: AutoMovieHumanoidBone,
+      depth: number,
+      seconds: number,
+    ): void {
+      const key: string = `${from.person.subject}|${a}|${b}`;
+      const known: IAutoMovieMotionHumanAuditPartner.IPair | undefined =
+        deepest.get(key);
+      if (known === undefined || depth > known.depth)
+        deepest.set(key, {
+          subject: from.person.subject,
+          part: a,
+          other: to.person.subject,
+          into: b,
+          depth,
+          seconds,
+        });
+    }
+    if (limit !== undefined)
+      between(motion, people, directions, times, limit, keep);
     const pairs: IAutoMovieMotionHumanAuditPartner.IPair[] = [
       ...deepest.values(),
     ].sort(
@@ -155,6 +197,163 @@ export namespace AutoMovieMotionHumanAuditPartner {
     };
   }
 }
+
+/*
+ * The reading between the grid's instants (`measure` with a limit): each
+ * directed pair of each grid interval is bounded by `(d(a) + d(b) + T) / 2`,
+ * and an interval whose bound passes the limit is halved at the motion's own
+ * pose until its bound is within the limit, a reading passes it, or the middle
+ * cannot be told from an end. Every depth read is kept.
+ */
+function between(
+  motion: IAutoMovieMotionHumanAuditMotion,
+  people: readonly IPerson[],
+  directions: readonly IDirection[],
+  times: readonly number[],
+  limit: number,
+  keep: Keep,
+): void {
+  // The two people's placed segments at an instant inside the grid, placed
+  // once per instant.
+  const inside: Map<number, IAutoMovieMotionHumanColliders.IPlaced[][]> =
+    new Map();
+  function at(seconds: number): IAutoMovieMotionHumanColliders.IPlaced[][] {
+    const known: IAutoMovieMotionHumanColliders.IPlaced[][] | undefined =
+      inside.get(seconds);
+    if (known !== undefined) return known;
+    const made: IAutoMovieMotionHumanColliders.IPlaced[][] = people.map(
+      (p: IPerson): IAutoMovieMotionHumanColliders.IPlaced[] =>
+        HumanColliders.placed(
+          p.person.body,
+          motion.bones(p.person.subject, seconds),
+        ),
+    );
+    inside.set(seconds, made);
+    return made;
+  }
+  for (const { from, to } of directions) {
+    const f: number = people.indexOf(from);
+    const o: number = people.indexOf(to);
+    const count: number = to.model.parts.length;
+    // The depths of the pairs in `due` at one placement of the two people.
+    function read(
+      mine: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+      theirs: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+      due: ReadonlySet<number>,
+    ): Map<number, number> {
+      const depths: Map<number, number> = new Map();
+      Margin.entering(from.model, mine, to.model, theirs, {
+        due: (index: number): boolean => due.has(index),
+        heard: (
+          index: number,
+          _base: number,
+          _apart: boolean,
+          depth: number,
+        ): void => {
+          depths.set(index, depth);
+        },
+      });
+      return depths;
+    }
+    // Halve one pair's interval from `a` to `b`, read at depths `da` and
+    // `db` on the two people's placements `pa` and `pb`.
+    function halve(
+      index: number,
+      a: number,
+      b: number,
+      da: number,
+      db: number,
+      pa: IAutoMovieMotionHumanColliders.IPlaced[][],
+      pb: IAutoMovieMotionHumanColliders.IPlaced[][],
+    ): void {
+      // The halving ends where the middle can no longer be told from an end.
+      const middle: number = (a + b) / 2;
+      if (middle <= a || middle >= b) return;
+      const i: number = Math.floor(index / count);
+      const j: number = index % count;
+      const pm: IAutoMovieMotionHumanColliders.IPlaced[][] = at(middle);
+      const dm: number = read(pm[f]!, pm[o]!, new Set([index])).get(index) ?? 0;
+      if (dm > Margin.NANOMETRE)
+        keep(from, to, pm[f]![i]!.bone, pm[o]![j]!.bone, dm, middle);
+      if (dm > limit) return;
+      for (const [x, y, dx, dy, px, py] of [
+        [a, middle, da, dm, pa, pm],
+        [middle, b, dm, db, pm, pb],
+      ] as const) {
+        const travel: number =
+          Margin.travel(from.model, [px[f]!, py[f]!])[1]![i]! +
+          Margin.travel(to.model, [px[o]!, py[o]!])[1]![j]!;
+        if (
+          (gap(px, i, j) + gap(py, i, j) - travel) / 2 < 0 &&
+          (dx + dy + travel) / 2 > limit
+        )
+          halve(index, x, y, dx, dy, px, py);
+      }
+    }
+    // The gap between two segments' bounding spheres on a placement of the
+    // two people: it moves no faster than their travel.
+    function gap(
+      placed: readonly (readonly IAutoMovieMotionHumanColliders.IPlaced[])[],
+      i: number,
+      j: number,
+    ): number {
+      return (
+        AutoMovieEngineVector3.distance(
+          TangleModel.centre(placed[f]![i]!, from.model.parts[i]!),
+          TangleModel.centre(placed[o]![j]!, to.model.parts[j]!),
+        ) -
+        from.model.parts[i]!.radius -
+        to.model.parts[j]!.radius
+      );
+    }
+    for (let k: number = 0; k + 1 < times.length; k++) {
+      const pa: IAutoMovieMotionHumanColliders.IPlaced[][] = [
+        people[0]!.frames[k]!,
+        people[1]!.frames[k]!,
+      ];
+      const pb: IAutoMovieMotionHumanColliders.IPlaced[][] = [
+        people[0]!.frames[k + 1]!,
+        people[1]!.frames[k + 1]!,
+      ];
+      // The pairs whose bounding spheres may meet over the interval: their
+      // gap moves no faster than the two segments' travel, so it stays
+      // above half the two ends' gaps less the travel.
+      const near: Map<number, number> = new Map();
+      for (let i: number = 0; i < from.model.parts.length; i++)
+        for (let j: number = 0; j < count; j++) {
+          const travel: number =
+            from.travelled[k + 1]![i]! -
+            from.travelled[k]![i]! +
+            (to.travelled[k + 1]![j]! - to.travelled[k]![j]!);
+          if ((gap(pa, i, j) + gap(pb, i, j) - travel) / 2 < 0)
+            near.set(i * count + j, travel);
+        }
+      if (near.size === 0) continue;
+      const due: ReadonlySet<number> = new Set(near.keys());
+      const da: Map<number, number> = read(pa[f]!, pa[o]!, due);
+      const db: Map<number, number> = read(pb[f]!, pb[o]!, due);
+      for (const [index, travel] of near) {
+        const a: number = da.get(index) ?? 0;
+        const b: number = db.get(index) ?? 0;
+        if ((a + b + travel) / 2 > limit)
+          halve(index, times[k]!, times[k + 1]!, a, b, pa, pb);
+      }
+    }
+  }
+}
+
+/*
+ * How a reading between the grid's instants keeps a depth it read: the
+ * directed pair, its depth and its second.
+ */
+type Keep = (
+  from: IPerson,
+  to: IPerson,
+  a: AutoMovieHumanoidBone,
+  b: AutoMovieHumanoidBone,
+  depth: number,
+  seconds: number,
+) => void;
 
 /*
  * One person as the walk reads them: their model, their placed segments at

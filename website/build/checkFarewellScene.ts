@@ -156,12 +156,16 @@ function checkTake(
       name + " separates on the way in and out",
     );
   }
+  // Bounded between the audit's instants too, so the verdict does not
+  // depend on where its grid falls.
   for (const [a, b] of PAIRS) {
     const audit: IAutoMovieMotionHumanAuditMeasure =
       AutoMovieMotionHumanAuditPartner.measure(
         film,
         { subject: a, body: body(film, a) },
         { subject: b, body: body(film, b) },
+        undefined,
+        TOUCH,
       ).worst;
     assert(
       audit.value <= TOUCH,
