@@ -5,8 +5,8 @@ import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
-import { authoredHumanTrunkPose } from "./authoredHumanTrunkPose";
 
 /*
  * The trunk and head of a posture placed in the world without solving its

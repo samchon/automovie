@@ -8,7 +8,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
+import { turnHumanPosture } from "./turnHumanPosture";
 
 /*
  * The pose of a posture's directly set joints and root, for forward kinematics

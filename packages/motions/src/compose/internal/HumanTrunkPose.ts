@@ -27,11 +27,10 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
-import { addHumanTrunkInclination } from "../../everyday/internal/addHumanTrunkInclination";
-import { authoredHumanTrunkPose } from "../../everyday/internal/authoredHumanTrunkPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
+import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -115,9 +114,27 @@ export namespace HumanTrunkPose {
     const spine: number = inclination - pelvis;
     const out: IAutoMovieMotionHumanPosture["joints"] = { ...joints };
     const share: number = RHYTHM.lumbar / (RHYTHM.lumbar + RHYTHM.thorax);
-    addHumanTrunkInclination(out, "spine", share, spine);
-    addHumanTrunkInclination(out, "chest", 1 - share, spine);
+    addInclination(out, "spine", share, spine);
+    addInclination(out, "chest", 1 - share, spine);
     return { pitch: pelvis, joints: out };
+  }
+
+  /*
+   * Add a share of the spine's flexion to one bone, keeping its abduction
+   * and twist (incline); a bone the record holds none for starts from zero.
+   * Parameter joints: The record, written in place.
+   * Parameter bone: The lumbar or thoracic bone.
+   * Parameter part: Its share of the spine's flexion, 0 to 1.
+   * Parameter spine: The spine's flexion, degrees.
+   */
+  export function addInclination(
+    joints: IAutoMovieMotionHumanPosture["joints"],
+    bone: "spine" | "chest",
+    part: number,
+    spine: number,
+  ): void {
+    const was: readonly [number, number, number] = joints[bone] ?? ZERO;
+    joints[bone] = [was[0] + part * spine, was[1], was[2]];
   }
 
   /*

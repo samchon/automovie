@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanTrunkPose } from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import { HumanTrunk } from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
-import { addHumanTrunkInclination } from "../../../../../packages/motions/src/everyday/internal/addHumanTrunkInclination";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -17,7 +17,7 @@ namespace part_add_human_trunk_inclination {
   const ROUNDING: number = 1e-12;
 
   /**
-   * `addHumanTrunkInclination` adds a bone's share of the spine's flexion to
+   * `HumanTrunkPose.addInclination` adds a bone's share of the spine's flexion to
    * its flexion, keeping its abduction and twist.
    *
    * Scenarios:
@@ -30,8 +30,8 @@ namespace part_add_human_trunk_inclination {
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       spine: [2, 3, -1],
     };
-    addHumanTrunkInclination(joints, "spine", 0.4, 10);
-    addHumanTrunkInclination(joints, "chest", 0.6, 10);
+    HumanTrunkPose.addInclination(joints, "spine", 0.4, 10);
+    HumanTrunkPose.addInclination(joints, "chest", 0.6, 10);
     TestValidator.predicate(
       "the spine's share added",
       nclose(joints.spine![0], 6, ROUNDING) &&
@@ -283,7 +283,7 @@ namespace part_human_trunk_region {
  *
  * Its parts, each documented with its own scenarios:
  *
- * - `add_human_trunk_inclination`: `addHumanTrunkInclination` adds a bone's share
+ * - `add_human_trunk_inclination`: `HumanTrunkPose.addInclination` adds a bone's share
  *   of the spine's flexion to its flexion, keeping its abduction and twist.
  * - `human_trunk_incline`: `HumanTrunk.incline` shares a forward trunk
  *   inclination by the lumbopelvic rhythm (Esola et al.
