@@ -49,11 +49,10 @@ export namespace IAutoMovieHumanF1NativeLaw {
 
     /**
      * Breast projection, carried as the cap's rail-to-pole world chord, mm.
-     * Only F1's own value is generated: the mound is split between the trunk's
-     * tape hull, two reliefs and this rigid cap, so the builder refuses any
-     * other value with a diagnostic until the breast is one mound family on a
-     * bare thoracic wall. Bust and underbust girths (ISO 8559-1) are derived
-     * checks.
+     * Its ratio to f1's scales the whole mound along the breast's course
+     * about the chest wall's foot, the breast's family and the trunk round
+     * its port loop alike (`AutoMovieHumanF1BreastProjection`). Bust and
+     * underbust girths (ISO 8559-1) are derived checks.
      */
     breastProjection: number;
 
