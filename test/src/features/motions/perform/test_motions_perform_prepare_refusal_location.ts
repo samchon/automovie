@@ -31,8 +31,8 @@ import { standingPerformanceState } from "../../internal/fixtures/standingPerfor
  *    over the stretch about the event (`courseHumanElbowPath.laid`). The hand
  *    is asked at the held goal before the event and at the turned one after
  *    it, so the planned arm swings between them within the event's interval,
- *    and that swing carries the upper arm through the chest: the planner
- *    refuses on its region (`planHumanArmTrajectory`, a sweep inside a body).
+ *    and that swing carries the arm through the body: the planner refuses on
+ *    its region (`planHumanArmTrajectory`, a sweep inside a body).
  *
  * @evidence contracts/development/common.md#meaningful-documentation Distinguishes a held wrist course from a disconnected turn whose refusal passes through an outer location.
  * @evidence contracts/development/testing.md#behavioral-verification Builds a performance over a stored body, reads its held hand on both sides of the event, audits both arms as clear of the body, and checks the physical refusal and its action identity for the disconnected course.
@@ -41,7 +41,7 @@ import { standingPerformanceState } from "../../internal/fixtures/standingPerfor
 export async function test_motions_perform_prepare_refusal_location(): Promise<void> {
   const { state } = await standingPerformanceState();
   const performer = state.performers[0]!;
-  const HELD: IArm = { upper: [100, 110, 0], lower: [90, 0, 0] };
+  const HELD: IArm = { upper: [130, 110, 0], lower: [60, 0, 0] };
   const TURNED: IArm = { upper: [-10, 0, 0], lower: [90, 0, -80] };
   function play(arm: IArm, turn?: IArm): AutoMovieMotionHumanPerformance {
     const law: IAutoMovieMotionHumanActionLaw = {
