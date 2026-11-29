@@ -13,12 +13,23 @@ export interface IAutoMovieArticulatedRigReader<Bone extends string> {
   /**
    * Compute fresh world rigid transforms; absent joints are neutral.
    *
-   * @param joints Bone-local degree coordinates; null axes mean neutral.
+   * Spherical joints read `joints`, one-degree-of-freedom joints read
+   * `travels`. A coupled joint takes the value its coupling gives from its
+   * leader; it may be named in `travels` only when its coupling is reversible,
+   * and then its leader is derived from it. Every value, given or derived, must
+   * lie within its joint's limit.
+   *
+   * @param joints Spherical links' clinical degree coordinates; null axes mean
+   *   neutral.
    * @param root Optional finite rigid model-space placement with unit scale.
+   * @param travels One-degree-of-freedom links' values: degrees for revolute
+   *   and continuous joints, metres for prismatic ones; absent means zero.
    * @returns A fresh map of independently owned world transforms.
-   * @throws {RangeError} For unknown names, invalid angles, non-rigid root, a
-   *   declared degree-box violation or a derived world frame that finite
-   *   binary64 rigid data cannot represent.
+   * @throws {RangeError} For unknown names, a value given to a link of another
+   *   joint type, a value outside its limit, a coupled joint named without a
+   *   reversible coupling, conflicting leader and follower values, a non-rigid
+   *   root or a derived world frame that finite binary64 rigid data cannot
+   *   represent.
    */
   read(
     joints?: ReadonlyMap<
@@ -26,5 +37,6 @@ export interface IAutoMovieArticulatedRigReader<Bone extends string> {
       Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">
     >,
     root?: IAutoMovieTransform,
+    travels?: ReadonlyMap<Bone, number>,
   ): ReadonlyMap<Bone, IAutoMovieTransform>;
 }

@@ -19,8 +19,26 @@ export * from "./AutoMovieEngineMotionJointProjection";
 export * from "./AutoMovieEngineMotionDistalTwist";
 export * from "./AutoMovieEngineMotionChainTwist";
 
+export * from "./AutoMovieEngineMotionFrame";
+export * from "./AutoMovieEngineMotionSlot";
 export * from "./AutoMovieEngineMotionSampling";
 export * from "./AutoMovieEngineMotionSecondary";
+export * from "./AutoMovieEngineMotionSuspension";
+
+// Entity-agnostic spatial kernels: stride, ground fit, support, lines,
+// conveyors and vehicle kinematics.
+export * from "./AutoMovieEngineMotionStride";
+export * from "./AutoMovieEngineMotionGroundFit";
+export * from "./AutoMovieEngineMotionSupport";
+export * from "./AutoMovieEngineMotionCatenary";
+export * from "./AutoMovieEngineMotionConveyor";
+export * from "./AutoMovieEngineMotionVehicle";
+export * from "./AutoMovieEngineMotionStack";
+
+// Entity-agnostic time kernels: travel profiles, periodic cycles and courses.
+export * from "./AutoMovieEngineMotionProfile";
+export * from "./AutoMovieEngineMotionCycle";
+export * from "./AutoMovieEngineMotionCourse";
 
 export * from "./AutoMovieEngineMotionClip";
 

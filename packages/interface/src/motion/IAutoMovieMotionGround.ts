@@ -1,0 +1,20 @@
+/**
+ * A ground height field that entity-agnostic motion kernels read: the height of
+ * the walking, driving or floating surface under a plan position.
+ *
+ * Heights are world metres along `+Y`, the canonical up, at world plan
+ * coordinates `x` and `z`. A stride plants its feet on it and a ground fit
+ * reads it under hooves, tyre patches or hull points. A kernel reads it only
+ * at the plan positions it needs, so the field may be a closed form, a terrain
+ * lookup or a sea surface sampled at one film second.
+ */
+export interface IAutoMovieMotionGround {
+  /**
+   * The ground's height under a world plan position, metres along `+Y`.
+   *
+   * @param x World `x`, metres.
+   * @param z World `z`, metres.
+   * @returns The surface height there.
+   */
+  height: (x: number, z: number) => number;
+}

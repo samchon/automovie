@@ -2,7 +2,10 @@ import {
   AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
-import type { IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMotionCourse,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
@@ -30,160 +33,63 @@ import { ArchetypeCourseTimed } from "./internal/ArchetypeCourseTimed";
  * instead passes through points at stated seconds (`timed`). Either form plans
  * into the same `IPlan`, which every ride reads.
  *
+ * The engine's `AutoMovieEngineMotionCourse` plans both forms; this namespace
+ * keeps the archetype rides' names for its contract and turns the engine's
+ * failures into `AutoMovieArchetypeRefusal`s with the same fields. A
+ * `transition` eases each join where the curvature would step with a clothoid,
+ * so a steering wheel or a lean read from it never jumps.
+ *
  * Headings are degrees about `+Y`: 0 faces `+Z` and a positive heading turns
  * toward `+X`, the left of someone facing `+Z`, so a positive turn is a left
  * turn.
  */
 export namespace AutoMovieArchetypeCourse {
-  /** One leg of a course. */
+  /**
+   * One leg of an archetype course: a straight or a circular turn. The engine's
+   * course also takes clothoid legs (`IAutoMovieMotionCourse.Leg`); the
+   * archetype rides read each leg's shape by these two kinds, so they plan
+   * clothoids only through `ICourse.transition`.
+   */
   export type Leg = IStraight | ITurn;
 
   /**
-   * What every leg may carry beside its shape: a grade, a reversed drive and a
-   * pause at its end.
+   * What every leg may carry beside its shape
+   * (`IAutoMovieMotionCourse.ILegBase`).
    */
-  export interface ILegBase {
-    /**
-     * Metres gained over the leg, negative for a descent; the grade, rise over
-     * horizontal run, is constant along the leg, so the root climbs and pitches
-     * with it. Absent, the leg is level.
-     */
-    rise?: number;
+  export type ILegBase = IAutoMovieMotionCourse.ILegBase;
 
-    /**
-     * Whether the support goes backward along the leg, its facing kept: a car
-     * backing out. Absent, it goes forward.
-     */
-    reverse?: boolean;
+  /** A straight leg (`IAutoMovieMotionCourse.IStraight`). */
+  export type IStraight = IAutoMovieMotionCourse.IStraight;
 
-    /**
-     * Seconds the support stands still at the leg's end before it drives on,
-     * positive, allowed only where the leg's speed mark is 0 and another leg
-     * follows. Absent, it drives on at once.
-     */
-    pause?: number;
-  }
-
-  /** A straight leg. */
-  export interface IStraight extends ILegBase {
-    /** The discriminator. */
-    kind: "straight";
-
-    /** Its horizontal length, metres, positive. */
-    length: number;
-  }
-
-  /** A circular turn. */
-  export interface ITurn extends ILegBase {
-    /** The discriminator. */
-    kind: "turn";
-
-    /** The radius of the path seen from above, metres, positive. */
-    radius: number;
-
-    /**
-     * The change of the support's heading, degrees, nonzero: positive to the
-     * left.
-     */
-    angle: number;
-  }
-
-  /** A course of legs: where it starts, its legs and its speeds. */
-  export interface ICourse {
-    /**
-     * The discriminator, which an author may leave out: a course of legs, told
-     * from a plan (`IPlan.kind`) by it.
-     */
-    kind?: "course";
-
-    /**
-     * Where the support's root starts, metres on the floor, and its heading,
-     * degrees.
-     */
-    start: ICourseStart;
-
-    /** The legs in order, at least one. */
-    legs: readonly Leg[];
-
-    /**
-     * The cruising speed, metres per second, positive: the top speed of a
-     * course without speed marks, and of a leg between two stops.
-     */
-    cruise: number;
-
-    /**
-     * The acceleration, metres per second squared, positive; absent for a
-     * course that never speeds up, such as one run at its cruising speed from
-     * start to end, and refused as missing by `plan` when the course speeds
-     * up.
-     */
-    acceleration?: number;
-
-    /**
-     * The braking, metres per second squared, positive; absent for a course
-     * that never slows, and refused as missing by `plan` when the course
-     * slows.
-     */
-    deceleration?: number;
-
-    /**
-     * The speed at each leg's end, metres per second, at least 0 (0 for a
-     * stop), one per leg; the last is the end speed. Absent, the course is
-     * driven at its cruising speed from `startSpeed` to `endSpeed`.
-     */
-    speeds?: readonly number[];
-
-    /**
-     * The speed at the start, metres per second, at least 0: above 0 for a
-     * support already moving when the scene begins. Absent, 0.
-     */
-    startSpeed?: number;
-
-    /**
-     * The speed at the end of a course without speed marks, metres per second,
-     * at least 0: above 0 for a support still moving when the scene ends.
-     * Absent, 0.
-     */
-    endSpeed?: number;
-
-    /**
-     * The film second the course begins; before it the support holds at its
-     * start. Absent, 0.
-     */
-    at?: number;
-  }
-
-  /** The start object of {@link ICourse}. */
-  export type ICourseStart = { x: number; z: number; heading: number };
-
-  /** One sample of a timed course: where the support's root is at a film second. */
-  export interface ISample {
-    /** The film second. */
-    seconds: number;
-
-    /** The root's X, metres. */
-    x: number;
-
-    /** The root's height, metres; 0 when absent. */
-    y?: number;
-
-    /** The root's Z, metres. */
-    z: number;
-  }
+  /** A circular turn (`IAutoMovieMotionCourse.ITurn`). */
+  export type ITurn = IAutoMovieMotionCourse.ITurn;
 
   /**
-   * A course timed by samples: the support passes through each sample's point
-   * at its second.
+   * A course of legs (`IAutoMovieMotionCourse.ICourse`) whose legs are
+   * straights and turns; its `transition` eases every join where curvature
+   * steps.
    */
-  export interface ITimed {
-    /** The discriminator: a timed course, told from a course of legs by it. */
-    kind: "timed";
-
-    /** The samples, at least two, their seconds strictly increasing. */
-    samples: readonly ISample[];
+  export interface ICourse extends Omit<
+    IAutoMovieMotionCourse.ICourse,
+    "legs"
+  > {
+    /** The legs in order, at least one. */
+    legs: readonly Leg[];
   }
 
-  /** The state of a support on its course at a second. */
+  /** Where a course starts (`IAutoMovieMotionCourse.ICourseStart`). */
+  export type ICourseStart = IAutoMovieMotionCourse.ICourseStart;
+
+  /** One sample of a timed course (`IAutoMovieMotionCourse.ISample`). */
+  export type ISample = IAutoMovieMotionCourse.ISample;
+
+  /** A course timed by samples (`IAutoMovieMotionCourse.ITimed`). */
+  export type ITimed = IAutoMovieMotionCourse.ITimed;
+
+  /**
+   * The state of a support on its course at a second: the fields the archetype
+   * rides read of `IAutoMovieMotionCourse.IState`.
+   */
   export interface IState {
     /** Distance travelled along the path, metres. */
     distance: number;
@@ -214,56 +120,16 @@ export namespace AutoMovieArchetypeCourse {
     placement: IAutoMovieTransform;
   }
 
-  /**
-   * A stretch of a planned path where it bends, as a ride's limits judge it:
-   * its least radius and the fastest it is taken, with the course fields a
-   * refusal names.
-   */
-  export interface IBend {
-    /**
-     * The course field a refusal of the radius names: `course.legs[k].radius`,
-     * or `samples[i]` for a timed course.
-     */
-    radiusField: string;
+  /** Where a planned path bends (`IAutoMovieMotionCourse.IBend`). */
+  export type IBend = IAutoMovieMotionCourse.IBend;
 
-    /**
-     * The course field a refusal of the speed names: the mark or rate that sets
-     * the leg's top speed, `course.cruise` without marks, or `samples[i]`.
-     */
-    speedField: string;
-
-    /** The least radius of the path seen from above, metres. */
-    radius: number;
-
-    /**
-     * The fastest the bend is taken, metres per second: a leg's top speed as
-     * the course bounds it, or a timed course's speed where it bends hardest.
-     */
-    speed: number;
-
-    /**
-     * The film second the bend begins, or for a timed course the second its
-     * radius or its balance is worst.
-     */
-    seconds: number;
-  }
+  /** One leg of a planned course (`IAutoMovieMotionCourse.ILegSpan`). */
+  export type ILegSpan = IAutoMovieMotionCourse.ILegSpan;
 
   /**
-   * One leg of a planned course: where it lies along the path and the fastest
-   * it is taken.
+   * A course made ready to sample: the fields the archetype rides read of
+   * `IAutoMovieMotionCourse.IPlan`.
    */
-  export interface ILegSpan {
-    /** The distance along the path where the leg begins, metres. */
-    from: number;
-
-    /** The leg's length along the path, its grade included, metres. */
-    span: number;
-
-    /** The greatest speed reached on the leg, metres per second. */
-    fastest: number;
-  }
-
-  /** A course made ready to sample. */
   export interface IPlan {
     /**
      * The discriminator: a planned course, told from an unplanned one
@@ -473,6 +339,60 @@ export namespace AutoMovieArchetypeCourse {
   }
 
   /**
+   * Admit a course for a support whose steering turns no faster than a bound,
+   * such as a car's steering wheel under a driver's hands: the curvature may
+   * not jump, and on a clothoid it may turn no faster in time than the bound at
+   * the fastest speed the stretch is taken.
+   *
+   * @param archetype The name a refusal carries.
+   * @param planned The course's engine plan
+   *   (`AutoMovieEngineMotionCourse.plan`), which publishes its curvature steps
+   *   and clothoid stretches.
+   * @param bound The greatest rate of curvature in time, one over metres per
+   *   second, positive.
+   * @param reason Why, as a refusal states it after the stretch, such as `turns
+   *   the steering wheel faster than a driver's hands`.
+   * @throws {AutoMovieArchetypeRefusal} At the first curvature step, naming the
+   *   leg after it and asking for a `transition`; else at the first clothoid
+   *   whose curvature turns faster than the bound, naming its leg or
+   *   `course.transition` with the shortest length that keeps within it.
+   */
+  export function admitSteering(
+    archetype: string,
+    planned: IAutoMovieMotionCourse.IPlan,
+    bound: number,
+    reason: string,
+  ): void {
+    const step: IAutoMovieMotionCourse.IStep | undefined = planned.steps[0];
+    if (step !== undefined)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype,
+        axis: step.field,
+        value: { before: step.before, after: step.after },
+        feasible: null,
+        reason: `the curvature jumps from ${step.before} to ${step.after} 1/m at ${step.seconds} s, which ${reason}`,
+        fix: "give the course a transition, or join the legs with a clothoid",
+      });
+    for (const easement of planned.easements) {
+      const rate: number = Math.abs(easement.curvatureRate) * easement.fastest;
+      if (rate <= bound) continue;
+      // The curvature change is fixed by the legs, so the stretch must lengthen in proportion to the rate; an inserted easement is half its transition.
+      const share: number = easement.field === "course.transition" ? 2 : 1;
+      const least: number = (share * easement.span * rate) / bound;
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype,
+        axis: easement.field,
+        value: share * easement.span,
+        feasible: { kind: "range", minimum: least, maximum: null, unit: "m" },
+        reason: `a ${easement.span} m clothoid at ${easement.fastest} m/s turns the curvature at ${rate} 1/(m s), which ${reason}`,
+        fix: "lengthen the clothoid or the transition, or slow down there",
+      });
+    }
+  }
+
+  /**
    * A timed course passes through every position at its film second, with
    * continuous speed and heading. Equal consecutive positions hold at zero
    * speed. An interior hold requires a common arrival and departure direction
@@ -490,12 +410,9 @@ export namespace AutoMovieArchetypeCourse {
     return ArchetypeCourseTimed.plan(archetype, samples);
   }
 
-  /** One element of `instants` of `IPlan`. */
-  export interface IPlanInstant {
-    /** The instant's second on the course's clock. */
-    seconds: number;
-
-    /** The instant's name, such as `depart`, `cruise` or `stop<k>`. */
-    label: string;
-  }
+  /**
+   * One element of `instants` of `IPlan`
+   * (`IAutoMovieMotionCourse.IPlanInstant`).
+   */
+  export type IPlanInstant = IAutoMovieMotionCourse.IPlanInstant;
 }

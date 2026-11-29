@@ -1,4 +1,5 @@
 import type { IAutoMovieProfile } from "../core/IAutoMovieProfile";
+import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { IAutoMovieImage } from "../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
@@ -51,6 +52,17 @@ export interface IAutoMovieModel {
    * one without is an object.
    */
   skeleton: IAutoMovieSkeleton | null;
+
+  /**
+   * The model as an entity of any kind: its typed rig, link bodies, contact
+   * sites, slots and effectors (`IAutoMovieEntity`), which motion laws read
+   * for anything that is not a humanoid character. A horse, a car, a door or
+   * an articulated prop declares its links and joints here, and its parts
+   * ride their links through `IAutoMovieLinkBody.parts`. When absent, the
+   * engine lowers the model's `skeleton` and articulation affordances into
+   * one (`AutoMovieEngineEntity.fromModel`).
+   */
+  entity?: IAutoMovieEntity;
 
   /**
    * Authored mass, centre and contact properties, or null when absent. Null

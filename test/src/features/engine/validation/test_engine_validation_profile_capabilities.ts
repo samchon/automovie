@@ -16,7 +16,6 @@ function profile(): IAutoMovieProfile {
     drivers: [],
     limits: [],
     traits: [
-      { kind: "mountable", seats: 1, payloadMass: 100 },
       {
         kind: "destructible",
         durability: 10,
@@ -54,19 +53,18 @@ function failsAt(
  *
  * Scenarios:
  *
- * 1. A complete mountable/destructible profile passes both the focused validator
- *    and validateModel.
+ * 1. A complete destructible profile passes both the focused validator and
+ *    validateModel.
  * 2. Profile names are non-blank, identities are unique, and trait kinds are
  *    unique.
- * 3. Each mountable and destructible scalar family is independently rejected at
- *    its exact path.
+ * 3. Each destructible scalar is independently rejected at its exact path.
  * 4. Impact hardness and penetrability above one are rejected. Profile admission
  *    uses (0,1], a stricter lower bound than resolveImpact's [0,1] physical
  *    coefficient domain.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Covers profile admission from the direct and model gates, identity and trait uniqueness, and the mountable and destructible scalar ranges.
+ * @evidence contracts/development/common.md#meaningful-documentation Covers profile admission from the direct and model gates, identity and trait uniqueness, and the destructible scalar ranges.
  * @evidence contracts/development/testing.md#behavioral-verification Calls validateProfileCapabilities and validateModel on the authored profile and mutates the specific names, kinds or numeric parameters being checked.
- * @evidence contracts/development/testing.md#independent-expectations The fixture sets known mountable and destructible limits with valid values. Blank or repeated identities violate uniqueness independently. Hardness and penetrability above one exceed the profile domain irrespective of other impact fields.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture sets known destructible limits with valid values. Blank or repeated identities violate uniqueness independently. Hardness and penetrability above one exceed the profile domain irrespective of other impact fields.
  */
 export function test_engine_validation_profile_capabilities(): void {
   const valid: IAutoMovieProfile = profile();
@@ -114,46 +112,11 @@ export function test_engine_validation_profile_capabilities(): void {
       [
         {
           ...profile(),
-          traits: [
-            { kind: "mountable", seats: 1, payloadMass: 1 },
-            { kind: "mountable", seats: 1, payloadMass: 1 },
-          ],
+          traits: [profile().traits![0]!, profile().traits![0]!],
         },
       ],
       "traits[1].kind",
     ),
-  );
-  TestValidator.equals(
-    "mountable seats and payload are independently bounded",
-    namedFacts([
-      [
-        "failsAtProfileTraits",
-        (): boolean =>
-          failsAt(
-            [
-              {
-                ...profile(),
-                traits: [{ kind: "mountable", seats: 0, payloadMass: 1 }],
-              },
-            ],
-            ".seats",
-          ),
-      ],
-      [
-        "failsAtProfileTraits2",
-        (): boolean =>
-          failsAt(
-            [
-              {
-                ...profile(),
-                traits: [{ kind: "mountable", seats: 1, payloadMass: 0 }],
-              },
-            ],
-            ".payloadMass",
-          ),
-      ],
-    ]),
-    { failsAtProfileTraits: true, failsAtProfileTraits2: true },
   );
   TestValidator.predicate(
     "destructible durability and every impact scalar are bounded",
@@ -166,8 +129,7 @@ export function test_engine_validation_profile_capabilities(): void {
     ].every((fragment: string, index: number): boolean => {
       const invalid: IAutoMovieProfile = structuredClone(profile());
       const trait: NonNullable<IAutoMovieProfile["traits"]>[number] =
-        invalid.traits![1]!;
-      if (trait.kind !== "destructible") return false;
+        invalid.traits![0]!;
       if (index === 0) trait.durability = 0;
       else if (index === 1) trait.impactBody.mass = 0;
       else if (index === 2) trait.impactBody.restitution = 2;
@@ -182,8 +144,7 @@ export function test_engine_validation_profile_capabilities(): void {
       (fragment: string, index: number): boolean => {
         const invalid: IAutoMovieProfile = structuredClone(profile());
         const trait: NonNullable<IAutoMovieProfile["traits"]>[number] =
-          invalid.traits![1]!;
-        if (trait.kind !== "destructible") return false;
+          invalid.traits![0]!;
         if (index === 0) trait.impactBody.hardness = 1.5;
         else trait.impactBody.penetrability = 1.5;
         return failsAt([invalid], fragment);

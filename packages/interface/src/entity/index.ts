@@ -1,0 +1,10 @@
+export type * from "./AutoMovieEffectorKind";
+export type * from "./AutoMovieQuadrupedLink";
+export type * from "./IAutoMovieEffector";
+export type * from "./IAutoMovieEntity";
+export type * from "./IAutoMovieJoint";
+export type * from "./IAutoMovieJointCoupling";
+export type * from "./IAutoMovieJointLimit";
+export type * from "./IAutoMovieLinkBody";
+export type * from "./IAutoMovieSite";
+export type * from "./IAutoMovieSkeletonProfile";

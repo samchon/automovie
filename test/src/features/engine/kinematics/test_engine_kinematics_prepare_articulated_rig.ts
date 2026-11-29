@@ -1,6 +1,8 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
+  IAutoMovieJoint,
+  IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -71,7 +73,7 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
     ],
   );
   source.bones[2]!.rest.translation.x = 1000;
-  source.bones[2]!.axes.flexion.x = 0;
+  spherical(source.bones[2]!).axes.flexion.x = 0;
   points("input ownership", reader.read(), [
     [0, 0],
     [1, 0],
@@ -117,10 +119,10 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
     },
 
     (value: IAutoMovieArticulatedRig<Bone>): void => {
-      value.bones[0]!.axes.abduction.x = 1;
+      spherical(value.bones[0]!).axes.abduction.x = 1;
     },
     (value: IAutoMovieArticulatedRig<Bone>): void => {
-      value.bones[2]!.limits!.abduction!.min = 100;
+      clinical(value.bones[2]!).abduction!.min = 100;
     },
   ]) {
     const invalid: IAutoMovieArticulatedRig<Bone> = rig();
@@ -180,20 +182,43 @@ function rig(): IAutoMovieArticulatedRig<Bone> {
           rotation: { x: 0, y: 0, z: 0, w: 1 },
           scale: { x: 1, y: 1, z: 1 },
         },
-        axes: {
-          flexion: { x: 1, y: 0, z: 0 },
-          abduction: { x: 0, y: 0, z: 1 },
-          twist: { x: 0, y: 1, z: 0 },
+        joint: {
+          type: "spherical",
+          axes: {
+            flexion: { x: 1, y: 0, z: 0 },
+            abduction: { x: 0, y: 0, z: 1 },
+            twist: { x: 0, y: 1, z: 0 },
+          },
+          limit:
+            bone === "link"
+              ? {
+                  type: "clinical",
+                  constraint: {
+                    flexion: { min: -45, max: 45 },
+                    abduction: { min: 0, max: 90 },
+                    twist: null,
+                  },
+                }
+              : { type: "free" },
         },
-        limits:
-          bone === "link"
-            ? {
-                flexion: { min: -45, max: 45 },
-                abduction: { min: 0, max: 90 },
-                twist: null,
-              }
-            : null,
       }),
     ),
   };
+}
+
+/** The spherical joint of a fixture link, to damage its axes. */
+function spherical(
+  bone: IAutoMovieArticulatedRig.IBone<Bone>,
+): IAutoMovieJoint.ISpherical {
+  if (bone.joint.type !== "spherical") throw new Error("fixture link");
+  return bone.joint;
+}
+
+/** The clinical boxes of a fixture link, to damage an interval. */
+function clinical(
+  bone: IAutoMovieArticulatedRig.IBone<Bone>,
+): IAutoMovieJointConstraint {
+  const joint: IAutoMovieJoint.ISpherical = spherical(bone);
+  if (joint.limit.type !== "clinical") throw new Error("fixture limit");
+  return joint.limit.constraint;
 }

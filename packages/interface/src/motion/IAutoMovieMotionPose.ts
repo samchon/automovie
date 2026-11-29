@@ -1,0 +1,23 @@
+import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+
+/**
+ * An entity at one instant: its root's world placement and the value of each
+ * joint of its rig.
+ *
+ * `links` holds the rotation of each spherical joint from its rest, and
+ * `travels` the value of each one-degree-of-freedom joint (degrees for a
+ * revolute or continuous joint, metres for a prismatic one), both keyed by the
+ * link the joint moves. A joint absent from both is at its rest, or at the
+ * value its coupling gives.
+ */
+export interface IAutoMovieMotionPose<Link extends string = string> {
+  /** The root link's world placement, metres. */
+  root: IAutoMovieRigidTransform;
+
+  /** Spherical joints' rotations from rest, by link. */
+  links: Readonly<Partial<Record<Link, IAutoMovieQuaternion>>>;
+
+  /** One-degree-of-freedom joints' values, by link. */
+  travels: Readonly<Partial<Record<Link, number>>>;
+}

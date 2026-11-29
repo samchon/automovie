@@ -1,0 +1,146 @@
+import type {
+  IAutoMovieMotionCatenary,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+/**
+ * Flexible lines hung under gravity between two points, such as reins, lead
+ * ropes, traces, leashes and cables.
+ */
+export namespace AutoMovieEngineMotionCatenary {
+  /**
+   * Hang a line of a given length between two points: a catenary in the
+   * vertical plane through them when it is slack, a straight segment when it
+   * is taut.
+   *
+   * A uniform, inextensible, perfectly flexible line under gravity along `−Y`
+   * takes `y = a cosh((x − x_m) / a)` over its horizontal run `x`. With the
+   * ends `h` apart horizontally and `v` apart vertically, a line of length
+   * `L` satisfies `sqrt(L² − v²) = 2a sinh(h / 2a)` (Routh, A Treatise on
+   * Analytical Statics, 1891, ch. X). Writing `ξ = h / 2a` this is
+   * `sinh ξ / ξ = sqrt(L² − v²) / h`, whose left side increases strictly
+   * from 1, so `ξ` is found by bisection between 0 and a bound where the left
+   * side is known to exceed the right: `sqrt(6 (r − 1))` from
+   * `sinh ξ ≥ ξ + ξ³ / 6`, or `2 ln(2r) + 1` from `sinh ξ ≥ (e^ξ − 1) / 2`,
+   * whichever is smaller. The bisection halves until the bracket can no longer
+   * be split in floating point, a fixed rule independent of the machine. The
+   * vertex lies at `x_m = h/2 − a atanh(v / L)`.
+   *
+   * Points are placed by arc length in closed form: from the vertex, arc `s`
+   * is at `x = x_m + a asinh(s / a)`, `y = sqrt(a² + s²)` above the vertex's
+   * level minus `a`, so equal shares of the length are equal lengths of rope.
+   * A line whose ends are vertically aligned hangs doubled in the limit
+   * `a → 0`: straight down from the higher end and back up to the lower. A
+   * line no longer than the straight distance between its ends is taut and
+   * returned straight; a law that wants it to stretch or refuses it decides
+   * that from `taut`.
+   *
+   * @param props The ends and the length.
+   * @returns The hung line.
+   */
+  export function solve(
+    props: IAutoMovieMotionCatenary.IProps,
+  ): IAutoMovieMotionCatenary.ICurve {
+    const dx: number = props.to.x - props.from.x;
+    const dz: number = props.to.z - props.from.z;
+    const v: number = props.to.y - props.from.y;
+    const h: number = Math.hypot(dx, dz);
+    const length: number = props.length;
+    if (length <= Math.hypot(h, v)) return taut(props.from, props.to);
+
+    // The horizontal unit from `from` toward `to`; any for a vertical line,
+    // whose run stays zero.
+    const ux: number = h === 0 ? 1 : dx / h;
+    const uz: number = h === 0 ? 0 : dz / h;
+    const r: number = Math.sqrt((length - v) * (length + v)) / h;
+    // `h = 0`, or a run so small that the ratio overflows, is the doubled
+    // vertical limit a = 0.
+    const a: number = r === Infinity ? 0 : h / (2 * shape(r));
+    // Arc length from the vertex to `from` (negative when the vertex lies
+    // toward `to`). In the limit a = 0 the rope runs (L − v) / 2 down from
+    // `from` to the fold.
+    const s0: number =
+      a === 0
+        ? -(length - v) / 2
+        : a * Math.sinh(Math.atanh(v / length) - h / (2 * a));
+    const xm: number = a === 0 ? 0 : h / 2 - a * Math.atanh(v / length);
+    const rise0: number = Math.sqrt(a * a + s0 * s0);
+
+    function at(share: number): IAutoMovieVector3 {
+      const s: number = s0 + share * length;
+      const run: number = a === 0 ? 0 : xm + a * Math.asinh(s / a);
+      // sqrt(a² + s²) − sqrt(a² + s0²), formed without cancellation.
+      const rise: number = (s * s - s0 * s0) / (Math.sqrt(a * a + s * s) + rise0);
+      return {
+        x: props.from.x + ux * run,
+        y: props.from.y + rise,
+        z: props.from.z + uz * run,
+      };
+    }
+    const s1: number = s0 + length;
+    const lowestShare: number = s0 >= 0 ? 0 : s1 <= 0 ? 1 : -s0 / length;
+    return {
+      taut: false,
+      parameter: a,
+      lowest: at(lowestShare),
+      point: at,
+      tangent: (share: number): IAutoMovieVector3 => {
+        const s: number = s0 + share * length;
+        const norm: number = Math.hypot(a, s);
+        // At the doubled line's fold the direction turns back; it is taken as
+        // rising, toward `to`.
+        if (norm === 0) return { x: 0, y: 1, z: 0 };
+        return { x: (ux * a) / norm, y: s / norm, z: (uz * a) / norm };
+      },
+    };
+  }
+}
+
+/*
+ * A taut line: straight between its ends.
+ */
+function taut(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+): IAutoMovieMotionCatenary.ICurve {
+  const dx: number = to.x - from.x;
+  const dy: number = to.y - from.y;
+  const dz: number = to.z - from.z;
+  const chord: number = Math.hypot(dx, dy, dz);
+  function point(share: number): IAutoMovieVector3 {
+    return {
+      x: from.x + dx * share,
+      y: from.y + dy * share,
+      z: from.z + dz * share,
+    };
+  }
+  return {
+    taut: true,
+    parameter: Infinity,
+    lowest: from.y <= to.y ? { ...from } : { ...to },
+    point,
+    tangent: (): IAutoMovieVector3 =>
+      chord === 0
+        ? { x: 0, y: 1, z: 0 }
+        : { x: dx / chord, y: dy / chord, z: dz / chord },
+  };
+}
+
+/*
+ * The ξ > 0 with sinh ξ / ξ = r, for r > 1, by bisection to floating-point
+ * resolution between 0 and a proven upper bound.
+ */
+function shape(r: number): number {
+  let low: number = 0;
+  let high: number = Math.min(
+    Math.sqrt(6 * (r - 1)),
+    2 * Math.log(2 * r) + 1,
+  );
+  for (let i: number = 0; i < 2200; ++i) {
+    const middle: number = low + (high - low) / 2;
+    if (middle <= low || middle >= high) break;
+    if (Math.sinh(middle) / middle < r) low = middle;
+    else high = middle;
+  }
+  return low + (high - low) / 2;
+}

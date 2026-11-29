@@ -7,8 +7,8 @@ import {
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
 
 /*
- * Admit profile id/name uniqueness and mountable/destructible trait fields:
- * seats/payload, durability and impact-body coefficients.
+ * Admit profile id/name uniqueness and destructible trait fields: durability
+ * and impact-body coefficients.
  */
 export function validateProfileCapabilities(
   props: IAutoMovieValidateProfileCapabilities.IProps,
@@ -30,23 +30,7 @@ export function validateProfileCapabilities(
         "profile trait kind",
         collector,
       );
-      if (trait.kind === "mountable") {
-        integer(
-          trait.seats,
-          1,
-          1_024,
-          `${traitPath}.seats`,
-          "mountable seats",
-          collector,
-        );
-        positive(
-          trait.payloadMass,
-          `${traitPath}.payloadMass`,
-          "mountable payload mass",
-          collector,
-        );
-        continue;
-      }
+
       positive(
         trait.durability,
         `${traitPath}.durability`,
@@ -140,7 +124,7 @@ function unique(
 /*
  * Require positive capability mass/durability values.
  *
- * One scalar owner serves payload and destruction metadata.
+ * One scalar owner serves destruction metadata.
  *
  * Explicit zero/negative values are refused rather than replaced.
  *
@@ -213,36 +197,4 @@ function bounded(
   collector: IAutoMovieViolationCollector,
 ): void {
   return collector.range(path, value, min, max, label);
-}
-
-/*
- * Require an integer within inclusive supplied seat-count bounds.
- *
- * Mountable metadata owns1..1024 while the predicate owns integer admission.
- *
- * Fractional values are refused, not rounded into capacity.
- *
- * Inclusive boundaries and original actual value are explicit.
- *
- * Fixed integer/range checks take constant work.
- *
- * Seat metadata uses the same scalar rule for current inputs.
- *
- * Only collector faults remain; no seating allocation or mount host starts.
- */
-function integer(
-  value: number,
-  min: number,
-  max: number,
-  path: string,
-  label: string,
-  collector: IAutoMovieViolationCollector,
-): void {
-  if (value < min || value > max)
-    collector.push(
-      "range",
-      path,
-      `${label} must be an integer within [${min}, ${max}]`,
-      value,
-    );
 }

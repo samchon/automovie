@@ -1,0 +1,216 @@
+import type {
+  IAutoMovieMinimumJerk,
+  IAutoMovieMotionProfile,
+} from "@automovie/interface";
+
+import { minimumJerk } from "./internal/minimumJerk";
+import { motionProfilePendulum } from "./internal/motionProfilePendulum";
+import { motionProfileRest } from "./internal/motionProfileRest";
+
+/**
+ * One joint's travel as a closed form of film seconds, for any entity: the
+ * engine's owner of `IAutoMovieMotionProfile`.
+ *
+ * `prepare` admits a profile and plans it once; its `at` is a pure function of
+ * film seconds, so any sampling rate and any order of reads gives the same
+ * values bit for bit. No profile integrates: the minimum-jerk quintic, the
+ * trapezoid and the double-S S-curve are piecewise polynomials, the closer an
+ * exponential, and the pendulum the Jacobi elliptic solution of the rigid
+ * pendulum, exact at any amplitude below the inverted balance. Values are in
+ * the joint's unit, rates per second and accelerations per second squared.
+ */
+export namespace AutoMovieEngineMotionProfile {
+  /**
+   * Admit a profile and plan it.
+   *
+   * A `trapezoid` or `jerk-limited` move ends when its caps let it arrive; a
+   * move of no distance ends at its start. A `damped` or `pendulum` profile
+   * never settles exactly and ends at infinity. A pendulum's values are degrees
+   * about its rest, `pendulum.rest`, at the frequency {@link frequency}. The
+   * plan copies the profile's numbers, so changing the caller's record
+   * afterwards changes nothing it returns.
+   *
+   * @param profile The profile.
+   * @returns The plan, sampled at any film second.
+   * @throws {Error} When a minimum-jerk window does not end after its start; a
+   *   rate, acceleration, jerk, frequency, mass, moment or arm is not positive;
+   *   or a pendulum's release is 180 degrees or more from rest, past the single
+   *   libration well about the hanging balance.
+   */
+  export function prepare(
+    profile: IAutoMovieMotionProfile,
+  ): IAutoMovieMotionProfile.IPlan {
+    switch (profile.type) {
+      case "minimum-jerk":
+        return prepareMinimumJerk({ ...profile });
+      case "trapezoid":
+      case "jerk-limited":
+        return prepareRest({ ...profile });
+      case "damped":
+        return prepareDamped({ ...profile });
+      case "pendulum":
+        return preparePendulum({
+          ...profile,
+          pendulum: { ...profile.pendulum },
+        });
+    }
+  }
+
+  /**
+   * A hung body's small-swing angular frequency, `ω = sqrt(m g A / I)` under
+   * standard gravity.
+   *
+   * @param body The body's figures, positive mass, arm and moment.
+   * @returns Radians per second.
+   */
+  export function frequency(body: IAutoMovieMotionProfile.IBody): number {
+    return motionProfilePendulum.frequency(body);
+  }
+
+  /**
+   * A pendulum's exact period, `4 K(m) / ω` with `m = sin^2(θ0 / 2)` (DLMF
+   * 22.19.2): `2 π / ω` for an infinitesimal swing, growing without bound as
+   * the release nears the inverted balance.
+   *
+   * @param profile The pendulum.
+   * @returns Seconds, positive.
+   * @throws {Error} As {@link prepare} does for a pendulum.
+   */
+  export function period(profile: IAutoMovieMotionProfile.IPendulum): number {
+    const prepared: motionProfilePendulum.IPrepared =
+      motionProfilePendulum.prepare(profile);
+    return (4 * prepared.quarter) / prepared.omega;
+  }
+}
+
+/*
+ * A positive cap, refused where it is not.
+ */
+function positive(name: string, value: number): number {
+  if (value <= 0)
+    throw new Error(
+      `AutoMovieEngineMotionProfile: ${name} ${value} is not positive`,
+    );
+  return value;
+}
+
+/*
+ * The state held before a start and after an end.
+ */
+function rest(value: number): IAutoMovieMotionProfile.IState {
+  return { value, rate: 0, acceleration: 0 };
+}
+
+function prepareMinimumJerk(
+  profile: IAutoMovieMotionProfile.IMinimumJerk,
+): IAutoMovieMotionProfile.IPlan {
+  const { from, to, start, end }: IAutoMovieMotionProfile.IMinimumJerk =
+    profile;
+  const duration: number = end - start;
+  if (duration <= 0)
+    throw new Error(
+      `AutoMovieEngineMotionProfile: a minimum-jerk window ${start} to ${end} s does not end after it starts`,
+    );
+  const travel: number = to - from;
+  return {
+    profile,
+    start,
+    end,
+    at: (seconds: number): IAutoMovieMotionProfile.IState => {
+      if (seconds <= start) return rest(from);
+      if (seconds >= end) return rest(to);
+      // The quintic's derivatives are per unit of normalised time.
+      const shape: IAutoMovieMinimumJerk.IProfile = minimumJerk.profile(
+        (seconds - start) / duration,
+      );
+      return {
+        value: from + travel * shape.s,
+        rate: (travel * shape.ds) / duration,
+        acceleration: (travel * shape.dds) / (duration * duration),
+      };
+    },
+  };
+}
+
+function prepareRest(
+  profile:
+    | IAutoMovieMotionProfile.ITrapezoid
+    | IAutoMovieMotionProfile.IJerkLimited,
+): IAutoMovieMotionProfile.IPlan {
+  const from: number = profile.from;
+  const to: number = profile.to;
+  const start: number = profile.start;
+  const distance: number = Math.abs(to - from);
+  const rate: number = positive("rate", profile.rate);
+  const acceleration: number = positive("acceleration", profile.acceleration);
+  const layout: motionProfileRest.ILayout =
+    profile.type === "trapezoid"
+      ? motionProfileRest.trapezoid(distance, rate, acceleration)
+      : motionProfileRest.jerkLimited(
+          distance,
+          rate,
+          acceleration,
+          positive("jerk", profile.jerk),
+        );
+  const end: number =
+    distance === 0 ? start : start + 2 * layout.accelerating + layout.cruising;
+  return {
+    profile,
+    start,
+    end,
+    at: (seconds: number): IAutoMovieMotionProfile.IState => {
+      if (distance === 0 || seconds <= start) return rest(from);
+      if (seconds >= end) return rest(to);
+      return motionProfileRest.sample(layout, from, to, seconds - start);
+    },
+  };
+}
+
+function prepareDamped(
+  profile: IAutoMovieMotionProfile.IDamped,
+): IAutoMovieMotionProfile.IPlan {
+  const { from, to, start }: IAutoMovieMotionProfile.IDamped = profile;
+  const omega: number = 2 * Math.PI * positive("frequency", profile.frequency);
+  const gap: number = from - to;
+  return {
+    profile,
+    start,
+    end: Infinity,
+    at: (seconds: number): IAutoMovieMotionProfile.IState => {
+      if (seconds <= start) return rest(from);
+      // x = to + gap (1 + w t) e^(-w t), so x' = -gap w^2 t e^(-w t) and x'' = gap w^2 (w t - 1) e^(-w t).
+      const tau: number = seconds - start;
+      const decay: number = Math.exp(-omega * tau);
+      return {
+        value: to + gap * (1 + omega * tau) * decay,
+        rate: -gap * omega * omega * tau * decay,
+        acceleration: gap * omega * omega * (omega * tau - 1) * decay,
+      };
+    },
+  };
+}
+
+function preparePendulum(
+  profile: IAutoMovieMotionProfile.IPendulum,
+): IAutoMovieMotionProfile.IPlan {
+  const prepared: motionProfilePendulum.IPrepared =
+    motionProfilePendulum.prepare(profile);
+  const { release, start }: IAutoMovieMotionProfile.IPendulum = profile;
+  const hanging: number = profile.pendulum.rest;
+  const degree: number = 180 / Math.PI;
+  return {
+    profile,
+    start,
+    end: Infinity,
+    at: (seconds: number): IAutoMovieMotionProfile.IState => {
+      if (seconds <= start) return rest(release);
+      const swing: IAutoMovieMotionProfile.IState =
+        motionProfilePendulum.sample(prepared, seconds - start);
+      return {
+        value: hanging + swing.value * degree,
+        rate: swing.rate * degree,
+        acceleration: swing.acceleration * degree,
+      };
+    },
+  };
+}

@@ -663,16 +663,24 @@ export namespace AutoMovieEngineKinematics {
   }
 
   /**
-   * Prepare generic rigid FK without a species or humanoid-bone branch.
+   * Prepare generic rigid FK over typed joints, without a species or
+   * humanoid-bone branch.
    *
-   * @param rig A connected rigid tree with explicit axes and declared degree
-   *   boxes.
+   * Each link's local frame is its rest composed with its joint's motion
+   * (Featherstone 2008, ch. 4): a revolute or continuous joint turns degrees
+   * about its axis, a prismatic one slides metres along it, a spherical one
+   * turns by its clinical angles, and a fixed one stays. Couplings (URDF mimic,
+   * OpenSim coordinate couplers) are resolved before any spatial transform,
+   * leaders first; a reversible follower named in a read derives its leader.
+   *
+   * @param rig A connected rigid tree of typed joints.
    * @returns An independent prepared reader; later mutation of rig data cannot
    *   rewrite it.
-   * @throws {Error} For malformed graph, transform, basis or limits, or when a
-   *   read names an absent bone or violates a declared box.
-   * @throws {RangeError} When a source or composed transform has a non-unit
-   *   scale or a zero quaternion.
+   * @throws {RangeError} For a malformed graph, transform, basis, limit or
+   *   coupling (a cycle, a leader that is not a one-axis joint, a table whose
+   *   leaders do not increase, a reversible map that cannot be inverted), or
+   *   when a read names an absent link, gives a value to a link of another
+   *   joint type or violates a limit or a locked axis.
    */
   export function prepareArticulatedRig<Bone extends string>(
     rig: IAutoMovieArticulatedRig<Bone>,

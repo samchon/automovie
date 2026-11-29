@@ -1,0 +1,173 @@
+import {
+  AutoMovieEngineMotionConveyor,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionConveyor,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
+import { nclose } from "../../internal/nclose";
+import { qclose } from "../../internal/qclose";
+import { vclose } from "../../internal/vclose";
+
+/**
+ * `AutoMovieEngineMotionConveyor.prepare` carries band points around a closed
+ * path at loop station `(station + travel(t)) mod length`.
+ *
+ * Scenarios:
+ *
+ * 1. A 22 m rectangular loop run at 0.5 m/s carries the point of station 0 to
+ *    station 2 after 4 s, wraps station 21 to station 1, and runs back past
+ *    station 0 under a negative travel.
+ * 2. Level links keep the identity rotation; tangent links about `+X` keep
+ *    identity along `+Z` and turn `+Z` onto `+Y` up the riser, with their up
+ *    toward `−Z`.
+ * 3. Links spaced `length / n` apart stay that far apart along the loop at
+ *    every second, and a zero-length segment inside the path is skipped.
+ * 4. Reads are a pure function of time: shuffled and repeated reads agree
+ *    bitwise.
+ * 5. A path of one vertex and a path with no length are refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the station law, wrap-around both ways, level and tangent orientation, spacing, zero-length segments, determinism and refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls `prepare` on literal loops and travels and reads its frames directly.
+ * @evidence contracts/development/testing.md#independent-expectations Expected positions are worked by hand along the literal rectangle, the tangent rotation from its basis, and spacing from the loop's arc length.
+ */
+export function test_engine_motion_conveyor_band(): void {
+  const rectangle: IAutoMovieVector3[] = [
+    { x: 0, y: 0, z: 0 },
+    { x: 0, y: 0, z: 10 },
+    { x: 0, y: 1, z: 10 },
+    { x: 0, y: 1, z: 0 },
+  ];
+  const level: IAutoMovieMotionConveyor.IPrepared = prepared({
+    path: rectangle,
+    travel: (seconds: number): number => 0.5 * seconds,
+    orientation: { type: "level" },
+  });
+
+  // 1. Stations and wrap-around.
+  TestValidator.predicate("the loop's length", level.length === 22);
+  for (const [name, station, seconds, expected] of [
+    ["station 0 after 4 s", 0, 4, { x: 0, y: 0, z: 2 }],
+    ["station 21 wraps to 1", 21, 4, { x: 0, y: 0, z: 1 }],
+    ["station 9.5 climbs the riser", 9.5, 2, { x: 0, y: 0.5, z: 10 }],
+    ["station 0 runs back", 0, -4, { x: 0, y: 1, z: 1 }],
+  ] as const)
+    TestValidator.predicate(
+      name,
+      vclose(level.frame(station, seconds).translation, expected, 1e-12),
+    );
+
+  // 2. Orientation.
+  TestValidator.predicate(
+    "level links keep the identity",
+    qclose(level.frame(10.5, 0).rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-15),
+  );
+  const tangent: IAutoMovieMotionConveyor.IPrepared = prepared({
+    path: rectangle,
+    travel: (seconds: number): number => 0.5 * seconds,
+    orientation: { type: "tangent", axis: { x: 1, y: 0, z: 0 } },
+  });
+  const riser: IAutoMovieTransform = tangent.frame(10.5, 0);
+  TestValidator.predicate(
+    "tangent links along +Z keep the identity",
+    qclose(tangent.frame(3, 0).rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-12),
+  );
+  TestValidator.predicate(
+    "tangent links turn up the riser",
+    vclose(
+      AutoMovieEngineQuaternion.rotateVector(riser.rotation, { x: 0, y: 0, z: 1 }),
+      { x: 0, y: 1, z: 0 },
+      1e-12,
+    ) &&
+      vclose(
+        AutoMovieEngineQuaternion.rotateVector(riser.rotation, {
+          x: 0,
+          y: 1,
+          z: 0,
+        }),
+        { x: 0, y: 0, z: -1 },
+        1e-12,
+      ),
+  );
+
+  // 3. Spacing, with a zero-length segment in the path.
+  const repeated: IAutoMovieMotionConveyor.IPrepared = prepared({
+    path: [rectangle[0]!, rectangle[1]!, rectangle[1]!, rectangle[2]!, rectangle[3]!],
+    travel: (seconds: number): number => 0.5 * seconds,
+    orientation: { type: "level" },
+  });
+  const count: number = 11;
+  for (const seconds of [0, 1.3, 7.77, 40])
+    for (let i: number = 0; i < count; ++i) {
+      const station: number = (i * repeated.length) / count;
+      const expected: IAutoMovieVector3 = level.frame(station, seconds).translation;
+      if (!vclose(repeated.frame(station, seconds).translation, expected, 1e-12))
+        TestValidator.predicate(`link ${i} at ${seconds} s`, false);
+    }
+  TestValidator.predicate(
+    "links keep their spacing along the loop",
+    nclose(
+      ((((level.frame(2, 3).translation.z - level.frame(0, 3).translation.z) %
+        22) +
+        22) %
+        22),
+      2,
+      1e-12,
+    ),
+  );
+
+  // 4. Read order.
+  const reads: number[] = Array.from(
+    { length: 50 },
+    (_: unknown, i: number): number => i * 0.37,
+  );
+  const sequential: string[] = reads.map((t: number): string =>
+    JSON.stringify(tangent.frame(4.2, t)),
+  );
+  TestValidator.predicate(
+    "shuffled and repeated reads agree bitwise",
+    reads
+      .map((_: number, i: number): number => (i * 31) % reads.length)
+      .concat([3, 3])
+      .every(
+        (i: number): boolean =>
+          JSON.stringify(tangent.frame(4.2, reads[i]!)) === sequential[i],
+      ),
+  );
+
+  // 5. Refusals.
+  TestValidator.predicate(
+    "one vertex and no length are refused",
+    AutoMovieEngineMotionConveyor.prepare({
+      path: [{ x: 0, y: 0, z: 0 }],
+      travel: (): number => 0,
+      orientation: { type: "level" },
+    }).success === false &&
+      AutoMovieEngineMotionConveyor.prepare({
+        path: [
+          { x: 1, y: 0, z: 0 },
+          { x: 1, y: 0, z: 0 },
+        ],
+        travel: (): number => 0,
+        orientation: { type: "level" },
+      }).success === false,
+  );
+}
+
+/*
+ * An admitted conveyor.
+ */
+function prepared(
+  props: IAutoMovieMotionConveyor.IProps,
+): IAutoMovieMotionConveyor.IPrepared {
+  const result:
+    | IAutoMovieMotionConveyor.ISuccess
+    | IAutoMovieMotionConveyor.IFailure =
+    AutoMovieEngineMotionConveyor.prepare(props);
+  if (result.success === false) throw new Error(result.reason);
+  return result.value;
+}

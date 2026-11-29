@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineMotionProfile,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieMotionProfile,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -28,13 +28,14 @@ import { ArchetypeTrackTime } from "./internal/ArchetypeTrackTime";
  * pendulum under gravity, the model's `+Y` up: `I θ'' = -m g A sin θ`, `θ` the
  * turn from where the body hangs at rest and `A` the centre of mass's lever
  * square to the hinge in the vertical plane. Below `SMALL` it is the closed
- * form `θ0 cos(ω t)`, `ω = sqrt(m g A / I)`; above it the engine's one
- * integrator (`integrateMotionTrajectory`) solves the full equation. `ease`
- * carries a travel from one value to another over a duration on the
- * minimum-jerk profile. A track may name a `launch` travel, the instant and
- * rate at which it first passes that travel, where a released projectile leaves
- * the part. Before its start a track holds its first travel, after its end its
- * last.
+ * form `θ0 cos(ω t)`, `ω = sqrt(m g A / I)`; above it the engine's exact
+ * pendulum profile (`AutoMovieEngineMotionProfile`, Jacobi elliptic functions
+ * through the arithmetic-geometric mean) solves the full equation with no
+ * integration, so a long swing keeps its amplitude and period. `ease` carries a
+ * travel from one value to another over a duration on the minimum-jerk profile.
+ * A track may name a `launch` travel, the instant and rate at which it first
+ * passes that travel, where a released projectile leaves the part. Before its
+ * start a track holds its first travel, after its end its last.
  */
 export namespace AutoMovieArchetypeTrack {
   /** One articulation's travel through film seconds. */
@@ -325,43 +326,11 @@ export namespace AutoMovieArchetypeTrack {
       rate = (phase: number): number =>
         ArchetypeMassArithmetic.product(-amplitude, omega, Math.sin(phase));
     } else {
-      const steps: number = Math.ceil(
-        phaseEnd /
-          AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
-      );
-
-      // The integrator advances one exactly indexed step at a time.
-      if (steps <= 0 || steps > Number.MAX_SAFE_INTEGER)
-        throw new AutoMovieArchetypeRefusal({
-          kind: "parameter",
-          archetype: name,
-          axis: "seconds",
-          value: seconds,
-          feasible: null,
-          reason:
-            "the nonlinear solver's phase step count is not representable",
-          fix: "use a phase interval whose step count is representable",
-        });
-      const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-        AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-          f: (
-            _t: number,
-            x: readonly number[],
-          ): IAutoMovieIntegrateMotionTrajectory.IRate => ({
-            dx: [x[1]!, -Math.sin(x[0]!)],
-          }),
-          x0: [theta0, 0],
-          t0: 0,
-          t1: phaseEnd,
-        });
-      angle = (phase: number): number =>
-        trajectory.at(phase).x[0]! / AutoMovieArchetypeUnits.DEGREE;
-      rate = (phase: number): number =>
-        ArchetypeMassArithmetic.product(
-          omega,
-          trajectory.at(phase).x[1]!,
-          1 / AutoMovieArchetypeUnits.DEGREE,
-        );
+      // The engine's exact libration, by the Jacobi elliptic functions: nothing integrates, so a long swing does not drift (#4329, G13).
+      const exact: IAutoMovieMotionProfile.IPlan =
+        AutoMovieEngineMotionProfile.prepare(swingProfile(release, body));
+      angle = (phase: number): number => exact.at(phase / omega).value - rest;
+      rate = (phase: number): number => exact.at(phase / omega).rate;
     }
     function travel(since: number): number {
       return rest + angle(omega * since);
@@ -375,29 +344,26 @@ export namespace AutoMovieArchetypeTrack {
       if (Math.abs(theta0) <= SMALL)
         atPhase = Math.acos(amplitude === 0 ? 1 : launchAngle / amplitude);
       else {
-        const step: number =
-          AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+        // The swing runs monotonically from the release to its mirror over its first half period, so the first passing lies there, found by bisection.
         function gap(phase: number): number {
           return angle(phase) - launchAngle;
         }
-        for (let phase: number = 0; phase < phaseEnd; phase += step) {
-          const low: number = phase;
-          const high: number = Math.min(phaseEnd, phase + step);
-          if (gap(low) === 0) {
-            atPhase = low;
-            break;
+        const half: number = Math.min(
+          phaseEnd,
+          (omega *
+            AutoMovieEngineMotionProfile.period(swingProfile(release, body))) /
+            2,
+        );
+        if (gap(0) === 0) atPhase = 0;
+        else if (Math.sign(gap(0)) !== Math.sign(gap(half))) {
+          let a: number = 0;
+          let b: number = half;
+          for (let k: number = 0; k < 60; k++) {
+            const middle: number = a + (b - a) / 2;
+            if (Math.sign(gap(middle)) === Math.sign(gap(a))) a = middle;
+            else b = middle;
           }
-          if (Math.sign(gap(low)) !== Math.sign(gap(high))) {
-            let a: number = low;
-            let b: number = high;
-            for (let k: number = 0; k < 60; k++) {
-              const middle: number = a + (b - a) / 2;
-              if (Math.sign(gap(middle)) === Math.sign(gap(a))) a = middle;
-              else b = middle;
-            }
-            atPhase = b;
-            break;
-          }
+          atPhase = b;
         }
       }
 
@@ -476,8 +442,8 @@ export namespace AutoMovieArchetypeTrack {
    * squared jerk between two rests (Flash and Hogan, The coordination of arm
    * movements: an experimentally confirmed mathematical model, J. Neurosci.
    * 5(7):1688-1703, 1985, https://www.jneurosci.org/content/5/7/1688), taken
-   * for a mechanism such as a door closer as #3476 asks, provisional for one:
-   * no closer's measured motion was read.
+   * for a mechanism such as a door closer as an estimate: no closer's measured
+   * motion was read.
    *
    * @param archetype The archetype the articulation belongs to, for its range.
    * @param articulation The articulation.
@@ -515,4 +481,15 @@ export namespace AutoMovieArchetypeTrack {
     /** A travel whose first passing is the launch; none when absent. */
     launch?: number;
   }
+}
+
+/*
+ * The engine pendulum profile of a body released at rest, from the second of
+ * release.
+ */
+function swingProfile(
+  release: number,
+  body: AutoMovieArchetypeTrack.IPendulum,
+): IAutoMovieMotionProfile.IPendulum {
+  return { type: "pendulum", release, start: 0, pendulum: body };
 }
