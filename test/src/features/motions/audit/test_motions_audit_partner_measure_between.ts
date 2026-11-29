@@ -32,6 +32,12 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  *    inside the other's coinciding trunk), read inside the interval.
  * 3. The same sweep 2 m to the side of the still body never brings their bounding
  *    spheres together, and the limit reads nothing either.
+ * 4. The other stands 2 m to one side, steps straight in to stand in the still
+ *    body's place at 0.375 s and straight back out by 0.5 s: at 0.25 and 0.5 s
+ *    it stands in the same place, so the interval's chord shows it at rest. Its
+ *    two half steps each travel 2 m, more than the chord by more than the
+ *    limit, so the interval's travel is refined and the excursion read inside
+ *    it, as deep as a quarter of the chest's depth at least.
  */
 export async function test_motions_audit_partner_measure_between(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -43,7 +49,15 @@ export async function test_motions_audit_partner_measure_between(): Promise<void
   function across(t: number): number {
     return t <= 0.25 ? -2 : t >= 0.5 ? 2 : -2 + 16 * (t - 0.25);
   }
-  function motion(aside: number): IAutoMovieMotionHumanAuditMotion {
+  // The excursion: -2 m, straight to the origin at 0.375 s and back to -2 m
+  // by 0.5 s.
+  function inAndOut(t: number): number {
+    return t <= 0.25 || t >= 0.5 ? -2 : -2 + 16 * Math.min(t - 0.25, 0.5 - t);
+  }
+  function motion(
+    aside: number,
+    path: (t: number) => number = across,
+  ): IAutoMovieMotionHumanAuditMotion {
     return {
       duration: 1,
       segments: () => [],
@@ -61,7 +75,7 @@ export async function test_motions_audit_partner_measure_between(): Promise<void
                     ...bone,
                     worldPosition: AutoMovieEngineVector3.add(
                       bone.worldPosition,
-                      { x: across(t), y: 0, z: aside },
+                      { x: path(t), y: 0, z: aside },
                     ),
                   },
                 ],
@@ -95,5 +109,21 @@ export async function test_motions_audit_partner_measure_between(): Promise<void
     "a sweep that never meets reads nothing",
     AutoMovieMotionHumanAuditPartner.measure(motion(2), a, b, 4, 0.01).worst
       .value === 0,
+  );
+
+  // 4. An excursion within one grid step.
+  const excursion: IAutoMovieMotionHumanAuditPartner.IResult =
+    AutoMovieMotionHumanAuditPartner.measure(
+      motion(0, inAndOut),
+      a,
+      b,
+      4,
+      0.01,
+    );
+  TestValidator.predicate(
+    "a limit reads an excursion that leaves and returns within one step",
+    excursion.worst.value > body.measure.chestDepth / 4 &&
+      excursion.worst.seconds > 0.25 &&
+      excursion.worst.seconds < 0.5,
   );
 }
