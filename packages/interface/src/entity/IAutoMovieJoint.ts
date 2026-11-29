@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieJointCoupling } from "./IAutoMovieJointCoupling";
+import type { IAutoMovieJointInterlock } from "./IAutoMovieJointInterlock";
 import type { IAutoMovieJointLimit } from "./IAutoMovieJointLimit";
 
 /**
@@ -46,6 +47,12 @@ export namespace IAutoMovieJoint {
 
     /** The joint that sets this one's value; set on its own when absent. */
     coupling?: IAutoMovieJointCoupling;
+
+    /**
+     * The joint that must allow this one to move (a bolt, a lock, a safety);
+     * free whenever absent.
+     */
+    interlock?: IAutoMovieJointInterlock;
   }
 
   /** One unbounded rotational degree of freedom. */
@@ -58,6 +65,12 @@ export namespace IAutoMovieJoint {
 
     /** The joint that sets this one's value; set on its own when absent. */
     coupling?: IAutoMovieJointCoupling;
+
+    /**
+     * The joint that must allow this one to move (a bolt, a lock, a safety);
+     * free whenever absent.
+     */
+    interlock?: IAutoMovieJointInterlock;
   }
 
   /** One translational degree of freedom. */
@@ -73,6 +86,12 @@ export namespace IAutoMovieJoint {
 
     /** The joint that sets this one's value; set on its own when absent. */
     coupling?: IAutoMovieJointCoupling;
+
+    /**
+     * The joint that must allow this one to move (a bolt, a lock, a safety);
+     * free whenever absent.
+     */
+    interlock?: IAutoMovieJointInterlock;
   }
 
   /** Three rotational degrees of freedom about the link's origin. */

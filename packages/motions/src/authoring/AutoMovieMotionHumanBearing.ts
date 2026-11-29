@@ -1,0 +1,165 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBearing,
+} from "@automovie/interface";
+
+import { motionHumanBearingCouple } from "../compose/internal/motionHumanBearingCouple";
+import { motionHumanSupportBear } from "../compose/internal/motionHumanSupportBear";
+
+/**
+ * Supports that bear the body: a body part on a surface, and a body borne on
+ * other performers.
+ *
+ * A new support bears before the support it replaces is released, so the body
+ * is never left unsupported (motion laws, contacts.md "Supports"). A support on
+ * an affordance claims its slot for its window, and a body borne on others is
+ * solved once for the whole group, so every role's law reads one record.
+ */
+export namespace AutoMovieMotionHumanBearing {
+  /**
+   * Put a body part on a surface and let it carry weight there over a window:
+   * the sitting bones on a chair or a partner's lap, the back against a wall, a
+   * forearm on a table, a knee on the floor, a hand flat on a desk, a foot on a
+   * step.
+   *
+   * Use it for any part that bears on something. A hand that closes round a
+   * handle or a bar is a grip (`Grip`); a body carried by another person is
+   * `couple`; a body carried by a moving seat or deck is
+   * `AutoMovieMotionHumanBase.ride`.
+   *
+   * Inputs: `effector`, the bearing part (a hand, a foot, the pelvis, the back,
+   * a knee, an elbow, a forearm, the head); `target`, the surface's frame, `+Y`
+   * out of it (an entity's site claims that site); `phases`, the act's phases;
+   * `from`, the instant it bears from; `to`, the instant it lets go (absent: it
+   * bears past the action); `replaces`, the supports it takes over, released
+   * once it bears (absent: none).
+   *
+   * Result: a part. A hand or a foot is brought onto the surface by
+   * `AutoMovieMotionHumanReach` (its limb's channels, defaults and any trunk
+   * lean are that owner's), a flat palm free to turn about its own normal on
+   * the surface and a sole held whole. Any other part writes no channel: the
+   * base or an earlier part must bring it there. The part adds one contact
+   * window on the surface over the bearing window, and, on an entity's site, a
+   * claim in the part's role (`seat`, `back`, `knee`, `foot`, `grip`, or `lean`
+   * for an elbow, a forearm or the head).
+   *
+   * Refusals:
+   *
+   * - `base` (axis `replaces`): the bearing ends inside the action while it
+   *   replaces every support the body entered on, leaving none; keep one, or
+   *   let it bear past the action;
+   * - `reach` (axis `target`): the hand or foot cannot reach the surface from the
+   *   base; move the base closer;
+   * - `affordance` (axis `target`): another holder occupies the site over the
+   *   window; choose another site or time.
+   *
+   * Variation: a hand's or foot's path varies with skill and seed as
+   * `AutoMovieMotionHumanReach` varies it; the contact and claim do not.
+   *
+   * Source: the supports rule of the motion laws (a new support bears before
+   * the one it replaces is released), and the occupancy ledger
+   * (`AutoMovieEngineMotionSlot.admit`).
+   *
+   * @param context The occurrence's context.
+   * @param props The body part, the surface, the window and the supports it
+   *   replaces.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `base`, `reach` or `affordance`, as
+   *   above.
+   */
+  export function bear(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBearing.IBear,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return motionHumanSupportBear(context, props);
+  }
+
+  /**
+   * One role of a body borne on others: a person carried on the back, in the
+   * arms or over a shoulder, dragged, walked between two helpers, or seated on
+   * two bearers' clasped hands. Every role's law calls it with its own role and
+   * the same key.
+   *
+   * Use it whenever a performer's weight rests on other performers. A body on a
+   * moving seat or deck is `AutoMovieMotionHumanBase.ride`; a part bearing on a
+   * surface is `bear`; getting the body up onto its bearer or down again is the
+   * law's own phase before `from` or after `to`
+   * (`AutoMovieMotionHumanBase.settle` with a via point above the bearer).
+   *
+   * Inputs: `role`, the role this law performs; `partners`, each role's
+   * performer (a `second` helper only for a body walked between two); `key`,
+   * the borne body's key on the first bearer (where it rests, its turn, tip and
+   * legs, the bearer's holds and their nearer fallbacks, the clinging hands, a
+   * drag's floor contact, a lift's rise; a hold grips a borne region, or the
+   * other bearer's wrist or forearm for a hand seat); `secondKey`, its key on
+   * the second helper; `extra`, kilograms the borne person carries besides
+   * their body (absent: none); `phases`, the act's phases; `from` and `to`, the
+   * instants the body rests on its bearers; `reach` and `back`, the instants a
+   * bearer's hands leave for their holds and are back at rest (absent: `from`
+   * and `to`).
+   *
+   * The group is solved once, as a pure function of the bodies and the keys:
+   * the borne key pose placed with its resting region on the bearer's region
+   * and turned so its held regions come nearest the bearer's hands; its legs
+   * and a lone bearer's stance (trunk inclination and knee lowering) changed
+   * least so every hold lies within its arm, a described grip giving way to a
+   * nearer one only where it is out of reach; then each contact's share of the
+   * borne weight, the least-norm vertical reactions that put the borne centre
+   * of mass over the supports with none of them a pull. The record is kept by
+   * the performance's meeting, so whichever role plans first, every role reads
+   * it.
+   *
+   * Result: a part. The borne part writes the whole body from `from` to `to`,
+   * riding the first bearer's resting bone at the key offset, read live at
+   * every second, so it cannot lag a turning bearer; its contact windows carry
+   * each contact's load share on its bearer or the floor. A bearer's part lays
+   * each holding palm on its held region in that bone's frame from `reach` to
+   * `back`, shapes the hand as the hold asks, and adds the palm's grip window.
+   * A hand clasped on the other bearer holds the place that bearer's region has
+   * at the key, fixed in the frames both bearers keep, so neither reads the
+   * other live; each clasp adds a grip window on the other bearer over the
+   * hold, so both bearers declare the clasp from their sides (the two-hand and
+   * four-hand seats, US Army MD0001 §2-21 and §2-22). A lone first bearer also
+   * takes the key stance and tips about its feet by the pair's balance, as a
+   * `balance`-stage modifier that rises over the reach and falls after the
+   * release. Two helpers keep their own stances.
+   *
+   * Refusals:
+   *
+   * - `parameter` (axis `partners.<role>`): this law's performer is not the
+   *   role's; (axis `secondKey` or `partners.second`): a second helper without
+   *   its key, or a key without the helper; (axis `key.holds[i].grips` or
+   *   `secondKey.holds[i].grips`): a hand clasped on its own bearer, or on
+   *   another bearer when there is none; (axis `reach`, `to` or `back`): the
+   *   window's instants out of order; (axis `extra`): a negative extra load;
+   * - `participant` (axis `partners.<role>`): a named performer is not in the
+   *   scene;
+   * - `reach` (axis `key.holds`): no stance and borne legs within their ranges
+   *   bring the held regions within the bearer's arms by any grip of the key;
+   * - `participant` (axis `extra`): the borne moment about the bearer's base
+   *   exceeds the bearer's own (`m d <= M h`), so no lean balances the pair.
+   *
+   * Variation: none of its own. The key is the law's, and the solve depends on
+   * the bodies alone; the hands' paths vary as the arm planner varies them.
+   *
+   * Source: static equilibrium of a rigid body on point supports for the load
+   * shares; the parent constraint at a key offset for the riding body, as a
+   * held object keeps its offset in the hand; the two-hand and four-hand seat
+   * carries of US Army MD0001 (Emergency Medical Care, §2-21 and §2-22) for the
+   * clasped seat.
+   *
+   * @param context The occurrence's context.
+   * @param props The role, the performers, the keys, the extra load and the
+   *   window.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter`, `participant` or
+   *   `reach`, as above.
+   */
+  export function couple<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBearing.ICouple<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return motionHumanBearingCouple(context, props);
+  }
+}

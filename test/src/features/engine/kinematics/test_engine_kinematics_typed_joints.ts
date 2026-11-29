@@ -30,6 +30,10 @@ import { nclose } from "../../internal/nclose";
  *    refuses a twist outside its interval; a locked spherical axis refuses any
  *    turn about it; a travel given to a spherical link, or angles given to a
  *    one-axis link, are refused.
+ * 6. Interlock: a door's hinge held by a bolt that a key's turn retracts
+ *    (a table coupling) refuses an opening while locked, allows the door at
+ *    rest and once the key has turned; an interlock held by a fixed link is
+ *    refused when the rig is prepared.
  */
 export function test_engine_kinematics_typed_joints(): void {
   const findings: string[] = [];
@@ -207,6 +211,42 @@ export function test_engine_kinematics_typed_joints(): void {
     hinge.read(new Map([["leaf", { flexion: 0, abduction: 0, twist: 0 }]])),
   );
 
+  // 6. Interlock: a door's hinge held by its bolt, which a key retracts.
+  const door: IAutoMovieArticulatedRigReader<string> = prepare([
+    link("frame", null, 0, { type: "fixed" }),
+    link("key", "frame", 0, revolute({ x: 0, y: 0, z: 1 }, 0, 90)),
+    link("bolt", "frame", 0, {
+      ...prismatic({ x: -1, y: 0, z: 0 }, 0, 0.02),
+      coupling: {
+        type: "table",
+        leader: "key",
+        points: [
+          { leader: 0, follower: 0 },
+          { leader: 90, follower: 0.02 },
+        ],
+      },
+    }),
+    link("leaf", "frame", 0, {
+      ...revolute({ x: 0, y: 1, z: 0 }, 0, 100),
+      interlock: { by: "bolt", free: { type: "range", min: 0.019, max: 0.02 } },
+    }),
+  ]);
+  refuses("a locked door opened", (): unknown =>
+    door.read(undefined, undefined, travels({ leaf: 30 })),
+  );
+  accepts("a locked door at rest", (): unknown => door.read());
+  accepts("an unlocked door opened", (): unknown =>
+    door.read(undefined, undefined, travels({ key: 90, leaf: 30 })),
+  );
+  refuses("an interlock held by a fixed link", (): unknown =>
+    prepare([
+      link("frame", null, 0, { type: "fixed" }),
+      link("leaf", "frame", 0, {
+        ...revolute({ x: 0, y: 1, z: 0 }, 0, 100),
+        interlock: { by: "frame", free: { type: "range", min: 0, max: 1 } },
+      }),
+    ]),
+  );
   TestValidator.equals("typed joints", findings, []);
 
   function at(

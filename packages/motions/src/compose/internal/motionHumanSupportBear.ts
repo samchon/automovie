@@ -1,0 +1,286 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionSlot,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanHand } from "../../posture/internal/HumanHand";
+
+/*
+ * `AutoMovieMotionHumanBearing.bear`: a body part brought onto a surface and
+ * bearing there over a window.
+ *
+ * A hand or a foot is carried there by `Reach.arm`/`Reach.leg`, its goal the
+ * surface's frame with the contact free to slide in the surface's plane (a
+ * slab about its +Y). Any other part (the seat bones, the back, a knee, a
+ * forearm, an elbow, the head) bears where the base puts it: this part writes
+ * no channel for it, and the base or an earlier part must bring it there.
+ * The part adds one contact window over the bearing window on the support the
+ * target names, and a slot claim when the target is an entity's site, in the
+ * role the bearing part plays. The supports `replaces` names are released at
+ * the bearing's opening, after it bears; when the bearing itself ends inside
+ * the action and every entry support is among those replaced, the body would
+ * be left with none, which is refused.
+ */
+export function motionHumanSupportBear(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBearing.IBear,
+): IAutoMovieMotionHumanAuthoring.IPart {
+  const duration: number = props.phases.duration;
+  const from: number = props.phases.at(props.from);
+  const to: number =
+    props.to === undefined ? duration : props.phases.at(props.to);
+  const part: IAutoMovieMotionHumanContactWindow["part"] = windowPart(
+    props.effector,
+  );
+  if (props.to !== undefined && props.replaces !== undefined) {
+    const released: ReadonlySet<string> = new Set(
+      props.replaces.map(windowPart),
+    );
+    if (
+      context.entry.supports.length !== 0 &&
+      context.entry.supports.every(
+        (support: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+          released.has(support.part),
+      )
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "replaces",
+        value: props.replaces,
+        reason:
+          "the bearing ends inside the action and replaces every support, leaving the body unsupported",
+        fix: "keep a support it does not replace, or let it bear past the action",
+      });
+  }
+  // A flat palm may turn about its own normal on the surface (the hand's
+  // frame, as every freedom's vectors are); a sole is held whole.
+  const goal: IAutoMovieMotionHumanEffectorGoal =
+    props.effector.type === "hand"
+      ? {
+          effector: props.effector,
+          target: props.target,
+          freedom: {
+            type: "slab",
+            normal: AutoMovieEngineVector3.normalize(
+              HumanHand.offset(
+                context.body,
+                props.effector.side,
+                "palm",
+                "flat",
+              ).normal,
+            ),
+          },
+        }
+      : { effector: props.effector, target: props.target };
+  const limb: IAutoMovieMotionHumanAuthoring.IPart | null =
+    props.effector.type === "hand"
+      ? AutoMovieMotionHumanReach.arm(context, {
+          phases: props.phases,
+          side: props.effector.side,
+          stages: [
+            {
+              type: "goal",
+              goal,
+              at: props.from,
+              ...(props.to === undefined ? {} : { until: props.to }),
+            },
+          ],
+        })
+      : props.effector.type === "foot"
+        ? AutoMovieMotionHumanReach.leg(context, {
+            phases: props.phases,
+            side: props.effector.side,
+            stages: [
+              {
+                type: "goal",
+                goal,
+                at: props.from,
+                ...(props.to === undefined ? {} : { until: props.to }),
+              },
+            ],
+          })
+        : null;
+  const contact: IAutoMovieMotionHumanPrimitive = {
+    channels: [],
+    from,
+    to,
+    contacts: [
+      {
+        part,
+        kind: windowKind(props.effector),
+        from: from / duration,
+        to: to / duration,
+        support: supportOf(context, props.target),
+      },
+    ],
+    // It writes no channel: it only records the contact.
+    write: (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture => posture,
+  };
+  const site: IAutoMovieMotionFrameTarget.ISite | null = siteOf(props.target);
+  const claims: IAutoMovieMotionSlot.IClaim[] =
+    site === null
+      ? []
+      : [
+          {
+            entity: site.entity ?? context.subject,
+            site: site.site,
+            role: roleOf(props.effector),
+            holder: {
+              entity: context.subject,
+              effector: effectorId(props.effector),
+            },
+            from,
+            to: props.to === undefined ? Infinity : to,
+          },
+        ];
+  return {
+    primitives: [...(limb?.primitives ?? []), contact],
+    modifiers: limb?.modifiers ?? [],
+    events: limb?.events ?? [],
+    claims: [...(limb?.claims ?? []), ...claims],
+    defaults: limb?.defaults ?? [],
+    leans: limb?.leans ?? [],
+    attachments: limb?.attachments ?? [],
+  };
+}
+
+/*
+ * The contact-window part a bearing effector's contact is recorded on.
+ */
+function windowPart(
+  effector: IAutoMovieMotionHumanEffector,
+): IAutoMovieMotionHumanContactWindow["part"] {
+  switch (effector.type) {
+    case "hand":
+      return `${effector.side}Hand`;
+    case "foot":
+      return `${effector.side}Foot`;
+    case "pelvis":
+      return "seat";
+    case "back":
+      return "back";
+    case "head":
+      return "head";
+    case "knee":
+      return `${effector.side}LowerLeg`;
+    case "elbow":
+    case "forearm":
+      return `${effector.side}LowerArm`;
+  }
+}
+
+function windowKind(
+  effector: IAutoMovieMotionHumanEffector,
+): IAutoMovieMotionHumanContactWindow["kind"] {
+  if (effector.type === "foot") return "plant";
+  if (effector.type === "pelvis") return "seat";
+  return "bear";
+}
+
+/*
+ * The slot role a bearing part plays on a site.
+ */
+function roleOf(
+  effector: IAutoMovieMotionHumanEffector,
+): IAutoMovieMotionSlot.Role {
+  switch (effector.type) {
+    case "hand":
+      return "grip";
+    case "foot":
+      return "foot";
+    case "pelvis":
+      return "seat";
+    case "back":
+      return "back";
+    case "knee":
+      return "knee";
+    case "elbow":
+    case "forearm":
+    case "head":
+      return "lean";
+  }
+}
+
+function effectorId(effector: IAutoMovieMotionHumanEffector): string {
+  const part: string = windowPart(effector);
+  return part === "seat" ? "pelvis" : part;
+}
+
+/*
+ * The entity site a target names through any offsets, or null.
+ */
+function siteOf(
+  target: IAutoMovieMotionFrameTarget,
+): IAutoMovieMotionFrameTarget.ISite | null {
+  if (target.type === "site") return target;
+  if (target.type === "offset") return siteOf(target.of);
+  return null;
+}
+
+/*
+ * The frame a contact bears on, from the target's innermost reference: a
+ * prop's site or root is that prop, a performer's link or site that person,
+ * anything else the ground under it.
+ */
+function supportOf(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionFrameTarget,
+): IAutoMovieMotionHumanContactWindow.Support {
+  if (target.type === "offset") return supportOf(context, target.of);
+  if (
+    target.type === "site" ||
+    target.type === "root" ||
+    target.type === "link"
+  ) {
+    const entity: string = target.entity ?? context.subject;
+    // A person's link is a humanoid bone, a site a body region, the root the hips.
+    if (isPerformer(context, entity))
+      return target.type === "site"
+        ? {
+            kind: "person",
+            subject: entity,
+            type: "region",
+            region: target.site as AutoMovieHumanoidRegion,
+          }
+        : {
+            kind: "person",
+            subject: entity,
+            type: "bone",
+            bone: (target.type === "link"
+              ? target.link
+              : "hips") as AutoMovieHumanoidBone,
+          };
+    return target.type === "site"
+      ? { kind: "prop", subject: entity, point: target.site, carries: false }
+      : { kind: "prop", subject: entity, carries: false };
+  }
+  return { kind: "ground" };
+}
+
+function isPerformer(
+  context: IAutoMovieMotionHumanActionContext,
+  subject: string,
+): boolean {
+  try {
+    context.performer(subject);
+    return true;
+  } catch {
+    return false;
+  }
+}

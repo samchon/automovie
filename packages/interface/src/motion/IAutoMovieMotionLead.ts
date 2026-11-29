@@ -1,3 +1,5 @@
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionSlot } from "./IAutoMovieMotionSlot";
 
 /**
@@ -57,5 +59,42 @@ export namespace IAutoMovieMotionLead {
 
     /** The link whose revolute joint the handles' height sets; none when absent. */
     pitch?: string;
+  }
+
+  /**
+   * What the station-keeping kernel reads
+   * (`AutoMovieEngineMotionLead.prepare`): the holder's path in film seconds
+   * and how far behind it the led root keeps.
+   */
+  export interface IStation {
+    /**
+     * The holder's point (the hand on the line, or the handles' midpoint) at a
+     * film second, world metres; a pure function of the second.
+     */
+    path(seconds: number): IAutoMovieVector3;
+
+    /**
+     * The distance kept behind the holder along its own path, metres, at least
+     * 0: the line's run for a slack lead, 0 for rigid handles.
+     */
+    distance: number;
+
+    /** The film second the lead starts; the path is read from it. */
+    from: number;
+
+    /** The film second it ends, after `from`. */
+    to: number;
+  }
+
+  /** The led entity's root along the holder's path. */
+  export interface IStationed {
+    /**
+     * The led root at a film second: on the holder's path `distance` metres of
+     * path behind the holder, heading along the path there.
+     *
+     * @param seconds Film seconds; held at `from` before and at `to` after.
+     * @returns The root's position on the path and its heading, world.
+     */
+    root(seconds: number): IAutoMovieRigidTransform;
   }
 }

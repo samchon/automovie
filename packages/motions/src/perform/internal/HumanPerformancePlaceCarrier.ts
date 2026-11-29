@@ -57,6 +57,7 @@ export function HumanPerformancePlaceCarrier(
       },
       rate: (): null => null,
       cycle: (): undefined => undefined,
+      instant: (): undefined => undefined,
       claims: (): [] => [],
       restsThrough: (): boolean => false,
     }),

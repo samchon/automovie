@@ -1,0 +1,157 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import { TestValidator } from "@nestia/e2e";
+
+import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { AutoMovieMotionHumanBearing } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBearing";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
+
+/**
+ * `AutoMovieMotionHumanBearing.bear` records a body part bearing on a surface:
+ * its contact window on the support the target names, its slot claim on an
+ * entity's site, and the refusal of a bearing that would leave the body
+ * unsupported.
+ *
+ * Scenarios:
+ *
+ * 1. The seat bones bearing on a chair's `seat` site from `contact` (1 s of 4 s)
+ *    past the action: one `seat` contact window from share 0.25 to 1 on the
+ *    chair's `seat` point, and a `seat` claim by the pelvis from 1 s without
+ *    end. The part writes no channel.
+ * 2. The back bearing on a world wall frame from `contact` to `release` (3 s): a
+ *    `bear` window on the ground support from 0.25 to 0.75 and no claim.
+ * 3. A bearing that ends inside the action while it replaces both standing feet,
+ *    every entry support, is refused with `base` on `replaces`; one that bears
+ *    past the action is not.
+ */
+export async function test_motions_authoring_support_bear(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const rest: IAutoMovieMotionHumanPosture = stand.posture(
+    body,
+    { x: 0, y: 0, z: 0 },
+    0,
+  );
+  const context: IAutoMovieMotionHumanActionContext<object> = {
+    ...motionActionContext(body, {}, { subject: "a", posture: rest }),
+    performer: (): never => {
+      throw new Error("no performer");
+    },
+  };
+  const phases: IAutoMovieMotionHumanPhases<string> = {
+    duration: 4,
+    at: (instant: string): number =>
+      ({ start: 0, contact: 1, release: 3, end: 4 })[instant]!,
+  } as unknown as IAutoMovieMotionHumanPhases<string>;
+
+  // 1. The seat on a chair.
+  const seated: IAutoMovieMotionHumanAuthoring.IPart =
+    AutoMovieMotionHumanBearing.bear(context, {
+      effector: { type: "pelvis" },
+      target: { type: "site", entity: "chair", site: "seat" },
+      phases,
+      from: "contact",
+    });
+  const window: IAutoMovieMotionHumanContactWindow | undefined =
+    seated.primitives[0]?.contacts?.[0];
+  TestValidator.predicate(
+    "seat contact and claim",
+    seated.primitives.length === 1 &&
+      seated.primitives[0]!.channels.length === 0 &&
+      window !== undefined &&
+      window.part === "seat" &&
+      window.kind === "seat" &&
+      window.from === 0.25 &&
+      window.to === 1 &&
+      window.support.kind === "prop" &&
+      window.support.subject === "chair" &&
+      window.support.point === "seat" &&
+      seated.claims.length === 1 &&
+      seated.claims[0]!.role === "seat" &&
+      seated.claims[0]!.holder.effector === "pelvis" &&
+      seated.claims[0]!.from === 1 &&
+      seated.claims[0]!.to === Infinity,
+  );
+
+  // 2. The back on a wall.
+  const leaning: IAutoMovieMotionHumanAuthoring.IPart =
+    AutoMovieMotionHumanBearing.bear(context, {
+      effector: { type: "back" },
+      target: {
+        type: "world",
+        transform: {
+          position: { x: 0, y: 1.2, z: -0.3 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      phases,
+      from: "contact",
+      to: "release",
+    });
+  const back: IAutoMovieMotionHumanContactWindow | undefined =
+    leaning.primitives[0]?.contacts?.[0];
+  TestValidator.predicate(
+    "back contact on the ground support, no claim",
+    back !== undefined &&
+      back.kind === "bear" &&
+      back.support.kind === "ground" &&
+      back.from === 0.25 &&
+      back.to === 0.75 &&
+      leaning.claims.length === 0,
+  );
+
+  // 3. Unsupported.
+  const replaces: readonly IAutoMovieMotionHumanEffector[] = [
+    { type: "foot", side: "left" },
+    { type: "foot", side: "right" },
+  ];
+  let refused: boolean = false;
+  try {
+    AutoMovieMotionHumanBearing.bear(context, {
+      effector: { type: "back" },
+      target: {
+        type: "world",
+        transform: {
+          position: { x: 0, y: 1, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      phases,
+      from: "contact",
+      to: "release",
+      replaces,
+    });
+  } catch (error) {
+    refused =
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === "base" &&
+      error.axis === "replaces";
+  }
+  TestValidator.predicate("bearing that leaves no support is refused", refused);
+  const past: IAutoMovieMotionHumanAuthoring.IPart =
+    AutoMovieMotionHumanBearing.bear(context, {
+      effector: { type: "back" },
+      target: {
+        type: "world",
+        transform: {
+          position: { x: 0, y: 1, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      phases,
+      from: "contact",
+      replaces,
+    });
+  TestValidator.predicate(
+    "bearing past the action keeps a support",
+    past.primitives.length === 1,
+  );
+}

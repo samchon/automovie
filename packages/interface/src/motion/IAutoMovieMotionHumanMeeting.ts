@@ -1,12 +1,13 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionMeetingKind } from "./IAutoMovieMotionMeetingKind";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
+import type { IAutoMovieMotionMeetingKind } from "./IAutoMovieMotionMeetingKind";
 
 /**
  * The props and records of `AutoMovieMotionHumanMeeting`: what performers of a
@@ -31,7 +32,10 @@ export namespace IAutoMovieMotionHumanMeeting {
     roles: readonly IShareRole[];
     /** The prop the meeting passes or touches; none when absent. */
     prop?: string;
-    /** The film second the contact falls at, given; computed from the roles' reaches when absent. */
+    /**
+     * The film second the contact falls at, given; computed from the roles'
+     * reaches when absent.
+     */
     at?: number;
   }
 
@@ -45,13 +49,31 @@ export namespace IAutoMovieMotionHumanMeeting {
     at: number;
   }
 
+  /** A cue given to an entity (`AutoMovieMotionHumanMeeting.cue`). */
+  export interface ICue {
+    /** The act's phases the instant is named on. */
+    phases: IAutoMovieMotionHumanPhases<string>;
+    /** The cued entity: a horse, a dog, a vehicle. */
+    entity: string;
+    /** The cue's name in the entity's vocabulary (`legAid`, `whip`, `halt`). */
+    name: string;
+    /** The instant the cue is given at. */
+    at: string;
+  }
+
   /** A partner's event waited on (`AutoMovieMotionHumanMeeting.wait`). */
   export interface IWait {
-    /** The partner. */
+    /**
+     * The partner: another action's anchor, or an entity's id whose plan names
+     * the event among its instants.
+     */
     partner: string;
     /** The partner's event. */
     event: string;
-    /** The reaction delay, seconds; the defaults key `partner.reaction` when absent. */
+    /**
+     * The reaction delay, seconds; the defaults key `partner.reaction` when
+     * absent.
+     */
     delay?: number;
   }
 

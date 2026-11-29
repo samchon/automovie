@@ -431,6 +431,11 @@ export namespace AutoMovieEngineEntity {
         plan.cycles.find(
           (cycle: IAutoMovieMotionCycle): boolean => cycle.name === name,
         ),
+      instant: (name: string): number | undefined =>
+        plan.instants.find(
+          (candidate: IAutoMovieMotionEntityPlan.IInstant): boolean =>
+            candidate.name === name,
+        )?.seconds,
       claims: (): readonly IAutoMovieMotionSlot.IClaim[] => [],
       restsThrough: (seconds: number): boolean => seconds <= plan.from,
     };

@@ -21,12 +21,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVerdicts } from "../../audit/AutoMovieMotionHumanVerdicts";
-import { HumanCarriedWristCircle } from "../../compose/internal/HumanCarriedWristCircle";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HumanCarriedWristCircle } from "./HumanCarriedWristCircle";
 
 /*
  * Choose a supporting hand's tangent at its held point in the bearer's anchor.

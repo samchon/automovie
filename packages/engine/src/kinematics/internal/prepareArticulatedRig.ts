@@ -5,6 +5,7 @@ import type {
   IAutoMovieJoint,
   IAutoMovieJointAxes,
   IAutoMovieJointCoupling,
+  IAutoMovieJointInterlock,
   IAutoMovieJointLimit,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
@@ -67,6 +68,16 @@ export function prepareArticulatedRig<Bone extends string>(
   if (ordered.length !== nodes.size)
     throw new RangeError("An articulated rig must be connected and acyclic");
   const resolution: readonly IPrepared<Bone>[] = couplingOrder(ordered, nodes);
+  // An interlock must name a one-axis joint of the rig to be held by.
+  for (const node of resolution) {
+    const joint: IJoint = node.joint;
+    if (joint.type === "fixed" || joint.type === "spherical") continue;
+    if (joint.interlock === null) continue;
+    if (!isScalar(nodes.get(joint.interlock.by as Bone)?.joint))
+      throw new RangeError(
+        `Articulated ${node.bone} is interlocked by ${joint.interlock.by}, no one-axis joint`,
+      );
+  }
   return {
     bones: ordered.map((node: IPrepared<Bone>): Bone => node.bone),
     read: (
@@ -161,6 +172,7 @@ type IJoint =
       axis: IAutoMovieVector3;
       limit: IAutoMovieAngleRange | null;
       coupling: IAutoMovieJointCoupling | null;
+      interlock: IAutoMovieJointInterlock | null;
     }
   | {
       type: "spherical";
@@ -228,6 +240,13 @@ function prepareJoint(joint: IAutoMovieJoint, label: string): IJoint {
     axis: AutoMovieEngineVector3.scale(joint.axis, 1 / length),
     limit: joint.type === "continuous" ? null : range(joint.limit),
     coupling,
+    interlock:
+      joint.interlock === undefined
+        ? null
+        : {
+            by: joint.interlock.by,
+            free: { type: "range", ...range(joint.interlock.free) },
+          },
   };
 }
 
@@ -387,6 +406,17 @@ function resolveTravels<Bone extends string>(
         `Articulated ${node.bone} value ${value} violates its declared range`,
       );
     values.set(node.bone, value);
+  }
+  // An interlocked joint moves only while its holder lies in its free range.
+  for (const node of resolution) {
+    const joint: IJoint = node.joint;
+    if (joint.type === "fixed" || joint.type === "spherical") continue;
+    if (joint.interlock === null || values.get(node.bone) === 0) continue;
+    const held: number = values.get(joint.interlock.by as Bone) ?? 0;
+    if (held < joint.interlock.free.min || held > joint.interlock.free.max)
+      throw new RangeError(
+        `Articulated ${node.bone} is locked: ${joint.interlock.by} at ${held} lies outside its free range`,
+      );
   }
   return values;
 }

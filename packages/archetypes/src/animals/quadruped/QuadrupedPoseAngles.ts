@@ -8,6 +8,7 @@ import {
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieArticulatedRigReader,
+  IAutoMovieJointAxes,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -34,14 +35,24 @@ export function QuadrupedPoseAngles(
     AutoMovieArchetypeQuadrupedBody.Bone,
     IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number]
   > = new Map();
+  // This posing path turns spherical joints only, on their own clinical axes.
+  const axes: Map<AutoMovieArchetypeQuadrupedBody.Bone, IAutoMovieJointAxes> =
+    new Map();
   for (const input of rig.bones) {
     const node: typeof input = structuredClone(input);
     node.rest.rotation = AutoMovieEngineQuaternion.normalize(
       node.rest.rotation,
     );
-    node.axes = AutoMovieEngineKinematics.normalizeJointAxes(
-      node.axes,
-      `${rig.id}/${node.bone}.axes`,
+    if (node.joint.type !== "spherical")
+      throw new RangeError(
+        `Quadruped ${node.bone} poses a spherical joint, not ${node.joint.type}`,
+      );
+    axes.set(
+      node.bone,
+      AutoMovieEngineKinematics.normalizeJointAxes(
+        node.joint.axes,
+        `${rig.id}/${node.bone}.axes`,
+      ),
     );
     nodes.set(node.bone, node);
   }
@@ -183,7 +194,7 @@ export function QuadrupedPoseAngles(
         bone,
         AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
           local,
-          node.axes,
+          axes.get(bone)!,
         ),
       );
       current.set(bone, desired);

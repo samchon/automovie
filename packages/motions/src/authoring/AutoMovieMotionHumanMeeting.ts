@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanMeeting,
@@ -11,10 +12,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import {
+  motionHumanMeetingCue,
+  motionHumanMeetingShare,
+  motionHumanMeetingWait,
+} from "../compose/internal/motionHumanMeetingShare";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../posture/internal/HumanFrame";
 import { HumanHoldMesh } from "../posture/internal/HumanHoldMesh";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * What the performers of one meeting read in common: the meeting's key pose
@@ -26,43 +31,127 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  */
 export namespace AutoMovieMotionHumanMeeting {
   /**
-   * One shared contact for the roles of a meeting (a hand-over, a handshake, a
-   * high five), computed from every role's reach and given to every role
-   * (motion laws, contacts.md "Contact between performers"), with its second
-   * given (`at`) or computed.
+   * Give every performer of a contact made together (a hand-over, a handshake,
+   * a high five) the same meeting: where each contact is, which way it faces,
+   * and when the performers meet.
    *
-   * Refuses with `participant` (axis `roles[i].subject`) for an absent role,
-   * and with `reach` (axis `roles`) when no point lies within every role's
-   * reach, `feasible` the distance between the performers that would allow
-   * one.
+   * Use it in each role's law of a two- or more-person contact, so no law
+   * guesses its partner's side. To adapt a whole two-person key pose to both
+   * bodies (an embrace, a lift), use `mesh` on the meeting this returns.
+   *
+   * Inputs: `kind`, the kind of contact (its roles and default places);
+   * `roles`, each role's name, performer and contacting hand, one of them
+   * played by this performer; `prop`, the prop the contact passes or touches
+   * (absent: none); `at`, the film second the contact falls at (absent: the
+   * meeting's natural second from where the roles stand).
+   *
+   * Result: a value, not a part. `meeting` is the shared record; `frames` gives
+   * each contact's world frame, at the contact's point, facing the meeting's
+   * heading, its `+Y` turned onto the contact's outward normal where the
+   * meeting states one; `at` is the contact's second since this action's start.
+   * Every role reads the same record, whichever plans first.
+   *
+   * Refusals:
+   *
+   * - `participant` (axis `roles`): this performer plays no role; give it one of
+   *   the meeting's roles;
+   * - `participant` (axis `roles[i].subject`): a role's performer is not in the
+   *   performance; name one that is;
+   * - `reach`: no point lies within every role's reach; stand the performers
+   *   closer, by the distance the refusal gives.
+   *
+   * Variation: none; the meeting is a pure function of where the roles stand.
+   *
+   * Source: the shared-contact rule of the motion laws (contacts between
+   * performers), computed once for all roles.
    *
    * @param context The occurrence's context.
-   * @param props The kind, the roles, the prop and the second.
-   * @returns The shared meeting.
+   * @param props The meeting's kind, its roles, the prop and the given second.
+   * @returns The meeting, each contact's world frame and the contact's second.
+   * @throws {AutoMovieMotionHumanRefusal} `participant` or `reach`, as above.
    */
   export function share(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.IShare,
   ): IAutoMovieMotionHumanMeeting.IShared {
-    return pendingAuthoringMember("AutoMovieMotionHumanMeeting.share", "A4", [context, props]);
+    return motionHumanMeetingShare(context, props);
   }
 
   /**
-   * The second a partner's named event happens, plus the reaction delay
-   * (`partner.reaction` when absent), since the action's start.
+   * When to wait until for another performer's or an entity's event: a receiver
+   * opening its hand as the giver lets go, a rider rising as the horse's
+   * diagonal lands.
    *
-   * Refuses with `participant` (axis `partner`) when the partner has no such
-   * event.
+   * Use it to time this action's instant to a partner instead of a fixed delay.
+   * To make the contact itself, use `share`.
+   *
+   * Inputs: `partner`, another action's anchor, or an entity (a horse, a door,
+   * a vehicle) whose plan names the event; `event`, the event's name on the
+   * partner action, or the instant's name on the entity's plan; `delay`, the
+   * reaction delay in seconds added after it (absent: the `partner.reaction`
+   * default).
+   *
+   * Result: a number, seconds since this action's start (negative when the
+   * event falls before it). It is not a part.
+   *
+   * Refusals: `participant` (axis `partner`) when the partner's action has no
+   * such event (its events are given as the alternatives) or the entity's plan
+   * names no such instant; wait on one it has. It throws an `Error` when the
+   * partner is neither an earlier action nor an entity of the performance.
+   *
+   * Variation: none, except through the `partner.reaction` default.
+   *
+   * Source: event-timed coordination of the motion laws; the reaction delay is
+   * the defaults table's.
    *
    * @param context The occurrence's context.
-   * @param props The partner, the event and the delay.
-   * @returns Seconds since the action's start.
+   * @param props The partner, its event and the delay.
+   * @returns Seconds since this action's start.
+   * @throws {AutoMovieMotionHumanRefusal} `participant`, as above.
+   * @throws {Error} When the partner is neither an action placed earlier nor an
+   *   entity of the performance.
    */
   export function wait(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.IWait,
   ): number {
-    return pendingAuthoringMember("AutoMovieMotionHumanMeeting.wait", "A4", [context, props]);
+    return motionHumanMeetingWait(context, props);
+  }
+
+  /**
+   * Give an animal, a vehicle or another entity a cue at an instant of the act:
+   * a rider's leg aid that asks the horse to canter, a whip stroke, a call to a
+   * dog.
+   *
+   * Use it for a signal another entity's own movement answers. The cue moves no
+   * part of this body; pair it with the gesture that gives it (a heel pressed
+   * in, an arm swung) from the owner that moves that limb.
+   *
+   * Inputs: `phases`, the act's phases; `entity`, the cued entity's id; `name`,
+   * the cue in that entity's vocabulary (`legAid`, `whip`, `halt`); `at`, the
+   * instant it is given.
+   *
+   * Result: a part that writes no channel and reports no event or default; it
+   * carries one cue (`IAutoMovieMotionHumanAuthoring.IPart.cues`). The
+   * performance publishes it on the entity's cue track before the entity's law
+   * plans, and that law admits it or refuses a change no cue asked for.
+   *
+   * Refusals: none here; the entity's law refuses an unaided change.
+   *
+   * Variation: none.
+   *
+   * Source: riding aids as cue tracks (a transition admitted only when an aid
+   * cues it).
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the entity, the cue's name and its instant.
+   * @returns The part with the cue.
+   */
+  export function cue(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanMeeting.ICue,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return motionHumanMeetingCue(props);
   }
 
   /**

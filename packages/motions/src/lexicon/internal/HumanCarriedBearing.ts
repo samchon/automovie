@@ -32,6 +32,8 @@ import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotion
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { HumanCarriedCouplingLoad } from "../../compose/internal/HumanCarriedCouplingLoad";
 import { HumanCarriedCouplingPose } from "../../compose/internal/HumanCarriedCouplingPose";
+import { HumanCarriedGrip } from "../../compose/internal/HumanCarriedGrip";
+import { HumanCarriedLean } from "../../compose/internal/HumanCarriedLean";
 import { HumanCarriedWristCircle } from "../../compose/internal/HumanCarriedWristCircle";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -44,8 +46,6 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { HumanCarried } from "./HumanCarried";
 import { HumanCarriedBorne } from "./HumanCarriedBorne";
 import { HumanCarriedCoupling } from "./HumanCarriedCoupling";
-import { HumanCarriedGrip } from "./HumanCarriedGrip";
-import { HumanCarriedLean } from "./HumanCarriedLean";
 import { HumanCarriedLift } from "./HumanCarriedLift";
 
 /*

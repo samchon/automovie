@@ -94,6 +94,7 @@ function acting(
         ? context.carrier.frame(film - context.start)
         : null,
     cycle: (): undefined => undefined,
+    instant: (): undefined => undefined,
     claims: (): [] => [],
     restsThrough: (): boolean =>
       before === undefined && context.carrier === undefined,
@@ -142,6 +143,7 @@ function other(
       },
       rate: (): null => null,
       cycle: (): undefined => undefined,
+      instant: (): undefined => undefined,
       claims: (): [] => [],
       restsThrough: (): boolean => false,
     };
@@ -160,6 +162,7 @@ function other(
     },
     rate: (): null => null,
     cycle: (): undefined => undefined,
+    instant: (): undefined => undefined,
     claims: (): [] => [],
     restsThrough: (film: number): boolean => prop.restsThrough?.(film) ?? false,
   };

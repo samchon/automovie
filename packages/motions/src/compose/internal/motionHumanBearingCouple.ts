@@ -1,0 +1,804 @@
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionCoupling,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCarried,
+  IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanModifier,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionMeetingKind,
+  IAutoMovieMotionMeetingRole,
+  IAutoMovieMotionMeetingTiming,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { bendLower } from "../../everyday/internal/bendLower";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
+import { AutoMovieMotionHumanArm } from "./AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
+import { HumanCarriedCouplingCouple } from "./HumanCarriedCouplingCouple";
+import { HumanCarriedCouplingLoad } from "./HumanCarriedCouplingLoad";
+import { HumanCarriedCouplingPose } from "./HumanCarriedCouplingPose";
+import { HumanCarriedGrip } from "./HumanCarriedGrip";
+import { HumanCarriedLean } from "./HumanCarriedLean";
+
+/*
+ * One role of a body borne on others, the body of
+ * `AutoMovieMotionHumanBearing.couple`.
+ *
+ * The group is solved once through the performance's meeting record, whose key
+ * names the coupling's key and the whole cast, so whichever role plans first,
+ * every role reads one coupling (`HumanCarriedCouplingCouple.couple`). The
+ * borne part rides the first bearer's resting bone at the key offset, read live
+ * at every second; a bearer's part lays each holding palm on its held region in
+ * that bone's frame, shapes the hand, and for a lone bearer takes the key
+ * stance and tips by the pair's balance.
+ * Parameter context: The occurrence's context.
+ * Parameter props: The role, the performers, the keys, the extra load and the
+ * window.
+ * Returns: The role's part.
+ * As `AutoMovieMotionHumanBearing.couple` refuses.
+ */
+export function motionHumanBearingCouple<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBearing.ICouple<Instant>,
+): IAutoMovieMotionHumanAuthoring.IPart {
+  const { role, partners } = props;
+  const own: string | undefined = partners[role];
+  if (own !== context.subject)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: `partners.${role}`,
+      value: own ?? null,
+      feasible: { kind: "alternatives", values: [context.subject] },
+      reason: `this law performs the ${role}, but the ${role} named is ${own === undefined ? "nobody" : `"${own}"`}`,
+      fix: `name this performer as the ${role}`,
+    });
+  if ((partners.second === undefined) !== (props.secondKey === undefined))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: partners.second === undefined ? "partners.second" : "secondKey",
+      value: partners.second ?? null,
+      reason:
+        partners.second === undefined
+          ? "a second key is given but no second helper"
+          : "a second helper is named but no key on it",
+      fix: "give a second helper and its key together, or neither",
+    });
+  clasps(props.key, "bearer", partners.second !== undefined, "key");
+  if (props.secondKey !== undefined)
+    clasps(props.secondKey, "second", true, "secondKey");
+
+  // The window: the hands leave at `reach`, hold from `from` to `to`, and are
+  // back at `back`.
+  const reach: Instant = props.reach ?? props.from;
+  const back: Instant = props.back ?? props.to;
+  const at: Record<"reach" | "from" | "to" | "back", number> = {
+    reach: props.phases.at(reach),
+    from: props.phases.at(props.from),
+    to: props.phases.at(props.to),
+    back: props.phases.at(back),
+  };
+  ordered(at);
+
+  // Every role reads one coupling: the first role planned solves it.
+  const cast: readonly CastRole[] = partners.second === undefined ? PAIR : TRIO;
+  const readers: Partial<
+    Record<CastRole, IAutoMovieMotionHumanPerformerReader>
+  > = {};
+  for (const r of cast)
+    if (r !== role) readers[r] = reader(context, r, partners[r]!);
+  const bodyOf = (r: CastRole): IAutoMovieMotionHumanBody =>
+    r === role ? context.body : readers[r]!.body;
+  const coupling: IAutoMovieMotionCoupling | undefined = solved(() =>
+    context.meeting(
+      kind(props, cast),
+      role,
+      cast
+        .filter((r: CastRole): boolean => r !== role)
+        .map((r: CastRole) => ({ role: r, subject: partners[r]! })),
+    ),
+  ).coupling;
+  if (coupling === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "participant",
+      axis: "partners",
+      value: partners,
+      reason: "the bearing meeting is not solid, so no body rests on another",
+      fix: "place every named performer in the scene at the action's start",
+    });
+
+  const duration: number = props.phases.duration;
+  const weight = (seconds: number): number =>
+    seconds < at.reach || seconds > at.back
+      ? 0
+      : seconds < at.from
+        ? props.phases.share(reach, props.from, seconds)
+        : seconds <= at.to
+          ? 1
+          : at.back > at.to
+            ? 1 - props.phases.share(props.to, back, seconds)
+            : 1;
+  return role === "borne"
+    ? borne(context, props, coupling, at, duration, readers, bodyOf)
+    : bearer(context, props, coupling, at, duration, weight, bodyOf);
+}
+
+/*
+ * The borne role's part: the whole body on its bearers over the hold.
+ */
+function borne(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBearing.ICouple,
+  coupling: IAutoMovieMotionCoupling,
+  at: Record<"reach" | "from" | "to" | "back", number>,
+  duration: number,
+  readers: Partial<Record<CastRole, IAutoMovieMotionHumanPerformerReader>>,
+  bodyOf: (r: CastRole) => IAutoMovieMotionHumanBody,
+): IAutoMovieMotionHumanAuthoring.IPart {
+  const carried: (
+    bearers: Parameters<
+      ReturnType<typeof HumanCarriedCouplingPose.preparePosture>
+    >[0],
+  ) => IAutoMovieMotionHumanPosture = HumanCarriedCouplingPose.preparePosture(
+    context.body,
+    coupling,
+    row(props.key),
+  );
+  // Each bearer is read only at the bones the coupling names on it: the
+  // first bearer's anchor and every region a borne hand clings to.
+  const demanded = (r: CastRole): ReadonlySet<AutoMovieHumanoidBone> => {
+    const set: Set<AutoMovieHumanoidBone> = new Set();
+    if (r === coupling.bearer) set.add(coupling.anchor);
+    for (const contact of coupling.contacts)
+      if (contact.kind === "grip" && contact.on.role === r)
+        set.add(bodyOf(r).surfaces.regions[contact.on.region].bone);
+    return set;
+  };
+  const bearers: readonly CastRole[] = (["bearer", "second"] as const).filter(
+    (r: CastRole): boolean => readers[r] !== undefined,
+  );
+  const sets: Partial<Record<CastRole, ReadonlySet<AutoMovieHumanoidBone>>> =
+    Object.fromEntries(bearers.map((r: CastRole) => [r, demanded(r)]));
+  const primitive: IAutoMovieMotionHumanPrimitive = {
+    channels: ALL,
+    from: at.from,
+    to: at.to,
+    contacts: coupling.contacts.map(
+      (
+        contact: IAutoMovieMotionCoupling.IContact,
+      ): IAutoMovieMotionHumanContactWindow => ({
+        part: contact.part,
+        kind: contact.kind,
+        region: contact.region,
+        from: at.from / duration,
+        to: at.to / duration,
+        load: contact.load,
+        support:
+          contact.on.role === GROUND
+            ? { kind: "ground" }
+            : {
+                kind: "person",
+                subject: props.partners[contact.on.role as CastRole]!,
+                region: contact.on.region,
+              },
+      }),
+    ),
+    write: (
+      _posture: IAutoMovieMotionHumanPosture,
+      seconds: number,
+    ): IAutoMovieMotionHumanPosture =>
+      carried(
+        Object.fromEntries(
+          bearers.map((r: CastRole) => [
+            r,
+            {
+              body: readers[r]!.body,
+              bones: readers[r]!.bones(context.start + seconds, sets[r]),
+            },
+          ]),
+        ),
+      ),
+  };
+  return part([primitive], []);
+}
+
+/*
+ * A bearer's part: each holding palm on its held region in the anchor bone's
+ * frame, the hold's hand shape, and for a lone bearer the key stance tipped by
+ * the pair's balance.
+ */
+function bearer(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBearing.ICouple,
+  coupling: IAutoMovieMotionCoupling,
+  at: Record<"reach" | "from" | "to" | "back", number>,
+  duration: number,
+  weight: (seconds: number) => number,
+  bodyOf: (r: CastRole) => IAutoMovieMotionHumanBody,
+): IAutoMovieMotionHumanAuthoring.IPart {
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const key: IAutoMovieMotionHumanBearing.ICoupleKey =
+    props.role === "second" ? props.secondKey! : props.key;
+  const own: IAutoMovieMotionHumanCarried.IRow = row(key);
+  const coupled: IAutoMovieMotionHumanCarriedCouplingPose.IHoldsResult =
+    HumanCarriedCouplingPose.holds(bodyOf("borne"), coupling, own, props.role);
+  // A lone bearer carries the body on its own stance; two helpers keep
+  // theirs, since the body rides the first and a tip of either would carry
+  // the other's contacts off it.
+  const lone: boolean = coupling.bearers === undefined;
+  const stance: IAutoMovieMotionCoupling.IStance =
+    lone && props.role === "bearer"
+      ? coupling.key.stance
+      : { incline: 0, depth: 0 };
+  const gripStance: IAutoMovieMotionHumanPosture =
+    HumanCarriedCouplingPose.stance(body, stance);
+  const anchorBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+    coupled.anchor,
+  ]);
+  // A hand clasped on the other bearer holds the place that bearer's region
+  // has at the key, carried into this bearer's anchor frame through the
+  // coupling's frame of the second bearer. Both bearers are upright there,
+  // and the clasp is fixed in the frames they keep, so neither reads the
+  // other live and the two plans stay in order.
+  const clasp = (
+    index: number,
+  ): IAutoMovieMotionHumanCarriedCouplingPose.IHold | null => {
+    const grip: IAutoMovieMotionHumanBearing.ICoupleGrip | undefined =
+      key.holds[index]?.grips;
+    const frame: IAutoMovieMotionCoupling.IBearerFrame | undefined =
+      coupling.bearers?.["second"];
+    if (grip === undefined || grip.type !== "bearer" || frame === undefined)
+      return null;
+    const other: IAutoMovieMotionHumanBody = bodyOf(grip.role);
+    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      HumanCarriedCouplingPose.stood(other, { incline: 0, depth: 0 });
+    const anchored: IAutoMovieResolvedBone = bones.get(
+      grip.role === "bearer" ? coupling.anchor : frame.anchor,
+    )!;
+    const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
+      other.surfaces.regions[grip.region];
+    const place: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        surface,
+        bones.get(surface.bone)!,
+      );
+    const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      anchored.worldRotation,
+    );
+    const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      unturn,
+      AutoMovieEngineVector3.subtract(place.point, anchored.worldPosition),
+    );
+    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      unturn,
+      place.normal,
+    );
+    if (grip.role === "second")
+      return {
+        point: AutoMovieEngineVector3.add(
+          frame.position,
+          AutoMovieEngineQuaternion.rotateVector(frame.rotation, point),
+        ),
+        normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, normal),
+      };
+    const undo: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      frame.rotation,
+    );
+    return {
+      point: AutoMovieEngineQuaternion.rotateVector(
+        undo,
+        AutoMovieEngineVector3.subtract(point, frame.position),
+      ),
+      normal: AutoMovieEngineQuaternion.rotateVector(undo, normal),
+    };
+  };
+  const primitives: IAutoMovieMotionHumanPrimitive[] = [];
+  SIDES.forEach((side: AutoMovieHumanSide, index: number): void => {
+    const hold: IAutoMovieMotionHumanCarried.IHold | null =
+      own.holds[index] ?? null;
+    const held: IAutoMovieMotionHumanCarriedCouplingPose.IGrip | null =
+      coupled.places[index] ?? null;
+    const clasped: IAutoMovieMotionHumanCarriedCouplingPose.IHold | null =
+      held === null ? clasp(index) : null;
+    const local: IAutoMovieMotionHumanCarriedCouplingPose.IHold | null =
+      held ?? clasped;
+    if (hold === null || local === null) return;
+    const grip: IAutoMovieMotionHumanBearing.ICoupleGrip | undefined =
+      key.holds[index]?.grips;
+    const tangent: IAutoMovieVector3 | undefined =
+      held === null
+        ? undefined
+        : HumanCarriedGrip(
+            body,
+            gripStance,
+            side,
+            coupled.anchor,
+            held,
+            hold,
+            coupled.places[1 - index] === null,
+          );
+    const palm: ReturnType<typeof HumanHandTarget.prepareGoal> =
+      HumanHandTarget.prepareGoal(body, side, {
+        bend:
+          clasped !== null || local.forward !== undefined ? "front" : "hang",
+        ...(hold.shape === undefined ? {} : { shape: hold.shape }),
+      });
+    const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried(
+      {
+        body,
+        side,
+        from: at.reach,
+        to: at.back,
+        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+        goal: (
+          posture: IAutoMovieMotionHumanPosture,
+          _seconds: number,
+          resolution?: Parameters<typeof HumanCarriedCouplingPose.bones>[3],
+        ): IAutoMovieHumanLimbGoal => {
+          // The palm, not the wrist, lies on the held region, facing it, in
+          // the frame of the bone the borne body rides, so a layer that tips
+          // the bearer after this part carries the hand with the body.
+          const anchor: IAutoMovieResolvedBone = HumanCarriedCouplingPose.bones(
+            body,
+            posture,
+            coupled.anchor,
+            resolution,
+            anchorBones,
+          ).get(coupled.anchor)!;
+          const inverse: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.inverse(anchor.worldRotation);
+          const toBone = (point: IAutoMovieVector3): IAutoMovieVector3 =>
+            AutoMovieEngineQuaternion.rotateVector(
+              inverse,
+              AutoMovieEngineVector3.subtract(point, anchor.worldPosition),
+            );
+          const world: IAutoMovieHumanLimbGoal = palm(
+            posture,
+            {
+              point: AutoMovieEngineVector3.add(
+                anchor.worldPosition,
+                AutoMovieEngineQuaternion.rotateVector(
+                  anchor.worldRotation,
+                  local.point,
+                ),
+              ),
+              normal: AutoMovieEngineQuaternion.rotateVector(
+                anchor.worldRotation,
+                local.normal,
+              ),
+            },
+            tangent === undefined
+              ? undefined
+              : AutoMovieEngineQuaternion.rotateVector(
+                  anchor.worldRotation,
+                  tangent,
+                ),
+          );
+          return {
+            ...world,
+            point: toBone(world.point),
+            bend: toBone(world.bend),
+            ...(world.rotation === undefined
+              ? {}
+              : {
+                  rotation: AutoMovieEngineQuaternion.multiply(
+                    inverse,
+                    world.rotation,
+                  ),
+                }),
+            on: coupled.anchor,
+            ...(held === null ? {} : { clearanceOn: held.clearance }),
+          };
+        },
+        weight,
+      },
+    );
+    // The palm grips the borne region over the hold, bearing nothing itself:
+    // its share is the borne side's contact.
+    primitives.push({
+      ...arm,
+      contacts: [
+        ...(arm.contacts ?? []),
+        // A clasp grips the other bearer's region over the hold; that bearer's
+        // own clasp declares the same contact from its side.
+        ...(clasped === null || grip === undefined || grip.type !== "bearer"
+          ? []
+          : [
+              {
+                part: side === "left" ? "leftHand" : "rightHand",
+                kind: "grip",
+                from: at.from / duration,
+                to: at.to / duration,
+                load: 0,
+                support: {
+                  kind: "person",
+                  subject: props.partners[grip.role]!,
+                  region: grip.region,
+                },
+              } satisfies IAutoMovieMotionHumanContactWindow,
+            ]),
+        ...coupling.contacts
+          .filter(
+            (contact: IAutoMovieMotionCoupling.IContact): boolean =>
+              contact.kind === "bear" &&
+              contact.on.role === props.role &&
+              contact.on.region === PALMS[index],
+          )
+          .map(
+            (
+              contact: IAutoMovieMotionCoupling.IContact,
+            ): IAutoMovieMotionHumanContactWindow => ({
+              part: side === "left" ? "leftHand" : "rightHand",
+              kind: "grip",
+              from: at.from / duration,
+              to: at.to / duration,
+              load: 0,
+              support: {
+                kind: "person",
+                subject: props.partners.borne,
+                region: contact.region,
+              },
+            }),
+          ),
+      ],
+    });
+    if (hold.shape !== undefined)
+      primitives.push(
+        AutoMovieMotionHumanHand.shape({
+          side,
+          shape: hold.shape,
+          from: at.reach,
+          to: at.back,
+          weight,
+        }),
+      );
+  });
+  if (
+    !lone ||
+    props.role !== "bearer" ||
+    context.carrier !== undefined ||
+    at.back <= at.reach
+  )
+    return part(primitives, []);
+  // The lone bearer takes the key stance (its trunk inclined and its knees
+  // lowered) and tips about its feet by the pair's balance as its hands take
+  // the body, which rides it and so tips with it.
+  const tip: ReturnType<typeof HumanCarriedCouplingLoad.lean> =
+    HumanCarriedCouplingLoad.lean(body, coupling, props.role);
+  const modifier: IAutoMovieMotionHumanModifier = {
+    name: "bearing.stance",
+    stage: "balance",
+    channels: ["root", "trunk", "leftLeg", "rightLeg"],
+    influence: {
+      from: at.reach,
+      to: at.back,
+      rise: at.from - at.reach,
+      fall: at.back - at.to,
+      peak: 1,
+    },
+    write: ({
+      posture,
+    }: IAutoMovieMotionHumanModifier.IWrite): IAutoMovieMotionHumanPosture =>
+      HumanCarriedLean.tipped(
+        (stance.incline === 0 && stance.depth === 0) ||
+          posture.limbs.leftLeg === undefined ||
+          posture.limbs.rightLeg === undefined
+          ? posture
+          : bendLower.lower(
+              body,
+              posture,
+              "squat",
+              stance.incline,
+              stance.depth,
+              0,
+            ),
+        tip.pitch,
+        tip.roll,
+      ),
+  };
+  return part(primitives, [modifier]);
+}
+
+/*
+ * The meeting kind of a coupling: its roles and the solve of its key, named by
+ * the key so two couplings of one cast never share a record.
+ */
+function kind(
+  props: IAutoMovieMotionHumanBearing.ICouple,
+  cast: readonly CastRole[],
+): IAutoMovieMotionMeetingKind {
+  return {
+    name: `bearing:${props.key.rests}-on-${props.key.on}:${digest(
+      JSON.stringify([props.key, props.secondKey ?? null, props.extra ?? 0]),
+    )}`,
+    roles: cast,
+    contacts: {},
+    timing: (): IAutoMovieMotionMeetingTiming => ({
+      ready: 0,
+      stroke: 0,
+      relax: 0,
+    }),
+    couple: (roles: readonly IAutoMovieMotionMeetingRole[]) => {
+      const of = (name: CastRole): IAutoMovieMotionMeetingRole | undefined =>
+        roles.find(
+          (r: IAutoMovieMotionMeetingRole): boolean => r.name === name,
+        );
+      const second: IAutoMovieMotionMeetingRole | undefined = of("second");
+      return HumanCarriedCouplingCouple.couple(
+        ROLES,
+        of("bearer")!.body,
+        of("borne")!.body,
+        keyed(props.key),
+        props.extra ?? 0,
+        second === undefined || props.secondKey === undefined
+          ? undefined
+          : { body: second.body, keyed: keyed(props.secondKey) },
+      );
+    },
+  };
+}
+
+/*
+ * A key as the solver's input: its row, its described grip then its nearer
+ * ones, and whether it rests on the floor.
+ */
+function keyed(
+  key: IAutoMovieMotionHumanBearing.ICoupleKey,
+): HumanCarriedCouplingCouple.IKeyed {
+  return {
+    row: row(key),
+    // A hand clasped on the other bearer holds no borne region, so the
+    // solver neither fits it nor gives it a share.
+    grips: [
+      [borneGrip(key.holds[0]), borneGrip(key.holds[1])],
+      ...(key.nearer ?? []),
+    ],
+    ground: key.ground ?? false,
+  };
+}
+
+/*
+ * A key as the coupling's row.
+ */
+function row(
+  key: IAutoMovieMotionHumanBearing.ICoupleKey,
+): IAutoMovieMotionHumanCarried.IRow {
+  const hold = (
+    h: IAutoMovieMotionHumanBearing.ICoupleHold | null,
+  ): IAutoMovieMotionHumanCarried.IHold | null =>
+    h === null
+      ? null
+      : {
+          region: h.place.region,
+          offset: h.place.offset,
+          ...(h.fingers === undefined ? {} : { fingers: h.fingers }),
+          ...(h.shape === undefined ? {} : { shape: h.shape }),
+        };
+  return {
+    mine: key.rests,
+    theirs: key.on,
+    turn: key.turn,
+    pitch: key.pitch,
+    legs: key.legs,
+    ...(key.straddles === undefined ? {} : { straddles: key.straddles }),
+    clings: key.clings,
+    holds: [hold(key.holds[0]), hold(key.holds[1])],
+    ...(key.rise === undefined ? {} : { rise: key.rise }),
+  };
+}
+
+/*
+ * Another role's performer, refused on the role's axis when absent.
+ */
+function reader(
+  context: IAutoMovieMotionHumanActionContext,
+  role: CastRole,
+  subject: string,
+): IAutoMovieMotionHumanPerformerReader {
+  try {
+    return context.performer(subject);
+  } catch (error) {
+    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "participant",
+      axis: `partners.${role}`,
+      value: subject,
+      feasible: error.feasible ?? null,
+      reason: error.reason,
+      fix: error.fix,
+    });
+  }
+}
+
+/*
+ * The solver's refusals on the props' axes: its `carry` (no grip of the key in
+ * reach) is the key's holds, its `mass` (a negative or unbalanceable load) the
+ * extra load.
+ */
+function solved<T>(solve: () => T): T {
+  try {
+    return solve();
+  } catch (error) {
+    if (
+      !(error instanceof AutoMovieMotionHumanRefusal) ||
+      (error.axis !== "carry" && error.axis !== "mass")
+    )
+      throw error;
+    throw new AutoMovieMotionHumanRefusal({
+      kind: error.kind,
+      axis: error.axis === "carry" ? "key.holds" : "extra",
+      value: error.value,
+      feasible: error.feasible ?? null,
+      reason: error.reason,
+      fix: error.fix,
+    });
+  }
+}
+
+/*
+ * Refuse a hand clasped on its own bearer, or on another bearer when there is
+ * none.
+ */
+function clasps(
+  key: IAutoMovieMotionHumanBearing.ICoupleKey,
+  own: "bearer" | "second",
+  paired: boolean,
+  axis: string,
+): void {
+  key.holds.forEach(
+    (
+      hold: IAutoMovieMotionHumanBearing.ICoupleHold | null,
+      i: number,
+    ): void => {
+      if (hold === null || hold.grips.type !== "bearer") return;
+      if (paired && hold.grips.role !== own) return;
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: `${axis}.holds[${i}].grips`,
+        value: hold.grips,
+        feasible: paired
+          ? {
+              kind: "alternatives",
+              values: [own === "bearer" ? "second" : "bearer"],
+            }
+          : null,
+        reason: paired
+          ? `the ${own}'s hand would clasp the ${own}'s own ${hold.grips.region}`
+          : `a hand clasps another bearer's ${hold.grips.region}, but no second bearer is named`,
+        fix: paired
+          ? "clasp a region of the other bearer"
+          : "name a second helper, or hold a region of the borne body",
+      });
+    },
+  );
+}
+
+/*
+ * The borne region a hold grips, or null for a free hand or a clasp on the
+ * other bearer.
+ */
+function borneGrip(
+  hold: IAutoMovieMotionHumanBearing.ICoupleHold | null,
+): AutoMovieHumanoidRegion | null {
+  return hold !== null && hold.grips.type === "borne"
+    ? hold.grips.region
+    : null;
+}
+
+/*
+ * Refuse a window whose instants fall out of order.
+ */
+function ordered(at: Record<"reach" | "from" | "to" | "back", number>): void {
+  for (const [axis, before, after] of [
+    ["reach", "reach", "from"],
+    ["to", "from", "to"],
+    ["back", "to", "back"],
+  ] as const)
+    if (axis === "to" ? !(at[after] > at[before]) : !(at[after] >= at[before]))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis,
+        value: at[axis],
+        feasible: {
+          kind: "range",
+          minimum: axis === "reach" ? null : at[before],
+          maximum: axis === "reach" ? at.from : null,
+          unit: "s",
+        },
+        reason: `the ${after} instant at ${at[after]} s falls before the ${before} instant at ${at[before]} s`,
+        fix: "name the window's instants in the order reach, from, to, back",
+      });
+}
+
+/*
+ * A part of primitives and modifiers, with nothing else.
+ */
+function part(
+  primitives: readonly IAutoMovieMotionHumanPrimitive[],
+  modifiers: readonly IAutoMovieMotionHumanModifier[],
+): IAutoMovieMotionHumanAuthoring.IPart {
+  return {
+    primitives,
+    modifiers,
+    events: [],
+    claims: [],
+    defaults: [],
+    leans: [],
+    attachments: [],
+  };
+}
+
+/*
+ * A 32-bit FNV-1a digest of a text as eight lowercase hex digits.
+ */
+function digest(text: string): string {
+  let hash: number = 0x811c9dc5;
+  for (let i: number = 0; i < text.length; ++i) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+/*
+ * A role of the coupling's cast.
+ */
+type CastRole = IAutoMovieMotionHumanBearing.CoupleRole;
+
+/*
+ * The casts of one bearer and of two helpers.
+ */
+const PAIR: readonly CastRole[] = ["bearer", "borne"];
+const TRIO: readonly CastRole[] = ["bearer", "borne", "second"];
+
+/*
+ * The coupling's role names for the solver; the floor bears a drag's lowest
+ * region.
+ */
+const GROUND: string = "ground";
+const ROLES: HumanCarriedCouplingCouple.IRoles = {
+  BEARER: "bearer",
+  BORNE: "borne",
+  GROUND,
+  SECOND: "second",
+};
+
+/*
+ * Every channel: the borne body is written whole.
+ */
+const ALL: readonly AutoMovieMotionHumanChannel[] = [
+  "root",
+  "trunk",
+  "head",
+  "leftLeg",
+  "rightLeg",
+  "leftHand",
+  "rightHand",
+  "leftArm",
+  "rightArm",
+];
+
+/*
+ * The hands, left then right, and their palms' regions.
+ */
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+const PALMS: readonly AutoMovieHumanoidRegion[] = ["palmLeft", "palmRight"];

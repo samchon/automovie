@@ -1,13 +1,15 @@
 import {
-  QuadrupedPoseAngles
-} from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedPoseAngles";
-import { AutoMovieEngineQuaternion, AutoMovieEngineKinematics } from "@automovie/engine";
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
+  IAutoMovieJoint,
   IAutoMovieJointAxes,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { QuadrupedPoseAngles } from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedPoseAngles";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
@@ -32,16 +34,20 @@ export function test_archetypes_internal_quadruped_world_goals(): void {
     abduction: { x: 0, y: 0, z: 1 },
     twist: { x: 0, y: 1, z: 0 },
   };
+  const joint: IAutoMovieJoint = {
+    type: "spherical",
+    axes,
+    limit: { type: "free" },
+  };
   const rig: Parameters<typeof QuadrupedPoseAngles>[0] = {
     id: "world neck target",
     bones: [
-      { bone: "trunk", parent: null, rest: neutral, axes, limits: null },
+      { bone: "trunk", parent: null, rest: neutral, joint },
       {
         bone: "neck",
         parent: "trunk",
         rest: { ...neutral, translation: { x: 0, y: 1, z: 0 } },
-        axes,
-        limits: null,
+        joint,
       },
     ],
   };
@@ -49,7 +55,10 @@ export function test_archetypes_internal_quadruped_world_goals(): void {
     ...neutral,
     rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
   };
-  const lower = QuadrupedPoseAngles(rig, AutoMovieEngineKinematics.prepareArticulatedRig(rig));
+  const lower = QuadrupedPoseAngles(
+    rig,
+    AutoMovieEngineKinematics.prepareArticulatedRig(rig),
+  );
   for (const scale of [1, Number.MAX_VALUE]) {
     const aimed = lower(
       root,
@@ -61,11 +70,14 @@ export function test_archetypes_internal_quadruped_world_goals(): void {
         ],
       ]),
     );
-    const facing = AutoMovieEngineQuaternion.rotateVector(aimed.frames.get("neck")!.rotation, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
+    const facing = AutoMovieEngineQuaternion.rotateVector(
+      aimed.frames.get("neck")!.rotation,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
     TestValidator.predicate(
       "a carried neck reaches the authored world plane diagonal",
       vclose(facing, { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 }, GOAL_ROUNDING),

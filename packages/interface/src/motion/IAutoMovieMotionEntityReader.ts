@@ -93,6 +93,17 @@ export interface IAutoMovieMotionEntityReader {
   cycle(name: string): IAutoMovieMotionCycle | undefined;
 
   /**
+   * A named instant of the entity's plan (a footfall, a top dead centre, an
+   * arrival, a door's latch), so another entity's action can wait on it.
+   *
+   * @param name The instant's name.
+   * @returns Its film second, like every other second this reader takes and
+   *   gives, or undefined when the plan names no such instant. An action that
+   *   waits on it subtracts its own start (`AutoMovieMotionHumanMeeting.wait`).
+   */
+  instant(name: string): number | undefined;
+
+  /**
    * The claims holding the entity's sites, or held by its effectors, at a film
    * second.
    *

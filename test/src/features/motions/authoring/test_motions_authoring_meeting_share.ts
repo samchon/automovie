@@ -1,0 +1,217 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type {
+  IAutoMovieMotionEntityReader,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPlacedAction,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionMeeting,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
+import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { AutoMovieMotionHumanMeeting } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
+import { qclose } from "../../internal/qclose";
+import { vclose } from "../../internal/vclose";
+
+/**
+ * `AutoMovieMotionHumanMeeting.share` gives every role the context's meeting
+ * with each contact's frame and the meeting second; `wait` times a partner's
+ * event.
+ *
+ * Scenarios:
+ *
+ * 1. The acting performer's role and the partner's are passed to the context's
+ *    meeting. A contact without a normal faces the meeting's 30° heading; one
+ *    whose normal is +X turns +Y onto +X after the heading. The meeting's
+ *    stroke at film 5.5 reads 1.5 s into an action started at 4.
+ * 2. A meeting the acting performer plays no role in is refused as `participant`
+ *    on `roles`.
+ * 3. `wait` on a partner whose `release` event falls at share 0.5 of a 2 s plan
+ *    started at film 3 returns 4 + 0.25 - 4 = 0.25 s with a 0.25 s delay; an
+ *    unknown event is refused as `participant` on `partner`.
+ * 4. `cue` gives a part carrying one cue at the instant and writing nothing;
+ *    `wait` on a horse whose plan names `leftForeTouchdown3` at film 6 returns
+ *    6 + 0.1 - 4; an instant the plan lacks is refused.
+ */
+export async function test_motions_authoring_meeting_share(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const rest: IAutoMovieMotionHumanPosture = stand.posture(
+    body,
+    { x: 0, y: 0, z: 0 },
+    0,
+  );
+  const asked: string[] = [];
+  const meeting: IAutoMovieMotionMeeting = {
+    kind: "handover",
+    frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 30 },
+    contacts: {
+      giver: { x: 0, y: 1, z: 0.4 },
+      receiver: { x: 0, y: 1, z: 0.5 },
+    },
+    normals: { receiver: { x: 1, y: 0, z: 0 } },
+    instants: { ready: 5, stroke: 5.5, relax: 6 },
+    roles: [
+      { name: "giver", subject: "a" },
+      { name: "receiver", subject: "b" },
+    ],
+    solid: true,
+  } as IAutoMovieMotionMeeting;
+  const partner: IAutoMovieMotionHumanPlacedAction = {
+    start: 3,
+    name: "give",
+    plan: { duration: 2, events: [{ name: "release", share: 0.5 }] },
+  } as unknown as IAutoMovieMotionHumanPlacedAction;
+  const context: IAutoMovieMotionHumanActionContext<object> = {
+    ...motionActionContext(body, {}, { subject: "a", posture: rest }),
+    start: 4,
+    meeting: ((
+      kind: string,
+      role: string,
+      partners: IAutoMovieMotionHumanActionContext.IPartner[],
+    ): IAutoMovieMotionMeeting => {
+      asked.push(
+        `${kind}:${role}:${partners.map((p: IAutoMovieMotionHumanActionContext.IPartner): string => `${p.role}=${p.subject}`).join(",")}`,
+      );
+      return meeting;
+    }) as IAutoMovieMotionHumanActionContext["meeting"],
+    action: (anchor: string): IAutoMovieMotionHumanPlacedAction => {
+      if (anchor !== "give-1") throw new Error(`no anchor ${anchor}`);
+      return partner;
+    },
+  };
+
+  // 1. Share.
+  const shared: IAutoMovieMotionHumanMeeting.IShared =
+    AutoMovieMotionHumanMeeting.share(context, {
+      kind: "handover",
+      roles: [
+        { name: "giver", subject: "a", side: "right" },
+        { name: "receiver", subject: "b", side: "right" },
+      ],
+    });
+  const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    { x: 0, y: 1, z: 0 },
+    30,
+  );
+  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    shared.frames.receiver!.rotation,
+    { x: 0, y: 1, z: 0 },
+  );
+  TestValidator.predicate(
+    "shared meeting, frames and second",
+    asked[0] === "handover:giver:receiver=b" &&
+      qclose(shared.frames.giver!.rotation, heading, 1e-12) &&
+      vclose(shared.frames.giver!.position, { x: 0, y: 1, z: 0.4 }) &&
+      vclose(up, { x: 1, y: 0, z: 0 }, 1e-12) &&
+      nclose(shared.at, 1.5, 1e-12),
+  );
+
+  // 2. Not a role.
+  TestValidator.predicate(
+    "no role for the acting performer is refused",
+    refusedOn("roles", (): unknown =>
+      AutoMovieMotionHumanMeeting.share(context, {
+        kind: "handover",
+        roles: [
+          { name: "giver", subject: "c", side: "right" },
+          { name: "receiver", subject: "b", side: "right" },
+        ],
+      }),
+    ),
+  );
+
+  // 3. Wait.
+  TestValidator.predicate(
+    "wait on the partner's release",
+    nclose(
+      AutoMovieMotionHumanMeeting.wait(context, {
+        partner: "give-1",
+        event: "release",
+        delay: 0.25,
+      }),
+      0.25,
+      1e-12,
+    ),
+  );
+  TestValidator.predicate(
+    "an unknown event is refused",
+    refusedOn("partner", (): unknown =>
+      AutoMovieMotionHumanMeeting.wait(context, {
+        partner: "give-1",
+        event: "grasp",
+        delay: 0,
+      }),
+    ),
+  );
+
+  // 4. A cue to an entity, and waiting on an entity's instant.
+  const cued: IAutoMovieMotionHumanAuthoring.IPart =
+    AutoMovieMotionHumanMeeting.cue(context, {
+      phases: {
+        at: (): number => 1.25,
+      } as unknown as IAutoMovieMotionHumanPhases<string>,
+      entity: "horse",
+      name: "legAid",
+      at: "contact",
+    });
+  TestValidator.predicate(
+    "a cue part carries the cue and writes nothing",
+    cued.primitives.length === 0 &&
+      cued.cues?.length === 1 &&
+      cued.cues[0]!.entity === "horse" &&
+      cued.cues[0]!.name === "legAid" &&
+      cued.cues[0]!.seconds === 1.25,
+  );
+  const riding: IAutoMovieMotionHumanActionContext<object> = {
+    ...context,
+    entity: (id: string): IAutoMovieMotionEntityReader => {
+      if (id !== "horse") throw new Error(`no entity ${id}`);
+      return {
+        instant: (name: string): number | undefined =>
+          name === "leftForeTouchdown3" ? 6 : undefined,
+      } as unknown as IAutoMovieMotionEntityReader;
+    },
+  };
+  TestValidator.predicate(
+    "wait on an entity's instant",
+    nclose(
+      AutoMovieMotionHumanMeeting.wait(riding, {
+        partner: "horse",
+        event: "leftForeTouchdown3",
+        delay: 0.1,
+      }),
+      6 + 0.1 - 4,
+      1e-12,
+    ) &&
+      refusedOn("partner", (): unknown =>
+        AutoMovieMotionHumanMeeting.wait(riding, {
+          partner: "horse",
+          event: "rightHindTouchdown9",
+          delay: 0,
+        }),
+      ),
+  );
+}
+
+function refusedOn(axis: string, run: () => unknown): boolean {
+  try {
+    run();
+    return false;
+  } catch (error: unknown) {
+    return (
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === "participant" &&
+      error.axis === axis
+    );
+  }
+}

@@ -271,6 +271,7 @@ function scope(analytic: true | null): IAutoMovieMotionEntityReader.IScope {
     ): IAutoMovieMotionFrameSample | null =>
       analytic !== null && target.type === "root" ? circle(seconds) : null,
     cycle: () => undefined,
+    instant: (): undefined => undefined,
     claims: () => [],
     restsThrough: () => false,
   };

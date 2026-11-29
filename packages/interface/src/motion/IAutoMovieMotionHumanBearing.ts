@@ -1,0 +1,241 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
+import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+
+/**
+ * The props of `AutoMovieMotionHumanBearing`: a body part bearing on a surface,
+ * and a body borne on other performers.
+ */
+export namespace IAutoMovieMotionHumanBearing {
+  /**
+   * A body part bearing on a surface over a window
+   * (`AutoMovieMotionHumanBearing.bear`): the seat bones on a chair, the back
+   * on a wall, a forearm on a table, a knee on the floor.
+   */
+  export interface IBear {
+    /** The body part that bears. */
+    effector: IAutoMovieMotionHumanEffector;
+
+    /** The surface it bears on; an affordance target claims its slot. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** The phases the window is named on. */
+    phases: IAutoMovieMotionHumanPhases<string>;
+
+    /** The instant it bears from. */
+    from: string;
+
+    /** The instant it lets go at; it bears past the action when absent. */
+    to?: string;
+
+    /** The supports it replaces, released only once it bears; none when absent. */
+    replaces?: readonly IAutoMovieMotionHumanEffector[];
+  }
+
+  /**
+   * The roles of a body borne on others (`AutoMovieMotionHumanBearing.couple`):
+   * the first bearer, the borne body and a second helper on the other side.
+   */
+  export type CoupleRole = "bearer" | "borne" | "second";
+
+  /**
+   * One role of a body borne on others (`AutoMovieMotionHumanBearing.couple`):
+   * a person carried, dragged or walked between two helpers.
+   */
+  export interface ICouple<Instant extends string = string> {
+    /** The role this law performs. */
+    role: CoupleRole;
+
+    /** Each role's performer subject; `second` only for a pair of helpers. */
+    partners: ICouplePartners;
+
+    /** The borne body's key on the first bearer. */
+    key: ICoupleKey;
+
+    /** The borne body's key on the second helper, when there is one. */
+    secondKey?: ICoupleKey;
+
+    /** Kilograms the borne person carries besides their body; 0 when absent. */
+    extra?: number;
+
+    /** The phases the window is named on. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The instant the coupling holds from: the body rests on its bearers. */
+    from: Instant;
+
+    /** The instant it is released at. */
+    to: Instant;
+
+    /**
+     * The instant a bearer's hands leave for their holds, reaching them at
+     * `from`; `from` when absent, the hands then holding from the start.
+     */
+    reach?: Instant;
+
+    /**
+     * The instant a bearer's hands are back at their rest after letting go at
+     * `to`; `to` when absent, the hands then holding to the end.
+     */
+    back?: Instant;
+  }
+
+  /** The performers of a coupling's roles, by role. */
+  export interface ICouplePartners {
+    /** The first bearer's subject. */
+    bearer: string;
+
+    /** The borne body's subject. */
+    borne: string;
+
+    /** The second helper's subject, for a body walked between two. */
+    second?: string;
+  }
+
+  /**
+   * The borne body's key on a bearer: where it rests, how it is turned and
+   * tipped there, its legs, the bearer's holds and the borne hands that cling.
+   * The key pose is this table posture placed on the bearer with its legs and a
+   * lone bearer's stance changed least so every hold lies within its arm.
+   */
+  export interface ICoupleKey {
+    /** The borne region that rests on the bearer. */
+    rests: AutoMovieHumanoidRegion;
+
+    /** The bearer's region it rests on. */
+    on: AutoMovieHumanoidRegion;
+
+    /** The borne heading about +Y relative to the bearer's, degrees. */
+    turn: number;
+
+    /** The borne pitch, degrees; positive tips the head forward. */
+    pitch: number;
+
+    /** Both legs' hip flexion, knee flexion and hip abduction, degrees. */
+    legs: readonly [number, number, number];
+
+    /** Whether the borne knees wrap outside the bearer's two sides. */
+    straddles?: boolean;
+
+    /**
+     * The bearer's regions the borne left and right wrists go to; null for an
+     * arm that hangs.
+     */
+    clings: readonly [
+      AutoMovieHumanoidRegion | null,
+      AutoMovieHumanoidRegion | null,
+    ];
+
+    /** The bearer's left and right holds; null for a free hand. */
+    holds: readonly [ICoupleHold | null, ICoupleHold | null];
+
+    /**
+     * Nearer grips, in preference order, for a bearer whose arm cannot reach a
+     * described grip: the borne regions the left and right hands take instead,
+     * null for a hand that lets go. None when absent.
+     */
+    nearer?: readonly (readonly [
+      AutoMovieHumanoidRegion | null,
+      AutoMovieHumanoidRegion | null,
+    ])[];
+
+    /**
+     * Whether the borne body's lowest region also rests on the floor and bears
+     * its share there, as in a drag; false when absent.
+     */
+    ground?: boolean;
+
+    /**
+     * How far above the bearer's region the resting region is held, in the
+     * bearer's arm lengths (upper arm and forearm), as a lift at the arms'
+     * reach does; it rests on the region when absent.
+     */
+    rise?: number;
+  }
+
+  /** One bearer hand's hold on the borne body. */
+  export interface ICoupleHold {
+    /**
+     * What the hand holds: a region of the borne body, or a region of the other
+     * bearer, as the two bearers' clasped wrists make a seat.
+     */
+    grips: ICoupleGrip;
+
+    /**
+     * Where the hand waits on the bearer's own body when no borne body is
+     * coupled: the bearer's region and the wrist's offset from it.
+     */
+    place: ICouplePlace;
+
+    /**
+     * The fingers' preferred direction in the frame of the held region's bone,
+     * a unit vector; the region's own when absent.
+     */
+    fingers?: IAutoMovieVector3;
+
+    /**
+     * The hand's shape for the hold, such as a flat supporting palm; the hand's
+     * own when absent.
+     */
+    shape?: IAutoMovieMotionHumanHand.Shape;
+  }
+
+  /** A hand's place on its own body: a region and the wrist's offset from it. */
+  export interface ICouplePlace {
+    /** The bearer's own region the place is measured from. */
+    region: AutoMovieHumanoidRegion;
+
+    /**
+     * The wrist's offset from the region, in arm lengths (upper arm and
+     * forearm) in the bearer's horizontal frame.
+     */
+    offset: ICoupleOffset;
+  }
+
+  /** A wrist offset in the bearer's horizontal frame, arm lengths. */
+  export interface ICoupleOffset {
+    /** Toward the hand's own side. */
+    out: number;
+
+    /** Up. */
+    up: number;
+
+    /** Forward. */
+    forward: number;
+  }
+
+  /**
+   * What a bearer's hand holds: a region of the borne body, or a region of the
+   * other bearer (a wrist or a forearm), as two bearers clasp each other's
+   * wrists to make a seat (US Army, MD0001 §2-21 two-hand seat and §2-22
+   * four-hand seat).
+   */
+  export type ICoupleGrip = IBorneGrip | IBearerGrip;
+
+  /** A hand on a region of the borne body. */
+  export interface IBorneGrip {
+    /** The variant's tag. */
+    type: "borne";
+
+    /** The borne region the hand holds. */
+    region: AutoMovieHumanoidRegion;
+  }
+
+  /**
+   * A hand on a region of the other bearer: its wrist or forearm, clasped for
+   * as long as the coupling holds.
+   */
+  export interface IBearerGrip {
+    /** The variant's tag. */
+    type: "bearer";
+
+    /** The other bearer's role; never the hand's own. */
+    role: "bearer" | "second";
+
+    /** The other bearer's region the hand holds. */
+    region: AutoMovieHumanoidRegion;
+  }
+}

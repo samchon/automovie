@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanCarried,
@@ -164,7 +167,10 @@ export namespace HumanCarriedLean {
       ...turned,
       root: AutoMovieEngineVector3.subtract(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(turned), own),
+        AutoMovieEngineQuaternion.rotateVector(
+          humanPostureHeading(turned),
+          own,
+        ),
       ),
     };
   }

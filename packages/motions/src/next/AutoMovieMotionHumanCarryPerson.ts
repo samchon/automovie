@@ -1,10 +1,10 @@
 import { HumanCarriedCouplingFit as HumanCarriedCouplingFitSource } from "../compose/internal/HumanCarriedCouplingFit";
 import { HumanCarriedCouplingLoad as HumanCarriedCouplingLoadSource } from "../compose/internal/HumanCarriedCouplingLoad";
 import { HumanCarriedCouplingPose as HumanCarriedCouplingPoseSource } from "../compose/internal/HumanCarriedCouplingPose";
+import { HumanCarriedLean as HumanCarriedLeanSource } from "../compose/internal/HumanCarriedLean";
 import { HumanAssistedTransfer as HumanAssistedTransferSource } from "../lexicon/internal/HumanAssistedTransfer";
 import { HumanCarried as HumanCarriedLaw } from "../lexicon/internal/HumanCarried";
 import { HumanCarriedCoupling as HumanCarriedCouplingSource } from "../lexicon/internal/HumanCarriedCoupling";
-import { HumanCarriedLean as HumanCarriedLeanSource } from "../lexicon/internal/HumanCarriedLean";
 import { HumanCarriedLift as HumanCarriedLiftLaw } from "../lexicon/internal/HumanCarriedLift";
 import { HumanCoupled as HumanCoupledSource } from "../lexicon/internal/HumanCoupled";
 

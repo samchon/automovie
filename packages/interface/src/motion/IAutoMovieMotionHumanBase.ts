@@ -44,21 +44,66 @@ export namespace IAutoMovieMotionHumanBase {
     phases: IAutoMovieMotionHumanPhases<Instant>;
   }
 
-  /** The carrying site, on any entity. */
+  /**
+   * A base carried by a moving site (`AutoMovieMotionHumanBase.ride`): a rider
+   * on a saddle, a driver on a seat, a passenger on a deck or a tread.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IRide<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /** The carrying site, on any entity. */
     site: IAutoMovieMotionFrameTarget.ISite;
 
     /**
-     * How the body rests on the site, the support its contact window records:
-     * the seat bones (`seat`, astride or not) or the feet (`stand`).
+     * How the body rests on the site, the supports its contact windows record:
+     * the seat bones (`seat`); the seat bones with both thighs on the carrier's
+     * flanks (`astride`, a saddle or a motorcycle); both feet planted (`stand`,
+     * on `site`, or each on its own site with `feet`); or none of its own
+     * (`hang`, held by the law's grips).
      */
-    posture: "seat" | "stand";
+    posture: "seat" | "astride" | "stand" | "hang";
 
     /**
      * The share of the inverted-pendulum balance angle `atan(a_h / g)` the
      * trunk leans by against the site's horizontal acceleration, in [0, 1]: 0
-     * rides rigidly, 1 leans fully. The law states it with its source.
+     * rides rigidly, 1 leans fully. The `ride.leanShare` default when absent.
      */
-    share: number;
+    share?: number;
+
+    /**
+     * The share of the carrier's own pitch and roll since the action's start
+     * the body leans against, in [0, 1]: the seat response that keeps a rider
+     * upright while the horse rears or the deck rolls. None when absent.
+     */
+    attitude?: number;
+
+    /**
+     * Whether the site is read averaged over one period of the carrier's
+     * `stride` cycle, centred on each second, so the body rides the carrier's
+     * mean path while the back rises and falls under it, as a jockey's crouch
+     * decouples (Pfau et al. 2009, Science 325:289). The site as it moves when
+     * absent or false; a carrier publishing no `stride` cycle is refused as a
+     * participant.
+     */
+    average?: boolean;
+
+    /**
+     * Each foot on its own moving site, the root carried at their midpoint
+     * frame: standing across two horses (Roman riding), or on two moving
+     * plates. Only with `stand`; both feet on `site` when absent.
+     */
+    feet?: IAutoMovieMotionHumanBase.IFeet;
+  }
+
+  /** Two moving foot sites. */
+  export interface IFeet {
+    /** The left foot's site. */
+    left: IAutoMovieMotionFrameTarget.ISite;
+
+    /** The right foot's site. */
+    right: IAutoMovieMotionFrameTarget.ISite;
   }
 
   /**
