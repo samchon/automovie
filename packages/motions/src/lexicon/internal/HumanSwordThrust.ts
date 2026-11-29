@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanSword,
-  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -24,6 +23,7 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanSword } from "./HumanSword";
 import { HumanSwordFollow } from "./HumanSwordFollow";
 import { HumanSwordTiming } from "./HumanSwordTiming";
+import { turnedHandFrame } from "./turnedHandFrame";
 
 /*
  * The thrust of blade work: the point driven straight onto the target, from
@@ -337,7 +337,7 @@ export namespace HumanSwordThrust {
         let first: AutoMovieMotionHumanRefusal | undefined;
         for (const turn of HumanSwordThrust.TURNS)
           try {
-            return lay(turned(least, a.target, line, turn));
+            return lay(turnedHandFrame(least, a.target, line, turn));
           } catch (error) {
             if (
               !(error instanceof AutoMovieMotionHumanRefusal) ||
@@ -357,41 +357,6 @@ export namespace HumanSwordThrust {
   export const TURNS: readonly number[] = [
     0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180,
   ];
-}
-
-/*
- * A hand frame turned about a line through a point: its point carried round
- * the line and its rotation turned with it, so a tool held on the line stays
- * on it.
- * Parameter frame: The hand frame.
- * Parameter through: A point of the line, world metres.
- * Parameter axis: The line's unit direction.
- * Parameter degrees: The turn.
- * Returns: The turned frame.
- */
-function turned(
-  frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
-  through: IAutoMovieVector3,
-  axis: IAutoMovieVector3,
-  degrees: number,
-): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-  if (degrees === 0) return frame;
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    axis,
-    degrees,
-  );
-  return {
-    point: AutoMovieEngineVector3.add(
-      through,
-      AutoMovieEngineQuaternion.rotateVector(
-        turn,
-        AutoMovieEngineVector3.subtract(frame.point, through),
-      ),
-    ),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
-    ),
-  };
 }
 
 /*
