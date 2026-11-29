@@ -5,7 +5,7 @@ description: Builds a form in code, by lofting or by mesh recovery.
 
 # Crafting
 
-Craft the form in code when dimensions or parameters must control it. Otherwise propose [Diffusion](../diffusion/SKILL.md) or [Sources](../sources.md) to the user.
+Craft the form in code when dimensions or parameters must control it. Otherwise propose a generated or found mesh to the user.
 
 | Read | For |
 | --- | --- |

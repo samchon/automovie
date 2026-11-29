@@ -2,29 +2,21 @@
 
 ## Type checking
 
-Run `pnpm test:types:watch` from the repository root only when the test program has no active watch. The watch owner shares the log of completed cycles.
+Read type errors from the test program's no-emit watch, which checks its entire program. Start the watch only when none is active; its owner shares the log of completed cycles.
 
-Reuse the no-emit test watch for its entire program. Report files outside it as unchecked unless authorized to check them separately.
+Report files outside that program as unchecked unless authorized to check them separately.
 
-### Shared verification rounds
+## Verification rounds
 
-Apply the repository's correction-round rule to the completed watch cycle, tests, renders and logs.
+Collect one complete round, the finished watch cycle, tests, renders and logs, before fixing its findings by cause.
 
 Batch export changes with their readers. Check uses and collisions before editing. Pause dependent tests and captures until the batch is complete.
 
 ## Tests
 
-Follow task-specific test restrictions and any verification they require. Where tests are allowed, start with a narrow failing case, run affected tests and leave full suites to CI.
+Follow task-specific test restrictions and any verification they require. Where tests are allowed, start with a narrow failing case, run the affected tests and leave full suites to CI.
 
-Run all needed cases together with `pnpm test --include <names...>` to compile once.
-
-### Bundled runs
-
-From the root, use `pnpm test:esbuild --include <names...>` for bundled development runs. Each run builds in its own `test/bin/<process id>` and removes it at exit, so runs may overlap.
-
-It checks no types and runs no lint, so read the type-check watch first, and keep every test valid under `pnpm test`, which CI runs.
-
-Use `pnpm test` for tests that rely on the source file's `__dirname` or a computed `require` path.
+Run all needed cases in one invocation so they compile once.
 
 ## Visual changes
 

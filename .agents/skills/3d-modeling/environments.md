@@ -1,6 +1,6 @@
 # Environments
 
-Build a place, such as a furnished room, a terrain or an outdoor set, from the archetypes environment builders. The [archetypes README](https://github.com/samchon/automovie/tree/master/packages/archetypes#environments) introduces them, and their JSDoc owns their inputs.
+Build a place, such as a furnished room, a terrain or an outdoor set, from the archetypes environment builders, such as `AutoMovieArchetypeEnvironment` and `AutoMovieArchetypeEnvironmentFurnishing`. Their JSDoc owns their inputs and relations.
 
 ## Choosing the source
 
@@ -16,7 +16,7 @@ A builder or a seeded rule keeps the set deterministic and lets the environment 
 
 ## Placing by relation
 
-Place each piece by the relation that states the intent, from those the archetypes README introduces:
+Place each piece by the relation that states the intent, from those the builders' JSDoc defines:
 
 - a furnishing relation in a room or kit
 - a named anchor in the item's `at`, such as table `stack` or a terrain amenity
@@ -31,10 +31,11 @@ Type a coordinate only when no relation states the intent. A relation keeps its 
 1. Build one occurrence of the room, stand or group.
 2. Resolve each piece's `support` finding under the support rules below.
 3. Resolve each `clearance` finding under the clearance rules below.
-4. Check its look in a capture under [visual debugging](../visual-debugging/SKILL.md): first each interior from its stations, before the shot camera exists, then at the shot camera.
-   - Merge `AutoMovieRenderInspectionCamera.stationViews(environment)` into the production's `views`, spread before the production's own views so the production's names win a clash.
-   - Name the stations in the capture's `views` as `station/<space>/<station>`. Each room has four centre views, four corner views and one threshold view per opening, with eyes kept clear of its furniture. A station with no clear eye has no view, so check that part of the room from a fixed view.
+4. Capture its look under [visual debugging](../visual-debugging/SKILL.md).
+   - First capture each interior from its stations, then the shot camera.
 5. Repeat it through a kit count, woods outline or instance set.
+
+To capture stations, spread `AutoMovieRenderInspectionCamera.stationViews(environment)` into the production's `views` before the production's own views, so the production's names win a clash. Name the stations in the capture's `views` as `station/<space>/<station>`. Each room has four centre views, four corner views and one threshold view per opening, with eyes kept clear of its furniture. A station with no clear eye has no view, so check that part of the room from a fixed view.
 
 ## Support
 
@@ -65,11 +66,13 @@ A furnished room that cannot be laid out refuses with an `AutoMovieArchetypeRefu
 
 | Refused | Value |
 | --- | --- |
-| A piece in another piece or a `keepClear` area | `fix` names the nearest clear origin at the same heading, or says the room has none |
-| A piece outside the room | `feasible` and `fix` give the origin range that keeps it inside |
-| A count the room cannot hold | `feasible.maximum` is the count that fits |
-| An override of a role the room does not furnish | `feasible` lists the furnished roles |
-| A `keepClear` area outside the room | `fix` gives the room's bounds |
+| A piece in another piece or a `keepClear` area | `fix`: nearest clear origin |
+| A piece outside the room | `feasible`, `fix`: origins inside |
+| A count the room cannot hold | `feasible.maximum`: the count that fits |
+| A role the room does not furnish | `feasible`: the furnished roles |
+| A `keepClear` area outside the room | `fix`: the room's bounds |
+
+The nearest clear origin keeps the piece's heading; `fix` says so when the room has none.
 
 ## Budgets
 

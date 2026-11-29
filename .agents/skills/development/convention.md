@@ -4,7 +4,7 @@ These conventions apply to `packages/`.
 
 ## Names
 
-Use PascalCase for top-level public names with the owning package in the prefix, as in `AutoMovieEngine`. Only `@automovie/interface` omits the package name.
+Prefix top-level public names with `AutoMovie` and the owning package's name in PascalCase, as in `AutoMovieEngine`, unless the package's `AGENTS.md` sets another prefix.
 
 Use camelCase for methods and utility functions, and PascalCase for React components. Prefix interfaces and other public object contracts with `I`.
 
@@ -31,9 +31,17 @@ Name object types. Give each object variant in a union a named interface with a 
 Trust declared types. Callers match the contract, so runtime checks of a typed value only clutter the code.
 
 - Never test a typed value for its type, shape or `NaN`.
-- Never reject `Infinity`. IEEE 754 gives it a limit meaning, as three.js does for an empty `Box3`.
-- Branch at runtime only to narrow a declared union, to choose an integer-dependent calculation or to enforce a domain condition the types cannot express.
-- Decode external bytes or text by their grammar alone. Do not test the decoded numbers for `NaN` or `Infinity`.
+- Never reject `Infinity`, which IEEE 754 gives a limit meaning.
+- Decode external bytes or text by their grammar alone.
+- Never test decoded numbers for `NaN` or `Infinity`.
+
+An empty three.js `Box3`, for example, holds infinite bounds by design. Branch at runtime only to narrow a declared union, to choose an integer-dependent calculation or to enforce a domain condition the types cannot express.
+
+## Algorithms
+
+Each algorithm has one owner, so search for it before writing a helper.
+
+Port each algorithm whole from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source. Invent none, and copy no source under any other license. Cite the source as an upstream reference. Add each Apache-2.0 port to `THIRD_PARTY_NOTICES.md` in the same change.
 
 ## Comments
 

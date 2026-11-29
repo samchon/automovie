@@ -1,6 +1,6 @@
 # Instrument
 
-The [render README](../../../packages/render/README.md) documents request keys.
+The inspector in `viewer` and the capture host in `cli` drive this package's core with the same request text. This page states what the instrument draws, plans, records and omits; the [capture request reference](capture-requests.md) documents the request keys.
 
 ## Drawing
 
@@ -10,13 +10,13 @@ The inspector URL, CLI and component props use the same text request parsed by `
 
 ### Selection by identity
 
-Use scene paths joined with `/` to [select](capture.md#subject), hide, label, color or frame objects and marks. An empty match is refused.
+Use scene paths joined with `/` to [select](../../../.agents/skills/visual-debugging/capture.md#subject), hide, label, color or frame objects and marks. An empty match is refused.
 
 A sweep expands a pattern into units and plans each unit alone and with the neighbors whose boxes lie within a stated margin; a unit with no neighbor is drawn once.
 
 ### Marks
 
-Owners supply [marks](passes.md#marking-what-a-measurement-found) as paths, kinds, legend labels, colors, points, polylines, segments or arrows, anomaly flags and followed objects.
+Owners supply [marks](../../../.agents/skills/visual-debugging/passes.md#marking-what-a-measurement-found) as paths, kinds, legend labels, colors, points, polylines, segments or arrows, anomaly flags and followed objects.
 
 The instrument measures mesh edges, defects and trails. The engine supplies articulated marks for bones, joints, contact forces, balance, range of motion, contact slip and clearance. Flag failed bounds.
 
@@ -35,13 +35,13 @@ A named direction may be orthographic for scale-true lengths, and may frame only
 
 A named direction uses one camera fitted across the planned times. A follow view fits each time separately. Use trails to track travel in follow views.
 
-Reuse each recorded camera's fixed request text in later [comparisons](comparison.md#matched-cells).
+Reuse each recorded camera's fixed request text in later [comparisons](../../../.agents/skills/visual-debugging/comparison.md#matched-cells).
 
 A pass combines shade and marks. It can hide or section surfaces or draw marks through them. Set mark width in output pixels. Keep the same camera across passes of a view.
 
 ### Motion
 
-Read stills in [time order](capture.md#times). Trails mark selected paths with a tick per sample and highlight the captured instant.
+Read stills in [time order](../../../.agents/skills/visual-debugging/capture.md#times). Trails mark selected paths with a tick per sample and highlight the captured instant.
 
 ## Capture output
 
@@ -59,7 +59,7 @@ The plan refuses, naming the cause:
 
 ### Reader budget
 
-Follow the [reader budget](capture.md#stills-and-sheets). Default to a 1568 px longest edge and 200 px minimum cell edge. Captions count toward sheet size outside the cell. Downsample by averaging or nearest pixel for exact values. Keep stills at or below source size.
+Follow the [reader budget](../../../.agents/skills/visual-debugging/capture.md#stills-and-sheets). Default to a 1568 px longest edge and 200 px minimum cell edge. Captions count toward sheet size outside the cell. Downsample by averaging or nearest pixel for exact values. Keep stills at or below source size.
 
 ### Record
 
@@ -69,7 +69,7 @@ Record revision, request, budget, layout, times and event windows. Record each c
 
 ### Comparison
 
-Match cells under [comparison](comparison.md#matched-cells). Compare same-backend pixels at the stated tolerance. Show the earlier still, later still and difference for each changed pair.
+Match cells under [comparison](../../../.agents/skills/visual-debugging/comparison.md#matched-cells). Compare same-backend pixels at the stated tolerance. Show the earlier still, later still and difference for each changed pair.
 
 ### Video files
 
@@ -84,13 +84,13 @@ Sample the video itself. Detect cuts at the configured FFmpeg threshold (default
 | In-page comparison | The capture writes sheets for still inspection |
 | Sound | The instrument draws pictures; a film's sound is judged by listening |
 
-Supply skin weights, UVs and curvature as marks when needed under [form inspection](../3d-modeling/inspection.md#fields-judged-only-where-needed).
+Supply skin weights, UVs and curvature as marks when needed under [form inspection](../../../.agents/skills/3d-modeling/inspection.md#fields-judged-only-where-needed).
 
 ## Hosts
 
 ### The inspector page
 
-Mount the [viewer inspector](../../../packages/viewer/README.md#inspector-page) over the same subject module as capture.
+Mount the viewer inspector with `AutoMovieViewerInspector.mountPage` over the same subject module as capture.
 
 The page's state is one request: every panel edits it, the address carries it, and the page shows the capture command that repeats the picture. An address the grammar refuses opens the request that asks for nothing and shows the refusal.
 
@@ -98,7 +98,7 @@ Use the CLI's inspect mode for modules without their own page. It validates the 
 
 ### The capture command
 
-Run `automovie` in the production folder. Use the [request keys](../../../packages/render/README.md#request-keys) and select the subject module or video, root and browser backend.
+Run `automovie` in the production folder. Use the [request keys](capture-requests.md) and select the subject module or video, root and browser backend.
 
 Draw the production's own bundled page in headless Chromium. Default to software rendering and record the backend. Sample video via FFmpeg from the production's file or the environment-named path, using its clock and size.
 

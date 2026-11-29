@@ -7,7 +7,7 @@ description: Measures AutoMovie on real productions and traces observed failures
 
 ## Examples workspace
 
-`examples/` is the independent [AutoMovie examples repository](https://github.com/samchon/automovie-examples). Run commissions there to measure what AutoMovie delivers. Productions under `movies/shorts/` and `movies/series/` share agent instructions and each have a `PROJECT.md`.
+Run commissions in the [examples workspace](../project/SKILL.md#productions) to measure what AutoMovie delivers. Its productions under `movies/shorts/` and `movies/series/` share agent instructions, and each has a `PROJECT.md`.
 
 ## Scaffold wiring
 

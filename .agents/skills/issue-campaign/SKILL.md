@@ -62,7 +62,7 @@ On the integrated head, run [overall self-review](../review/SKILL.md#overall-sel
 
 ### 7. Next cycle
 
-After merge, `git pull --ff-only` on `master`, delete the topic branch, remove only the temporary paths the campaign created, and start the next cycle.
+After the merge, delete the topic branch, remove only the temporary paths the campaign created, and start the next cycle.
 
 ## Handoff
 

@@ -47,4 +47,4 @@ Review files the adapter cannot address, including default-export configs and gl
 
 Adding, renaming or removing an H2 requires an authorized migration of its Evidence references.
 
-The common, design and implementation checklists ship through scaffold placeholders. Productions answer in doc comments. Follow the [shared skill rules](../prompting/structure.md#shared-skills) and [scaffold distribution](../development/validation.md#scaffold-distribution).
+The common, design and implementation checklists also ship to productions through scaffold placeholders, and productions answer them in doc comments. Word each of their items so it holds in any codebase.

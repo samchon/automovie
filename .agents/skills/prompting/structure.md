@@ -8,11 +8,17 @@ Fix the application when an existing rule covers the failure. Fix the owner and 
 
 Record a lesson learned in a production or campaign at the owner of the rule it adds or changes, not in a separate list of lessons.
 
+When shortening instructions, keep every rule. Delete a sentence only after its rule lives at its owner or in an executable check.
+
 ## Entry files
 
-Keep `AGENTS.md` under 200 lines. Give each top-level skill a verb-led trigger. Include only the rules a reader needs across sessions or to start. Keep only `@AGENTS.md` in `CLAUDE.md`.
+Keep the root `AGENTS.md` under 200 lines. Give each top-level skill a verb-led trigger. Include only the rules a reader needs across sessions or to start. Keep only `@AGENTS.md` in each `CLAUDE.md`.
 
-`AGENTS.md` alone may briefly restate essential rules that readers need before following the task links. Link to the rule owner for the full guidance.
+Put a rule that holds only inside one folder, such as a package, in that folder's `AGENTS.md`. Keep skills for practice that holds across folders.
+
+An `AGENTS.md` may briefly restate essential rules that readers need before following its links. Link to the rule owner for the full guidance.
+
+Keep rules for agents out of READMEs, which introduce the project to people. Cite a README only for the commands it documents.
 
 ## Skill files
 
@@ -26,7 +32,7 @@ Use heading slugs as link targets. Add an explicit anchor only when a link must 
 
 ## Portals and resources
 
-Start at `AGENTS.md` and follow the relevant `SKILL.md` and task links. Open only the resources the current task needs.
+Start at the root `AGENTS.md` and follow the relevant `SKILL.md` and task links. Open only the resources the current task needs.
 
 When a skill covers several substantial topics that can be read independently, make `SKILL.md` a portal. Keep the scope, shared rules and task-specific links there. Put each topic in a separate document in the skill folder. Use nested folders and portals when they help a reader reach the right topic.
 
@@ -34,7 +40,11 @@ Give each resource one task and a name that describes it. Name a child router fo
 
 ## Link direction
 
-Link from a portal to its children and from a consumer to the rule it uses. A child never links to an ancestor. A referenced page never links back to a page that references it.
+Link from a portal to its children and from a consumer to the rule it uses. A child never links to an ancestor, and a rule never links to its consumers.
+
+Keep the link graph acyclic: no page links, directly or through other pages, back to a page that leads to it.
+
+A folder's `AGENTS.md` links to the skills it applies. A skill never links to a folder's `AGENTS.md`.
 
 ## Shared skills
 

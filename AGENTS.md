@@ -39,7 +39,7 @@ Directors, writers, reviewers and Evidence answerers pursue perfection. Each ins
 
 ## Skills
 
-Open the applicable skill and only the pages it routes you to for this task.
+Open the applicable skill and only the pages it routes you to for this task. Before changing files under a folder with its own `AGENTS.md`, such as a package, `test/` or `website/`, read that file.
 
 | Skill | Use when |
 | --- | --- |
@@ -48,7 +48,7 @@ Open the applicable skill and only the pages it routes you to for this task.
 | [contracts](.agents/skills/contracts/SKILL.md) | Change or review source, tests or Evidence selection |
 | [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests or workflows |
 | [documentation](.agents/skills/documentation/SKILL.md) | Write a repository document |
-| [human](.agents/skills/human/SKILL.md) | Work on or oversee the Human package, figures or viewer |
+| [human](.agents/skills/human/SKILL.md) | Model or verify human anatomy, the polygon man or its viewer |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
 | [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, its vocabulary, laws or retargeting |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or supervise authorized subagents |
@@ -58,4 +58,3 @@ Open the applicable skill and only the pages it routes you to for this task.
 | [review](.agents/skills/review/SKILL.md) | Review or self-review |
 | [scaffold-prompting](.agents/skills/scaffold-prompting/SKILL.md) | Change instructions shipped to productions |
 | [visual-debugging](.agents/skills/visual-debugging/SKILL.md) | Inspect pictures or change a viewer or capture |
-| [website](.agents/skills/website/SKILL.md) | Change public website pages, design, docs or baked takes |

@@ -11,12 +11,25 @@ Work alone unless the user requests subagents. Use the authorized count and work
 
 ## Supervision
 
-Audit every 10 minutes unless the user sets another interval.
+### Starting or resuming
+
+Confirm the checkout, branch, worktree state, published revision, active writers and next pending acceptance step. Read the issue, pull request, handoff, last audit, governing rules and the evidence for the last accepted result. Record user corrections as requirements.
+
+Assign one writer per coupled source. Give each worker its owners, scope, governing user rules, expected evidence and output locations. Use fewer workers when their work overlaps or shares a mutable input.
+
+Workers choose their sources, make implementation decisions, and edit and verify within scope without waiting for approval. Audit their work afterwards. For a violation, name the exact rule and the affected code, have the owner remove the unsupported change, and require renewed research at the cause. Preserve verified independent work.
+
+### Audits
+
+Audit every 10 minutes unless the user sets another interval. Start the clock with the assignment and keep the schedule through edits, long computations, worker waits and CI waits, bounding each wait by the next deadline. Use the actual local time with its offset. When an audit runs late, record the scheduled and actual times and the reason, and keep the established cadence.
 
 1. Inspect the work.
-   - Read changes and new files.
+   - Read the actual diff, new files and live process state.
    - Check instructions, decisions, skills and scope.
-   - Read the latest completed checks.
+   - Compare the working method with the user's instructions.
+   - Check who edits each shared source and how long long runs have taken.
+   - Read the latest completed checks, images and logs.
+   - Verify the revision, case and files that produced each result.
 2. Address findings.
    - Group failures by cause.
    - Warn owners and order fixes.

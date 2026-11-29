@@ -11,9 +11,7 @@ AutoMovie produces reproducible geometry, staging, motion and timing from an LLM
 
 ### Coarse models, detailed motion
 
-The `render` package draws the polygon man from the canonical body `human` prepares. Author motion that realizes the intended performance and interactions.
-
-Develop and verify motion on coarse models. Enable detail on the same entity for delivery when commissioned.
+Develop and verify motion on coarse models, and author it to realize the intended performance and interactions. Enable detail on the same entity for delivery when commissioned.
 
 ### Representations
 
@@ -42,9 +40,9 @@ A production records its adopted decisions in its own `PROJECT.md` and its creat
 
 ### Authorable capability
 
-Put authorable types in `interface`. Use closed unions and parameters. Extend `interface` and `engine` with additive axes for new objects and motions.
+Put authorable types in `interface` as closed unions and parameters. Add a new kind of object or motion as an additive axis of the owning contract and package.
 
-Product packages and the scaffold provide general capability. Extend the engine when it cannot express commissioned work. Keep finished content in productions to preserve the subject-independence benchmark.
+Product packages and the scaffold provide general capability. Extend the owning package when the product cannot express commissioned work. Keep finished content in productions to preserve the subject-independence benchmark.
 
 ## Out of scope
 
@@ -72,40 +70,30 @@ Fixed bytes with provenance are in scope. Nondeterministic completion is exclude
 
 ## Packages
 
-Inventories are in the [root README](../../../README.md#packages) and the package READMEs.
+Each package's `AGENTS.md` states what it owns, how to extend it and its own checks.
 
 | Package | Owns |
 | --- | --- |
-| `interface` | Canonical domain and common contracts, with the authoring AST |
-| `engine` | Deterministic computation, admission and universal motion |
-| `motions` | Human action content |
+| `interface` | Pure contracts, with the authoring AST |
+| `engine` | Deterministic computation, admission and universal machinery |
+| `motions` | Action laws for every entity, and what runs them |
 | `human` | The human figure generated from typed parameters by code |
-| `archetypes` | Seeded coarse objects and the affordances people act on |
+| `archetypes` | Entity production: geometry, affordances and data tables |
 | `recovery` | Reference-mesh reconstruction |
 | `ingest` | Deterministic decoding and inspection of external media bytes |
-| `render` | Scene building, drawing, passes, inspection and capture records |
+| `render` | Scene building, drawing, passes, inspection and capture plans |
 | `viewer` | The interactive display, a React library |
 | `cli` | The `automovie` creator and capture, render and review hosts |
 | `evidence` | Engineering and optional narrative checks for native Evidence |
-| `template/scaffold` | Shipped production prompts, contracts and config |
+| `template` | Shipped production prompts, contracts and config |
 
-`archetypes` covers objects, furniture, architecture, vehicles, animals and weapons, and no product package depends on it. `render` also owns capture plans, frame schedules and encoding plans, and launches nothing. `cli` installs `template/scaffold`.
+Motion splits three ways. `motions` owns every action law, for people and for animals, vehicles, fixtures and props. `engine` keeps universal motion primitives and machinery with cited practice and no action vocabulary. `archetypes` produces the moving entity and its data tables, such as species gaits and vehicle parameters, and plans no motion.
 
-`interface` owns the pure contracts exposed by `engine`, `human`, `motions`, `recovery`, `ingest` and `render`, including inputs, results and callbacks. Keep runtime code, frontend contracts and types with implementation dependencies in their owning packages. Reuse common model, affordance, body, rig and geometry types for new assets.
+No product package depends on `archetypes`.
 
-Only `render` and `viewer` import `three.js` in their public surface. A package's subject module, kept out of its barrel, may import it to build what the shared instrument draws, which is how the Human figure is inspected.
+Only `render` and `viewer` expose `three.js` in their public surface. A package's subject module, kept out of its barrel, may import it to build what the instrument draws.
 
-### Hosts
-
-Inject files, processes and pages into `render` through hosts. Keep `node:` and React imports out. Test reusable behavior with an in-memory host. `viewer` owns display and `cli` owns FFmpeg and browser capture.
-
-### Motion
-
-`motions` owns every action law and what runs it; `engine` keeps only universal motion primitives with cited practice and no action vocabulary.
-
-### Recovery
-
-Keep recovery algorithms, policy, workflows and hosts in `recovery`. Keep its pure contracts in `interface`, shared math and surface generation in `engine`, and display in `viewer`.
+`render` plans and draws but launches nothing. Files, processes and pages reach it through hosts, which `viewer` and `cli` implement.
 
 ### Productions
 
