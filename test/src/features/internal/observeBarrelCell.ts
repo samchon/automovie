@@ -34,6 +34,7 @@ export function observeBarrelCell(
   return { halfWidth, halfDepth, length: 2 * rim };
 }
 
+/** The barrel cell's measured shape and the independent girth check. */
 export namespace observeBarrelCell {
   /** A barrel measured from its cell. */
   export interface IBarrel {
