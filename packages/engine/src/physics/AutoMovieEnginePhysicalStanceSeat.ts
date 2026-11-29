@@ -9,7 +9,7 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
    *
    * - Seated: its sole's far edge rises by the outline's span times the sine of
    *   its turn from the plant; it leaves seated above
-   *   `AutoMovieEnginePhysicalStanceBalance.UNSEAT` and returns below `RESEAT`,
+   *   `AutoMovieEnginePhysicalStanceBalance.LIFT` and returns below `RESEAT`,
    *   each held for `DWELL` (Coros, Beaudoin and van de Panne 2010, Section
    *   3.3).
    * - Load: the floor's measured normal force, low-passed over `LOAD_SECONDS`; it
@@ -79,7 +79,7 @@ function updateSeat(input: IUpdateSeatInput): boolean {
     input.spread - (seat.relief ?? input.spread),
   );
   const opposite: boolean = seat.seated
-    ? lift > AutoMovieEnginePhysicalStanceBalance.UNSEAT
+    ? lift > AutoMovieEnginePhysicalStanceBalance.LIFT
     : lift < AutoMovieEnginePhysicalStanceBalance.RESEAT;
   if (!opposite) seat.since = input.seconds;
   else if (

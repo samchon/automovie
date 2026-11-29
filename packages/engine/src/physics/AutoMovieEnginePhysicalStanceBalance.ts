@@ -61,27 +61,24 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
   export const INTEGRAL: number = 0.15;
 
   /**
-   * How far a planted foot may rise before it no longer bears, and how far its
-   * edge may lift before it is no longer seated, metres: the project's foot
-   * lift verdict bound (`AutoMovieMotionHumanAuditLimits.lift`, 5 mm), not the
-   * solver's momentary contact, which flickers on a loaded foot.
+   * The project's foot lift bound, metres: how far a planted foot may rise
+   * before it no longer bears, and how far a seated sole's edge may lift before
+   * it is unseated, held for `DWELL`. The motion audit's lift verdict reads the
+   * same bound (`AutoMovieMotionHumanAuditLimits.lift`). It is the contact
+   * skin, not the solver's momentary contact, which flickers on a loaded foot:
+   * an edge raised by less than the skin still bears within it, so neither a
+   * creep of 0.1 degree over a 27 cm sole, 0.47 mm, nor the solver's 0.1 mm
+   * contact tolerance unseats it. The largest quiet-stance lifts of the P0 runs
+   * (the canonical Human's 0.12 mm, the four-support primitive's 0.034 mm) lie
+   * far below it.
    */
   export const LIFT: number = 0.005;
 
   /**
-   * The sole lift above which a seated foot is unseated and below which an
-   * unseated one is seated again, metres, each held for `DWELL`: twice the
-   * largest quiet-stance lift and twice that again (the canonical Human's 0.12
-   * mm, the four-support primitive's 0.034 mm, from their P0 runs), but never
-   * below the contact skin, `LIFT`, and half of it: an edge raised by less than
-   * the skin still bears within it, so a creep of 0.1 degree over a 27 cm sole,
-   * 0.47 mm, does not unseat it, nor does the solver's 0.1 mm contact tolerance
-   * (derived).
+   * The sole lift below which an unseated foot is seated again, metres, held
+   * for `DWELL`: half of `LIFT`, so seating has hysteresis.
    */
-  export const UNSEAT: number = Math.max(4 * 0.00012, LIFT);
-
-  /** The sole lift below which an unseated foot is seated again, metres. */
-  export const RESEAT: number = Math.max(2 * 0.00012, LIFT / 2);
+  export const RESEAT: number = LIFT / 2;
 
   /** The dwell of a seating change, seconds. */
   export const DWELL: number = 1 / 60;
