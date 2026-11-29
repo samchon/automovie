@@ -240,7 +240,7 @@ export namespace HumanDigitFit {
           )
         )
           return undefined;
-        digits.push({ points: phalanges(bones, chain), radius: chain.radius });
+        digits.push({ points: phalanges(bones, chain), radii: chain.radii });
       }
       const shapes: IHangingShape[] = [];
       for (const collider of placed) {
@@ -355,7 +355,7 @@ export namespace HumanDigitFit {
           for (const digit of hand.digits)
             for (let i: number = 1; i < digit.points.length; ++i) {
               const depth: number =
-                digit.radius -
+                digit.radii[i - 1]! -
                 segmentDistance(digit.points[i - 1]!, digit.points[i]!);
               if (Math.abs(depth) <= roundoff)
                 return undefined;
@@ -437,11 +437,12 @@ interface IHangingHand {
 }
 
 /*
- * World-metre centres of successive phalanges and their capsule radius.
+ * World-metre centres of successive phalanges and each phalanx's capsule
+ * radius, by the segment it starts.
  */
 interface IHangingDigit {
   points: readonly IAutoMovieVector3[];
-  radius: number;
+  radii: readonly number[];
 }
 
 /*

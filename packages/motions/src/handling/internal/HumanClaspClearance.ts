@@ -156,7 +156,7 @@ function placedDigits(
                 AutoMovieEngineQuaternion.rotateVector(from.worldRotation, chain.tip),
               )
             : bones.get(next)!.worldPosition,
-        radius: chain.radius,
+        radius: chain.radii[index]!,
       });
     }
   }
