@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -32,6 +33,8 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * 3. A bearing that ends inside the action while it replaces both standing feet,
  *    every entry support, is refused with `base` on `replaces`; one that bears
  *    past the action is not.
+ * 4. A held prop's point no hand holds is refused with `participant` on
+ *    `effector.prop`; a worn prop's point with `parameter` on `effector`.
  */
 export async function test_motions_authoring_support_bear(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -154,4 +157,55 @@ export async function test_motions_authoring_support_bear(): Promise<void> {
     "bearing past the action keeps a support",
     past.primitives.length === 1,
   );
+
+  // 4. Prop points: a held prop no hand holds, and a worn one.
+  const floor: IAutoMovieMotionFrameTarget = {
+    type: "world",
+    transform: {
+      position: { x: 0.3, y: 0, z: 0.2 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  };
+  for (const [label, effector, kind, axis] of [
+    [
+      "an unheld cane",
+      { type: "held", prop: "cane" },
+      "participant",
+      "effector.prop",
+    ],
+    [
+      "a worn shield",
+      { type: "worn", prop: "shield" },
+      "parameter",
+      "effector",
+    ],
+  ] as const)
+    TestValidator.predicate(
+      `${label}'s point is refused`,
+      refusedAs(
+        (): unknown =>
+          AutoMovieMotionHumanBearing.bear(context, {
+            effector,
+            target: floor,
+            phases,
+            from: "contact",
+          }),
+        kind,
+        axis,
+      ),
+    );
+}
+
+/* Whether a call refuses with the kind on the axis. */
+function refusedAs(run: () => unknown, kind: string, axis: string): boolean {
+  try {
+    run();
+    return false;
+  } catch (error: unknown) {
+    return (
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === kind &&
+      error.axis === axis
+    );
+  }
 }

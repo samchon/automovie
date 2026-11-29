@@ -29,7 +29,8 @@ export namespace AutoMovieMotionHumanBearing {
    * `AutoMovieMotionHumanBase.ride`.
    *
    * Inputs: `effector`, the bearing part (a hand, a foot, the pelvis, the back,
-   * a knee, an elbow, a forearm, the head); `target`, the surface's frame, `+Y`
+   * a knee, an elbow, a forearm, the head, or a point of a held prop such as a
+   * cane's tip); `target`, the surface's frame, `+Y`
    * out of it (an entity's site claims that site); `phases`, the act's phases;
    * `from`, the instant it bears from; `to`, the instant it lets go (absent: it
    * bears past the action); `replaces`, the supports it takes over, released
@@ -38,11 +39,13 @@ export namespace AutoMovieMotionHumanBearing {
    * Result: a part. A hand or a foot is brought onto the surface by
    * `AutoMovieMotionHumanReach` (its limb's channels, defaults and any trunk
    * lean are that owner's), a flat palm free to turn about its own normal on
-   * the surface and a sole held whole. Any other part writes no channel: the
-   * base or an earlier part must bring it there. The part adds one contact
-   * window on the surface over the bearing window, and, on an entity's site, a
-   * claim in the part's role (`seat`, `back`, `knee`, `foot`, `grip`, or `lean`
-   * for an elbow, a forearm or the head).
+   * the surface and a sole held whole. A held prop's point is brought there by
+   * the arm holding the prop, and its bearing is recorded on that hand. Any
+   * other part writes no channel: the base or an earlier part must bring it
+   * there. The part adds one contact window on the surface over the bearing
+   * window, and, on an entity's site, a claim in the part's role (`seat`,
+   * `back`, `knee`, `foot`, `grip`, or `lean` for an elbow, a forearm, the head
+   * or a held prop's point).
    *
    * Refusals:
    *
@@ -52,7 +55,12 @@ export namespace AutoMovieMotionHumanBearing {
    * - `reach` (axis `target`): the hand or foot cannot reach the surface from the
    *   base; move the base closer;
    * - `affordance` (axis `target`): another holder occupies the site over the
-   *   window; choose another site or time.
+   *   window; choose another site or time;
+   * - `participant` (axis `effector.prop`): neither hand holds the prop whose
+   *   point bears; take it into a hand first, or bear the hand itself;
+   * - `parameter` (axis `effector`): a worn prop's point, whose wearing
+   *   segment the entry does not record; bear that segment (the hand for a
+   *   glove, the forearm for a strapped shield).
    *
    * Variation: a hand's or foot's path varies with skill and seed as
    * `AutoMovieMotionHumanReach` varies it; the contact and claim do not.
@@ -65,8 +73,8 @@ export namespace AutoMovieMotionHumanBearing {
    * @param props The body part, the surface, the window and the supports it
    *   replaces.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `base`, `reach` or `affordance`, as
-   *   above.
+   * @throws {AutoMovieMotionHumanRefusal} `base`, `reach`, `affordance`,
+   *   `participant` or `parameter`, as above.
    */
   export function bear(
     context: IAutoMovieMotionHumanActionContext,

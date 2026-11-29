@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
@@ -25,9 +26,12 @@ import { HumanHand } from "../../posture/internal/HumanHand";
  *
  * A hand or a foot is carried there by `Reach.arm`/`Reach.leg`, its goal the
  * surface's frame with the contact free to slide in the surface's plane (a
- * slab about its +Y). Any other part (the seat bones, the back, a knee, a
- * forearm, an elbow, the head) bears where the base puts it: this part writes
- * no channel for it, and the base or an earlier part must bring it there.
+ * slab about its +Y). A held prop's point (a cane's tip, a crutch's foot) is
+ * carried there by the arm that holds the prop, and its bearing is recorded on
+ * that hand. Any other part (the seat bones, the back, a knee, a forearm, an
+ * elbow, the head) bears where the base puts it: this part writes no channel
+ * for it, and the base or an earlier part must bring it there. A worn prop's
+ * point is refused: bear the segment that wears it.
  * The part adds one contact window over the bearing window on the support the
  * target names, and a slot claim when the target is an entity's site, in the
  * role the bearing part plays. The supports `replaces` names are released at
@@ -44,11 +48,17 @@ export function motionHumanSupportBear(
   const to: number =
     props.to === undefined ? duration : props.phases.at(props.to);
   const part: IAutoMovieMotionHumanContactWindow["part"] = windowPart(
+    context,
     props.effector,
   );
   if (props.to !== undefined && props.replaces !== undefined) {
     const released: ReadonlySet<string> = new Set(
-      props.replaces.map(windowPart),
+      props.replaces.map(
+        (
+          effector: IAutoMovieMotionHumanEffector,
+        ): IAutoMovieMotionHumanContactWindow["part"] =>
+          windowPart(context, effector),
+      ),
     );
     if (
       context.entry.supports.length !== 0 &&
@@ -86,11 +96,18 @@ export function motionHumanSupportBear(
           },
         }
       : { effector: props.effector, target: props.target };
-  const limb: IAutoMovieMotionHumanAuthoring.IPart | null =
+  // A held prop's point is carried there by the arm that holds it.
+  const arm: AutoMovieHumanSide | null =
     props.effector.type === "hand"
+      ? props.effector.side
+      : props.effector.type === "held"
+        ? holdingSide(context, props.effector)
+        : null;
+  const limb: IAutoMovieMotionHumanAuthoring.IPart | null =
+    arm !== null
       ? AutoMovieMotionHumanReach.arm(context, {
           phases: props.phases,
-          side: props.effector.side,
+          side: arm,
           stages: [
             {
               type: "goal",
@@ -143,7 +160,7 @@ export function motionHumanSupportBear(
             role: roleOf(props.effector),
             holder: {
               entity: context.subject,
-              effector: effectorId(props.effector),
+              effector: part === "seat" ? "pelvis" : part,
             },
             from,
             to: props.to === undefined ? Infinity : to,
@@ -161,9 +178,14 @@ export function motionHumanSupportBear(
 }
 
 /*
- * The contact-window part a bearing effector's contact is recorded on.
+ * The contact-window part a bearing effector's contact is recorded on: the
+ * body part itself, or for a held prop's point the hand holding the prop,
+ * through which its bearing reaches the body. A worn prop's point is refused,
+ * since the entry records which hand holds a prop but not which segment wears
+ * one.
  */
 function windowPart(
+  context: IAutoMovieMotionHumanActionContext,
   effector: IAutoMovieMotionHumanEffector,
 ): IAutoMovieMotionHumanContactWindow["part"] {
   switch (effector.type) {
@@ -182,7 +204,35 @@ function windowPart(
     case "elbow":
     case "forearm":
       return `${effector.side}LowerArm`;
+    case "held":
+      return `${holdingSide(context, effector)}Hand`;
+    case "worn":
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "effector",
+        value: effector,
+        reason: `a point of the worn ${effector.prop} bears where the segment wearing it is`,
+        fix: "bear the segment that wears it: the hand for a glove, the forearm for a strapped shield",
+      });
   }
+}
+
+/*
+ * The hand holding a held prop at the entry, refused when neither does.
+ */
+function holdingSide(
+  context: IAutoMovieMotionHumanActionContext,
+  effector: IAutoMovieMotionHumanEffector.IHeld,
+): AutoMovieHumanSide {
+  if (context.entry.holds.left === effector.prop) return "left";
+  if (context.entry.holds.right === effector.prop) return "right";
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "participant",
+    axis: "effector.prop",
+    value: effector.prop,
+    reason: `neither hand holds ${effector.prop} when the act begins`,
+    fix: "take the prop into a hand before the act, or bear the hand itself",
+  });
 }
 
 function windowKind(
@@ -213,13 +263,12 @@ function roleOf(
     case "elbow":
     case "forearm":
     case "head":
+    case "held":
+    case "worn":
+      // A prop's point pressed on the site leans on it, as a cane's tip or a
+      // crutch's foot does on a step.
       return "lean";
   }
-}
-
-function effectorId(effector: IAutoMovieMotionHumanEffector): string {
-  const part: string = windowPart(effector);
-  return part === "seat" ? "pelvis" : part;
 }
 
 /*
