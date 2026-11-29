@@ -5,6 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
+import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
+import { QuadrupedRecord } from "./QuadrupedRecord";
+
 /**
  * A quadruped's barrel, the trunk's and the hindquarters' solid. Its cross
  * section is an ellipse whose perimeter is the heart girth. The capsule runs
@@ -363,7 +367,7 @@ export namespace QuadrupedBarrel {
     return result;
   }
 
-  /** A posed barrel read from its part. */
+  /** A posed barrel: its part's frame with the barrel its producer published. */
   export interface IBar {
     /** The rear end's centre, model metres. */
     from: IAutoMovieVector3;
@@ -382,35 +386,32 @@ export namespace QuadrupedBarrel {
   }
 
   /**
-   * Read a barrel from its posed part.
+   * A barrel as posed: its part's current frame and the section and axis its
+   * producer published (`AutoMovieArchetypeQuadruped.IRecord`), which its cell
+   * was generated from.
    *
-   * The cylinder rings hold the only vertices at the full half-width, and they
-   * lie at the axis's ends. The section and the axis are therefore read back
-   * exactly from the hull's own vertices.
-   *
-   * @param part Any part of a quadruped laid by
-   *   `AutoMovieArchetypeQuadrupedBody.lay`.
-   * @returns The barrel, or null for a part other than the transformed trunk or
-   *   hindquarters mesh.
+   * @param animal A quadruped, at rest or posed.
+   * @param id The trunk or the hindquarters.
+   * @returns The barrel.
+   * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
+   * @throws {RangeError} When the animal has no transformed part of that id.
    */
-  export function read(part: IAutoMovieModelPart): IBar | null {
-    if (
-      !PARTS.has(part.id) ||
-      part.geometry.type !== "mesh" ||
-      part.transform === null
-    )
-      return null;
-    const positions: readonly number[] = part.geometry.mesh.positions;
-    let halfWidth: number = 0;
-    let halfDepth: number = 0;
-    for (let i: number = 0; i < positions.length; i += 3) {
-      halfWidth = Math.max(halfWidth, Math.abs(positions[i]!));
-      halfDepth = Math.max(halfDepth, Math.abs(positions[i + 2]!));
-    }
-    let half: number = 0;
-    for (let i: number = 0; i < positions.length; i += 3)
-      if (Math.abs(positions[i]!) === halfWidth)
-        half = Math.max(half, Math.abs(positions[i + 1]!));
+  export function posed(
+    animal: {
+      archetype: string;
+      record?: IAutoMovieArchetypeRecord;
+      parts: readonly IAutoMovieModelPart[];
+    },
+    id: "trunk" | "hindquarters",
+  ): IBar {
+    const barrel: AutoMovieArchetypeQuadrupedBody.IBarrelPart =
+      QuadrupedRecord(animal).barrel[id];
+    const part: IAutoMovieModelPart | undefined = animal.parts.find(
+      (candidate: IAutoMovieModelPart): boolean => candidate.id === id,
+    );
+    if (part?.transform === undefined || part.transform === null)
+      throw new RangeError(`The quadruped has no transformed ${id}`);
+    const half: number = barrel.length / 2;
     const frame: IAutoMovieTransform = part.transform;
     const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       frame.rotation,
@@ -428,7 +429,7 @@ export namespace QuadrupedBarrel {
         z: frame.translation.z + offset.z,
       },
       length: 2 * half,
-      section: { halfWidth, halfDepth },
+      section: { ...barrel.section },
       frame: {
         translation: { ...frame.translation },
         rotation: { ...frame.rotation },
@@ -522,11 +523,6 @@ const PANELS: number = 8;
  * the error, so six leave it at rounding.
  */
 const NEWTON: number = 6;
-
-/*
- * The parts the barrel draws.
- */
-const PARTS: ReadonlySet<string> = new Set(["trunk", "hindquarters"]);
 
 /*
  * Rings on each half-ellipsoid end, the cylinder's rim included; the pole

@@ -22,6 +22,7 @@ import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSite } from "./AutoMovieArchetypeSite";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
+import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
 import { ArchetypeBody } from "./internal/ArchetypeBody";
 import { ArchetypeShapes } from "./internal/ArchetypeShapes";
 import { archetypeAffordance } from "./internal/archetypeAffordance";
@@ -179,6 +180,15 @@ export class AutoMovieArchetype<
   /** Rest mass, centre of mass and inertia, or null for a visual-only model. */
   public get properties(): Physical {
     return this.#rest.properties;
+  }
+
+  /**
+   * What the producer built the model from (`IAutoMovieArchetypeRecord`), kept
+   * through every pose and articulation; undefined for a producer that
+   * publishes none.
+   */
+  public get record(): IAutoMovieArchetypeRecord | undefined {
+    return this.#rest.record;
   }
 
   /** Producer-owned convex wall cells, shared with placed assemblies. */
@@ -407,19 +417,20 @@ export class AutoMovieArchetype<
    *   as this archetype's.
    * @param frames Complete carrier contact frames, or omitted to retain rest
    *   origins; explicit held-span tangents are derived afterward.
-   * @param cells Convex cells replacing the rest cells of the same part ids,
-   *   for parts whose convex solid changed shape in the pose, such as a
-   *   breathing barrel; each binds its part's new geometry. The rest mass
-   *   properties are kept.
+   * @param reshape For a pose that changes the shape the producer generated,
+   *   such as a breathing barrel: the producer's record at that shape and the
+   *   convex cells it generates, replacing the rest cells of the same part ids,
+   *   each binding its part's new geometry. The rest mass properties are kept.
+   *   Absent for a pose that only moves parts.
    * @returns A new archetype at rest in that pose; this one is unchanged.
    */
   public reposed(
     parts: IAutoMovieModelPart[],
     frames?: ReadonlyMap<string, IAutoMovieTransform>,
-    cells?: AutoMovieArchetypeConvexCell.Table,
+    reshape?: AutoMovieArchetype.IReshape,
   ): AutoMovieArchetype<Id, Dimension, Physical> {
     return new AutoMovieArchetype<Id, Dimension, Physical>(
-      reposeArchetype(this.#rest, parts, frames, cells),
+      reposeArchetype(this.#rest, parts, frames, reshape),
     );
   }
 
@@ -545,4 +556,19 @@ export namespace AutoMovieArchetype {
     Physical extends AutoMovieArchetypeMass.IProperties | null =
       AutoMovieArchetypeMass.IProperties,
   > = IAutoMovieArchetypeProps<Id, Dimension, Physical>;
+
+  /**
+   * A pose's change to the shape its producer generated (`reposed`): the
+   * producer's record at the new shape and the convex cells it generates.
+   */
+  export interface IReshape {
+    /** The producer's record at the new shape. */
+    record: IAutoMovieArchetypeRecord;
+
+    /**
+     * The convex cells the record generates, replacing the rest cells of the
+     * same part ids; each binds its part's new geometry.
+     */
+    cells: AutoMovieArchetypeConvexCell.Table;
+  }
 }

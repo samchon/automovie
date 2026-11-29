@@ -62,7 +62,9 @@ export function archetypeQuadrupedMarks(
           bone: (typeof rig.bones)[number],
         ): [AutoMovieArchetypeQuadrupedBody.Bone, Bar] => [
           bone.bone,
-          bar(parts.get(bone.bone)),
+          bone.bone === "trunk" || bone.bone === "hindquarters"
+            ? barrel(animal, bone.bone)
+            : bar(parts.get(bone.bone)),
         ],
       ),
     );
@@ -233,17 +235,21 @@ interface Bar {
 }
 
 /*
+ * The barrel its producer published, at its part's current frame.
+ */
+function barrel(animal: AutoMovieArchetype, id: "trunk" | "hindquarters"): Bar {
+  const posed: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(animal, id);
+  return {
+    from: posed.from,
+    to: posed.to,
+    frame: { ...posed.frame, translation: posed.from },
+  };
+}
+
+/*
  * Decode the part directly so a disconnected posed chain remains observable.
  */
 function bar(part: IAutoMovieModelPart | undefined): Bar {
-  const barrel: QuadrupedBarrel.IBar | null =
-    part === undefined ? null : QuadrupedBarrel.read(part);
-  if (barrel !== null)
-    return {
-      from: barrel.from,
-      to: barrel.to,
-      frame: { ...barrel.frame, translation: barrel.from },
-    };
   if (
     part === undefined ||
     part.transform === null ||

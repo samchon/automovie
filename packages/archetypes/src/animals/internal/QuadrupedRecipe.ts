@@ -1,7 +1,5 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeDonkey } from "../AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeEquineGait } from "../AutoMovieArchetypeEquineGait";
-import { AutoMovieArchetypeEquineGaitedProfile } from "../AutoMovieArchetypeEquineGaitedProfile";
 import { AutoMovieArchetypeHorse } from "../AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeMule } from "../AutoMovieArchetypeMule";
 import { AutoMovieArchetypePony } from "../AutoMovieArchetypePony";
@@ -14,8 +12,7 @@ import { DeerGait } from "../deer/DeerGait";
 import { buildDeerBody } from "../deer/buildDeerBody";
 import { DogGait } from "../dog/DogGait";
 import { buildDogBody } from "../dog/buildDogBody";
-import { EquineHarness } from "../equine/EquineHarness";
-import { EquineIcelandicProfile } from "../equine/EquineIcelandicProfile";
+import { EquineNodding } from "../equine/EquineNodding";
 import { AnnularFitting } from "../fittings/AnnularFitting";
 import { OxGait } from "../ox/OxGait";
 import { buildOxBody } from "../ox/buildOxBody";
@@ -42,16 +39,7 @@ export namespace QuadrupedRecipe {
    * Equid head-carried vocabulary: neck, head, bridle, optional ear plates, the
    * optional jaw, upper lip and nostrils.
    */
-  export const BRIDLED: readonly string[] = [
-    "neck",
-    ...EquineHarness.HEAD,
-    "leftEar",
-    "rightEar",
-    "jaw",
-    "lip",
-    "leftNostril",
-    "rightNostril",
-  ];
+  export const BRIDLED: readonly string[] = EquineNodding;
 
   /*
    * Each kind's species. Every equid stands at the horse's angles
@@ -101,7 +89,7 @@ export namespace QuadrupedRecipe {
     dog: {
       archetype: "dog",
 
-      // Each cohort has its own constructed stance; species() reads it below.
+      // The pet cohort's stance; each built dog publishes its own cohort's.
       stance: buildDogBody("pet").stance,
       table: DogGait.TABLE,
       nodding: [
@@ -170,52 +158,4 @@ export namespace QuadrupedRecipe {
       noddingContacts: ["lead"],
     },
   };
-
-  /*
-   * The species of an animal, found by its producer's name.
-   *
-   * @param animal The animal.
-   * @returns Its species.
-   * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's,
-   *   listing the kinds.
-   */
-  export function species(
-    animal: AutoMovieArchetypeQuadruped.ISpeciesAnimal,
-  ): AutoMovieArchetypeQuadruped.ISpecies {
-    const kind: AutoMovieArchetypeQuadruped.Kind | undefined = KINDS.find(
-      (k: AutoMovieArchetypeQuadruped.Kind): boolean =>
-        SPECIES[k].archetype === animal.archetype,
-    );
-    if (kind === undefined)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: animal.archetype,
-        axis: "animal",
-        value: animal.archetype,
-        feasible: { kind: "alternatives", values: [...KINDS] },
-        reason: `a ${animal.archetype} is no quadruped`,
-        fix: "ride an animal createQuadruped builds",
-      });
-    if (kind === "dog") {
-      const cohort: string | undefined = animal.provenance?.models.cohort;
-      if (cohort === "pet" || cohort === "show" || cohort === "sled")
-        return {
-          ...SPECIES.dog,
-          stance: buildDogBody(cohort).stance,
-        };
-    }
-    if (kind === "horse" && animal.provenance?.models.breed === "icelandic")
-      return { ...SPECIES.horse, table: EquineIcelandicProfile.TABLE };
-    const gaited: AutoMovieArchetypeEquineGaitedProfile.Breed | undefined =
-      AutoMovieArchetypeEquineGaitedProfile.BREEDS.find(
-        (breed: AutoMovieArchetypeEquineGaitedProfile.Breed): boolean =>
-          breed === animal.provenance?.models.breed,
-      );
-    if (kind === "horse" && gaited !== undefined)
-      return {
-        ...SPECIES.horse,
-        table: AutoMovieArchetypeEquineGaitedProfile.table(gaited),
-      };
-    return SPECIES[kind];
-  }
 }

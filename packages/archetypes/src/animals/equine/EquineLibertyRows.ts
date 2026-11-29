@@ -113,9 +113,10 @@ export namespace EquineLibertyRows {
     let tail: number = 0;
     if (cue.kind === "sit") {
       const shoulders: IAutoMovieVector3 = middle("Fore");
-      const quarters: QuadrupedBarrel.IBar = QuadrupedBarrel.read(
-        part(standing, "hindquarters"),
-      )!;
+      const quarters: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(
+        standing,
+        "hindquarters",
+      );
       const rear: IAutoMovieVector3 =
         AutoMovieEngineVector3.dot(quarters.from, forward) <
         AutoMovieEngineVector3.dot(quarters.to, forward)

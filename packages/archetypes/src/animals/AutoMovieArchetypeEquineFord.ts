@@ -168,8 +168,7 @@ function equineFord<Id extends string, D extends string>(
   const heading: number = (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
 
   // The floating carriage: the neutral back `immersion` below the water.
-  const trunk: IAutoMovieModelPart = part(animal, "trunk");
-  const level: number = water - swim.immersion - top(trunk);
+  const level: number = water - swim.immersion - top(animal);
   const yaw: IAutoMovieTransform["rotation"] =
     AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, heading);
   function carriage(seconds: number): IAutoMovieTransform {

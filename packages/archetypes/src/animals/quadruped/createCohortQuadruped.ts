@@ -28,7 +28,7 @@ export function createCohortQuadruped<Cohort extends string>(
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension> =
     new AutoMovieArchetypeDrawSession(
-      props.archetype,
+      props.kind,
       { withersHeight: "m", girth: "m", mass: "kg", tempo: "" },
       props.seed,
       props.params,
@@ -59,7 +59,7 @@ export function createCohortQuadruped<Cohort extends string>(
     if (reference === undefined)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
-        archetype: props.archetype,
+        archetype: props.kind,
         axis: "cohort",
         value: key,
         feasible: { kind: "alternatives", values: props.names },
@@ -91,7 +91,7 @@ export function createCohortQuadruped<Cohort extends string>(
       const lead: QuadrupedLeadPlan | undefined =
         props.params.lead === undefined
           ? undefined
-          : new QuadrupedLeadPlan(rig, props.params.lead, props.archetype);
+          : new QuadrupedLeadPlan(rig, props.params.lead, props.kind);
       prepared.set(key, { body, lead, addition: props.prepare?.(rig, key) });
     } catch (error) {
       if (
@@ -134,7 +134,7 @@ export function createCohortQuadruped<Cohort extends string>(
   if (selected === undefined)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
-      archetype: props.archetype,
+      archetype: props.kind,
       axis: "cohort",
       value: null,
       feasible: { kind: "alternatives", values: props.names },
@@ -148,6 +148,7 @@ export function createCohortQuadruped<Cohort extends string>(
   draw.dimensions({ tempo: TEMPO });
   if (props.params.mass !== undefined) draw.derive("mass", props.params.mass);
   return QuadrupedAnimal<createCohortQuadruped.Affordance>({
+    kind: props.kind,
     id: props.params.id,
     name: props.name(selected),
     draw,
@@ -175,7 +176,7 @@ export function createCohortQuadruped<Cohort extends string>(
     if (value === undefined || value <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
-        archetype: props.archetype,
+        archetype: props.kind,
         axis,
         value,
         feasible: { kind: "range", minimum: 0, maximum: null, unit },
@@ -247,9 +248,10 @@ export namespace createCohortQuadruped {
    */
   export interface IProps<Cohort extends string> {
     /*
-     * Producer identity, retained by the draw record.
+     * The kind: the producer's name the draw record retains, whose gaits and
+     * carriage the animal publishes as its species.
      */
-    archetype: string;
+    kind: QuadrupedAnimal.IProps<string>["kind"];
     /*
      * Human-readable label of the selected whole reference.
      */

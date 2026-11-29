@@ -39,17 +39,20 @@ export namespace AutoMovieArchetypeEquineGaitedProfile {
   ];
 
   /**
-   * Give the horse the gaited cohort's height band and names; the body, girth
-   * and mass laws stay the horse's.
+   * Give the horse the gaited cohort's height band and names and the breed's
+   * gaits (`table`); the body, girth and mass laws stay the horse's.
    *
    * @param base The ordinary horse's profile.
+   * @param breed The gaited breed.
    * @returns The gaited profile.
    */
   export function shape(
     base: AutoMovieArchetypeEquine.IProfile,
+    breed: Breed,
   ): AutoMovieArchetypeEquine.IProfile {
     return {
       ...base,
+      table: table(breed),
       names: {
         saddle: "gaited saddle horse",
         harness: "gaited driving horse",

@@ -165,6 +165,7 @@ export namespace AutoMovieArchetypeFoal {
       },
       figures: { withersHeight: withers, girth },
       girth: (): number => girth,
+      table: AutoMovieArchetypeHorse.PROFILE.table,
       body: {
         ...AutoMovieArchetypeHorse.BODY,
         lengths: {

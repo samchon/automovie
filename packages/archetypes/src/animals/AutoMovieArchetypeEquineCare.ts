@@ -48,7 +48,9 @@ export namespace AutoMovieArchetypeEquineCare {
    * @param animal The equid at rest.
    * @returns Its care points.
    */
-  export function of(animal: Pick<AutoMovieArchetype, "parts">): IPoints {
+  export function of(
+    animal: Pick<AutoMovieArchetype, "archetype" | "record" | "parts">,
+  ): IPoints {
     const parts: Map<string, IAutoMovieModelPart> = new Map(
       animal.parts.map(
         (part: IAutoMovieModelPart): [string, IAutoMovieModelPart] => [
@@ -80,9 +82,7 @@ export namespace AutoMovieArchetypeEquineCare {
     }
 
     // The barrel's flanks at the middle of the trunk, stroked backward.
-    const trunk: QuadrupedBarrel.IBar = QuadrupedBarrel.read(
-      parts.get("trunk")!,
-    )!;
+    const trunk: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(animal, "trunk");
     const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
       trunk.from,
       trunk.to,

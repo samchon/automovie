@@ -67,6 +67,7 @@ export function createDog(
   draw.dimensions({ tempo: DogRecipe.TEMPO });
   draw.derive("mass", params.mass);
   return QuadrupedAnimal({
+    kind: "dog",
     id: params.id,
     name: `${cohort} Husky prototype`,
     body: buildDogBody(cohort),

@@ -19,6 +19,7 @@ import { AutoMovieArchetypeFriction } from "./AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
 import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
+import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
 import { ArchetypeBuilderParts } from "./internal/ArchetypeBuilderParts";
 import type { ArchetypeBuilderTypes } from "./internal/ArchetypeBuilderTypes";
 import { archetypeSpanAnchor } from "./internal/archetypeSpanAnchor";
@@ -62,6 +63,9 @@ export class AutoMovieArchetypeBuilder<
   /** The producer's identity and its draws. */
   readonly #props: AutoMovieArchetypeBuilder.IProps<Dimension>;
 
+  /** What the producer builds the model from, when it publishes it. */
+  #record: IAutoMovieArchetypeRecord | undefined;
+
   /**
    * An empty archetype under construction.
    *
@@ -71,6 +75,19 @@ export class AutoMovieArchetypeBuilder<
   public constructor(props: AutoMovieArchetypeBuilder.IProps<Dimension>) {
     this.#props = props;
     this.#inventory = new ArchetypeBuilderParts(props.draw.archetype);
+  }
+
+  /**
+   * Publish what the producer builds the model from with the model
+   * (`AutoMovieArchetype.record`), so readers take it from the model rather
+   * than from the drawn geometry.
+   *
+   * @param record The producer's record.
+   * @returns This builder.
+   */
+  public publish(record: IAutoMovieArchetypeRecord): this {
+    this.#record = record;
+    return this;
   }
 
   /**
@@ -428,6 +445,7 @@ export class AutoMovieArchetypeBuilder<
       dimensions: this.#props.draw.values,
       provenance: this.#props.draw.provenance,
       spans: this.#spans,
+      ...(this.#record === undefined ? {} : { record: this.#record }),
     });
   }
 

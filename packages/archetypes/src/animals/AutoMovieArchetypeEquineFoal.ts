@@ -3,7 +3,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -135,11 +134,10 @@ export namespace AutoMovieArchetypeEquineFoal {
   export function udder<Id extends string, D extends string>(
     mare: AutoMovieArchetypeRide.IPose<Id, D>,
   ): IAutoMovieVector3 {
-    const trunk: QuadrupedBarrel.IBar = QuadrupedBarrel.read(
-      mare.archetype.parts.find(
-        (part: IAutoMovieModelPart): boolean => part.id === "trunk",
-      )!,
-    )!;
+    const trunk: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(
+      mare.archetype,
+      "trunk",
+    );
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(trunk.to, trunk.from),
     );

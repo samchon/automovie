@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { QuadrupedAttachments } from "./QuadrupedAttachments";
 import { QuadrupedBarrel } from "./QuadrupedBarrel";
@@ -21,18 +22,25 @@ export namespace QuadrupedJoints {
    *
    * The source bar's +Y runs from its upper to its lower endpoint. A capsule's
    * height is its cylindrical span, so cap radius never changes joint length;
-   * the trunk and the hindquarters are barrel cells, read by
-   * `QuadrupedBarrel.read`. The returned attachment's parentLocal is relative
-   * to the parent's primitive-centre TRS, not the generic skeleton's
+   * the trunk and the hindquarters are the barrel its producer published, read
+   * by `QuadrupedBarrel.posed`. The returned attachment's parentLocal is
+   * relative to the parent's primitive-centre TRS, not the generic skeleton's
    * upper-joint frame.
    *
-   * @param parts Neutral model parts with root-local rigid transforms.
+   * @param animal A neutral quadruped: its producer's record and its parts with
+   *   root-local rigid transforms.
    * @returns Independent limb/neck points and admitted fixed parent
    *   coordinates.
+   * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
    * @throws {RangeError} For malformed, missing, repeated or nonrigid bars,
-   *   broken chains, unsupported parent solids or detached upper joints.
+   *   broken chains or detached upper joints.
    */
-  export function read(parts: readonly IAutoMovieModelPart[]): IReadResult {
+  export function read(animal: {
+    archetype: string;
+    record?: IAutoMovieArchetypeRecord;
+    parts: readonly IAutoMovieModelPart[];
+  }): IReadResult {
+    const parts: readonly IAutoMovieModelPart[] = animal.parts;
     const indexed: Map<string, IAutoMovieModelPart> = new Map();
     for (const part of parts) {
       if (indexed.has(part.id))
@@ -54,11 +62,20 @@ export namespace QuadrupedJoints {
       ),
     ];
     const bars: Map<AutoMovieArchetypeQuadrupedBody.Bone, Bar> = new Map();
+    const barrels: Record<QuadrupedAttachments.Parent, QuadrupedBarrel.IBar> = {
+      trunk: QuadrupedBarrel.posed(animal, "trunk"),
+      hindquarters: QuadrupedBarrel.posed(animal, "hindquarters"),
+    };
     for (const bone of names) {
       const source: IAutoMovieModelPart | undefined = indexed.get(bone);
       if (source === undefined)
         throw new RangeError(`Missing actual quadruped bar: ${bone}`);
-      bars.set(bone, admit(source));
+      bars.set(
+        bone,
+        bone === "trunk" || bone === "hindquarters"
+          ? barrel(source, barrels[bone])
+          : admit(source),
+      );
     }
     const neck: Bar = bar("neck");
     const head: Bar = bar("head");
@@ -107,11 +124,7 @@ export namespace QuadrupedJoints {
     function parent(
       id: QuadrupedAttachments.Parent,
     ): QuadrupedAttachments.IParent {
-      const actual: Bar = bar(id);
-      if (actual.section === null)
-        throw new RangeError(
-          `Quadruped parent ${id} must be its actual barrel solid`,
-        );
+      const actual: QuadrupedBarrel.IBar = barrels[id];
       return {
         from: actual.from,
         to: actual.to,
@@ -191,30 +204,32 @@ export namespace QuadrupedJoints {
   }
 
   /*
+   * Admit a published barrel's root-local unit rigid frame.
+   */
+  function barrel(part: IAutoMovieModelPart, posed: QuadrupedBarrel.IBar): Bar {
+    if (
+      part.attachedBone !== null ||
+      posed.length <= 0 ||
+      posed.frame.scale.x !== 1 ||
+      posed.frame.scale.y !== 1 ||
+      posed.frame.scale.z !== 1
+    )
+      throw new RangeError(
+        `Quadruped ${part.id} requires a root-local positive axis and a unit-scale transform`,
+      );
+    return {
+      height: posed.length,
+      from: posed.from,
+      to: posed.to,
+      frame: posed.frame,
+    };
+  }
+
+  /*
    * Admit the positive primitive and root-local unit rigid frame before
    * decoding either endpoint.
    */
   function admit(part: IAutoMovieModelPart): Bar {
-    const barrel: QuadrupedBarrel.IBar | null =
-      part.attachedBone === null ? QuadrupedBarrel.read(part) : null;
-    if (barrel !== null) {
-      if (
-        barrel.length <= 0 ||
-        barrel.frame.scale.x !== 1 ||
-        barrel.frame.scale.y !== 1 ||
-        barrel.frame.scale.z !== 1
-      )
-        throw new RangeError(
-          `Quadruped ${part.id} requires a positive axis and a unit-scale transform`,
-        );
-      return {
-        height: barrel.length,
-        section: barrel.section,
-        from: barrel.from,
-        to: barrel.to,
-        frame: barrel.frame,
-      };
-    }
     if (
       part.geometry.type !== "primitive" ||
       (part.geometry.shape.type !== "cylinder" &&
@@ -273,7 +288,6 @@ export namespace QuadrupedJoints {
       throw new RangeError(`Quadruped ${part.id} axis has no length`);
     return {
       height: shape.height,
-      section: null,
       from,
       to,
       frame: {
@@ -314,11 +328,6 @@ export namespace QuadrupedJoints {
  * One admitted rigid bar, with independently owned geometric observations.
  */
 interface Bar {
-  /*
-   * The barrel's section read from its cell, or null for a round primitive
-   * bar.
-   */
-  section: QuadrupedBarrel.ISection | null;
   /*
    * Source cylindrical span, excluding the rounded ends, metres.
    */

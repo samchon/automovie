@@ -50,7 +50,7 @@ export function createDeer(
       fix: "supply the complete authored model mass when adding equipment",
     });
   return createCohortQuadruped<DeerCohorts.Name>({
-    archetype: "deer",
+    kind: "deer",
     name: (cohort: DeerCohorts.Name): string =>
       cohort === "boso-adult-male"
         ? "adult male Boso sika prototype"

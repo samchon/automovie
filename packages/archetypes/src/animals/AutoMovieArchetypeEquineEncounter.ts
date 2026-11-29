@@ -401,17 +401,18 @@ export namespace AutoMovieArchetypeEquineEncounter {
     model: AutoMovieArchetype<Id, D>,
     id: string,
   ): IBar {
-    const part: IAutoMovieModelPart = model.parts.find(
-      (each: IAutoMovieModelPart): boolean => each.id === id,
-    )!;
-    const barrel: QuadrupedBarrel.IBar | null = QuadrupedBarrel.read(part);
-    if (barrel !== null)
+    if (id === "trunk" || id === "hindquarters") {
+      const barrel: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(model, id);
       return {
         from: barrel.from,
         to: barrel.to,
         section: barrel.section,
         lateral: QuadrupedBarrel.lateral(barrel),
       };
+    }
+    const part: IAutoMovieModelPart = model.parts.find(
+      (each: IAutoMovieModelPart): boolean => each.id === id,
+    )!;
     const geometry: IAutoMovieModelPart["geometry"] = part.geometry;
     const height: number =
       geometry.type === "primitive" &&

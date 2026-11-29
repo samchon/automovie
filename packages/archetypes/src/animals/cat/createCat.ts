@@ -24,7 +24,7 @@ export function createCat(
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
   return createCohortQuadruped({
-    archetype: "cat",
+    kind: "cat",
     name: (): string => "adult domestic cat prototype",
     names: ["adult"],
     choices: ["adult"],

@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeConvexCell } from "../AutoMovieArchetypeConvexCe
 import { AutoMovieArchetypeFrame } from "../AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMass } from "../AutoMovieArchetypeMass";
 import type { IAutoMovieArchetypeProps } from "../IAutoMovieArchetypeProps";
+import type { IAutoMovieArchetypeRecord } from "../IAutoMovieArchetypeRecord";
 
 /*
  * Replace posed parts and, when supplied, every declared contact's frame.
@@ -17,8 +18,9 @@ import type { IAutoMovieArchetypeProps } from "../IAutoMovieArchetypeProps";
  * Parameter parts: Independently posed model parts.
  * Parameter frames: Complete contact-frame bindings, or absent to preserve rest
  * contacts without a material owner. A material site follows its posed part.
- * Parameter cells: Convex cells replacing the rest cells of the same part ids,
- * for posed parts whose cell changed shape; each binds its part's new geometry.
+ * Parameter reshape: The producer's record at a changed shape and the convex
+ * cells it generates, replacing the rest cells of the same part ids; absent for
+ * a pose that only moves parts.
  * Returns: New props retaining the producer's closed contact id vocabulary.
  * For incomplete or unknown contact-frame bindings.
  */
@@ -30,7 +32,10 @@ export function reposeArchetype<
   rest: IAutoMovieArchetypeProps<Id, Dimension, Physical>,
   parts: IAutoMovieModelPart[],
   frames?: ReadonlyMap<string, IAutoMovieTransform>,
-  cells?: AutoMovieArchetypeConvexCell.Table,
+  reshape?: {
+    record: IAutoMovieArchetypeRecord;
+    cells: AutoMovieArchetypeConvexCell.Table;
+  },
 ): IAutoMovieArchetypeProps<Id, Dimension, Physical> {
   if (
     frames !== undefined &&
@@ -53,13 +58,13 @@ export function reposeArchetype<
           }),
         )
       : materialSites(rest, parts);
-  if (cells === undefined || cells.size === 0)
-    return { ...rest, parts, affordances };
+  if (reshape === undefined) return { ...rest, parts, affordances };
   return {
     ...rest,
     parts,
     affordances,
-    cells: new Map([...(rest.cells ?? new Map()), ...cells]),
+    record: reshape.record,
+    cells: new Map([...(rest.cells ?? new Map()), ...reshape.cells]),
   };
 }
 

@@ -420,7 +420,7 @@ function pawPoints(
   model: DogModel,
   at: IAutoMovieTransform,
 ): IAutoMovieVector3[] {
-  return Object.values(Joints.read(model.parts).limbs).map((limb) =>
+  return Object.values(Joints.read(model).limbs).map((limb) =>
     Frame.point(at, limb[4]!),
   );
 }

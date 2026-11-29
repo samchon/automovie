@@ -94,6 +94,9 @@ export function createHorse(
       ? EquineIcelandicProfile.shape(HorseRecipe.PROFILE)
       : breed === undefined || breed === "warmblood"
         ? HorseRecipe.PROFILE
-        : AutoMovieArchetypeEquineGaitedProfile.shape(HorseRecipe.PROFILE);
+        : AutoMovieArchetypeEquineGaitedProfile.shape(
+            HorseRecipe.PROFILE,
+            breed,
+          );
   return AutoMovieArchetypeEquine.equid(profile, params, draw);
 }

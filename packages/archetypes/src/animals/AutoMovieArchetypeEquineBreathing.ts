@@ -115,8 +115,10 @@ export namespace AutoMovieArchetypeEquineBreathing {
       animal.archetype,
       options.efforts ?? [],
     );
+    const record: AutoMovieArchetypeQuadruped.IRecord =
+      AutoMovieArchetypeQuadruped.record(animal);
     const carriers: ReturnType<typeof QuadrupedCarriage.of> =
-      QuadrupedCarriage.of(animal, AutoMovieArchetypeQuadruped.species(animal));
+      QuadrupedCarriage.of(animal, record.species);
     const landings: readonly number[] = ride.instants
       .filter((instant: Instant): boolean => instant.label === "leftForeOn")
       .map((instant: Instant): number => instant.seconds);
@@ -157,14 +159,13 @@ export namespace AutoMovieArchetypeEquineBreathing {
           1,
           Math.max(0, (now.rate - REST_RATE) / (FLARE.rate - REST_RATE)),
         );
-      const trunk: IAutoMovieModelPart | undefined = base.archetype.parts.find(
-        (part: IAutoMovieModelPart): boolean => part.id === "trunk",
+      const barrel: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(
+        base.archetype,
+        "trunk",
       );
-      if (trunk?.transform === undefined || trunk.transform === null)
-        return base;
-      const centre: IAutoMovieVector3 = trunk.transform.translation;
+      const centre: IAutoMovieVector3 = barrel.frame.translation;
       const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        trunk.transform.rotation,
+        barrel.frame.rotation,
         { x: 0, y: 1, z: 0 },
       );
       function outward(frame: IAutoMovieTransform): IAutoMovieTransform {
@@ -189,16 +190,16 @@ export namespace AutoMovieArchetypeEquineBreathing {
               ),
             };
       }
-      // The barrel swells by the growth on both semi-axes; its grown cell replaces the rest one, so the drawn and physical solid stay one.
-      const barrel: QuadrupedBarrel.IBar = QuadrupedBarrel.read(trunk)!;
+      // The barrel swells by the growth on both semi-axes; the grown section is published and its cell replaces the rest one, so the drawn and physical solid and every reader stay one.
+      const section: QuadrupedBarrel.ISection = QuadrupedBarrel.grown(
+        barrel.section,
+        growth,
+      );
       const cell: AutoMovieArchetypeConvexCell.ICell | null =
         growth === 0
           ? null
           : AutoMovieArchetypeConvexCell.of(
-              QuadrupedBarrel.points(
-                QuadrupedBarrel.grown(barrel.section, growth),
-                barrel.length,
-              ),
+              QuadrupedBarrel.points(section, barrel.length),
             );
       const parts: IAutoMovieModelPart[] = base.archetype.parts.map(
         (part: IAutoMovieModelPart): IAutoMovieModelPart => {
@@ -225,7 +226,18 @@ export namespace AutoMovieArchetypeEquineBreathing {
         archetype: base.archetype.reposed(
           parts,
           frames,
-          cell === null ? undefined : new Map([["trunk", cell]]),
+          cell === null
+            ? undefined
+            : {
+                record: {
+                  ...record,
+                  barrel: {
+                    ...record.barrel,
+                    trunk: { ...record.barrel.trunk, section },
+                  },
+                },
+                cells: new Map([["trunk", cell]]),
+              },
         ),
       };
     }

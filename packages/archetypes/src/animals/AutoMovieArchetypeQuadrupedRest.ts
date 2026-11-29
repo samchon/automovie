@@ -14,7 +14,6 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
-import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 import { QuadrupedJoints } from "./quadruped/QuadrupedJoints";
 import { QuadrupedPose } from "./quadruped/QuadrupedPose";
 import type { QuadrupedPosePlan } from "./quadruped/QuadrupedPosePlan";
@@ -105,7 +104,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
         z: Math.sin((tailAngle * Math.PI) / 180),
       });
     const source: ReturnType<typeof QuadrupedJoints.read> =
-      QuadrupedJoints.read(animal.parts);
+      QuadrupedJoints.read(animal);
     const parts: Map<string, IAutoMovieModelPart> = new Map(
       animal.parts.map(
         (part: IAutoMovieModelPart): [string, IAutoMovieModelPart] => [
@@ -352,7 +351,8 @@ export namespace AutoMovieArchetypeQuadrupedRest {
     }
 
     /*
-     * Require the source's bar rather than rebuilding a species profile.
+     * Require the source's bar rather than rebuilding a species profile: the
+     * barrel its producer published, or a round bar.
      */
     function bar(
       bone: AutoMovieArchetypeQuadrupedBody.Bone,
@@ -361,7 +361,8 @@ export namespace AutoMovieArchetypeQuadrupedRest {
       if (
         part === undefined ||
         part.transform === null ||
-        (QuadrupedBarrel.read(part) === null &&
+        (bone !== "trunk" &&
+          bone !== "hindquarters" &&
           (part.geometry.type !== "primitive" ||
             (part.geometry.shape.type !== "cylinder" &&
               part.geometry.shape.type !== "capsule")))

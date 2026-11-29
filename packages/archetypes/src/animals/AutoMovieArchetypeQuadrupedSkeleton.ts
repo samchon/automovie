@@ -23,13 +23,15 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
   /**
    * Read the built links into the shared generic rig representation.
    *
-   * @param animal An animal built from the closed quadruped bone vocabulary.
+   * @param animal An animal built from the closed quadruped bone vocabulary,
+   *   with the barrel its producer published.
    * @returns Independent parent-local neutral data with explicitly unknown
    *   anatomical limits.
+   * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
    * @throws {RangeError} For a missing bone part or transform.
    */
   export function of(
-    animal: Pick<AutoMovieArchetype, "id" | "parts">,
+    animal: Pick<AutoMovieArchetype, "id" | "archetype" | "record" | "parts">,
   ): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> {
     const parts: Map<string, IAutoMovieModelPart> = new Map(
       animal.parts.map(
@@ -129,16 +131,20 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
     function frameOf(
       bone: AutoMovieArchetypeQuadrupedBody.Bone,
     ): IAutoMovieTransform {
+      if (bone === "trunk" || bone === "hindquarters") {
+        const barrel: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(
+          animal,
+          bone,
+        );
+        return {
+          translation: barrel.from,
+          rotation: { ...barrel.frame.rotation },
+          scale: { ...barrel.frame.scale },
+        };
+      }
       const part: IAutoMovieModelPart | undefined = parts.get(bone);
       if (part?.transform === undefined || part.transform === null)
         throw new RangeError(`The quadruped has no transformed ${bone} part`);
-      const barrel: QuadrupedBarrel.IBar | null = QuadrupedBarrel.read(part);
-      if (barrel !== null)
-        return {
-          translation: barrel.from,
-          rotation: { ...part.transform.rotation },
-          scale: { ...part.transform.scale },
-        };
       const geometry: IAutoMovieModelPart["geometry"] = part.geometry;
       if (
         geometry.type !== "primitive" ||

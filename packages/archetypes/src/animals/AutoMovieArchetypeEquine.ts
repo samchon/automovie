@@ -8,6 +8,8 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
+import { EquineNodding } from "./equine/EquineNodding";
 import { EquinePack } from "./equine/EquinePack";
 import { EquineTack } from "./equine/EquineTack";
 import { selectEquineTack } from "./fittings/selectEquineTack";
@@ -393,7 +395,17 @@ export namespace AutoMovieArchetypeEquine {
       });
     const h: number = d.withersHeight;
     const at: IRig = rig(d, profile.body);
-    AutoMovieArchetypeQuadrupedBody.lay(profile.body, builder, h, at);
+    builder.publish({
+      kind: "quadruped",
+      species: {
+        archetype: profile.archetype,
+        stance: profile.body.stance,
+        table: profile.table,
+        nodding: EquineNodding,
+        noddingContacts: [],
+      },
+      barrel: AutoMovieArchetypeQuadrupedBody.lay(profile.body, builder, h, at),
+    });
 
     // The tack's read weight is its own, beside the equid's (`EquineTack`).
     return builder.build(d.mass + EquineTack(selected, builder, d, at), {
@@ -436,6 +448,9 @@ export namespace AutoMovieArchetypeEquine {
 
     /** The body's proportions. */
     body: AutoMovieArchetypeQuadrupedBody.IBody;
+
+    /** The gaits the equid rides, published with it as its species'. */
+    table: AutoMovieArchetypeQuadrupedGait.ITable;
   }
 
   /** A measured cohort's mean size. */

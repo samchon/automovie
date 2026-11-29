@@ -40,7 +40,7 @@ export function test_archetypes_animals_quadruped_rig_reach(): void {
       },
       43,
     );
-  const before: ReturnType<typeof Joints.read> = Joints.read(dog.parts);
+  const before: ReturnType<typeof Joints.read> = Joints.read(dog);
   // The barrel's trunk and hindquarters are the body's own two cells; the rest are the collar's.
   TestValidator.equals(
     "real collar cells",
@@ -68,11 +68,16 @@ export function test_archetypes_animals_quadruped_rig_reach(): void {
     throw new Error("Expected the actual tail bar");
   tail.geometry.shape.radius = 0;
   assert.throws(
-    (): unknown => Joints.read(parts),
+    (): unknown =>
+      Joints.read({ archetype: dog.archetype, record: dog.record, parts }),
     /Quadruped tail requires positive dimensions/,
   );
   tail.geometry.shape.radius = Number.MIN_VALUE;
-  const smallTail: ReturnType<typeof Joints.read> = Joints.read(parts);
+  const smallTail: ReturnType<typeof Joints.read> = Joints.read({
+    archetype: dog.archetype,
+    record: dog.record,
+    parts,
+  });
   for (const limb of Body.LIMBS) {
     TestValidator.equals(
       `${limb} retains its parent`,

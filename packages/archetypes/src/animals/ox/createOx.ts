@@ -34,7 +34,7 @@ export function createOx(
 > {
   const m: typeof OX_BODY_MEASURES = OX_BODY_MEASURES;
   return createCohortQuadruped<"kathani-working-bullock">({
-    archetype: "ox",
+    kind: "ox",
     name: (): string => "Kathani working-ox prototype",
     names: ["kathani-working-bullock"],
     choices: ["kathani-working-bullock"],

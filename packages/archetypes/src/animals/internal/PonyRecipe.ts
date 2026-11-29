@@ -71,6 +71,7 @@ export namespace PonyRecipe {
       bands: BANDS,
       figures,
       girth: (): number => figures.girth!,
+      table: AutoMovieArchetypeHorse.PROFILE.table,
       body: {
         ...AutoMovieArchetypeHorse.BODY,
         lengths: EquineSegments.lengths(EquineSegments.BREEDS[breed]),

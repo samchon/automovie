@@ -201,13 +201,11 @@ function prepare<Id extends string, Dimension extends string>(
   const cells: AutoMovieArchetypeConvexCell.Table = source.convexCells;
   const lengths: Map<AutoMovieArchetypeQuadrupedBody.Bone, number> = new Map();
   for (const bone of reader.bones) {
-    const part: IAutoMovieModelPart | undefined = sourceParts.get(bone);
-    const barrel: QuadrupedBarrel.IBar | null =
-      part === undefined ? null : QuadrupedBarrel.read(part);
-    if (barrel !== null) {
-      lengths.set(bone, barrel.length);
+    if (bone === "trunk" || bone === "hindquarters") {
+      lengths.set(bone, QuadrupedBarrel.posed(source, bone).length);
       continue;
     }
+    const part: IAutoMovieModelPart | undefined = sourceParts.get(bone);
     if (
       part?.geometry.type !== "primitive" ||
       (part.geometry.shape.type !== "cylinder" &&

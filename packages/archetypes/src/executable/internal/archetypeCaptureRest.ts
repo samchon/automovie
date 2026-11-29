@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieModelPart,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -110,14 +107,7 @@ function axisEnd(
   animal: AutoMovieArchetype,
   id: "trunk" | "hindquarters",
 ): IAutoMovieVector3 {
-  const part: IAutoMovieModelPart | undefined = animal.parts.find(
-    (candidate: IAutoMovieModelPart): boolean => candidate.id === id,
-  );
-  const barrel: QuadrupedBarrel.IBar | null =
-    part === undefined ? null : QuadrupedBarrel.read(part);
-  if (barrel === null)
-    throw new RangeError(`Rest capture requires the actual ${id} barrel`);
-  return barrel.to;
+  return QuadrupedBarrel.posed(animal, id).to;
 }
 
 /*

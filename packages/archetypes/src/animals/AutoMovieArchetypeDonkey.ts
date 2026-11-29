@@ -100,6 +100,7 @@ export namespace AutoMovieArchetypeDonkey {
     },
     bands: BANDS,
     girth: (withers: number): number => withers * GIRTH,
+    table: AutoMovieArchetypeHorse.PROFILE.table,
     body: {
       ...AutoMovieArchetypeHorse.BODY,
       lengths: EquineSegments.lengths(EquineSegments.BREEDS.mammothJackstock),

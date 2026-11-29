@@ -23,11 +23,11 @@ import { EquineRideTerrain } from "../equine/EquineRideTerrain";
 import { EquineTuck } from "../equine/EquineTuck";
 import { planEquineFlight } from "../equine/planEquineFlight";
 import { trialEquineFlight } from "../equine/trialEquineFlight";
-import { QuadrupedRecipe } from "../internal/QuadrupedRecipe";
 import { QuadrupedChange } from "./QuadrupedChange";
 import { QuadrupedHoofTrack } from "./QuadrupedHoofTrack";
 import { QuadrupedJoints } from "./QuadrupedJoints";
 import { QuadrupedPoleSwing } from "./QuadrupedPoleSwing";
+import { QuadrupedRecord } from "./QuadrupedRecord";
 import { QuadrupedRideAdmission } from "./QuadrupedRideAdmission";
 import { QuadrupedRideClock } from "./QuadrupedRideClock";
 import { QuadrupedRidePose } from "./QuadrupedRidePose";
@@ -193,7 +193,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   }
 
   const source: AutoMovieArchetypeQuadruped.ISpecies =
-    QuadrupedRecipe.species(animal);
+    QuadrupedRecord(animal).species;
   const species: AutoMovieArchetypeQuadruped.ISpecies =
     table === undefined
       ? source
@@ -206,9 +206,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   > = animal.dimensions;
   const tempo: number = dimensions.tempo ?? 0;
   const withers: number = dimensions.withersHeight!;
-  const rig: ReturnType<typeof QuadrupedJoints.read> = QuadrupedJoints.read(
-    animal.parts,
-  );
+  const rig: ReturnType<typeof QuadrupedJoints.read> =
+    QuadrupedJoints.read(animal);
   const { plan, course, holds }: QuadrupedTimedRoute.IRoute =
     QuadrupedTimedRoute.of(species, route, withers, gait);
   const departure: AutoMovieArchetypeCourse.IState | undefined =

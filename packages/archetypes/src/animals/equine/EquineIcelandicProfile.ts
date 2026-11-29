@@ -9,8 +9,8 @@ import { EquineIcelandicProfileData } from "./internal/EquineIcelandicProfileDat
  */
 export namespace EquineIcelandicProfile {
   /*
-   * Give the existing horse geometry the Icelandic height band and cohort
-   * figures.
+   * Give the existing horse geometry the Icelandic height band, cohort figures
+   * and gaits (`TABLE`).
    * Parameter base: The ordinary producer's shared rig, material and tack profile.
    * Returns: A horse profile with the same producer id, scaled cohort
    * dimensions and distinct visible names.
@@ -33,6 +33,7 @@ export namespace EquineIcelandicProfile {
       },
       girth: (height: number): number => (height * 1.66) / 1.38,
       mass: 366,
+      table: TABLE,
     };
   }
 

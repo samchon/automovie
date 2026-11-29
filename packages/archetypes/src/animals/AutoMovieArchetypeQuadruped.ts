@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import type { IAutoMovieArchetypeRecord } from "../core/IAutoMovieArchetypeRecord";
 import { AutoMovieArchetypeCamel } from "./AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeCat } from "./AutoMovieArchetypeCat";
 import { AutoMovieArchetypeDeer } from "./AutoMovieArchetypeDeer";
@@ -18,6 +19,7 @@ import type { AutoMovieArchetypeQuadrupedLameness } from "./AutoMovieArchetypeQu
 import { EquineFootwork } from "./equine/EquineFootwork";
 import { QuadrupedRecipe } from "./internal/QuadrupedRecipe";
 import type { QuadrupedProportions } from "./quadruped/QuadrupedProportions";
+import { QuadrupedRecord } from "./quadruped/QuadrupedRecord";
 import type { QuadrupedTimedCues } from "./quadruped/QuadrupedTimedCues";
 import type { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
 import { rideQuadruped } from "./quadruped/rideQuadruped";
@@ -257,16 +259,46 @@ export namespace AutoMovieArchetypeQuadruped {
     QuadrupedRecipe.SPECIES;
 
   /**
-   * The species of an animal, found by its producer's name.
+   * What a quadruped's producer publishes with it
+   * (`AutoMovieArchetype.record`): its species, and its barrel, which its trunk
+   * and hindquarters are generated from.
+   */
+  export interface IRecord {
+    /** The record's kind. */
+    kind: "quadruped";
+
+    /** The animal's own species: its stance, gaits and carriage vocabulary. */
+    species: ISpecies;
+
+    /**
+     * The barrel its trunk and hindquarters are generated from. A posed sample
+     * carries its current barrel: a breath swells the trunk's section.
+     */
+    barrel: AutoMovieArchetypeQuadrupedBody.IBarrel;
+  }
+
+  /**
+   * The record a quadruped's producer published with it.
+   *
+   * @param animal The animal, at rest or posed.
+   * @returns Its record.
+   * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
+   */
+  export function record(animal: ISpeciesAnimal): IRecord {
+    return QuadrupedRecord(animal);
+  }
+
+  /**
+   * The species of an animal, as its producer published it.
    *
    * @param animal The animal.
    * @returns Its species.
-   * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's,
-   *   listing the kinds.
+   * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
    */
   export function species(animal: ISpeciesAnimal): ISpecies {
-    return QuadrupedRecipe.species(animal);
+    return record(animal).species;
   }
+
   /**
    * A quadruped going along a course: its root on the path, its trunk rising
    * and falling and its head nodding with the stride, its four limbs stepping
@@ -466,21 +498,19 @@ export namespace AutoMovieArchetypeQuadruped {
     deer: typeof AutoMovieArchetypeDeer.create;
   }
 
-  /** The `provenance` of the `animal` argument of `species`. */
-  export interface ISpeciesAnimalProvenance {
-    /**
-     * The animal's model choices by name; a dog's `cohort` and a horse's
-     * `breed` select their species variant.
-     */
-    models: Readonly<Record<string, string | undefined>>;
-  }
-
-  /** The `animal` argument of `species`. */
+  /** The `animal` argument of `record` and `species`. */
   export interface ISpeciesAnimal {
     /** The producer's name the animal carries. */
     archetype: string;
 
-    /** The animal's provenance, when it has one. */
-    provenance?: ISpeciesAnimalProvenance;
+    /** The record its producer published, a quadruped's for a quadruped. */
+    record?: IAutoMovieArchetypeRecord;
+  }
+}
+
+declare module "../core/IAutoMovieArchetypeRecord" {
+  /** A quadruped publishes its species and barrel. */
+  interface IAutoMovieArchetypeRecords {
+    quadruped: AutoMovieArchetypeQuadruped.IRecord;
   }
 }

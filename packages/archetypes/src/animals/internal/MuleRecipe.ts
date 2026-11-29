@@ -80,6 +80,7 @@ export namespace MuleRecipe {
       figures,
       girth: (): number => figures.girth!,
       mass: figures.mass!,
+      table: AutoMovieArchetypeHorse.PROFILE.table,
       body: {
         ...AutoMovieArchetypeHorse.BODY,
         head: {

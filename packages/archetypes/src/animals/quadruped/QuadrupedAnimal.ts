@@ -1,7 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
+import { QuadrupedRecipe } from "../internal/QuadrupedRecipe";
 
 /*
  * Build a non-equid prototype from its declared dimensions and coarse body.
@@ -30,12 +32,21 @@ export function QuadrupedAnimal<Id extends string>(
     draw: props.draw,
     material: "skin",
   });
-  AutoMovieArchetypeQuadrupedBody.lay(
-    props.body,
-    builder,
-    dimensions.withersHeight!,
-    rig,
-  );
+  // The animal publishes its own species: its kind's gaits and carriage, at
+  // the stance its own body stands at.
+  builder.publish({
+    kind: "quadruped",
+    species: {
+      ...QuadrupedRecipe.SPECIES[props.kind],
+      stance: props.body.stance,
+    },
+    barrel: AutoMovieArchetypeQuadrupedBody.lay(
+      props.body,
+      builder,
+      dimensions.withersHeight!,
+      rig,
+    ),
+  });
   props.add?.(builder, rig);
   return builder.build(dimensions.mass!, { rests: props.body.foot });
 }
@@ -49,6 +60,13 @@ export namespace QuadrupedAnimal {
    * One producer's complete construction input.
    */
   export interface IProps<Id extends string> {
+    /*
+     * The kind, whose gaits and carriage the animal publishes as its species.
+     */
+    kind: Exclude<
+      AutoMovieArchetypeQuadruped.Kind,
+      "horse" | "pony" | "donkey" | "mule"
+    >;
     /*
      * Optional instance id.
      */

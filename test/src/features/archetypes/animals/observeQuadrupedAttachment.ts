@@ -40,9 +40,8 @@ export function observeQuadrupedAttachment<
   handContacts: readonly string[] = [],
 ): void {
   const source: string = JSON.stringify(animal);
-  const rig: ReturnType<typeof QuadrupedJoints.read> = QuadrupedJoints.read(
-    animal.parts,
-  );
+  const rig: ReturnType<typeof QuadrupedJoints.read> =
+    QuadrupedJoints.read(animal);
   const prepared: Pose.IPrepared<Id, Dimension> = Pose.prepare(
     animal,
     species,

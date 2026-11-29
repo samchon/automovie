@@ -82,7 +82,7 @@ export namespace AnimalNeutralObservation {
     );
     near("source chest circumference", girth, expected.girth, 1e-9);
     near("chest metadata", girth, model.dimensions.girth!, 1e-9);
-    const query: Query = QuadrupedJoints.read(model.parts);
+    const query: Query = QuadrupedJoints.read(model);
     const feet: ReturnType<typeof animalAttachmentObserver> =
       animalAttachmentObserver(
         model,

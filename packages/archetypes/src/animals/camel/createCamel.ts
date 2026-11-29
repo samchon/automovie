@@ -27,7 +27,7 @@ export function createCamel(
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
   return createCohortQuadruped<CamelCohorts.Name>({
-    archetype: "camel",
+    kind: "camel",
     name: (): string => "Mauritanian dromedary prototype",
     names: CamelCohorts.NAMES,
     choices: CamelCohorts.DRAW,

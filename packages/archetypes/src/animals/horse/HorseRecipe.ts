@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeEquineGait } from "../AutoMovieArchetypeEquineGait";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { EquineEarProfiles } from "../equine/EquineEarProfiles";
 import { HORSE_BANDS } from "../equine/HORSE_BANDS";
@@ -85,5 +86,6 @@ export namespace HorseRecipe {
     girth: (withers: number): number =>
       (withers * JENSEN.girth) / JENSEN.withers,
     body: BODY,
+    table: AutoMovieArchetypeEquineGait.TABLE,
   };
 }

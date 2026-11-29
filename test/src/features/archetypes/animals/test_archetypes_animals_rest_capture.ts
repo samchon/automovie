@@ -47,7 +47,7 @@ export function test_archetypes_animals_rest_capture(): void {
     }
     const settled = member.at(2.5).archetype;
     const joints: ReturnType<typeof QuadrupedJoints.read> =
-      QuadrupedJoints.read(settled.parts);
+      QuadrupedJoints.read(settled);
     for (const [limb, [attachment, joint]] of Object.entries(joints.limbs)) {
       const proximal: ReturnType<typeof AutoMovieEngineVector3.subtract> =
         AutoMovieEngineVector3.subtract(joint!, attachment!);
