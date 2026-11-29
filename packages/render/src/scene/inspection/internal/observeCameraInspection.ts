@@ -53,19 +53,15 @@ export function observeCameraInspection(
     camera.matrixWorldInverse,
   );
   if (bounds === undefined) return unavailable();
+  // A singular projection has a frustum plane without a normal, which bounds
+  // nothing; Three would normalize that plane by its zero length.
+  if (projection.determinant() === 0) return unavailable();
 
   const frustum: Frustum = new Frustum().setFromProjectionMatrix(
     projection,
     camera.coordinateSystem,
     camera.reversedDepth,
   );
-  // A singular projection yields a plane without a normal, which bounds nothing.
-  if (
-    frustum.planes.some(
-      (plane: Plane): boolean => plane.normal.lengthSq() === 0,
-    )
-  )
-    return unavailable();
   const framing: IAutoMovieCameraInspection.Framing =
     // Three orders the normalized inward planes right, left, bottom, top, far, near.
     outsidePlane(bounds, frustum.planes[5])

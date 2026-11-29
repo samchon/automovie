@@ -26,6 +26,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanMountRider } from "./HumanMountRider";
 import { humanAidWalkGrip } from "./humanAidWalkGrip";
+import { humanAidWalkSteps } from "./humanAidWalkSteps";
 
 /*
  * A floor-aid gait with an explicit prop curve and body fitting on the same
@@ -42,6 +43,12 @@ import { humanAidWalkGrip } from "./humanAidWalkGrip";
  * walking speed): choose 0.6 m/s or slower for a frail walker (Studenski et al.
  * 2011, the speed below which an older adult is frail). The opening stance
  * takes a quarter of the first station's time.
+ *
+ * The stations' seconds and the aid's track are the author's at every skill.
+ * Within a cane or crutch station a novice stands on both feet while the aid
+ * leads before stepping, a skilled user steps with the aid, and the seed
+ * varies how the two steps share the station. With every aid, where each foot
+ * lands about its mark scatters by skill and seed (`humanAidWalkSteps`).
  */
 export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
   name: "aidWalk",
@@ -104,14 +111,10 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       AutoMovieEngineVector3.lerp(initial[0]!, initial[1]!, 0.5);
     const prefer: IAutoMovieMotionHumanSupport.IStance["prefer"] =
       getUp.quiet(body);
-    let leading: IAutoMovieMotionHumanSupport.IContact = foot(
-      lead,
-      initial[0]!,
-    );
-    let trailing: IAutoMovieMotionHumanSupport.IContact = foot(
-      trail,
-      initial[1]!,
-    );
+    let leadAt: IAutoMovieVector3 = initial[0]!;
+    let trailAt: IAutoMovieVector3 = initial[1]!;
+    let leading: IAutoMovieMotionHumanSupport.IContact = foot(lead, leadAt);
+    let trailing: IAutoMovieMotionHumanSupport.IContact = foot(trail, trailAt);
     const stances: IAutoMovieMotionHumanSupport.IStance[] = [
       {
         contacts: [leading, trailing],
@@ -130,16 +133,27 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       });
       const rotation: IAutoMovieQuaternion =
         AutoMovieEngineQuaternion.fromAxisAngle(UP, heading);
-      const phase: number = station.seconds / (walker ? 3 : 2);
-      if (walker)
+      // The station's authored seconds split by skill and seed between both
+      // feet, the lead step and the trailing step, each step landing with
+      // its endpoint scatter (`humanAidWalkSteps`).
+      const steps: humanAidWalkSteps.ISteps = humanAidWalkSteps(
+        context,
+        walker,
+        index,
+        station.seconds,
+      );
+      if (steps.settle > 0)
         stances.push({
           contacts: [leading, trailing],
-          seconds: phase,
+          seconds: steps.settle,
           turn,
           prefer,
         });
-      leading = foot(
+      leadAt = humanAidWalkSteps.land(
+        context,
+        index,
         lead,
+        leadAt,
         AutoMovieEngineVector3.add(
           next,
           AutoMovieEngineQuaternion.rotateVector(
@@ -147,15 +161,20 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
             AutoMovieEngineVector3.subtract(initial[0]!, center),
           ),
         ),
+        steps.lead,
       );
+      leading = foot(lead, leadAt);
       stances.push({
         contacts: [leading, trailing],
-        seconds: phase,
+        seconds: steps.lead,
         turn: heading,
         prefer,
       });
-      trailing = foot(
+      trailAt = humanAidWalkSteps.land(
+        context,
+        index,
         trail,
+        trailAt,
         AutoMovieEngineVector3.add(
           next,
           AutoMovieEngineQuaternion.rotateVector(
@@ -163,10 +182,12 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
             AutoMovieEngineVector3.subtract(initial[1]!, center),
           ),
         ),
+        steps.trail,
       );
+      trailing = foot(trail, trailAt);
       stances.push({
         contacts: [leading, trailing],
-        seconds: phase,
+        seconds: steps.trail,
         turn: heading,
         prefer,
       });
@@ -181,10 +202,16 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       turn = heading;
     }
 
-    const plan: IAutoMovieMotionHumanActionPlan = support.plan({
-      ...context,
-      params: { stances },
-    });
+    // Both hands brace on a walker's frame through the walk, so its keys keep
+    // the trunk level instead of rolling it over each stance foot.
+    const plan: IAutoMovieMotionHumanActionPlan = support.plan(
+      {
+        ...context,
+        params: { stances },
+      },
+      undefined,
+      walker,
+    );
     const samples: Set<number> = new Set([
       ready,
       plan.duration,

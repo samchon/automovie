@@ -252,7 +252,15 @@ export function test_engine_geometry_parametric_atlas_admission(): void {
     );
   }
   const coarse = { ...right, stepsV: 1 };
-  const fineFailure = atlas([{ ...badInverse, stepsV: 2 }, coarse], 12);
+  // The finer chart's own seam phase 0.5 keeps its authored local, so its
+  // refusal comes from that phase's invalid key; the coarse chart then keeps
+  // none of the refused chart's seam requests.
+  const fineOwner = changeEdge({ ...left, stepsV: 2 }, 1, {
+    parameterize: (t) =>
+      t === 0.5 ? { key: "broken", value: t } : phaseOf(0, 1, t),
+    localize: (phase) => phase.value,
+  });
+  const fineFailure = atlas([fineOwner, coarse], 12);
   TestValidator.equals(
     "rejected phase owner consumes no neighbor budget",
     [

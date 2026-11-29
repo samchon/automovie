@@ -22,8 +22,14 @@ export function test_engine_film_canonical_frame_rate(): void {
     "each rate's reduced identity",
     [
       AutoMovieEngineFilm.canonicalProductionFrameRate(24),
-      AutoMovieEngineFilm.canonicalProductionFrameRate({ numerator: 48, denominator: 2 }),
-      AutoMovieEngineFilm.canonicalProductionFrameRate({ numerator: 30000, denominator: 1001 }),
+      AutoMovieEngineFilm.canonicalProductionFrameRate({
+        numerator: 48,
+        denominator: 2,
+      }),
+      AutoMovieEngineFilm.canonicalProductionFrameRate({
+        numerator: 30000,
+        denominator: 1001,
+      }),
     ],
     [
       { numerator: 24, denominator: 1 },
@@ -35,11 +41,15 @@ export function test_engine_film_canonical_frame_rate(): void {
     "nonpositive rates are refused",
     throwsError(
       () => AutoMovieEngineFilm.canonicalProductionFrameRate(0),
-      "positive safe integer",
+      "positive integer",
     ) &&
       throwsError(
-        () => AutoMovieEngineFilm.canonicalProductionFrameRate({ numerator: 24, denominator: 0 }),
-        "positive safe-integer terms",
+        () =>
+          AutoMovieEngineFilm.canonicalProductionFrameRate({
+            numerator: 24,
+            denominator: 0,
+          }),
+        "positive integer terms",
       ),
   );
 }

@@ -9,8 +9,11 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  *
  * Give a world point with `to` to place the prop's origin within 10 mm of the
  * mark, including when the heading is free. The hand moves to the frame that
- * maintains its rigid offset to the prop. If that grip and arm cannot reach the
- * placement, the action refuses.
+ * maintains its rigid offset to the prop. Where the standing or seated arm does
+ * not reach the placement, the body stoops, squats or leans toward it, turns
+ * toward it, or takes one adjustment step, and returns as the hand withdraws.
+ * If that grip and arm reach the placement from none of these, the action
+ * refuses.
  *
  * Use `on` to wear the prop on a performer bone or `onto` to mount it on a
  * named receiver. These attachments begin at `placed`. A socket mount can

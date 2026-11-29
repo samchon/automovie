@@ -4,11 +4,16 @@ import type {
   IAutoMovieBoxShape,
   IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltOpening,
   IAutoMovieBuiltSpace,
   IAutoMovieBuiltSurface,
   IAutoMovieEnvironmentModule,
   IAutoMovieModel,
   IAutoMovieModelPart,
+  IAutoMovieMovablePanel,
+  IAutoMovieOpeningOperation,
+  IAutoMovieOperationState,
+  IAutoMoviePanelValue,
   IAutoMoviePlanarPoint,
   IAutoMoviePropSpec,
   IAutoMovieTransform,
@@ -234,21 +239,28 @@ export function buildLiftEnvironment(
         null,
       ),
     );
+    // A landing leaf's element stands at its closed leaf's least corner, so
+    // the opening panel's `width` by `height` rectangle from that origin is
+    // the leaf for either side; the opening's state slides it open.
     for (const leaf of LEAVES) {
       const leafId: string = `${doors}/${leaf}`;
+      const part: ReturnType<typeof boxPart> = boxPart(car, `${leaf}-leaf`);
+      const corner: IAutoMovieVector3 = leafCorner(part);
       const model: IAutoMovieModel = isolated(car, `${context.id}/${leafId}`, [
-        boxPart(car, `${leaf}-leaf`),
+        {
+          ...part,
+          transform: {
+            ...part.transform,
+            translation: AutoMovieEngineVector3.subtract(
+              part.transform.translation,
+              corner,
+            ),
+          },
+        },
       ]);
       models.push(model);
       elements.push(
-        element(
-          leafId,
-          "landing-door",
-          doors,
-          local,
-          leafOffset(leaf, first.stop === id && first.doors === "open"),
-          model.id,
-        ),
+        element(leafId, "landing-door", doors, local, corner, model.id),
       );
     }
     const sill: IAutoMovieTransform = anchorFrame(0, height, 0);
@@ -299,20 +311,27 @@ export function buildLiftEnvironment(
           },
         },
       ],
-      openings: stops.map(({ id, height }: liftStopHeights.IStop) => ({
-        id: `stops/${id}/opening`,
-        kind: "lift-door",
-        boundary: "front",
-        fill: `stops/${id}/doors`,
-        profile: {
-          outline: rectangle(
-            -aperture / 2,
-            height - bottom,
-            aperture / 2,
-            height - bottom + doorHeight,
+      openings: stops.map(
+        ({ id, height }: liftStopHeights.IStop): IAutoMovieBuiltOpening => ({
+          id: `stops/${id}/opening`,
+          kind: "lift-door",
+          boundary: "front",
+          fill: `stops/${id}/doors`,
+          profile: {
+            outline: rectangle(
+              -aperture / 2,
+              height - bottom,
+              aperture / 2,
+              height - bottom + doorHeight,
+            ),
+          },
+          operation: landingOperation(
+            car,
+            `stops/${id}/doors`,
+            first.stop === id && first.doors === "open",
           ),
-        },
-      })),
+        }),
+      ),
       connectors: [
         {
           id: "travel",
@@ -460,6 +479,64 @@ function boxPart(
     ...part,
     geometry: { type: "primitive" as const, shape: part.geometry.shape },
     transform: part.transform,
+  };
+}
+
+/*
+ * The least corner of an upright leaf box, in the car's frame.
+ */
+function leafCorner(part: ReturnType<typeof boxPart>): IAutoMovieVector3 {
+  const { width, height, depth } = part.geometry.shape;
+  const { x, y, z } = part.transform.translation;
+  return AutoMovieEngineVector3.create(
+    x - width / 2,
+    y - height / 2,
+    z - depth / 2,
+  );
+}
+
+/*
+ * The two landing leaves of one stop as prismatic panels, each sliding out
+ * along its slider's own run by the slider's travel, with `closed` and `open`
+ * states and the stop's state at film second zero.
+ */
+function landingOperation(
+  car: ReturnType<typeof AutoMovieArchetypeElevator.create>,
+  doors: string,
+  opened: boolean,
+): IAutoMovieOpeningOperation {
+  return {
+    panels: LEAVES.map(
+      (leaf: (typeof LEAVES)[number]): IAutoMovieMovablePanel => {
+        const slider: IAutoMovieAffordance = car.affordance(leaf);
+        const { width, height } = boxPart(car, `${leaf}-leaf`).geometry.shape;
+        return {
+          id: leaf,
+          element: `${doors}/${leaf}`,
+          width,
+          height,
+          motion: {
+            kind: "prismatic",
+            axis: AutoMovieArchetypeFrame.axis(slider.frame, "x"),
+            min: 0,
+            max: slider.travel!,
+          },
+        };
+      },
+    ),
+    states: (["closed", "open"] as const).map(
+      (state: "closed" | "open"): IAutoMovieOperationState => ({
+        id: state,
+        panels: LEAVES.map(
+          (leaf: (typeof LEAVES)[number]): IAutoMoviePanelValue => ({
+            panel: leaf,
+            value: state === "open" ? car.affordance(leaf).travel! : 0,
+          }),
+        ),
+      }),
+    ),
+    state: opened ? "open" : "closed",
+    hardware: [],
   };
 }
 

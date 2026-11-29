@@ -32,6 +32,7 @@ import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { RideRestingHands } from "./RideRestingHands";
 import { WorkingSeatRidePlan } from "./WorkingSeatRidePlan";
 import { humanRidePosting } from "./humanRidePosting";
+import { humanRideReach } from "./humanRideReach";
 import { humanRideWindows } from "./humanRideWindows";
 import { placeRideFeet } from "./placeRideFeet";
 import { prepareHumanEquestrianRide } from "./prepareHumanEquestrianRide";
@@ -61,7 +62,9 @@ import { prepareHumanEquestrianRide } from "./prepareHumanEquestrianRide";
  */
 export namespace HumanRide {
   /*
-   * Seconds a hand takes to reach the point it is to hold (provisional).
+   * Seconds by which both hands hold the points they are to hold and a placed
+   * foot bears on its rest (provisional). Skill and seed time each hand's
+   * reach within it (`humanRideReach`).
    */
   export const TAKE: number = 0.6;
 
@@ -174,6 +177,15 @@ export namespace HumanRide {
       // The hands: the points they hold, the lean that brings them in reach and the fingers closed on the support (`HumanRideHands`).
       const { posture, gripsAt, closures, alternatives }: IHumanRideHandsHands =
         HumanRideHands(context, on, support, seated, origin, TAKE);
+      // When each hand sets off for its grip and how long it takes, by the rider's skill and the take's seed (`humanRideReach`).
+      const reach: humanRideReach.IReach = humanRideReach(
+        context,
+        TAKE,
+        (["left", "right"] as const).filter(
+          (side: AutoMovieHumanSide): boolean =>
+            context.params.hands?.[side] !== undefined,
+        ),
+      );
       const saddle: string | undefined = context.params.seat;
       if (saddle !== undefined && support.prop.points[saddle] === undefined)
         throw new AutoMovieMotionHumanRefusal({
@@ -274,7 +286,7 @@ export namespace HumanRide {
         const leant: IAutoMovieMotionHumanPosture = posture(
           grips,
           now,
-          taken,
+          reach.lean(at),
           taken === 1 ? film : undefined,
         );
         const carried: IAutoMovieMotionHumanPosture = carryHumanPosture(
@@ -345,11 +357,18 @@ export namespace HumanRide {
         ][])
           limbs[`${side}Arm`] = RideRestingHands.place(rest, out);
 
-        // A hand told to hold a point of the support goes to it over `TAKE` seconds and stays, turned to it and closed on it (`HumanMountRider.hold`).
+        // A hand told to hold a point of the support goes to it on its own course within `TAKE` seconds and stays, turned to it and closed on it (`HumanMountRider.hold`). Two hands on the same share of their courses start from one free posture (`HumanMountRider.taking`).
         const grasp: IAutoMovieMotionHumanPosture["joints"] = {};
+        const shares: Record<AutoMovieHumanSide, number> = {
+          left: reach.share("left", at),
+          right: reach.share("right", at),
+        };
         const taking: ReturnType<typeof HumanMountRider.taking> | undefined =
-          taken < 1 && grips.left !== undefined && grips.right !== undefined
-            ? HumanMountRider.taking(context.body, out, taken)
+          shares.left < 1 &&
+          shares.left === shares.right &&
+          grips.left !== undefined &&
+          grips.right !== undefined
+            ? HumanMountRider.taking(context.body, out, shares.left)
             : undefined;
         for (const side of ["left", "right"] as const) {
           const grip: ReturnType<IHumanRideHandsHands["gripsAt"]>["left"] =
@@ -365,7 +384,7 @@ export namespace HumanRide {
                   side,
                   out,
                   grip,
-                  taken,
+                  shares[side],
                   closed,
                 );
           limbs[`${side}Arm`] = held.arm;

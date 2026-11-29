@@ -58,7 +58,20 @@ export interface IAutoMovieSwivelSeed {
    * admitted arc overlaps it. No swivel connected to the seed is then within
    * the root's limits or takes the requested end rotation, and the fit only
    * refined the seed. The course continuing such fits refuses there or plans
-   * the span, never jumps; absent, the intervals held.
+   * the span, never jumps, except where no swivel takes the rotation at all
+   * (`unreached`); absent, the intervals held.
    */
   vanished?: boolean;
+
+  /**
+   * Whether the `admitted` arc vanished because no swivel at all takes the
+   * requested end rotation at this fit's target: at every swivel of the bend
+   * branch the end joint's box or the mid segment's twist range refuses it, so
+   * no elbow path, connected to the seed or not, holds the hand's asked turn
+   * there. The refined seed is then the continuation itself, with no other path
+   * to jump to, so a course may continue on it with the rotation giving way.
+   * Set only with `vanished`; absent where an admitted arc still exists on
+   * another elbow path, or where the arc held.
+   */
+  unreached?: true;
 }

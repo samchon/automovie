@@ -38,7 +38,7 @@ import { readInspectionVector } from "./readInspectionVector";
  * | `reach`         | Seconds a trail samples before and after the drawn second, positive                                                                                                      | 1                  |
  * | `ticks`         | Trail samples per second, positive                                                                                                                                       | 5                  |
  * | `grid`          | `x0,z0,x1,z1`, a floor rectangle in metres, with optional `@step=` a positive spacing (1) and `@y=` the floor height (0); at most 1,000 steps along each axis           | No grid            |
- * | `underlay`      | `name:x0,z0,x1,z1`, a supplied reference image from its top-left to its bottom-right floor corner, with optional `@y=` (0) and `@opacity=` in (0, 1] (0.5)              | No underlay        |
+ * | `underlay`      | `name:x0,z0,x1,z1`, a supplied reference image from its top-left to its bottom-right floor corner, or `name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`, two image pixels from its top-left corner with the floor points they show; either with optional `@y=` (0) and `@opacity=` in (0, 1] (0.5) | No underlay        |
  * | `pick`          | `u:v` points separated by commas, fractions of the picture from its top-left corner in [0, 1]                                                                           | No point           |
  *
  * A switch is on for the empty string, `1` or `true` and off for `0` or
@@ -251,17 +251,33 @@ function grid(
 }
 
 /*
- * The underlay a text spells: `name:x0,z0,x1,z1` with optional `@y=` and
- * `@opacity=`.
+ * The underlay a text spells, in either form: `name:x0,z0,x1,z1` or
+ * `name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`, each with optional `@y=` and
+ * `@opacity=`. A colon before the first `@` names the corner form.
  */
 function underlay(
   text: string | null | undefined,
 ): IAutoMovieInspectionUnderlay | null {
   if (text === null || text === undefined) return null;
   const colon: number = text.indexOf(":");
-  const name: string = colon < 0 ? "" : text.slice(0, colon).trim();
-  const read: IFloorText | null =
-    colon < 0 ? null : floor(text.slice(colon + 1), ["y", "opacity"]);
+  const at: number = text.indexOf("@");
+  return colon >= 0 && (at < 0 || colon < at)
+    ? cornerUnderlay(text, colon)
+    : pinUnderlay(text);
+}
+
+/*
+ * The corner form `name:x0,z0,x1,z1` with optional `@y=` and `@opacity=`.
+ */
+function cornerUnderlay(
+  text: string,
+  colon: number,
+): IAutoMovieInspectionUnderlay.ICorners {
+  const name: string = text.slice(0, colon).trim();
+  const read: IFloorText | null = floor(text.slice(colon + 1), [
+    "y",
+    "opacity",
+  ]);
   const opacity: number = read?.options.get("opacity") ?? UNDERLAY_OPACITY;
   if (
     name === "" ||
@@ -272,13 +288,74 @@ function underlay(
     opacity > 1
   )
     throw new Error(
-      `Inspection underlay "${text}" is not name:x0,z0,x1,z1 in metres with x0 < x1 and z0 < z1, optional @y= the floor height and @opacity= in (0, 1]`,
+      `Inspection underlay "${text}" is neither name:x0,z0,x1,z1 in metres with x0 < x1 and z0 < z1 nor name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1, each with optional @y= the floor height and @opacity= in (0, 1]`,
     );
   return {
+    kind: "corners",
     name,
     min: read.min,
     max: read.max,
     y: read.options.get("y") ?? 0,
+    opacity,
+  };
+}
+
+/*
+ * The pin form `name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1` with optional `@y=` and
+ * `@opacity=`: exactly two pins, each an image pixel and the floor point it
+ * shows, differing in both image and floor.
+ */
+function pinUnderlay(text: string): IAutoMovieInspectionUnderlay.IPins {
+  function refuse(): never {
+    throw new Error(
+      `Inspection underlay "${text}" is neither name:x0,z0,x1,z1 nor name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1, two image pixels from the top-left corner with the floor points in metres they show, differing in both image and floor, each with optional @y= the floor height and @opacity= in (0, 1]`,
+    );
+  }
+  const [head, ...items]: string[] = text.split("@");
+  const name: string = head!.trim();
+  const pins: IAutoMovieInspectionUnderlay.IPin[] = [];
+  const options: Map<string, number> = new Map<string, number>();
+  for (const item of items) {
+    const pair: RegExpExecArray | null = /^\s*([a-z]+)\s*=(.*)$/u.exec(item);
+    if (pair === null) return refuse();
+    const key: string = pair[1]!;
+    if (key === "pin") {
+      const values: (number | null)[] = pair[2]!
+        .split(",")
+        .map((value: string): number | null => readInspectionNumber(value));
+      if (
+        values.length !== 4 ||
+        values.some((value: number | null): boolean => value === null)
+      )
+        return refuse();
+      const [u, v, x, z]: number[] = values as number[];
+      pins.push({ pixel: { u: u!, v: v! }, floor: { x: x!, z: z! } });
+      continue;
+    }
+    const value: number | null = readInspectionNumber(pair[2]!);
+    if (
+      (key !== "y" && key !== "opacity") ||
+      value === null ||
+      options.has(key)
+    )
+      return refuse();
+    options.set(key, value);
+  }
+  const opacity: number = options.get("opacity") ?? UNDERLAY_OPACITY;
+  if (name === "" || pins.length !== 2 || opacity <= 0 || opacity > 1)
+    return refuse();
+  const first: IAutoMovieInspectionUnderlay.IPin = pins[0]!;
+  const second: IAutoMovieInspectionUnderlay.IPin = pins[1]!;
+  if (
+    (first.pixel.u === second.pixel.u && first.pixel.v === second.pixel.v) ||
+    (first.floor.x === second.floor.x && first.floor.z === second.floor.z)
+  )
+    return refuse();
+  return {
+    kind: "pins",
+    name,
+    pins: [first, second],
+    y: options.get("y") ?? 0,
     opacity,
   };
 }

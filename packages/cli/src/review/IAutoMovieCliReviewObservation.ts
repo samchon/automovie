@@ -1,8 +1,13 @@
-import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieInspectionPick,
+  IAutoMovieInspectionPickPoint,
+} from "@automovie/interface";
 
 /**
  * A review mark bound to the published file and the inspection its reviewer
- * explicitly reports.
+ * explicitly reports, and, when the reviewer pointed at the picture, what the
+ * current source draws under those points.
  */
 export interface IAutoMovieCliReviewObservation {
   /** The receipt format. */
@@ -43,9 +48,49 @@ export interface IAutoMovieCliReviewObservation {
   cut: IResolvedReviewCut | IUnassignedReviewCut;
   /** Production-relative receipt of the earlier mark when explicitly rebound. */
   previous: string | null;
+  /**
+   * What lies under the points the reviewer pointed at, drawn from the
+   * production as it builds now. Absent for a mark made without `--pick`, whose
+   * receipt has no such member at all.
+   */
+  picks?: IAutoMovieCliReviewObservation.IPicks;
 }
 
 export namespace IAutoMovieCliReviewObservation {
+  /**
+   * The picks of one review mark: the points, the one capture cell that
+   * answered them, and the scope of that answer.
+   *
+   * The cell draws the `film` view of the production's current source at the
+   * marked instant. That the same source drew the delivered bytes is not
+   * established: the render report proves the bytes, not the source behind
+   * them, so `source` says the picks describe the current source only.
+   */
+  export interface IPicks {
+    /**
+     * The scope of the picks: the production as it builds now, at the marked
+     * instant, not proven to be the source that drew the delivered file.
+     */
+    source: "current-source";
+    /** The points asked, fractions of the picture from its top-left corner. */
+    points: IAutoMovieInspectionPickPoint[];
+    /**
+     * The film second the cell drew: the presentation time of the first
+     * observed frame, or the requested second without a native grid.
+     */
+    seconds: number;
+    /** The subject module the cell was drawn from, production-relative. */
+    module: string;
+    /** The props file handed to the module, or null for none. */
+    props: string | null;
+    /** The cell's capture record, production-relative with forward slashes. */
+    record: string;
+    /** Lowercase SHA-256 of the capture record file. */
+    sha256: string;
+    /** What lies under each point, in the points' order, from the record. */
+    results: IAutoMovieInspectionPick[];
+  }
+
   /** A requested film second, or a half-open film-second interval. */
   export interface IRequested {
     /** The selected second, or the interval's inclusive start. */

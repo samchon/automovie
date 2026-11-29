@@ -124,7 +124,9 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           hand: "right",
           lift: 0.29,
         }),
-        act("walk", { to: to(0.02, 0.08), facing: { yaw: 0 }, pace: "slow" }),
+        // Far enough back that the cloth's crossing to the port clears every
+        // stock body's chest; a shorter arm stoops to the drum floor.
+        act("walk", { to: to(0.02, -0.08), facing: { yaw: 0 }, pace: "slow" }),
         act("stand", { hold: 0.2 }),
         act("putDownAperture", {
           prop: "cloth",

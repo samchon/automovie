@@ -16,7 +16,10 @@ export namespace IAutoMovieEnvironmentSupportReport {
     /** Every staged set piece, reported in this order. */
     set: readonly IAutoMovieStageSetPiece[];
 
-    /** Runtime models by id; a piece's rest extent is its model's. */
+    /**
+     * Runtime models by id; a piece's rest extent, and the upward and downward
+     * faces it offers other pieces, are read from its model's part triangles.
+     */
     models: readonly IAutoMovieModel[];
 
     /** Prop records; a prop with a `placement` is reported `declared`. */

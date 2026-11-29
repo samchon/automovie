@@ -32,7 +32,15 @@ export function createMetricOrthographicCamera(
   const top: number = input.principalPointPx.y * input.pixelPitchMeters;
   const bottom: number =
     (input.principalPointPx.y - input.height) * input.pixelPitchMeters;
-  if (left >= right || bottom >= top)
+  // The infinity tests detect overflow of this code's own pitch products.
+  if (
+    Math.abs(left) === Infinity ||
+    Math.abs(right) === Infinity ||
+    Math.abs(top) === Infinity ||
+    Math.abs(bottom) === Infinity ||
+    left >= right ||
+    bottom >= top
+  )
     throw new Error(
       "Metric orthographic frustum exceeds representable chart limits",
     );

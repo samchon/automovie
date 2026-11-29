@@ -565,12 +565,14 @@ export function fitHingedChainCandidate(
     ) >
       1 - 1e-9;
   let ended: IEnd | undefined;
-  // The arc the chosen swivel's requested rotation is admitted in, and
-  // whether the arc a continued seed was admitted in vanished
+  // The arc the chosen swivel's requested rotation is admitted in, whether
+  // the arc a continued seed was admitted in vanished, and whether it
+  // vanished because no swivel at all takes the rotation
   // (`IAutoMovieSwivelSeed`), read once for the answer.
   let admittedArc: IAutoMovieSwivelArcs.IArc | null = null;
   let feasibleArc: IAutoMovieSwivelArcs.IArc | null = null;
   let vanished: boolean = false;
+  let unreached: boolean = false;
 
   // The swivels of a branch at which the requested rotation reads the end
   // joint's immobile axis neutral (`immobileAxisSwivels`): the closed-form
@@ -815,9 +817,11 @@ export function fitHingedChainCandidate(
   // (Tolani, Goswami and Badler 2000, section 3.2.4): the start itself while
   // the arc still holds it, else the admitted swivel nearest it
   // (`distalEndSwivelNearest`) only where that swivel's arc overlaps the
-  // seed's. Where none does, the arc vanished: null, reported. A seed
-  // admitted in no arc follows an admitted swivel only within the
-  // refinement's own step.
+  // seed's. Where none does, the arc vanished: null, reported, and
+  // unreached as well where the nearest swivel is the box's alone, which
+  // `distalEndSwivelNearest` returns only when no swivel admits the
+  // rotation. A seed admitted in no arc follows an admitted swivel only
+  // within the refinement's own step.
   function admittedStart(
     posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>,
     swivel: number,
@@ -843,6 +847,9 @@ export function fitHingedChainCandidate(
     );
     if (around !== null && overlapping(around, held)) return start;
     vanished = true;
+    // The interval around an admitted swivel always exists (resolution 0),
+    // so none here means the start is not admitted: no swivel is.
+    if (around === null) unreached = true;
     return null;
   }
 
@@ -1354,6 +1361,7 @@ export function fitHingedChainCandidate(
       ...(admittedArc === null ? {} : { admitted: admittedArc }),
       ...(feasibleArc === null ? {} : { feasible: feasibleArc }),
       ...(vanished ? { vanished: true } : {}),
+      ...(unreached ? { unreached: true } : {}),
     },
     ...(strain === undefined
       ? {}

@@ -74,10 +74,10 @@ export function selectInspectionDiagnostics(
 
 /*
  * Both records join consecutive samples of one scope, so they share a sample
- * exactly when their clock intervals meet. Sparse captures leave native gaps
- * inside an episode, so its sample count cannot recover its first frame. The
- * first witness can precede its enclosing sample but lies after the sample
- * before it, so it still bounds the episode's first sample from below.
+ * exactly when their clock intervals meet. The film clock dates every sample,
+ * including an off-grid one without an output frame. The first witness can
+ * precede its enclosing sample but lies after the sample before it, so it
+ * still bounds the episode's first sample from below.
  */
 function sharesSample(
   range: Diagnostics.ICoverageRange,

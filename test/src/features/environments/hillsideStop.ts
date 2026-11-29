@@ -224,11 +224,16 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
   const pull = door.affordances!.find(
     (affordance) => affordance.id === "pull",
   )!;
-  const rotation: IAutoMovieQuaternion = leaf.rotation!;
+  // A right-hinged leaf's frame runs along the leaf toward the latch, a half
+  // turn about +Y from the door's own frame, where +Z is the pull side.
+  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    leaf.rotation!,
+    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 180),
+  );
   const position = AutoMovieEngineVector3.add(
     leaf.position,
     AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: pull.frame.translation.x - 0.31,
+      x: -pull.frame.translation.x - 0.31,
       y: 0,
       z: 0.38,
     }),

@@ -319,6 +319,16 @@ export function simulateSoftBodyCore(
       predicted[base] = position[base] + velocity[base] * dt;
       predicted[base + 1] = position[base + 1] + velocity[base + 1] * dt;
       predicted[base + 2] = position[base + 2] + velocity[base + 2] * dt;
+      // A diverging prediction overflows binary64 here, before the constraint
+      // sweeps would difference two infinities into an unreadable state.
+      if (
+        Math.abs(predicted[base]) === Infinity ||
+        Math.abs(predicted[base + 1]) === Infinity ||
+        Math.abs(predicted[base + 2]) === Infinity
+      )
+        throw new Error(
+          `soft body "${domain.id}" overflowed binary64 at step ${index + 1}`,
+        );
     }
 
     if (lambda !== null) lambda.fill(0);

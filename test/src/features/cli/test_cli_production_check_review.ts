@@ -65,7 +65,7 @@ export async function test_cli_production_check_review(): Promise<void> {
       requested: { from: 0, to: 1 },
       observed,
       unavailable: null,
-      cut: { state: "resolved", entry: 1, shot: "hold" },
+      cut: { success: true, entry: 1, shot: "hold" },
       previous: null,
     };
     async function evaluate(
@@ -132,7 +132,7 @@ export async function test_cli_production_check_review(): Promise<void> {
     assert.equal(
       await verify({
         ...accepted,
-        cut: { state: "resolved", entry: 0, shot: "hold" },
+        cut: { success: true, entry: 0, shot: "hold" },
       }),
       "awaiting-review",
     );

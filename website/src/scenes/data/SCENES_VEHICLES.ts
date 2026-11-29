@@ -17,7 +17,10 @@ const TWO_WHEELS: NonNullable<IPlaygroundComposition.IObject["course"]> = {
   ],
 };
 
-/** The car seat an occupant takes, which names its seat, door handle and aperture. */
+/**
+ * The car seat an occupant takes, which names its seat, door handle and
+ * aperture.
+ */
 type SceneCarRole = "driver" | "passenger";
 
 /** One occupant of the car trip and the side it boards from. */
@@ -143,7 +146,10 @@ function carRide(): IScene {
   );
 }
 
-/** A two-wheeler the ride scenes stage: a city bicycle or a motorcycle producer's kind. */
+/**
+ * A two-wheeler the ride scenes stage: a city bicycle or a motorcycle
+ * producer's kind.
+ */
 type SceneTwoWheeler = "city" | "scooter" | "motorcycle";
 
 /** The vehicle's named foot supports, one per side. */
@@ -174,8 +180,13 @@ function twoWheelRide(
       0,
     ),
     course: bicycle ? { ...TWO_WHEELS, at: 5.6 } : TWO_WHEELS,
-    // A saddle that lets both casts maintain sole contact at bottom dead center.
-    ...(bicycle ? { params: { saddleHeight: 0.62 } } : {}),
+    // A saddle that lets both casts maintain sole contact at bottom dead center,
+    // and a bar wide enough that a forearm on its grip clears the thigh as the
+    // knee comes up: seeded narrower, m1's right thigh, raised 1 mm on the pedal
+    // by the corrected sole, met the forearm 1.1 mm deep.
+    ...(bicycle
+      ? { params: { saddleHeight: 0.62, handlebarWidth: 0.48 } }
+      : {}),
   };
   const enter: SceneBuild.Action = bicycle
     ? act("bikeTransfer", {

@@ -18,4 +18,7 @@ export const AUTOMOVIE_REVIEW_OPTIONS: readonly string[] = [
   "reviewer",
   "decision",
   "viewed",
+  "pick",
+  "module",
+  "props",
 ];

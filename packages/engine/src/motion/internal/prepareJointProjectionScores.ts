@@ -53,7 +53,25 @@ export function prepareJointProjectionScores(
     const compose: ReturnType<IProps["composition"]> = props.composition();
     const storage: IWorkspace = queryStorage.acquire();
     try {
-      const { joints, scores, buckets }: IWorkspace = storage;
+      const { joints, buckets }: IWorkspace = storage;
+      // The candidates' cells, appended as the original array's pushes were,
+      // into capacity the projector keeps between queries.
+      function push(a: number, b: number, c: number, d: number): void {
+        if (storage.cells + 4 > storage.scores.length) {
+          const grown: Float64Array = new Float64Array(
+            2 * storage.scores.length,
+          );
+          grown.set(storage.scores);
+          storage.scores = grown;
+        }
+        const cells: Float64Array = storage.scores;
+        const at: number = storage.cells;
+        cells[at] = a;
+        cells[at + 1] = b;
+        cells[at + 2] = c;
+        cells[at + 3] = d;
+        storage.cells = at + 4;
+      }
       /*
        * One normalized-score visitor per query, never one per candidate.
        */
@@ -78,9 +96,9 @@ export function prepareJointProjectionScores(
         magnitude += Math.abs(y);
         magnitude += Math.abs(z);
         magnitude += Math.abs(w);
-        const index: number = joints.length;
-        joints.push(joint);
-        scores.push(
+        const index: number = storage.count;
+        joints[storage.count++] = joint;
+        push(
           Math.abs(value),
           (gamma * magnitude) / (1 - gamma) + 4 * Number.MIN_VALUE,
           0,
@@ -103,7 +121,7 @@ export function prepareJointProjectionScores(
           normalizedScore,
           joint,
         );
-        scores.push(x, y, z, w);
+        push(x, y, z, w);
         return index;
       }
       function score(joint: IAutoMovieJointPose): number {
@@ -134,26 +152,29 @@ export function prepareJointProjectionScores(
             known = index;
             break;
           }
-          index = scores[index * ScoreField.STRIDE + ScoreField.PREVIOUS]!;
+          index =
+            storage.scores[index * ScoreField.STRIDE + ScoreField.PREVIOUS]!;
         }
         if (known !== undefined) continue;
         const next: number = score(admitted);
         const offset: number = next * ScoreField.STRIDE;
+        const cells: Float64Array = storage.scores;
         for (const axis of mobile) {
           const value: number | null = admitted[axis];
           const coordinate: number = value === null ? clinical(axis, 0) : value;
           const origin: number | null = reference[axis];
-          scores[offset + ScoreField.DISTANCE]! +=
+          cells[offset + ScoreField.DISTANCE]! +=
             (coordinate - (origin === null ? clinical(axis, 0) : origin)) ** 2;
         }
-        scores[offset + ScoreField.PREVIOUS] = head ?? -1;
+        cells[offset + ScoreField.PREVIOUS] = head ?? -1;
         buckets.set(coordinate, next);
         if (
-          scores[offset + ScoreField.VALUE]! >
-          scores[maximum * ScoreField.STRIDE + ScoreField.VALUE]!
+          cells[offset + ScoreField.VALUE]! >
+          cells[maximum * ScoreField.STRIDE + ScoreField.VALUE]!
         )
           maximum = next;
       }
+      const scores: Float64Array = storage.scores;
       let best: number = 0;
       let bestDistance: number = Infinity;
       const maximumOffset: number = maximum * ScoreField.STRIDE;
@@ -163,7 +184,7 @@ export function prepareJointProjectionScores(
       const maximumHigh: number =
         scores[maximumOffset + ScoreField.VALUE]! +
         scores[maximumOffset + ScoreField.ERROR]!;
-      for (let candidate: number = 0; candidate < joints.length; candidate++) {
+      for (let candidate: number = 0; candidate < storage.count; candidate++) {
         const offset: number = candidate * ScoreField.STRIDE;
         if (
           scores[offset + ScoreField.VALUE]! +
@@ -276,13 +297,23 @@ const enum ScoreField {
  */
 interface IWorkspace {
   /*
-   * Current admitted joint records, never shared with a nested query.
+   * Current admitted joint records, never shared with a nested query; the
+   * first `count` are this query's.
    */
-  joints: IAutoMovieJointPose[];
+  joints: (IAutoMovieJointPose | undefined)[];
   /*
-   * Original indexed score/tie/raw quaternion cells.
+   * The query's candidates so far.
    */
-  scores: number[];
+  count: number;
+  /*
+   * Original indexed score/tie/raw quaternion cells; the first `cells` are
+   * this query's, and the capacity is kept for the next query.
+   */
+  scores: Float64Array;
+  /*
+   * The cells written so far.
+   */
+  cells: number;
   /*
    * Original first-coordinate duplicate-chain heads.
    */
@@ -302,8 +333,11 @@ function createStorage(): ICreateStorageResult {
       return primary;
     },
     release: (workspace: IWorkspace): void => {
-      workspace.joints.length = 0;
-      workspace.scores.length = 0;
+      // Every joint reference is cleared; the arrays keep their capacity, so
+      // the next query appends into them without growing them again.
+      workspace.joints.fill(undefined, 0, workspace.count);
+      workspace.count = 0;
+      workspace.cells = 0;
       workspace.buckets.clear();
       if (workspace === primary) active = false;
     },
@@ -314,7 +348,13 @@ function createStorage(): ICreateStorageResult {
  * Allocate one unshared set of empty analytic-search containers.
  */
 function createWorkspace(): IWorkspace {
-  return { joints: [], scores: [], buckets: new Map<number | null, number>() };
+  return {
+    joints: [],
+    count: 0,
+    scores: new Float64Array(64),
+    cells: 0,
+    buckets: new Map<number | null, number>(),
+  };
 }
 
 interface ICreateStorageResult {

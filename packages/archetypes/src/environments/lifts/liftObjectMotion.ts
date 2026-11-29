@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
   IAutoMovieClip,
   IAutoMovieTrack,
@@ -106,10 +107,14 @@ export function liftObjectMotion(
       ),
     );
     for (const stop of visited) {
-      const rest: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-        0,
-        atHeight(stop),
-        gap,
+      // A landing leaf's element stands at its closed leaf's corner below the
+      // stop's door group, which stands `gap` in front of the shaft axis.
+      const rest: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.create(0, atHeight(stop), gap),
+        environment.elements.find(
+          (element: IAutoMovieBuiltElement): boolean =>
+            element.id === `stops/${stop}/doors/${door}`,
+        )!.transform.translation,
       );
       append(
         `${environment.id}/stops/${stop}/doors/${door}`,

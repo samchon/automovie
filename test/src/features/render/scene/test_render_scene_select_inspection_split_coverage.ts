@@ -4,24 +4,26 @@ import { TestValidator } from "@nestia/e2e";
 
 /**
  * A selected checked range reports the findings of every episode that shares
- * one of its samples, also when a sparse capture leaves native gaps inside the
- * episode.
+ * one of its samples, also when the episode's coverage splits into several
+ * ranges.
  *
- * Guards the defect where the selection recovered an episode's first frame as
- * its last frame minus its sample count, so a range ending at the episode's
- * first sparse sample read as checked clear.
+ * Guards a selection that dates an episode by its last sample alone, which
+ * reads the range ending at the episode's first sample as checked clear, and
+ * one that rounds a first witness drawn between frames down to the native frame
+ * before it, which reads that clear sample as having findings.
  *
  * Scenarios:
  *
- * 1. Samples at native frames 6 and 12 of a 24 fps film both check one obligation
- *    and both observe the same finding. The obligation turns from required to
- *    optional between them, which splits its coverage into two one-sample
- *    ranges while the finding stays one two-sample episode.
- * 2. Both ranges select as checked with findings.
- * 3. A third sample at frame 18 checks the obligation clear. Its range starts
- *    after the episode ends and selects as checked clear.
+ * 1. Native frames 5 to 8 of a 24 fps film check one obligation. Frames 6 and 7
+ *    observe the same finding, first witnessed half a frame before frame 6. The
+ *    obligation is optional at frames 5 and 7 and required at 6 and 8, so its
+ *    coverage splits into four one-sample ranges while the finding stays one
+ *    two-sample episode.
+ * 2. The ranges at frames 6 and 7 select as checked with findings.
+ * 3. The ranges at frames 5 and 8 lie outside the episode's samples and select as
+ *    checked clear, although the first witness falls after frame 5.
  */
-export function test_render_scene_select_inspection_sparse_coverage(): void {
+export function test_render_scene_select_inspection_split_coverage(): void {
   const finding: Diagnostics.IFinding = {
     check: "collision",
     key: "hand|prop",
@@ -52,22 +54,27 @@ export function test_render_scene_select_inspection_sparse_coverage(): void {
       ],
     };
   }
+  const swept: Diagnostics.IFinding = {
+    ...finding,
+    witness: { time: { filmSeconds: 5.5 / 24 } },
+  };
   const audit: Diagnostics.IAudit =
     AutoMovieRenderInspectionMarks.reduceEpisodes([
-      sample(6, true, [finding]),
-      sample(12, false, [finding]),
-      sample(18, true, []),
+      sample(5, false, []),
+      sample(6, true, [swept]),
+      sample(7, false, [finding]),
+      sample(8, true, []),
     ]);
 
-  // 1. One sparse episode against three coverage ranges.
+  // 1. One episode over consecutive frames against four coverage ranges.
   TestValidator.equals(
     "episode frames",
     audit.episodes.map((episode: Diagnostics.IEpisode) => [
-      episode.first.time.outputFrame,
+      episode.first.time.filmSeconds * 24,
       episode.last.outputFrame,
       episode.samples,
     ]),
-    [[6, 12, 2]],
+    [[5.5, 7, 2]],
   );
 
   // 2 and 3. Each range keeps the outcome of its own samples.
@@ -86,9 +93,10 @@ export function test_render_scene_select_inspection_sparse_coverage(): void {
       ],
     ),
     [
+      [5, 5, "checked-clear"],
       [6, 6, "checked-with-findings"],
-      [12, 12, "checked-with-findings"],
-      [18, 18, "checked-clear"],
+      [7, 7, "checked-with-findings"],
+      [8, 8, "checked-clear"],
     ],
   );
 }

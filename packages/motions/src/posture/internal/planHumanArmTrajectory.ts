@@ -84,7 +84,7 @@ export function planHumanArmTrajectory(
   const initial: Stretch.IKnots = {
     knots: snapped,
     problem,
-    context: contextOf(problem, fine),
+    context: Stretch.knotted(whole, snapped, problem),
   };
   // The span's first instant is fixed: the arm the course leaves from, as
   // the action is entered, which no solve moves. A rest inside a body is

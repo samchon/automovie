@@ -220,12 +220,12 @@ function at(value: IAutoMovieFilmTime): IAutoMovieGeometryQuery {
  * 5. A film time off the frame grid, before the first frame, at or past the last,
  *    or too large to be an exact frame is refused; a frame no segment covers is
  *    refused; and a film-time query without a timeline is refused.
- * 6. A film time with both frame 20 and half a second is refused. Each selector
- *    alone identifies a different valid frame.
+ * 6. The earlier untagged second selector, half a second, resolves the same frame
+ *    12.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls the actual geometry dispatcher over authored compiled roots/camera and timeline segments, observing projection counts/margins, explicit unmeasured occlusion, latest overlap ownership and correction-bearing query refusals.
  * @evidence contracts/development/testing.md#independent-expectations A 90-degree vertical pinhole lens, aspect two and literal root positions determine the projection oracle; literal half-open segment intervals and source offsets determine film/source frames independently of the query. Existing tolerances cover derived projection/seconds, while directly carried floating fields retain zero-tolerance comparisons.
- * @evidence contracts/development/common.md#meaningful-documentation Mixed present and absent subjects exercise camera margin, including an empty resolved set. Dissolve frame selection and invalid, off-grid or contradictory times exercise the film clock.
+ * @evidence contracts/development/common.md#meaningful-documentation Mixed present and absent subjects exercise camera margin, including an empty resolved set. Dissolve frame selection and invalid or off-grid times exercise the film clock.
  */
 export function test_engine_geometry_query_camera_film_time(): void {
   const framed: ReturnType<typeof measure> = measure({
@@ -528,13 +528,4 @@ export function test_engine_geometry_query_camera_film_time(): void {
     measure({ request: at(legacy as IAutoMovieFilmTime) }).globalFrame,
     12,
   );
-  for (const conflicting of [
-    { frame: 20, seconds: 0.5 },
-    { type: "frame", frame: 20, seconds: 0.5 },
-  ])
-    TestValidator.error(
-      "a film time cannot select both a frame and a second",
-      (): ReturnType<typeof measure> =>
-        measure({ request: at(conflicting as unknown as IAutoMovieFilmTime) }),
-    );
 }

@@ -372,6 +372,7 @@ export namespace AutoMovieEngineGeometry {
 
   /**
    * ## Form a shared bicubic atlas from cubic centre and ellipse-radius profiles.
+   *
    * Each quarter uses the tangent-matching circular cubic with k = 4 (sqrt(2)
    *
    * 1. / 3. Its radial deviation from the unit circle is below 0.000273:
@@ -2000,7 +2001,8 @@ export namespace AutoMovieEngineGeometry {
    * edge inherit its decayed interior sharpness. Quad charts transfer corners,
    * midpoints and the centroid. Each nonquad cage corner starts its own
    * unit-square chart. Admitted UV rows follow the corresponding refinement,
-   * and absent UVs stay absent.
+   * and absent UVs stay absent. A point sum that overflows binary64 throws, as
+   * {@link refineSubdivisionPoints} does.
    */
   export function refineSubdivisionLevel(
     level: IAutoMovieSubdivisionLevel,
@@ -2015,7 +2017,9 @@ export namespace AutoMovieEngineGeometry {
    * vertices first, then edges and faces in their original orders. Face points
    * average corners, edge points blend a smooth four-point average with the
    * endpoint midpoint, and vertex points use the fan's sharpness mask. The
-   * output also returns each vertex mask in vertex order.
+   * output also returns each vertex mask in vertex order. A face, edge or
+   * vertex point sum that overflows binary64 throws before a zero weight or an
+   * opposite infinity can turn it into an unreadable point.
    */
   export function refineSubdivisionPoints(
     topology: IAutoMovieSubdivisionTopology,

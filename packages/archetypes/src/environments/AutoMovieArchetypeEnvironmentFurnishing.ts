@@ -18,13 +18,21 @@ import { createEnvironmentProp as createEnvironmentPropImplementation } from "./
 export namespace AutoMovieArchetypeEnvironmentFurnishing {
   /** The room layout and the positive integer count of the kit's repeated group. */
   export interface ICafeKitParams extends IAutoMovieFurnishingLayout {
-    /** Positive integer count of dining groups. */
+    /**
+     * Positive integer count of dining groups. A count the room cannot hold is
+     * refused with an `AutoMovieArchetypeRefusal` at `tables` whose feasible
+     * maximum is the count that fits.
+     */
     readonly tables: number;
   }
 
   /** The room layout and the positive integer count of desks. */
   export interface IOfficeKitParams extends IAutoMovieFurnishingLayout {
-    /** Positive integer count of desk groups. */
+    /**
+     * Positive integer count of desk groups. A count the room cannot hold is
+     * refused with an `AutoMovieArchetypeRefusal` at `desks` whose feasible
+     * maximum is the count that fits.
+     */
     readonly desks: number;
   }
 
@@ -55,7 +63,11 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
 
   /** The room layout and the positive integer count of the kit's repeated group. */
   export interface IGymKitParams extends IAutoMovieFurnishingLayout {
-    /** Positive integer count of free-weight stations. */
+    /**
+     * Positive integer count of free-weight stations. A count the room cannot
+     * hold is refused with an `AutoMovieArchetypeRefusal` at `stations` whose
+     * feasible maximum is the count that fits.
+     */
     readonly stations: number;
   }
 
@@ -122,9 +134,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * @returns The placed-room module, with both stage nodes and prop claims.
    * @throws When the room cannot accommodate the tables and clear approaches.
    */
-  export function cafeKit(
-    params: ICafeKitParams,
-  ): IAutoMovieEnvironmentModule {
+  export function cafeKit(params: ICafeKitParams): IAutoMovieEnvironmentModule {
     return createCafeKitImplementation(params);
   }
 
@@ -226,9 +236,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *   records.
    * @throws When the requested stations or their clearances do not fit.
    */
-  export function gymKit(
-    params: IGymKitParams,
-  ): IAutoMovieEnvironmentModule {
+  export function gymKit(params: IGymKitParams): IAutoMovieEnvironmentModule {
     return createGymKitImplementation(params);
   }
 

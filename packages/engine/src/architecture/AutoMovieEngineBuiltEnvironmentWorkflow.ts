@@ -4,7 +4,9 @@ import {
   type IAutoMovieBuiltOpening,
   type IAutoMovieBuiltPlacementBody,
   type IAutoMovieBuiltSpace,
+  type IAutoMovieEnvironmentOpeningClearance,
   type IAutoMovieEnvironmentSupportReport,
+  type IAutoMovieOpeningClearance,
   type IAutoMoviePlanarPoint,
   type IAutoMovieResolveBuiltPlacementBody,
   type IAutoMovieSetPieceSupport,
@@ -14,6 +16,7 @@ import {
 } from "@automovie/interface";
 
 import { appendBuiltRegionDefects as appendBuiltRegionDefectsImplementation } from "./internal/appendBuiltRegionDefects";
+import { environmentOpeningClearance as environmentOpeningClearanceImplementation } from "./internal/environmentOpeningClearance";
 import { environmentSupportReport as environmentSupportReportImplementation } from "./internal/environmentSupportReport";
 import { lowerBuiltEnvironment as lowerBuiltEnvironmentImplementation } from "./internal/lowerBuiltEnvironment";
 import { mergeSpaces as mergeSpacesImplementation } from "./internal/mergeSpaces";
@@ -48,26 +51,82 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
   }
 
   /**
+   * Report where each building opening's moving leaf meets a staged set piece,
+   * without refusing any.
+   *
+   * Every panel of every opening with an `operation` is swept over its whole
+   * declared travel from the frame the building's current state gives its
+   * parent, as `AutoMovieEngineBuiltEnvironment.openingSweepEnvelope` sweeps
+   * it. A piece is its runtime model's rest extent carried through its staged
+   * transform, read in plan as the convex hull of its eight corners over their
+   * vertical range; a piece whose model has no rest extent is not measured. The
+   * set pieces a building lowers itself to are skipped for its own panels,
+   * because that building's overlap sweep owns them.
+   *
+   * A revolute panel whose world axis is vertical within 1e-9, under a panel
+   * frame that is a rotation times a uniform scale, is measured `exact`: its
+   * leaf turns about the hinge between the leaf's base and top, sweeping the
+   * sector of radius `width` for a leaf hinged on its own edge. `blockedAt` is
+   * the smallest turn from rest, in radians, at which the leaf first meets the
+   * piece's plan hull while their height ranges meet. A prismatic panel whose
+   * world axis is horizontal within 1e-9 is also `exact`, and its `blockedAt`
+   * is the first contact distance in metres along its unit axis. In both,
+   * touching counts as meeting, a leaf meeting the piece at rest gives `0`, and
+   * of two contacts equally far from rest the positive travel is given. Every
+   * other panel is judged `bounds`: its solved envelope box against the piece's
+   * world box, with `blockedAt` null.
+   *
+   * Findings are ordered by building, opening, panel and node in code-unit
+   * order, so the result does not depend on set or building order.
+   *
+   * @param props The staged set, runtime models and composed buildings.
+   * @returns One finding per panel and staged piece that meet.
+   */
+  export function environmentOpeningClearance(
+    props: IAutoMovieEnvironmentOpeningClearance.IProps,
+  ): IAutoMovieOpeningClearance[] {
+    return environmentOpeningClearanceImplementation(props);
+  }
+
+  /**
    * Report the support of every staged set piece of a composed environment,
    * without refusing any.
    *
    * Each piece's world box is its runtime model's rest extent carried through
    * its staged transform. Its candidate supports are the walkable surfaces of
-   * the stage space, read by `propSupportGap`'s footprint probes, and the box
-   * tops of the other pieces whose plan footprints share area with it. As the
-   * building sweep does, the support is the highest candidate whose top is at
-   * most the underside plus the tolerance, so a chair tucked under a table
-   * rests on the floor; when there is none, the lowest candidate above the
-   * underside, which makes the piece `sunk`. A gap within the tolerance is
-   * `resting`. A piece that does not rest but whose back face (its corners'
-   * least distance out along the mount's inward normal) lies within the
-   * tolerance of its mounted wall is `wall-borne`. A prop with a declared
-   * placement is `declared`, a model with no rest extent `unresolved`, and a
-   * piece with no candidate `floating` with no gap. The bodies of each composed
-   * building take the verdict `builtEnvironmentSupportSweep` gives that
-   * building alone at its placement height: grounded and borne bodies rest,
-   * floating ones float with the sweep's clearance and support, and unresolved
-   * ones stay unresolved.
+   * the stage space and the faces the other pieces whose plan footprints share
+   * area with it actually offer, all read by `propSupportGap`'s footprint
+   * probes. A host offers its upward faces: the faces of its realized part
+   * triangles whose outward unit normal, after the host's staged transform, has
+   * a world Y component of at least 0.95. Within one part, coplanar triangles
+   * within the tolerance form one face, whose plan region is the convex hull of
+   * their vertices, so the hull bridges gaps between coplanar triangles of one
+   * part, such as slats. A cup on a chair seat or a book on a bookcase shelf is
+   * therefore judged against the seat or shelf rather than the host's whole box
+   * top. Each model's geometry is realized once per report, and an imported
+   * asset is read by its portable proxy geometry, as its rest extent is.
+   *
+   * The support is the highest candidate whose face is at most the underside
+   * plus the tolerance, so a chair tucked under a table rests on the floor, and
+   * a gap within the tolerance is `resting`. A piece that does not rest but
+   * whose back face (its corners' least distance out along the mount's inward
+   * normal) lies within the tolerance of its mounted wall is `wall-borne`. A
+   * piece that is neither, but whose box top lies within the tolerance of
+   * another piece's downward face over its footprint (a world normal Y of at
+   * most -0.95), is `hanging` from the lowest such underside. Otherwise the
+   * candidate nearest the underside judges the piece: `floating` over one below
+   * it, `sunk` into one above it, so a crate pushed into a table top is sunk
+   * against the top even with the floor under the table. Equal gaps choose a
+   * walkable surface before a piece, then the lesser id, so the report does not
+   * depend on set order.
+   *
+   * A prop with a declared placement is `declared`, a model with no rest extent
+   * `unresolved`, and a piece with no candidate `floating` with no gap. The
+   * bodies of each composed building take the verdict
+   * `builtEnvironmentSupportSweep` gives that building alone at its placement
+   * height: grounded and borne bodies rest, floating ones float with the
+   * sweep's clearance and support, and unresolved ones stay unresolved. They
+   * still offer their faces to the other pieces.
    *
    * @param props The staged set, runtime models, props, stage space, wall
    *   mounts, composed buildings and tolerance.

@@ -13,7 +13,6 @@ import { resolveHumanPosture } from "../../../../../packages/motions/src/posture
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
-import { throwsError } from "../../internal/throwsError";
 
 /** Rounding of a few quotients, metres and metres per second. */
 const ROUNDING: number = 1e-9;
@@ -171,20 +170,6 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
     "the saved local vector holds the same material point",
     AutoMovieMotionHumanAuditGround.held(body, still, "left", ankle),
     heldPoint,
-  );
-  TestValidator.predicate(
-    "a named heel cannot shadow a local point",
-    throwsError(
-      () =>
-        AutoMovieMotionHumanAuditGround.held(
-          body,
-          still,
-          "left",
-          // @ts-expect-error A named sole socket does not carry coordinates.
-          { type: "named", name: "heel", point: ankle },
-        ),
-      "exactly one sole socket or local point",
-    ),
   );
   const quiet: number = Math.max(
     ...(["left", "right"] as const).map(

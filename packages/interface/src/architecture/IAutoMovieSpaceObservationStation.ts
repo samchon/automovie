@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieSubjectBox } from "../production/IAutoMovieSubjectBox";
 
 /**
  * One required interior viewpoint of one logical space.
@@ -8,9 +9,10 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * the corners of the space's own extent, and one threshold view for every
  * opening on one of its boundaries, in that order with thresholds sorted by
  * opening id. A space that states no volume owes no station. A station whose
- * point cannot be placed inside the space keeps its identity and reports a null
- * pose, because a station that disappeared would shrink the denominator exactly
- * where the topology is hardest to read.
+ * point cannot be placed inside the space, or clear of the stated obstacles,
+ * keeps its identity and reports a null pose, because a station that
+ * disappeared would shrink the denominator exactly where the topology is
+ * hardest to read.
  */
 export interface IAutoMovieSpaceObservationStation {
   /**
@@ -33,11 +35,13 @@ export interface IAutoMovieSpaceObservationStation {
   pose: IAutoMovieSpaceObservationStation.IPose | null;
 }
 
+/** The pose and options of the space observation stations. */
 export namespace IAutoMovieSpaceObservationStation {
+  /** Where one station's eye stands and what it looks at. */
   export type IPose = {
     /**
      * World eye position in metres, accepted by the space's numerical
-     * containment predicate.
+     * containment predicate and clear of every stated obstacle.
      */
     position: IAutoMovieVector3;
 
@@ -47,4 +51,19 @@ export namespace IAutoMovieSpaceObservationStation {
     /** World point the eye is aimed at, in metres. */
     target: IAutoMovieVector3;
   };
+
+  /** What the stations must keep their eyes clear of. */
+  export interface IOptions {
+    /**
+     * World boxes of the staged pieces furnishing the space, in metres.
+     *
+     * An eye is refused when an obstacle stands through its height (the box's
+     * bottom at or below the eye and its top at or above it) and the eye lies
+     * inside the box's plan rectangle or within 0.3 m of it in plan, the
+     * clearance Pascal Editor keeps an interior eye from a floor piece. A
+     * refused eye takes the next rung of its ladder. Omitted or empty, no eye
+     * is refused for furniture.
+     */
+    obstacles?: readonly IAutoMovieSubjectBox[];
+  }
 }

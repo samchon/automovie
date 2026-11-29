@@ -32,7 +32,11 @@ import { putDownTarget } from "./putDownTarget";
  * rest rotation turned to the requested heading, or the whole `rotation` the
  * author declares, such as a card laid face up. The arm keeps its entry
  * configuration as its reference while the rest of the body keeps its entry
- * posture.
+ * posture, unless the arm does not reach the placing frame, or an aperture's
+ * passage to it, from there: the body then stoops, squats or leans toward it,
+ * turns toward it, or takes one adjustment step, as a pick up does
+ * (`pickUpStance`), over the free carry, holds that stance through the
+ * placement and leaves it over the return; the hand is laid from that body.
  *
  * Phases: a transport of the hand to the placing frame, timed by the
  * reach-to-grasp movement time over the travel (`HumanPrehension`), its last
@@ -44,7 +48,8 @@ import { putDownTarget } from "./putDownTarget";
  *
  * Events: `placed` transfers the prop from the grip to its resting frame.
  * `release` marks the end of finger opening. A placing frame beyond the arm's
- * reach is refused, as is a placement without a destination. A rigid receiver
+ * reach from every stance tried is refused, as is a placement without a
+ * destination. A rigid receiver
  * with an authored motion track may translate horizontally at constant speed
  * during a direct placement. The hand arrives with the receiver's velocity,
  * opens while tracking it, and eases away afterward.

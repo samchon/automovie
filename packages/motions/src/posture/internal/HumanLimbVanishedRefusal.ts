@@ -2,10 +2,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 
 /*
  * The refusal of a goal whose continued arm lost every swivel connected to its
- * seed that takes the hand's asked turn (`IAutoMovieSwivelSeed.vanished`),
- * told apart from every other refusal by its class, so a plan-time query of the
- * arc continuation (`HumanLimbFit.continues`) reads it as no fit and throws
- * every other.
+ * seed that takes the hand's asked turn while another elbow path still takes
+ * it (`IAutoMovieSwivelSeed.vanished`), told apart from every other refusal by
+ * its class, so a plan-time query of the arc continuation
+ * (`HumanLimbFit.continues`) reads it as no fit and throws every other. A turn
+ * no elbow path takes at all (`IAutoMovieSwivelSeed.unreached`) is not refused:
+ * the fit refines its own seed and the rotation gives way (`HumanLimbFit`).
  */
 export class HumanLimbVanishedRefusal extends AutoMovieMotionHumanRefusal {
   public constructor(limb: "leftArm" | "rightArm") {

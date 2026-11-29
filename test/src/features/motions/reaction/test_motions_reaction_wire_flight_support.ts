@@ -113,6 +113,7 @@ export async function test_motions_reaction_wire_flight_support(): Promise<void>
         },
       ],
       composition: (after ? flown.stand({ hold: 0.5 }) : flown).node,
+      laws: [wireFlight],
     });
   }
   const standing: AutoMovieMotionHumanPerformance =
@@ -287,6 +288,7 @@ export async function test_motions_reaction_wire_flight_support(): Promise<void>
           ? neighbour.with(flier)
           : flier.with(neighbour)
       ).node,
+      laws: [wireFlight],
     });
   }
   const reference: AutoMovieMotionHumanPerformance = scene("alone");

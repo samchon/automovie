@@ -28,7 +28,6 @@ import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -528,22 +527,9 @@ export namespace catchObject {
         base,
         clock,
         contact: "contact",
-        primitives: [
-          ...sides.map(hand),
-          ...(spherical
-            ? sides.map(
-                (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive =>
-                  AutoMovieMotionHumanHand.shape({
-                    side,
-                    shape: "flat",
-                    from: reach,
-                    to: duration,
-                    weight: (seconds: number): number =>
-                      clock.progress("reach", "prepare", seconds),
-                  }),
-              )
-            : []),
-        ],
+        // Each arm's move owns its hand's channel and forms the fitted palm's
+        // flat shape itself, so no second primitive claims that hand.
+        primitives: sides.map(hand),
       }),
     );
     // The object's centre at a second, read on the composed posture there.

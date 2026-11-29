@@ -24,7 +24,10 @@ import { throwsError } from "../internal/predicates";
  *    machine or over HTTPS, seconds that are zero, negative, above a day or not
  *    a number, and an option outside its list.
  * 5. Every listed option is admitted by its reader, so the lists and the readers
- *    agree.
+ *    agree. A file mark with `--pick` keeps its points, `--module` and
+ *    `--props`, and one without them has no pick members; a pick over an
+ *    interval, without `--module` or without `--at`, `--props` without
+ *    `--module`, and `--module` without a pick are refused.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls both readers with literal option maps and reads the records or the refusals; a reader that ignored an unknown option, guessed a module, admitted a remote page or an unbounded duration fails.
  * @evidence contracts/development/testing.md#independent-expectations The accepted options are the commands' documented usage; the loopback rule keeps a review from driving a page elsewhere, as the delivery host's capture address rule did; a day is the documented upper bound.
@@ -301,6 +304,14 @@ export function test_cli_render_review_options(): void {
       ["decision", "accepted"],
       ["viewed", "listening"],
     ],
+    [
+      ["file", "film.mp4"],
+      ["at", "0.12"],
+      ["note", "The cup goes through her hand"],
+      ["pick", "0.42:0.61,0.5:0.9"],
+      ["module", "src/subjects.ts"],
+      ["props", "case.json"],
+    ],
   ];
   const admitted: string[] = [
     ...new Set(
@@ -322,7 +333,33 @@ export function test_cli_render_review_options(): void {
     ].map(
       (pairs): string => AutoMovieCliReview.readOptions(new Map(pairs)).type,
     ),
-    ["inspector", "create", "create", "rebind", "create", "replay", "replay"],
+    [
+      "inspector",
+      "create",
+      "create",
+      "rebind",
+      "create",
+      "create",
+      "replay",
+      "replay",
+    ],
+  );
+  const pickedMark: ReturnType<typeof AutoMovieCliReview.readOptions> =
+    AutoMovieCliReview.readOptions(new Map(examples[5]!));
+  TestValidator.equals(
+    "a picked mark keeps its points, module and props",
+    pickedMark.type === "create"
+      ? [pickedMark.pick, pickedMark.module, pickedMark.props]
+      : [],
+    ["0.42:0.61,0.5:0.9", "src/subjects.ts", "case.json"],
+  );
+  TestValidator.equals(
+    "a mark without points has no pick members",
+    Object.keys(AutoMovieCliReview.readOptions(new Map(examples[1]!))).filter(
+      (key: string): boolean =>
+        key === "pick" || key === "module" || key === "props",
+    ),
+    [],
   );
   function byKey(left: string, right: string): number {
     return left < right ? -1 : left > right ? 1 : 0;
@@ -387,6 +424,52 @@ export function test_cli_render_review_options(): void {
         ["note", "Review"],
       ],
       "explicit position",
+    ],
+    [
+      [
+        ["file", "film.mp4"],
+        ["from", "0"],
+        ["to", "1"],
+        ["note", "Review"],
+        ["pick", "0.5:0.5"],
+        ["module", "src/subjects.ts"],
+      ],
+      "with --at",
+    ],
+    [
+      [
+        ["file", "film.mp4"],
+        ["at", "0"],
+        ["note", "Review"],
+        ["pick", "0.5:0.5"],
+      ],
+      "--module",
+    ],
+    [
+      [
+        ["file", "film.mp4"],
+        ["at", "0"],
+        ["note", "Review"],
+        ["pick", "0.5:0.5"],
+        ["props", "case.json"],
+      ],
+      "--props needs --module",
+    ],
+    [
+      [
+        ["file", "film.mp4"],
+        ["at", "0"],
+        ["note", "Review"],
+        ["module", "src/subjects.ts"],
+      ],
+      "add --pick",
+    ],
+    [
+      [
+        ["mark", "old/review.json"],
+        ["pick", "0.5:0.5"],
+      ],
+      "--pick needs --file and --at",
     ],
   ] as [string[][], string][])
     TestValidator.predicate(

@@ -30,6 +30,22 @@ export namespace AutoMovieCliReviewTypes {
     viewed: IAutoMovieCliReviewObservation["viewed"];
     /** The output directory, or null to use the default. */
     out: string | null;
+    /**
+     * The points to pick, as the `pick` request key spells them, such as
+     * `0.4:0.6,0.5:0.9`. Absent picks nothing, except that a rebind picks the
+     * earlier mark's points again.
+     */
+    pick?: string;
+    /**
+     * The subject module a pick is drawn from. Absent, a rebind takes the
+     * earlier mark's; a new mark with `pick` needs it.
+     */
+    module?: string;
+    /**
+     * The props file handed to that module. Absent, a rebind that takes the
+     * earlier module takes its props too.
+     */
+    props?: string;
   }
 
   /** Admitted Inspector playback recording. */
@@ -133,8 +149,34 @@ export namespace AutoMovieCliReviewTypes {
     /** The production root for user paths and project-installed packages. */
     root: string;
 
-    /** Process environment used to resolve FFmpeg on replay. */
+    /**
+     * Process environment used to resolve FFmpeg on replay and Chromium for a
+     * pick.
+     */
     env: Readonly<Record<string, string | undefined>>;
+
+    /**
+     * Draws the one capture cell a picked mark records. Absent, the
+     * production's own `automovie capture` runs with those tokens in `root`.
+     */
+    capture?: PickCapture;
+  }
+
+  /**
+   * Run a capture with the tokens `automovie capture` takes and hand back the
+   * record it wrote, rejecting when its cell was not drawn.
+   */
+  export type PickCapture = (
+    args: readonly string[],
+  ) => Promise<IPickCaptureRecord>;
+
+  /** The capture record a pick capture wrote. */
+  export interface IPickCaptureRecord {
+    /** The record file's absolute path. */
+    file: string;
+
+    /** The record's text, exactly as written to the file. */
+    text: string;
   }
 
   /** Inputs for recording Inspector playback. */

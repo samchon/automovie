@@ -9,6 +9,14 @@ import type { IAutoMovieFurnishingRoomSize } from "./IAutoMovieFurnishingRoomSiz
  * dimensions are metres. The producer checks that dimensions and the aisle are
  * positive, and that reserved rectangles and overridden props fit the useful
  * room. Use the room dimensions inside its walls.
+ *
+ * A layout that cannot be furnished but has a value that works is refused with
+ * a structured archetype refusal naming the occurrence and the failing field:
+ * an override that leaves the room gives the origin range that keeps it inside,
+ * an override that overlaps another piece or a `keepClear` area gives the
+ * nearest clear origin at the same heading, an override of a role the kit does
+ * not furnish lists the furnished roles, and a bad `keepClear` area gives the
+ * useful room's bounds.
  */
 export interface IAutoMovieFurnishingLayout {
   /** Interior width along X and depth along Z. */

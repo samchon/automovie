@@ -11,6 +11,7 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
+  IAutoMovieTravelMotion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -23,8 +24,16 @@ import type { AutoMovieArchetypeEnvironment } from "../AutoMovieArchetypeEnviron
  * Divide the standard door into a fixed frame and a portable hinge-root leaf.
  *
  * The wall cut uses the fixed frame's measured extent. The moving leaf's
- * geometry and handle points share the same hinge-relative coordinates; a
- * normal staged node rotation carries both. Shot time comes from the caller.
+ * geometry and handle points share the same leaf-frame coordinates; a normal
+ * staged node rotation carries both. Shot time comes from the caller.
+ *
+ * The leaf frame is the one an opening panel reads: its origin is the leaf's
+ * bottom corner on the hinge line, in the plane of the leaf face the hinge sits
+ * on, and its +X runs along the leaf toward the latch edge. A right-hinged
+ * leaf runs toward the door's -X, so its frame is turned a half turn about +Y;
+ * the panel's `width` by `height` rectangle from the frame origin then covers
+ * the leaf for either hand. The hinge axis is the door's own, `(0, s, 0)` with
+ * `s` the hinge side, and a half turn about +Y leaves that axis unchanged.
  */
 export function buildingDoor(
   id: string,
@@ -39,11 +48,26 @@ export function buildingDoor(
     seed,
   );
   const hinge: IAutoMovieAffordance = door.affordance("hinge");
-  const pivot: IAutoMovieVector3 = hinge.frame.translation;
   const axis: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
     hinge.frame,
     "y",
   );
+  // The door hinges on +X for a right hand, where its axis points up.
+  const right: boolean = axis.y > 0;
+  const leafFrame: IAutoMovieTransform = {
+    translation: AutoMovieEngineVector3.create(
+      hinge.frame.translation.x,
+      0,
+      hinge.frame.translation.z,
+    ),
+    rotation: right
+      ? AutoMovieEngineQuaternion.fromAxisAngle(
+          AutoMovieEngineVector3.create(0, 1, 0),
+          180,
+        )
+      : AutoMovieEngineQuaternion.identity(),
+    scale: AutoMovieEngineVector3.create(1, 1, 1),
+  };
   const moving: Set<string> = new Set(hinge.parts);
   const parents: Map<string, string | undefined> = new Map(
     door.affordances.map(
@@ -87,12 +111,12 @@ export function buildingDoor(
       .map(
         (part: IAutoMovieModelPart): IAutoMovieModelPart => ({
           ...part,
-          transform: relativeToPivot(
+          transform: relativeToFrame(
             part.transform ??
               AutoMovieArchetypeFrame.upright(
                 AutoMovieEngineVector3.create(0, 0, 0),
               ),
-            pivot,
+            leafFrame,
           ),
         }),
       ),
@@ -103,7 +127,7 @@ export function buildingDoor(
         if (affordance.kind !== "handle" && affordance.kind !== "surface")
           return [];
         const { rides, ...rest } = affordance;
-        return [{ ...rest, frame: relativeToPivot(rest.frame, pivot) }];
+        return [{ ...rest, frame: relativeToFrame(rest.frame, leafFrame) }];
       },
     ),
     materials: door.materials,
@@ -113,16 +137,33 @@ export function buildingDoor(
     AutoMovieEngineFilm.computeModelRestExtent(fixed);
   if (bounds === null) throw new Error(`door "${id}" has no fixed frame`);
   const aperture: IAutoMovieAffordance = door.affordance("aperture");
+  const travel: number = hinge.travel! * AutoMovieEngineQuaternion.DEG2RAD;
 
   return {
     fixed,
     leaf,
-    pivot,
+    leafFrame,
     width: bounds.max.x - bounds.min.x,
     height: bounds.max.y,
     clearWidth: aperture.width!,
     clearHeight: aperture.height!,
     clearCenter: aperture.frame.translation.x,
+    // The door producer's leaf is one box of these sizes on the threshold.
+    panel: {
+      width: door.dimensions.width!,
+      height: door.dimensions.height!,
+      motion: {
+        kind: "revolute",
+        axis: AutoMovieEngineVector3.create(0, right ? 1 : -1, 0),
+        pivot: AutoMovieEngineVector3.create(0, 0, 0),
+        min: 0,
+        max: travel,
+      },
+      open:
+        opening.swing === undefined
+          ? travel
+          : opening.swing.degrees * AutoMovieEngineQuaternion.DEG2RAD,
+    },
     clip: (rotation: IAutoMovieQuaternion): IAutoMovieClip | null => {
       const swing: AutoMovieArchetypeEnvironment.IBuildingDoorOpening["swing"] =
         opening.swing;
@@ -183,14 +224,16 @@ export namespace buildingDoor {
     readonly fixed: IAutoMovieModel;
 
     /*
-     * Articulated leaf drawn as one model under the stage node at the hinge.
+     * Articulated leaf drawn as one model under the stage node at the leaf
+     * frame.
      */
     readonly leaf: IAutoMovieModel;
 
     /*
-     * Hinge pivot relative to the aperture's center, metres.
+     * Leaf frame in the aperture's sill-centered coordinates, metres: origin at
+     * the leaf's bottom hinge corner on the hinge face, +X toward the latch.
      */
-    readonly pivot: IAutoMovieVector3;
+    readonly leafFrame: IAutoMovieTransform;
 
     /*
      * Wall cut width and height measured from the fixed frame, metres.
@@ -210,22 +253,55 @@ export namespace buildingDoor {
     readonly clearCenter: number;
 
     /*
-     * Make the optional authored swing using the closed world orientation and
-     * shot seconds.
+     * The leaf's travel as one opening panel reads it in the leaf frame.
+     */
+    readonly panel: IPanel;
+
+    /*
+     * Make the optional authored swing using the closed world orientation of
+     * the leaf frame and shot seconds.
      */
     readonly clip: (rotation: IAutoMovieQuaternion) => IAutoMovieClip | null;
+  }
+
+  /*
+   * The leaf's panel rectangle, hinge and the travel its `open` state gives.
+   */
+  export interface IPanel {
+    /*
+     * Leaf width along the leaf frame's +X and height along its +Y, metres.
+     */
+    readonly width: number;
+    readonly height: number;
+
+    /*
+     * The hinge in the leaf frame, travelling from rest to the hinge's travel.
+     */
+    readonly motion: IAutoMovieTravelMotion.IRevolute;
+
+    /*
+     * Radians the `open` state turns: the authored swing, else the travel.
+     */
+    readonly open: number;
   }
 }
 
 /*
- * Offset a model-local transform to the independent hinge-root model frame.
+ * Re-express a door-local transform in the leaf frame.
  */
-function relativeToPivot(
+function relativeToFrame(
+  transform: IAutoMovieTransform,
   frame: IAutoMovieTransform,
-  pivot: IAutoMovieVector3,
 ): IAutoMovieTransform {
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    frame.rotation,
+  );
   return {
-    ...frame,
-    translation: AutoMovieEngineVector3.subtract(frame.translation, pivot),
+    ...transform,
+    translation: AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(transform.translation, frame.translation),
+    ),
+    rotation: AutoMovieEngineQuaternion.multiply(inverse, transform.rotation),
   };
 }

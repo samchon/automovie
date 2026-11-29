@@ -11,7 +11,11 @@ import { AUTOMOVIE_REVIEW_OPTIONS } from "./AUTOMOVIE_REVIEW_OPTIONS";
  * explicitly rebinds it. A rebind can reuse the note text. `--reviewer`,
  * `--decision` and `--viewed` belong together on a mark or rebind. Still review
  * needs `--at`. Playback and listening need `--from` and `--to`. `--out`
- * selects the output folder.
+ * selects the output folder. `--pick` takes `u:v` points, as the `pick`
+ * request key reads them, on a mark or rebind at `--at` only; a new mark with
+ * it names the subject `--module`, with optional `--props`, which a rebind may
+ * also give to replace the earlier mark's. The points themselves are read by
+ * the request parser when the cell is drawn.
  */
 export function readReviewOptions(
   values: ReadonlyMap<string, string>,
@@ -139,6 +143,39 @@ function fileOptions(
   )
     throw new Error("Playback and listening review need --from and --to");
   const out: string | null = values.get("out") ?? null;
+
+  // A pick draws one instant of a subject module.
+  const pick: string | undefined = values.get("pick");
+  const module: string | undefined = values.get("module");
+  const props: string | undefined = values.get("props");
+  if (pick !== undefined && requested !== null && requested.to !== null)
+    throw new Error(
+      "Review --pick needs one instant; select it with --at instead of --from and --to",
+    );
+  if (pick !== undefined && requested === null)
+    throw new Error("Review --pick needs --file and --at");
+  if (props !== undefined && module === undefined)
+    throw new Error("Review --props needs --module");
+  if (pick !== undefined && mark === null && module === undefined)
+    throw new Error(
+      "Review --pick draws the subject; name its module with --module",
+    );
+  if (
+    module !== undefined &&
+    pick === undefined &&
+    (mark === null || requested === null)
+  )
+    throw new Error(
+      "Review --module draws a pick; add --pick, or rebind a picked mark",
+    );
+  const picked: Pick<
+    AutoMovieCliReviewTypes.FileOptions,
+    "pick" | "module" | "props"
+  > = {
+    ...(pick === undefined ? {} : { pick }),
+    ...(module === undefined ? {} : { module }),
+    ...(props === undefined ? {} : { props }),
+  };
   if (requested === null && mark !== null)
     return {
       type: "replay",
@@ -163,6 +200,7 @@ function fileOptions(
         decision,
         viewed,
         out,
+        ...picked,
       };
     if (note !== null)
       return {
@@ -175,6 +213,7 @@ function fileOptions(
         decision,
         viewed,
         out,
+        ...picked,
       };
   }
   throw new Error(

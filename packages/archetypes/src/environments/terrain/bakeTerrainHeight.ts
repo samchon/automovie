@@ -5,6 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+
 /*
  * Bake one bounded lattice with a checked vertical mesh approximation error.
  * Parameter id: Stable terrain identity for diagnostics.
@@ -14,8 +16,10 @@ import type {
  * Parameter tolerance: Largest permitted vertical error against the bilinear
  * surface, in metres.
  * Parameter height: Shared grade evaluator in world metres.
- * Parameter advice: Optional sentence the sample-budget refusal appends, naming
- * what in the relief drives the lattice and which fields lower it.
+ * Parameter advice: Optional sentence the sample-budget refusal gives as its
+ * fix, naming what in the relief drives the lattice and which fields lower it.
+ * The refusal is an `AutoMovieArchetypeRefusal` at `samples`, valued at the
+ * lattice's sample count, whose feasible maximum is the sample budget.
  * Returns: The canonical sampled support rule used by both scene and world
  * records.
  */
@@ -33,9 +37,22 @@ export function bakeTerrainHeight(
   let previous: IHeightfield | undefined;
   for (;;) {
     if ((columns + 1) * (rows + 1) > MAX_SAMPLES)
-      throw new Error(
-        `Terrain "${id}" needs more than ${MAX_SAMPLES} samples for its feature widths and ${tolerance} m mesh tolerance.${advice === undefined ? "" : ` ${advice}`}`,
-      );
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: id,
+        axis: "samples",
+        value: (columns + 1) * (rows + 1),
+        feasible: {
+          kind: "range",
+          minimum: null,
+          maximum: MAX_SAMPLES,
+          unit: "samples",
+        },
+        reason: `Terrain "${id}" needs more than ${MAX_SAMPLES} samples for its feature widths and ${tolerance} m mesh tolerance.`,
+        fix:
+          advice ??
+          "A larger meshTolerance or wider aprons and paths lower the lattice.",
+      });
     const x: number =
       previous === undefined ? size.width / columns : previous.spacingX / 2;
     const z: number =

@@ -4,7 +4,8 @@ import type { IAutoMovieCliReviewObservation } from "../IAutoMovieCliReviewObser
 
 /*
  * Admits one stored review receipt with matching requested and observed scope.
- * A still decision covers a single decoded frame when timing is established.
+ * A still decision covers a single decoded frame when timing is established. A
+ * receipt with picks selects one instant and holds one answer per point.
  */
 export function readReviewObservation(
   value: unknown,
@@ -155,10 +156,45 @@ function admitted(
     )
   )
     return false;
+  if ("picks" in value && !(value.requested.to === null && picks(value.picks)))
+    return false;
   return value.observed === null
     ? text(value.unavailable) &&
         !value.cut.success &&
         value.cut.type === "unavailable"
     : value.unavailable === null &&
         observed(value.observed, value.requested.from, value.requested.to);
+}
+
+/*
+ * A mark's picks: their current-source scope, the points and one answer per
+ * point, and the module, record and digest that reproduce them.
+ */
+function picks(value: unknown): value is IAutoMovieCliReviewObservation.IPicks {
+  return (
+    record(value) &&
+    value.source === "current-source" &&
+    Array.isArray(value.points) &&
+    value.points.length !== 0 &&
+    value.points.every(
+      (point: unknown): boolean =>
+        record(point) &&
+        typeof point.u === "number" &&
+        typeof point.v === "number",
+    ) &&
+    second(value.seconds) &&
+    text(value.module) &&
+    (value.props === null || text(value.props)) &&
+    text(value.record) &&
+    typeof value.sha256 === "string" &&
+    /^[0-9a-f]{64}$/u.test(value.sha256) &&
+    Array.isArray(value.results) &&
+    value.results.length === value.points.length &&
+    value.results.every(
+      (result: unknown): boolean =>
+        record(result) &&
+        Array.isArray(result.hits) &&
+        Array.isArray(result.skipped),
+    )
+  );
 }

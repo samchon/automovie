@@ -79,7 +79,7 @@ export async function test_cli_render_video_delivery(): Promise<void> {
         first.status,
         first.video,
         first.source.sha256,
-        first.delivery.streams.audio.status,
+        first.delivery.streams.audio.type,
         first.delivery.findings[0].outcome,
         first.profile,
       ],

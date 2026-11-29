@@ -9,6 +9,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -17,6 +18,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -24,7 +26,8 @@ import type {
 import { stand } from "../../actions/internal/stand";
 import { standUpright } from "../../actions/internal/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanArmChain } from "../../compose/internal/AutoMovieMotionHumanArmChain";
+import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { courseHumanLegs } from "../../compose/internal/courseHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -38,6 +41,8 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { poseBones } from "../../posture/internal/poseBones";
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMount } from "./HumanMount";
 import { HumanMountOffSupports } from "./HumanMountOffSupports";
 import { HumanMountPush } from "./HumanMountPush";
@@ -718,48 +723,82 @@ export namespace HumanMountOff {
             right: share * carried.right,
           });
     }
-    // Release the hand onto the direct hanging joints at the final knot.
-    // A wrist fitted up to that instant can approach it with another elbow.
-    const arms: ReturnType<typeof AutoMovieMotionHumanArmChain.continued> =
-      AutoMovieMotionHumanArmChain.continued(
-        body,
-        handRelease,
-        (t: number): IAutoMovieMotionHumanPosture =>
-          seated.arms(
-            body,
-            hung(t, swung.posture(t)),
-            1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / handRelease),
-            undefined,
-            undefined,
-            palms,
-          ),
-        ["left", "right"],
-        "angles",
-      );
-    return {
+    // The hands' goals over the release: eased from the palms on the thighs
+    // to the hanging hands, met at its end (`hangingGoals`), hanging after.
+    const released: IAutoMovieMotionHumanActionPlan = {
       ...swung,
       posture: (
         seconds: number,
         channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
+        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
-        const posture: IAutoMovieMotionHumanPosture = swung.posture(t);
-        if (
-          channels !== undefined &&
-          !channels.some(
-            (channel): boolean =>
-              channel === "leftArm" ||
-              channel === "rightArm" ||
-              channel === "leftHand" ||
-              channel === "rightHand",
-          )
-        )
-          return posture;
-        const hanging: IAutoMovieMotionHumanPosture = hung(t, posture);
-        return t < handRelease ? arms(t, hanging) : hanging;
+        const hanging: IAutoMovieMotionHumanPosture = hung(
+          t,
+          swung.posture(t, channels, resolution, projection),
+        );
+        if (t > handRelease) return hanging;
+        if (t === handRelease) return hangingGoals(body, hanging);
+        return seated.arms(
+          body,
+          hanging,
+          1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / handRelease),
+          resolution,
+          projection,
+          palms,
+        );
       },
     };
+    // Both hands leave the arms the entry shows (the grips a ride ends on)
+    // for the hanging carriage as one planned course over the release
+    // (`courseArmGoal`), clear of the body, with branch and swivel continuity.
+    // Fitted instant by instant on those goals, the world slerp of the hand's
+    // turn from the thigh to hanging passed beyond the wrist and the forearm
+    // at every swivel midway (a-bicycle-ride on m1, 0.5 s into a 0.94 s
+    // release), and the fit at the action's start put the palms on the
+    // thighs wherever the entry held them.
+    const release: IAutoMovieMotionHumanArmPlanned.ISpan = {
+      start: 0,
+      ready: 0,
+      relax: 0,
+      end: handRelease,
+    };
+    return courseArmGoal({
+      context,
+      plan: released,
+      side: "left",
+      span: release,
+      beside: AutoMovieMotionHumanArm.together(),
+      with: [{ side: "right", span: release }],
+    });
   }
+}
+
+/*
+ * A posture whose hands are their own goals: each hand where the posture
+ * shows it, its wrist and turn, the elbow as the bend hint, so a planned
+ * course ending on the hanging hands reads a goal at its last instant, where
+ * the eased palm goals have none left.
+ */
+function hangingGoals(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieMotionHumanPosture {
+  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+    body,
+    resolveHumanPosture(body, posture),
+  );
+  const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+  for (const side of ["left", "right"] as const) {
+    const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+    limbs[`${side}Arm`] = {
+      point: hand.worldPosition,
+      rotation: hand.worldRotation,
+      bend: bones.get(`${side}LowerArm`)!.worldPosition,
+    };
+  }
+  return { ...posture, limbs };
 }
 
 /*

@@ -20,7 +20,8 @@ import { parseInspectionRequest } from "./parseInspectionRequest";
  * `pattern=rrggbb`, switches are written `1` or `0`, numbers in JavaScript's
  * shortest form that reads back to the same number, a cut always in its
  * general `px,py,pz:nx,ny,nz` form, and a grid and an underlay with every
- * option written. For every request the parser returns,
+ * option written, the underlay in the corner or pin form it was parsed from.
+ * For every request the parser returns,
  * parsing the written values gives an equal request.
  *
  * ```ts
@@ -83,9 +84,18 @@ export function formatInspectionRequest(
   }
   if (request.underlay !== null) {
     const underlay: IAutoMovieInspectionUnderlay = request.underlay;
+    const placement: string =
+      underlay.kind === "corners"
+        ? `:${underlay.min.x},${underlay.min.z},${underlay.max.x},${underlay.max.z}`
+        : underlay.pins
+            .map(
+              ({ pixel, floor }: IAutoMovieInspectionUnderlay.IPin): string =>
+                `@pin=${pixel.u},${pixel.v},${floor.x},${floor.z}`,
+            )
+            .join("");
     values.push([
       "underlay",
-      `${underlay.name}:${underlay.min.x},${underlay.min.z},${underlay.max.x},${underlay.max.z}@y=${underlay.y}@opacity=${underlay.opacity}`,
+      `${underlay.name}${placement}@y=${underlay.y}@opacity=${underlay.opacity}`,
     ]);
   }
   if (request.pick.length !== 0)

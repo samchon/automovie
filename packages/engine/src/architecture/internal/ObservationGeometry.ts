@@ -17,4 +17,10 @@ export const enum ObservationGeometry {
    * Boundary probe step and minimum centre-station aim distance, in metres.
    */
   ProbeMeters = 1e-3,
+
+  /*
+   * Least plan distance, in metres, between a station eye and an obstacle
+   * standing through its height: Pascal Editor's interior eye clearance.
+   */
+  ObstacleClearanceMeters = 0.3,
 }

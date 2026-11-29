@@ -71,6 +71,13 @@ export namespace AutoMovieArchetypeEnvironment {
      * degrees: from that second its threshold is walkable and, between two
      * rooms, its passage connector is open. A door without such a swing stays
      * closed, with neither.
+     *
+     * Every door's opening also states its leaf's travel as an `operation`: one
+     * revolute panel `leaf` on the leaf element, turning from 0 to the hinge's
+     * travel toward the side the door opens to, with states `closed` (0) and
+     * `open` (this swing, or the hinge's travel without one), standing
+     * `closed`. The swept volume and the environment's `clearance` findings
+     * read it, while this swing's clip drives the leaf on screen.
      */
     readonly swing?: IBuildingDoorOpeningSwing;
   }
@@ -439,10 +446,11 @@ export namespace AutoMovieArchetypeEnvironment {
    *
    * @param recipe Named items, optional seed and optional rigid world frame.
    * @returns The stage set and space, compile runtime records, architectural
-   *   records, named world frames and the support of every set piece, judged
+   *   records, named world frames, the support of every set piece, judged
    *   against the merged space, the other pieces, the walls furnishing
    *   relations hung pieces on and each building's own sweep at its placement
-   *   height.
+   *   height, and the clearance findings where each building opening's moving
+   *   leaf meets a staged piece.
    * @throws For malformed identity or placement, missing or cyclic references,
    *   conflicting emitted identities or invalid support or prop declarations.
    */
@@ -477,6 +485,13 @@ export namespace AutoMovieArchetypeEnvironment {
    * landing are ordinary props with `floor` and aperture-width `sill`
    * affordances. Their existing motion-transfer inputs come from `transfer` for
    * a checked open interval.
+   *
+   * Each stop's landing door opening states its two leaves' travel as an
+   * `operation`: prismatic panels `leftDoor` and `rightDoor`, each sliding out
+   * toward its own side by half the clear width, with states `closed` and
+   * `open`, standing `open` only at the first key's stop when its doors are
+   * open. The swept volume and the environment's `clearance` findings read it,
+   * while the lift's clip drives the leaves on screen.
    *
    * @param input Lift geometry, named stops and timeline in shot-local seconds.
    * @returns A reusable environment definition and its boarding query.

@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieArchetypeRefusal } from "../../../../packages/archetypes/src/core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
@@ -49,8 +50,10 @@ const PATH: IAutoMovieTerrainRecipe.IPath = {
  *    leaves stands at the same site without it, so only touched sites go.
  * 3. `species: { whiteOak: 1, douglasFir: 1 }` yields both prototypes, and each
  *    transform names one of them.
- * 4. A `count` above the accepted sites is refused naming how many fit; a smaller
- *    count keeps the first sites of the full planting in order.
+ * 4. A `count` above the accepted sites is refused naming how many fit; a count
+ *    over the 100,000-tree budget is a `parameter` refusal at
+ *    `woods.stand.count` whose feasible maximum is that budget; a smaller count
+ *    keeps the first sites of the full planting in order.
  * 5. The same seed gives byte-identical instance sets; another seed moves at least
  *    one site.
  * 6. Every regenerated tree's world Y equals `surfaceHeightAt` of the terrain rule
@@ -210,6 +213,25 @@ export function test_location_terrain_woods(): void {
         ),
     ],
     [
+      "a count over the planting budget is a parameter refusal giving the budget",
+      (): boolean => {
+        try {
+          build(1, { count: 100_001 });
+        } catch (error: unknown) {
+          return (
+            error instanceof AutoMovieArchetypeRefusal &&
+            error.kind === "parameter" &&
+            error.archetype === "forest/land" &&
+            error.axis === "woods.stand.count" &&
+            error.value === 100_001 &&
+            error.feasible?.kind === "range" &&
+            error.feasible.maximum === 100_000
+          );
+        }
+        return false;
+      },
+    ],
+    [
       "a smaller count keeps the first sites of the full planting",
       (): boolean => {
         const few: readonly IAutoMovieExplicitInstanceTransform[] =
@@ -319,6 +341,6 @@ export function test_location_terrain_woods(): void {
       .map(([name]: [string, boolean]): string => name)
       .join("; ")}`,
     Object.values(facts).every((ok: boolean): boolean => ok) &&
-      Object.keys(facts).length === 10,
+      Object.keys(facts).length === 11,
   );
 }

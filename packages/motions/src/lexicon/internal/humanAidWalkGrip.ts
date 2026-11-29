@@ -1,5 +1,25 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieAffordance, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanAidWalk, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanMountRider, IAutoMovieMotionHumanPosture, IAutoMoviePhysicalShape, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanAidWalk,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanMountRider,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -81,9 +101,16 @@ export namespace humanAidWalkGrip {
       point: AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(
           world.position,
-          AutoMovieEngineQuaternion.rotateVector(world.rotation, contact.frame.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            world.rotation,
+            contact.frame.translation,
+          ),
         ),
-        AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: offset }),
+        AutoMovieEngineQuaternion.rotateVector(rotation, {
+          x: 0,
+          y: 0,
+          z: offset,
+        }),
       ),
       normal: AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.multiply(
@@ -92,7 +119,11 @@ export namespace humanAidWalkGrip {
         ),
         { x: 0, y: 1, z: 0 },
       ),
-      axis: AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
+      axis: AutoMovieEngineQuaternion.rotateVector(rotation, {
+        x: 0,
+        y: 0,
+        z: 1,
+      }),
       radius: (contact.aperture ?? 0) / 2,
 
       // The existing surface-aligned hand fit reads this wrist-relative frame.
@@ -125,10 +156,16 @@ export namespace humanAidWalkGrip {
       if (affordance === undefined)
         return refuse("prop", subject, `the placed aid does not declare ${id}`);
       const length: number = affordance.length ?? 0;
-      const offsets: readonly number[] = walker
+      // A walker rail and a cane handle are rods the hand can take anywhere
+      // along and at any roll about, so both search stations and approaches.
+      // A cane that turns with its walker's stations needs that roll: its
+      // straight-on approach leaves one turned station 13 mm off the rod.
+      // A forearm crutch's grip is seated by the measured palm frame alone.
+      const searched: boolean = kind !== "crutch";
+      const offsets: readonly number[] = searched
         ? [0, -1, 1, -2, 2, -3, 3].map((step): number => (step * length) / 8)
         : [0];
-      const angles: readonly number[] = walker
+      const angles: readonly number[] = searched
         ? [0, -15, 15, -30, 30, -45, 45, -60, 60, -75, 75, -90, 90]
         : [0];
       const palm: IAutoMovieHumanoidSurfaces.IFrame =
@@ -141,8 +178,18 @@ export namespace humanAidWalkGrip {
       >(
         (best, shape): IAutoMoviePhysicalShape =>
           best === undefined ||
-          AutoMovieEnginePhysics.physicalShapeSegmentDistance(start, shape, center, center) <
-            AutoMovieEnginePhysics.physicalShapeSegmentDistance(start, best, center, center)
+          AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+            start,
+            shape,
+            center,
+            center,
+          ) <
+            AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+              start,
+              best,
+              center,
+              center,
+            )
             ? shape
             : best,
         undefined,
@@ -152,9 +199,16 @@ export namespace humanAidWalkGrip {
       const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([
         palm.bone,
       ]);
+      // Keep the admitted approach whose worst station misses least, not the
+      // first admitted: an approach that only just stays within `GRIP_GAP`
+      // shows the palm off the rod wherever the walk is hardest. Until one is
+      // admitted a candidate stops at `GRIP_GAP`, so a refusal still reports
+      // the least of the partial misses; after, it stops at the best so far.
+      let best: IChoice | undefined;
       let miss: number = Infinity;
       for (const offset of offsets)
         for (const angle of angles) {
+          const limit: number = best?.worst ?? GRIP_GAP;
           let worst: number = 0;
           for (const station of stations) {
             const selected: IAutoMovieMotionHumanMountRider.IHoldGrip = target(
@@ -177,7 +231,10 @@ export namespace humanAidWalkGrip {
               requested,
             ).get(`${side}Hand`)!;
             const contact: IAutoMovieVector3 =
-              AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(palm, wrist);
+              AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+                palm,
+                wrist,
+              );
             worst = Math.max(
               worst,
               Math.abs(
@@ -189,33 +246,55 @@ export namespace humanAidWalkGrip {
                 ),
               ),
             );
-            if (worst > GRIP_GAP) break;
+            if (worst > limit) break;
           }
-          miss = Math.min(miss, worst);
-          if (worst <= GRIP_GAP)
-            return {
-              side,
-              affordance,
-              offset,
-              angle,
-              ...(measured === undefined ? {} : { palm: measured }),
-              digits: HumanMountRider.closed(
-                body,
-                side,
-                entry,
-                target(affordance, start, offset, angle, measured),
-                shapes,
-                start,
-              ),
-            };
+          if (worst > limit) miss = Math.min(miss, worst);
+          else if (best === undefined || worst < best.worst)
+            best = { offset, angle, worst };
         }
-      return refuse(
-        id,
-        miss,
-        `the modeled grips miss by at least ${(miss * 1000).toFixed(1)} mm`,
-      );
+      if (best === undefined)
+        return refuse(
+          id,
+          miss,
+          `the modeled grips miss by at least ${(miss * 1000).toFixed(1)} mm`,
+        );
+      return {
+        side,
+        affordance,
+        offset: best.offset,
+        angle: best.angle,
+        ...(measured === undefined ? {} : { palm: measured }),
+        digits: HumanMountRider.closed(
+          body,
+          side,
+          entry,
+          target(affordance, start, best.offset, best.angle, measured),
+          shapes,
+          start,
+        ),
+      };
     });
   }
+}
+
+/*
+ * One admitted grip approach and the largest palm-to-rod miss over its walk.
+ */
+interface IChoice {
+  /*
+   * Distance along the grip rod from its centre, metres.
+   */
+  offset: number;
+
+  /*
+   * Hand approach about the grip axis, degrees.
+   */
+  angle: number;
+
+  /*
+   * Largest palm-to-rod distance over the sampled stations, metres.
+   */
+  worst: number;
 }
 
 /*

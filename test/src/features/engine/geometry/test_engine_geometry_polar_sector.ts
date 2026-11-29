@@ -28,10 +28,9 @@ import { throwsError } from "../../internal/throwsError";
  *    is 3/2, with room for the rounding of the angle reduction and basis.
  * 6. `point` of the jet (2, 0, 0) at pi/2 is (0, 2), (-2, 0), (0, -2). At zero the
  *    same jet has an exact radial acceleration of -2 along x.
- * 7. One guide is refused, and so is a sector of no width (a guide without an
- *    angle). The bisection over the guides only ever selects a sector of
- *    positive width from guides given in increasing order, so that refusal
- *    guards the angles themselves.
+ * 7. One guide is refused, and so is a sector of no width (a guide repeating the
+ *    angle before it). The bisection over the guides never selects that sector,
+ *    so the refusal guards the angles' order itself.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the periodic radial jet, C2 guide limits, fullness inversion, planar point lift and invalid guide layouts.
  * @evidence contracts/development/testing.md#behavioral-verification Evaluates the radius, fullness and point operations across authored guide and sector cases, sampling both derivatives and both sides of the seam.

@@ -86,8 +86,10 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         length: 0.48,
         zipTravel: 0.15,
       }),
+      // The opening clears every stock body's foot, heel included, by the
+      // dressing law's air: m2's 152 mm breadth and 298 mm length.
       object("shoe", "createStageFootwear", "shoe", 0.43, 0.25, 0, 0.73, {
-        width: 0.15,
+        width: 0.165,
         length: 0.34,
         height: 0.045,
       }),

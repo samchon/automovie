@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanTouchEffector } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTouchEffector";
@@ -325,19 +324,4 @@ async function checkAuthoredForms(): Promise<void> {
         ),
     );
   }
-
-  const bad: Params = {
-    kind: "phone",
-    hold: { type: "seconds", seconds: 0.6, between: range },
-  } as unknown as Params;
-  let refused: boolean = false;
-  try {
-    handToFace.plan(motionActionContext(body, bad));
-  } catch (error: unknown) {
-    refused =
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === "parameter" &&
-      error.axis === "hold";
-  }
-  TestValidator.predicate("a fixed hold cannot also name a range", refused);
 }

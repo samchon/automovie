@@ -16,7 +16,7 @@ import type { IAutoMovieMesh } from "@automovie/interface";
  * Returns: The mesh's own `indices` array, not a copy, or a new consecutive run
  * when it has none; callers must not mutate it.
  * Error when positions are not whole xyz triples, indices are not whole
- * triangles, or an index is not a safe integer inside the vertex range.
+ * triangles, or an index is not an integer inside the vertex range.
  */
 export function triangleIndicesOf(
   mesh: IAutoMovieMesh,
@@ -33,8 +33,9 @@ export function triangleIndicesOf(
     );
   if (indices.length % 3 !== 0)
     throw new Error(`${label} needs triangle indices in threes`);
+  // A vertex index is a whole number inside the vertex range.
   for (const index of indices)
-    if (index < 0 || index >= vertices)
+    if (Math.trunc(index) !== index || index < 0 || index >= vertices)
       throw new Error(`${label} indexes a vertex the mesh does not carry`);
   return indices;
 }

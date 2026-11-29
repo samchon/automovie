@@ -1289,32 +1289,50 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * for. A space that states no volume is a name rather than a room and owes
    * nothing here.
    *
-   * Every returned eye passes the space's numerical containment predicate; this
-   * is the stated interior-placement check, not proof of visibility or
-   * exact-real containment.
+   * Every returned eye passes the space's numerical containment predicate and
+   * stands clear of every stated obstacle; this is the stated
+   * interior-placement check, not proof of visibility or exact-real
+   * containment.
    *
    * The interior candidate is the accepted volume-box centre, otherwise the
    * first enumerated cell-corner mean that passes containment. Enumeration does
    * not prove the cell closes a bounded volume. Reading height is the box floor
-   * plus the lesser of {@link ObservationGeometry.EyeHeightMeters} and half box
-   * height. A failed raised probe falls back to the interior candidate. Centre
-   * views aim along world ±x/±z. Corner/threshold eyes try the fixed inset
-   * ladder toward the anchor. Thresholds start from the profile-box centre or
-   * host-face centroid at anchor height. Order is centre, corner, then
-   * opening-id-sorted thresholds. Shelled spaces have no cell fallback. Missing
-   * bounds/anchor/face, failed eye placement or negligible aim yields null
-   * poses; an unknown space throws.
+   * plus the lesser of 1.6 m and half box height. A failed raised probe falls
+   * back to the interior candidate, and that point is the anchor every station
+   * aims at. Centre views aim along world ±x/±z from the anchor, or from the
+   * interior candidate when an obstacle blocks the anchor. Corner and threshold
+   * eyes try the inset ladder of 5, 10, 20, 35 and 50 percent of the way toward
+   * the anchor and take the first rung that is inside and clear. Thresholds
+   * start from the profile-box centre or host-face centroid at anchor height.
+   * Order is centre, corner, then opening-id-sorted thresholds. Shelled spaces
+   * have no cell fallback. Missing bounds/anchor/face, failed eye placement or
+   * negligible aim yields null poses; an unknown space throws.
+   *
+   * An obstacle blocks an eye when it stands through the eye's height (its
+   * bottom at or below the eye, its top at or above it) and the eye lies inside
+   * its plan rectangle or within 0.3 m of it in plan, the clearance Pascal
+   * Editor keeps an interior eye from a floor piece. A wardrobe in a corner
+   * therefore moves that corner's eye to the next clear rung, and a wardrobe
+   * filling a small room leaves its stations with null poses. Without obstacles
+   * every pose is the one containment alone gives.
    *
    * @param environment Building record holding the space.
    * @param spaceId Logical space to observe.
+   * @param options The world boxes of the staged pieces the eyes must stay
+   *   clear of; omitted, none.
    * @returns Eight interior stations plus one per opening on the space's
    *   boundaries, or none for a volume-less space.
    */
   export function spaceObservationStations(
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
+    options?: IAutoMovieSpaceObservationStation.IOptions,
   ): IAutoMovieSpaceObservationStation[] {
-    return builtSpaceObservationStationsImplementation(environment, spaceId);
+    return builtSpaceObservationStationsImplementation(
+      environment,
+      spaceId,
+      options,
+    );
   }
 
   /**

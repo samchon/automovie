@@ -22,7 +22,7 @@ export function assertRecoverySceneLinearRetention(
     64;
   if (
     cameras < 2 ||
-    ![
+    [
       cameras,
       observations,
       landmarks,

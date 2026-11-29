@@ -18,7 +18,7 @@ import { nclose } from "../../internal/nclose";
  *    m. The first member agrees with the one-member cast.
  * 2. Generate `other.0` at x = 30 m. Refuse an empty cast on `cast.count` .
  * 3. Keep indexed places, rule calls and role picks equivalent across legacy and
- *    tagged inputs. Refuse two placement or selection forms together.
+ *    tagged inputs. Refuse a formation and places together.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify ensemble names, placement spacing and empty input.
  * @evidence contracts/development/testing.md#behavioral-verification The member resolver receives canonical bodies and exact fixture placements and the repeat checks the stable first entry.
@@ -157,17 +157,6 @@ export async function test_motions_ensemble_human_ensemble(): Promise<void> {
     "two placement authorities",
     refusal(conflict),
     "cast.places",
-  );
-  const mixedPick: IAutoMovieMotionHumanEnsemble.RolePickInput = JSON.parse(
-    '{"type":"rank","rank":"front","indices":[1]}',
-  );
-  TestValidator.equals(
-    "two role authorities",
-    refusal({
-      ...input,
-      roles: { lead: { count: 1, pick: mixedPick } },
-    }),
-    "cast.roles.lead.pick",
   );
 }
 

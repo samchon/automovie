@@ -7,6 +7,7 @@ import type {
   IAutoMovieMeasureCurveLength64,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 import { AutoMovieEngineCurveLengthQuadrature64 } from "../../AutoMovieEngineCurveLengthQuadrature64";
 import { assertCurve64 } from "./assertCurve64";
 
@@ -49,22 +50,7 @@ export function measureCubicCurveLength64(
           boolean,
         ][0][number] => ({
           domain: { start: 0, end: 1 },
-          derivative: (t: number): Readonly<AutoMovieVector3Tuple> => {
-            const s: number = 1 - t;
-
-            /*
-             * The unchanged original Bernstein derivative component in local t.
-             */
-            function component(axis: number): number {
-              return (
-                3 *
-                (s * s * (p[1][axis]! - p[0][axis]!) +
-                  2 * s * t * (p[2][axis]! - p[1][axis]!) +
-                  t * t * (p[3][axis]! - p[2][axis]!))
-              );
-            }
-            return [component(0), component(1), component(2)];
-          },
+          derivative: derivativeOf(p),
         }),
       ),
       subdivisions,
@@ -76,5 +62,33 @@ export function measureCubicCurveLength64(
   return {
     lengthMm: measured.fineMm,
     differenceMm: Math.abs(measured.fineMm - measured.coarseMm),
+  };
+}
+
+/*
+ * The Bernstein derivative of one span in local t, from its three control
+ * differences, each computed once.
+ */
+function derivativeOf(
+  p: AutoMovieCubicBezierControls3,
+): (t: number) => Readonly<AutoMovieVector3Tuple> {
+  const differences: number[][] = [0, 1, 2].map((i: number): number[] =>
+    [0, 1, 2].map((axis: number): number => p[i + 1]![axis]! - p[i]![axis]!),
+  );
+  // Detects overflow of this code's own control differences, which leaves the
+  // speed unreadable.
+  if (differences.some((d: number[]): boolean => d.some(overflowsBinary64)))
+    throw new Error("Cubic speed integration overflow");
+  return (t: number): Readonly<AutoMovieVector3Tuple> => {
+    const s: number = 1 - t;
+    function component(axis: number): number {
+      return (
+        3 *
+        (s * s * differences[0]![axis]! +
+          2 * s * t * differences[1]![axis]! +
+          t * t * differences[2]![axis]!)
+      );
+    }
+    return [component(0), component(1), component(2)];
   };
 }

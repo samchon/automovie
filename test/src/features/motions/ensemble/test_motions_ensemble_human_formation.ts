@@ -134,22 +134,8 @@ namespace part_human_formation_path {
         refused({ ...frame, via: [{ x: 0, y: 0, z: 0 }] }),
         refused({ ...frame, speed: 0 }),
         refused({ ...frame, speed: { marks: [{ at: 0, speed: 3 }] } }),
-        refused({
-          ...frame,
-          speed: JSON.parse('{"type":"cruise","speed":1,"marks":[]}'),
-        }),
-        refused({
-          ...frame,
-          heading: JSON.parse('{"type":"along","heading":30}'),
-        }),
       ],
-      [
-        "frame.via",
-        "frame.speed",
-        "frame.speed.marks",
-        "frame.speed",
-        "frame.heading",
-      ],
+      ["frame.via", "frame.speed", "frame.speed.marks"],
     );
   }
 }

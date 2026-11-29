@@ -104,8 +104,17 @@ export function createSignedMeshQuery(
     const aa: number = dot(ab, ab);
     const bb: number = dot(ac, ac);
     const abac: number = dot(ab, ac);
-    const determinant: number = aa * bb - abac * abac;
-    if (determinant <= 0 || overflowsBinary64(determinant))
+    const spans: number = aa * bb;
+    const shared: number = abac * abac;
+    const determinant: number = spans - shared;
+    // Detects overflow of this code's own Gram products, whose difference
+    // would otherwise be unreadable.
+    if (
+      overflowsBinary64(spans) ||
+      overflowsBinary64(shared) ||
+      determinant <= 0 ||
+      overflowsBinary64(determinant)
+    )
       throw new Error(
         `Signed mesh triangle arithmetic must have positive rank without overflow: triangle ${at / 3}, vertices ${source.join(",")}, determinant ${determinant}, points ${JSON.stringify(points)}.`,
       );

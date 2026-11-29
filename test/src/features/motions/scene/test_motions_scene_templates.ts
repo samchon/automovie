@@ -4,6 +4,7 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
+  IAutoMovieAffordance,
   IAutoMovieIntent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanScene,
   IAutoMovieMotionTarget,
+  IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -519,15 +521,25 @@ async function verifyAdmission(): Promise<void> {
       },
     );
   }
-  function box(width: number): IAutoMovieMotionHumanObject.IModel {
-    return AutoMovieArchetypeBox.create({ width, height: 0.2, depth: 1.2 });
-  }
+  // A carton's width band starts above the seated hips, so no carton is
+  // narrower than them: the narrow deck keeps a carton's colliders and narrows
+  // its top alone.
+  const carton: IAutoMovieMotionHumanObject.IModel =
+    AutoMovieArchetypeBox.create();
+  const narrow: IAutoMovieMotionHumanObject.IModel = {
+    hasArticulations: false,
+    affordances: (carton.affordances ?? []).map(
+      (site: IAutoMovieAffordance): IAutoMovieAffordance =>
+        site.id === "top" ? { ...site, width: 0.2 } : site,
+    ),
+    shapes: (): IAutoMoviePhysicalShape[] => carton.shapes?.() ?? [],
+  };
   TestValidator.predicate(
     "a deck narrower than the seated hips refuses",
     refused(
       (): unknown =>
         AutoMovieMotionHumanScene.sledRide.plan(
-          sled(box(0.2), "top", { x: 0, y: 0.2, z: 0.5 }, undefined),
+          sled(narrow, "top", { x: 0, y: 0.2, z: 0.5 }, undefined),
         ),
       "deck",
       "top",
@@ -538,7 +550,7 @@ async function verifyAdmission(): Promise<void> {
     refused(
       (): unknown =>
         AutoMovieMotionHumanScene.sledRide.plan(
-          sled(box(0.8), "top", { x: 0, y: 0.2, z: 0.5 }, ["left"]),
+          sled(carton, "top", { x: 0, y: 0.2, z: 0.5 }, ["left"]),
         ),
       "grip",
       "leftRail",

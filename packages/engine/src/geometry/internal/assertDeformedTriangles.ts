@@ -77,6 +77,11 @@ export function assertDeformedTriangles(
           Math.abs(ty),
           Math.abs(tz),
         );
+        // Detects an overflowed component, which carries no direction.
+        if (scale === Infinity)
+          throw new Error(
+            `Mesh deformation triangle ${triangle} cannot transport its source orientation through vertex ${vertex}.`,
+          );
         tx /= scale;
         ty /= scale;
         tz /= scale;

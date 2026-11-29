@@ -98,7 +98,7 @@ export async function test_cli_capture_read_retained_frames(): Promise<void> {
     assert.deepEqual(frame.presentation, { ticks: 500, timeBase: [1, 1000] });
     assert.equal(hash(frame.bytes), hash(png));
     assert.deepEqual(lookup.frames[1], {
-      type: "unavailable",
+      success: false,
       frame: 4,
       reason: "The stored PNG does not match its byte digest.",
     });
@@ -147,7 +147,7 @@ export async function test_cli_capture_read_retained_frames(): Promise<void> {
         })
       ).frames[0],
       {
-        type: "unavailable",
+        success: false,
         frame: 3,
         reason: "More than one still matched the requested frame.",
       },

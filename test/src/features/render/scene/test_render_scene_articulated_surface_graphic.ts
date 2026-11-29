@@ -29,6 +29,9 @@ import { vclose } from "../../internal/vclose";
 /** Roundoff after a rotation and a model-to-world translation, metres. */
 const POSITION: number = 1e-9;
 
+/** Roundoff of a projected panel extent, pixels. */
+const PIXEL: number = 1e-6;
+
 /**
  * Printed map keys remain on the folding panel through a seek and shot change.
  *
@@ -172,6 +175,10 @@ export async function test_render_scene_articulated_surface_graphic(): Promise<v
         20,
       );
       camera.position.copy(centre).addScaledVector(normal, side * 1.2);
+      // An up axis in the panel's plane keeps lookAt exact: the default +Y
+      // lies along the rest normal, where three.js tilts the view to break the
+      // degeneracy.
+      camera.up.set(0, 0, -1);
       camera.lookAt(centre);
       camera.updateMatrixWorld(true);
       return AutoMovieRenderSurfaceGraphic.legibility(
@@ -187,12 +194,17 @@ export async function test_render_scene_articulated_surface_graphic(): Promise<v
       readFrom(1);
     const behind: ReturnType<typeof AutoMovieRenderSurfaceGraphic.legibility> =
       readFrom(-1);
+    // Square pixels: half the 720-pixel height spans 1.2 tan(20 degrees)
+    // metres at the panel, so each panel metre covers 360 / (1.2 tan(20
+    // degrees)) pixels.
+    const pixelsPerMetre: number = 360 / (1.2 * Math.tan(Math.PI / 9));
     TestValidator.predicate(
-      "the delivery camera reads the printed panel squarely",
+      `the delivery camera reads the printed panel squarely: ${JSON.stringify(front.pixels)}`,
       front.found &&
         front.inFrame &&
         front.facing > 0.999 &&
-        front.pixels.width > 100 &&
+        Math.abs(front.pixels.width - size.width * pixelsPerMetre) < PIXEL &&
+        Math.abs(front.pixels.height - size.depth * pixelsPerMetre) < PIXEL &&
         !behind.inFrame &&
         behind.facing < -0.999,
     );

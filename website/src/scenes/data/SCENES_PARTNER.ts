@@ -691,7 +691,10 @@ export const SCENES_PARTNER: readonly IScene[] = [
     },
     "workshop",
     [
-      person("w1", "m2", -0.95, 0.12, 0, [
+      // A step back from the bench's front edge: at 0.12 m the hips stood at
+      // it, and a hand opening on a tool it lays back there swept a finger
+      // into them.
+      person("w1", "m2", -0.95, 0, 0, [
         taken("hammerA", "hammer"),
         act("hammer", { prop: "hammerA", on: work(-1.05) }),
         act("putDown", {

@@ -7,6 +7,7 @@ import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieFurnishingLayout,
+  IAutoMovieFurnishingRectangle,
   IAutoMovieModel,
   IAutoMoviePropBox,
   IAutoMoviePropSpec,
@@ -16,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { FurnishingRect } from "./FurnishingRect";
 import { FurnishRoomData } from "./internal/FurnishRoomData";
 import { createEnvironmentProp } from "./internal/createEnvironmentProp";
@@ -34,7 +36,10 @@ import { resolveFurnishingPieces } from "./resolveFurnishingPieces";
  * blocked rectangle. Models keep their measured underside on the floor unless a
  * wall relation hangs them higher. Authored overrides stay where given when a
  * different seed changes a prototype's dimensions. An infeasible layout names
- * the role or capacity that failed and never stages a partial room.
+ * the role or capacity that failed and never stages a partial room; where a
+ * value works, the refusal is an `AutoMovieArchetypeRefusal` carrying it: the
+ * count that fits, the furnished roles, the room's bounds for a `keepClear`
+ * area, or `FurnishingRect.claim`'s range or nearest clear origin.
  * Parameter context: The room's resolved world frame and occurrence id.
  * Parameter params: The useful room, related pieces and any repeated group.
  * Returns: Models, prop specs, stage placements, each role's anchors and the
@@ -53,7 +58,15 @@ export function furnishRoom(
     throw new Error(`${context.id} room and aisle need positive dimensions`);
   const grid: furnishRoom.IGrid | undefined = params.grid;
   if (grid !== undefined && grid.count < 1)
-    throw new Error(`${context.id} ${grid.capacity} needs a positive integer`);
+    throw new AutoMovieArchetypeRefusal({
+      kind: "parameter",
+      archetype: context.id,
+      axis: grid.capacity,
+      value: grid.count,
+      feasible: { kind: "range", minimum: 1, maximum: null, unit: "" },
+      reason: "the count needs a positive integer",
+      fix: `set ${grid.capacity} to 1 or more`,
+    });
 
   const room: FurnishingRect.IRect = {
     minX: -width / 2,
@@ -62,19 +75,23 @@ export function furnishRoom(
     maxZ: depth / 2,
   };
   const blocked: Map<string, FurnishingRect.IRect> = new Map();
-  for (const [id, { x, z, width, depth }] of Object.entries(
-    layout.keepClear ?? {},
-  )) {
+  for (const [id, area] of Object.entries(layout.keepClear ?? {})) {
+    const { x, z }: IAutoMovieFurnishingRectangle = area;
     const box: FurnishingRect.IRect = {
       minX: x,
-      maxX: x + width,
+      maxX: x + area.width,
       minZ: z,
-      maxZ: z + depth,
+      maxZ: z + area.depth,
     };
     if (box.maxX <= x || box.maxZ <= z || !FurnishingRect.within(box, room))
-      throw new Error(
-        `${context.id} keepClear.${id} needs a positive rectangle within the room`,
-      );
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: context.id,
+        axis: `keepClear.${id}`,
+        value: area,
+        reason: "the area needs a positive rectangle within the room",
+        fix: `give it a positive width and depth with x from ${room.minX} to ${room.maxX} and z from ${room.minZ} to ${room.maxZ}, the useful room's bounds`,
+      });
     blocked.set(`keepClear.${id}`, box);
   }
 
@@ -103,9 +120,21 @@ export function furnishRoom(
     if (Object.hasOwn(pieces, role)) continue;
     const original: IGroupPart | undefined = gridRoles.get(role);
     if (original === undefined)
-      throw new Error(
-        `${context.id} overrides.${role} names no furnished prop`,
-      );
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: context.id,
+        axis: `overrides.${role}`,
+        value: role,
+        feasible: {
+          kind: "alternatives",
+          values: [...Object.keys(pieces), ...gridRoles.keys()].sort(
+            (left: string, right: string): number =>
+              left < right ? -1 : left > right ? 1 : 0,
+          ),
+        },
+        reason: "the role names no furnished prop",
+        fix: "override one of the furnished roles",
+      });
     const candidate: FurnishingRect.IPlacement = FurnishingRect.locate(
       original.placement.model,
       original.placement.bounds,
@@ -115,6 +144,7 @@ export function furnishRoom(
     );
     FurnishingRect.claim(
       context.id,
+      `overrides.${role}`,
       `overrides.${role}`,
       candidate,
       room,
@@ -307,7 +337,8 @@ export namespace furnishRoom {
 /*
  * Fill the grid's missing roles slot by slot: a slot is taken when the whole
  * group box fits the room and every missing member's box enters no blocked
- * rectangle.
+ * rectangle. A group with no slot left refuses the count, giving the groups
+ * placed before it as the count that fits.
  */
 function placeGrid(
   id: string,
@@ -347,9 +378,9 @@ function placeGrid(
     1 + Math.floor((depth - 2 * aisle - groupDepth) / pitchZ),
   );
   const capacity: number = columns * rows;
-  if (capacity < grid.count)
-    throw capacityError(id, grid.capacity, grid.count, capacity);
 
+  // Groups take slots in order, so the first group no slot is left for bounds
+  // the count that fits: every group before it furnishes in the same slots.
   let slot: number = 0;
   for (let index: number = 1; index <= grid.count; ++index) {
     const missing: IGroupPart[] = prototype.filter(
@@ -399,18 +430,30 @@ function roleAt(prefix: string, index: number, part: string): string {
 }
 
 /*
- * Name the failing count and the capacity already available when grid placement
- * stops.
+ * Name the failing count and the count already available when grid placement
+ * stops, which furnishes because the same slots take its groups.
  */
 function capacityError(
   id: string,
   key: string,
   count: number,
   fits: number,
-): Error {
-  return new Error(
-    `${id} ${key} cannot fit ${count} groups (${fits} available). Widen the room, reduce the count or review the reserved areas.`,
-  );
+): AutoMovieArchetypeRefusal {
+  return new AutoMovieArchetypeRefusal({
+    kind: "parameter",
+    archetype: id,
+    axis: key,
+    value: count,
+    feasible:
+      fits < 1
+        ? { kind: "alternatives", values: [] }
+        : { kind: "range", minimum: 1, maximum: fits, unit: "" },
+    reason: `cannot fit ${count} groups (${fits} available)`,
+    fix:
+      fits < 1
+        ? "widen the room or review the reserved areas"
+        : `widen the room, reduce the count to ${fits} or review the reserved areas`,
+  });
 }
 
 /*

@@ -10,11 +10,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { deriveArchetypeSeed } from "../../core/internal/deriveArchetypeSeed";
 import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 
 /*
  * Create compact vegetation disks with a shared grounded model prototype.
+ *
+ * A count outside one to 100,000, the instance set's slot budget, is a
+ * `parameter` refusal of the terrain occurrence at `trees.<name>.count` with
+ * that range as its feasible value.
  * Parameter context: The placed scope and independent seed.
  * Parameter recipe: Named disks and parcel extent in local plan metres.
  * Parameter ground: The accepted authoritative world-Y rule.
@@ -38,15 +43,21 @@ export function terrainTrees(
     const id: string = `${context.id}/trees/${name}`;
     const scale: number = trees.scale ?? 1;
     const { x, z }: IAutoMovieTerrainRecipe.IXzPoint = trees.center;
-    if (
-      trees.radius <= 0 ||
-      scale <= 0 ||
-      trees.count < 1 ||
-      trees.count > 100_000
-    )
+    if (trees.radius <= 0 || scale <= 0)
       throw new Error(
         `Terrain trees "${id}" need geometry, positive radius and scale, and a count from one to 100,000.`,
       );
+    // The count's range is the instance set's slot budget.
+    if (trees.count < 1 || trees.count > 100_000)
+      throw new AutoMovieArchetypeRefusal({
+        kind: "parameter",
+        archetype: context.id,
+        axis: `trees.${name}.count`,
+        value: trees.count,
+        feasible: { kind: "range", minimum: 1, maximum: 100_000, unit: "" },
+        reason: `Terrain trees "${id}" need geometry, positive radius and scale, and a count from one to 100,000.`,
+        fix: "set a count from 1 to 100000",
+      });
     const seed: string = AutoMovieEngineRandom.deriveSeed(
       String(context.seed ?? 0),
       "trees",

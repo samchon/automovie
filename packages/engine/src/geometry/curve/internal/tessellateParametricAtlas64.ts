@@ -335,11 +335,17 @@ export function tessellateParametricAtlas64(
             );
           polygon.push(vertices);
         }
+      // Each side's schedule repeats its own steps + 1 lattice samples; only
+      // the samples beyond them, such as a finer neighbour's seam points, add
+      // vertices.
       const estimate: number =
         (patch.stepsU + 1) * (patch.stepsV + 1) +
         polygon.filter((p: UV[]): boolean => p.length > 4).length +
         sides.reduce(
-          (sum: number, side: unknown[]): number => sum + side.length,
+          (sum: number, side: unknown[], index: number): number =>
+            sum +
+            side.length -
+            ((index % 2 === 0 ? patch.stepsU : patch.stepsV) + 1),
           0,
         );
       if (counts.vertices + estimate > props.maxVertices)

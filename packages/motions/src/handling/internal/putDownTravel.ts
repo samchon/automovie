@@ -92,6 +92,7 @@ export function putDownTravel(
           ): number => time + span.duration,
           approach,
         ),
+      free: { carry: approach, retreat: withdraw },
     };
   }
 
@@ -137,6 +138,7 @@ export function putDownTravel(
     carry: join(transport(entry, opening, approach, 0)),
     retreat: join(transport(home, opening, back, 0)),
     aperture: approach,
+    free: { carry: approach, retreat: back },
   };
 }
 
@@ -174,6 +176,30 @@ export namespace putDownTravel {
      * Seconds from entry to the aperture when specified.
      */
     aperture?: number;
+
+    /*
+     * The free transports of an aperture's passage when one is specified:
+     * the carry's from the entry wrist to the passage's first fixed stop (its
+     * first approach stop, else the opening) and the retreat's between the
+     * hanging wrist and that stop. Only the passage between them is a route
+     * the hand must keep.
+     */
+    free?: IFree;
+  }
+
+  /*
+   * Seconds of an aperture passage's two free transports (`ITravel.free`).
+   */
+  export interface IFree {
+    /*
+     * The carry's, from its start.
+     */
+    carry: number;
+
+    /*
+     * The retreat's, before its end, sampled backward on exit.
+     */
+    retreat: number;
   }
 }
 

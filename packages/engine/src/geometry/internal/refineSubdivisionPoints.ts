@@ -4,6 +4,7 @@ import type {
   IAutoMovieSubdivisionVertexMask,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
 import { subdivisionEdgeSmoothness } from "./subdivisionEdgeSmoothness";
 import { subdivisionVertexMask } from "./subdivisionVertexMask";
 
@@ -21,6 +22,8 @@ import { subdivisionVertexMask } from "./subdivisionVertexMask";
  * Parameter topology: Connectivity of the current level.
  * Parameter positions: Packed positions of the current level.
  * Returns: Packed next-level points and the vertex mask used for each vertex.
+ * Error when a face, edge or vertex point sum overflows binary64, before a
+ * zero weight or an opposite infinity can turn it into an unreadable point.
  */
 export function refineSubdivisionPoints(
   topology: IAutoMovieSubdivisionTopology,
@@ -42,6 +45,8 @@ export function refineSubdivisionPoints(
       for (let axis: number = 0; axis < 3; ++axis)
         points[(faceBase + f) * 3 + axis]! +=
           weight * positions[topology.faceVertices[c]! * 3 + axis]!;
+    for (let axis: number = 0; axis < 3; ++axis)
+      overflowed(points[(faceBase + f) * 3 + axis]!);
   }
 
   for (let e: number = 0; e < edgeCount; ++e) {
@@ -58,6 +63,7 @@ export function refineSubdivisionPoints(
         : faceBase + topology.cornerFaces[topology.edgeCorners[e * 2 + 1]!]!;
     for (let axis: number = 0; axis < 3; ++axis) {
       const ends: number = positions[a * 3 + axis]! + positions[b * 3 + axis]!;
+      overflowed(ends);
       points[(vertexCount + e) * 3 + axis] =
         smooth *
           ((ends + points[left * 3 + axis]! + points[right * 3 + axis]!) / 4) +
@@ -93,8 +99,17 @@ export function refineSubdivisionPoints(
           mask.faces[i]! *
           points[(faceBase + topology.cornerFaces[c]!) * 3 + axis]!;
       });
+      overflowed(sum);
       points[v * 3 + axis] = sum;
     }
   }
   return { points, masks };
+}
+
+/*
+ * Refuse a point sum of this code's own that overflowed binary64.
+ */
+function overflowed(value: number): void {
+  if (overflowsBinary64(value))
+    throw new Error("Catmull-Clark subdivision arithmetic must remain finite");
 }

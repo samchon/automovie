@@ -58,14 +58,17 @@ export function HumanMountOnCourses(
           sides: new Set<AutoMovieHumanSide>(["left", "right"]),
         })
       : undefined;
-  // The far palm waits for its thigh to finish crossing onto its support.
-  // Other palms meet the rising thigh or rest at the climb's end.
+  // The far palm waits for its thigh to finish crossing onto its support and
+  // rests at the climb's end, on a thigh that is still: met the instant the
+  // foot lands, the hand chased the thigh down its swing, and on m1 the
+  // descending thigh swept 1.0 mm into the reaching forearm. Other palms
+  // meet the rising thigh or rest at the climb's end.
   function span(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanArmPlanned.ISpan {
     let ready: number = climb;
     if (props.materialSeat === undefined && crossing?.side === side)
-      ready = crossing.landing;
+      ready = Math.max(climb, crossing.landing);
     else if (props.materialSeat === undefined) {
       const meet: number | undefined =
         meetings === undefined

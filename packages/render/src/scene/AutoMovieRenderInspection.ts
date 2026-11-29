@@ -412,8 +412,13 @@ export namespace AutoMovieRenderInspection {
    *    colour, and no kind takes the flag colour or the active shade's surface
    *    colours; a clash throws naming both. With `xray` marks ignore depth.
    *    With `underlay`, the named image of `references` is laid on the floor as
-   *    an unlit plane drawn over coplanar floor geometry; a name the references
-   *    lack throws before anything changes.
+   *    an unlit plane drawn over coplanar floor geometry. Two pins fix its
+   *    metres per pixel and its turn in closed form from the texture's pixel
+   *    size, with the first pin's pixel on its floor point; corners lay it
+   *    unturned. The legend lists it with the resolved metres per pixel and
+   *    turn. A name the references lack, a texture without pixels, and a corner
+   *    rectangle whose aspect ratio differs from the image's by more than 1%
+   *    throw before anything changes.
    * 7. **Section.** With `section`, the plane is given to every material in the
    *    scene, marks included. It cuts three.js's built-in materials, the guide
    *    passes and inspection shades, and the marks. A film's own shader

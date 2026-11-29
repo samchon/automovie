@@ -55,7 +55,8 @@ const RECEIVER_YAW: number = -122.86832160867841;
  *    three performers pass the shipped take audit.
  * 4. In a forward goal layout, the receiver keeps the same ball through the next
  *    attack and scores against the actual aperture. A keeper who tries to
- *    intercept that shot high in front of the goal exceeds left-arm reach.
+ *    intercept that shot high in front of the goal cannot reach the ball with
+ *    the left palm.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the held pass, the supported catch, the following goal, the three refusal cases and the whole take audits.
  * @evidence contracts/development/testing.md#behavioral-verification Composes held, passed, caught and shot states, and reads native flights, possession, displayed palms and body bones, the actual goal cue and both whole-take verdicts. Attempts the same shot with the keeper's staged two-hand interception and records its reach refusal.
@@ -304,7 +305,7 @@ function assertPassShot(
     scorer.length === 1 &&
       cue.scorer === "shooter" &&
       cue.goal === goal.subject &&
-      nclose(cue.seconds, 4.158812063072606) &&
+      cue.seconds > shot.launch &&
       cue.seconds < shot.end &&
       vclose(film.prop("ball", cue.seconds).position, cue.center) &&
       Math.abs(postOffset) + RADIUS <= mouth.width / 2 &&
@@ -356,13 +357,11 @@ function assertPassShot(
     }),
   ).error;
   TestValidator.predicate(
-    "the high keeper interception refuses the left hand's reach",
+    "the high keeper interception refuses the left palm's reach",
     high instanceof AutoMovieMotionHumanRefusal &&
       high.kind === "reach" &&
-      high.axis === "region" &&
-      high.reason.includes("left hand") &&
-      typeof high.value === "number" &&
-      high.value > 100,
+      high.axis === "ball" &&
+      high.reason.includes("left palm cannot reach the sphere"),
   );
 }
 

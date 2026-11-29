@@ -90,10 +90,13 @@ export namespace IAutoMovieMotionHumanRide {
 
     /**
      * The support's point each hand holds, by its id: a handlebar grip, a rein,
-     * a wheel's rim. The hand goes to it over `TAKE` seconds from the ride's
-     * start and stays on it, following a part that moves within the support.
-     * The arms are still yielded, so an arm action over the ride takes a hand
-     * off for as long as it lasts. The hand turns to the point and closes on it
+     * a wheel's rim. Both hands hold by `TAKE` seconds (0.6) from the ride's
+     * start and stay on their points, following a part that moves within the
+     * support. Within that window each hand reaches on its own course: a
+     * skilled rider's are quicker and set off together, a novice's take the
+     * left grip and then the right, and the seed varies each reach's time. The
+     * arms are still yielded, so an arm action over the ride takes a hand off
+     * for as long as it lasts. The hand turns to the point and closes on it
      * (`HumanMountRider.hold`).
      */
     hands?: Partial<Record<"left" | "right", string>>;

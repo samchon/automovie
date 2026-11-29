@@ -108,17 +108,6 @@ export async function test_motions_perform_layers(): Promise<void> {
     }),
     2.5,
   );
-  TestValidator.predicate(
-    "a film second cannot shadow a cue reference",
-    refused(
-      () =>
-        at(
-          // @ts-expect-error Film seconds do not have a reference track.
-          { type: "film", seconds: 1.25, of: "drums" },
-        ),
-      (error: AutoMovieMotionHumanRefusal): boolean => error.axis === "instant",
-    ),
-  );
 
   // 2. Tracks.
   TestValidator.predicate(

@@ -1,4 +1,8 @@
-import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryContentAudit,
+  IAutoMovieInspectionPick,
+  IAutoMovieInspectionPickPoint,
+} from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import { randomUUID } from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -12,6 +16,7 @@ import { readErrorCode } from "../../file/internal/readErrorCode";
 import { loadProductionModule } from "../../production/internal/loadProductionModule";
 import type { AutoMovieCliReviewTypes } from "../AutoMovieCliReviewTypes";
 import type { IAutoMovieCliReviewObservation } from "../IAutoMovieCliReviewObservation";
+import { captureReviewPick } from "./captureReviewPick";
 import { readReviewFileOperation } from "./readReviewFileOperation";
 import { readReviewObservation } from "./readReviewObservation";
 import { sameReviewFile } from "./sameReviewFile";
@@ -21,6 +26,13 @@ import { sameReviewFile } from "./sameReviewFile";
  * native clock. Replay extracts the exact original frame indices as stills with
  * adjacent context, after checking the current video bytes against the saved
  * digest. Returns the receipt and writes an actionable address.
+ *
+ * A mark with points to pick, its own or a rebound mark's, draws one capture
+ * cell into `pick/` beside the receipt: the `film` view of the published
+ * subject at the first observed frame's presentation time, or at the requested
+ * second without a native grid, asking `pick` only. The receipt keeps the
+ * cell's picks, its record's path and SHA-256, and states they describe the
+ * current source. Without points the receipt is exactly as before.
  */
 export async function reviewFileImplementation(
   props: AutoMovieCliReviewTypes.ReviewFileProps,
@@ -64,6 +76,8 @@ export async function reviewFileImplementation(
     previous = null;
     note = options.note;
   }
+  // The points to pick: the reviewer's, or a rebound mark's again.
+  const pick: IReviewPick | null = readPick(options, previous);
   const file: string = path.resolve(root, options.file);
   const sha256: string = await hashReviewFile(file, previous);
   const report = await readPublishedReview(file, sha256);
@@ -99,6 +113,19 @@ export async function reviewFileImplementation(
         ? relative(root, path.resolve(root, options.mark))
         : null,
   };
+  if (pick !== null)
+    mark.picks = await drawPicks({
+      pick,
+      root,
+      subject: report.subject,
+      // The first decoded frame the mark observes, or the asked second.
+      seconds:
+        observed === null
+          ? options.requested.from
+          : timestampSeconds(observed.start),
+      out: path.join(out, "pick"),
+      capture: props.capture ?? captureReviewPick(root, props.env),
+    });
   readReviewObservation(mark);
   await fs.mkdir(out, { recursive: true });
   const receipt: string = path.join(out, "review.json");
@@ -116,9 +143,154 @@ export async function reviewFileImplementation(
       (mark.cut.success
         ? `cut: entry ${mark.cut.entry} (${mark.cut.shot})\n`
         : `cut: ${mark.cut.reason}\n`) +
-      (previous === null ? "" : `${originalAddress(previous, report)}\n`),
+      (previous === null ? "" : `${originalAddress(previous, report)}\n`) +
+      (mark.picks === undefined ? "" : describePicks(root, mark.picks)),
   );
   return mark;
+}
+
+/*
+ * The points to pick and the module to draw them from: the operation's own, or
+ * a rebound mark's again. A pick needs one instant and a module.
+ */
+function readPick(
+  options:
+    | AutoMovieCliReviewTypes.ICreateMark
+    | AutoMovieCliReviewTypes.IRebindMark,
+  previous: IAutoMovieCliReviewObservation | null,
+): IReviewPick | null {
+  const earlier: IAutoMovieCliReviewObservation.IPicks | undefined =
+    previous?.picks;
+  const points: string | null =
+    options.pick ??
+    (earlier === undefined
+      ? null
+      : earlier.points
+          .map(
+            (point: IAutoMovieInspectionPickPoint): string =>
+              `${point.u}:${point.v}`,
+          )
+          .join(","));
+  if (points === null) return null;
+  if (options.requested.to !== null)
+    throw new Error(
+      options.pick === undefined
+        ? "The earlier mark picks points, which need one instant; rebind it with --at"
+        : "Review --pick needs one instant; select it with --at instead of --from and --to",
+    );
+  const module: string | null = options.module ?? earlier?.module ?? null;
+  if (module === null)
+    throw new Error(
+      "Review --pick draws the subject; name its module with --module",
+    );
+  return {
+    points,
+    module,
+    props:
+      options.module === undefined
+        ? (earlier?.props ?? null)
+        : (options.props ?? null),
+  };
+}
+
+/*
+ * Draw the one capture cell of a pick: the `film` view of the subject at the
+ * marked second, asking only the points, through `capture`; then take the
+ * picks and the record's digest from the record it wrote.
+ */
+async function drawPicks(
+  props: IDrawPicksProps,
+): Promise<IAutoMovieCliReviewObservation.IPicks> {
+  const { pick, root } = props;
+  const captured: AutoMovieCliReviewTypes.IPickCaptureRecord =
+    await props.capture([
+      "--module",
+      pick.module,
+      ...(pick.props === null ? [] : ["--props", pick.props]),
+      "--out",
+      props.out,
+      "--subject",
+      props.subject,
+      "--at",
+      String(props.seconds),
+      "--views",
+      "film",
+      "--pick",
+      pick.points,
+    ]);
+  // The record keeps its request as text entries and each pick its own point.
+  const written: unknown = JSON.parse(captured.text);
+  const row: unknown =
+    record(written) && Array.isArray(written.rows) && written.rows.length === 1
+      ? written.rows[0]
+      : null;
+  const entry: unknown =
+    record(written) && Array.isArray(written.request)
+      ? written.request.find(
+          (item: unknown): boolean => Array.isArray(item) && item[0] === "pick",
+        )
+      : undefined;
+  const asked: number =
+    Array.isArray(entry) && typeof entry[1] === "string"
+      ? entry[1].split(",").length
+      : 0;
+  if (
+    !record(row) ||
+    row.success !== true ||
+    !Array.isArray(row.picks) ||
+    asked === 0 ||
+    row.picks.length !== asked
+  )
+    throw new Error(
+      `The pick capture record ${captured.file} does not hold one drawn cell answering every point`,
+    );
+  const results: IAutoMovieInspectionPick[] =
+    row.picks as IAutoMovieInspectionPick[];
+  return {
+    source: "current-source",
+    points: results.map(
+      (result: IAutoMovieInspectionPick): IAutoMovieInspectionPickPoint => ({
+        ...result.point,
+      }),
+    ),
+    seconds: props.seconds,
+    module: pick.module,
+    props: pick.props,
+    record: relative(root, captured.file),
+    sha256: await hashFileContents(captured.file),
+    results,
+  };
+}
+
+/*
+ * The receipt's lines for a mark's picks: their scope, the record that
+ * reproduces them, and each point's hits nearest first.
+ */
+function describePicks(
+  root: string,
+  picks: IAutoMovieCliReviewObservation.IPicks,
+): string {
+  return [
+    `picks: ${picks.source}. They describe the production as it builds now at ${picks.seconds} s; that the same source drew the delivered file is not proven unless its render report proves it.`,
+    `pick record: ${path.join(root, picks.record)} sha256 ${picks.sha256}`,
+    ...picks.results.map(
+      (result: IAutoMovieInspectionPick, index: number): string =>
+        `pick ${index + 1} at ${result.point.u}:${result.point.v}: ` +
+        (result.hits.length === 0
+          ? "nothing drawn"
+          : result.hits
+              .map(
+                (hit: IAutoMovieInspectionPick["hits"][number]): string =>
+                  `${hit.path} (node ${hit.node}${hit.bone === null ? "" : `, bone ${hit.bone.name}`})`,
+              )
+              .join(", then ")) +
+        (result.skipped.length === 0
+          ? ""
+          : `; not read: ${result.skipped.join(", ")}`),
+    ),
+  ]
+    .map((line: string): string => `${line}\n`)
+    .join("");
 }
 
 async function hashReviewFile(
@@ -530,4 +702,59 @@ interface IReplayProps {
 interface IOriginalAddressReplacement {
   subject: string;
   cut: unknown;
+}
+
+/*
+ * The points a mark picks and what draws them.
+ */
+interface IReviewPick {
+  /*
+   * The points as the `pick` request key spells them.
+   */
+  points: string;
+
+  /*
+   * The subject module, production-relative.
+   */
+  module: string;
+
+  /*
+   * The props file handed to the module, or null for none.
+   */
+  props: string | null;
+}
+
+/*
+ * One pick's cell: the points, the subject and second, and where it goes.
+ */
+interface IDrawPicksProps {
+  /*
+   * The points and module.
+   */
+  pick: IReviewPick;
+
+  /*
+   * The production root.
+   */
+  root: string;
+
+  /*
+   * The published subject's name.
+   */
+  subject: string;
+
+  /*
+   * The film second drawn.
+   */
+  seconds: number;
+
+  /*
+   * The capture folder, inside the mark's own.
+   */
+  out: string;
+
+  /*
+   * The capture that draws the cell.
+   */
+  capture: AutoMovieCliReviewTypes.PickCapture;
 }

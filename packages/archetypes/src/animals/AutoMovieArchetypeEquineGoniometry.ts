@@ -125,6 +125,15 @@ export namespace AutoMovieArchetypeEquineGoniometry {
         marker,
         input.markers[1],
       );
+      // Detects overflow of the marker difference, which leaves no ray.
+      if (
+        Math.abs(displacement.x) === Infinity ||
+        Math.abs(displacement.y) === Infinity ||
+        Math.abs(displacement.z) === Infinity
+      )
+        throw new RangeError(
+          "An equine marker difference exceeds binary64 range",
+        );
       const direction: IAutoMovieVector3 =
         AutoMovieEngineVector3.normalize(displacement);
       const projected: IAutoMovieVector3 = AutoMovieEngineVector3.cross(

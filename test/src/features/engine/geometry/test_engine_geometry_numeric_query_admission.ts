@@ -94,7 +94,7 @@ export function test_engine_geometry_numeric_query_admission(): void {
     "an empty run refuses before inactive directions",
     throwsError(
       () => geometry.boundProjectionSeparation([], b, { x: 0, y: 0, z: 0 }),
-      "nonempty points",
+      "nonempty vertices",
     ),
   );
 

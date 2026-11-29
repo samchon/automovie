@@ -418,11 +418,18 @@ export namespace HumanLimbFit {
       ): IAutoMovieSeededChainFit =>
         read(fitter, point, near, continued, incumbent, capture),
     );
-    // A continued arm whose admitted arc vanished cannot keep the hand's
-    // requested turn on its elbow path. A leg returns its solved pose and
-    // seed so the caller can check the actual ankle and support constraints.
+    // A continued arm whose admitted arc vanished while another arc takes
+    // the hand's requested turn could keep it only by jumping to that elbow
+    // path: refused. Where no swivel takes the turn at all (`unreached`),
+    // the fit has refined its own seed, so the arm continues without a jump
+    // and the rotation gives way, as the goal's contract states
+    // (`IAutoMovieHumanLimbGoal.contact`): a sheathing hand 1.6 degrees and a
+    // shoe pickup 0.025 degrees short of their turns were refused. A leg
+    // returns its solved pose and seed so the caller can check the actual
+    // ankle and support constraints.
     if (
       fitted.seed?.vanished === true &&
+      fitted.seed.unreached !== true &&
       (limb === "leftArm" || limb === "rightArm")
     )
       throw new HumanLimbVanishedRefusal(limb);

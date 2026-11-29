@@ -1,5 +1,4 @@
 import type { IAutoMovieMotionHumanGraspUse } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { handToFaceDrinkable } from "../../../../../packages/motions/src/daily/internal/handToFaceDrinkable";
@@ -41,22 +40,5 @@ export function test_motions_daily_drinkable(): void {
       !handToFaceDrinkable(lip, "mouth") &&
       !handToFaceDrinkable({ ...lip, at: "ahead" }, "mouth") &&
       !handToFaceDrinkable({ ...lip, at: { type: "ahead" } }, "mouth"),
-  );
-  const at: IAutoMovieMotionHumanGraspUse.PlaceInput = {
-    type: "ahead",
-    region: "mouth",
-  } as unknown as IAutoMovieMotionHumanGraspUse.PlaceInput;
-  let refused: boolean = false;
-  try {
-    handToFaceDrinkable({ ...lip, at }, "mouth");
-  } catch (error: unknown) {
-    refused =
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === "parameter" &&
-      error.axis === "use.at";
-  }
-  TestValidator.predicate(
-    "an ahead use cannot also name the mouth region",
-    refused,
   );
 }

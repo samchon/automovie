@@ -205,6 +205,12 @@ export namespace AutoMovieMotionHumanGaitLaws {
    * walking speed): choose 0.6 m/s or slower for a frail walker (Studenski et
    * al. 2011, the speed below which an older adult is frail). The opening
    * stance takes a quarter of the first station's time.
+   *
+   * The stations' seconds and the aid's track are the author's at every
+   * skill. Within a cane or crutch station a novice stands on both feet while
+   * the aid leads before stepping, a skilled user steps with the aid, and
+   * the seed varies how the two steps share the station. With every aid, where
+   * each foot lands about its mark scatters by skill and seed.
    */
   export const aidWalk: typeof HumanAidWalkLaw = HumanAidWalkLaw;
 

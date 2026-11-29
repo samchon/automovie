@@ -32,35 +32,60 @@ import { requireBuiltSpace } from "./requireBuiltSpace";
  * observation a sweep taken from inside can never substitute for. A space that
  * states no volume is a name rather than a room and owes nothing here.
  *
- * Every returned eye passes the space's numerical containment predicate; this
- * is the stated interior-placement check, not proof of visibility or exact-real
- * containment.
+ * Every returned eye passes the space's numerical containment predicate and
+ * stands clear of every obstacle; this is the stated interior-placement check,
+ * not proof of visibility or exact-real containment.
  *
  * The interior candidate is the accepted volume-box centre, otherwise the first
  * enumerated cell-corner mean that passes containment. Enumeration does not
  * prove the cell closes a bounded volume. Reading height is the box floor plus
  * the lesser of ObservationGeometry.EyeHeightMeters and half box height.
- * A failed raised probe falls back to the interior candidate. Centre views aim
- * along world ±x/±z. Corner/threshold eyes try the fixed inset ladder toward
- * the anchor. Thresholds start from the profile-box centre or host-face
- * centroid at anchor height. Order is centre, corner, then opening-id-sorted
- * thresholds. Shelled spaces have no cell fallback. Missing bounds/anchor/face,
- * failed eye placement or negligible aim yields null poses; an
- * unknown space throws.
+ * A failed raised probe falls back to the interior candidate, and that point is
+ * the anchor every station aims at. Centre views aim along world ±x/±z from the
+ * anchor, or from the interior candidate when furniture blocks the anchor.
+ * Corner/threshold eyes try the fixed inset ladder toward the anchor.
+ * Thresholds start from the profile-box centre or host-face centroid at anchor
+ * height. Order is centre, corner, then opening-id-sorted thresholds. Shelled
+ * spaces have no cell fallback. Missing bounds/anchor/face, failed eye
+ * placement or negligible aim yields null poses; an unknown space throws.
+ *
+ * An obstacle blocks an eye when it stands through the eye's height and the
+ * eye lies inside its plan rectangle or within
+ * ObservationGeometry.ObstacleClearanceMeters of it, after Pascal Editor's
+ * interior eye (`pascalorg/editor` at `d1a23f1`, MIT License, Copyright (c)
+ * 2026 Pascal Group Inc., `wiki/architecture/agent-surfaces.md#L116`), which
+ * never stands inside or within 0.3 m of a floor piece standing through the
+ * eye's height. A blocked rung passes to the next, so a wardrobe in a corner
+ * moves that corner's eye inward. Without obstacles every pose is the one
+ * containment alone gives.
  * Parameter environment: Building record holding the space.
  * Parameter spaceId: Logical space to observe.
+ * Parameter options: The obstacles the eyes must stay clear of.
  * Returns: Eight interior stations plus one per opening on the space's
  * boundaries, or none for a volume-less space.
  */
 export function builtSpaceObservationStations(
   environment: IAutoMovieBuiltEnvironment,
   spaceId: string,
+  options: IAutoMovieSpaceObservationStation.IOptions = {},
 ): IAutoMovieSpaceObservationStation[] {
   const space: IAutoMovieBuiltSpace = requireBuiltSpace(environment, spaceId);
   if (builtSpaceStatesVolume(space) === false) return [];
+  const obstacles: readonly IAutoMovieSubjectBox[] = options.obstacles ?? [];
+  function placeable(point: IAutoMovieVector3): boolean {
+    return builtSpaceContainsPoint(space, point) && clearOf(obstacles, point);
+  }
   const bounds: IAutoMovieSubjectBox | null = builtSpaceVolumeBounds(space);
+  const interior: IAutoMovieVector3 | null =
+    bounds === null ? null : interiorCentre(space, bounds);
   const anchor: IAutoMovieVector3 | null =
-    bounds === null ? null : readingAnchor(space, bounds);
+    bounds === null || interior === null
+      ? null
+      : readingAnchor(space, bounds, interior);
+  const centre: IAutoMovieVector3 | undefined =
+    anchor === null || interior === null
+      ? undefined
+      : [anchor, interior].find(placeable);
   const stations: IAutoMovieSpaceObservationStation[] = [];
   for (const [id, direction] of CENTRE_VIEWS)
     stations.push({
@@ -68,12 +93,12 @@ export function builtSpaceObservationStations(
       role: "center",
       opening: null,
       pose:
-        bounds === null || anchor === null
+        bounds === null || centre === undefined
           ? null
           : aim(
-              anchor,
+              centre,
               AutoMovieEngineVector3.add(
-                anchor,
+                centre,
                 AutoMovieEngineVector3.scale(
                   direction,
                   Math.max(
@@ -94,7 +119,7 @@ export function builtSpaceObservationStations(
         bounds === null || anchor === null
           ? null
           : settledPose(
-              space,
+              placeable,
               { x: bounds[sx].x, y: anchor.y, z: bounds[sz].z },
               anchor,
             ),
@@ -127,7 +152,7 @@ export function builtSpaceObservationStations(
       pose:
         anchor === null || mouth === null
           ? null
-          : settledPose(space, { ...mouth, y: anchor.y }, anchor),
+          : settledPose(placeable, { ...mouth, y: anchor.y }, anchor),
     });
   }
   return stations;
@@ -177,9 +202,8 @@ const INSET_FRACTIONS: readonly number[] = [0.05, 0.1, 0.2, 0.35, 0.5];
 function readingAnchor(
   space: IAutoMovieBuiltSpace,
   bounds: IAutoMovieSubjectBox,
-): IAutoMovieVector3 | null {
-  const interior: IAutoMovieVector3 | null = interiorCentre(space, bounds);
-  if (interior === null) return null;
+  interior: IAutoMovieVector3,
+): IAutoMovieVector3 {
   const eye: IAutoMovieVector3 = {
     ...interior,
     y:
@@ -226,10 +250,11 @@ function interiorCentre(
 }
 
 /*
- * Pull an eye toward the anchor until it lands inside, then aim it there.
+ * Pull an eye toward the anchor until it lands inside and clear of furniture,
+ * then aim it there.
  */
 function settledPose(
-  space: IAutoMovieBuiltSpace,
+  placeable: (point: IAutoMovieVector3) => boolean,
   from: IAutoMovieVector3,
   anchor: IAutoMovieVector3,
 ): IStationPose {
@@ -239,9 +264,28 @@ function settledPose(
       anchor,
       fraction,
     );
-    if (builtSpaceContainsPoint(space, point)) return aim(point, anchor);
+    if (placeable(point)) return aim(point, anchor);
   }
   return null;
+}
+
+/*
+ * Whether an eye stands clear of every obstacle: none standing through its
+ * height holds it inside or within the clearance of its plan rectangle.
+ */
+function clearOf(
+  obstacles: readonly IAutoMovieSubjectBox[],
+  eye: IAutoMovieVector3,
+): boolean {
+  return obstacles.every(
+    (box: IAutoMovieSubjectBox): boolean =>
+      box.min.y > eye.y ||
+      box.max.y < eye.y ||
+      Math.hypot(
+        Math.max(box.min.x - eye.x, 0, eye.x - box.max.x),
+        Math.max(box.min.z - eye.z, 0, eye.z - box.max.z),
+      ) > ObservationGeometry.ObstacleClearanceMeters,
+  );
 }
 
 /*

@@ -32,7 +32,10 @@ const PLACEMENT: number = 0.01;
  * 2. A free attitude carries the origin onto the mark by `placed` and keeps it
  *    there through `release` and the following stand.
  * 3. An authored attitude does the same on the same mark.
- * 4. A mark beyond the arm's reach refuses instead of a near placement.
+ * 4. A mark beyond any lean or step refuses instead of a near placement.
+ * 5. A mark beyond the standing arm is placed on from a lean, the neck forward and
+ *    lower at `placed` and back by the put down's end; the standing body alone
+ *    refused it.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the lateral grip, free and fixed attitude, retained origin and infeasible mark cases.
  * @evidence contracts/development/testing.md#behavioral-verification Runs the public chain and performance against a stock carton and a stored body, then samples the displayed origin after placement and release.
@@ -147,6 +150,36 @@ export async function test_motions_handling_put_down_origin(): Promise<void> {
     refused = error instanceof AutoMovieMotionHumanRefusal;
   }
   TestValidator.predicate("the impossible mark refuses", refused);
+
+  // A mark beyond the standing arm is placed on by leaning to it: the
+  // neck forward and lower at `placed` and back by the put down's end,
+  // where the standing body alone refused it ("bend or step closer
+  // first").
+  const far: IAutoMovieVector3 = { x: 0, y: 0.86, z: 1.05 };
+  const leaned: AutoMovieMotionHumanPerformance = rehearse({ to: far });
+  const deposit: IAutoMovieMotionHumanSegment = leaned
+    .segments("actor")
+    .find(
+      (segment: IAutoMovieMotionHumanSegment): boolean =>
+        segment.name === "putDown",
+    )!;
+  const placed: number =
+    deposit.start +
+    deposit.plan.events.find(
+      (event: IAutoMovieMotionEvent): boolean => event.name === "placed",
+    )!.share *
+      deposit.plan.duration;
+  function neck(seconds: number): IAutoMovieVector3 {
+    return leaned.bones("actor", seconds).get("neck")!.worldPosition;
+  }
+  const end: number = deposit.start + deposit.plan.duration;
+  TestValidator.predicate(
+    "a mark beyond the standing arm is reached by a lean",
+    vclose(leaned.prop("carton", placed + 1e-6).position, far, PLACEMENT) &&
+      neck(placed).y < neck(deposit.start).y - 0.01 &&
+      neck(placed).z > neck(deposit.start).z + 0.01 &&
+      vclose(neck(end), neck(deposit.start), 1e-6),
+  );
 }
 
 interface IMarkedWorld extends Omit<

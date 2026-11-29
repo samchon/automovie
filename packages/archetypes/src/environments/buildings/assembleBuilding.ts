@@ -133,6 +133,11 @@ export function assembleBuilding(
 const ROOT: string = "structure";
 
 /*
+ * The one panel id of a stock door's opening operation.
+ */
+const DOOR_PANEL: string = "leaf";
+
+/*
  * Optional scene records assembled from the checked source geometry.
  */
 interface IAssembly {
@@ -298,12 +303,41 @@ function addOpening(
           world,
           frame(AutoMovieEngineVector3.create(x, y, 0)),
         );
+  // A door states its leaf's travel as one revolute panel standing `closed`, so
+  // lowering stages the leaf exactly as its rest pose while the display clip
+  // still drives the swing; the swept volume and the clearance report read it.
   assembly.environment.openings.push({
     id: leafKey,
     kind: opening.kind,
     boundary: wall,
     fill: door === null ? null : leafKey,
     profile: { outline: rectangle(center - width / 2, sill, width, height) },
+    ...(door === null
+      ? {}
+      : {
+          operation: {
+            panels: [
+              {
+                id: DOOR_PANEL,
+                element: leafKey,
+                width: door.panel.width,
+                height: door.panel.height,
+                motion: door.panel.motion,
+              },
+            ],
+            states: [
+              { id: "closed", panels: [{ panel: DOOR_PANEL, value: 0 }] },
+              {
+                id: "open",
+                panels: [{ panel: DOOR_PANEL, value: door.panel.open }],
+              },
+            ],
+            state: "closed",
+            hardware: [
+              { id: "frame", kind: "frame", element: `${leafKey}/frame` },
+            ],
+          },
+        }),
   });
   let availableFrom: number | undefined;
   if (opening.kind === "door" && door !== null) {
@@ -320,11 +354,16 @@ function addOpening(
       leafKey,
       "door leaf",
       room,
-      AutoMovieArchetypeFrame.compose(datum, frame(door.pivot)),
+      AutoMovieArchetypeFrame.compose(datum, door.leafFrame),
       door.leaf,
     );
     assembly.props.push({ node: id, model: door.leaf, articulation: null });
-    const clip: IAutoMovieClip | null = door.clip(world.rotation);
+    const clip: IAutoMovieClip | null = door.clip(
+      AutoMovieEngineQuaternion.multiply(
+        world.rotation,
+        door.leafFrame.rotation,
+      ),
+    );
     if (clip !== null) assembly.clips.push(clip);
     const swing: typeof opening.swing = opening.swing;
     if (swing === undefined || swing.degrees < 90) return;

@@ -37,9 +37,9 @@ import { wardrobeHands } from "./wardrobeHands";
  * The seat and opposite foot carry the body while the working foot rises. The
  * thigh and lower leg lift while the spine leans over the working foot. The
  * five distinct phases recorded in the seated shoe study include raising a leg
- * and inserting the foot (Jin et al., Table 2,
- * https://pmc.ncbi.nlm.nih.gov/articles/PMC6451954/). The slow hand phase here
- * is an authored stage timing.
+ * and inserting the foot (Miyadera and Furuta 2019, J Phys Ther Sci 31:387,
+ * Table 2, https://pmc.ncbi.nlm.nih.gov/articles/PMC6451954/). The slow hand
+ * phase here is an authored stage timing.
  * Parameter context: The live entry and held or worn footwear.
  * Parameter side: The foot that enters or leaves the footwear.
  * Parameter hand: The hand that holds the prop.
@@ -136,9 +136,13 @@ export function wardrobeFoot(
     aligned,
     AutoMovieEngineVector3.scale(up, -AIR),
   );
+  // The hand where the entry shows it, clear of the body: the seat holds the
+  // body still, so the upright trunk at the action's start and end shows it
+  // there again. A grip read on the leaned trunk at the entry's arm angles
+  // lies where that arm sinks into the hips.
   const resting: IAutoMovieRigidTransform = wardrobeHands.grip(
     body,
-    atWork,
+    entry.posture,
     hand,
   );
   const picked: IAutoMovieMotionHumanHeld.IHeld | undefined = remove
@@ -183,11 +187,7 @@ export function wardrobeFoot(
   const terminal: IAutoMovieRigidTransform = fit(remove ? outside : seated);
   function target(seconds: number): IAutoMovieRigidTransform {
     if (seconds <= gripTime)
-      return wardrobeHands.path(
-        resting,
-        taking,
-        (seconds - holdStart) / (gripTime - holdStart),
-      );
+      return wardrobeHands.path(resting, taking, seconds / gripTime);
     if (seconds <= passTime)
       return wardrobeHands.path(
         taking,
@@ -203,7 +203,7 @@ export function wardrobeFoot(
     return wardrobeHands.path(
       terminal,
       resting,
-      (seconds - finish) / (holdEnd - finish),
+      (seconds - finish) / (base.duration - finish),
     );
   }
   // A demand that leaves the arm out (`courseArmGoal`, the arm on its
@@ -212,10 +212,13 @@ export function wardrobeFoot(
     seconds: number,
     channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
   ): IAutoMovieMotionHumanPosture {
-    const support: IAutoMovieMotionHumanPosture = base.posture(seconds);
-    return seconds < holdStart || seconds > holdEnd
-      ? support
-      : wardrobeHands.arm(body, support, hand, target(seconds), channels);
+    return wardrobeHands.arm(
+      body,
+      base.posture(seconds),
+      hand,
+      target(seconds),
+      channels,
+    );
   }
   for (const at of [gripTime, passTime, finish])
     wardrobeHands.verify(
@@ -288,12 +291,15 @@ export function wardrobeFoot(
   // branch and swivel continuity, and the planner's return, in place of a
   // fresh fit at each second, whose seeded display could take another
   // forearm twist than the fit the shell's custody reads. The checks above
-  // read the goal.
+  // read the goal. The course spans the whole action, from the entry's arm to
+  // the upright trunk at the foot's set-down: the trunk leans over the raised
+  // foot before the hold and straightens after it, and an arm kept at its
+  // entry angles on that lean sinks into the hips (52.8 mm on m1 seated).
   const shown: IAutoMovieMotionHumanActionPlan = courseArmGoal({
     context,
     side: hand,
     rest: AutoMovieMotionHumanArm.angles(entry.pose, hand),
-    span: { start: holdStart, ready: gripTime, relax: finish, end: holdEnd },
+    span: { start: 0, ready: gripTime, relax: finish, end: base.duration },
     plan: {
       ...base,
       events: [

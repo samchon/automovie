@@ -37,6 +37,7 @@ import { matchInspectionPath } from "./matchInspectionPath";
 import { measureInspectionGrid } from "./measureInspectionGrid";
 import { mergeInspectionLegends } from "./mergeInspectionLegends";
 import { placeInspectionLabels } from "./placeInspectionLabels";
+import { placeInspectionUnderlay } from "./placeInspectionUnderlay";
 import { readInspectionIdentities } from "./readInspectionIdentities";
 import { resolveInspectionColors } from "./resolveInspectionColors";
 
@@ -86,8 +87,10 @@ import { resolveInspectionColors } from "./resolveInspectionColors";
  *    strokes across. Two kinds in one picture never share a colour, and no kind
  *    takes the flag colour or the active shade's surface colours; a clash
  *    throws naming both. With `xray` marks ignore depth. With `underlay`, the
- *    named image of `references` is laid on the floor by
- *    `createInspectionUnderlay`; a name the references lack throws first.
+ *    named image of `references` is placed by `placeInspectionUnderlay` and
+ *    laid on the floor by `createInspectionUnderlay`, and the legend lists its
+ *    resolved scale and turn; a name the references lack and a placement
+ *    `placeInspectionUnderlay` refuses throw first.
  * 7. **Section.** With `section`, the plane is given to every material in the
  *    scene, marks included. It cuts three.js's built-in materials, the guide
  *    passes and inspection shades, and the marks. A film's own shader material
@@ -163,7 +166,8 @@ export function applyInspection(
     return hiddenAt(path, identify(path));
   }
 
-  // The underlay's image must exist before anything is measured or changed.
+  // The underlay's image must exist, and its placement hold, before anything
+  // is measured or changed.
   const underlayTexture: THREE.Texture | null =
     request.underlay === null
       ? null
@@ -172,6 +176,13 @@ export function applyInspection(
     throw new Error(
       `Inspection underlay "${request.underlay.name}" names no reference image of the subject; the references available are ${Object.keys(props.references ?? {}).join(", ") || "none"}`,
     );
+  const underlayPlacement: placeInspectionUnderlay.IPlacement | null =
+    request.underlay === null || underlayTexture === null
+      ? null
+      : placeInspectionUnderlay(request.underlay, {
+          width: underlayTexture.width,
+          height: underlayTexture.height,
+        });
 
   // Measured marks on every drawn, visible mesh the request does not hide, and
   // the floor grid, read before any state changes.
@@ -397,9 +408,14 @@ export function applyInspection(
     group.add(overlay.object);
 
     // Underlay: the reference image on the floor, in the inspection's own group.
-    if (request.underlay !== null && underlayTexture !== null) {
+    if (
+      request.underlay !== null &&
+      underlayTexture !== null &&
+      underlayPlacement !== null
+    ) {
       const plane: createInspectionUnderlay.IResult = createInspectionUnderlay(
         request.underlay,
+        underlayPlacement,
         underlayTexture,
       );
       undo.push(plane.dispose);
@@ -430,6 +446,7 @@ export function applyInspection(
         ...mergeInspectionLegends([
           legendInspectionMarks(marks, kinds),
           surfaces,
+          underlayLegend(request, underlayPlacement),
         ]),
       );
       selected.splice(
@@ -617,6 +634,29 @@ function surfaceLegend(
       label: "surface back",
       color: AutoMovieRenderInspectionPalette.back,
       count,
+    },
+  ];
+}
+
+/*
+ * The underlay's legend entry, which reads its calibration back from the still:
+ * its metres per pixel and its turn from x toward z in the top view, so a
+ * misread scale bar or a turned plan shows as numbers. It carries the plain
+ * white the unlit plane multiplies the image by.
+ */
+function underlayLegend(
+  request: IAutoMovieInspectionRequest,
+  placement: placeInspectionUnderlay.IPlacement | null,
+): IAutoMovieInspectionLegendEntry[] {
+  if (request.underlay === null || placement === null) return [];
+  const degrees: number = Number(
+    ((placement.turn * 180) / Math.PI).toPrecision(6),
+  );
+  return [
+    {
+      label: `underlay ${request.underlay.name} at ${Number(placement.metresPerPixel.toPrecision(6))} m per pixel, turned ${degrees} degrees`,
+      color: 0xffffff,
+      count: 1,
     },
   ];
 }

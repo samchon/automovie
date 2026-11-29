@@ -33,9 +33,11 @@ import { FurnishingRect } from "./FurnishingRect";
  * Returns: Each piece's placement in record order and the wall of each piece a
  * `wall` relation placed.
  * Naming the occurrence and role for a malformed relation or clearance,
- * a missing, later or other-wall reference, a box outside the room or
- * entering a blocked rectangle, and a clearance outside the room or entered
- * by a blocked rectangle.
+ * a missing, later or other-wall reference, and a clearance outside the room
+ * or entered by a blocked rectangle. A box outside the room or entering a
+ * blocked rectangle is the `site` refusal `FurnishingRect.claim` raises at the
+ * role, or at `overrides.<role>` when an override placed it, with the range or
+ * nearest clear origin that fits.
  */
 export function resolveFurnishingPieces(
   props: resolveFurnishingPieces.IProps,
@@ -167,7 +169,14 @@ export function resolveFurnishingPieces(
       });
       walls.set(role, place.wall);
     }
-    FurnishingRect.claim(id, role, placement, room, blocked);
+    FurnishingRect.claim(
+      id,
+      role,
+      override === undefined ? role : `overrides.${role}`,
+      placement,
+      room,
+      blocked,
+    );
     placed.set(role, placement);
     headings.set(role, heading);
     reserve(id, role, piece, placement, aisle, room, blocked, clearances);

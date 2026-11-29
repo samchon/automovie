@@ -31,6 +31,16 @@ export function softPropCordSurface(
       positions,
       offset,
     );
+    // Detects overflow of this code's own Float32 tube buffer, which a
+    // binary64 particle past Float32 range rounds to an infinity.
+    if (
+      Math.abs(Math.fround(point.x)) === Infinity ||
+      Math.abs(Math.fround(point.y)) === Infinity ||
+      Math.abs(Math.fround(point.z)) === Infinity
+    )
+      throw new Error(
+        `Soft prop domain "${surface.domain}" has an unrepresentable cord particle.`,
+      );
     const previous: THREE.Vector3 | undefined = points[points.length - 1];
     if (previous === undefined || !point.equals(previous)) points.push(point);
   }

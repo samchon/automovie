@@ -92,7 +92,16 @@ export function HumanArmTrajectoryContactContinuation(
     );
     const members: number[][][] = [];
     for (let a: number = 0; a < x.length; ++a) {
-      const choices: number[][] = [];
+      // An end the earlier reading admits keeps its own pose first: the
+      // transport beyond it is the one the action's pace was measured on
+      // (`HumanArmTrajectoryLaid.readmit` keeps that pace). Another member
+      // of its component lays another transport over the same seconds, and
+      // one longer than the original moves faster than that pace, which the
+      // readmission refuses (Hollerbach and Flash 1982: a longer path at
+      // the same pace takes longer).
+      const choices: number[][] = previous.failing[terminal]
+        ? []
+        : [[...x[a]![terminal]!]];
       for (const reference of [
         x[a]![boundary]!,
         x[a]![terminal]!,

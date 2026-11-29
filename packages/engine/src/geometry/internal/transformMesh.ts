@@ -97,13 +97,18 @@ export function transformMesh(
       y: mesh.positions[index + 1]!,
       z: mesh.positions[index + 2]!,
     };
+    const scaled: IAutoMovieVector3 = {
+      x: position.x * scale.x,
+      y: position.y * scale.y,
+      z: position.z * scale.z,
+    };
+    // Detects overflow of this code's own scaling before the rotation's zero
+    // terms would turn it into an unreadable coordinate.
+    if (!representable(scaled))
+      throw new Error("mesh transform positions must remain finite");
     const placed: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       rotation,
-      {
-        x: position.x * scale.x,
-        y: position.y * scale.y,
-        z: position.z * scale.z,
-      },
+      scaled,
     );
     const x: number = placed.x + translation.x,
       y: number = placed.y + translation.y,

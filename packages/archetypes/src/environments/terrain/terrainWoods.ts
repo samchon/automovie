@@ -18,6 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { deriveArchetypeSeed } from "../../core/internal/deriveArchetypeSeed";
 import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 
@@ -51,7 +52,10 @@ import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
  * Naming the wood for a malformed outline, spacing, count,
  * scale or species weight, a grid beyond `MAX_CELLS`, no accepted site, more
  * than 100,000 accepted sites without a count, or a count above the accepted
- * sites, giving how many fit.
+ * sites, giving how many fit. The count, grid and planting budgets are
+ * `parameter` refusals of the terrain occurrence at `woods.<name>.count` or
+ * `woods.<name>.spacing` whose feasible maximum is the budget or the accepted
+ * site count.
  */
 export function terrainWoods(
   context: IAutoMovieEnvironmentModule.IContext,
@@ -80,8 +84,13 @@ export function terrainWoods(
       woods.count !== undefined &&
       (woods.count < 1 || woods.count > MAX_TREES)
     )
-      throw new Error(
+      throw budgetRefusal(
+        context.id,
+        `woods.${name}.count`,
+        woods.count,
+        { kind: "range", minimum: 1, maximum: MAX_TREES, unit: "" },
         `Terrain woods "${id}" need a count from one to 100,000: ${woods.count}.`,
+        `set a count from 1 to ${MAX_TREES}`,
       );
     const outline: IAutoMoviePlanarPoint[] = woods.outline.map(
       ({ x, z }: IAutoMovieTerrainRecipe.IXzPoint): IAutoMoviePlanarPoint => ({
@@ -180,8 +189,13 @@ export function terrainWoods(
     const columns: number = Math.ceil((maxX - minX) / cell);
     const rows: number = Math.ceil((maxZ - minZ) / cell);
     if (columns * rows > MAX_CELLS)
-      throw new Error(
-        `Terrain woods "${id}" need ${columns * rows} grid cells, more than ${MAX_CELLS}; widen the spacing or shrink the outline.`,
+      throw budgetRefusal(
+        context.id,
+        `woods.${name}.spacing`,
+        columns * rows,
+        { kind: "range", minimum: null, maximum: MAX_CELLS, unit: "cells" },
+        `Terrain woods "${id}" need ${columns * rows} grid cells, more than ${MAX_CELLS}.`,
+        "widen the spacing or shrink the outline",
       );
     const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(seed);
     const sites: ISite[] = [];
@@ -247,12 +261,22 @@ export function terrainWoods(
       throw new Error(`Terrain woods "${id}" have no site to plant.`);
     const count: number = woods.count ?? sites.length;
     if (count > sites.length)
-      throw new Error(
+      throw budgetRefusal(
+        context.id,
+        `woods.${name}.count`,
+        count,
+        { kind: "range", minimum: 1, maximum: sites.length, unit: "" },
         `Terrain woods "${id}" cannot plant ${count} trees (${sites.length} sites fit).`,
+        `lower the count to ${sites.length} or less, or narrow the spacing`,
       );
     if (count > MAX_TREES)
-      throw new Error(
-        `Terrain woods "${id}" accept ${sites.length} sites, more than ${MAX_TREES}; set a count or widen the spacing.`,
+      throw budgetRefusal(
+        context.id,
+        `woods.${name}.count`,
+        count,
+        { kind: "range", minimum: 1, maximum: MAX_TREES, unit: "" },
+        `Terrain woods "${id}" accept ${sites.length} sites, more than ${MAX_TREES}.`,
+        `set a count of at most ${MAX_TREES} or widen the spacing`,
       );
     for (const tree of prototypes) models.push({ ...tree });
     instanceSets.push({
@@ -324,3 +348,25 @@ const MAX_TREES: number = 100_000;
  * million-sample budget bounds the bake.
  */
 const MAX_CELLS: number = 1_000_000;
+
+/*
+ * A wood's parameter refusal at a recipe field, with the range that fits.
+ */
+function budgetRefusal(
+  archetype: string,
+  axis: string,
+  value: number,
+  feasible: AutoMovieArchetypeRefusal.IRange,
+  reason: string,
+  fix: string,
+): AutoMovieArchetypeRefusal {
+  return new AutoMovieArchetypeRefusal({
+    kind: "parameter",
+    archetype,
+    axis,
+    value,
+    feasible,
+    reason,
+    fix,
+  });
+}

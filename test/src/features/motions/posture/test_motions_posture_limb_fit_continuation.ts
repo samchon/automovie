@@ -215,6 +215,108 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
 }
 
 /**
+ * An arm's continued fit tells a hand turn no elbow path takes from one that
+ * another elbow path takes (`IAutoMovieSwivelSeed.unreached`): the cold fit of
+ * the first misses the turn and the continued arm gives way on its own seed,
+ * the cold fit of the second meets it and the continued arm refuses the jump.
+ * Guards the refusal of a turn no path takes, which stopped a sheathing hand
+ * 1.6 degrees short of its turn.
+ */
+function unreachable(
+  body: IAutoMovieMotionHumanBody,
+  pose: IAutoMoviePose,
+): void {
+  function goal(
+    flexion: number,
+    abduction: number,
+    elbow: number,
+    axis: IAutoMovieVector3,
+    turn: number,
+  ): IAutoMovieHumanLimbGoal {
+    const controlled = ["rightUpperArm", "rightLowerArm", "rightHand"];
+    const bones = poseBones(body, {
+      ...pose,
+      joints: [
+        ...pose.joints.filter((joint) => !controlled.includes(joint.bone)),
+        { bone: "rightUpperArm", flexion, abduction, twist: 0 },
+        { bone: "rightLowerArm", flexion: elbow, abduction: 0, twist: 0 },
+        { bone: "rightHand", flexion: 0, abduction: 0, twist: 0 },
+      ],
+    });
+    const hand = bones.get("rightHand")!;
+    return {
+      point: hand.worldPosition,
+      bend: bones.get("rightLowerArm")!.worldPosition,
+      rotation: AutoMovieEngineQuaternion.multiply(
+        hand.worldRotation,
+        AutoMovieEngineQuaternion.fromAxisAngle(axis, turn),
+      ),
+    };
+  }
+  function read(
+    flexion: number,
+    abduction: number,
+    elbow: number,
+    axis: IAutoMovieVector3,
+    turn: number,
+  ): {
+    miss: number;
+    asked: IAutoMovieHumanLimbGoal;
+    continued: () => ReturnType<typeof HumanLimbFit.fit>;
+  } {
+    const first = HumanLimbFit.fit(
+      body,
+      pose,
+      "rightArm",
+      goal(flexion, abduction, elbow, axis, 0),
+      [],
+    );
+    const asked = goal(flexion, abduction, elbow, axis, turn);
+    const cold = HumanLimbFit.fit(body, pose, "rightArm", asked, []);
+    return {
+      miss: AutoMovieEngineQuaternion.angle(
+        poseBones(body, cold.pose).get("rightHand")!.worldRotation,
+        asked.rotation!,
+      ),
+      asked,
+      continued: () =>
+        HumanLimbFit.fit(body, pose, "rightArm", asked, [], undefined, {
+          ...first.seed!,
+          tolerance: 0.0001,
+        }),
+    };
+  }
+  // No elbow path takes the turn: the arm continues on its own seed, the
+  // hand on its point and the turn giving way.
+  const none = read(0, 10, 90, { x: 0, y: 1, z: 0 }, -90);
+  const given = none.continued();
+  TestValidator.predicate(
+    "a turn no elbow path takes gives way on the continued arm",
+    none.miss > (10 * Math.PI) / 180 &&
+      given.seed?.vanished === true &&
+      given.seed.unreached === true &&
+      AutoMovieEngineVector3.distance(
+        poseBones(body, given.pose).get("rightHand")!.worldPosition,
+        none.asked.point,
+      ) <= 0.001,
+  );
+  // Another elbow path takes the turn: the continued arm refuses the jump.
+  const other = read(60, 20, 10, { x: 1, y: 0, z: 0 }, 180);
+  let jumped: string = "";
+  try {
+    other.continued();
+  } catch (error) {
+    if (!(error instanceof HumanLimbVanishedRefusal)) throw error;
+    jumped = error.reason;
+  }
+  TestValidator.predicate(
+    "a turn on another elbow path refuses",
+    other.miss <= 1e-6 &&
+      jumped.includes("the next lies on another elbow path"),
+  );
+}
+
+/**
  * Continued limb fits follow the constraints their own chain uses.
  *
  * Scenarios:
@@ -223,6 +325,9 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
  * 2. Fit a wrist cold, refuse its disconnected continuation, and check the
  *    reported side in both single-arm and paired fits of a pose and its
  *    mirror.
+ * 3. Continue a hand turn no elbow path takes, whose cold fit misses it, with the
+ *    hand on its point and the turn giving way, and refuse one another elbow
+ *    path takes, whose cold fit meets it.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers mirrored free-leg continuity and a disconnected wrist branch in single-arm and paired fits.
  * @evidence contracts/development/testing.md#behavioral-verification Fits both ankles across a time interval, compares the cold wrist with the continued refusal, and checks its structured and textual arm labels through both reflection boundaries.
@@ -247,5 +352,6 @@ export async function test_motions_posture_limb_fit_continuation(): Promise<void
   });
   const pose = performance.pose("a", 0);
   arm(body, pose);
+  unreachable(body, pose);
   legs(body, pose);
 }

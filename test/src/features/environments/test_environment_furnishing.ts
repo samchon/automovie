@@ -1,10 +1,4 @@
 import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
-import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import {
-  AutoMovieArchetypeEnvironmentFurnishing
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
 import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentItem,
@@ -14,6 +8,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
+import { AutoMovieArchetypeEnvironmentFurnishing } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { nclose, throwsError, vclose } from "../internal/predicates";
 
 /**
@@ -126,23 +122,24 @@ export function test_environment_furnishing(): void {
   });
   const role: string = "cafe/table-1/chair-near";
   const automatic: string = "cafe/table-1/chair-far";
-  const pinnedTable: IAutoMovieEnvironment = AutoMovieArchetypeEnvironment.create({
-    id: "facility",
-    seed: 1,
-    items: {
-      ...items,
-      cafe: {
-        ...items.cafe!,
-        use: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({
-          ...cafeLayout,
-          overrides: {
-            ...cafeLayout.overrides,
-            "table-1": { at: { x: 4 - table.z, z: table.x - 10 } },
-          },
-        }),
+  const pinnedTable: IAutoMovieEnvironment =
+    AutoMovieArchetypeEnvironment.create({
+      id: "facility",
+      seed: 1,
+      items: {
+        ...items,
+        cafe: {
+          ...items.cafe!,
+          use: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({
+            ...cafeLayout,
+            overrides: {
+              ...cafeLayout.overrides,
+              "table-1": { at: { x: 4 - table.z, z: table.x - 10 } },
+            },
+          }),
+        },
       },
-    },
-  });
+    });
   const seat: IAutoMovieVector3 = plan.anchors[`${role}/seat`]!.translation;
   const dumbbell: IAutoMovieVector3 = pieces.get(
     "facility/gym/bench-1/dumbbell-left",
@@ -177,7 +174,7 @@ export function test_environment_furnishing(): void {
             },
           },
         }),
-      ["small/gym", "stations cannot fit 3"],
+      ["small/gym stations", "cannot fit 3"],
     ) &&
       throwsError(
         (): IAutoMovieEnvironment =>

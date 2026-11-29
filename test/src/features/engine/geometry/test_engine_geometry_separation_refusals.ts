@@ -19,13 +19,12 @@ import { throwsError } from "../../internal/throwsError";
  * Scenarios:
  *
  * 1. An empty feature ("nonempty vertex runs"), target -1 ("nonnegative"), an
- *    empty projection ("nonempty points"), a projection difference of 2
+ *    empty projection ("nonempty vertices"), a projection difference of 2
  *    MAX_VALUE ("representable"), an enclosure past finite range ("overflowing
  *    infinity") and an overflowing face ("face differences") refuse.
  * 2. An empty resident ("nonempty resident"), index 9 ("vertex"), and coordinates
- *    of 1e39, finite in binary64 but not in Float32 ("finite represented
- *    resident vertices"), refuse; the same coordinates in binary64 are
- *    admitted.
+ *    of 1e39, finite in binary64 but not in Float32 ("represented resident
+ *    vertices"), refuse; the same coordinates in binary64 are admitted.
  * 3. A point 1 above the resident with gap 0.5 and one unit of work is certified;
  *    negative clearance, a negative budget and an empty query refuse. At zero
  *    clearance, a positive gap still certifies with the same one-unit charge.
@@ -69,7 +68,7 @@ export function test_engine_geometry_separation_refusals(): void {
   refused(
     "empty projection",
     () => AutoMovieEngineGeometry.boundProjectionSeparation([], [p(1)], p(1)),
-    "nonempty points",
+    "nonempty vertices",
   );
   refused(
     "projection overflow",
@@ -121,7 +120,7 @@ export function test_engine_geometry_separation_refusals(): void {
   refused(
     "beyond Float32",
     () => AutoMovieEngineGeometry.createMeshSeparationQuery(beyond, "float32"),
-    "finite represented resident vertices",
+    "represented resident vertices",
   );
 
   // 3.
