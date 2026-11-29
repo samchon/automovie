@@ -1478,6 +1478,13 @@ export namespace FamilyConicBody {
     /** Cut the head skin alone. */
     head?: boolean;
 
+    /**
+     * How far apart two open ends of a plane's cut may stand and still be joined into the loop round the course, mm; absent, 3, or
+     * `NECK_BRIDGE_MM` for a part closed round its course. The head's wall reads its sections across the lid fissures, open rims of the
+     * skin up to 11 mm high, which its clip leaves out with the eye's skin round them.
+     */
+    bridge?: number;
+
     /** The part's loop need not wind round its course: of each plane's closed loops the clip leaves, the largest whose hull holds the course is taken, and the family is measured against that hull. */
     loose?: boolean;
 
@@ -1774,15 +1781,24 @@ export namespace FamilyConicBody {
     // `--face-lips-groove=<k,...>`: the lips' layout with a groove after those anchors of the limb at depth 1 (the lips' line, the design's
     // groove of an inflection, a concave floor and an inflection); absent, the plain limb layouts.
     const FACE_LIPS_GROOVE: number[] = (process.argv.find((a: string): boolean => a.startsWith("--face-lips-groove="))?.slice(19) ?? "").split(",").filter((x: string): boolean => x.length > 0).map(Number);
+    // The widest open gap the wall's planes are read across: the lid fissure's 11 mm height with room (`IPart.bridge`).
+    const FACE_FISSURE_BRIDGE_MM: number = 15;
     const FACE_AROUND: number = Number(process.argv.find((a: string): boolean => a.startsWith("--face-around="))?.slice(14) ?? 0.5);
     function faceParts(): IPart[] {
       const L = AutoMovieHumanF1Landmarks;
       const head = AutoMovieHumanF1Placement.frame("head");
+      const ear = AutoMovieHumanF1Placement.frame("ear");
       const built: FamilyConicHeadParts.IPart[] = FamilyConicHeadParts.build(
         { nasion: L.nasion, alarBase: L.alarBase, subnasale: L.subnasale, stomion: L.stomion, cheilion: L.cheilion, sublabiale: L.sublabiale, cervical: L.cervical, globe: L.globe, endocanthion: L.endocanthion, exocanthion: L.exocanthion },
         head.axes as [R.V, R.V, R.V],
         head.origin as R.V,
         [-13.4, 1415.5, 0],
+        {
+          frame: { origin: ear.origin as R.V, axes: ear.axes as [R.V, R.V, R.V] },
+          outline: [...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k: number): string => "helix." + k), ...[0, 1, 2, 3, 4].map((k: number): string => "plate." + k)].map(
+            (name: string): R.V => AutoMovieHumanF1Placement.point(name) as R.V,
+          ),
+        },
       );
       return built.map(
         (part: FamilyConicHeadParts.IPart): IPart => ({
@@ -1801,7 +1817,7 @@ export namespace FamilyConicBody {
           clip: part.outside,
           // A part on the wall's side keeps only its face; behind it each section closes round its course point across the wall it
           // stands on (`opening` with `around`), a closure that is no observation (the joints' shared-loop join, step 2).
-          ...(part.name === "head" ? {} : { opening: part.outside, around: FACE_AROUND }),
+          ...(part.name === "head" ? { tip: true, bridge: FACE_FISSURE_BRIDGE_MM } : { opening: part.outside, around: FACE_AROUND }),
           reliefs: [],
         }),
       );
@@ -2470,7 +2486,7 @@ export namespace FamilyConicBody {
           // A part closed round its course (`IPart.around`) reads its skin across the body's open seam at the neck, where the head's mesh
           // takes over: there the body's cut is one open chain whose ends stand 17 to 175 mm apart across the neck (f1's arm planes 16 to
           // 46 mm above the shoulder joint), and that chord lies on the parent's side, which the clip drops.
-          const whole: C.P[] | null = R.cut(skin, frame, part.around === undefined ? 3 : NECK_BRIDGE_MM).loop;
+          const whole: C.P[] | null = R.cut(skin, frame, part.bridge ?? (part.around === undefined ? 3 : NECK_BRIDGE_MM)).loop;
           if (whole === null) missed.set(s, "no loop round the course");
           if (whole === null || part.clip === undefined) return whole;
           const recorded: number = closures.length;
@@ -2548,7 +2564,7 @@ export namespace FamilyConicBody {
       // `--to=<station>`: fit only up to that station, for the head of a wall whose far end is spliced in from another fit. Fitted whole, a
       // wall's growth goes to its worst sections, and the arm's are in the hand, which left the shoulder with ten knots at a mean of 0.7 mm.
       const to: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--to="))?.slice(5);
-      const whole: [number, number] = part.domain === "auto" ? span(skin, axis, part.centres) : part.domain;
+      const whole: [number, number] = part.domain === "auto" ? span(skin, axis, part.centres, part.bridge) : part.domain;
 
       // `--from=<station>`: fit only from that station on, for the far end of a wall whose head is another fit's.
       const from: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--from="))?.slice(7);
@@ -4488,6 +4504,7 @@ export namespace FamilyConicBody {
     mesh: R.ISource["body"],
     axis: IAutoMovieViewAxis.IAxis,
     centres: readonly R.V[],
+    bridge?: number,
   ): [number, number] {
     let length: number = 0;
     for (let i: number = 1; i < centres.length; ++i)
@@ -4498,7 +4515,7 @@ export namespace FamilyConicBody {
       );
     const areas: (number | null)[] = [];
     for (let s: number = 0; s <= length; ++s) {
-      const loop: C.P[] | null = R.cut(mesh, axis.at(s)).loop;
+      const loop: C.P[] | null = R.cut(mesh, axis.at(s), bridge).loop;
       areas.push(loop === null ? null : R.area(loop));
     }
     const outer: number[] = areas

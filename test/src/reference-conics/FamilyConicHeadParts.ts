@@ -14,7 +14,8 @@ import { AutoMovieHumanF1FaceCentres as C } from "@automovie/human";
  * under the columella) the part joined later keeps the skin: the nose stands on the eye and on the lips, so their clips leave the nose's
  * skin out. `--divides` counts every vertex two parts keep and every vertex none keeps.
  *
- * Not here yet: the auricle, whose root surface is the joints batch's; the stations each family ends at, which are read on the skin
+ * The auricle is not a part here: its root surface is the joints batch's. The wall leaves out the skin inside the auricle's outline
+ * (`auricle`) when one is given, so it runs on under the ear without reading it. The stations each family ends at are read on the skin
  * when it is fitted.
  */
 export namespace FamilyConicHeadParts {
@@ -87,8 +88,29 @@ export namespace FamilyConicHeadParts {
     outside: (p: V) => number;
   }
 
+  /**
+   * The +Z auricle as the wall leaves it out: the ear's frame and the auricle's outline, its helix's and its plate's points, in the reference
+   * frame.
+   */
+  export interface IAuricle {
+    /** The ear's frame: its origin at tragion and its axes, the third square to the auricle's plate and out of the head. */
+    frame: { origin: V; axes: [V, V, V] };
+
+    /** Points round the auricle's free edge. */
+    outline: V[];
+  }
+
   /** How far past each canthus the eye's course runs, mm: it ends inside the wall, past the fissure's rounded end. */
   export const PAST_CANTHUS_MM: number = 8;
+
+  /** How far the wall's course runs past the head's origin, mm: past the crown, where the skin ends and the family closes in a tip. */
+  export const PAST_ORIGIN_MM: number = 160;
+
+  /** How far outside the auricle's outline the wall leaves the skin out, mm: the sulcus where the auricle leaves the head. */
+  export const AURICLE_MARGIN_MM: number = 4;
+
+  /** How deep under the auricle's plate the wall leaves the skin out, mm: past the concha's floor, short of the skull's far side. */
+  export const AURICLE_DEPTH_MM: number = 30;
 
   function sub(a: V, b: V): V {
     return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -101,14 +123,43 @@ export namespace FamilyConicHeadParts {
   }
 
   /**
+   * The auricle's outline as a signed measure, nonpositive inside: an elliptic cylinder square to the ear's plate, about the middle of the
+   * outline's box in the plate, its semi-axes those of the box grown until every outline point stands `AURICLE_MARGIN_MM` inside, and
+   * ended `AURICLE_DEPTH_MM` under the plate.
+   *
+   * @param auricle The ear's frame and the auricle's outline.
+   */
+  export function auricle(auricle: IAuricle): (p: V) => number {
+    const { origin, axes } = auricle.frame;
+    function local(p: V): V {
+      const d: V = sub(p, origin);
+      return [dot(d, axes[0]), dot(d, axes[1]), dot(d, axes[2])];
+    }
+    const points: V[] = auricle.outline.map(local);
+    const xs: number[] = points.map((q: V): number => q[0]);
+    const ys: number[] = points.map((q: V): number => q[1]);
+    const centre: [number, number] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    const half: [number, number] = [(Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2];
+    // The box's own ellipse leaves its corners out; grow it uniformly until it holds every outline point, then by the margin.
+    const grow: number = Math.max(1, ...points.map((q: V): number => Math.hypot((q[0] - centre[0]) / half[0], (q[1] - centre[1]) / half[1])));
+    const semi: [number, number] = [half[0] * grow + AURICLE_MARGIN_MM, half[1] * grow + AURICLE_MARGIN_MM];
+    return (p: V): number => {
+      const q: V = local(p);
+      const inside: number = (Math.hypot((q[0] - centre[0]) / semi[0], (q[1] - centre[1]) / semi[1]) - 1) * Math.min(semi[0], semi[1]);
+      return Math.max(inside, -(q[2] + AURICLE_DEPTH_MM));
+    };
+  }
+
+  /**
    * The head's wall, the +Z eye and the lips.
    *
    * @param m The landmarks.
    * @param axes The head frame's X (forward), Y and Z (toward +Z).
    * @param origin The head's origin, the bitragion midpoint.
    * @param neck The neck's base centre, where the course to the head's origin starts.
+   * @param ear The +Z auricle the wall leaves out; absent, the wall keeps the auricle's skin.
    */
-  export function build(m: ILandmarks, axes: [V, V, V], origin: V, neck: V): IPart[] {
+  export function build(m: ILandmarks, axes: [V, V, V], origin: V, neck: V, ear?: IAuricle): IPart[] {
     const ring: C.IPlane = C.ring(neck, origin, m.cervical);
     const frame: ReturnType<typeof C.eye> = C.eye(m.globe, m.endocanthion, m.exocanthion, axes[0]);
     const orbit: (p: V) => number = C.orbit(frame);
@@ -116,6 +167,9 @@ export namespace FamilyConicHeadParts {
     const wedge: (p: V) => number = C.wedge(mouth, m.sublabiale, m.subnasale);
     const line: V = frame.axes[2];
     const tent: (p: V) => number = C.nasal(m.nasion, m.subnasale, m.alarBase);
+    const pinna: (p: V) => number = ear === undefined ? (): number => 1 : auricle(ear);
+    const rise: V = sub(origin, ring.point);
+    const crown: V = along(origin, rise, PAST_ORIGIN_MM / Math.hypot(...rise));
 
     // The nose's course: parallel to subnasale to nasion, through the median point level with the alar bases and as deep as they stand.
     const root: V = [m.alarBase[0], m.alarBase[1], 0];
@@ -123,13 +177,17 @@ export namespace FamilyConicHeadParts {
     const parts: Omit<IPart, "domain">[] = [
       {
         name: "head",
-        keeps: (p: V): boolean => dot(sub(p, ring.point), ring.normal) >= 0 && tent(p) > 0 && orbit([p[0], p[1], Math.abs(p[2])]) > 0 && wedge(p) > 0,
-        centres: [ring.point, origin],
+        keeps: (p: V): boolean => dot(sub(p, ring.point), ring.normal) >= 0 && tent(p) > 0 && orbit([p[0], p[1], Math.abs(p[2])]) > 0 && wedge(p) > 0 && pinna([p[0], p[1], Math.abs(p[2])]) > 0,
+
+        // The course runs on through the head's origin past the crown, so the wall's last section is the vault's and it closes in a tip.
+        centres: [ring.point, crown],
         up: axes[0],
         layout: "bilateral",
 
-        // The wall keeps what stands above the ring and inside none of the eye's cylinder (its twin's by reflection), the lips' wedge and the nose's planes.
-        outside: (p: V): number => Math.max(-dot(sub(p, ring.point), ring.normal), -orbit([p[0], p[1], Math.abs(p[2])]), -wedge(p), -tent(p)),
+        // The wall keeps what stands above the ring and inside none of the eye's cylinder, the auricle's (their twins' by reflection), the
+        // lips' wedge and the nose's planes.
+        outside: (p: V): number =>
+          Math.max(-dot(sub(p, ring.point), ring.normal), -orbit([p[0], p[1], Math.abs(p[2])]), -wedge(p), -tent(p), -pinna([p[0], p[1], Math.abs(p[2])])),
       },
       {
         name: "nose",
