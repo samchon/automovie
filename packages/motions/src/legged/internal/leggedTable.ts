@@ -1,0 +1,305 @@
+import { AutoMovieEngineGravity } from "@automovie/engine";
+import type {
+  IAutoMovieGaitTable,
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionLegged,
+} from "@automovie/interface";
+
+/*
+ * Reading a species gait table at one body: its speeds and stride times scaled
+ * to the body's height, each gait's stride-length rows for the stride clock,
+ * its duty factors at a speed, its footfall row for a lead, which of its feet
+ * land together, and the gait a speed calls for.
+ *
+ * A table states stride time by speed, the measure gait studies report; the
+ * stride clock reads stride length, `L = v T`, at the same rows, interpolated
+ * linearly in speed between them (`AutoMovieEngineMotionCycle.fromDistance`).
+ */
+export namespace leggedTable {
+  /* A table read at one body. */
+  export interface IReading<Gait extends string, Effector extends string> {
+    table: IAutoMovieGaitTable<Gait, Effector>;
+    /* The speed and time scale, `sqrt(withers / reference)`, or 1 for an absolute table. */
+    scale: number;
+    tempo: number;
+    hip: number;
+    mass: number | undefined;
+  }
+
+  /* One foot's place in a stride: its touchdown share in (0, 1] and its duty factor. */
+  export interface ISlot {
+    touchdown: number;
+    duty: number;
+  }
+
+  /*
+   * A pair of a fore and a hind whose touchdowns differ by less than this many
+   * strides lands together, and the two feet of a pair whose touchdowns are
+   * within this many strides of half a stride apart are evenly spaced. Every
+   * measured table sits far from the boundary: the camel, deer and ox walks'
+   * fore pairs are within 0.011 of half a stride and their diagonal and lateral
+   * neighbours more than 0.1 apart, while the horse's canter and gallop leads
+   * are at least 0.23 from half and its trot's diagonals coincide exactly.
+   */
+  export const TOGETHER: number = 0.1;
+
+  export function scale(table: IAutoMovieGaitTable, withers: number): number {
+    return table.scaling === "absolute"
+      ? 1
+      : Math.sqrt(withers / table.reference);
+  }
+
+  export function gait<Gait extends string, Effector extends string>(
+    reading: IReading<Gait, Effector>,
+    name: Gait,
+  ): IAutoMovieGaitTable.IGait<Effector> {
+    // Callers admit gait names against the table before reading.
+    return reading.table.gaits[name]!;
+  }
+
+  /* A gait's inclusive speed range at the body. */
+  export function range<Gait extends string, Effector extends string>(
+    reading: IReading<Gait, Effector>,
+    name: Gait,
+  ): IAutoMovieMotionLegged.IRange {
+    const rows: readonly IAutoMovieGaitTable.IRow[] = gait(reading, name).rows;
+    return {
+      type: "range",
+      minimum: rows[0]!.speed * reading.scale,
+      maximum: rows[rows.length - 1]!.speed * reading.scale,
+      unit: "m/s",
+    };
+  }
+
+  /*
+   * A gait's stride-length rows at the body: each row's speed and stride time
+   * scaled by the body's height, the stride time moved through its spread by
+   * the body's tempo, and their product the stride length.
+   */
+  export function strides<Gait extends string, Effector extends string>(
+    reading: IReading<Gait, Effector>,
+    name: Gait,
+  ): IAutoMovieMotionCycle.IStride[] {
+    return gait(reading, name).rows.map(
+      (row: IAutoMovieGaitTable.IRow): IAutoMovieMotionCycle.IStride => {
+        const speed: number = row.speed * reading.scale;
+        const time: number =
+          (row.stride + reading.tempo * row.deviation) * reading.scale;
+        return { speed, length: speed * time };
+      },
+    );
+  }
+
+  /* A gait's slowest stride time at the body, seconds: the cadence a halting foot finishes its swing at. */
+  export function slowest<Gait extends string, Effector extends string>(
+    reading: IReading<Gait, Effector>,
+    name: Gait,
+  ): number {
+    const row: IAutoMovieGaitTable.IRow = gait(reading, name).rows[0]!;
+    return (row.stride + reading.tempo * row.deviation) * reading.scale;
+  }
+
+  /*
+   * A gait's fore and hind duty factors at a speed: each row's stance over its
+   * stride time, interpolated linearly at the equivalent reference speed and
+   * held beyond the first and last rows. Duty factors are ratios, unchanged by
+   * the height scaling and taken before tempo, as the table's spread describes
+   * stride time alone.
+   */
+  export function duties<Gait extends string, Effector extends string>(
+    reading: IReading<Gait, Effector>,
+    name: Gait,
+    speed: number,
+  ): IAutoMovieGaitTable.IPair {
+    const rows: readonly IAutoMovieGaitTable.IRow[] = gait(reading, name).rows;
+    const at: number = speed / reading.scale;
+    let k: number = 0;
+    while (k < rows.length - 2 && at > rows[k + 1]!.speed) k++;
+    const low: IAutoMovieGaitTable.IRow = rows[k]!;
+    const high: IAutoMovieGaitTable.IRow =
+      rows[Math.min(k + 1, rows.length - 1)]!;
+    const share: number =
+      high === low
+        ? 0
+        : Math.min(1, Math.max(0, (at - low.speed) / (high.speed - low.speed)));
+    const fore: number =
+      (1 - share) * (low.stance / low.stride) +
+      share * (high.stance / high.stride);
+    const hind: number =
+      (1 - share) * ((low.hindStance ?? low.stance) / low.stride) +
+      share * ((high.hindStance ?? high.stance) / high.stride);
+    return { fore, hind };
+  }
+
+  /*
+   * Whether a gait is leaded: Hildebrand's asymmetrical gait, whose fore or
+   * hind pair does not land half a stride apart.
+   */
+  export function leaded<Gait extends string, Effector extends string>(
+    reading: IReading<Gait, Effector>,
+    name: Gait,
+  ): boolean {
+    const phases: Readonly<Record<Effector, number>> = gait(
+      reading,
+      name,
+    ).phases;
+    return (["fore", "hind"] as const).some(
+      (pair: "fore" | "hind"): boolean => {
+        const left: IAutoMovieGaitTable.ILimb<Effector> = limb(
+          reading,
+          pair,
+          "left",
+        );
+        const right: IAutoMovieGaitTable.ILimb<Effector> = limb(
+          reading,
+          pair,
+          "right",
+        );
+        const apart: number = wrap(
+          phases[right.effector] - phases[left.effector],
+        );
+        return Math.abs(apart - 0.5) > TOGETHER;
+      },
+    );
+  }
+
+  /*
+   * The limb of a pair and side. The table admits one fore and one hind on
+   * each side.
+   */
+  export function limb<Gait extends string, Effector extends string>(
+    reading: IReading<Gait, Effector>,
+    pair: "fore" | "hind",
+    side: "left" | "right",
+  ): IAutoMovieGaitTable.ILimb<Effector> {
+    return reading.table.limbs.find(
+      (entry: IAutoMovieGaitTable.ILimb<Effector>): boolean =>
+        entry.pair === pair && entry.side === side,
+    )!;
+  }
+
+  /*
+   * A gait's footfall row for a lead at a speed, in the table's limb order:
+   * each foot's touchdown share, 0 mapped to 1 so a stride ends with its
+   * reference foot's touchdown, and its duty factor. A right lead mirrors a
+   * leaded gait's left-lead phases limb for limb, so its leading fore lands at
+   * the stride's end as the left lead's does; a gait without a lead reads its
+   * phases as given.
+   */
+  export function row<Gait extends string, Effector extends string>(
+    reading: IReading<Gait, Effector>,
+    name: Gait,
+    lead: IAutoMovieMotionLegged.Lead,
+    speed: number,
+  ): ISlot[] {
+    const phases: Readonly<Record<Effector, number>> = gait(
+      reading,
+      name,
+    ).phases;
+    const duty: IAutoMovieGaitTable.IPair = duties(reading, name, speed);
+    const mirrored: boolean = lead === "right" && leaded(reading, name);
+    return reading.table.limbs.map(
+      (entry: IAutoMovieGaitTable.ILimb<Effector>): ISlot => {
+        const source: Effector = mirrored
+          ? limb(reading, entry.pair, entry.side === "left" ? "right" : "left")
+              .effector
+          : entry.effector;
+        const phase: number = wrap(phases[source]);
+        return {
+          touchdown: phase === 0 ? 1 : phase,
+          duty: entry.pair === "fore" ? duty.fore : duty.hind,
+        };
+      },
+    );
+  }
+
+  /*
+   * The diagonal and lateral pairs of a footfall row: a fore and a hind whose
+   * touchdowns differ by less than `TOGETHER` of a stride.
+   */
+  export function pairs<Gait extends string, Effector extends string>(
+    reading: IReading<Gait, Effector>,
+    slots: readonly ISlot[],
+  ): IAutoMovieMotionLegged.IPair<Effector>[] {
+    const limbs: readonly IAutoMovieGaitTable.ILimb<Effector>[] =
+      reading.table.limbs;
+    const found: IAutoMovieMotionLegged.IPair<Effector>[] = [];
+    limbs.forEach(
+      (fore: IAutoMovieGaitTable.ILimb<Effector>, i: number): void => {
+        if (fore.pair !== "fore") return;
+        limbs.forEach(
+          (hind: IAutoMovieGaitTable.ILimb<Effector>, j: number): void => {
+            if (hind.pair !== "hind") return;
+            const apart: number = wrap(
+              slots[j]!.touchdown - slots[i]!.touchdown,
+            );
+            if (Math.min(apart, 1 - apart) >= TOGETHER) return;
+            found.push({
+              type: fore.side === hind.side ? "lateral" : "diagonal",
+              side: fore.side,
+              fore: fore.effector,
+              hind: hind.effector,
+            });
+          },
+        );
+      },
+    );
+    return found;
+  }
+
+  /*
+   * The speed at which a gait is changed into from the one below it in the
+   * table's order, by its rule: on the Froude number of the hip height, a
+   * reference animal's speed scaled by the mass ratio, a stated speed scaled
+   * with the table, or the middle of the two gaits' common range.
+   */
+  export function point<Gait extends string, Effector extends string>(
+    reading: IReading<Gait, Effector>,
+    low: Gait,
+    high: Gait,
+  ): number {
+    const rule: IAutoMovieGaitTable.Change = gait(reading, high).change!;
+    if (rule.type === "froude")
+      return Math.sqrt(
+        rule.froude * AutoMovieEngineGravity.STANDARD * reading.hip,
+      );
+    if (rule.type === "mass")
+      return rule.speed * (reading.mass! / rule.mass) ** rule.exponent;
+    if (rule.type === "speed") return rule.speed * reading.scale;
+    const a: IAutoMovieMotionLegged.IRange = range(reading, low);
+    const b: IAutoMovieMotionLegged.IRange = range(reading, high);
+    return (
+      (Math.max(a.minimum!, b.minimum!) + Math.min(a.maximum!, b.maximum!)) / 2
+    );
+  }
+
+  /*
+   * The ordered gait a speed calls for from the gait in force: up past a change
+   * point by the table's hysteresis (inclusive for a stated speed, strict for
+   * the other rules), down below it by as much, so a speed hovering at a
+   * boundary keeps its gait.
+   */
+  export function called<Gait extends string, Effector extends string>(
+    reading: IReading<Gait, Effector>,
+    speed: number,
+    from: Gait,
+  ): Gait {
+    const order: readonly Gait[] = reading.table.order;
+    const gap: number = reading.table.hysteresis * reading.scale;
+    let k: number = Math.max(0, order.indexOf(from));
+    while (k < order.length - 1) {
+      const higher: Gait = order[k + 1]!;
+      const boundary: number = point(reading, order[k]!, higher) + gap;
+      const inclusive: boolean = gait(reading, higher).change!.type === "speed";
+      if (inclusive ? speed < boundary : speed <= boundary) break;
+      k++;
+    }
+    while (k > 0 && speed < point(reading, order[k - 1]!, order[k]!) - gap) k--;
+    return order[k]!;
+  }
+
+  /* A share of a stride reduced to [0, 1). */
+  export function wrap(share: number): number {
+    return share - Math.floor(share);
+  }
+}

@@ -1,0 +1,310 @@
+import type {
+  IAutoMovieGaitTable,
+  IAutoMovieMotionCourse,
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionLegged,
+  IAutoMovieSpeedProfile,
+} from "@automovie/interface";
+
+import { leggedLead } from "./internal/leggedLead";
+import { leggedStances } from "./internal/leggedStances";
+import { leggedStrides } from "./internal/leggedStrides";
+import { leggedTable } from "./internal/leggedTable";
+
+/**
+ * Legged locomotion along a course: which gait and lead each stride takes, and
+ * when every foot lands and lifts, for a horse, a dog, a camel or any entity
+ * with a gait table.
+ *
+ * Use it to time an animal's footfalls on a planned course of legs and to give
+ * a rider or a walker beside it the cues to time to: a rising trot sits and
+ * rises to the diagonals (`leftDiagonalOn<k>`), a canter's lead is known per
+ * stride, and every touchdown is an instant (`leftForeOn<k>`). A wheeled entity
+ * follows its vehicle kinematics (`AutoMovieEngineMotionVehicle`) instead, and
+ * a person walks on the human step and base owners.
+ */
+export namespace AutoMovieMotionLegged {
+  /**
+   * Plan the footfalls of a legged entity along a course.
+   *
+   * Each stride takes the gait a cue commands, or the one the speed calls for
+   * at the table's change points (`IAutoMovieGaitTable.Change`), holding its
+   * gait within the table's hysteresis either side; its duration is its gait's
+   * stride length at the speed, the table's rows scaled to the body's height by
+   * dynamic similarity (Alexander and Jayes, "A dynamic similarity hypothesis
+   * for the gaits of quadrupedal mammals", J Zool 201:135-152, 1983). Each foot
+   * lands at its Hildebrand phase of the stride and stands for its duty factor
+   * (Hildebrand, "Symmetrical gaits of horses", Science 150:701-708, 1965). A
+   * leaded gait takes the cue's lead or the inside lead of the turn it is in or
+   * comes to, changing on the middle of a straight between turns of opposite
+   * sides, and a lead changes in one suspension with all four feet. A change of
+   * gait passes over the strides `props.transition` gives. A departure from a
+   * stand starts square, the first foot moving at the course's start, and a
+   * halt ends square, every foot in the air landing at the gait's slowest
+   * cadence. The plan is a pure function of its inputs: the same props give the
+   * same plan, and its clock reads the same at any second in any order.
+   *
+   * The same cues give a group of animals of different sizes the same strides'
+   * boundaries for their changes of gait, as a ridden formation's horses change
+   * gait on the command; without cues each animal changes at its own speed.
+   * Skill and seed do not vary the plan: an individual's tempo is
+   * `props.body.tempo`.
+   *
+   * @param props The table, body, course, cues and transition strides.
+   * @returns The plan, or the first defect: a timed course (no speed profile),
+   *   a course leg driven in reverse, a body height, hip height or tempo out of
+   *   range, a mass missing for a mass change rule, a cue naming a gait the
+   *   table lacks or a cue window that does not increase or overlaps the one
+   *   before, a transition length that is not positive, a speed outside the
+   *   stride's gait's rows (`course.speed`, or the cue's gait), or a change of
+   *   gait too quick for a foot to lift before it lands again (`transition`).
+   */
+  export function plan<Gait extends string, Effector extends string>(
+    props: IAutoMovieMotionLegged.IProps<Gait, Effector>,
+  ):
+    | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
+    | IAutoMovieMotionLegged.IFailure {
+    const defect: IAutoMovieMotionLegged.IFailure | null = admit(props);
+    if (defect !== null) return defect;
+    const reading: leggedTable.IReading<Gait, Effector> = {
+      table: props.table,
+      scale: leggedTable.scale(props.table, props.body.withers),
+      tempo: props.body.tempo ?? 0,
+      hip: props.body.hip,
+      mass: props.body.mass,
+    };
+    // `admit` refuses a timed course, whose profile is null.
+    const profile: IAutoMovieSpeedProfile.IProfile = props.course.profile!;
+    const standing: boolean = props.course.at(profile.start).speed === 0;
+    const strides:
+      | leggedStrides.IStride<Gait>[]
+      | IAutoMovieMotionLegged.IFailure = leggedStrides.plan({
+      reading,
+      course: props.course,
+      profile,
+      cues: props.cues ?? [],
+      direct: props.transition?.direct ?? 1,
+      dissociating: props.transition?.dissociating ?? 2.5,
+      lead: leggedLead.prepare(props.course),
+      standing,
+    });
+    if (!Array.isArray(strides)) return strides;
+    const feet:
+      | leggedStances.IResult<Effector>
+      | IAutoMovieMotionLegged.IFailure = leggedStances.plan({
+      reading,
+      strides,
+      course: props.course,
+      standing,
+    });
+    if ("success" in feet) return feet;
+    return {
+      success: true,
+      value: {
+        cycle: clock(reading, strides),
+        strides: strides.map(
+          (
+            stride: leggedStrides.IStride<Gait>,
+          ): IAutoMovieMotionLegged.IStride<Gait, Effector> => ({
+            index: stride.index,
+            start: stride.start,
+            end: stride.end,
+            gait: stride.gait,
+            lead: stride.lead,
+            footfalls: footfalls(reading, stride),
+            settled: stride.settled,
+            pairs: leggedTable.pairs(reading, stride.slots),
+          }),
+        ),
+        stances: feet.stances,
+        instants: feet.instants,
+      },
+    };
+  }
+}
+
+/*
+ * The first defect of the props, in the order a reader fixes them: the course,
+ * the body, the cues and the transition.
+ */
+function admit<Gait extends string, Effector extends string>(
+  props: IAutoMovieMotionLegged.IProps<Gait, Effector>,
+): IAutoMovieMotionLegged.IFailure | null {
+  function refuse(
+    axis: string,
+    value: unknown,
+    reason: string,
+    fix: string,
+    feasible: IAutoMovieMotionLegged.IRange | null = null,
+  ): IAutoMovieMotionLegged.IFailure {
+    return { success: false, axis, value, feasible, reason, fix };
+  }
+  const course: IAutoMovieMotionCourse.IPlan = props.course;
+  if (course.profile === null)
+    return refuse(
+      "course",
+      course.course.kind,
+      "a timed course has no speed profile to time strides by",
+      "plan the path as a course of legs",
+    );
+  const legs: readonly IAutoMovieMotionCourse.Leg[] = (
+    course.course as IAutoMovieMotionCourse.ICourse
+  ).legs;
+  const backward: number = legs.findIndex(
+    (leg: IAutoMovieMotionCourse.Leg): boolean => leg.reverse === true,
+  );
+  if (backward >= 0)
+    return refuse(
+      `course.legs[${backward}].reverse`,
+      true,
+      "a gait table times forward strides; backing is a rein-back's diagonal steps",
+      "drive the leg forward",
+    );
+  const body: IAutoMovieMotionLegged.IBody = props.body;
+  if (body.withers <= 0)
+    return refuse(
+      "body.withers",
+      body.withers,
+      "a height is positive",
+      "give the withers height in metres",
+      { type: "range", minimum: 0, maximum: null, unit: "m" },
+    );
+  if (body.hip <= 0)
+    return refuse(
+      "body.hip",
+      body.hip,
+      "a height is positive",
+      "give the hip joint's height in metres",
+      { type: "range", minimum: 0, maximum: null, unit: "m" },
+    );
+  const tempo: number = body.tempo ?? 0;
+  if (tempo < -1 || tempo > 1)
+    return refuse(
+      "body.tempo",
+      tempo,
+      "tempo places the stride time within the table's spread",
+      "give a tempo from -1 to 1",
+      { type: "range", minimum: -1, maximum: 1, unit: "" },
+    );
+  const massRule: boolean = Object.values<
+    IAutoMovieGaitTable.IGait<Effector> | undefined
+  >(props.table.gaits).some(
+    (gait: IAutoMovieGaitTable.IGait<Effector> | undefined): boolean =>
+      gait?.change?.type === "mass",
+  );
+  if (massRule && !((body.mass ?? 0) > 0))
+    return refuse(
+      "body.mass",
+      body.mass,
+      "the table changes gait by a mass scaling law",
+      "give the body's mass in kilograms",
+      { type: "range", minimum: 0, maximum: null, unit: "kg" },
+    );
+  const cues: readonly IAutoMovieMotionLegged.ICue<Gait>[] = props.cues ?? [];
+  for (let k: number = 0; k < cues.length; ++k) {
+    const cue: IAutoMovieMotionLegged.ICue<Gait> = cues[k]!;
+    if (props.table.gaits[cue.gait] === undefined)
+      return refuse(
+        `cues[${k}].gait`,
+        cue.gait,
+        "the table declares no such gait",
+        "command one of the table's gaits",
+      );
+    if (cue.to <= cue.from)
+      return refuse(
+        `cues[${k}].to`,
+        cue.to,
+        "a cue's window ends after it starts",
+        "end the window after its start",
+      );
+    if (k > 0 && cue.from < cues[k - 1]!.to)
+      return refuse(
+        `cues[${k}].from`,
+        cue.from,
+        "cue windows increase and do not overlap",
+        "start the window at or after the previous one's end",
+      );
+  }
+  for (const field of ["direct", "dissociating"] as const) {
+    const strides: number | undefined = props.transition?.[field];
+    if (strides !== undefined && strides <= 0)
+      return refuse(
+        `transition.${field}`,
+        strides,
+        "a change takes a positive number of strides",
+        "give a positive number of strides",
+        { type: "range", minimum: 0, maximum: null, unit: "strides" },
+      );
+  }
+  return null;
+}
+
+/*
+ * The published stride clock: one turn per stride, read inside each stride
+ * from its gait's clock, so it is continuous and non-decreasing across changes
+ * of gait. Its footfalls are the stride in progress's.
+ */
+function clock<Gait extends string, Effector extends string>(
+  reading: leggedTable.IReading<Gait, Effector>,
+  strides: readonly leggedStrides.IStride<Gait>[],
+): IAutoMovieMotionCycle.IPlanned {
+  function during(seconds: number): leggedStrides.IStride<Gait> {
+    let low: number = 0;
+    let high: number = strides.length - 1;
+    while (low < high) {
+      const middle: number = (low + high + 1) >> 1;
+      if (strides[middle]!.start <= seconds) low = middle;
+      else high = middle - 1;
+    }
+    return strides[low]!;
+  }
+  function turns(seconds: number): number {
+    const stride: leggedStrides.IStride<Gait> = during(seconds);
+    const share: number =
+      (stride.cycle.turns(seconds) - stride.base) / stride.span;
+    return (
+      stride.index + (stride.end === Infinity ? share : Math.min(1, share))
+    );
+  }
+  const first: number = turns(strides[0]!.start);
+  return {
+    name: "stride",
+    turns,
+    when: (target: number): number => {
+      if (target <= first) return strides[0]!.start;
+      const stride: leggedStrides.IStride<Gait> =
+        strides[Math.min(Math.floor(target), strides.length - 1)]!;
+      // Past the last stride of a course that ends moving, the clock never turns.
+      if (stride.end !== Infinity && target > stride.index + 1) return Infinity;
+      return stride.cycle.when(
+        stride.base + (target - stride.index) * stride.span,
+      );
+    },
+    period: (seconds: number): number => {
+      const stride: leggedStrides.IStride<Gait> = during(seconds);
+      return stride.cycle.period(seconds) * stride.span;
+    },
+    phase: (seconds: number): number => leggedTable.wrap(turns(seconds)),
+    count: (seconds: number): number =>
+      Math.floor(turns(seconds)) - Math.floor(first),
+    footfalls: (seconds: number): readonly IAutoMovieMotionCycle.IFootfall[] =>
+      footfalls(reading, during(seconds)),
+  };
+}
+
+/* A stride's footfalls as the cycle contract states them: touchdown shares in [0, 1). */
+function footfalls<Gait extends string, Effector extends string>(
+  reading: leggedTable.IReading<Gait, Effector>,
+  stride: leggedStrides.IStride<Gait>,
+): IAutoMovieMotionCycle.IFootfall[] {
+  return reading.table.limbs.map(
+    (
+      limb: IAutoMovieGaitTable.ILimb<Effector>,
+      e: number,
+    ): IAutoMovieMotionCycle.IFootfall => ({
+      effector: limb.effector,
+      touchdown: leggedTable.wrap(stride.slots[e]!.touchdown),
+      duty: stride.slots[e]!.duty,
+    }),
+  );
+}

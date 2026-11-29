@@ -49,6 +49,7 @@ export type * from "./IAutoMovieMotionGroundFit";
 export type * from "./IAutoMovieMotionInfluence";
 export type * from "./IAutoMovieMotionKeyTolerance";
 export type * from "./IAutoMovieMotionLead";
+export type * from "./IAutoMovieMotionLegged";
 export type * from "./IAutoMovieMotionModifier";
 export type * from "./IAutoMovieMotionOscillator";
 export type * from "./IAutoMovieMotionPhases";

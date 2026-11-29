@@ -1,0 +1,144 @@
+import { AutoMovieArchetypeEquineGait } from "@automovie/archetypes";
+import { AutoMovieEngineMotionCourse } from "@automovie/engine";
+import type {
+  IAutoMovieMotionCourse,
+  IAutoMovieMotionLegged,
+} from "@automovie/interface";
+import { AutoMovieMotionLegged } from "@automovie/motions";
+import { TestValidator } from "@nestia/e2e";
+
+/**
+ * A legged plan refuses each documented defect on the field that owns it.
+ *
+ * Scenarios:
+ *
+ * 1. A timed course, which has no speed profile, refuses on `course`.
+ * 2. A leg driven in reverse refuses on that leg's `reverse`.
+ * 3. A tempo outside -1 to 1 refuses on `body.tempo` with its range.
+ * 4. A table with a mass change rule and no body mass refuses on `body.mass`.
+ * 5. A cue naming a gait the table lacks refuses on its `gait`; a cue starting
+ *    before the previous one ends refuses on its `from`.
+ * 6. A course faster than the fastest gait's rows refuses on `course.speed` with
+ *    the gait's range.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names each refused defect and the axis it is reported on.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the real plan with one defect each and reads the returned failure's axis and range.
+ * @evidence contracts/development/testing.md#independent-expectations The axes and ranges are the documented contract: tempo spans -1 to 1, the horse table's gallop row tops out at 8 m/s at its reference height, and the horse's canter change is a mass rule.
+ */
+export function test_motions_legged_refusals(): void {
+  const base: IAutoMovieMotionLegged.IProps<
+    AutoMovieArchetypeEquineGait.Gait,
+    string
+  > = {
+    table: AutoMovieArchetypeEquineGait.TABLE,
+    body: {
+      withers: AutoMovieArchetypeEquineGait.REFERENCE,
+      hip: 0.85,
+      mass: 400,
+    },
+    course: line(3),
+  };
+  const timed: IAutoMovieMotionCourse.IResult =
+    AutoMovieEngineMotionCourse.timed([
+      { seconds: 0, x: 0, z: 0 },
+      { seconds: 4, x: 0, z: 12 },
+    ]);
+  if (!timed.success) throw new Error(timed.reason);
+  axis("a timed course", { ...base, course: timed.plan }, "course");
+
+  const backward: IAutoMovieMotionCourse.IResult =
+    AutoMovieEngineMotionCourse.plan({
+      start: { x: 0, z: 0, heading: 0 },
+      legs: [{ kind: "straight", length: 10, reverse: true }],
+      cruise: 1,
+      acceleration: 1,
+      deceleration: 1,
+    });
+  if (!backward.success) throw new Error(backward.reason);
+  axis(
+    "a reversed leg",
+    { ...base, course: backward.plan },
+    "course.legs[0].reverse",
+  );
+
+  const tempo: IAutoMovieMotionLegged.IFailure = axis(
+    "a tempo of 2",
+    { ...base, body: { ...base.body, tempo: 2 } },
+    "body.tempo",
+  );
+  TestValidator.equals("the tempo's range", tempo.feasible, {
+    type: "range",
+    minimum: -1,
+    maximum: 1,
+    unit: "",
+  });
+  axis(
+    "no mass for a mass change rule",
+    { ...base, body: { withers: base.body.withers, hip: base.body.hip } },
+    "body.mass",
+  );
+  axis(
+    "a cue for a gait the table lacks",
+    {
+      ...base,
+      cues: [
+        { from: 0, to: 1, gait: "tolt" as AutoMovieArchetypeEquineGait.Gait },
+      ],
+    },
+    "cues[0].gait",
+  );
+  axis(
+    "overlapping cues",
+    {
+      ...base,
+      cues: [
+        { from: 0, to: 2, gait: "walk" },
+        { from: 1, to: 3, gait: "trot" },
+      ],
+    },
+    "cues[1].from",
+  );
+  const fast: IAutoMovieMotionLegged.IFailure = axis(
+    "a course faster than a gallop",
+    { ...base, course: line(12) },
+    "course.speed",
+  );
+  TestValidator.predicate(
+    "the refusal gives the gallop's range",
+    fast.feasible !== null && fast.feasible.maximum === 8,
+  );
+}
+
+function axis(
+  title: string,
+  props: IAutoMovieMotionLegged.IProps<
+    AutoMovieArchetypeEquineGait.Gait,
+    string
+  >,
+  expected: string,
+): IAutoMovieMotionLegged.IFailure {
+  const result:
+    | IAutoMovieMotionLegged.ISuccess
+    | IAutoMovieMotionLegged.IFailure = AutoMovieMotionLegged.plan(props);
+  if (result.success) throw new Error(`${title} was not refused`);
+  TestValidator.equals(
+    `${title} refuses on ${expected}`,
+    result.axis,
+    expected,
+  );
+  return result;
+}
+
+/* A long straight at a constant speed. */
+function line(speed: number): IAutoMovieMotionCourse.IPlan {
+  const result: IAutoMovieMotionCourse.IResult =
+    AutoMovieEngineMotionCourse.plan({
+      start: { x: 0, z: 0, heading: 0 },
+      legs: [{ kind: "straight", length: speed * 20 }],
+      cruise: speed,
+      startSpeed: speed,
+      endSpeed: speed,
+    });
+  if (!result.success) throw new Error(result.reason);
+  return result.plan;
+}

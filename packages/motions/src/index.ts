@@ -5,4 +5,5 @@ export * from "./law";
 export * from "./perform";
 export * from "./audit";
 export * from "./grammar";
+export * from "./legged";
 export * from "./next";
