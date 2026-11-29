@@ -1,10 +1,12 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 
 /**
- * Wheel a bicycle by hand: walk or run beside it with one hand on its near
- * handlebar grip while the scene rolls it along its own course, as a triathlete
- * does between the rack and the mount line. The bicycle's course owns its path,
- * speed, stops and wheel roll; the athlete keeps the entered place beside it
+ * Wheel a bicycle by hand: walk or run beside it while the scene rolls it along
+ * its own course, as a triathlete does between the rack and the mount line. The
+ * athlete walks it as a bicycle is walked, with two hands: the walking side's
+ * hand on that side's handlebar grip and the hand nearer the bicycle on its
+ * saddle, the body beside the frame's middle. The bicycle's course owns its
+ * path, speed, stops and wheel roll; the athlete keeps that station beside it
  * and steps with it.
  */
 export interface IAutoMovieMotionHumanBikeGuide {

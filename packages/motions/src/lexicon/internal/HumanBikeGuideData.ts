@@ -1,3 +1,5 @@
+import type { AutoMovieHumanoidBone } from "@automovie/interface";
+
 export namespace HumanBikeGuideData {
   /*
    * Path samples per second of the bicycle's course read at planning, Hz.
@@ -5,15 +7,15 @@ export namespace HumanBikeGuideData {
   export const RATE: number = 60;
 
   /*
-   * The guiding station's root outward of the grip, metres: provisional, a
-   * shoulder's reach beside the handlebar.
+   * The bones whose colliders give the body's side toward the bicycle at the
+   * guiding station: the pelvis and the thighs, which pass the frame and the
+   * saddle as the athlete walks.
    */
-  export const STATION: number = 0.15;
-
-  /*
-   * The guiding station's root behind the grip, metres: provisional.
-   */
-  export const BEHIND: number = 0.1;
+  export const FLANK: readonly AutoMovieHumanoidBone[] = [
+    "hips",
+    "leftUpperLeg",
+    "rightUpperLeg",
+  ];
 
   /*
    * Seconds to move from the entered place to the guiding station: provisional.
@@ -21,8 +23,8 @@ export namespace HumanBikeGuideData {
   export const ADJUST: number = 0.8;
 
   /*
-   * Seconds the hand takes to reach the grip: it closes as the athlete arrives at
-   * the station.
+   * Seconds the hands take to reach the grip and the saddle: they close as the
+   * athlete arrives at the station.
    */
   export const REACH: number = ADJUST;
 }
