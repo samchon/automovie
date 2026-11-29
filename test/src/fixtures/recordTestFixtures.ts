@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type { IAutoMovieHumanCanonicalBody } from "@automovie/interface";
@@ -23,11 +22,14 @@ type IDerived = Pick<IHumanFixture, "measure" | "surfaces">;
  * For each person of `humanFixture.NAMES`, the typed Human parameters and mass
  * (`MOTION_HUMAN_PEOPLE`) are prepared by the public
  * `AutoMovieHumanCanonicalBody.prepare`, and the rig, the profile and their
- * measure and surfaces (`AutoMovieEngineKinematics.measureAutoMovieHumanoidBodyWithSurfaces`) are
+ * measure and surfaces
+ * (`AutoMovieEngineKinematics.measureAutoMovieHumanoidBodyWithSurfaces`) are
  * written to `humans/<name>.json`. Each file is one line of JSON, which the
- * formatter leaves alone, and is replaced whole. The run prints each file's
- * size, the time each person took to prepare and the time `humanFixtureBody`
- * takes to build a body from the stored data.
+ * formatter leaves alone, and is replaced whole. A hull shape is stored by its
+ * points alone, without the faces built with its record, which every reader
+ * rebuilds from the points when absent. The run prints each file's size, the
+ * time each person took to prepare and the time `humanFixtureBody` takes to
+ * build a body from the stored data.
  */
 async function main(): Promise<void> {
   for (const name of humanFixture.NAMES) {
@@ -38,10 +40,11 @@ async function main(): Promise<void> {
         mass: person.mass,
         id: name,
       });
-    const derived: IDerived = AutoMovieEngineKinematics.measureAutoMovieHumanoidBodyWithSurfaces(
-      prepared.skeleton,
-      prepared.profile,
-    );
+    const derived: IDerived =
+      AutoMovieEngineKinematics.measureAutoMovieHumanoidBodyWithSurfaces(
+        prepared.skeleton,
+        prepared.profile,
+      );
     const fixture: IHumanFixture = {
       name,
       mass: person.mass,
@@ -50,7 +53,7 @@ async function main(): Promise<void> {
       measure: derived.measure,
       surfaces: derived.surfaces,
     };
-    const text: string = JSON.stringify(fixture);
+    const text: string = JSON.stringify(fixture, omitHullCache);
     const file: string = path.join(
       repositoryRoot(),
       readFixture.FOLDER,
@@ -69,6 +72,23 @@ async function main(): Promise<void> {
       `humanFixtureBody("${name}"): ${(performance.now() - building).toFixed(0)} ms`,
     );
   }
+}
+
+/**
+ * Leave out a hull shape's cached faces (`IAutoMoviePhysicalShape.IHull.hull`):
+ * derived from its points, they are no source data a fixture needs to store.
+ *
+ * @param this The object holding the key.
+ * @param key The key being written.
+ * @param value Its value.
+ * @returns The value to write, or undefined to omit it.
+ */
+function omitHullCache(
+  this: Record<string, unknown>,
+  key: string,
+  value: unknown,
+): unknown {
+  return key === "hull" && this.kind === "hull" ? undefined : value;
 }
 
 main().catch((error: unknown): void => {

@@ -36,7 +36,8 @@ const SLIDE: number = 0.2;
  *    right foot riding an escalator tread at 0.5 m/s past its plant window on
  *    it skates nothing on the tread, read in the tread's frame, and 0.5 m/s
  *    read in the world.
- * 2. The same slide with both feet planted is loose at 0.2 m/s and skates not.
+ * 2. The same slide with both feet planted is loose at 0.2 m/s, at either foot,
+ *    and skates not.
  * 3. Still and planted, raised 0.02 m, nothing skates or slips and the contact
  *    floats its quiet-stance height plus 0.02 m.
  *
@@ -133,10 +134,13 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
       body,
       4,
     );
+  // Both planted feet slide at the same speed, so the worst contact may name
+  // either foot; which one wins the tie is rounding, not behaviour.
   TestValidator.predicate(
     "a planted slide",
     nclose(loose.loose.value, SLIDE, ROUNDING) &&
-      loose.loose.where === "stand leftFoot" &&
+      (loose.loose.where === "stand leftFoot" ||
+        loose.loose.where === "stand rightFoot") &&
       loose.skate.value === 0 &&
       loose.share === 0,
   );
