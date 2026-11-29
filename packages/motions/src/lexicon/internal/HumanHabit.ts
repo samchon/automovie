@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
 import { handToFace } from "../../daily/internal/handToFace";
 import { gesture } from "../../everyday/internal/gesture";
+import { walk } from "../../gait/internal/walk";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { touch } from "../../touch/internal/touch";
 
@@ -179,15 +179,17 @@ export namespace HumanHabit {
   });
 
   /*
-   * A rub of tired eyes with the fingertips. Two rubs of 0.5 s and 0.2 s, about
-   * 1.2 s after the reach (provisional); tiredness.
+   * A rub of tired eyes with the index fingertip, the other fingers curled
+   * off the face: a flat hand laid across the bridge of the nose lies on the
+   * brow above it. Two rubs of 0.5 s and 0.2 s, about 1.2 s after the reach
+   * (provisional); tiredness.
    */
   export const rubEyes: IAutoMovieMotionHumanActionLaw<
     IAutoMovieMotionHumanLexiconParams["habit"]["rubEyes"]
   > = AutoMovieMotionHumanActionRow.of("rubEyes", handToFace, {
     kind: {
       region: "noseBridge",
-      effector: { surface: "indexTip", shape: "flat" },
+      effector: { surface: "indexTip", shape: "point" },
       kind: "rub",
       count: 2,
       hold: 0.2,
