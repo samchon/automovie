@@ -344,14 +344,11 @@ export namespace AutoMovieArchetypeEquineExpression {
     ): EquineHeadCourse.IObstacle[] {
       return other.archetype.parts.flatMap(
         (part: IAutoMovieModelPart): EquineHeadCourse.IObstacle[] => {
-          if (
-            other.archetype.record?.kind === "quadruped" &&
-            (part.id === "trunk" || part.id === "hindquarters")
-          ) {
-            const barrel: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(
-              other.archetype,
-              part.id,
-            );
+          const barrel: QuadrupedBarrel.IBar | undefined =
+            other.archetype.record?.kind === "quadruped"
+              ? QuadrupedBarrel.find(other.archetype, part.id)
+              : undefined;
+          if (barrel !== undefined) {
             const inverse: IAutoMovieTransform["rotation"] =
               AutoMovieEngineQuaternion.inverse(base.placement.rotation);
             const world: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(

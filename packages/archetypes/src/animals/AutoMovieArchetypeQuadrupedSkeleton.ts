@@ -131,17 +131,16 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
     function frameOf(
       bone: AutoMovieArchetypeQuadrupedBody.Bone,
     ): IAutoMovieTransform {
-      if (bone === "trunk" || bone === "hindquarters") {
-        const barrel: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(
-          animal,
-          bone,
-        );
+      const barrel: QuadrupedBarrel.IBar | undefined = QuadrupedBarrel.find(
+        animal,
+        bone,
+      );
+      if (barrel !== undefined)
         return {
           translation: barrel.from,
           rotation: { ...barrel.frame.rotation },
           scale: { ...barrel.frame.scale },
         };
-      }
       const part: IAutoMovieModelPart | undefined = parts.get(bone);
       if (part?.transform === undefined || part.transform === null)
         throw new RangeError(`The quadruped has no transformed ${bone} part`);

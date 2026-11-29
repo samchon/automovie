@@ -401,15 +401,17 @@ export namespace AutoMovieArchetypeEquineEncounter {
     model: AutoMovieArchetype<Id, D>,
     id: string,
   ): IBar {
-    if (id === "trunk" || id === "hindquarters") {
-      const barrel: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(model, id);
+    const barrel: QuadrupedBarrel.IBar | undefined = QuadrupedBarrel.find(
+      model,
+      id,
+    );
+    if (barrel !== undefined)
       return {
         from: barrel.from,
         to: barrel.to,
         section: barrel.section,
         lateral: QuadrupedBarrel.lateral(barrel),
       };
-    }
     const part: IAutoMovieModelPart = model.parts.find(
       (each: IAutoMovieModelPart): boolean => each.id === id,
     )!;

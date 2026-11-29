@@ -70,11 +70,13 @@ export namespace QuadrupedJoints {
       const source: IAutoMovieModelPart | undefined = indexed.get(bone);
       if (source === undefined)
         throw new RangeError(`Missing actual quadruped bar: ${bone}`);
+      const published: QuadrupedBarrel.IBar | undefined = QuadrupedBarrel.find(
+        animal,
+        bone,
+      );
       bars.set(
         bone,
-        bone === "trunk" || bone === "hindquarters"
-          ? barrel(source, barrels[bone])
-          : admit(source),
+        published === undefined ? admit(source) : barrel(source, published),
       );
     }
     const neck: Bar = bar("neck");

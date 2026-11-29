@@ -367,6 +367,38 @@ export namespace QuadrupedBarrel {
     return result;
   }
 
+  /** A part of the barrel, as its producer publishes them. */
+  export type Part = keyof AutoMovieArchetypeQuadrupedBody.IBarrel;
+
+  /** A quadruped's model as the barrel readers read it. */
+  export interface IAnimal {
+    /** The producer's archetype name. */
+    archetype: string;
+
+    /** What its producer published with it. */
+    record?: IAutoMovieArchetypeRecord;
+
+    /** Its parts, at rest or posed. */
+    parts: readonly IAutoMovieModelPart[];
+  }
+
+  /**
+   * A part's barrel as posed, when the producer published that part as one of
+   * its barrel's (`AutoMovieArchetypeQuadruped.IRecord.barrel`).
+   *
+   * @param animal A quadruped, at rest or posed.
+   * @param id Any part's id.
+   * @returns The barrel, or undefined for a part the record publishes no barrel
+   *   of.
+   * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
+   * @throws {RangeError} When the barrel's part is not transformed.
+   */
+  export function find(animal: IAnimal, id: string): IBar | undefined {
+    const barrel: AutoMovieArchetypeQuadrupedBody.IBarrel =
+      QuadrupedRecord(animal).barrel;
+    return published(barrel, id) ? posed(animal, id) : undefined;
+  }
+
   /** A posed barrel: its part's frame with the barrel its producer published. */
   export interface IBar {
     /** The rear end's centre, model metres. */
@@ -391,19 +423,12 @@ export namespace QuadrupedBarrel {
    * was generated from.
    *
    * @param animal A quadruped, at rest or posed.
-   * @param id The trunk or the hindquarters.
+   * @param id One of the barrel's parts.
    * @returns The barrel.
    * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
    * @throws {RangeError} When the animal has no transformed part of that id.
    */
-  export function posed(
-    animal: {
-      archetype: string;
-      record?: IAutoMovieArchetypeRecord;
-      parts: readonly IAutoMovieModelPart[];
-    },
-    id: "trunk" | "hindquarters",
-  ): IBar {
+  export function posed(animal: IAnimal, id: Part): IBar {
     const barrel: AutoMovieArchetypeQuadrupedBody.IBarrelPart =
       QuadrupedRecord(animal).barrel[id];
     const part: IAutoMovieModelPart | undefined = animal.parts.find(
@@ -482,6 +507,16 @@ export namespace QuadrupedBarrel {
             ? [-c, -s]
             : [s, -c];
     return { across, along };
+  }
+
+  /*
+   * Whether the record publishes a barrel of the part.
+   */
+  function published(
+    barrel: AutoMovieArchetypeQuadrupedBody.IBarrel,
+    id: string,
+  ): id is Part {
+    return Object.hasOwn(barrel, id);
   }
 
   /*

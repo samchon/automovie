@@ -18,6 +18,7 @@ import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "./AutoMovieArch
 import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
+import { QuadrupedRecord } from "./quadruped/QuadrupedRecord";
 import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
 
 /** Deterministic lateral-rest planning for a quadruped. */
@@ -261,13 +262,19 @@ interface Bound {
  * Find the exact set support over the transformed rigid solids.
  */
 function support(
-  animal: Pick<AutoMovieArchetype, "parts" | "convexCells">,
+  animal: Pick<
+    AutoMovieArchetype,
+    "archetype" | "record" | "parts" | "convexCells"
+  >,
   placement: IAutoMovieTransform,
 ): Bound {
   let lowest: number = Infinity;
   let body: number = Infinity;
   const bounds: ISupportBound[] = [];
   const cells: AutoMovieArchetype["convexCells"] = animal.convexCells;
+  // The body is the barrel its producer published.
+  const barrel: AutoMovieArchetypeQuadrupedBody.IBarrel =
+    QuadrupedRecord(animal).barrel;
   for (const part of animal.parts) {
     if (part.transform === null)
       throw new RangeError(`Lateral rest requires a posed part ${part.id}`);
@@ -277,8 +284,7 @@ function support(
     };
     const height: number = QuadrupedRestFloor(posed, cells);
     lowest = Math.min(height, lowest);
-    if (part.id === "trunk" || part.id === "hindquarters")
-      body = Math.min(body, height);
+    if (Object.hasOwn(barrel, part.id)) body = Math.min(body, height);
     bounds.push({ id: part.id, height });
   }
   if (lowest === Infinity || body === Infinity)
