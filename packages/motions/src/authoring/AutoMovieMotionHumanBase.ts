@@ -19,29 +19,52 @@ import { mixHumanPosture } from "../posture/internal/mixHumanPosture";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 
 /**
- * The base an authored act is performed on: the plan whose posture every
- * channel the act's parts leave unclaimed keeps, for as long as the act's
- * phases last.
+ * What carries the body during an act: the whole-body motion every channel
+ * keeps when the act's parts leave it unclaimed.
+ *
+ * Every act names exactly one base as its `base`, and the base lasts the
+ * act's phases (`IAutoMovieMotionHumanPhases.duration`). The parts (a reach, a
+ * lean, a step) are layered over it by `AutoMovieMotionHumanAuthoring.act`.
+ * Choose the base by what carries the body:
+ *
+ * - `entered`: whatever the body was entered on, held as it is; the default
+ *   when the act changes nothing about the base, and the only base under an
+ *   overlay (a gesture performed while walking);
+ * - `stand`, `seat`, `kneel`, `lie`: the same, but refused when the body is on
+ *   another base, so an act that needs a seated body cannot run on a standing
+ *   one by accident; `stand` also lets a standing body settle and sway;
+ * - `settle`: a whole posture reached over a window in a frame that may move
+ *   (draped over a saddle, lifted over a carrier);
+ * - `ride`: carried by a site that moves (a saddle, a seat, a deck);
+ * - `hang`: carried by hand and foot holds (a ladder, a rope, a wall).
  *
  * A base carries the body; it does not change what carries it. Sitting down,
- * rising, kneeling and lying down are actions of their own, and an act is
- * performed on the base it was entered on. `entered` holds that base whatever
- * it is (or plays the carrier under an overlay). `stand`, `seat`, `kneel` and
- * `lie` hold it too, and refuse when the entry is on another base, so an act
- * that needs a seated body cannot run on a standing one by accident.
- *
- * Every base lasts the phases' duration
- * (`IAutoMovieMotionHumanPhases.duration`), so
- * `AutoMovieMotionHumanAuthoring.act` composes it with the phases' clock.
+ * rising, kneeling and lying down are actions of their own: perform one before
+ * the act, then build the act on the base it ends on.
  */
 export namespace AutoMovieMotionHumanBase {
   /**
-   * The base the act was entered on, held for the phases' duration.
+   * Keep the body exactly as it was entered, on whatever carries it, for the
+   * whole act.
    *
-   * Under an overlay the base is the carrier's posture at each second (the walk
-   * an overlaid gesture rides on). Otherwise it is the entry posture, held
-   * still on the supports the body rested on at the entry, which the plan
-   * reports as contact windows over the whole act.
+   * Use it when the act changes nothing about the base and needs no check of
+   * it: a gesture, a look, a hand's task. For a body that should settle into
+   * quiet standing and sway, use `stand`; to refuse an act entered on the
+   * wrong base, use `stand`, `seat`, `kneel` or `lie`.
+   *
+   * Inputs: `phases`, the act's phases; the base lasts their duration.
+   *
+   * Result: the whole posture at every second. Under an overlay it is the
+   * carrier's posture (the walk a gesture rides on). Otherwise it is the entry
+   * posture held still, and every support the body rested on at the entry (the
+   * feet, the seat, a knee, a hand on a rail) stays open as a contact window
+   * over the whole act. No event, no defaults.
+   *
+   * Refusals: none.
+   *
+   * Variation: none; the entry decides everything.
+   *
+   * Source: the entry state the performance hands over.
    *
    * @param context The occurrence's context.
    * @param props The act's phases.
@@ -55,20 +78,38 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * A standing base: quiet standing for the phases' duration, the stand law's
-   * own plan (`standLaw.prepare`). The feet stay planted where the entry put
-   * them (under the hips when entered from the air), the pelvis settles over
-   * them and the column comes upright over the first `StandData.SETTLE`
-   * seconds, the arms hang relaxed and the body sways slightly on seeded
-   * signals. An act that wants the entry posture held exactly uses `entered`
-   * instead.
+   * Stand quietly for the whole act: feet planted, the body settling upright
+   * over them, the arms hanging relaxed, swaying slightly.
    *
-   * Refuses with `base` (axis `base`) when the entry is not standing; the act
-   * then needs the action that stands the body up first.
+   * Use it for any act performed standing in place (a talk, a look around, a
+   * reach on the spot). To hold the entry posture exactly, with no settle and
+   * no sway, use `entered`.
+   *
+   * Inputs: `phases`, the act's phases; the base lasts their duration.
+   *
+   * Result: the whole posture at every second. The feet keep the plants the
+   * entry left (a foot not yet planted lands beside the other, turned out 7°).
+   * Over the first 0.5 s the pelvis moves on a minimum-jerk course to the
+   * middle of the feet, 5 mm below full extension so the knees are not locked,
+   * and the column comes upright, inclined slightly forward at the ankles. The
+   * arms hang with 12° of elbow flexion, clear of the thighs. Both feet are
+   * contact windows over the whole act. No event, no defaults.
+   *
+   * Refusals: `base` (axis `base`) when the body was not entered standing;
+   * perform a stand or a rise before this act, or build it on `entered`.
+   *
+   * Variation: the sway moves the root on two seeded smooth signals below
+   * 1 Hz, side to side and front to back, with an RMS of 3 mm for an elite and
+   * 4.8 mm for a novice; another seed sways along another path.
+   *
+   * Source: quiet-stance sway (Prieto et al. 1996), less sway with skill
+   * (Perrin et al. 2002); the foot progression angle (Perry and Burnfield,
+   * Gait Analysis, 2nd ed.); minimum-jerk motion (Flash and Hogan 1985).
    *
    * @param context The occurrence's context.
    * @param props The act's phases.
    * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
    */
   export function stand(
     context: IAutoMovieMotionHumanActionContext,
@@ -79,16 +120,30 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * A seated base: the entry posture held on the seat the body was entered on,
-   * with the supports it rested on (the seat bones, the feet, a back or an
-   * armrest) open for the whole act.
+   * Stay seated for the whole act, exactly as the body sat down.
    *
-   * Refuses with `base` (axis `base`) when the entry is not seated; the act
-   * then needs the action that sits the body down first.
+   * Use it for any act performed seated (a drink at a table, typing, a talk on
+   * a bench), so the act refuses a body that is not sitting. To sit down, use
+   * a sitting action before the act. For a seat that moves (a saddle, a car
+   * seat), use `ride`.
+   *
+   * Inputs: `phases`, the act's phases; the base lasts their duration.
+   *
+   * Result: the entry posture held still at every second. The supports it
+   * rested on (the seat bones, the feet, a back, an armrest) stay open as
+   * contact windows over the whole act. No event, no defaults.
+   *
+   * Refusals: `base` (axis `base`) when the body was not entered seated;
+   * perform a sit before this act, or build it on `entered`.
+   *
+   * Variation: none; the entry decides everything.
+   *
+   * Source: the entry state the performance hands over.
    *
    * @param context The occurrence's context.
    * @param props The act's phases.
    * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
    */
   export function seat(
     context: IAutoMovieMotionHumanActionContext,
@@ -99,14 +154,30 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * A kneeling base: the entry posture held on the knee or knees and the feet
-   * it rested on, for the whole act.
+   * Stay kneeling for the whole act, exactly as the body knelt.
    *
-   * Refuses with `base` (axis `base`) when the entry is not kneeling.
+   * Use it for any act performed on one or both knees (tying a shoe, tending a
+   * fire, a proposal), so the act refuses a body that is not kneeling. To
+   * kneel down, use a kneeling action before the act. For a squat on the
+   * feet, use `entered` on the crouched body.
+   *
+   * Inputs: `phases`, the act's phases; the base lasts their duration.
+   *
+   * Result: the entry posture held still at every second. The knee or knees
+   * and the feet it rested on stay open as contact windows over the whole act.
+   * No event, no defaults.
+   *
+   * Refusals: `base` (axis `base`) when the body was not entered kneeling;
+   * perform a kneel before this act, or build it on `entered`.
+   *
+   * Variation: none; the entry decides everything.
+   *
+   * Source: the entry state the performance hands over.
    *
    * @param context The occurrence's context.
    * @param props The act's phases.
    * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
    */
   export function kneel(
     context: IAutoMovieMotionHumanActionContext,
@@ -117,14 +188,31 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * A lying base: the entry posture held on the surface the body lay on,
-   * supine, prone or on a side as it was entered, for the whole act.
+   * Stay lying for the whole act, supine, prone or on a side, exactly as the
+   * body lay down.
    *
-   * Refuses with `base` (axis `base`) when the entry is not lying.
+   * Use it for any act performed lying (reading in bed, a sit-up's rest, a
+   * wounded soldier's reach), so the act refuses a body that is not lying. To
+   * lie down, use a lying action before the act. To roll over, use a turning
+   * action; this base never changes the side the body lies on.
+   *
+   * Inputs: `phases`, the act's phases; the base lasts their duration.
+   *
+   * Result: the entry posture held still at every second. The surface the body
+   * lay on stays open as its contact windows over the whole act. No event, no
+   * defaults.
+   *
+   * Refusals: `base` (axis `base`) when the body was not entered lying;
+   * perform a lie down before this act, or build it on `entered`.
+   *
+   * Variation: none; the entry decides everything.
+   *
+   * Source: the entry state the performance hands over.
    *
    * @param context The occurrence's context.
    * @param props The act's phases.
    * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
    */
   export function lie(
     context: IAutoMovieMotionHumanActionContext,
@@ -135,32 +223,55 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * A whole posture reached over a window in a frame that may move: the body
-   * leaves its entry posture at `from`, passes its root through the via points,
-   * holds the target posture at `to`, and afterwards follows the frame (a body
-   * draped over a saddle, a carried body lifted over its carrier and set down
-   * on its far side).
+   * Bring the whole body into a given posture over a window, in a frame that
+   * may move, and keep it there: a body draped over a saddle, a carried body
+   * lifted over its carrier's shoulder, a gymnast set down on a beam.
    *
-   * Every joint blends from the entry posture to the target by minimum-jerk
-   * progress between the two instants (Flash and Hogan 1985), rotations by the
-   * posture blend (`mixHumanPosture`). The root follows a minimum-jerk spline
-   * through the entry root, the via points and the target root, with matched
-   * rate and acceleration at each via point and rest at both ends; the knots
-   * split the window evenly. Each via point is read at its knot second. The
-   * target is read live: the frame's movement since `to` is added to the path
-   * by the same progress, as a displacement map (Witkin and Popovi훶 1995), so
-   * the root meets the moving target exactly at `to` and rides it afterwards.
-   * Before `from` the base is the entry posture. The base declares no supports:
-   * the commands that bear the body (a support, a seat) declare theirs.
+   * Use it when the body ends in a posture you can state, held by something
+   * else's motion. For a rider sitting on a moving seat, use `ride`; for holds
+   * that carry the body from stance to stance, use `hang`; for one limb or the
+   * trunk only, use that owner (`AutoMovieMotionHumanReach`,
+   * `AutoMovieMotionHumanTrunk`, `AutoMovieMotionHumanPose`) over `entered`.
    *
-   * Refuses with `parameter` (axis `to`) when `to` does not fall after `from`,
-   * and as `AutoMovieMotionHumanFrame.at` does for a frame or a via point it
-   * cannot read.
+   * Inputs:
+   *
+   * - `phases`: the act's phases; the base lasts their duration;
+   * - `posture`: the posture to reach, expressed in `frame`: its root in the
+   *   frame's metres, its yaw, pitch and roll composed after the frame's
+   *   rotation, its joints as they are;
+   * - `frame`: the frame the posture is expressed in, read live at every
+   *   second, so a site on a moving entity carries the body with it;
+   * - `via`: points the root passes through on the way, in order (absent: a
+   *   direct course);
+   * - `from`: the instant the body leaves its entry posture;
+   * - `to`: the instant it holds the target posture, later than `from`.
+   *
+   * Result: the whole posture at every second. Before `from`, the entry
+   * posture. Between `from` and `to` every joint blends from the entry to the
+   * target by minimum-jerk progress, and the root follows a minimum-jerk
+   * spline through the entry root, the via points and the target root, at rest
+   * at both ends, the via points evenly spaced in time and each read at its
+   * own second. The frame's movement during the window is added by the same
+   * progress, so the root meets the moving target exactly at `to`. From `to`
+   * the body rides the frame. No contact windows: the commands that bear the
+   * body (a seat, a hold, a bearing) declare theirs. No event, no defaults.
+   *
+   * Refusals: `parameter` (axis `to`) when `to` does not fall after `from`;
+   * name a closing instant later than the opening one. A frame or via point
+   * that cannot be read is refused as `AutoMovieMotionHumanFrame.at` refuses
+   * it.
+   *
+   * Variation: none of its own; the via points are the law's places, which
+   * vary as places do, and the window's length comes from the phases.
+   *
+   * Source: minimum-jerk motion and via-point splines (Flash and Hogan 1985);
+   * a displacement map onto a moving target (Witkin and Popović 1995).
    *
    * @param context The occurrence's context.
    * @param props The phases, the target posture and its frame, the via points
    *   and the window.
    * @returns The base plan, lasting the phases' duration.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
    */
   export function settle(
     context: IAutoMovieMotionHumanActionContext,

@@ -4,13 +4,19 @@ import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 /**
  * A point of a person that makes a contact: a hand surface, a foot point, the
  * head, the pelvis, a knee, an elbow, a forearm, the back, or a point of a prop
- * the person holds.
+ * the person holds or wears.
+ *
+ * Each effector has a frame: its origin at the contact point and its +Y the
+ * outward normal of the surface that touches (out of the palm for a palm,
+ * down out of the sole for a foot, out of the face for the forehead), so a
+ * goal's `contact` alignment lays that surface on the target.
  *
  * A held prop's point (`IHeld`) is an effector of the person too: a tool's
  * tip on the work, a hat's band onto the crown, a ring's hole onto a finger.
- * The owner that places it moves the holding hand by the inverse of the
- * custody offset, so the prop's point reaches the target while the hand keeps
- * its grip.
+ * Use it, not the holding hand, whenever the prop's point must land: the
+ * command that places it moves the holding hand by the inverse of the hand's
+ * hold on the prop, so the prop's point reaches the target while the hand
+ * keeps its grip.
  */
 export type IAutoMovieMotionHumanEffector =
   | IAutoMovieMotionHumanEffector.IHand
@@ -21,12 +27,14 @@ export type IAutoMovieMotionHumanEffector =
   | IAutoMovieMotionHumanEffector.IElbow
   | IAutoMovieMotionHumanEffector.IForearm
   | IAutoMovieMotionHumanEffector.IBack
-  | IAutoMovieMotionHumanEffector.IHeld;
+  | IAutoMovieMotionHumanEffector.IHeld
+  | IAutoMovieMotionHumanEffector.IWorn;
 
 /** The variants of {@link IAutoMovieMotionHumanEffector}. */
 export namespace IAutoMovieMotionHumanEffector {
   /** A hand surface. */
   export interface IHand {
+    /** The variant's tag. */
     type: "hand";
     /** The hand. */
     side: AutoMovieHumanSide;
@@ -36,6 +44,7 @@ export namespace IAutoMovieMotionHumanEffector {
 
   /** A foot point. */
   export interface IFoot {
+    /** The variant's tag. */
     type: "foot";
     /** The foot. */
     side: AutoMovieHumanSide;
@@ -48,6 +57,7 @@ export namespace IAutoMovieMotionHumanEffector {
 
   /** A head point. */
   export interface IHead {
+    /** The variant's tag. */
     type: "head";
     /** The point; the forehead when absent. */
     point?: "forehead" | "crown" | "mouth" | "chin" | "back";
@@ -55,6 +65,7 @@ export namespace IAutoMovieMotionHumanEffector {
 
   /** The pelvis: the seat bones' midpoint or one hip. */
   export interface IPelvis {
+    /** The variant's tag. */
     type: "pelvis";
     /** The point; the seat bones when absent. */
     point?: "seat" | "leftHip" | "rightHip";
@@ -62,6 +73,7 @@ export namespace IAutoMovieMotionHumanEffector {
 
   /** A knee's front. */
   export interface IKnee {
+    /** The variant's tag. */
     type: "knee";
     /** The knee. */
     side: AutoMovieHumanSide;
@@ -69,6 +81,7 @@ export namespace IAutoMovieMotionHumanEffector {
 
   /** An elbow's point. */
   export interface IElbow {
+    /** The variant's tag. */
     type: "elbow";
     /** The elbow. */
     side: AutoMovieHumanSide;
@@ -76,6 +89,7 @@ export namespace IAutoMovieMotionHumanEffector {
 
   /** A forearm's ulnar edge, at a share of the way from elbow to wrist. */
   export interface IForearm {
+    /** The variant's tag. */
     type: "forearm";
     /** The forearm. */
     side: AutoMovieHumanSide;
@@ -85,15 +99,33 @@ export namespace IAutoMovieMotionHumanEffector {
 
   /** The back between the shoulder blades. */
   export interface IBack {
+    /** The variant's tag. */
     type: "back";
   }
 
   /** A point of a prop the person holds. */
   export interface IHeld {
+    /** The variant's tag. */
     type: "held";
     /** The held prop. */
     prop: string;
     /** The prop's site (a tool's face, a wear socket); its origin when absent. */
+    site?: string;
+  }
+
+  /**
+   * A point of a prop the person wears: a glove's pocket, a shield strapped
+   * to the forearm, a helmet's brow. It moves with the segment that wears it,
+   * by the prop's wear offset, so the command that places it moves that
+   * segment instead (the hand for a glove, the forearm for a strapped shield).
+   * For a prop held in the hand, use `IHeld`.
+   */
+  export interface IWorn {
+    /** The variant's tag. */
+    type: "worn";
+    /** The worn prop. */
+    prop: string;
+    /** The prop's site (a glove's pocket, a shield's boss); its origin when absent. */
     site?: string;
   }
 }

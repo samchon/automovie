@@ -62,14 +62,15 @@ export interface IAutoMovieMotionGoal<Effector> {
 
   /**
    * How closely the effector must hold its target; the vocabulary's default
-   * point and turn tolerances when absent.
+   * point and turn tolerances when absent (for a person, the `contact.point`
+   * and `contact.turn` defaults).
    */
   tolerance?: IAutoMovieMotionGoal.ITolerance;
 
   /**
-   * How much of the limb's reach a goal may use before the owner recruits the
-   * body (lean, lower, turn, step); the vocabulary's default margin when
-   * absent.
+   * How much of the limb's reach a goal may use before the command recruits
+   * the body (lower, rise, lean, turn, step); the vocabulary's default margin
+   * when absent (for a person, the `reach.margin` default).
    */
   margin?: IAutoMovieMotionGoal.Margin;
 
@@ -86,7 +87,8 @@ export interface IAutoMovieMotionGoal<Effector> {
    * pose is read while the effector approaches: that performer's reaction
    * delay. From the contact instant of the window that holds the goal
    * onward, the target is read as it is, so a held contact never lags its
-   * site. The vocabulary's default delay when absent.
+   * site. Seconds, at least 0; the vocabulary's default delay when absent
+   * (for a person, the `partner.reaction` default).
    */
   delay?: number;
 }
@@ -115,6 +117,7 @@ export namespace IAutoMovieMotionGoal {
 
   /** A ball about the goal point. */
   export interface IBall {
+    /** The variant's tag. */
     type: "ball";
     /** Its radius, metres. */
     radius: number;
@@ -122,6 +125,7 @@ export namespace IAutoMovieMotionGoal {
 
   /** An axis-aligned box in the target frame. */
   export interface IBox {
+    /** The variant's tag. */
     type: "box";
     /** The box's least corner, metres, in the target frame. */
     lower: IAutoMovieVector3;
@@ -131,6 +135,7 @@ export namespace IAutoMovieMotionGoal {
 
   /** A turn within an angle of the goal's, about any axis. */
   export interface IAngle {
+    /** The variant's tag. */
     type: "angle";
     /** The largest angle, degrees. */
     degrees: number;
@@ -141,6 +146,7 @@ export namespace IAutoMovieMotionGoal {
    * pointing tool), its turn about that axis free.
    */
   export interface ICone {
+    /** The variant's tag. */
     type: "cone";
     /** The effector's axis, a unit vector in its own frame. */
     axis: IAutoMovieVector3;
@@ -155,6 +161,7 @@ export namespace IAutoMovieMotionGoal {
 
   /** A share of the limb's full length. */
   export interface IShare {
+    /** The variant's tag. */
     type: "share";
     /** The share, in (0, 1]. */
     share: number;
@@ -166,6 +173,7 @@ export namespace IAutoMovieMotionGoal {
    * living).
    */
   export interface IBend {
+    /** The variant's tag. */
     type: "bend";
     /** The least flexion, degrees. */
     least: number;

@@ -26,13 +26,14 @@ export type IAutoMovieMotionHumanBase =
   | IAutoMovieMotionHumanBase.IPlain;
 
 /**
- * Companion types, the kinds as data and the passing-on rule of
- * {@link HumanBase}.
+ * The base kinds as data, the props of the base commands
+ * (`AutoMovieMotionHumanBase`), and how a base is passed from one action to
+ * the next.
  */
 export namespace IAutoMovieMotionHumanBase {
   /**
-   * What a base command builds a base over: the act's phases, whose duration
-   * the base lasts (`AutoMovieMotionHumanBase`).
+   * What `AutoMovieMotionHumanBase.entered`, `stand`, `seat`, `kneel` and
+   * `lie` take: only the act's phases, since the entry decides the rest.
    *
    * @template Instant The instants the phases name.
    */
@@ -72,27 +73,34 @@ export namespace IAutoMovieMotionHumanBase {
   > extends IProps<Instant> {
     /**
      * The posture to reach, expressed in `frame`: its root in the frame's
-     * metres, and its yaw, pitch and roll composed after the frame's rotation.
+     * metres (+Y the frame's outward normal), its yaw, pitch and roll in
+     * degrees composed after the frame's rotation, and its joints in clinical
+     * degrees as they are. A posture with zero root and angles lands the
+     * root on the frame's origin, facing its +Z.
      */
     posture: IAutoMovieMotionHumanPosture;
 
     /**
-     * The frame the posture is expressed in, read at every second (a site on a
-     * moving entity follows it).
+     * The frame the posture is expressed in, read live at every second, so a
+     * site on a moving entity carries the body with it; the world frame for a
+     * fixed place.
      */
     frame: IAutoMovieMotionFrameTarget;
 
     /**
-     * Points the root passes through on the way, in order, each read at its own
-     * knot second (the knots split the window evenly); a straight minimum-jerk
-     * path when absent.
+     * Points the root passes through on the way, in order, each a frame target
+     * whose origin is read at its own second; the seconds split the window
+     * evenly. A direct minimum-jerk course when absent.
      */
     via?: readonly IAutoMovieMotionFrameTarget[];
 
     /** The instant the body leaves the entry posture. */
     from: Instant;
 
-    /** The instant the body holds the posture, after which it follows the frame. */
+    /**
+     * The instant the body holds the posture, later than `from`; from then on
+     * it rides the frame.
+     */
     to: Instant;
   }
 
