@@ -1,3 +1,4 @@
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
@@ -61,10 +62,12 @@ export namespace IAutoMovieMotionHumanSeated {
     roll?: number;
 
     /**
-     * The subject of the prop the seat belongs to, when that prop may move: the
-     * seat is then read where the prop stands when the sit begins, and the sit
-     * follows it in the prop's frame (`sitCarried`). A seat in the world when
-     * absent.
+     * The subject of the prop the seat belongs to, named whenever the sit reads
+     * anything of that prop (its moving frame, the rests and holds the seat
+     * declares, its floor): the seat is then read where the prop stands when
+     * the sit begins, and the sit follows it in the prop's frame
+     * (`sitCarried`), which for a prop that stands still is the world's. A seat
+     * in the world, reading nothing of a prop, when absent.
      */
     carrier?: string;
 
@@ -123,5 +126,33 @@ export namespace IAutoMovieMotionHumanSeated {
      * from the affordance's origin.
      */
     footrestPoints?: Partial<Record<"left" | "right", string>>;
+
+    /**
+     * What a hand holds while getting onto the seat and sitting on it: the
+     * world frame of the affordance the seat names for that side
+     * (`IAutoMovieAffordance.handholds`), a car's steering wheel rim under the
+     * driver's inner hand. Its origin is the held point, its `+Y` the point's
+     * outward normal and its `+X` the axis a handle is wrapped about, as a ride
+     * reads the same affordance, so a hand taking it is placed and turned as a
+     * ride holding it is. A hand with none holds nothing of the seat's object.
+     */
+    handholds?: Partial<
+      Record<"left" | "right", IAutoMovieMotionHumanSeated.IHandhold>
+    >;
+
+    /** Each hand hold's affordance on the carrier. */
+    handholdPoints?: Partial<Record<"left" | "right", string>>;
+  }
+
+  /**
+   * One affordance a seat's sitter holds (`ISeat.handholds`): its world frame
+   * and the width it states across its grip.
+   */
+  export interface IHandhold extends IAutoMovieRigidTransform {
+    /**
+     * The width across the grip, metres (`IAutoMovieAffordance.aperture`); none
+     * when the affordance states none.
+     */
+    aperture?: number;
   }
 }

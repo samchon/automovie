@@ -287,16 +287,18 @@ export namespace AutoMovieMotionHumanObject {
 
   /**
    * An object's seat in the world, for the actions that sit on one: the middle
-   * of its front edge, the heading a sitter faces, and the depth and backrest
-   * it declares.
+   * of its front edge, the heading a sitter faces, the depth and backrest it
+   * declares, where its sitter's feet rest and what its sitter's hands hold
+   * (`IAutoMovieAffordance.footrests` and `handholds`).
    *
    * @param model The object.
    * @param placement Where the scene puts it.
    * @param id The seat's affordance id; the object's only seat when absent.
-   * @param carrier The subject of the prop the object is, when it may move, so
+   * @param carrier The subject of the prop the object is, whenever the sit
+   *   reads anything of it (its moving frame, its declared rests and holds), so
    *   a sit follows the seat in its frame and the seat's own contact within it
    *   (`IAutoMovieMotionHumanSeated.ISeat.carrier` and `point`); absent for a
-   *   seat in the world.
+   *   seat in the world that reads nothing of its object.
    * @returns The seat.
    * @throws {AutoMovieMotionHumanRefusal} When the object has no such seat, or
    *   several and none is named, listing its seats.
@@ -342,9 +344,16 @@ export namespace AutoMovieMotionHumanObject {
       AutoMovieEngineQuaternion.multiply(world.rotation, found.frame.rotation),
       { x: 0, y: 0, z: 1 },
     );
-    const rests: ReturnType<typeof footrests> = footrests(
+    const rests: ISeatDeclared = declared(
       model.affordances ?? [],
       found,
+      "footrests",
+      world,
+    );
+    const holds: ISeatDeclared = declared(
+      model.affordances ?? [],
+      found,
+      "handholds",
       world,
     );
     return {
@@ -375,80 +384,74 @@ export namespace AutoMovieMotionHumanObject {
             footrests: rests.at,
             ...(carrier === undefined ? {} : { footrestPoints: rests.ids }),
           }),
+      ...(Object.keys(holds.at).length === 0
+        ? {}
+        : {
+            handholds: holds.frames,
+            ...(carrier === undefined ? {} : { handholdPoints: holds.ids }),
+          }),
       ...(carrier === undefined ? {} : { carrier, point: found.id }),
     };
   }
 
   /*
-   * Where the feet rest on an object while its seat is sat on: the tread
-   * nearest the seat on each side among the object's pedals and stirrups, or,
-   * when it has none below the seat, two points of the nearest bar below it, a
-   * quarter of the bar's length to each side of its middle.
-   *
-   * A point counts as below the seat when it lies under the sitting surface in
-   * the seat's own frame, whose `+X` is the sitter's left. Whether a leg
-   * reaches a rest is the sitting law's to judge on the body that sits.
+   * The affordances a seat names for its sitter's sides, placed in the world:
+   * where its feet rest (`IAutoMovieAffordance.footrests`) or what its hands
+   * hold (`IAutoMovieAffordance.handholds`), each of any kind. A seat states
+   * its own: one that names none rests the feet and holds the hands on
+   * nothing of the object, and whether a leg or an arm reaches what it names
+   * is the sitting law's to judge on the body that sits.
+   * Throws: A refusal when the seat names an id the object does not have,
+   * listing the ids it has.
    */
-  function footrests(
+  function declared(
     affordances: readonly IAutoMovieAffordance[],
     seat: IAutoMovieAffordance,
+    field: "footrests" | "handholds",
     world: IAutoMovieRigidTransform,
-  ): ISeatFootrests {
-    const inverse: IAutoMovieTransform["rotation"] =
-      AutoMovieEngineQuaternion.inverse(seat.frame.rotation);
-    function seated(point: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(point, seat.frame.translation),
+  ): ISeatDeclared {
+    const out: ISeatDeclared = { at: {}, ids: {}, frames: {} };
+    const names: Partial<Record<AutoMovieHumanSide, string>> =
+      seat[field] ?? {};
+    for (const side of ["left", "right"] as const) {
+      const id: string | undefined = names[side];
+      if (id === undefined) continue;
+      const named: IAutoMovieAffordance | undefined = affordances.find(
+        (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
       );
-    }
-    function placed(point: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      if (named === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "affordance",
+          axis: field,
+          value: id,
+          feasible: {
+            kind: "alternatives",
+            values: affordances.map(
+              (affordance: IAutoMovieAffordance): string => affordance.id,
+            ),
+          },
+          reason: `the seat ${seat.id} names ${id} for its sitter's ${side} ${field === "footrests" ? "foot" : "hand"}, and the object has no such affordance`,
+          fix: "name one of the object's affordances, or give the object the one it names",
+        });
+      const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         world.position,
-        AutoMovieEngineQuaternion.rotateVector(world.rotation, point),
+        AutoMovieEngineQuaternion.rotateVector(
+          world.rotation,
+          named.frame.translation,
+        ),
       );
+      out.at[side] = at;
+      out.ids[side] = named.id;
+      out.frames[side] = {
+        position: at,
+        rotation: AutoMovieEngineQuaternion.multiply(
+          world.rotation,
+          named.frame.rotation,
+        ),
+        ...(named.aperture === undefined ? {} : { aperture: named.aperture }),
+      };
     }
-    function below(kinds: readonly string[]): IAutoMovieAffordance[] {
-      return affordances
-        .filter(
-          (affordance: IAutoMovieAffordance): boolean =>
-            kinds.includes(affordance.kind) &&
-            seated(affordance.frame.translation).y < 0,
-        )
-        .sort(
-          (a: IAutoMovieAffordance, b: IAutoMovieAffordance): number =>
-            AutoMovieEngineVector3.length(seated(a.frame.translation)) -
-            AutoMovieEngineVector3.length(seated(b.frame.translation)),
-        );
-    }
-    const out: ISeatFootrests = { at: {}, ids: {} };
-
-    // The nearest tread on each side comes first in the sorted list.
-    for (const tread of below(["pedal", "stirrup"])) {
-      const side: AutoMovieHumanSide =
-        seated(tread.frame.translation).x > 0 ? "left" : "right";
-      if (out.ids[side] !== undefined) continue;
-      out.at[side] = placed(tread.frame.translation);
-      out.ids[side] = tread.id;
-    }
-    if (Object.keys(out.at).length !== 0) return out;
-    const bar: IAutoMovieAffordance | undefined = below(["bar"])[0];
-    if (bar === undefined || bar.length === undefined) return out;
-    const reach: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      bar.frame.rotation,
-      { x: bar.length / 4, y: 0, z: 0 },
-    );
-    const ends: IAutoMovieVector3[] = [
-      AutoMovieEngineVector3.add(bar.frame.translation, reach),
-      AutoMovieEngineVector3.subtract(bar.frame.translation, reach),
-    ].sort(
-      (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
-        seated(b).x - seated(a).x,
-    );
-    return {
-      at: { left: placed(ends[0]!), right: placed(ends[1]!) },
-      ids: { left: bar.id, right: bar.id },
-    };
+    return out;
   }
 }
 
@@ -475,18 +478,26 @@ const ARTICULATE_SITES: WeakMap<
 > = new WeakMap();
 
 /*
- * Where each footrest is placed and which affordance carries it.
+ * The affordances a seat names for its sitter's sides: where each is placed,
+ * which affordance it is and its world frame.
  */
-interface ISeatFootrests {
+interface ISeatDeclared {
   /*
-   * The footrest points from the seat reader's world frame.
+   * Each named affordance's point in the world.
    */
   at: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>;
 
   /*
-   * The model affordance serving each footrest.
+   * Each named affordance's id.
    */
   ids: Partial<Record<AutoMovieHumanSide, string>>;
+
+  /*
+   * Each named affordance's frame in the world and the width across its grip.
+   */
+  frames: Partial<
+    Record<AutoMovieHumanSide, IAutoMovieMotionHumanSeated.IHandhold>
+  >;
 }
 
 /*

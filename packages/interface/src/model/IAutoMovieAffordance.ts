@@ -119,6 +119,25 @@ export interface IAutoMovieAffordance<Id extends string = string> {
   mount?: "left" | "right" | "either";
 
   /**
+   * The affordance each foot of a `seat`'s sitter rests on, by the sitter's
+   * side, as ids of the same object's affordances of any kind: a car's
+   * accelerator and cabin floor beside it, a bicycle's pedals, a saddle's
+   * stirrups. A seat states its own rests: a side it names nothing for rests on
+   * nothing of the object, and an id the object lacks is refused. Other kinds
+   * ignore it.
+   */
+  footrests?: Partial<Record<"left" | "right", string>>;
+
+  /**
+   * The affordance each hand of a `seat`'s sitter holds while getting onto the
+   * seat and sitting on it, by the sitter's side, as ids of the same object's
+   * affordances of any kind: a car's steering wheel rim under the driver's
+   * inner hand. A side it names nothing for holds nothing of the object, and an
+   * id the object lacks is refused. Other kinds ignore it.
+   */
+  handholds?: Partial<Record<"left" | "right", string>>;
+
+  /**
    * The length along `+X`, centred on the frame, of a `handle`'s grip, a `bar`,
    * a `ledge` or a `rein`'s held run, or the length of the strap a `stirrup`
    * hangs from along `+Y`; metres, positive. Other kinds ignore it.

@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -84,6 +87,7 @@ export function EquineSaddleTree(
     width,
     astride: true,
     mount: "left",
+    footrests: props.footrests,
   });
   join("saddle-twist", sittingFront, twist);
   join("saddle-waist", twist, pommelBase);
@@ -198,6 +202,11 @@ export namespace EquineSaddleTree {
      * Existing outer grip position of a trick saddle, when fitted.
      */
     trickGripHalf: number | undefined;
+    /*
+     * The treads the rider's feet rest in, by the rider's side
+     * (`IAutoMovieAffordance.footrests`): the stirrups the saddle hangs.
+     */
+    footrests: NonNullable<IAutoMovieAffordance["footrests"]>;
     /*
      * Actual rendered barrel.
      */

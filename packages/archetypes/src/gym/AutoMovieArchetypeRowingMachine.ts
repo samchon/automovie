@@ -111,6 +111,8 @@ export namespace AutoMovieArchetypeRowingMachine {
       extent: null,
       depth: seat.depth,
       width: seat.width,
+      // The rower's feet rest on the two stretcher plates.
+      footrests: { left: "leftFoot", right: "rightFoot" },
     });
     // The flywheel's housing over the front foot.
     builder.box("flywheel", v(0.5, 0.5, 0.3), v(0, top + 0.25, front - 0.15), {

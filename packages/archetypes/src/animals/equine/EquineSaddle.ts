@@ -109,6 +109,8 @@ export namespace EquineSaddle {
       length: d.seatSize,
       bar,
       trickGripHalf: trick ? SEAT_WIDTH / 2 : undefined,
+      // The rider's feet rest in the two stirrups laid below.
+      footrests: { left: "leftStirrup", right: "rightStirrup" },
       barrel,
       share: (100 * WEIGHT) / d.mass,
     });

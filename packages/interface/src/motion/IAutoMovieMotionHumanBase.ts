@@ -1,5 +1,5 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
+import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 
 /**
  * What carries a body: the base axis of the grammar. A person stands, sits on a
@@ -42,58 +42,24 @@ export namespace IAutoMovieMotionHumanBase {
 
   /**
    * A seat in the world, as the sitting actions take one: enough for the action
-   * that leaves it to know its height, its heading and which way off it is
-   * free.
+   * that leaves it to know its height, its heading, which way off it is free
+   * and where the sitter's feet and hands rest and hold. It is the sitting
+   * actions' own seat record (`IAutoMovieMotionHumanSeated.ISeat`) narrowed to
+   * those fields, so the two read the same.
    */
-  export interface ISeat {
-    /**
-     * The middle of the sitting surface's front edge, world metres; its height
-     * is the seat height.
-     */
-    at: IAutoMovieVector3;
-
-    /** The heading a sitter faces, degrees about +Y. */
-    yaw: number;
-
-    /**
-     * Depth back from the front edge, metres; deep enough for the thigh when
-     * absent.
-     */
-    depth?: number;
-
-    /**
-     * Whether the seated task uses the seat as a fixed working support, as on a
-     * rowing thwart.
-     */
-    workingSeat?: boolean;
-
-    /** Backrest height above the surface, metres; backless when absent. */
-    back?: number;
-
-    /**
-     * Whether the seat is sat astride, a leg on either side, as a saddle is;
-     * both legs ahead when absent.
-     */
-    astride?: boolean;
-
-    /**
-     * The side a seat sat astride is got onto and off from, as a horse is
-     * mounted from its left; either side when absent or `either`.
-     */
-    mount?: (readonly ["left", "right", "either"])[number];
-
-    /**
-     * Where each foot rests while seated, world metres; a foot with none is on
-     * the floor or hangs.
-     */
-    footrests?: Partial<Record<"left" | "right", IAutoMovieVector3>>;
-
-    /**
-     * Where each hand rests on an armrest while seated, world metres, so
-     * getting up can push on it; none when absent.
-     */
-    armrests?: Partial<Record<"left" | "right", IAutoMovieVector3>>;
-  }
+  export type ISeat = Pick<
+    IAutoMovieMotionHumanSeated.ISeat,
+    | "at"
+    | "yaw"
+    | "depth"
+    | "workingSeat"
+    | "back"
+    | "astride"
+    | "mount"
+    | "footrests"
+    | "armrests"
+    | "handholds"
+  >;
 
   /** A body on any other base. */
   export interface IPlain {

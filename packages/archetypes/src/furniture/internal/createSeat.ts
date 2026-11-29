@@ -94,6 +94,10 @@ export function createSeat(
     depth,
     width,
     ...(back === undefined ? {} : { back }),
+    // A bar stool's sitter rests each foot on its own half of the footrest.
+    ...(kind === "barStool"
+      ? { footrests: { left: "leftFootrest", right: "rightFootrest" } }
+      : {}),
   });
 
   // What carries the seat: a column on a five-star base, a plinth, or four legs.
@@ -162,6 +166,23 @@ export function createSeat(
         length: 2 * x,
         aperture: 0.024,
       });
+      // Each half of the bar, the one a foot rests on, its frame at the
+      // half's middle.
+      for (const [id, sx] of [
+        ["leftFootrest", 1],
+        ["rightFootrest", -1],
+      ] as const)
+        builder.affordance({
+          id,
+          kind: "bar",
+          symmetry: "round",
+          frame: AutoMovieArchetypeFrame.upright(
+            AutoMovieEngineVector3.create((sx * x) / 2, rest, z),
+          ),
+          extent: null,
+          length: x,
+          aperture: 0.024,
+        });
     }
   }
 

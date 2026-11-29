@@ -160,6 +160,8 @@ export function createWheelchair(
     depth: d.seatDepth,
     width: d.seatWidth,
     back: d.backHeight,
+    // The sitter's feet rest on the two footplates.
+    footrests: { left: "leftFootplate", right: "rightFootplate" },
   });
 
   // Each side: the frame's upright to the push handle, the armrest, the footplate, the rear wheel and its rim, the caster.

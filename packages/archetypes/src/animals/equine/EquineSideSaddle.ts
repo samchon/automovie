@@ -100,6 +100,9 @@ export namespace EquineSideSaddle {
       extent: null,
       depth: WIDTH / 2 + 0.02,
       width: d.seatSize / 2,
+      // The left foot rests in the one stirrup laid below; the right leg lies
+      // over the fixed head.
+      footrests: { left: "leftStirrup" },
     });
 
     // The fixed head rises at the front just left of the spine; the right thigh lies over its top.

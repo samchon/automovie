@@ -60,6 +60,9 @@ export namespace AutoMovieArchetypeSeat {
    * - `leftArm`, `rightArm`: the armrest pads, on the sitter's left (`+X`) and
    *   right; the office chair, the armchair and the sofa.
    * - `footrest`: the bar a bar stool's sitter puts the feet on.
+   * - `leftFootrest`, `rightFootrest`: each half of that bar, on the sitter's
+   *   left (`+X`) and right, the one each foot rests on; the bar stool's seat
+   *   names them as its footrests.
    * - `lie`: the whole sitting surface as a place to lie; the bench and the sofa.
    */
   export type Affordance =
@@ -69,6 +72,8 @@ export namespace AutoMovieArchetypeSeat {
     | "leftArm"
     | "rightArm"
     | "footrest"
+    | "leftFootrest"
+    | "rightFootrest"
     | "lie";
 
   /**

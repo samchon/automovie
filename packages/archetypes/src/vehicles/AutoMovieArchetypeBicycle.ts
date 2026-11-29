@@ -147,6 +147,8 @@ export namespace AutoMovieArchetypeBicycle {
       depth: AutoMovieArchetypeBicycle.SADDLE,
       width: d.saddleWidth,
       astride: true,
+      // The rider's feet rest on the two pedals the crank carries.
+      footrests: { left: "leftPedal", right: "rightPedal" },
     });
 
     // The handlebar and a grip at each end, taken from above.

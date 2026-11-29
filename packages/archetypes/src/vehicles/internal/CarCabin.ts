@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -102,6 +105,8 @@ export namespace CarCabin {
       "driver",
       AutoMovieEngineVector3.create(reference.x, l.surface, reference.z),
       0.5,
+      { left: "driverLeftRest", right: "accelerator" },
+      { right: "rightSteeringGrip" },
     );
     seat(
       builder,
@@ -110,6 +115,7 @@ export namespace CarCabin {
       "passenger",
       AutoMovieEngineVector3.create(-reference.x, l.surface, reference.z),
       0.5,
+      { left: "passengerLeftRest", right: "passengerRightRest" },
     );
     if (l.kind !== "van")
       seat(
@@ -456,6 +462,10 @@ function door(
  * Parameter reference: The middle of the cushion's surface under the seating
  * reference point, which lies 0.1 m ahead of the back.
  * Parameter width: The cushion's width.
+ * Parameter footrests: The affordances its sitter's feet rest on
+ * (`IAutoMovieAffordance.footrests`); the nearest pedal's when absent.
+ * Parameter handholds: The affordances its sitter's hands hold getting in and
+ * seated (`IAutoMovieAffordance.handholds`); none when absent.
  */
 function seat(
   builder: AutoMovieArchetypeBuilder<
@@ -467,6 +477,8 @@ function seat(
   name: string,
   reference: IAutoMovieVector3,
   width: number,
+  footrests?: IAutoMovieAffordance["footrests"],
+  handholds?: IAutoMovieAffordance["handholds"],
 ): void {
   const depth: number = 0.48;
   const rear: number = reference.z - 0.1;
@@ -496,6 +508,8 @@ function seat(
     depth,
     width,
     back: 0.6,
+    ...(footrests === undefined ? {} : { footrests }),
+    ...(handholds === undefined ? {} : { handholds }),
   });
 
   // A back whose recline is 0 does not recline, so it has no hinge: a hinge's travel must be positive.

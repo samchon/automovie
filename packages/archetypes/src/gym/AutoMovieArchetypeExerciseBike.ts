@@ -110,6 +110,8 @@ export namespace AutoMovieArchetypeExerciseBike {
       depth: AutoMovieArchetypeExerciseBike.SADDLE,
       width: d.saddleWidth,
       astride: true,
+      // The rider's feet rest on the two pedals the crank carries.
+      footrests: { left: "leftPedal", right: "rightPedal" },
     });
     const grip: number = AutoMovieArchetypeExerciseBike.GRIP;
     builder.rod(

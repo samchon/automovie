@@ -155,6 +155,11 @@ export namespace AutoMovieArchetypeMotorcycle {
 
       // A scooter is sat on with the legs ahead on its floorboard.
       astride: kind === "motorcycle",
+      // Each foot on its own side of a scooter's floorboard, or on its peg.
+      footrests:
+        kind === "scooter"
+          ? { left: "leftFloorboard", right: "rightFloorboard" }
+          : { left: "leftFootrest", right: "rightFootrest" },
     });
     const bar: IAutoMovieVector3 = v(0, d.seatHeight + 0.22, half - 0.32);
     builder.rod(
