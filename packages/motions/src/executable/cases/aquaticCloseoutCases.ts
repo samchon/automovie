@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AquaticSailBounds } from "../../sport/internal/AquaticSailBounds";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { aquaticCloseoutStages } from "./internal/aquaticCloseoutStages";
@@ -95,9 +96,15 @@ export function aquaticCloseoutCases(
     }),
     attempt(named("sail"), (name: string): IMotionCaptureCase => {
       const take: AutoMovieMotionHumanPerformance = takes.sail;
-      const boom: number =
-        (take.state("dinghy", take.duration).boom ?? 0) -
-        (take.state("dinghy", 0).boom ?? 0);
+      // A tack is the boom crossing to the other side. The boom is read from
+      // the helm-in instant, when the helm has sheeted it to its trim, to the
+      // tack's end. It passes when the boom ends on the opposite side of the
+      // centreline and each side reaches the law's own close-hauled trim
+      // (`AquaticSailBounds.CLOSE_HAULED`).
+      const sheeted: number =
+        take.state("dinghy", take.instant({ of: "helm/tack", event: "helmIn" }))
+          .boom ?? 0;
+      const tacked: number = take.state("dinghy", take.duration).boom ?? 0;
       return {
         name,
         times: FamilyCaseKit.times(take, 0.25, []),
@@ -108,8 +115,10 @@ export function aquaticCloseoutCases(
         verdicts: [
           verdict(
             "the helm's tack swings the boom across",
-            Math.abs(boom) > 30,
-            `boom moved ${boom.toFixed(1)} degrees`,
+            sheeted * tacked < 0 &&
+              Math.min(Math.abs(sheeted), Math.abs(tacked)) >=
+                AquaticSailBounds.CLOSE_HAULED,
+            `boom ${sheeted.toFixed(1)} degrees at helm-in, ${tacked.toFixed(1)} at the end, close-hauled ${AquaticSailBounds.CLOSE_HAULED}`,
           ),
           verdict(
             "both sailors bear on the one hull",
@@ -125,8 +134,11 @@ export function aquaticCloseoutCases(
       const legsUp: number = take.instant({ of: "dive", event: "legsUp" });
       const bottom: number = take.instant({ of: "dive", event: "bottom" });
       const ascend: number = take.instant({ of: "dive", event: "ascend" });
+      // The pelvis itself: a head-down diver's posture root stands a hip's
+      // height above it.
       const depth: number =
-        aquaticCloseoutStages.WATER - take.posture("diver", bottom).root.y;
+        aquaticCloseoutStages.WATER -
+        take.bones("diver", bottom).get("hips")!.worldPosition.y;
       return {
         name,
         times: FamilyCaseKit.times(take, 0.25, [

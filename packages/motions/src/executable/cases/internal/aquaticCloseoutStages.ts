@@ -1,5 +1,9 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieComposition,
   IAutoMovieMotionHumanAquatic,
@@ -22,8 +26,8 @@ import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotio
 /*
  * The integrated aquatic closeout stagings of #3803, each one take through
  * the public chain and performance, shared by the capture cases and the
- * closeout test so both read the same take. The craft, bicycle, helmet and
- * rack models and the bicycle's course come in a kit (`IKit`): no product
+ * closeout test so both read the same take. The craft, fin, bicycle, helmet
+ * and rack models and the bicycle's course come in a kit (`IKit`): no product
  * package depends on `archetypes`, so a host that may, such as the test,
  * supplies the stock archetypes:
  *
@@ -62,6 +66,13 @@ export namespace aquaticCloseoutStages {
 
     /** A dinghy with helm and crew decks, boom, rudder and sheet. */
     dinghy: IAutoMovieMotionHumanObject.IModel;
+
+    /**
+     * A full-foot swim fin: its local origin at the pocket's heel, `+Y` up and
+     * `+Z` toward the blade, its `wear` socket at the ankle and its `blade`
+     * with width and depth.
+     */
+    fin: IAutoMovieMotionHumanObject.IModel;
 
     /** A bicycle with a saddle, grips and pedals. */
     bicycle: IAutoMovieMotionHumanObject.IModel;
@@ -271,8 +282,13 @@ export namespace aquaticCloseoutStages {
   }
 
   /*
-   * A helm on the tiller extension and a crew on the main sheet tack one
-   * dinghy; the helm drives the boom and rudder.
+   * A helm on the tiller extension and a crew tack one dinghy; the helm
+   * drives the boom and rudder. Nobody holds the main sheet. On a
+   * centre-mainsheet dinghy it is the helm's forward hand's control, and the
+   * crew's are the jib sheets, which the dinghy does not model. Its tail
+   * cannot reach the crew: it leads up from a floor block 0.85 m aft of the
+   * crew deck. This forward-facing helm cannot take it together with the
+   * extension either, since the extension's grip lies behind the hips.
    */
   export function sail(
     body: IAutoMovieMotionHumanBody,
@@ -315,7 +331,8 @@ export namespace aquaticCloseoutStages {
               kind: "sailTack",
               role: "helm",
               support: "dinghy",
-              leftGrip: "tillerEnd",
+              // The extension's own handle; `tillerEnd` is the joint it swings on.
+              leftGrip: "tiller",
               boom: "boom",
               rudder: "rudder",
               water: 0,
@@ -328,7 +345,6 @@ export namespace aquaticCloseoutStages {
               kind: "sailTack",
               role: "crew",
               support: "dinghy",
-              rightGrip: "mainSheet",
               water: 0,
             },
             "crew/tack",
@@ -338,11 +354,36 @@ export namespace aquaticCloseoutStages {
     });
   }
 
-  /* A duck dive from the surface to the authored depth and its ascent. */
+  /*
+   * A duck dive from the surface to the authored depth and its ascent, a fin
+   * worn on each foot from the film's start: the dive reads the left fin's
+   * blade (`IAutoMovieMotionHumanAquatic.IParams.prop`).
+   */
   export function dive(
     body: IAutoMovieMotionHumanBody,
     seed: string,
+    kit: IKit,
   ): AutoMovieMotionHumanPerformance {
+    // The foot bone's frame is the world's at rest with its origin at the
+    // ankle, so the fin stands unturned, its toe ahead, with its `wear`
+    // socket on the ankle.
+    const wear: IAutoMovieVector3 = site(kit.fin, "wear");
+    function fin(side: AutoMovieHumanSide): IAutoMovieMotionHumanProp {
+      return {
+        ...AutoMovieMotionHumanObject.prop(`${side}Fin`, kit.fin, {
+          at: { x: 0, y: WATER, z: 0 },
+          yaw: 0,
+        }),
+        worn: {
+          subject: "diver",
+          bone: `${side}Foot`,
+          offset: {
+            position: AutoMovieEngineVector3.scale(wear, -1),
+            rotation: AutoMovieEngineQuaternion.identity(),
+          },
+        },
+      };
+    }
     return new AutoMovieMotionHumanPerformance({
       seed,
       laws: [AutoMovieMotionHumanSwim.aquatic],
@@ -355,9 +396,10 @@ export namespace aquaticCloseoutStages {
           proficiency: { level: "trained" },
         },
       ],
+      props: [fin("left"), fin("right")],
       composition: AutoMovieMotionHumanChain.subject("diver").registered(
         "aquatic",
-        { kind: "duckDive", water: WATER, depth: 2 },
+        { kind: "duckDive", water: WATER, depth: 2, prop: "leftFin" },
         "dive",
       ).node,
     });
@@ -663,7 +705,7 @@ export namespace aquaticCloseoutStages {
       crew: crew(body, `${seed}-crew`, kit),
       craft: craft(body, `${seed}-craft`, kit),
       sail: sail(body, `${seed}-sail`, kit),
-      dive: dive(body, `${seed}-dive`),
+      dive: dive(body, `${seed}-dive`, kit),
       triathlon: triathlon(body, `${seed}-triathlon`, kit),
     };
   }

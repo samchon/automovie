@@ -6,6 +6,7 @@ import {
   AutoMovieArchetypeDoubleScull,
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeKayak,
+  AutoMovieArchetypeSwimFin,
   AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
@@ -91,6 +92,7 @@ function stockKit(): aquaticCloseoutStages.IKit {
     canoe: AutoMovieArchetypeCanoe.create({ id: "canoe" }),
     kayak: AutoMovieArchetypeKayak.create({ id: "kayak" }),
     dinghy: AutoMovieArchetypeDinghy.create({ id: "dinghy" }),
+    fin: AutoMovieArchetypeSwimFin.create({ id: "fin" }),
     bicycle,
     helmet: AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" }),
     rack: AutoMovieArchetypeTable.create({
