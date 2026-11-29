@@ -344,6 +344,19 @@ export function HumanArmTrajectoryEvaluate(
             `the hand ${slide.toFixed(1)} mm off its site along the surface at ${times[k]!.toFixed(3)} s, beyond the region's ${(1000 * site.disc).toFixed(0)} mm`,
         );
         objective += T.SITE * slide * slide;
+        // A touch is met exactly (`T.TOUCH`): its whole miss, across the
+        // surface and along it, past that fails the waypoint.
+        if (site.touch === true) {
+          const miss: number = AutoMovieEngineVector3.length(off);
+          if (miss > T.TOUCH)
+            note(
+              miss,
+              "site",
+              () =>
+                `the hand ${miss.toFixed(3)} mm off its touch at ${times[k]!.toFixed(3)} s`,
+              T.TOUCH - M.TOLERANCE,
+            );
+        }
         note(
           -lift,
           "lift",

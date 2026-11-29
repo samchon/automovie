@@ -144,6 +144,14 @@ export interface IAutoMovieHumanLimbGoal {
    * this goal alone, of width zero: the planner reads the goal as it is.
    */
   family?: IAutoMovieHumanLimbGoal.IFamily;
+
+  /**
+   * Whether the hand touches its site at this instant (a ball it pushes off,
+   * a sphere its palms close on): the arm planner meets the site exactly, to
+   * the precision the touch is read to, or refuses the instant, rather than
+   * within the site's region. Within the region when absent.
+   */
+  touch?: true;
 }
 
 /** Companion types of {@link IAutoMovieHumanLimbGoal}. */

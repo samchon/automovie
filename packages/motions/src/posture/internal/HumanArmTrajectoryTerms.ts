@@ -43,6 +43,15 @@ export namespace HumanArmTrajectoryTerms {
   export const ROTATION: number = 10;
 
   /*
+   * How far a touching hand's site may be missed, millimetres: a micrometre,
+   * the precision the touch and the palms' closure on a sphere are read to
+   * (`HumanPropCatchHands.touches`, `catchObjectSphereHands.inspect`). A site
+   * the law states as a touch (`IAutoMovieHumanLimbGoal.touch`) is met to it
+   * or the waypoint fails; the swivel circle and the evaluation read it alike.
+   */
+  export const TOUCH: number = 1e-3;
+
+  /*
    * Weight of a squared millimetre of an elbow's or a wrist's step.
    */
   export const LENGTH: number = 0.01;

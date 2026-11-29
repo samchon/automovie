@@ -80,6 +80,11 @@ export namespace HumanArmTrajectoryModel {
      * it). A site of the body or another body rides nothing.
      */
     on?: ISiteOn;
+    /*
+     * Whether the hand touches the site here (`IAutoMovieHumanLimbGoal.touch`):
+     * it is met to `HumanArmTrajectoryTerms.TOUCH` or the waypoint fails.
+     */
+    touch?: true;
   }
 
   /*

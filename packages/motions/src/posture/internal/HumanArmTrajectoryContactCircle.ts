@@ -120,7 +120,9 @@ export function HumanArmTrajectoryContactCircle(
   // tolerance, metres: what the trajectory's admission accepts (a site
   // missed only past `M.TOLERANCE` beyond its disc), so a zero disc is not
   // asked to hold to the rounding of the fit.
-  const reach: number = site.disc + M.TOLERANCE / 1000;
+  // A touch is met exactly (`HumanArmTrajectoryTerms.TOUCH`).
+  const reach: number =
+    site.touch === true ? T.TOUCH / 1000 : site.disc + M.TOLERANCE / 1000;
   const branches: IBranch[] = [];
   function add(
     offset: IAutoMovieVector3,

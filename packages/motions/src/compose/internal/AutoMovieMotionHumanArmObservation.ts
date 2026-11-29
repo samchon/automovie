@@ -357,8 +357,14 @@ export namespace AutoMovieMotionHumanArmObservation {
       ...(carry.skinDistance === undefined
         ? {}
         : { skinDistance: carry.skinDistance }),
-      disc: carry.disc ?? AutoMovieMotionHumanAuditTangle.BUILT,
+      // A touch is met exactly: its site has no region
+      // (`IAutoMovieHumanLimbGoal.touch`).
+      disc:
+        goal.touch === true
+          ? 0
+          : (carry.disc ?? AutoMovieMotionHumanAuditTangle.BUILT),
       ...(world.rotation === undefined ? {} : { rotation: world.rotation }),
+      ...(goal.touch === true ? { touch: true as const } : {}),
     };
   }
 }

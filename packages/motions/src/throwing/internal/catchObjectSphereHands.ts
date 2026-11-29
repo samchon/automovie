@@ -14,6 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
@@ -269,4 +270,4 @@ interface ICandidate {
   facing: number;
 }
 
-const CONTACT_PRECISION: number = 1e-6;
+const CONTACT_PRECISION: number = HumanArmTrajectoryTerms.TOUCH / 1000;
