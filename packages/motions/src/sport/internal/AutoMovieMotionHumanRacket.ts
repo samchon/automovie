@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
@@ -27,6 +30,7 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { courtStroke } from "./courtStroke";
 import { racketClock } from "./racketClock";
 import { racketStance } from "./racketStance";
@@ -38,7 +42,9 @@ import { racketStance } from "./racketStance";
  * - Ready position: the feet step in sequence to two shoulder widths, the pelvis
  *   lowers by 4 % of stature and the trunk leans 15 degrees, the racket hand on
  *   the handle at waist height before the body and the other hand a hand ahead
- *   on the throat (provisional places).
+ *   on the throat (provisional places). The racket rides the trunk: the
+ *   handle's place, read on the standing body, is carried with the shoulders
+ *   and the trunk's heading.
  * - Split step: from the ready position's width, a small hop of 3 % of the
  *   stature (provisional) in 0.3 s, landing a quarter shoulder width wider on
  *   each side, the step that precedes every stroke (Elliott et al. 1986 place
@@ -168,6 +174,40 @@ export namespace AutoMovieMotionHumanRacket {
     }
 
     if (p.kind === "readyPosition" || p.kind === "splitStep") {
+      // The racket rides the trunk that holds it. Its handle's place, at
+      // waist height before the standing body (the grid's place), is kept in
+      // the trunk's own frame from the shoulders. It is carried with the
+      // posture's shoulders and heading, so the stance's lean and the split
+      // step's hop move the hands with the arms that hold them. A place read
+      // off the pelvis would hold still while the unloading trunk rises in the
+      // hop, and the arms would fold about the hands.
+      const standing: IAutoMovieMotionHumanPosture = {
+        root: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        joints: {},
+        limbs: {},
+      };
+      const handle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        AutoMovieMotionHumanPlaced.grid(body, standing, side, {
+          height: "waist",
+          lateral: "centre",
+          distance: "mid",
+        }),
+        AutoMovieMotionHumanPlaced.shoulders(body, standing),
+      );
+      function racketPlace(
+        posture: IAutoMovieMotionHumanPosture,
+      ): IAutoMovieVector3 {
+        return AutoMovieEngineVector3.add(
+          AutoMovieMotionHumanPlaced.shoulders(body, posture),
+          AutoMovieEngineQuaternion.rotateVector(
+            humanPostureHeading(posture),
+            handle,
+          ),
+        );
+      }
       const stance: ReturnType<typeof racketStance> = racketStance(
         context,
         clock,
@@ -181,26 +221,13 @@ export namespace AutoMovieMotionHumanRacket {
         held = motionHumanHeld(context, side, p.implement);
       primitives.push(
         ...stance.primitives,
-        ...grip(
-          side,
-          (posture: IAutoMovieMotionHumanPosture) =>
-            AutoMovieMotionHumanPlaced.grid(body, posture, side, {
-              height: "waist",
-              lateral: "centre",
-              distance: "mid",
-            }),
-          "front",
-        ),
+        ...grip(side, racketPlace, "front"),
         ...grip(
           other,
           // A hand's length ahead of the racket hand along the heading, on the racket's throat.
           (posture: IAutoMovieMotionHumanPosture) =>
             AutoMovieEngineVector3.add(
-              AutoMovieMotionHumanPlaced.grid(body, posture, side, {
-                height: "waist",
-                lateral: "centre",
-                distance: "mid",
-              }),
+              racketPlace(posture),
               local(posture, { x: 0, y: 0, z: m.hand }),
             ),
           "front",
