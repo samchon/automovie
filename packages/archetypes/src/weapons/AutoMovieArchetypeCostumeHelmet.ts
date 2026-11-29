@@ -42,8 +42,9 @@ export namespace AutoMovieArchetypeCostumeHelmet {
     | "width";
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance id `wear`: the centre of the head the helmet covers, an
+   * unrotated socket at the model's origin with `+Y` up, where the piece rides
+   * the wearer's head bone.
    */
   export type Affordance = "wear";
 

@@ -52,8 +52,9 @@ export namespace AutoMovieArchetypeStageHandBowProp {
     | "nockHeight";
 
   /**
-   * The createBow contact set its shared construction types. This producer
-   * builds grip, lowerLimb, nock, rest, string, upperLimb.
+   * The bows' shared affordance ids, documented on
+   * `AutoMovieArchetypeBow.Affordance`. This producer builds `grip`, `string`,
+   * `nock`, `rest`, `upperLimb` and `lowerLimb`.
    */
   export type Affordance = AutoMovieArchetypeBow.Affordance;
 

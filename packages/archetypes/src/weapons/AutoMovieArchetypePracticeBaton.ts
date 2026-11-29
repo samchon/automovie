@@ -36,8 +36,14 @@ export namespace AutoMovieArchetypePracticeBaton {
   export type Dimension = "diameter" | "length" | "mass";
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids. The baton stands on its butt along `+Y`:
+   *
+   * - `grip`: the 0.12 m run near the butt that one hand holds in a power grip
+   *   round the baton's `diameter`, framed on the axis 8 cm up with `+X` along
+   *   the baton and `+Y` toward `-Z`, the side the hand closes from; any turn
+   *   about it is the same grasp.
+   * - `strike`: the striking place on the `+Z` surface 5.5 in (0.14 m) below the
+   *   tip, its `+Y` out along `+Z`, where a blow lands.
    */
   export type Affordance = "grip" | "strike";
 

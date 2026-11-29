@@ -37,8 +37,9 @@ export namespace AutoMovieArchetypeCostumeGreave {
   export type Dimension = "depth" | "height" | "mass" | "thickness" | "width";
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance id `wear`: the centre of the lower leg the greave covers, an
+   * unrotated socket at the model's origin with `+Y` up the shin, where the
+   * piece rides the lower leg's bone.
    */
   export type Affordance = "wear";
 

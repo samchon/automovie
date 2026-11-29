@@ -35,9 +35,9 @@ export namespace AutoMovieArchetypeStageQuiver {
   export type Dimension = "diameter" | "length" | "mass";
 
   /**
-   * The createHolster contact set its shared construction types. This producer
-   * builds belt, slot1, slot10, slot11, slot12, slot2, slot3, slot4, slot5,
-   * slot6, slot7, slot8, slot9, socket, strap.
+   * The carriers' shared affordance ids, documented on
+   * `AutoMovieArchetypeHolster.Affordance`. This producer builds `belt`,
+   * `strap`, `socket` and the twelve slots `slot1` to `slot12`.
    */
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 

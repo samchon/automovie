@@ -35,8 +35,22 @@ export namespace AutoMovieArchetypeStageStockBowProp {
   export type Dimension = "brace" | "depth" | "length" | "mass";
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The bows' shared affordance ids, documented on
+   * `AutoMovieArchetypeBow.Affordance`, as a crossbow builds them:
+   *
+   * - `grip`: the stock contact beside the trigger, held by the shooting hand.
+   * - `trigger`: the trigger under the stock.
+   * - `foreEnd`: the supporting hand's contact under the fore-end.
+   * - `butt`: the stock's end, set against the shoulder or cheek.
+   * - `rail`: the fixed forward-facing presentation mark along the top.
+   * - `stirrup`: the stirrup ahead of the fore-end, where a foot holds the bow
+   *   down while it is spanned.
+   * - `crank`: the cranequin's crank, which the string follows as it is wound.
+   * - `string`, `nock`: the string's nocking point, drawn back along `+Z`, and
+   *   the point on it where a bolt's nock sits, riding `string`.
+   * - `rest`: where the bolt's shaft lies.
+   * - `upperLimb`, `lowerLimb`: the bow halves toward `+X` and `-X`, turning
+   *   about the bow's centre as the string is drawn.
    */
   export type Affordance =
     | "butt"

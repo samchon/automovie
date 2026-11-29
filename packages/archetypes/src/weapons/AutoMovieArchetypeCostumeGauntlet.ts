@@ -38,8 +38,9 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
   export type Dimension = "depth" | "height" | "mass" | "thickness" | "width";
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance id `wear`: the centre of the hand the gauntlet covers, an
+   * unrotated socket at the model's origin with `+Y` along the hand, where the
+   * piece rides the chosen hand's bone.
    */
   export type Affordance = "wear";
 

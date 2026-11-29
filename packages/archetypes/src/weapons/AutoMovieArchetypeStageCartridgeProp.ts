@@ -35,8 +35,9 @@ export namespace AutoMovieArchetypeStageCartridgeProp {
   export type Dimension = "diameter" | "length" | "mass";
 
   /**
-   * The createProjectile contact set its shared construction types. This
-   * producer builds end, grip.
+   * The projectiles' shared affordance ids, documented on
+   * `AutoMovieArchetypeProjectile.Affordance`. This producer builds `grip` and
+   * `end`.
    */
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 

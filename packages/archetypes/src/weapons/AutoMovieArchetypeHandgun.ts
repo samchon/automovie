@@ -74,12 +74,24 @@ export namespace AutoMovieArchetypeHandgun {
    *   the slide.
    * - `muzzle`: the end of the barrel, facing forward.
    * - `magazine`: the magazine well under the grip, a socket facing down.
-   * - `hammer`, `cylinder`, `gate`, `chamber1` to `chamber6`: a revolver's
-   *   hammer, its cylinder following it, its loading gate and the chambers on
-   *   the cylinder's rear face (`HandgunActions.revolver`).
-   * - `cock`, `spur`, `frizzen`, `pan`: a flintlock pistol's lock
-   *   (`AutoMovieArchetypeFirearm.layFlintlock`), the spur the cock's thumb
-   *   piece riding it.
+   * - `hammer`: a revolver's hammer, a hinge at the bore's height whose travel
+   *   cocks it back to full cock.
+   * - `cylinder`: a revolver's cylinder, a knob turning about its axis that
+   *   follows the hammer, one chamber's sixth of a turn as the hammer reaches
+   *   full cock.
+   * - `gate`: a revolver's loading gate on the frame's `-X` side, the shooter's
+   *   right, behind the cylinder, a hinge swung open to load.
+   * - `chamber1` to `chamber6`: the chambers' mouths on the cylinder's rear face,
+   *   sockets whose `+Y` points back along `-Z`, each riding the cylinder; a
+   *   round is loaded into one through the open gate.
+   * - `cock`: a flintlock pistol's cock, a hinge on the lock behind the touch
+   *   hole whose travel draws it back to full cock.
+   * - `spur`: the cock's thumb piece at its jaw, a handle the thumb draws back in
+   *   a precision grip, riding `cock`.
+   * - `frizzen`: the flintlock's frizzen ahead of the pan, a hinge that opens to
+   *   uncover the pan.
+   * - `pan`: the flintlock's priming pan beside the touch hole, a socket facing
+   *   up where the priming powder goes.
    */
   export type Affordance =
     | "grip"

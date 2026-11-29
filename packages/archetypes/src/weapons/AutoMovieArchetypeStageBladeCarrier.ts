@@ -37,8 +37,9 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
   export type Dimension = "length" | "mass" | "thickness" | "width";
 
   /**
-   * The createHolster contact set its shared construction types. This producer
-   * builds belt, mouth.
+   * The carriers' shared affordance ids, documented on
+   * `AutoMovieArchetypeHolster.Affordance`. This producer builds `belt` and
+   * `mouth`.
    */
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 

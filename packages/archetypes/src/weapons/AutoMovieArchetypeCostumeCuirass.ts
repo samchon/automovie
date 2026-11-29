@@ -38,8 +38,9 @@ export namespace AutoMovieArchetypeCostumeCuirass {
   export type Dimension = "depth" | "height" | "mass" | "thickness" | "width";
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance id `wear`: the centre of the torso the cuirass covers, an
+   * unrotated socket at the model's origin with `+Y` up the torso, where the
+   * piece rides the torso's bone.
    */
   export type Affordance = "wear";
 

@@ -39,8 +39,9 @@ export namespace AutoMovieArchetypeStageShaftToken {
   export type Dimension = "diameter" | "head" | "headWidth" | "length" | "mass";
 
   /**
-   * The createProjectile contact set its shared construction types. This
-   * producer builds nock, nockGrip, shaft, tip.
+   * The projectiles' shared affordance ids, documented on
+   * `AutoMovieArchetypeProjectile.Affordance`. This producer builds `shaft`,
+   * `tip`, `nock` and `nockGrip`.
    */
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 

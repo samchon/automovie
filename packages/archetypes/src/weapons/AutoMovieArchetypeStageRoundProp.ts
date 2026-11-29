@@ -38,8 +38,9 @@ export namespace AutoMovieArchetypeStageRoundProp {
   export type Dimension = "diameter" | "mass";
 
   /**
-   * The createProjectile contact set its shared construction types. This
-   * producer builds body.
+   * The projectiles' shared affordance ids, documented on
+   * `AutoMovieArchetypeProjectile.Affordance`. This producer builds only the
+   * `body`.
    */
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 

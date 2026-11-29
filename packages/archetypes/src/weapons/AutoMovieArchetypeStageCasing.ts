@@ -23,7 +23,16 @@ export namespace AutoMovieArchetypeStageCasing {
     return createStageCasingImplementation(params);
   }
 
-  /** The pinch across the body and the open mouth. */
+  /**
+   * The affordance ids. The case stands along `+Y` from its rim at the origin:
+   *
+   * - `grip`: the body above the rim, a handle the fingertips pinch in a
+   *   precision grip across the case's base diameter, framed at the body's
+   *   middle with `+X` up the case and `+Y` along `+Z`; any turn about it is
+   *   the same grasp.
+   * - `mouth`: the open neck at the case's `length`, an unrotated socket facing
+   *   up.
+   */
   export type Affordance = "grip" | "mouth";
 
   /** The case length, the rim diameter and the mass. */

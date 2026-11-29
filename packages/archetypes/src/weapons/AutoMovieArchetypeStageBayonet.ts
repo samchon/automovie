@@ -30,8 +30,17 @@ export namespace AutoMovieArchetypeStageBayonet {
   }
 
   /**
-   * The socket that mates with the musket's bayonet frame, the tube a hand
-   * holds, and the blade's tip.
+   * The affordance ids. The blade runs along `+Y` from its shoulder at the
+   * origin, the socket tube one crank behind it toward `-Z`:
+   *
+   * - `socket`: the tube's front end on its axis, an unrotated socket sharing the
+   *   blade's axes; placed on the musket's `bayonet` frame, it slides the tube
+   *   over the muzzle and hangs the blade below the barrel.
+   * - `handle`: the socket tube, its whole `socket` length, a handle a hand
+   *   closes on in a power grip to draw or fix the bayonet, with `+X` along the
+   *   tube and `+Y` along `+Z`; any turn about it is the same grasp.
+   * - `tip`: the blade's point at its `blade` length, an unrotated working
+   *   surface whose `+Y` runs out along the blade.
    */
   export type Affordance = "socket" | "handle" | "tip";
 
