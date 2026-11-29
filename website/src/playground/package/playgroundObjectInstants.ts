@@ -86,11 +86,18 @@ export namespace playgroundObjectInstants {
   /**
    * The composition the waited-on actions are placed in: every action that
    * syncs to or is cut on a waiting object's cue tracks stated without that
-   * timing, those tracks not being published while the object holds.
+   * timing, those tracks not being published while the object holds. A chain
+   * that places a waited-on action ends with the last action anything placed
+   * there needs: the actions the objects wait on and every action a kept action
+   * syncs to or is cut on, each with the chain before it. An action is placed
+   * from the actions before it in its chain and the instants it is timed to, so
+   * the actions after are left unplanned; a chain that places none of them is
+   * kept whole.
    *
    * @param composition The composition.
    * @param waits The waiting objects' subjects (`waiting`).
-   * @returns The composition with that timing left out.
+   * @returns The composition with that timing and the chains' unread ends left
+   *   out.
    */
   export function held(
     composition: IPlaygroundComposition,
@@ -108,6 +115,37 @@ export namespace playgroundObjectInstants {
         ...(over === undefined ? {} : { over: over.map(strip) }),
       };
     }
+    // The last action each chain keeps, by performer: grown from the
+    // waited-on actions over the anchors the kept actions are timed to,
+    // until no kept action names an anchor past its chain's end.
+    const last: Map<IPlaygroundComposition.IPerformer, number> = new Map();
+    function need(anchor: string): boolean {
+      const found: IFound | undefined = anchored(composition, anchor);
+      if (
+        found === undefined ||
+        (last.get(found.performer) ?? -1) >= found.index
+      )
+        return false;
+      last.set(found.performer, found.index);
+      return true;
+    }
+    for (const object of composition.objects ?? [])
+      if (waits.has(object.subject))
+        for (const instant of instants(object)) need(instant.of);
+    for (let grown: boolean = true; grown; ) {
+      grown = false;
+      for (const performer of composition.performers)
+        for (const action of kept(performer).flatMap(flatten))
+          for (const anchor of timedTo(action)) grown = need(anchor) || grown;
+    }
+    function kept(
+      performer: IPlaygroundComposition.IPerformer,
+    ): IPlaygroundComposition.IAction[] {
+      const index: number | undefined = last.get(performer);
+      return index === undefined
+        ? performer.actions
+        : performer.actions.slice(0, index + 1);
+    }
     return {
       ...composition,
       performers: composition.performers.map(
@@ -115,7 +153,7 @@ export namespace playgroundObjectInstants {
           performer: IPlaygroundComposition.IPerformer,
         ): IPlaygroundComposition.IPerformer => ({
           ...performer,
-          actions: performer.actions.map(strip),
+          actions: kept(performer).map(strip),
         }),
       ),
     };
@@ -250,17 +288,24 @@ export namespace playgroundObjectInstants {
     action: IPlaygroundComposition.IAction,
     waits: ReadonlySet<string>,
   ): string[] {
+    const tracks: string[] = timedTo(action);
+    return [...waits].filter((subject: string): boolean =>
+      tracks.some((track: string): boolean => track.startsWith(`${subject}:`)),
+    );
+  }
+
+  /*
+   * The anchors and cue tracks an action syncs to or is cut on.
+   */
+  function timedTo(action: IPlaygroundComposition.IAction): string[] {
     const cut: IAutoMovieIntent.IUntil | undefined =
       action.until === undefined
         ? undefined
         : AutoMovieEngineScheduleCut.normalize(action.until);
-    const tracks: string[] = [
+    return [
       ...(typeof action.sync?.of === "string" ? [action.sync.of] : []),
       ...(cut?.type === "anchor-event" ? [cut.of] : []),
     ];
-    return [...waits].filter((subject: string): boolean =>
-      tracks.some((track: string): boolean => track.startsWith(`${subject}:`)),
-    );
   }
 
   /*

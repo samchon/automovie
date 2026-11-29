@@ -41,11 +41,12 @@ export namespace PlaygroundPerformance {
   /**
    * Build a composition. An object that waits on an action's instant
    * (`IPlaygroundComposition.Seconds`) is placed after that action: the
-   * composition is first built with it holding at its start and the timing that
-   * waits on its own cue tracks left out (`playgroundObjectInstants.held`), its
-   * instants are read from that performance, and the composition is built again
-   * with them placed. Every read of the object before an instant sees it
-   * stationary in both, so the action it waits on plays as it was placed.
+   * composition is first built with it holding at its start, the timing that
+   * waits on its own cue tracks left out and each chain ending with the last
+   * action its instants need (`playgroundObjectInstants.held`), its instants
+   * are read from that performance, and the composition is built again with
+   * them placed. Every read of the object before an instant sees it stationary
+   * in both, so the action it waits on plays as it was placed.
    *
    * @param composition The composition.
    * @returns The performance and its figures.
