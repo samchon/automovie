@@ -153,7 +153,11 @@ for (const [route, target] of Object.entries(publishedExports)) {
 if (families.length === 0)
   throw new Error("No published archetype family entrypoints intersect root topic exports.");
 
-const body = [
+// The output is a TypeScript source under the repository's `format` patterns,
+// so it is written as prettier formats it with the repository's own config:
+// a later `pnpm run format` leaves it unchanged and `--check` compares like
+// with like.
+const raw = [
   "/**",
   " * Generated from @automovie/archetypes publishConfig.exports and its root",
   " * topic re-exports. Run `pnpm run generate:archetype-family-exports` to refresh.",
@@ -167,9 +171,14 @@ const body = [
   "} as const;",
   "",
 ].join("\n");
+const prettier = require("prettier");
+const body = await prettier.format(raw, {
+  ...(await prettier.resolveConfig(outputPath)),
+  filepath: outputPath,
+});
 
 const current = fs.existsSync(outputPath)
-  ? fs.readFileSync(outputPath, "utf8").replace(/^\uFEFF/, "")
+  ? fs.readFileSync(outputPath, "utf8").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n")
   : undefined;
 if (process.argv.includes("--check")) {
   if (current !== body) {
