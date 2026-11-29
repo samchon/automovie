@@ -260,7 +260,7 @@ So every opening's loop ends in a rounded end, not a point, and the same answer 
 
 **Which openings f1's rest figure has.** Both lid fissures and both nostrils. The mouth is closed: the reference's lips meet along a line with 0.0 to 1.2 mm of air. At rest the `lips` family therefore carries the line as a crease alone and the tree holds no oral cutter; the cutter exists as the expression's and the jaw's function and enters the tree when the opening is positive.
 
-**Eye.** A family, `eye`, on the canthal line, from 8 mm past endocanthion to 8 mm past exocanthion, sections square to the line. Its front arc is the lids as one closed sheet: from the brow's lower edge over the upper lid, across the closed fissure, over the lower lid to the cheek. Along it run the upper lid sulcus as an inflection line, the two margins, and the lid to cheek valley as an inflection line. Between the sulcus and the lower margin its radius is the globe's radius plus the lid's thickness, a prior. The fissure is cut by a cutter, `fissure`, on the eye's forward axis: its loop is the two margin lines closed by a rounded end at each canthus, with the margin's roll as the rim's radius. The globe is a sphere of its own at the globe's centre, in contact and not sewn.
+**Eye.** A family, `eye`, on the canthal line over its orbit cylinder's extent, half the orbit's breadth either side of the globe's centre, sections square to the line. (It first ran 8 mm past each canthus; past the cylinder its sections held no skin of its own.) Its front arc is the lids as one closed sheet: from the brow's lower edge over the upper lid, across the closed fissure, over the lower lid to the cheek. Along it run the upper lid sulcus as an inflection line, the two margins, and the lid to cheek valley as an inflection line. Between the sulcus and the lower margin its radius is the globe's radius plus the lid's thickness, a prior. The fissure is cut by a cutter, `fissure`, on the eye's forward axis: its loop is the two margin lines closed by a rounded end at each canthus, with the margin's roll as the rim's radius. The globe is a sphere of its own at the globe's centre, in contact and not sewn.
 
 A blink is the upper margin's phase about the canthal line moving to the lower margin's: both the sheet and the cutter are functions of that phase and of the globe's centre.
 
@@ -338,7 +338,7 @@ How many of those sections are admitted chains in the layout is the fit tool's p
 | Line | Where it ends in life | How it ends in the family |
 | --- | --- | --- |
 | Lips' line; both vermilion edges | The mouth's corner | With the family: `lips` closes in a tip at each cheilion, and the cap shrinks the whole section, lines and all, to its pole. Carried to the modiolus as first designed, the line's remainder would lie across 14 mm of cheek |
-| Upper lid's sulcus; lid to cheek valley | Past each canthus | Each narrows from the canthus to a remainder and runs on to the family's end, 8 mm past the canthus, which lies outside the orbit's cylinder and inside the wall. On f1 they turn 11 to 21 degrees, so the remainder is under the reading's step |
+| Upper lid's sulcus; lid to cheek valley | Past each canthus | Each narrows from the canthus to a remainder and runs on to the family's end at the orbit cylinder's end, 1.5 mm past endocanthion and 4.5 mm past exocanthion on f1. On f1 they turn 11 to 21 degrees, so the remainder is under the reading's step |
 | Alar groove | It does not end: above the ala it runs on as the valley between the nose's flank and the cheek to the medial canthal hollow (turns at 6 mm: 71 and 77 at the ala, 45 at 1,560, 16 at 1,570, 31 at 1,580, 35 at 1,590) | One line over the nose's whole domain, narrowing to its least at 1,570 and leaving the domain at nasion's level and at subnasale's |
 | Dorsum, columella, the nose's breadth | Outlines, no groove | - |
 | Philtrum; cupid's bow | Not lines along the course | The upper lip's radius and the upper edge's phase as functions of the station |
@@ -660,18 +660,31 @@ With the nose's course from subnasale and the medial lids given to the eye (belo
 | The nose kept the medial upper lids, which stand as far forward as its plane at nasion's level across the medial canthal hollow | Its sections there folded on every ray | The eye keeps its whole cylinder; the nose keeps its tent outside both orbits |
 | The lips' chart started on the lips' line, which was its first extreme, and a groove stands only after an extreme | The line was bridged, 5.7 mm at its floor along the whole mouth | The chart starts on the upper lip, between stomion's and subnasale's directions; the layout takes a groove after the first extreme |
 
-| Part | Result | Where its largest misfit stands |
+A fifth cause: the eye's course ran 8 mm past each canthus, past its orbit cylinder, so its first and last 7 mm held no skin of its own and a grown family was refused at its last station. Its course now spans the cylinder (`The design`, Eye): two sections at the cylinder's very ends hold no skin, against 21 before.
+
+| Part | Result, engine | Before | Where its largest misfit stands |
+| --- | --- | --- | --- |
+| `face.head` | 11 knots, mean 0.88 mm, max 15.89 | 3 knots, 3.89, 31.31 | Where the wall's front median crosses a part's cut-out: 15.5 mm at station 128 just below nasion, where the nose's region and both orbits are cut out and the wall reads across the medial canthal hollow (the render shows a notch in its profile at the nose's root); 13.1 mm at station 2, the ring end, whose sections lie nearly along the level floor under the jaw; 5.2 at 52 and 6.2 at 70 to 72, the lips' wedge and under the chin. Elsewhere 1.5 to 4 mm. This is the risk "the wall beneath the parts has no skin to fit" |
+| `face.nose` | 11 knots, mean 2.29 mm, max 11.09 | 3 knots, 6.39, 47.07 | Behind the course at phase 180 degrees, over the nostrils (stations 9 to 16) and below nasion (44 to 55), where the closure is fitted as data; the render shows the flank straight past the ala |
+| `face.eye` | 8 knots, mean 0.83 mm, max 6.01 | 4 knots, 1.29, 8.43 | The lids' front over the open fissure, 3 to 5.8 mm at phases 0 to 30 degrees: the family is one closed sheet there and the fissure's cutter takes that skin, not the family's fit |
+| `face.lips` | Fitted from the median and stored whole (`IPart.even`), with the groove: 3 knots, mean 0.57 mm, max 4.01 | Plain, on the old chart: 0.64, 5.73 | On the lips' line, 3 to 4 mm along the whole mouth; the family ends square at the corners, with no tip declared |
+
+Tried and rejected, each on the same tool otherwise:
+
+| Trial | Result | Kept instead |
 | --- | --- | --- |
-| `face.nose` | 11 knots, mean 2.29 mm, max 11.09 (before: 3 knots, 6.39, 47.07) | Behind the course at phase 180 degrees, over the nostrils (stations 9 to 16) and below nasion (44 to 55); the render shows the flank straight past the ala, and the buried closure swollen behind the nose |
-| `face.lips` | Fitted from the median and stored whole (`IPart.even`); with the groove, 3 knots, mean 0.57 mm, max 4.01 (plain on the old chart: 0.64, 5.73) | On the lips' line, 3 to 4 mm along the whole mouth; the family ends square at the corners, with no tip declared |
-| `face.eye` | Before the clip change: 4 knots, mean 1.29 mm, max 8.43; its depth-1 start refused | The medial end, 8.2 mm |
-| `face.head` | Growing to 11 knots: mean 0.88 mm, max 17.0, where growth stalls | Not read yet |
+| The polar closure held as invented (its span reported, its points no observation, held on the parent's side), as the tape wall's closure is | Every part fitted worse and the lips and the nose never left their start: lips mean 1.27 mm, max 5.78; nose (wing layout) 3.60, 10.58; eye 2.30, 7.98 | The closure fitted as data: it holds the buried back arcs of a section whose skin is only a front arc (the lips': 102 degrees, the closure 258) |
+| The nose on `NOSE_WING`, the old vertical nose's featured layout with the alar crease, the wing's crest and the alar-facial turn | Depth 1 at 3 knots: mean 6.33 mm, max 23.5, against 3.40 and 15.7 on `bilateral(1)`; growth never moved | `bilateral(1)` |
+| `--barrier`, the interior-point term, on the lips | Depth 1: mean 0.51 mm, max 4.41, but refused on the engine's path at the mouth's corner (its arc 2 not advancing round the course); growth never moved | No barrier |
+
+Why growth stalls (the wall from 11 knots on, the lips, the nose): read by `--seeds` on the lips, every refused step was inadmissible at a dense station (depth 1: 10 accepted, 48 refused; each grow round 0 of 36), none by the barrier, the residual or the rounding. The fit rejects a step that crosses the admissibility margin anywhere, so at that boundary it cannot slide along it; the wall's steps were refused the same way at stations 0 to 5.
 
 Next:
 
-1. Hold each face part's polar closure as invented, not skin, as the tape wall's closure is: the polar closure reports no span, so the rows carry none and its points are fitted as data.
-2. Give the nose its wing's lines (the tool's `NOSE_WING`), the design's alar groove along the course.
-3. Read where the wall's largest misfit stands and why its growth stalls, and close the lips in a tip at each corner.
+1. Give the wall a declared surface across the parts' cut-outs (Risks), which takes its largest misfits.
+2. Close the lips in a tip at each corner (`test_human_conic_groove_tip` admits a groove into a tip).
+3. A fit that moves along the admissibility boundary instead of stopping at it.
+4. The nose's alae and alar groove: the family's flank runs straight past them.
 
 ## Risks
 
