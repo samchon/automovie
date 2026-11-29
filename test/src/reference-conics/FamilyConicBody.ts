@@ -2108,9 +2108,9 @@ export namespace FamilyConicBody {
     // in the chin and the throat together and the tape bridges them: hollows of 46 to 81 mm against 4 mm on level planes, and no loop
     // round the course above the mouth. Level planes are the head's; only the 25 mm under the jaw change fast along them.
     // `--frames-of=<directory>`: rendering only. For each named part whose fitted family stands in the directory (`<part>.family.json`),
-    // the part alone framed on its own box from six sides: its kept skin in clay and its free closure (where its face stands on a
-    // neighbour's side of a dividing surface, `IPart.clip` positive) in a darker shade, beside the reference's skin cut to the same box
-    // and a frame with both, the reference lighter. A digit's root, its closure and its splice cannot be judged on a whole-figure frame,
+    // the part alone from six sides: its kept skin in clay and its free closure (where its face stands on a neighbour's side of a
+    // dividing surface, `IPart.clip` positive) in a darker shade, beside the reference's skin cut to the same box, a frame with both, the
+    // reference lighter, and its construction curves over its clay. A digit's root, its closure and its splice cannot be judged on a whole-figure frame,
     // where a finger is 60 px long.
     const framesOf: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--frames-of="))?.slice("--frames-of=".length);
     if (framesOf !== undefined) {
@@ -2131,37 +2131,78 @@ export namespace FamilyConicBody {
           continue;
         }
         const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
-        const rings: R.V[][] = stations.map((s: number): R.V[] => Array.from({ length: 128 }, (_: unknown, j: number): R.V => AutoMovieEngineLoftChain.point(chain, s, (2 * Math.PI * j) / 128) as R.V));
+        // `--frames-phases=<n>`: phases a drawn ring holds (128 by default). Each quad is flat-shaded, so a ring of 128 draws the surface
+        // in columns 2.8 degrees wide, 4 mm on the face's wall: drawn finer, a band that is only that faceting vanishes and a surface
+        // ripple stays.
+        const P: number = Number(process.argv.find((a: string): boolean => a.startsWith("--frames-phases="))?.slice(16) ?? 128);
+        const rings: R.V[][] = stations.map((s: number): R.V[] => Array.from({ length: P }, (_: unknown, j: number): R.V => AutoMovieEngineLoftChain.point(chain, s, (2 * Math.PI * j) / P) as R.V));
         const positions: number[] = rings.flatMap((ring: R.V[]): number[] => ring.flatMap((p: R.V): number[] => [p[0] / 1000, p[1] / 1000, p[2] / 1000]));
         const [kept, closed]: number[][] = [[], []];
         let [free, all]: [number, number] = [0, 0];
         for (let i: number = 0; i + 1 < rings.length; ++i)
-          for (let j: number = 0; j < 128; ++j) {
-            const [a, b]: [number, number] = [i * 128 + j, i * 128 + ((j + 1) % 128)];
-            const middle: R.V = [0, 1, 2].map((k: number): number => (rings[i]![j]![k]! + rings[i + 1]![j]![k]! + rings[i]![(j + 1) % 128]![k]! + rings[i + 1]![(j + 1) % 128]![k]!) / 4) as R.V;
+          for (let j: number = 0; j < P; ++j) {
+            const [a, b]: [number, number] = [i * P + j, i * P + ((j + 1) % P)];
+            const middle: R.V = [0, 1, 2].map((k: number): number => (rings[i]![j]![k]! + rings[i + 1]![j]![k]! + rings[i]![(j + 1) % P]![k]! + rings[i + 1]![(j + 1) % P]![k]!) / 4) as R.V;
             const invented: boolean = part.clip !== undefined && part.clip(middle) > 0;
-            (invented ? closed : kept)!.push(a, a + 128, b, b, a + 128, b + 128);
+            (invented ? closed : kept)!.push(a, a + P, b, b, a + P, b + P);
             ++all;
             if (invented) ++free;
           }
         // The part's box, 8 mm wider each way, and the reference's triangles with a corner inside it.
         const low: number[] = [0, 1, 2].map((k: number): number => Math.min(...rings.flat().map((p: R.V): number => p[k]!)) - 8);
         const high: number[] = [0, 1, 2].map((k: number): number => Math.max(...rings.flat().map((p: R.V): number => p[k]!)) + 8);
-        function inside(v: number): boolean {
-          return [0, 1, 2].every((k: number): boolean => source.all.positions[3 * v + k]! >= low[k]! && source.all.positions[3 * v + k]! <= high[k]!);
+        function inside(v: number, mesh: { positions: ArrayLike<number> } = source.all): boolean {
+          return [0, 1, 2].every((k: number): boolean => mesh.positions[3 * v + k]! >= low[k]! && mesh.positions[3 * v + k]! <= high[k]!);
         }
+        // A part read on the face's outer skin (`IPart.skin` on the head) is drawn against that skin, the only one it is fitted to: drawn
+        // against every piece of the head's mesh, the eye's frames showed the lashes as shards floating over the lids.
+        const drawn: { positions: ArrayLike<number>; indices: ArrayLike<number> } = part.head === true && part.skin === "outer" ? faceSkin() : source.all;
         const cut: number[] = [];
-        for (let i: number = 0; i + 2 < source.all.indices.length; i += 3) if (inside(source.all.indices[i]!) || inside(source.all.indices[i + 1]!) || inside(source.all.indices[i + 2]!)) cut.push(source.all.indices[i]!, source.all.indices[i + 1]!, source.all.indices[i + 2]!);
-        const reference: N.Mesh = { id: "reference", positions: Array.from(source.all.positions, (x: number): number => x / 1000), indices: cut, colour: [0.64, 0.65, 0.67] };
+        for (let i: number = 0; i + 2 < drawn.indices.length; i += 3) if (inside(drawn.indices[i]!, drawn) || inside(drawn.indices[i + 1]!, drawn) || inside(drawn.indices[i + 2]!, drawn)) cut.push(drawn.indices[i]!, drawn.indices[i + 1]!, drawn.indices[i + 2]!);
+        const reference: N.Mesh = { id: "reference", positions: Array.from(drawn.positions, (x: number): number => x / 1000), indices: cut, colour: [0.64, 0.65, 0.67] };
         const fitted: N.Mesh[] = [
           { id: part.name, positions, indices: kept!, colour: [0.64, 0.65, 0.67] },
           { id: part.name + ".closure", positions, indices: closed!, colour: [0.3, 0.42, 0.62] },
         ];
-        const bounds: N.Point[] = rings.flat().map((p: R.V): N.Point => [p[0] / 1000, p[1] / 1000, p[2] / 1000]);
+        // A part with a clip is framed on the reference's skin its clip keeps inside its box, which no fit moves, so two fits of one part
+        // are drawn from the same cameras and can be laid side by side; a part with none on its own rings.
+        const framed: N.Point[] = [];
+        if (part.clip !== undefined)
+          for (let v: number = 0; v < drawn.positions.length / 3; ++v) {
+            const p: R.V = [drawn.positions[3 * v]!, drawn.positions[3 * v + 1]!, drawn.positions[3 * v + 2]!];
+            if (inside(v, drawn) && part.clip(p) <= 0) framed.push([p[0] / 1000, p[1] / 1000, p[2] / 1000]);
+          }
+        const bounds: N.Point[] = framed.length > 0 ? framed : rings.flat().map((p: R.V): N.Point => [p[0] / 1000, p[1] / 1000, p[2] / 1000]);
+        // The construction curves drawn over the clay: every fourth station's section and the lines at eight phases along the stations.
+        const curves: N.Curve[] = [
+          ...rings.filter((_: R.V[], i: number): boolean => i % 4 === 0).map((ring: R.V[], i: number): N.Curve => ({ id: `section.${i}`, points: ring.map((p: R.V): N.Point => [p[0] / 1000, p[1] / 1000, p[2] / 1000]), closed: true, colour: "1f5fbf" })),
+          ...[0, 1, 2, 3, 4, 5, 6, 7].map((k: number): number => Math.round((k * P) / 8)).map((j: number): N.Curve => ({ id: `line.${j}`, points: rings.map((ring: R.V[]): N.Point => [ring[j]![0] / 1000, ring[j]![1] / 1000, ring[j]![2] / 1000]), closed: false, colour: "c0392b" })),
+        ];
+        const light: N.Mesh = { ...reference, id: "reference.light", colour: [0.86, 0.8, 0.62] };
+        // `shape`: the family in one shade, its kept skin and its closure alike, so the shading alone shows the surface: the `family`
+        // stage colours each drawn quad by its centre's side of the clip, which draws their border as a staircase a section deep.
+        const whole: N.Mesh = { id: part.name + ".shape", positions, indices: [...kept!, ...closed!], colour: [0.64, 0.65, 0.67] };
+        const stages: [string, N.Mesh[], N.Curve[]][] = [["reference", [reference], []], ["family", fitted, []], ["shape", [whole], []], ["both", [...fitted, light], []], ["curves", fitted, curves]];
         for (const view of ["front", "back", "left", "right", "high-oblique", "low-oblique"]) {
           const camera: N.Camera = NodeCanvasCamera.fit(view, bounds, 900, 900);
-          for (const [stage, shown] of [["reference", [reference]], ["family", fitted], ["both", [...fitted, { ...reference, id: "reference.light", colour: [0.86, 0.8, 0.62] }]]] as [string, N.Mesh[]][])
-            await fs.writeFile(path.join(framesOf, `${part.name}.own.${view}.${stage}.png`), NodeCanvasRaster.render(camera, shown, [], "depth", `f1 | ${part.name} alone, ${stage}; closure blue | ${view}`).png);
+          for (const [stage, shown, lines] of stages)
+            await fs.writeFile(path.join(framesOf, `${part.name}.own.${view}.${stage}.png`), NodeCanvasRaster.render(camera, shown, lines, "depth", `f1 | ${part.name} alone, ${stage}; closure blue | ${view}`).png);
+        }
+        // `--frames-close=<name>:<x,y,z>:<radius>[;...]`: close frames on the reference's skin within the radius of a point, mm (the nasal
+        // root at nasion, a mouth's corner at cheilion), from the front, the side and below, by the same stages.
+        for (const close of (process.argv.find((a: string): boolean => a.startsWith("--frames-close="))?.slice("--frames-close=".length) ?? "").split(";").filter((x: string): boolean => x.length > 0)) {
+          const [name, at, radius]: string[] = close.split(":");
+          const centre: number[] = at!.split(",").map(Number);
+          const near: N.Point[] = [];
+          for (let v: number = 0; v < source.all.positions.length / 3; ++v)
+            if (Math.hypot(source.all.positions[3 * v]! - centre[0]!, source.all.positions[3 * v + 1]! - centre[1]!, source.all.positions[3 * v + 2]! - centre[2]!) <= Number(radius))
+              near.push([source.all.positions[3 * v]! / 1000, source.all.positions[3 * v + 1]! / 1000, source.all.positions[3 * v + 2]! / 1000]);
+          if (near.length === 0) continue;
+          for (const view of ["front", "left", "low-oblique"]) {
+            const camera: N.Camera = NodeCanvasCamera.fit(view, near, 900, 900);
+            for (const [stage, shown, lines] of stages)
+              await fs.writeFile(path.join(framesOf, `${part.name}.${name}.${view}.${stage}.png`), NodeCanvasRaster.render(camera, shown, lines, "depth", `f1 | ${part.name}, ${name} close, ${stage} | ${view}`).png);
+          }
         }
         log("family-body-frames", { part: part.name, stations: [first, last], closureShare: Math.round((1000 * free) / all) / 1000, box: [low.map(Math.round), high.map(Math.round)] });
       }
