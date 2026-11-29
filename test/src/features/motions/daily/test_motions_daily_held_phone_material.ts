@@ -2,6 +2,7 @@ import { AutoMovieArchetypePhone } from "@automovie/archetypes";
 import {
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
+  AutoMovieEnginePhysicalHullFaces,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -36,15 +37,19 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *
  * Scenarios:
  *
- * 1. A phone screen laid flat on the right ear, facing into the head, passes the
- *    displayed verification.
+ * 1. A phone screen laid flat on the head's supporting plane at the right ear,
+ *    facing into the head, passes the displayed verification. The ear lies on a
+ *    ridge of the stored hull, so the plane is square to the bisector of the
+ *    two faces there, not to the region's smoothed normal, which leans 0.45 mm
+ *    into the skull.
  * 2. The same screen tilted 4.76 degrees about the ear's farthest supporting hull
  *    vertex crosses the head's supporting plane and is refused on the `region`
  *    axis; a cut before contact reads no held contact pose.
  * 3. A phone picked up from in front of the shoulder and brought to the ear by
- *    `handToFace` is refused by the performance for the same plane.
+ *    `handToFace` rests on that supporting plane, so the performance admits
+ *    it.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the admitted placement, the tilted refusal, the early cut and the performed refusal.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the admitted placement, the tilted refusal, the early cut and the performed admission.
  * @evidence contracts/development/testing.md#behavioral-verification The verifier is the law's own displayed check on a stored body's posed bones, and the performed case runs the public chain and performance.
  * @evidence contracts/development/testing.md#independent-expectations The tilt is derived from the stored head hull's own vertex in the ear plane, not from the verifier's support mapping.
  */
@@ -83,13 +88,58 @@ export async function test_motions_daily_held_phone_material(): Promise<void> {
     body.surfaces.regions.earRight,
     head,
   );
-  const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    ear.normal,
-    -1,
-  );
   const skull = body.profile.segments
     .find((segment) => segment.bone === "head")!
     .shapes.find((shape) => shape.kind === "hull")!;
+  // A flat screen rests on the head's supporting plane at the ear: the faces
+  // of the stored hull that contain the ear point, here the two of a ridge,
+  // whose normals' bisector the plane is square to.
+  function world(local: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
+      head.worldRotation,
+      AutoMovieEngineQuaternion.rotateVector(skull.transform.rotation, local),
+    );
+  }
+  const earLocal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.inverse(
+      AutoMovieEngineQuaternion.multiply(
+        head.worldRotation,
+        skull.transform.rotation,
+      ),
+    ),
+    AutoMovieEngineVector3.subtract(
+      ear.point,
+      AutoMovieEngineVector3.add(
+        head.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(
+          head.worldRotation,
+          skull.transform.position,
+        ),
+      ),
+    ),
+  );
+  const hull = AutoMovieEnginePhysicalHullFaces.build(skull.points);
+  const touching = hull.faces.filter(
+    (face): boolean =>
+      Math.abs(
+        AutoMovieEngineVector3.dot(face.normal, earLocal) - face.offset,
+      ) <= hull.tolerance,
+  );
+  TestValidator.predicate(
+    "the ear lies on the stored hull's surface",
+    touching.length > 0,
+  );
+  const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.normalize(
+      touching
+        .map((face): IAutoMovieVector3 => world(face.normal))
+        .reduce(
+          (sum: IAutoMovieVector3, n: IAutoMovieVector3): IAutoMovieVector3 =>
+            AutoMovieEngineVector3.add(sum, n),
+        ),
+    ),
+    -1,
+  );
   const onFace: IAutoMovieVector3[] = skull.points
     .map(
       (vertex): IAutoMovieVector3 =>
@@ -207,7 +257,9 @@ export async function test_motions_daily_held_phone_material(): Promise<void> {
     },
     rotation: AutoMovieEngineQuaternion.identity(),
   });
-  expectSupportingPlaneRefusal(() => {
+  // The performance runs the law's displayed check on every held instant, so
+  // building it admits the screen on the ear and the skull behind it.
+  const performed: AutoMovieMotionHumanPerformance =
     new AutoMovieMotionHumanPerformance({
       seed,
       performers: [performer],
@@ -222,7 +274,12 @@ export async function test_motions_daily_held_phone_material(): Promise<void> {
         .handToFace({ kind: "phone", hand: "right", prop: "device", hold: 0.6 })
         .node,
     });
-  });
+  TestValidator.predicate(
+    "the performed phone rests on the ear's supporting plane",
+    performed
+      .segments("a")
+      .some((segment): boolean => segment.name === "handToFace"),
+  );
 }
 
 function expectSupportingPlaneRefusal(run: () => void): void {

@@ -222,6 +222,22 @@ function checkHead(
   const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     mesh.geometry.getAttribute("position");
   const index: THREE.BufferAttribute = mesh.geometry.getIndex()!;
+  // The drawn module lays its rings' points first, eight to a ring: the jaw
+  // ring pitched along the jaw line, then the level cranial rings, so the
+  // brow, the eyes' front and the ears stand where the upright head has them.
+  function rise(ring: number): number {
+    const heights: number[] = Array.from(
+      { length: 8 },
+      (_: unknown, i: number): number => position.getY(8 * ring + i),
+    );
+    return Math.max(...heights) - Math.min(...heights);
+  }
+  TestValidator.predicate(
+    `${body.skeleton.id} only the jaw ring is pitched`,
+    rise(0) > FLOAT32_MARGIN &&
+      rise(1) < FLOAT32_MARGIN &&
+      rise(2) < FLOAT32_MARGIN,
+  );
   const down: THREE.Ray = new THREE.Ray(
     new THREE.Vector3(),
     new THREE.Vector3(0, -1, 0),
@@ -313,11 +329,12 @@ function checkHead(
       normal: { ...right.normal, x: -right.normal.x },
     },
   );
+  // The head's face station is the cranium's middle, halfway up from the
+  // joint to the crown; the jaw below the joint does not move it.
   TestValidator.predicate(
-    "profiles without the landmark keep the bounds-centre station",
-    Math.abs(
-      fallback.regions.earRight.point.y - (head.min[1] + head.max[1]) / 2,
-    ) < FLOAT32_MARGIN,
+    "profiles without the landmark keep the cranial station",
+    Math.abs(fallback.regions.earRight.point.y - head.max[1] / 2) <
+      FLOAT32_MARGIN,
   );
   TestValidator.equals(
     "mouth is independent of the neutral ear station",

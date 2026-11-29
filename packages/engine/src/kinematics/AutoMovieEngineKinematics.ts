@@ -843,11 +843,14 @@ export namespace AutoMovieEngineKinematics {
    * Build the rigid rest-pose ring modules shared by the polygon body mesh and
    * its collision solids.
    *
-   * A forward and lower jaw tip shapes the head's lower ring and preserves the
-   * supplied crown. When a foot supplies a heel and a same-side hallux tip,
-   * their horizontal direction aligns the rigid foot and toe rings. Otherwise,
-   * each region follows the joint-based shape. The supplied joints remain the
-   * pivots of the finished modules.
+   * A forward and lower jaw tip shapes the head's lower ring, pitched along the
+   * line from behind the neck to the jaw tip, while the cranial rings stay
+   * level and the supplied crown is kept. A ring's points lie in its own
+   * section plane, so two rings of one module need not be parallel. When a foot
+   * supplies a heel and a same-side hallux tip, their horizontal direction
+   * aligns the rigid foot and toe rings. Otherwise, each region follows the
+   * joint-based shape. The supplied joints remain the pivots of the finished
+   * modules.
    *
    * @param bones Required torso, arm, finger, leg and toe rest joints in
    *   parent-before-child order. Coordinates and half-dimensions use metres in

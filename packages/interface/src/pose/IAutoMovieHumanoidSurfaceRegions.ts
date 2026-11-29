@@ -3,9 +3,10 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
  * Where on a segment a region's ray starts: a share of the way from a bone's
- * joint toward a child joint, or the centre of the bone's collider bounds. A
- * region's station and rest-frame outward direction: the ray whose exit through
- * the segment's colliders is the region's point.
+ * joint toward a child joint or up to the top of its colliders, or the centre
+ * of the bone's collider bounds. A region's station and rest-frame outward
+ * direction: the ray whose exit through the segment's colliders is the region's
+ * point.
  */
 export namespace IAutoMovieHumanoidSurfaceRegions {
   /** A ray origin selected by `type`: a bone share or a stature level. */
@@ -31,7 +32,8 @@ export namespace IAutoMovieHumanoidSurfaceRegions {
 
   /**
    * Where on a segment a region's ray starts: a share of the way from a bone's
-   * joint toward a child joint, or the centre of the bone's collider bounds.
+   * joint toward a child joint or up to the top of the bone's colliders, or the
+   * centre of the bone's collider bounds.
    */
   export interface IStation {
     /** Discriminator of a bone-share station. */
@@ -43,10 +45,15 @@ export namespace IAutoMovieHumanoidSurfaceRegions {
     /** The bone. */
     bone: AutoMovieHumanoidBone;
 
-    /** A child joint to interpolate toward, or the colliders' bounds centre. */
-    toward: AutoMovieHumanoidBone | "centre";
+    /**
+     * What the station moves toward: a child joint; `"top"`, the point of the
+     * colliders' rest bounds' top straight above the joint, which a part of the
+     * colliders reaching below the joint does not move; or `"centre"`, the
+     * colliders' bounds centre, where the share is unused.
+     */
+    toward: AutoMovieHumanoidBone | "top" | "centre";
 
-    /** Share of the way toward the child joint. */
+    /** Share of the way from the joint toward `toward`. */
     share: number;
   }
 

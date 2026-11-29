@@ -75,59 +75,78 @@ export function resolveHumanoidRingModules(
     breadth: IAutoMovieVector3 | null,
     pole: IAutoMovieVector3 | null,
   ): void {
-    // The section frame: the axis as normal, the first in-plane axis across
-    // the breadth axis (forward when none is given), the second along it.
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      axis,
-      1 / AutoMovieEngineVector3.length(axis),
-    );
-    let u: IAutoMovieVector3 =
-      breadth === null
-        ? { x: 1, y: 0, z: 0 }
-        : AutoMovieEngineVector3.cross(breadth, normal);
-    u = AutoMovieEngineVector3.subtract(
-      u,
-      AutoMovieEngineVector3.scale(
-        normal,
-        AutoMovieEngineVector3.dot(u, normal),
-      ),
-    );
-    if (AutoMovieEngineVector3.dot(u, u) < Number.EPSILON)
-      u = AutoMovieEngineVector3.subtract(
-        { x: 0, y: 1, z: 0 },
-        AutoMovieEngineVector3.scale(normal, normal.y),
+    // A section frame: the plane's normal, the first in-plane axis across the
+    // breadth axis (forward when none is given), the second along it. Every
+    // section lies square to the module's axis unless it names its own normal.
+    function frame(
+      plane: IAutoMovieVector3,
+    ): [IAutoMovieVector3, IAutoMovieVector3] {
+      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        plane,
+        1 / AutoMovieEngineVector3.length(plane),
       );
-    u = AutoMovieEngineVector3.scale(u, 1 / AutoMovieEngineVector3.length(u));
-    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, u);
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      cross,
-      1 / AutoMovieEngineVector3.length(cross),
-    );
+      let u: IAutoMovieVector3 =
+        breadth === null
+          ? { x: 1, y: 0, z: 0 }
+          : AutoMovieEngineVector3.cross(breadth, normal);
+      u = AutoMovieEngineVector3.subtract(
+        u,
+        AutoMovieEngineVector3.scale(
+          normal,
+          AutoMovieEngineVector3.dot(u, normal),
+        ),
+      );
+      if (AutoMovieEngineVector3.dot(u, u) < Number.EPSILON)
+        u = AutoMovieEngineVector3.subtract(
+          { x: 0, y: 1, z: 0 },
+          AutoMovieEngineVector3.scale(normal, normal.y),
+        );
+      u = AutoMovieEngineVector3.scale(u, 1 / AutoMovieEngineVector3.length(u));
+      const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, u);
+      return [
+        u,
+        AutoMovieEngineVector3.scale(
+          cross,
+          1 / AutoMovieEngineVector3.length(cross),
+        ),
+      ];
+    }
+    const square: [IAutoMovieVector3, IAutoMovieVector3] = frame(axis);
     modules.push({
       bone: bone.bone,
       axis,
       breadth,
       pole,
       rings: sections.map(
-        (ring: ISection): IAutoMovieResolveHumanoidRingModules.IRing => ({
-          ...ring,
-          points: Array.from(
-            { length: SIDES },
-            (_: unknown, index: number): IAutoMovieVector3 => {
-              const angle: number = (2 * Math.PI * index) / SIDES;
-              return AutoMovieEngineVector3.add(
-                ring.centre,
-                AutoMovieEngineVector3.add(
-                  AutoMovieEngineVector3.scale(u, Math.cos(angle) * ring.depth),
-                  AutoMovieEngineVector3.scale(
-                    v,
-                    Math.sin(angle) * ring.breadth,
+        ({
+          normal,
+          ...ring
+        }: ISection): IAutoMovieResolveHumanoidRingModules.IRing => {
+          const [u, v]: [IAutoMovieVector3, IAutoMovieVector3] =
+            normal === undefined ? square : frame(normal);
+          return {
+            ...ring,
+            points: Array.from(
+              { length: SIDES },
+              (_: unknown, index: number): IAutoMovieVector3 => {
+                const angle: number = (2 * Math.PI * index) / SIDES;
+                return AutoMovieEngineVector3.add(
+                  ring.centre,
+                  AutoMovieEngineVector3.add(
+                    AutoMovieEngineVector3.scale(
+                      u,
+                      Math.cos(angle) * ring.depth,
+                    ),
+                    AutoMovieEngineVector3.scale(
+                      v,
+                      Math.sin(angle) * ring.breadth,
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-        }),
+                );
+              },
+            ),
+          };
+        },
       ),
     });
     drawn.add(bone.bone);
@@ -186,7 +205,10 @@ export function resolveHumanoidRingModules(
   add(spine, [lumbarRing, chestRing], UP, null, null);
 
   // The neck and head stay on their own rigid pivots. The lower head ring
-  // reaches the existing chin landmark and overlaps the neck behind the pivot.
+  // reaches the existing chin landmark and overlaps the neck behind the pivot;
+  // it alone is pitched along that jaw line. The cranial rings stay square to
+  // the upright head, so the brow, the eyes' front and the ears keep their
+  // places and the face regions their anatomy.
   const crown: IAutoMovieVector3 =
     head.tip !== null
       ? vector(head.tip)
@@ -204,13 +226,7 @@ export function resolveHumanoidRingModules(
   const jawTip: readonly [number, number, number] | null | undefined =
     byName.get("jaw")?.tip;
   const behind: number = headCentre.x - neckTop;
-  let headAxis: IAutoMovieVector3 = UP;
   let jawRing: ISection = neckRings[1]!;
-  const crownRingCentre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    headCentre,
-    crown,
-    0.75,
-  );
   if (
     jawTip !== null &&
     jawTip !== undefined &&
@@ -220,7 +236,6 @@ export function resolveHumanoidRingModules(
     const backY: number = headCentre.y - neckTop * NECK_PITCH_TANGENT;
     const slope: number = (jawTip[1] - backY) / (jawTip[0] - behind);
     const frameScale: number = Math.hypot(1, slope);
-    headAxis = { x: -slope, y: 1, z: 0 };
     jawRing = {
       centre: {
         x: (behind + jawTip[0]) / 2,
@@ -229,13 +244,8 @@ export function resolveHumanoidRingModules(
       },
       depth: ((jawTip[0] - behind) / 2) * frameScale,
       breadth: neckTop,
+      normal: { x: -slope, y: 1, z: 0 },
     };
-    // Keep the existing crown as the highest vertex after pitching the rings.
-    crownRingCentre.y = Math.min(
-      crownRingCentre.y,
-      crown.y -
-        ((head.radius * 0.85 ** 2) / 0.8) * (Math.abs(slope) / frameScale),
-    );
   }
   add(
     head,
@@ -246,9 +256,13 @@ export function resolveHumanoidRingModules(
         head.radius,
         head.radius * 0.92,
       ),
-      section(crownRingCentre, head.radius * 0.85, head.radius * 0.8),
+      section(
+        AutoMovieEngineVector3.lerp(headCentre, crown, 0.75),
+        head.radius * 0.85,
+        head.radius * 0.8,
+      ),
     ],
-    headAxis,
+    UP,
     null,
     crown,
   );
@@ -452,9 +466,18 @@ export function resolveHumanoidRingModules(
 }
 
 /*
- * A section before its points: centre and the two half dimensions.
+ * A section before its points: centre, the two half dimensions and, for a
+ * section the module's axis does not square, its own plane normal.
  */
-type ISection = Omit<IAutoMovieResolveHumanoidRingModules.IRing, "points">;
+interface ISection extends Omit<
+  IAutoMovieResolveHumanoidRingModules.IRing,
+  "points"
+> {
+  /*
+   * The section plane's normal, Human frame; the module's axis when absent.
+   */
+  normal?: IAutoMovieVector3;
+}
 
 /*
  * A position tuple as a vector.
