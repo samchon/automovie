@@ -1,7 +1,8 @@
+import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
-import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
+import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
  * A body support: a hand or foot taking the body's weight on a place.
@@ -9,7 +10,6 @@ import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalanc
  * @template Chain The chain every method returns; the chain implements this
  *   interface.
  */
-
 
 /** The parameter types of the Support methods. */
 /**
@@ -176,6 +176,16 @@ export namespace IAutoMovieMotionHumanSupport {
      * as pressing.
      */
     kind: "bear" | "grip";
+
+    /**
+     * The world turn a hand's `grip` holds its handle with, the hand bone's
+     * rotation: on a declared hand hold
+     * (`IAutoMovieMotionHumanSeated.ISeat.handholds`), the turn a ride holding
+     * the same affordance takes, so the hand joins the ride on the frame it
+     * left with. The turn is left to the stance's solve when absent; other
+     * kinds and parts ignore it.
+     */
+    rotation?: IAutoMovieQuaternion;
 
     /**
      * How far in from the edge of the action's surface a contact on it (`on`)

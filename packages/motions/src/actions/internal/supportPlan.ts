@@ -2,6 +2,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannelClaim,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -9,18 +10,22 @@ import type {
   IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { knockdown } from "../../reaction/internal/knockdown";
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "./prepareSupportInterval";
 import { supportBalance } from "./supportBalance";
 import { supportCourse } from "./supportCourse";
 import { supportHeldSocket } from "./supportHeldSocket";
+import { supportLimbSeed } from "./supportLimbSeed";
 import { supportWindows } from "./supportWindows";
 
 /*
@@ -31,7 +36,9 @@ import { supportWindows } from "./supportWindows";
  * Parameter entry: The posture the body enters with.
  * Parameter course: The staged route's requirements, if any.
  * Parameter routes: The waypoint stretches of stepping feet, by the interval they
- * span; each is carried by the root between that interval's keys.
+ * span; each is carried by the root between that interval's keys, the foot
+ * turning from its rotation at the key before to its rotation at the key after
+ * and the knee keeping one course of swivel between them (`supportLimbSeed`).
  * Returns: The plan, balanced on request.
  */
 export function supportPlan(
@@ -105,15 +112,62 @@ export function supportPlan(
         supportCourse.Write[],
       ] => [
         index,
-        legs.map(
-          (leg: supportCourse.ILeg): supportCourse.Write =>
-            supportCourse.carried(
-              body,
-              leg,
-              keys[index]!.posture.root,
-              keys[Math.min(index + 1, keys.length - 1)]!.posture.root,
-            ),
-        ),
+        legs.map((leg: supportCourse.ILeg): supportCourse.Write => {
+          // The foot turns from the rotation its key before solved to the
+          // one its key after solves, so the course meets both keys and
+          // keeps the swinging ankle where they keep it.
+          const after: supportPlan.IKey =
+            keys[Math.min(index + 1, keys.length - 1)]!;
+          const before: IAutoMoviePose = resolveHumanPosture(
+            body,
+            keys[index]!.posture,
+          );
+          const later: IAutoMoviePose = resolveHumanPosture(
+            body,
+            after.posture,
+          );
+          const foot: SwungFoot = `${leg.side}Foot`;
+          const write: supportCourse.Write = supportCourse.carried(
+            body,
+            leg,
+            keys[index]!.posture.root,
+            after.posture.root,
+            [
+              poseBones(body, before, undefined, new Set([foot])).get(foot)!
+                .worldRotation,
+              poseBones(body, later, undefined, new Set([foot])).get(foot)!
+                .worldRotation,
+            ],
+          );
+          // The swinging leg keeps one course of knee between its keys
+          // (`supportLimbSeed`), so no instant's own fit turns the knee
+          // onto another bend.
+          const limb: SwungLimb = `${leg.side}Leg`;
+          const seed: ReturnType<typeof supportLimbSeed> = supportLimbSeed(
+            body,
+            limb,
+            keys[index]!.posture,
+            after.posture,
+          );
+          if (seed === undefined) return write;
+          return (
+            posture: IAutoMovieMotionHumanPosture,
+            share: number,
+          ): IAutoMovieMotionHumanPosture => {
+            const written: IAutoMovieMotionHumanPosture = write(posture, share);
+            const goal: IAutoMovieHumanLimbGoal | undefined =
+              written.limbs[limb];
+            return goal === undefined
+              ? written
+              : {
+                  ...written,
+                  limbs: {
+                    ...written.limbs,
+                    [limb]: { ...goal, seed: seed(share) },
+                  },
+                };
+          };
+        }),
       ],
     ),
   );
@@ -360,3 +414,13 @@ export namespace supportPlan {
  * The record of `IOfUnbalancedResult`'s site.
  */
 type IOfUnbalancedResult = { name: string; share: number };
+
+/*
+ * A leg a step swings.
+ */
+type SwungLimb = "leftLeg" | "rightLeg";
+
+/*
+ * The foot of a leg a step swings.
+ */
+type SwungFoot = "leftFoot" | "rightFoot";

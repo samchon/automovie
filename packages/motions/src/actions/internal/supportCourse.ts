@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -256,6 +257,9 @@ export namespace supportCourse {
    * Parameter leg: The stretch.
    * Parameter rootFrom: The root at the interval's first key, world metres.
    * Parameter rootTo: The root at its second key, world metres.
+   * Parameter turns: The foot's world rotations at the interval's two keys; it
+   * turns from the first to the second over the stretch, flat at `leg.yaw`
+   * when absent.
    * Returns: The writer.
    */
   export function carried(
@@ -263,6 +267,7 @@ export namespace supportCourse {
     leg: ILeg,
     rootFrom: IAutoMovieVector3,
     rootTo: IAutoMovieVector3,
+    turns?: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion],
   ): Write {
     // A place on the floor plane is the sole's, the foot bearing flat on it;
     // the course is the toes' joint's, which then stands its flat height
@@ -285,6 +290,7 @@ export namespace supportCourse {
       false,
       rootFrom,
       rootTo,
+      turns,
     );
   }
   /*

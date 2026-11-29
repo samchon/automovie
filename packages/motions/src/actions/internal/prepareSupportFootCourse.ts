@@ -1,9 +1,13 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -34,6 +38,11 @@ import type { supportCourse } from "./supportCourse";
  * Parameter rootFrom: The root at the course's start, world metres; with ootTo the
  * course is carried by the moving root.
  * Parameter rootTo: The root at the course's end, world metres.
+ * Parameter turns: The foot's world rotations at the course's two keys: the
+ * foot turns from the first to the second over the course (spherical
+ * interpolation), heading and pitch alike, so it meets both keys as they are
+ * and a swinging foot keeps the weightless ankle's range the keys keep; flat
+ * at `yaw` throughout when absent.
  * Returns: A writer of that leg and its toes at a share in [0, 1] of the
  * course, leaving the other limbs alone.
  */
@@ -46,6 +55,7 @@ export function prepareSupportFootCourse(
   bearing: boolean = false,
   rootFrom?: IAutoMovieVector3,
   rootTo?: IAutoMovieVector3,
+  turns?: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion],
 ): supportCourse.Write {
   const carried: boolean = rootFrom !== undefined && rootTo !== undefined;
   const fromOffset: IAutoMovieVector3 = carried
@@ -68,29 +78,46 @@ export function prepareSupportFootCourse(
   const leg: AutoMovieHumanLimb = side === "left" ? "leftLeg" : "rightLeg";
   const toes: AutoMovieHumanoidBone =
     side === "left" ? "leftToes" : "rightToes";
+  // The foot's turn at a share: the keys' rotations carried between them.
+  function placed(
+    toe: IAutoMovieVector3,
+    share: number,
+  ): IAutoMovieMotionHumanFoot.IPlacement {
+    if (turns === undefined) return at(toe);
+    const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+      turns[0],
+      turns[1],
+      share,
+    );
+    return {
+      ankle: AutoMovieEngineVector3.subtract(
+        toe,
+        AutoMovieEngineQuaternion.rotateVector(turned, contact),
+      ),
+      rotation: turned,
+    };
+  }
   return (
     posture: IAutoMovieMotionHumanPosture,
     share: number,
-  ): IAutoMovieMotionHumanPosture => ({
-    ...posture,
-    joints: { ...posture.joints, [toes]: [0, 0, 0] },
-    limbs: {
-      ...posture.limbs,
-      [leg]: {
-        ...goal(
-          posture,
-          at(
-            carried
-              ? AutoMovieEngineVector3.add(
-                  posture.root,
-                  AutoMovieEngineVector3.lerp(fromOffset, toOffset, share),
-                )
-              : AutoMovieEngineVector3.lerp(from, to, share),
-          ),
-          bearing,
-        ),
-        contact,
+  ): IAutoMovieMotionHumanPosture => {
+    const toe: IAutoMovieVector3 = carried
+      ? AutoMovieEngineVector3.add(
+          posture.root,
+          AutoMovieEngineVector3.lerp(fromOffset, toOffset, share),
+        )
+      : AutoMovieEngineVector3.lerp(from, to, share);
+    const placement: IAutoMovieMotionHumanFoot.IPlacement = placed(toe, share);
+    return {
+      ...posture,
+      joints: { ...posture.joints, [toes]: [0, 0, 0] },
+      limbs: {
+        ...posture.limbs,
+        [leg]: {
+          ...goal(posture, placement, bearing),
+          contact,
+        },
       },
-    },
-  });
+    };
+  };
 }

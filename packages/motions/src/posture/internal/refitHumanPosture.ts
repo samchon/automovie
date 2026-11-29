@@ -14,8 +14,10 @@ import { HumanLimbFit } from "./HumanLimbFit";
 import { HumanLimbPair } from "./HumanLimbPair";
 import type { HumanLimbView } from "./HumanLimbView";
 import { applyHumanLimbFit } from "./applyHumanLimbFit";
+import { fitHumanLimbContact } from "./fitHumanLimbContact";
 import { orderHumanLimbs } from "./orderHumanLimbs";
 import { poseBones } from "./poseBones";
+import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 
 /*
@@ -177,13 +179,12 @@ function fitted(
     // continues, with no search: the plan is the one model every reader of
     // the goal shares, and it stands by the plan's construction.
     if (goal.seed !== undefined) {
-      const at: ReturnType<typeof HumanLimbFit.at> = HumanLimbFit.at(
+      const at: IAutoMovieSeededChainFit | null = seededAt(
         body,
         pose,
         limb,
         goal,
-        goal.seed.swivel,
-        goal.seed.branch,
+        goal.seed,
       );
       if (at === null)
         throw new Error(
@@ -265,4 +266,55 @@ function fitted(
     if (limb === "rightArm") placed.push("right");
   }
   return { pose, seeds, values };
+}
+
+/*
+ * A seeded limb placed in closed form at its goal (`HumanLimbFit.at`). A goal
+ * with a contact keeps that contact where the goal puts it when the range
+ * turns the end off the goal's rotation, by the same re-aim a searched fit
+ * takes (`fitHumanLimbContact`), each pass placing the limb again at the seed:
+ * a foot whose ankle cannot hold it level on a peg pivots on its ball.
+ */
+function seededAt(
+  body: IAutoMovieMotionHumanBody,
+  pose: IAutoMoviePose,
+  limb: AutoMovieHumanLimb,
+  goal: IAutoMovieHumanLimbGoal,
+  seed: NonNullable<IAutoMovieHumanLimbGoal["seed"]>,
+): IAutoMovieSeededChainFit | null {
+  const first: IAutoMovieSeededChainFit | null = HumanLimbFit.at(
+    body,
+    pose,
+    limb,
+    goal,
+    seed.swivel,
+    seed.branch,
+  );
+  if (
+    first === null ||
+    goal.contact === undefined ||
+    goal.rotation === undefined ||
+    goal.on !== undefined
+  )
+    return first;
+  let last: IAutoMovieSeededChainFit = first;
+  return fitHumanLimbContact(
+    prepareHumanLimbFit(body, pose, HumanLimbFit.chain(limb), goal),
+    goal,
+    limb.startsWith("left") ? "left" : "right",
+    limb.endsWith("Leg"),
+    (point: IAutoMovieVector3): IAutoMovieSeededChainFit => {
+      if (point === goal.point) return first;
+      last =
+        HumanLimbFit.at(
+          body,
+          pose,
+          limb,
+          { ...goal, point },
+          seed.swivel,
+          seed.branch,
+        ) ?? last;
+      return last;
+    },
+  );
 }

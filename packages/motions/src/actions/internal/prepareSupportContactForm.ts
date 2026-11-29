@@ -145,6 +145,10 @@ export function prepareSupportContactForm(
         ...(normals && c.kind === "bear"
           ? { normal: { local: surface!.normal, world: down } }
           : {}),
+        // A grip that states its turn holds the hand at it.
+        ...(c.kind === "grip" && c.rotation !== undefined
+          ? { rotation: c.rotation }
+          : {}),
       },
       ...(floor
         ? {

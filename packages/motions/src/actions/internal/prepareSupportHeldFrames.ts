@@ -13,8 +13,10 @@ import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -23,6 +25,7 @@ import type { prepareHumanPoseResolution } from "../../posture/internal/prepareH
 import type { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { supportLimbSeed } from "./supportLimbSeed";
 
 /*
  * Read the held joints and contact datums at the two solved support keys.
@@ -86,24 +89,29 @@ export function prepareSupportHeldFrames(
     body,
     requested,
   );
-  function at(
-    posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return frames(
-      resolveHumanPosture.seeded(
-        body,
-        posture,
-        undefined,
-        undefined,
-        read,
-        requested,
-        project,
-      ).pose,
-      read(),
-    );
+  function resolved(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
+    return resolveHumanPosture.seeded(
+      body,
+      posture,
+      undefined,
+      undefined,
+      read,
+      requested,
+      project,
+    ).pose;
   }
-  const before: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = at(a);
-  const after: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = at(b);
+  const poses: readonly [IAutoMoviePose, IAutoMoviePose] = [
+    resolved(a),
+    resolved(b),
+  ];
+  const before: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
+    poses[0],
+    read(),
+  );
+  const after: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = frames(
+    poses[1],
+    read(),
+  );
   /*
    * Resolve the same anatomical datum the key's support fit constrained.
    */
@@ -139,6 +147,7 @@ export function prepareSupportHeldFrames(
           { ...after.get(limb.middle)!.worldPosition },
         ],
         reference: [angles(a, limb), angles(b, limb)],
+        seed: supportLimbSeed(body, limb.limb, a, b),
       };
       const target: IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined =
         targets[index];
@@ -279,6 +288,13 @@ export namespace prepareSupportHeldFrames {
      * at both keys.
      */
     pivot?: IPrepareSupportHeldFramesHeldFramesPivot;
+
+    /*
+     * The limb's swivel and bend branch at a share of the interval, from the
+     * key before's to the key after's (`supportLimbSeed`); none for a limb
+     * either key does not place on a hinged chain.
+     */
+    seed: ((share: number) => IAutoMovieSwivelSeed) | undefined;
   }
 
   /*

@@ -33,7 +33,8 @@ import { supportKey } from "./supportKey";
  * translation that keeps its common knee or trunk contact, or the first common
  * hand or foot contact, on its achieved point, the floor bound, and an analytic
  * two-bone fit of every hand and foot both keys hold, so no held contact slides
- * while the body moves.
+ * while the body moves, each on the course of swivel the two keys hold it at
+ * (`prepareSupportHeldFrames`), so it meets each key as the key holds it.
  *
  * Every held hand or foot is posed after the joint blend, as an animation
  * pipeline's late contact pass is. Above the floor the same toe, palm or grip
@@ -522,6 +523,12 @@ function heldGoal(
         upper: mix(frame.reference[0].upper, frame.reference[1].upper, share),
         lower: mix(frame.reference[0].lower, frame.reference[1].lower, share),
       },
+      // One course of swivel from the key before to the key after; the held
+      // datum is the goal's contact, so wherever the turn gives way to the
+      // range at that swivel the end joint is re-aimed and the plant stays
+      // where it holds (`IAutoMovieHumanLimbGoal.contact`).
+      ...(frame.seed === undefined ? {} : { seed: frame.seed(share) }),
+      ...(frame.pivot === undefined ? {} : { contact: frame.pivot.local }),
       planted: true,
     };
   };

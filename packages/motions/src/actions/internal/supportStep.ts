@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineAnkleDorsiflexion,
   AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -41,7 +42,9 @@ import type { supportPlan } from "./supportPlan";
  * toe, and the set-down is solved from there. A swing that only rose over the
  * middle of the step carried the sole across the floor at lift-off and set-down
  * (the staged clinch's 1.3 m/s skates). Any other step keeps the single
- * mid-step lift.
+ * mid-step lift. A body its kept supports seat on its seat, with no foot
+ * bearing, turns toward the arriving stance's heading over the lift keys, by
+ * each key's share of the step, as it swivels on its seat.
  * Parameter props: The step's limbs, places, solver and clock.
  * Returns: The seconds after the set-down key.
  */
@@ -119,6 +122,36 @@ export function supportStep(props: supportStep.IProps): number {
   };
   function leaving(foot: AutoMovieHumanSide): number {
     return headings[foot];
+  }
+  // A body the step's kept supports seat on its seat, and carry on no foot,
+  // turns toward the arriving stance's heading over the lift keys, by each
+  // key's share of the step: turning about its seat keeps its centre of mass
+  // over the base that bears, which is all the held body below asks of a
+  // single support. A car's trailing leg comes in as the pelvis swivels on the
+  // seat (Komaris et al. 2020, International Biomechanics 7:9); held at the
+  // leaving heading, a seated hip cannot carry the foot across a half-turned
+  // pelvis onto its rest. A body on its hands and knees is not seated: its
+  // base turns only by stepping.
+  const seatedOn: boolean =
+    kept.some(
+      (contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
+        contact.part === "seat",
+    ) &&
+    !kept.some((contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
+      contact.part.endsWith("Foot"),
+    );
+  const swivel: number = seatedOn
+    ? AutoMovieEngineMath.wrapDegrees(
+        props.preference(props.stance, first, place).yaw - first.yaw,
+      )
+    : 0;
+  function turned(
+    posture: IAutoMovieMotionHumanPosture,
+    l: number,
+  ): IAutoMovieMotionHumanPosture {
+    return swivel === 0
+      ? posture
+      : { ...posture, yaw: first.yaw + (swivel * (l + 1)) / (steps + 1) };
   }
   // A stance that names its shoulders' height holds both shoulder joints
   // there in the step's lift keys, the body hanging on its hands.
@@ -277,9 +310,12 @@ export function supportStep(props: supportStep.IProps): number {
         // Posture 3:193). Preferring a stance's own posture mid-swing swung
         // the trunk back toward the middle in the air (f-small's wall step,
         // 0.11 m of eye out and back within 0.1 s).
-        l === 0 && !raisedFromTripod
-          ? props.preference(props.leaving, start, oldPlace)
-          : start,
+        turned(
+          l === 0 && !raisedFromTripod
+            ? props.preference(props.leaving, start, oldPlace)
+            : start,
+          l,
+        ),
         start,
         kept,
         oldPlace,
