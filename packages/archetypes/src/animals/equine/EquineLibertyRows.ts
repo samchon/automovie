@@ -15,6 +15,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEquineLibertyCue } from "../AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "../AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
+import { QuadrupedBarrel } from "../quadruped/QuadrupedBarrel";
 import { EquineBodyPose } from "./EquineBodyPose";
 import { EquineLibertyConstants } from "./EquineLibertyConstants";
 import type { EquineStanceRows } from "./EquineStanceRows";
@@ -112,17 +113,20 @@ export namespace EquineLibertyRows {
     let tail: number = 0;
     if (cue.kind === "sit") {
       const shoulders: IAutoMovieVector3 = middle("Fore");
-      const quarters: IAutoMovieModelPart = part(standing, "hindquarters");
-      const ends: readonly IAutoMovieVector3[] = bar(quarters);
+      const quarters: QuadrupedBarrel.IBar = QuadrupedBarrel.read(
+        part(standing, "hindquarters"),
+      )!;
       const rear: IAutoMovieVector3 =
-        AutoMovieEngineVector3.dot(ends[0]!, forward) <
-        AutoMovieEngineVector3.dot(ends[1]!, forward)
-          ? ends[0]!
-          : ends[1]!;
+        AutoMovieEngineVector3.dot(quarters.from, forward) <
+        AutoMovieEngineVector3.dot(quarters.to, forward)
+          ? quarters.from
+          : quarters.to;
+
+      // The rounded rear end sits on the floor; its level lateral axis leaves the half-depth below its centre.
       const pitch: number = solvePitch(
         AutoMovieEngineVector3.subtract(rear, shoulders),
         forward,
-        floor + radius(quarters) - shoulders.y,
+        floor + quarters.section.halfDepth - shoulders.y,
         true,
       );
       trunk = (share: number): AutoMovieArchetypeFrame.IMotion =>

@@ -20,8 +20,8 @@ import { vclose } from "../../internal/vclose";
  * Scenarios:
  *
  * 1. A collared Pet dog retains all four actual limb chains, parent bindings, 32
- *    collar cells and its lead when the reader accepts a positive subnormal
- *    tail radius, and a zero bar radius refuses.
+ *    collar cells beside its two barrel cells and its lead when the reader
+ *    accepts a positive subnormal tail radius, and a zero bar radius refuses.
  * 2. Four equal straight links yield inner and outer reach of two and four link
  *    lengths at large and subnormal scales.
  */
@@ -41,7 +41,19 @@ export function test_archetypes_animals_quadruped_rig_reach(): void {
       43,
     );
   const before: ReturnType<typeof Joints.read> = Joints.read(dog.parts);
-  TestValidator.equals("real collar cells", dog.convexCells.size, 32);
+  // The barrel's trunk and hindquarters are the body's own two cells; the rest are the collar's.
+  TestValidator.equals(
+    "real collar cells",
+    [...dog.convexCells.keys()].filter(
+      (id: string): boolean => id !== "trunk" && id !== "hindquarters",
+    ).length,
+    32,
+  );
+  TestValidator.equals(
+    "real barrel cells",
+    dog.convexCells.has("trunk") && dog.convexCells.has("hindquarters"),
+    true,
+  );
   TestValidator.equals("stock lead contact", dog.affordances[0]?.id, "lead");
 
   const parts: IAutoMovieModelPart[] = structuredClone(dog.parts);

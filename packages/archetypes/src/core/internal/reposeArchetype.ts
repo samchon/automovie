@@ -5,6 +5,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeConvexCell } from "../AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMass } from "../AutoMovieArchetypeMass";
 import type { IAutoMovieArchetypeProps } from "../IAutoMovieArchetypeProps";
@@ -16,6 +17,8 @@ import type { IAutoMovieArchetypeProps } from "../IAutoMovieArchetypeProps";
  * Parameter parts: Independently posed model parts.
  * Parameter frames: Complete contact-frame bindings, or absent to preserve rest
  * contacts without a material owner. A material site follows its posed part.
+ * Parameter cells: Convex cells replacing the rest cells of the same part ids,
+ * for posed parts whose cell changed shape; each binds its part's new geometry.
  * Returns: New props retaining the producer's closed contact id vocabulary.
  * For incomplete or unknown contact-frame bindings.
  */
@@ -27,6 +30,7 @@ export function reposeArchetype<
   rest: IAutoMovieArchetypeProps<Id, Dimension, Physical>,
   parts: IAutoMovieModelPart[],
   frames?: ReadonlyMap<string, IAutoMovieTransform>,
+  cells?: AutoMovieArchetypeConvexCell.Table,
 ): IAutoMovieArchetypeProps<Id, Dimension, Physical> {
   if (
     frames !== undefined &&
@@ -49,7 +53,14 @@ export function reposeArchetype<
           }),
         )
       : materialSites(rest, parts);
-  return { ...rest, parts, affordances };
+  if (cells === undefined || cells.size === 0)
+    return { ...rest, parts, affordances };
+  return {
+    ...rest,
+    parts,
+    affordances,
+    cells: new Map([...(rest.cells ?? new Map()), ...cells]),
+  };
 }
 
 /*

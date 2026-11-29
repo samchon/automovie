@@ -37,8 +37,9 @@ export namespace CartDrawn {
       withersHeight: d.withersHeight!,
       girth: d.girth!,
     });
-    const barrel: number = horse.barrel;
-    const tug: number = horse.back - barrel;
+    // The shafts lie level at the tugs on the barrel's axis, where its half-width is the full lateral semi-axis.
+    const tug: number = horse.back - horse.barrel.halfDepth;
+    const barrel: number = horse.barrel.halfWidth;
     const tree: number = CartRecipe.SINGLE_TREE;
     const tip: number = tree + d.shaftLength!;
     const coupling: number = tip - AutoMovieArchetypeEquine.SADDLE;

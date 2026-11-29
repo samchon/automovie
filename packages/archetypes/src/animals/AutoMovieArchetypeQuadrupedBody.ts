@@ -1,10 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeFriction } from "../core/AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { QuadrupedAttachments } from "./quadruped/QuadrupedAttachments";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 import { QuadrupedHead } from "./quadruped/QuadrupedHead";
 import type { QuadrupedProportions } from "./quadruped/QuadrupedProportions";
 import { QuadrupedScapula } from "./quadruped/QuadrupedScapula";
@@ -17,10 +18,12 @@ import { QuadrupedScapula } from "./quadruped/QuadrupedScapula";
  * The animal stands square on level ground, facing `+Z`, with the middle of its
  * trunk over the origin. Its bones are a trunk, the hindquarters behind it, a
  * neck, a head and a tail, and four bones down each limb; each is a bar from
- * joint to joint, so the animal is posed by moving joints. A species differs
- * from another only by its `IBody`: bone lengths and standing angles as
- * fractions of the height at the withers and degrees, mass shares as
- * percentages, and the few shapes of the head, neck and tail.
+ * joint to joint, so the animal is posed by moving joints. The trunk and the
+ * hindquarters are the barrel, an oval capsule whose section's perimeter is the
+ * heart girth (`QuadrupedBarrel`). A species differs from another only by its
+ * `IBody`: bone lengths and standing angles as fractions of the height at the
+ * withers and degrees, mass shares as percentages, and the few shapes of the
+ * head, neck and tail.
  */
 export namespace AutoMovieArchetypeQuadrupedBody {
   /** The four limbs. */
@@ -170,7 +173,8 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     /**
      * The tail: its bar's radius and its tip below and behind its root,
      * fractions of the height at the withers, and its root up and back from the
-     * hindquarters' rounded end's centre, a fraction of the barrel's radius.
+     * hindquarters' rounded end's centre, a fraction of the barrel's
+     * half-depth.
      */
     tail: Readonly<QuadrupedProportions.ITail>;
 
@@ -180,8 +184,14 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      */
     bones: Readonly<IBoneRadii>;
 
-    /** How far each limb stands inside the barrel's side, metres. */
-    inset: number;
+    /**
+     * The barrel's width over its depth at the heart girth, where the girth is
+     * the section's perimeter; 1 is a round barrel.
+     */
+    section: number;
+
+    /** Where the limbs' sagittal planes stand from the median plane. */
+    track: ITrack;
 
     /** The coat's colour, and the tail's. */
     colors: Readonly<QuadrupedProportions.IColors>;
@@ -191,6 +201,34 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * assumed hoof or rubber paw.
      */
     foot?: AutoMovieArchetypeFriction.Material;
+  }
+
+  /**
+   * Where the limbs' sagittal planes stand: through the shoulder joints'
+   * centres measured across the chest, or an authored inset from the barrel's
+   * side.
+   */
+  export type ITrack = ITrackShoulders | ITrackInset;
+
+  /**
+   * Every limb's plane through the shoulder joints' centres, measured across
+   * the chest. The hind limbs share it because a sound horse's hind and fore
+   * hooves on one side print in one line: at the walk their average lateral
+   * offset is 1.7 cm slow and 3.1 cm fast over 15 horses (Vincelette 2021,
+   * Fossil Record 24:151, Sect. 3.1).
+   */
+  export interface ITrackShoulders {
+    /**
+     * The planes from the median plane, as a fraction of the height at the
+     * withers.
+     */
+    shoulders: number;
+  }
+
+  /** Every limb's plane at an authored construction inset. */
+  export interface ITrackInset {
+    /** How far each limb stands inside the barrel's side, metres. */
+    inset: number;
   }
 
   /** The joints and landmarks of a quadruped at rest, in the model's space. */
@@ -245,14 +283,16 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     mouth: IAutoMovieVector3;
 
     /**
-     * The barrel's radius, the heart girth over two pi, metres: the trunk's and
-     * the hindquarters' bars' radius.
+     * The barrel's elliptic section, the trunk's and the hindquarters': its
+     * perimeter is the heart girth and its semi-axes keep the body's section
+     * ratio.
      */
-    barrel: number;
+    barrel: QuadrupedBarrel.ISection;
 
     /**
-     * The centre of the hindquarters' rounded rear end, a ball of the barrel's
-     * radius whose rearmost point is the point of buttock.
+     * The centre of the hindquarters' rounded rear end, a half-ellipsoid whose
+     * rearmost point is the point of buttock, the barrel's half-depth behind
+     * it.
      */
     quarters: IAutoMovieVector3;
 
@@ -276,7 +316,10 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     dimensions: Readonly<Partial<Record<Dimension, number>>>,
   ): IRig {
     const h: number = dimensions.withersHeight!;
-    const barrel: number = dimensions.girth! / (2 * Math.PI);
+    const barrel: QuadrupedBarrel.ISection = QuadrupedBarrel.of(
+      dimensions.girth!,
+      body.section,
+    );
     const trunk: number = body.lengths.trunk * h;
     const back: number = body.back * h;
 
@@ -293,7 +336,10 @@ export namespace AutoMovieArchetypeQuadrupedBody {
         ? body.stance.fore
         : body.stance.hind;
       const x: number =
-        (limb.startsWith("left") ? 1 : -1) * (barrel - body.inset);
+        (limb.startsWith("left") ? 1 : -1) *
+        ("shoulders" in body.track
+          ? body.track.shoulders * h
+          : barrel.halfWidth - body.track.inset);
 
       // Start at a provisional terminal centre on Y=0, then list joints from the top down.
       // Shared neutral construction later places the real terminal cylinder's sole on ground.
@@ -338,11 +384,11 @@ export namespace AutoMovieArchetypeQuadrupedBody {
       poll.z + body.head.nose.ahead * h,
     );
 
-    // The hindquarters' rear end is a ball of the barrel's radius whose rearmost point is the point of buttock.
+    // The hindquarters' rear end is a half-ellipsoid whose rearmost point is the point of buttock.
     const quarters: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       0,
       buttock.y,
-      buttock.z + barrel,
+      buttock.z + barrel.halfDepth,
     );
     const neck: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       0,
@@ -374,8 +420,8 @@ export namespace AutoMovieArchetypeQuadrupedBody {
       quarters,
       dock: AutoMovieEngineVector3.create(
         0,
-        quarters.y + body.tail.dock * barrel,
-        quarters.z - body.tail.dock * barrel,
+        quarters.y + body.tail.dock * barrel.halfDepth,
+        quarters.z - body.tail.dock * barrel.halfDepth,
       ),
     };
   }
@@ -398,7 +444,6 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     const v: typeof AutoMovieEngineVector3.create =
       AutoMovieEngineVector3.create;
     const h: number = withers;
-    const barrel: number = rig.barrel;
     const coat: string = body.colors.coat;
 
     // The shares as percents of the body's mass, the printed ones' rounding removed by their own sum.
@@ -421,39 +466,45 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     // The two unchanged torso solids also define neutral limb connection; their measured or authored total share is divided by their volumes.
     const half: number = rig.trunk / 2;
     const parents: Readonly<
-      Record<QuadrupedAttachments.Parent, QuadrupedAttachments.ICapsule>
+      Record<QuadrupedAttachments.Parent, QuadrupedAttachments.IBarrel>
     > = QuadrupedAttachments.solids(rig);
     const rear: IAutoMovieVector3 = parents.trunk.from;
     const quarters: IAutoMovieVector3 = parents.hindquarters.to;
-    function capsule(length: number): number {
-      return (
-        Math.PI * barrel * barrel * length + (4 / 3) * Math.PI * barrel ** 3
+    const trunkLength: number = 2 * half;
+    const quartersLength: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(quarters, rear),
+    );
+    const trunkVolume: number = QuadrupedBarrel.volume(rig.barrel, trunkLength);
+    const quartersVolume: number = QuadrupedBarrel.volume(
+      rig.barrel,
+      quartersLength,
+    );
+    function barrel(
+      id: "trunk" | "hindquarters",
+      from: IAutoMovieVector3,
+      to: IAutoMovieVector3,
+      length: number,
+      volume: number,
+    ): void {
+      builder.convex(
+        id,
+        QuadrupedBarrel.points(rig.barrel, length),
+        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5),
+        {
+          color: coat,
+          rotation: AutoMovieEngineMath.rotationBetween(
+            { x: 0, y: 1, z: 0 },
+            AutoMovieEngineVector3.subtract(to, from),
+          ),
+          share:
+            share === undefined
+              ? undefined
+              : (scale * share.trunk * volume) / (trunkVolume + quartersVolume),
+        },
       );
     }
-    const trunkVolume: number = capsule(2 * half);
-    const quartersVolume: number = capsule(
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(quarters, rear),
-      ),
-    );
-    builder.rod("trunk", barrel, rear, parents.trunk.to, {
-      color: coat,
-      round: true,
-      share:
-        share === undefined
-          ? undefined
-          : (scale * share.trunk * trunkVolume) /
-            (trunkVolume + quartersVolume),
-    });
-    builder.rod("hindquarters", barrel, rear, quarters, {
-      color: coat,
-      round: true,
-      share:
-        share === undefined
-          ? undefined
-          : (scale * share.trunk * quartersVolume) /
-            (trunkVolume + quartersVolume),
-    });
+    barrel("trunk", rear, parents.trunk.to, trunkLength, trunkVolume);
+    barrel("hindquarters", rear, quarters, quartersLength, quartersVolume);
     builder.ball(
       "withers",
       body.withers * h,

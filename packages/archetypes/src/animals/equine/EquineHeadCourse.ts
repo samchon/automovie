@@ -1,6 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -14,7 +16,7 @@ import { EquineHeadReach } from "./EquineHeadReach";
  * poll to the muzzle's end, each a capsule of its drawn radius. A course runs
  * straight from the start turns to the goal turns, each bar's turn slerped by
  * the share, when that path keeps both bars clear of every bar of the other
- * body at `CHECKS` shares; otherwise it passes through the first of the
+ * body, and of its barrel's own solid, at `CHECKS` shares; otherwise it passes through the first of the
  * authored dips (`DIPS`, the carriage `EquineHeadReach.pitched` gives) whose
  * two legs, start to dip over the first half and dip to goal over the second,
  * keep them clear. No course clears, and it refuses. It is the head's
@@ -23,10 +25,20 @@ import { EquineHeadReach } from "./EquineHeadReach";
  */
 export namespace EquineHeadCourse {
   /*
-   * A bar of the other body: a capsule's segment and radius in this animal's
-   * model space.
+   * A part of the other body in this animal's model space: a round bar as a
+   * capsule's segment and radius, or the barrel as its own solid.
    */
-  export interface IObstacle {
+  export type IObstacle = IBarObstacle | ISolidObstacle;
+
+  /*
+   * A round bar of the other body.
+   */
+  export interface IBarObstacle {
+    /*
+     * The discriminator.
+     */
+    kind: "bar";
+
     /*
      * The bar's part id.
      */
@@ -46,6 +58,26 @@ export namespace EquineHeadCourse {
      * The radius.
      */
     radius: number;
+  }
+
+  /*
+   * The other body's barrel, its hull placed in this animal's model space.
+   */
+  export interface ISolidObstacle {
+    /*
+     * The discriminator.
+     */
+    kind: "solid";
+
+    /*
+     * The part id.
+     */
+    id: string;
+
+    /*
+     * The solid.
+     */
+    shape: IAutoMoviePhysicalShape;
   }
 
   /*
@@ -236,6 +268,15 @@ export namespace EquineHeadCourse {
     radius: number,
     obstacle: IObstacle,
   ): number {
+    if (obstacle.kind === "solid")
+      return (
+        AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+          ORIGIN,
+          obstacle.shape,
+          from,
+          to,
+        ) - radius
+      );
     return (
       AutoMovieEngineMath.closestPointsBetweenSegments(from, to, obstacle.from, obstacle.to)
         .distance -
@@ -243,6 +284,14 @@ export namespace EquineHeadCourse {
       obstacle.radius
     );
   }
+
+  /*
+   * The model's own frame, in which the obstacles are placed.
+   */
+  const ORIGIN: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
 }
 
 /*

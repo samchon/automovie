@@ -130,7 +130,9 @@ export function QuadrupedBodyProfile(
       cannon: c.barRadii[2],
       pastern: c.barRadii[3],
     },
-    inset,
+    // The circular girth: no body width or depth at the girth is read for these profiles.
+    section: 1,
+    track: { inset },
     colors: { ...props.colors },
   };
 }

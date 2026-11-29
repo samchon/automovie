@@ -25,6 +25,7 @@ import { EquineExpressionPose } from "./equine/EquineExpressionPose";
 import { EquineHeadClearance } from "./equine/EquineHeadClearance";
 import { EquineHeadCourse } from "./equine/EquineHeadCourse";
 import { EquineHeadReach } from "./equine/EquineHeadReach";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 
 /**
  * An equid's expression layer over any of its rides: attention, muzzle reaches
@@ -343,6 +344,38 @@ export namespace AutoMovieArchetypeEquineExpression {
     ): EquineHeadCourse.IObstacle[] {
       return other.archetype.parts.flatMap(
         (part: IAutoMovieModelPart): EquineHeadCourse.IObstacle[] => {
+          const barrel: QuadrupedBarrel.IBar | null =
+            QuadrupedBarrel.read(part);
+          if (barrel !== null) {
+            const inverse: IAutoMovieTransform["rotation"] =
+              AutoMovieEngineQuaternion.inverse(base.placement.rotation);
+            const world: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
+              other.placement,
+              barrel.frame,
+            );
+            return [
+              {
+                kind: "solid",
+                id: part.id,
+                shape: {
+                  id: part.id,
+                  material: "obstacle",
+                  kind: "hull",
+                  points: QuadrupedBarrel.points(barrel.section, barrel.length),
+                  transform: {
+                    position: EquineExpressionAdmission.local(
+                      base,
+                      world.translation,
+                    ),
+                    rotation: AutoMovieEngineQuaternion.multiply(
+                      inverse,
+                      world.rotation,
+                    ),
+                  },
+                },
+              },
+            ];
+          }
           const geometry: IAutoMovieModelPart["geometry"] = part.geometry;
           if (
             part.transform === null ||
@@ -372,6 +405,7 @@ export namespace AutoMovieArchetypeEquineExpression {
           }
           return [
             {
+              kind: "bar",
               id: part.id,
               from: end(-1),
               to: end(1),

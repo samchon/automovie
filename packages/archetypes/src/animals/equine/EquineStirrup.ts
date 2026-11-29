@@ -6,6 +6,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
 import type { QuadrupedAttachments } from "../quadruped/QuadrupedAttachments";
+import { QuadrupedBarrel } from "../quadruped/QuadrupedBarrel";
 
 /*
  * Lay the physical tread, arch, eye and leather of one conventional stirrup.
@@ -137,7 +138,7 @@ export function EquineStirrup(
   const route: readonly ISection[] = outside({
     start: { x: saddle.x, y: saddle.y - axis },
     end: { x: Math.abs(tread.x), y: tread.y + lower - axis },
-    radius: barrel.radius + LEATHER_RADIUS,
+    section: barrel.section,
   });
   function placed(section: ISection, offset: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.create(
@@ -220,9 +221,10 @@ export namespace EquineStirrup {
      */
     saddle: ISection;
     /*
-     * Barrel cross section, in metres, used by the physical trunk capsule.
+     * The trunk's barrel, metres, whose oval section the leather passes
+     * outside.
      */
-    barrel: QuadrupedAttachments.ICapsule;
+    barrel: QuadrupedAttachments.IBarrel;
     /*
      * Saddle leather colour.
      */
@@ -254,26 +256,69 @@ const FILLIS = {
 };
 
 /*
- * An exterior strap route from the saddle bar to the lower eye rail.
+ * An exterior strap route from the saddle bar to the lower eye rail, its
+ * centreline on the barrel oval's parallel curve one leather radius out.
+ *
+ * Scaling each axis by its semi-axis maps an ellipse to the unit circle and
+ * keeps tangency, so the circle's tangents from each end give the parametric
+ * guesses that `QuadrupedBarrel.tangent` refines onto the parallel curve, which
+ * is no ellipse. The route wraps clockwise from the saddle down the flank: a
+ * start tangent at or before the end's leaves the one straight run. Otherwise
+ * the corners are where tangents of the parallel curve meet, so every run
+ * touches it and none comes nearer the barrel.
  */
 function outside(props: IOutsideProps): readonly ISection[] {
-  const { start, end, radius } = props;
-  const dx: number = end.x - start.x;
-  const dy: number = end.y - start.y;
-  const t: number = Math.max(
-    0,
-    Math.min(1, -(start.x * dx + start.y * dy) / (dx * dx + dy * dy)),
+  const { start, end, section } = props;
+  const grown: QuadrupedBarrel.ISection = QuadrupedBarrel.grown(
+    section,
+    LEATHER_RADIUS,
   );
-  if (Math.hypot(start.x + t * dx, start.y + t * dy) >= radius)
-    return [start, end];
-  const first: number =
-    Math.atan2(start.y, start.x) -
-    Math.acos(radius / Math.hypot(start.x, start.y));
-  const last: number =
-    Math.atan2(end.y, end.x) + Math.acos(radius / Math.hypot(end.x, end.y));
+  function guess(point: ISection, side: number): number {
+    const x: number = point.x / grown.halfWidth;
+    const y: number = point.y / grown.halfDepth;
+    return Math.atan2(y, x) + side * Math.acos(1 / Math.hypot(x, y));
+  }
+  function touch(point: ISection, side: number): number {
+    return QuadrupedBarrel.tangent(
+      section,
+      { across: point.x, along: point.y },
+      LEATHER_RADIUS,
+      guess(point, side),
+    );
+  }
+  const first: number = touch(start, -1);
+  const last: number = touch(end, 1);
   // A zero angular interval leaves the one common tangent between the ends.
   if (first <= last) return [start, end];
-  return [start, ...tangents(radius, first, last), end];
+  // Each corner overhangs the parallel curve by at most the leather radius: its normal turns at most `ratio` times as fast as the parametric angle, about the largest radius of curvature `rho`.
+  const a: number = section.halfWidth;
+  const b: number = section.halfDepth;
+  const ratio: number = Math.max(a / b, b / a);
+  const rho: number = Math.max((a * a) / b, (b * b) / a) + LEATHER_RADIUS;
+  const segments: number = Math.ceil(
+    ((first - last) * ratio) / (2 * Math.acos(rho / (rho + LEATHER_RADIUS))),
+  );
+  const step: number = (last - first) / segments;
+  function at(point: QuadrupedBarrel.IWrap): ISection {
+    return { x: point.across, y: point.along };
+  }
+  const points: ISection[] = [
+    start,
+    at(QuadrupedBarrel.wrap(section, first, LEATHER_RADIUS)),
+  ];
+  for (let index: number = 0; index < segments; ++index)
+    points.push(
+      at(
+        QuadrupedBarrel.corner(
+          section,
+          first + index * step,
+          first + (index + 1) * step,
+          LEATHER_RADIUS,
+        ),
+      ),
+    );
+  points.push(at(QuadrupedBarrel.wrap(section, last, LEATHER_RADIUS)), end);
+  return points;
 }
 
 /*
@@ -311,5 +356,5 @@ interface ISection {
 interface IOutsideProps {
   start: ISection;
   end: ISection;
-  radius: number;
+  section: QuadrupedBarrel.ISection;
 }

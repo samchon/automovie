@@ -72,7 +72,11 @@ export function buildDogBody(
       cannon: radius,
       pastern: radius,
     },
-    inset: (barrel - m.chestWidth / 2) * AutoMovieArchetypeUnits.CENTIMETRE,
+    // No canine body width or depth at the girth is read, so the barrel's section stays round.
+    section: 1,
+    track: {
+      inset: (barrel - m.chestWidth / 2) * AutoMovieArchetypeUnits.CENTIMETRE,
+    },
     colors: { coat: "#8a8c90", tail: "#d5d6d8" },
   };
 }

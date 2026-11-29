@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
+import { QuadrupedBarrel } from "../quadruped/QuadrupedBarrel";
 
 /*
  * An equid's vaulting tack, laid on its body: a surcingle round the barrel
@@ -87,14 +88,32 @@ export namespace EquineSurcingle {
       share: 0,
     };
     builder.box("surcingle", v(0.3, 0.03, 0.1), v(0, back + 0.015, z), quiet);
-    for (const sign of [1, -1] as const)
-      builder.rod(
-        `surcingle-${sign > 0 ? "left" : "right"}`,
-        0.02,
-        v(sign * 0.15, back - 0.01, z),
-        v(sign * (rig.barrel + 0.01), back - rig.barrel, z),
-        quiet,
+
+    // Each side strap wraps the barrel's oval a strap's radius out, from under the box's edge down to the flank at the axis.
+    const axis: number = back - rig.barrel.halfDepth;
+    const from: number = Math.acos(Math.min(1, 0.15 / rig.barrel.halfWidth));
+    for (const sign of [1, -1] as const) {
+      const points: IAutoMovieVector3[] = Array.from(
+        { length: STRAP.segments + 1 },
+        (_: unknown, k: number): IAutoMovieVector3 => {
+          const at: QuadrupedBarrel.IWrap = QuadrupedBarrel.wrap(
+            rig.barrel,
+            from * (1 - k / STRAP.segments),
+            STRAP.radius,
+          );
+          return v(sign * at.across, axis + at.along, z);
+        },
       );
+      points.slice(1).forEach((to: IAutoMovieVector3, k: number): void => {
+        builder.rod(
+          `surcingle-${sign > 0 ? "left" : "right"}-${k + 1}`,
+          STRAP.radius,
+          points[k]!,
+          to,
+          quiet,
+        );
+      });
+    }
 
     // Each handle is a bar running fore and aft, gripped from above, on its own side of the spine.
     for (const [side, sign] of [
@@ -173,3 +192,9 @@ export namespace EquineSurcingle {
     width: number;
   }
 }
+
+/*
+ * The surcingle's side strap: its round radius, metres, and the straight
+ * pieces that draw its wrap from the box's edge to the flank (estimates).
+ */
+const STRAP = { radius: 0.02, segments: 8 };

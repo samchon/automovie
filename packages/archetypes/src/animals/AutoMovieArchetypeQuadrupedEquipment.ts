@@ -307,12 +307,17 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
       plan.positive(`pack.${key}`, pack[key]);
     plan.nonnegative("pack.clearance", pack.clearance);
     plan.admitHook("pack.hook", pack.hook);
-    plan.positive("rig.barrel", rig.barrel);
+    plan.positive("rig.barrel.halfWidth", rig.barrel.halfWidth);
+    plan.positive("rig.barrel.halfDepth", rig.barrel.halfDepth);
     plan.positive("rig.trunk", rig.trunk);
     plan.positive("rig.back", rig.back);
     plan.positive("rig.neckRadius", rig.neckRadius);
-    const middle: number = rig.back - rig.barrel;
-    plan.atMost("pack.width", pack.width, Math.min(2 * rig.barrel, 2 * middle));
+    const middle: number = rig.back - rig.barrel.halfDepth;
+    plan.atMost(
+      "pack.width",
+      pack.width,
+      Math.min(2 * rig.barrel.halfDepth, 2 * middle),
+    );
     const span: number = Math.min(rig.trunk, 2 * (rig.neck.z - rig.neckRadius));
     plan.atMost("pack.length", pack.length, span - 2 * pack.railRadius);
     plan.atMost("pack.railRadius", pack.railRadius, pack.thickness / 2);
@@ -322,7 +327,9 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
       pack.hook.opening,
       pack.length - 4 * pack.hook.radius,
     );
-    const x: number = rig.barrel + pack.clearance + pack.thickness / 2;
+    // The upright pads centred on the axis pass the oval's widest point, its half-width.
+    const x: number =
+      rig.barrel.halfWidth + pack.clearance + pack.thickness / 2;
     const rail: number = middle + pack.width / 2 + pack.railRadius;
     const minimum: number = rig.back + pack.railRadius + pack.clearance;
     const bridge: number = Math.max(

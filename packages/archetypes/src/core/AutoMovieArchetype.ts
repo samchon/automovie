@@ -407,14 +407,19 @@ export class AutoMovieArchetype<
    *   as this archetype's.
    * @param frames Complete carrier contact frames, or omitted to retain rest
    *   origins; explicit held-span tangents are derived afterward.
+   * @param cells Convex cells replacing the rest cells of the same part ids,
+   *   for parts whose convex solid changed shape in the pose, such as a
+   *   breathing barrel; each binds its part's new geometry. The rest mass
+   *   properties are kept.
    * @returns A new archetype at rest in that pose; this one is unchanged.
    */
   public reposed(
     parts: IAutoMovieModelPart[],
     frames?: ReadonlyMap<string, IAutoMovieTransform>,
+    cells?: AutoMovieArchetypeConvexCell.Table,
   ): AutoMovieArchetype<Id, Dimension, Physical> {
     return new AutoMovieArchetype<Id, Dimension, Physical>(
-      reposeArchetype(this.#rest, parts, frames),
+      reposeArchetype(this.#rest, parts, frames, cells),
     );
   }
 

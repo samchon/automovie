@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { nclose } from "./nclose";
+import { observeBarrelCell } from "./observeBarrelCell";
 
 /** Actual primitive observations for the independently transcribed cohort unit. */
 export namespace AnimalCohortObservation {
@@ -107,31 +108,27 @@ export namespace AnimalCohortObservation {
       2 * head.geometry.shape.radius,
       expected.headWidth,
     );
-    if (
-      trunk.geometry.type !== "primitive" ||
-      trunk.geometry.shape.type !== "capsule" ||
-      rear.geometry.type !== "primitive" ||
-      rear.geometry.shape.type !== "capsule"
-    )
-      throw new Error(
-        "The actual body landmarks require their source capsules",
-      );
+    const trunkCell: observeBarrelCell.IBarrel | null =
+      observeBarrelCell(trunk);
+    const rearCell: observeBarrelCell.IBarrel | null = observeBarrelCell(rear);
+    if (trunkCell === null || rearCell === null)
+      throw new Error("The actual body landmarks require their barrel cells");
     near(
       findings,
       `${label} displayed chest circumference`,
-      2 * Math.PI * trunk.geometry.shape.radius,
+      observeBarrelCell.perimeter(trunkCell.halfWidth, trunkCell.halfDepth),
       expected.girth,
     );
 
     // The source body length starts at the shoulder axis, not the trunk's
-    // rounded front surface, and ends at the hindquarters' rear cap.
+    // rounded front surface, and ends at the hindquarters' rear cap, whose
+    // axial reach is the barrel's half-depth.
     const shoulder: number = Math.max(
       endpoint(trunk, -1).z,
       endpoint(trunk, 1).z,
     );
     const buttock: number =
-      Math.min(endpoint(rear, -1).z, endpoint(rear, 1).z) -
-      rear.geometry.shape.radius;
+      Math.min(endpoint(rear, -1).z, endpoint(rear, 1).z) - rearCell.halfDepth;
     near(
       findings,
       `${label} displayed shoulder-to-rump length`,
@@ -229,17 +226,14 @@ export namespace AnimalCohortObservation {
     return found;
   }
 
-  /** Recover a rigid bar's actual axis endpoint from its primitive and transform. */
+  /** Recover a barrel's actual axis endpoint from its measured cell and transform. */
   function endpoint(bar: IAutoMovieModelPart, sign: -1 | 1): IAutoMovieVector3 {
-    if (
-      bar.geometry.type !== "primitive" ||
-      (bar.geometry.shape.type !== "capsule" &&
-        bar.geometry.shape.type !== "cylinder")
-    )
-      throw new Error("A body landmark requires its actual rigid bar");
+    const cell: observeBarrelCell.IBarrel | null = observeBarrelCell(bar);
+    if (cell === null)
+      throw new Error("A body landmark requires its actual barrel cell");
     const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       bar.transform!.rotation,
-      { x: 0, y: (sign * bar.geometry.shape.height) / 2, z: 0 },
+      { x: 0, y: (sign * cell.length) / 2, z: 0 },
     );
     return {
       x: bar.transform!.translation.x + offset.x,

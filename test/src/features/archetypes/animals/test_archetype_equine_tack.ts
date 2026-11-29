@@ -18,6 +18,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { EquineSaddleProp } from "../../../../../packages/archetypes/src/animals/equine/EquineSaddleProp";
 import { nclose } from "../../internal/nclose";
+import { observeBarrelCell } from "../../internal/observeBarrelCell";
 
 /**
  * The alternative mounted supports keep the horse's body and add only their own
@@ -33,8 +34,8 @@ import { nclose } from "../../internal/nclose";
  *    "around 22lb (10kg)").
  * 3. Bareback: a seat sat astride and mounted from the near side, the two reins
  *    and the lead, and no stirrup, pommel, cantle or saddle part; the seat lies
- *    on the trunk's top, within 10 mm of the trunk capsule's surface over its
- *    axis.
+ *    on the trunk's top, within 10 mm of the barrel's dorsal line, its
+ *    half-depth over its axis.
  * 4. Side saddle: one stirrup on the near side (`+X`) with an open boot passage, a
  *    side rim one tread half-thickness wide and an exterior leather run
  *    anchored to the saddle; both heads on the near side of or at the spine,
@@ -118,17 +119,14 @@ export function test_archetype_equine_tack(): void {
   )
     findings.push("bareback: lays a saddle");
   const trunk: IAutoMovieModelPart = bones.get("trunk")!;
-  if (seat !== undefined && trunk.geometry.type === "primitive") {
-    const shape = trunk.geometry.shape;
-    const radius: number =
-      shape.type === "capsule" || shape.type === "cylinder"
-        ? shape.radius
-        : NaN;
+  const barrel: observeBarrelCell.IBarrel | null = observeBarrelCell(trunk);
+  if (barrel === null) findings.push("bareback: the trunk draws no barrel");
+  else if (seat !== undefined) {
     const axis: IAutoMovieVector3 = trunk.transform!.translation;
     const above: number = at(seat).y - axis.y;
-    if (!(Math.abs(above - radius) <= 0.01))
+    if (!(Math.abs(above - barrel.halfDepth) <= 0.01))
       findings.push(
-        `bareback: the seat stands ${above.toFixed(3)} m over the trunk's axis, its radius ${radius.toFixed(3)} m`,
+        `bareback: the seat stands ${above.toFixed(3)} m over the trunk's axis, its half-depth ${barrel.halfDepth.toFixed(3)} m`,
       );
   }
 
@@ -145,6 +143,11 @@ export function test_archetype_equine_tack(): void {
   else
     stirrupMaterial(
       aside.shapes(),
+      observeBarrelCell(
+        aside.parts.find(
+          (p: IAutoMovieModelPart): boolean => p.id === "trunk",
+        )!,
+      ),
       stirrups[0]!,
       dims.stirrupDrop - 0.1,
       findings,
@@ -375,9 +378,13 @@ function astrideMaterial(
     findings.push("astride saddle: the carried twist loses its real solid");
 }
 
-/** Check the material tread, opening and leather of the existing side. */
+/**
+ * Check the material tread, opening and leather of the existing side; the tread
+ * hangs 30 mm outside the barrel's measured half-width.
+ */
 function stirrupMaterial(
   shapes: readonly IAutoMoviePhysicalShape[],
+  barrel: observeBarrelCell.IBarrel | null,
   tread: IAutoMovieAffordance,
   drop: number,
   findings: string[],
@@ -402,7 +409,8 @@ function stirrupMaterial(
     bar?.kind !== "capsule" ||
     rail?.kind !== "capsule" ||
     crown?.kind !== "capsule" ||
-    trunk?.kind !== "capsule" ||
+    trunk?.kind !== "hull" ||
+    barrel === null ||
     tread.width === undefined ||
     tread.depth === undefined
   ) {
@@ -426,7 +434,7 @@ function stirrupMaterial(
   const roundoff: number = 128 * Number.EPSILON * tree.transform.position.y;
   const fillisHeight: number = 4.5 * 0.0254;
   if (
-    !nclose(top.x, trunk.radius + 0.03, roundoff) ||
+    !nclose(top.x, barrel.halfWidth + 0.03, roundoff) ||
     !nclose(top.x, plate.transform.position.x, roundoff) ||
     !nclose(top.z, plate.transform.position.z, roundoff) ||
     !nclose(

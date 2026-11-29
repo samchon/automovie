@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
+import { QuadrupedBarrel } from "../quadruped/QuadrupedBarrel";
 import type { EquineTack } from "./EquineTack";
 
 /*
@@ -80,22 +81,26 @@ export namespace EquineHarness {
 
   /*
    * A point of the breast collar round the front of the chest, in the horse's
-   * space: at the point of draft's height, on the circle through the two points
-   * of draft's sides about the shoulder joints' plane, `angle` radians from the
-   * `+X` side toward the front.
+   * space: at the point of draft's height, on the trunk's front end's level
+   * section through the two points of draft about the shoulder joints' plane,
+   * `angle` radians of that ellipse from the `+X` side toward the front. The
+   * front end is a half-ellipsoid, so its level section keeps the barrel's
+   * depth-to-width ratio forward of the half-width at that height.
    * Parameter rig: The horse's rest rig.
-   * Parameter angle: Radians from the `+X` side, `pi / 2` the chest's front, `pi`
-   * the `-X` side.
+   * Parameter angle: Parametric radians from the `+X` side, `pi / 2` the
+   * chest's front, `pi` the `-X` side.
    * Returns: The point.
    */
   export function chest(
     rig: AutoMovieArchetypeEquine.IRig,
     angle: number,
   ): IAutoMovieVector3 {
+    const forward: number =
+      (rig.draft.x * rig.barrel.halfDepth) / rig.barrel.halfWidth;
     return AutoMovieEngineVector3.create(
       rig.draft.x * Math.cos(angle),
       rig.draft.y,
-      rig.trunk / 2 + rig.draft.x * Math.sin(angle),
+      rig.trunk / 2 + forward * Math.sin(angle),
     );
   }
 
@@ -156,9 +161,9 @@ export namespace EquineHarness {
       AutoMovieEngineVector3.create;
     const e: typeof ESTIMATES = ESTIMATES;
     const r: number = e.strap;
-    const barrel: number = rig.barrel;
+    const barrel: QuadrupedBarrel.ISection = rig.barrel;
     const half: number = rig.trunk / 2;
-    const axis: number = rig.back - barrel;
+    const axis: number = rig.back - barrel.halfDepth;
     const strap = { color: LEATHER, share: 0 };
     const metal = { color: METAL, share: 0 };
     const pass: ReturnType<typeof passes> = passes(rig);
@@ -227,25 +232,29 @@ export namespace EquineHarness {
       builder.ball(
         `tug-${side}`,
         2 * e.ring,
-        v(sign * (barrel + r), axis, saddle),
+        v(sign * (barrel.halfWidth + r), axis, saddle),
         {
           color: LEATHER,
           share: 0,
         },
       );
     }
+
+    // The girth's centre runs a strap's radius outside the barrel's oval.
     function girth(angle: number): IAutoMovieVector3 {
-      return v(
-        (barrel + r) * Math.cos(angle),
-        axis + (barrel + r) * Math.sin(angle),
-        saddle,
-      );
+      const at: QuadrupedBarrel.IWrap = QuadrupedBarrel.wrap(barrel, angle, r);
+      return v(at.across, axis + at.along, saddle);
     }
     rods("girth", arc(girth, Math.PI / 3, -(4 * Math.PI) / 3));
 
     // The backstrap from behind the saddle along the back to the croup, the crupper down to the tail's root.
+    // The rear end's median section is a circle of the half-depth, the dock in its plane.
     const quarters: IAutoMovieVector3 = rig.quarters;
-    const croup: IAutoMovieVector3 = v(0, quarters.y + barrel + r, quarters.z);
+    const croup: IAutoMovieVector3 = v(
+      0,
+      quarters.y + barrel.halfDepth + r,
+      quarters.z,
+    );
     builder.rod(
       "backstrap",
       r,
@@ -263,24 +272,28 @@ export namespace EquineHarness {
           AutoMovieEngineVector3.normalize(
             AutoMovieEngineVector3.subtract(rig.dock, quarters),
           ),
-          barrel + r,
+          barrel.halfDepth + r,
         ),
       ),
       strap,
     );
 
     // The breeching round the hindquarters' rear end at its drop below the point of buttock, held up by a hip strap on each side.
+    // The rear end's level section there is the barrel's oval in miniature, lateral and rearward.
     const seat: number = rig.buttock.y - d.breechingDrop;
-    const reach: number =
-      Math.sqrt(Math.max(0, barrel * barrel - d.breechingDrop ** 2)) + r;
+    const share: number = Math.sqrt(
+      Math.max(0, 1 - (d.breechingDrop / barrel.halfDepth) ** 2),
+    );
+    const level: QuadrupedBarrel.ISection = {
+      halfWidth: barrel.halfWidth * share,
+      halfDepth: barrel.halfDepth * share,
+    };
     function behind(angle: number): IAutoMovieVector3 {
-      return v(
-        reach * Math.cos(angle),
-        seat,
-        quarters.z - reach * Math.sin(angle),
-      );
+      const at: QuadrupedBarrel.IWrap = QuadrupedBarrel.wrap(level, angle, r);
+      return v(at.across, seat, quarters.z - at.along);
     }
     rods("breeching", arc(behind, 0, Math.PI));
+    const reach: number = level.halfWidth + r;
     const flank: number = rig.limbs.leftHind[1]!.z;
     for (const [side, sign] of SIDES) {
       builder.rod(
@@ -290,9 +303,14 @@ export namespace EquineHarness {
         v(sign * reach, seat, flank),
         strap,
       );
+      const hip: QuadrupedBarrel.IWrap = QuadrupedBarrel.wrap(
+        barrel,
+        Math.PI / 4,
+        r,
+      );
       const shoulder: IAutoMovieVector3 = v(
-        sign * (barrel + r) * Math.SQRT1_2,
-        quarters.y + (barrel + r) * Math.SQRT1_2,
+        sign * hip.across,
+        quarters.y + hip.along,
         quarters.z,
       );
       builder.rod(`hip-${side}`, r, croup, shoulder, strap);

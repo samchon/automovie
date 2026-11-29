@@ -12,6 +12,7 @@ import type {
 
 import { QuadrupedHead } from "../../../../packages/archetypes/src/animals/quadruped/QuadrupedHead";
 import { nclose } from "./nclose";
+import { observeBarrelCell } from "./observeBarrelCell";
 
 /**
  * Actual complete-body head allocation and real head/ear fragment masses.
@@ -172,6 +173,12 @@ export namespace EquineEarMass {
    * helpers.
    */
   function volume(part: IAutoMovieModelPart): number {
+    // The barrel: an elliptic cylinder and two half-ellipsoid ends whose axial semi-axis is the half-depth.
+    const cell: observeBarrelCell.IBarrel | null = observeBarrelCell(part);
+    if (cell !== null) {
+      const area: number = Math.PI * cell.halfWidth * cell.halfDepth;
+      return area * cell.length + (4 / 3) * area * cell.halfDepth;
+    }
     if (part.geometry.type !== "primitive")
       throw new Error("Head allocation requires actual primitive solids");
     const shape: typeof part.geometry.shape = part.geometry.shape;

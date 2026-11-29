@@ -20,6 +20,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
+import { QuadrupedBarrel } from "./QuadrupedBarrel";
 import { QuadrupedPoseAngles } from "./QuadrupedPoseAngles";
 import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
 import { QuadrupedRestFloor } from "./QuadrupedRestFloor";
@@ -201,6 +202,12 @@ function prepare<Id extends string, Dimension extends string>(
   const lengths: Map<AutoMovieArchetypeQuadrupedBody.Bone, number> = new Map();
   for (const bone of reader.bones) {
     const part: IAutoMovieModelPart | undefined = sourceParts.get(bone);
+    const barrel: QuadrupedBarrel.IBar | null =
+      part === undefined ? null : QuadrupedBarrel.read(part);
+    if (barrel !== null) {
+      lengths.set(bone, barrel.length);
+      continue;
+    }
     if (
       part?.geometry.type !== "primitive" ||
       (part.geometry.shape.type !== "cylinder" &&

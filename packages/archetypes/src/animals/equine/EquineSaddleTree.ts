@@ -127,14 +127,17 @@ export function EquineSaddleTree(
   }
 
   // Keep the rigid fitted panels outside the complete curved trunk. In each
-  // cross-section the bottom is tangent, so its edges cannot cut the barrel.
+  // cross-section the bottom is tangent to the barrel's oval, so its edges
+  // cannot cut the barrel. The tangent from the panels' bottom on the spine
+  // touches the oval at `reach` out from the median plane.
   const inner: number = CHANNEL / 2;
-  const radius: number = barrel.radius;
+  const flank: number = barrel.section.halfWidth;
+  const depth: number = barrel.section.halfDepth;
   const axis: number = barrel.from.y;
   const ceiling: number = bottom - axis;
-  const reach: number = radius * Math.sqrt(1 - (radius / ceiling) ** 2);
+  const reach: number = flank * Math.sqrt(1 - (depth / ceiling) ** 2);
   const bearing: number = Math.min((inner + waist) / 2, reach);
-  const vertical: number = Math.sqrt(radius * radius - bearing * bearing);
+  const vertical: number = depth * Math.sqrt(1 - (bearing / flank) ** 2);
   function panel(a: ISection, b: ISection, name: string): void {
     const from: number = Math.max(a.z, barrel.from.z);
     const to: number = Math.min(b.z, barrel.to.z);
@@ -145,7 +148,8 @@ export function EquineSaddleTree(
           a.half + ((b.half - a.half) * (z - a.z)) / (b.z - a.z);
         return [inner, edge].flatMap((x: number): IAutoMovieVector3[] => {
           const under: number =
-            axis + (radius * radius - bearing * x) / vertical;
+            axis +
+            (depth * depth * (1 - (bearing * x) / (flank * flank))) / vertical;
           return [
             AutoMovieEngineVector3.create(side * x, under, z),
             AutoMovieEngineVector3.create(side * x, bottom, z),
@@ -197,7 +201,7 @@ export namespace EquineSaddleTree {
     /*
      * Actual rendered barrel.
      */
-    barrel: QuadrupedAttachments.ICapsule;
+    barrel: QuadrupedAttachments.IBarrel;
     /*
      * Saddle mass as a percent of the horse's nominal mass.
      */

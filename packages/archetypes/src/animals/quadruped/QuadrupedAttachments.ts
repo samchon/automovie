@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
+import { QuadrupedBarrel } from "./QuadrupedBarrel";
 import { QuadrupedRestLimb } from "./QuadrupedRestLimb";
 
 /*
@@ -15,27 +16,27 @@ export namespace QuadrupedAttachments {
   export type Parent = "trunk" | "hindquarters";
 
   /*
-   * A real capsule's cylindrical axis endpoints and complete radius, metres.
+   * A real barrel's axis endpoints and elliptic section, metres.
    */
-  export interface ICapsule {
+  export interface IBarrel {
     /*
-     * First cap centre, model space.
+     * First end's centre, model space.
      */
     from: IAutoMovieVector3;
     /*
-     * Second cap centre, model space.
+     * Second end's centre, model space.
      */
     to: IAutoMovieVector3;
     /*
-     * Positive solid radius.
+     * Positive semi-axes of the section.
      */
-    radius: number;
+    section: QuadrupedBarrel.ISection;
   }
 
   /*
-   * An already admitted parent capsule, with its primitive-centre frame.
+   * An already admitted parent barrel, with its part-centre frame.
    */
-  export interface IParent extends ICapsule {
+  export interface IParent extends IBarrel {
     /*
      * Parent primitive-centre TRS; unit scale, model space.
      */
@@ -53,29 +54,30 @@ export namespace QuadrupedAttachments {
   }
 
   /*
-   * The torso capsules that both construction and the body layout use.
+   * The torso barrels that both construction and the body layout use; the
+   * back is the trunk's dorsal line.
    */
   export function solids(
     rig: Pick<
       AutoMovieArchetypeQuadrupedBody.IRig,
       "back" | "trunk" | "barrel" | "quarters"
     >,
-  ): Readonly<Record<Parent, ICapsule>> {
+  ): Readonly<Record<Parent, IBarrel>> {
     const rear: IAutoMovieVector3 = {
       x: 0,
-      y: rig.back - rig.barrel,
+      y: rig.back - rig.barrel.halfDepth,
       z: -rig.trunk / 2,
     };
     return {
       trunk: {
         from: rear,
         to: { x: 0, y: rear.y, z: rig.trunk / 2 },
-        radius: rig.barrel,
+        section: { ...rig.barrel },
       },
       hindquarters: {
         from: { ...rear },
         to: { ...rig.quarters },
-        radius: rig.barrel,
+        section: { ...rig.barrel },
       },
     };
   }
@@ -95,7 +97,7 @@ export namespace QuadrupedAttachments {
     limbs: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
     >,
-    parents: Readonly<Record<Parent, ICapsule>>,
+    parents: Readonly<Record<Parent, IBarrel>>,
     terminalRadius: number,
   ): Readonly<
     Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
@@ -144,11 +146,11 @@ export namespace QuadrupedAttachments {
   }
 
   /*
-   * Explicit neutral construction in one canonical sagittal capsule section.
+   * Explicit neutral construction in one canonical sagittal barrel section.
    */
   function connect(
     initial: readonly IAutoMovieVector3[],
-    parent: ICapsule,
+    parent: IBarrel,
     fore: boolean,
     terminalRadius: number,
   ): IAutoMovieVector3[] {
@@ -198,23 +200,26 @@ export namespace QuadrupedAttachments {
     const origin: IAutoMovieVector3 = source[0]!;
     if (parent.from.x !== parent.to.x)
       throw new RangeError(
-        "Neutral parent capsule must stay in its sagittal plane",
+        "Neutral parent barrel must stay in its sagittal plane",
       );
     const nearest: IAutoMovieVector3 = axisPoint(origin, parent);
     const lateral: number = Math.abs(origin.x - parent.from.x);
-    if (parent.radius <= lateral)
+    if (parent.section.halfWidth <= lateral)
       throw new RangeError(
-        "Neutral limb plane must cut a positive section of its parent capsule",
+        "Neutral limb plane must cut a positive section of its parent barrel",
       );
-    const section: number = Math.sqrt(
-      (parent.radius - lateral) * (parent.radius + lateral),
-    );
+
+    // The limb's plane cuts the oval capsule in a round capsule of the oval's half-depth there, since the axis lies across the lateral axis.
+    const section: number = QuadrupedBarrel.chord(parent.section, lateral);
     if (section <= 0)
       throw new RangeError("Neutral parent section must be positive");
     const dy: number = origin.y - nearest.y;
     const dz: number = origin.z - nearest.z;
     const distance: number = Math.hypot(dy, dz);
-    if (distance <= section + roundoff(origin, nearest, parent.radius))
+    if (
+      distance <=
+      section + roundoff(origin, nearest, parent.section.halfDepth)
+    )
       return source.map(
         (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
       );
@@ -242,17 +247,25 @@ export namespace QuadrupedAttachments {
     if (point === undefined)
       throw new RangeError(`Missing actual ${parent} limb attachment`);
     const nearest: IAutoMovieVector3 = axisPoint(point, solid);
-    const distance: number = Math.hypot(
-      point.x - nearest.x,
-      point.y - nearest.y,
-      point.z - nearest.z,
+    const scaled: number = QuadrupedBarrel.norm(
+      solid.section,
+      {
+        x: point.x - nearest.x,
+        y: point.y - nearest.y,
+        z: point.z - nearest.z,
+      },
+      QuadrupedBarrel.lateral(solid),
     );
     if (
-      solid.radius <= 0 ||
-      distance > solid.radius + roundoff(point, nearest, solid.radius)
+      solid.section.halfWidth <= 0 ||
+      solid.section.halfDepth <= 0 ||
+      scaled >
+        1 +
+          roundoff(point, nearest, solid.section.halfDepth) /
+            solid.section.halfWidth
     )
       throw new RangeError(
-        `The actual ${parent} does not contain its limb attachment: distance ${distance} m, radius ${solid.radius} m`,
+        `The actual ${parent} does not contain its limb attachment: scaled distance ${scaled}, half-width ${solid.section.halfWidth} m, half-depth ${solid.section.halfDepth} m`,
       );
     const parentLocal: IAutoMovieVector3 =
       AutoMovieEngineQuaternion.rotateVector(
@@ -268,11 +281,12 @@ export namespace QuadrupedAttachments {
 
   /*
    * Nearest point on the finite axis; endpoint restriction defines a capsule,
-   * not a moving-target correction.
+   * not a moving-target correction. The lateral scaling leaves it unchanged,
+   * since the axis lies across the lateral axis.
    */
   function axisPoint(
     point: IAutoMovieVector3,
-    solid: ICapsule,
+    solid: IBarrel,
   ): IAutoMovieVector3 {
     const dx: number = solid.to.x - solid.from.x;
     const dy: number = solid.to.y - solid.from.y;

@@ -138,7 +138,8 @@ export namespace AutoMovieArchetypeEquineTeam {
     );
     const widest: number = Math.max(
       ...rigs.map(
-        (rig: AutoMovieArchetypeEquine.IRig): number => 2 * rig.barrel,
+        (rig: AutoMovieArchetypeEquine.IRig): number =>
+          2 * rig.barrel.halfWidth,
       ),
     );
     if (params.spacing <= widest)

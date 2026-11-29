@@ -12,11 +12,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeConvexCell } from "../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
 
 /**
@@ -32,12 +34,12 @@ import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
  * the rest rate (MSD Veterinary Manual), raised after an authored effort: the
  * rate and the depth start at the effort's peak and fall monotonically on a
  * minimum-jerk curve to the rest values over the effort's recovery time, the
- * clock being the closed-form integral of that rate. The girth swing is a
- * radial growth of the barrel capsule; every part and contact the barrel
- * carries (saddle, girth, harness, rider contacts) moves out with its surface
- * by the same growth, so none separates from it or sinks into it. The nostrils,
- * where the head has them, widen on each breath in proportion to the rate. The
- * depths and the flare are authored.
+ * clock being the closed-form integral of that rate. The girth swing grows both
+ * semi-axes of the barrel's oval by the same length; every part and contact the
+ * barrel carries (saddle, girth, harness, rider contacts) moves out with its
+ * surface by the same growth, so none separates from it or sinks into it. The
+ * nostrils, where the head has them, widen on each breath in proportion to the
+ * rate. The depths and the flare are authored.
  */
 export namespace AutoMovieArchetypeEquineBreathing {
   /** An effort the horse recovers from. */
@@ -187,9 +189,23 @@ export namespace AutoMovieArchetypeEquineBreathing {
               ),
             };
       }
+      // The barrel swells by the growth on both semi-axes; its grown cell replaces the rest one, so the drawn and physical solid stay one.
+      const barrel: QuadrupedBarrel.IBar | null = QuadrupedBarrel.read(trunk);
+      const cell: AutoMovieArchetypeConvexCell.ICell | null =
+        barrel === null || growth === 0
+          ? null
+          : AutoMovieArchetypeConvexCell.of(
+              QuadrupedBarrel.points(
+                QuadrupedBarrel.grown(barrel.section, growth),
+                barrel.length,
+              ),
+            );
       const parts: IAutoMovieModelPart[] = base.archetype.parts.map(
         (part: IAutoMovieModelPart): IAutoMovieModelPart => {
-          if (part.id === "trunk") return widened(part, growth, 0);
+          if (part.id === "trunk")
+            return cell === null
+              ? widened(part, growth, 0)
+              : { ...part, geometry: cell.geometry };
           if (NOSTRILS.has(part.id)) return widened(part, 0, flare);
           if (carriers.parts[part.id] === "trunk" && part.transform !== null)
             return { ...part, transform: outward(part.transform) };
@@ -208,7 +224,11 @@ export namespace AutoMovieArchetypeEquineBreathing {
       );
       return {
         ...base,
-        archetype: base.archetype.reposed(parts, frames),
+        archetype: base.archetype.reposed(
+          parts,
+          frames,
+          cell === null ? undefined : new Map([["trunk", cell]]),
+        ),
       };
     }
     return {

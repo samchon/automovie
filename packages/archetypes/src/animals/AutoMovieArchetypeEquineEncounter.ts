@@ -18,6 +18,7 @@ import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetype
 import { AutoMovieArchetypeEquineStance } from "./AutoMovieArchetypeEquineStance";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 
 /**
  * Two horses' agonistic encounter on one scene clock: threats, bites, rearing
@@ -27,18 +28,18 @@ import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBo
  * Each horse rides into the encounter and halts. A strike or kick is a stance
  * row (`EquineEncounterRows`) whose hooves go to the aimed region's surface on
  * the other horse's halted body, read from its bar: the region's point on the
- * bar's axis pushed out along the bar's radius toward the attacker; the hoof's
- * endpoint goes onto that point with its terminal bar along the inward normal,
- * so the hoof's sole meets the surface end-on without entering it. A bite is a
- * touching muzzle reach (`AutoMovieArchetypeEquineExpression`) onto the
- * region's surface facing the biter's poll, so the head comes in along the
- * surface's normal, tracked on the other horse's staged ride. A threat pins
- * both ears back and faces the other horse's head. When each contact act ends
- * the struck horse pins its ears and turns its head to the attacker for
- * `RESPONSE`, so the touched region holds still while touched and the
- * attacker's limbs are back down. A retreat plays its own ride from its start
- * second, beginning at the halt. An unreachable region is refused by the stance
- * or the reach.
+ * bar's axis pushed out toward the attacker to the bar's surface, the barrel's
+ * oval on the trunk and the hindquarters; the hoof's endpoint goes onto that
+ * point with its terminal bar along the inward normal, so the hoof's sole meets
+ * the surface end-on without entering it. A bite is a touching muzzle reach
+ * (`AutoMovieArchetypeEquineExpression`) onto the region's surface facing the
+ * biter's poll, so the head comes in along the surface's normal, tracked on the
+ * other horse's staged ride. A threat pins both ears back and faces the other
+ * horse's head. When each contact act ends the struck horse pins its ears and
+ * turns its head to the attacker for `RESPONSE`, so the touched region holds
+ * still while touched and the attacker's limbs are back down. A retreat plays
+ * its own ride from its start second, beginning at the halt. An unreachable
+ * region is refused by the stance or the reach.
  */
 export namespace AutoMovieArchetypeEquineEncounter {
   /**
@@ -282,7 +283,8 @@ export namespace AutoMovieArchetypeEquineEncounter {
     );
     const link: number = AutoMovieEngineVector3.distance(neck.from, neck.to);
     const muzzle: number =
-      AutoMovieEngineVector3.distance(head.from, head.to) + head.radius;
+      AutoMovieEngineVector3.distance(head.from, head.to) +
+      head.section.halfDepth;
     let poll: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(
       biter.placement,
       head.from,
@@ -363,9 +365,17 @@ export namespace AutoMovieArchetypeEquineEncounter {
         -AutoMovieEngineVector3.dot(out, axis),
       ),
     );
+    const side: QuadrupedBarrel.ISurface = QuadrupedBarrel.surface(
+      shape.section,
+      AutoMovieEngineQuaternion.rotateVector(
+        sample.placement.rotation,
+        shape.lateral,
+      ),
+      radial,
+    );
     return {
-      point: AutoMovieEngineVector3.addScaled(centre, radial, shape.radius),
-      normal: radial,
+      point: AutoMovieEngineVector3.addScaled(centre, radial, side.reach),
+      normal: side.normal,
     };
   }
 
@@ -384,7 +394,8 @@ export namespace AutoMovieArchetypeEquineEncounter {
   }
 
   /*
-   * A bar part's ends and radius in model space.
+   * A bar part's ends and section in model space: the barrel's oval, or a
+   * round bar's circle.
    */
   function bar<Id extends string, D extends string>(
     model: AutoMovieArchetype<Id, D>,
@@ -393,6 +404,14 @@ export namespace AutoMovieArchetypeEquineEncounter {
     const part: IAutoMovieModelPart = model.parts.find(
       (each: IAutoMovieModelPart): boolean => each.id === id,
     )!;
+    const barrel: QuadrupedBarrel.IBar | null = QuadrupedBarrel.read(part);
+    if (barrel !== null)
+      return {
+        from: barrel.from,
+        to: barrel.to,
+        section: barrel.section,
+        lateral: QuadrupedBarrel.lateral(barrel),
+      };
     const geometry: IAutoMovieModelPart["geometry"] = part.geometry;
     const height: number =
       geometry.type === "primitive" &&
@@ -411,7 +430,11 @@ export namespace AutoMovieArchetypeEquineEncounter {
     return {
       from: AutoMovieEngineVector3.subtract(part.transform!.translation, half),
       to: AutoMovieEngineVector3.add(part.transform!.translation, half),
-      radius,
+      section: { halfWidth: radius, halfDepth: radius },
+      lateral: AutoMovieEngineQuaternion.rotateVector(
+        part.transform!.rotation,
+        { x: 1, y: 0, z: 0 },
+      ),
     };
   }
 }
@@ -490,7 +513,7 @@ interface ISurface {
 type Pair<T> = readonly [T, T];
 
 /*
- * A bar's ends and radius.
+ * A bar's ends and section.
  */
 interface IBar {
   /*
@@ -504,9 +527,14 @@ interface IBar {
   to: IAutoMovieVector3;
 
   /*
-   * Its radius.
+   * Its section; a round bar's semi-axes are both its radius.
    */
-  radius: number;
+  section: QuadrupedBarrel.ISection;
+
+  /*
+   * Its unit lateral direction, model space.
+   */
+  lateral: IAutoMovieVector3;
 }
 
 /*

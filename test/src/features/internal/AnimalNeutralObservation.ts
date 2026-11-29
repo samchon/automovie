@@ -13,6 +13,7 @@ import { QuadrupedJoints } from "../../../../packages/archetypes/src/animals/qua
 import { AnimalNeutralReferences } from "./AnimalNeutralReferences";
 import { animalAttachmentObserver } from "./animalAttachmentObserver";
 import { nclose } from "./nclose";
+import { observeBarrelCell } from "./observeBarrelCell";
 
 /**
  * Observe neutral physical geometry without using attachment construction as an
@@ -74,20 +75,13 @@ export namespace AnimalNeutralObservation {
     near("withers metadata", height, model.dimensions.withersHeight!, 1e-9);
     if (expected.height !== null)
       near("source withers height", height, expected.height, 1e-9);
-    const trunk: IAutoMovieModelPart = need(parts, "trunk");
-    const trunkShape: { height: number; radius: number } = bar(trunk);
-    near(
-      "source chest circumference",
-      2 * Math.PI * trunkShape.radius,
-      expected.girth,
-      1e-9,
+    const trunk: observeBarrelCell.IBarrel = barrel(need(parts, "trunk"));
+    const girth: number = observeBarrelCell.perimeter(
+      trunk.halfWidth,
+      trunk.halfDepth,
     );
-    near(
-      "chest metadata",
-      2 * Math.PI * trunkShape.radius,
-      model.dimensions.girth!,
-      1e-9,
-    );
+    near("source chest circumference", girth, expected.girth, 1e-9);
+    near("chest metadata", girth, model.dimensions.girth!, 1e-9);
     const query: Query = QuadrupedJoints.read(model.parts);
     const feet: ReturnType<typeof animalAttachmentObserver> =
       animalAttachmentObserver(
@@ -157,14 +151,22 @@ export namespace AnimalNeutralObservation {
         query.attachments[limb].parentLocal,
         local,
       );
-      const parentShape: { height: number; radius: number } = bar(parent);
+      // The oval capsule scaled to the unit capsule: lateral by the half-width, the rest by the half-depth.
+      const parentShape: observeBarrelCell.IBarrel = barrel(parent);
       const capDistance: number = Math.max(
         0,
-        Math.abs(local.y) - parentShape.height / 2,
+        Math.abs(local.y) - parentShape.length / 2,
       );
-      if (Math.hypot(local.x, local.z, capDistance) > parentShape.radius + 1e-9)
+      if (
+        Math.hypot(
+          local.x / parentShape.halfWidth,
+          local.z / parentShape.halfDepth,
+          capDistance / parentShape.halfDepth,
+        ) >
+        1 + 1e-9
+      )
         findings.push(
-          `${label}: ${limb} proximal endpoint is outside its actual parent capsule`,
+          `${label}: ${limb} proximal endpoint is outside its actual parent barrel`,
         );
       const foot: animalAttachmentObserver.IFoot | undefined = feet.get(limb);
       if (foot === undefined)
@@ -231,14 +233,19 @@ export namespace AnimalNeutralObservation {
     }
   }
 
-  /** Directed actual bar endpoint from its own primitive height and frame. */
+  /**
+   * Directed actual bar endpoint from its own primitive height, or a barrel
+   * cell's measured axis, and its frame.
+   */
   export function endpoint(
     part: IAutoMovieModelPart,
     sign: -1 | 1,
   ): IAutoMovieVector3 {
+    const cell: observeBarrelCell.IBarrel | null = observeBarrelCell(part);
+    const height: number = cell === null ? bar(part).height : cell.length;
     const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       frame(part).rotation,
-      { x: 0, y: (sign * bar(part).height) / 2, z: 0 },
+      { x: 0, y: (sign * height) / 2, z: 0 },
     );
     return {
       x: frame(part).translation.x + offset.x,
@@ -252,10 +259,25 @@ export namespace AnimalNeutralObservation {
    * helpers.
    */
   function lowest(part: IAutoMovieModelPart): number {
+    const at: IAutoMovieTransform = frame(part);
+    // A convex cell's lowest point is one of its vertices.
+    if (part.geometry.type === "mesh") {
+      const positions: readonly number[] = part.geometry.mesh.positions;
+      let low: number = Number.POSITIVE_INFINITY;
+      for (let i: number = 0; i < positions.length; i += 3)
+        low = Math.min(
+          low,
+          AutoMovieEngineQuaternion.rotateVector(at.rotation, {
+            x: positions[i]!,
+            y: positions[i + 1]!,
+            z: positions[i + 2]!,
+          }).y,
+        );
+      return at.translation.y + low;
+    }
     if (part.geometry.type !== "primitive")
       throw new Error(`Neutral part ${part.id} must be an actual primitive`);
     const shape: typeof part.geometry.shape = part.geometry.shape;
-    const at: IAutoMovieTransform = frame(part);
     const axisY: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       at.rotation,
       {
@@ -348,6 +370,19 @@ export namespace AnimalNeutralObservation {
         `Actual neutral ${part.id} has a nonrigid or nonfinite frame`,
       );
     return at;
+  }
+
+  /** A real barrel cell, measured from its vertices. */
+  function barrel(part: IAutoMovieModelPart): observeBarrelCell.IBarrel {
+    const cell: observeBarrelCell.IBarrel | null = observeBarrelCell(part);
+    if (
+      cell === null ||
+      ![cell.halfWidth, cell.halfDepth, cell.length].every(
+        (value: number): boolean => value > 0,
+      )
+    )
+      throw new Error(`Actual neutral ${part.id} must be a positive barrel`);
+    return cell;
   }
 
   /**

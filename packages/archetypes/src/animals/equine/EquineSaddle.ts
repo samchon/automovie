@@ -101,7 +101,7 @@ export namespace EquineSaddle {
     const top: number = back + 0.04;
     const centre: number = rig.hitch.z;
     const bar: number = centre + 0.05;
-    const barrel: QuadrupedAttachments.ICapsule =
+    const barrel: QuadrupedAttachments.IBarrel =
       QuadrupedAttachments.solids(rig).trunk;
     const edge: EquineSaddleTree.IBar = EquineSaddleTree(builder, {
       centre,
@@ -118,7 +118,11 @@ export namespace EquineSaddle {
     ] as const) {
       EquineStirrup(builder, {
         side,
-        tread: v(sign * (barrel.radius + 0.03), top - d.stirrupDrop, bar),
+        tread: v(
+          sign * (barrel.section.halfWidth + 0.03),
+          top - d.stirrupDrop,
+          bar,
+        ),
         width: d.stirrupWidth,
         drop: d.stirrupDrop,
         saddle: edge,
@@ -336,7 +340,7 @@ export namespace EquineSaddle {
         aperture: 0.03,
         length: 0.1,
       });
-      const x: number = sign * (rig.barrel + 0.03);
+      const x: number = sign * (rig.barrel.halfWidth + 0.03);
       const strap: IAutoMovieVector3 = v(x, top - TRICK.strap, pommel);
       builder.rod(`strap-${side}`, 0.008, v(x, top - 0.02, pommel), strap, {
         color: "#4a3324",

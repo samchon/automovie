@@ -140,7 +140,11 @@ export namespace EquineSideSaddle {
     // One stirrup, on the near side only.
     EquineStirrup(builder, {
       side: "left",
-      tread: v(rig.barrel + 0.03, top - d.stirrupDrop + SHORTER, centre - 0.12),
+      tread: v(
+        rig.barrel.halfWidth + 0.03,
+        top - d.stirrupDrop + SHORTER,
+        centre - 0.12,
+      ),
       width: d.stirrupWidth,
       drop: d.stirrupDrop - SHORTER,
       saddle: { x: WIDTH / 2, y: top - 0.02 },

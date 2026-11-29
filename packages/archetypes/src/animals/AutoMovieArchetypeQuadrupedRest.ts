@@ -14,6 +14,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 import { QuadrupedJoints } from "./quadruped/QuadrupedJoints";
 import { QuadrupedPose } from "./quadruped/QuadrupedPose";
 import type { QuadrupedPosePlan } from "./quadruped/QuadrupedPosePlan";
@@ -118,14 +119,18 @@ export namespace AutoMovieArchetypeQuadrupedRest {
     const trunk: IAutoMovieModelPart = bar("trunk");
     const restTurn: IAutoMovieTransform["rotation"] =
       AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, pitch);
+    // The barrel's cell binds its own geometry, which the clone above copied.
     const rotatedTrunk: IAutoMovieModelPart = {
       ...trunk,
+      geometry: animal.parts.find(
+        (part: IAutoMovieModelPart): boolean => part.id === "trunk",
+      )!.geometry,
       transform: AutoMovieArchetypeFrame.move(
         { rotation: restTurn, translation: { x: 0, y: 0, z: 0 } },
         trunk.transform!,
       ),
     };
-    const lowRoot: number = floorY - QuadrupedRestFloor(rotatedTrunk);
+    const lowRoot: number = floorY - QuadrupedRestFloor(rotatedTrunk, cells);
 
     // The smallest sole correction preserves the reach of a source limb that
     // already stands straight; the remaining legs flex onto their own soles.
@@ -356,9 +361,10 @@ export namespace AutoMovieArchetypeQuadrupedRest {
       if (
         part === undefined ||
         part.transform === null ||
-        part.geometry.type !== "primitive" ||
-        (part.geometry.shape.type !== "cylinder" &&
-          part.geometry.shape.type !== "capsule")
+        (QuadrupedBarrel.read(part) === null &&
+          (part.geometry.type !== "primitive" ||
+            (part.geometry.shape.type !== "cylinder" &&
+              part.geometry.shape.type !== "capsule")))
       )
         throw new RangeError(`Rest requires actual ${bone} bar geometry`);
       return part;

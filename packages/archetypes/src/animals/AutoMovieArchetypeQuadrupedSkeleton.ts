@@ -15,6 +15,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { ApplyQuadrupedCarrierPose } from "./quadruped/ApplyQuadrupedCarrierPose";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 import { QuadrupedScapula } from "./quadruped/QuadrupedScapula";
 
 /** The animal's bars as an engine-readable named rigid skeleton. */
@@ -131,6 +132,13 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
       const part: IAutoMovieModelPart | undefined = parts.get(bone);
       if (part?.transform === undefined || part.transform === null)
         throw new RangeError(`The quadruped has no transformed ${bone} part`);
+      const barrel: QuadrupedBarrel.IBar | null = QuadrupedBarrel.read(part);
+      if (barrel !== null)
+        return {
+          translation: barrel.from,
+          rotation: { ...part.transform.rotation },
+          scale: { ...part.transform.scale },
+        };
       const geometry: IAutoMovieModelPart["geometry"] = part.geometry;
       if (
         geometry.type !== "primitive" ||

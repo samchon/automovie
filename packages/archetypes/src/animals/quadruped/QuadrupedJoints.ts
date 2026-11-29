@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { QuadrupedAttachments } from "./QuadrupedAttachments";
+import { QuadrupedBarrel } from "./QuadrupedBarrel";
 
 /**
  * Admit the neutral quadruped bars and read their fixed body connections.
@@ -19,9 +20,11 @@ export namespace QuadrupedJoints {
    * Read and admit the five joints of every neutral limb and its parent.
    *
    * The source bar's +Y runs from its upper to its lower endpoint. A capsule's
-   * height is its cylindrical span, so cap radius never changes joint length.
-   * The returned attachment's parentLocal is relative to the parent's
-   * primitive-centre TRS, not the generic skeleton's upper-joint frame.
+   * height is its cylindrical span, so cap radius never changes joint length;
+   * the trunk and the hindquarters are barrel cells, read by
+   * `QuadrupedBarrel.read`. The returned attachment's parentLocal is relative
+   * to the parent's primitive-centre TRS, not the generic skeleton's
+   * upper-joint frame.
    *
    * @param parts Neutral model parts with root-local rigid transforms.
    * @returns Independent limb/neck points and admitted fixed parent
@@ -99,20 +102,20 @@ export namespace QuadrupedJoints {
     }
 
     /*
-     * The coarse body contract uses capsules for both torso parents.
+     * The coarse body contract uses the barrel for both torso parents.
      */
     function parent(
       id: QuadrupedAttachments.Parent,
     ): QuadrupedAttachments.IParent {
       const actual: Bar = bar(id);
-      if (actual.kind !== "capsule")
+      if (actual.section === null)
         throw new RangeError(
-          `Quadruped parent ${id} must be its actual capsule solid`,
+          `Quadruped parent ${id} must be its actual barrel solid`,
         );
       return {
         from: actual.from,
         to: actual.to,
-        radius: actual.radius,
+        section: actual.section,
         frame: actual.frame,
       };
     }
@@ -192,6 +195,26 @@ export namespace QuadrupedJoints {
    * decoding either endpoint.
    */
   function admit(part: IAutoMovieModelPart): Bar {
+    const barrel: QuadrupedBarrel.IBar | null =
+      part.attachedBone === null ? QuadrupedBarrel.read(part) : null;
+    if (barrel !== null) {
+      if (
+        barrel.length <= 0 ||
+        barrel.frame.scale.x !== 1 ||
+        barrel.frame.scale.y !== 1 ||
+        barrel.frame.scale.z !== 1
+      )
+        throw new RangeError(
+          `Quadruped ${part.id} requires a positive axis and a unit-scale transform`,
+        );
+      return {
+        height: barrel.length,
+        section: barrel.section,
+        from: barrel.from,
+        to: barrel.to,
+        frame: barrel.frame,
+      };
+    }
     if (
       part.geometry.type !== "primitive" ||
       (part.geometry.shape.type !== "cylinder" &&
@@ -249,9 +272,8 @@ export namespace QuadrupedJoints {
     if (length <= 0)
       throw new RangeError(`Quadruped ${part.id} axis has no length`);
     return {
-      kind: shape.type,
       height: shape.height,
-      radius: shape.radius,
+      section: null,
       from,
       to,
       frame: {
@@ -293,15 +315,12 @@ export namespace QuadrupedJoints {
  */
 interface Bar {
   /*
-   * Primitive discriminator, not a reconstructed species assumption.
+   * The barrel's section read from its cell, or null for a round primitive
+   * bar.
    */
-  kind: "cylinder" | "capsule";
+  section: QuadrupedBarrel.ISection | null;
   /*
-   * Source primitive radius, metres.
-   */
-  radius: number;
-  /*
-   * Source cylindrical span, excluding capsule caps, metres.
+   * Source cylindrical span, excluding the rounded ends, metres.
    */
   height: number;
   /*

@@ -12,6 +12,7 @@ import { EquinePack } from "./equine/EquinePack";
 import { EquineTack } from "./equine/EquineTack";
 import { selectEquineTack } from "./fittings/selectEquineTack";
 import { HorseRecipe } from "./horse/HorseRecipe";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 
 /**
  * The equid model `createHorse`, `createPony`, `createDonkey`, `createMule` and
@@ -180,9 +181,9 @@ export namespace AutoMovieArchetypeEquine {
    * - `withersHeight`: the withers above the ground, which scales every bone.
    * - `mass`: body mass, kilograms: the read mass of a model weighed whole, else
    *   `mass` of the height and the girth.
-   * - `girth`: the heart girth's circumference, which sizes the barrel the
-   *   rider's legs lie round: the profile's, following the height
-   *   (`IProfile.girth`).
+   * - `girth`: the heart girth's circumference, the perimeter of the barrel's
+   *   oval section the rider's legs lie round: the profile's, following the
+   *   height (`IProfile.girth`).
    * - `seatSize`: the saddle's seat from the pommel's nail to the cantle, one of
    *   `SEATS`.
    * - `stirrupDrop`: a stirrup's tread below the saddle's seat.
@@ -295,10 +296,8 @@ export namespace AutoMovieArchetypeEquine {
     const rest: AutoMovieArchetypeQuadrupedBody.IRig =
       AutoMovieArchetypeQuadrupedBody.rig(body, dimensions);
     const shoulder: IAutoMovieVector3 = rest.limbs.leftFore[0]!;
-    const axis: number = rest.back - rest.barrel;
-    const side: number = Math.sqrt(
-      Math.max(0, rest.barrel * rest.barrel - (axis - shoulder.y) ** 2),
-    );
+    const axis: number = rest.back - rest.barrel.halfDepth;
+    const side: number = QuadrupedBarrel.across(rest.barrel, shoulder.y - axis);
     return {
       ...rest,
       draft: AutoMovieEngineVector3.create(

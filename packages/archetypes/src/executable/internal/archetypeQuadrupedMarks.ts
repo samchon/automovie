@@ -12,6 +12,7 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
+import { QuadrupedBarrel } from "../../animals/quadruped/QuadrupedBarrel";
 import { QuadrupedRestFloor } from "../../animals/quadruped/QuadrupedRestFloor";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
@@ -235,6 +236,14 @@ interface Bar {
  * Decode the part directly so a disconnected posed chain remains observable.
  */
 function bar(part: IAutoMovieModelPart | undefined): Bar {
+  const barrel: QuadrupedBarrel.IBar | null =
+    part === undefined ? null : QuadrupedBarrel.read(part);
+  if (barrel !== null)
+    return {
+      from: barrel.from,
+      to: barrel.to,
+      frame: { ...barrel.frame, translation: barrel.from },
+    };
   if (
     part === undefined ||
     part.transform === null ||

@@ -10,9 +10,9 @@ import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQua
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedRest } from "../../animals/AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
+import { QuadrupedBarrel } from "../../animals/quadruped/QuadrupedBarrel";
 import { QuadrupedCarriage } from "../../animals/quadruped/QuadrupedCarriage";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 
 /*
@@ -103,7 +103,7 @@ export function archetypeCaptureRest(): Readonly<
 }
 
 /*
- * Capsule-axis low end supplies a geometric torso-support pitch, without a
+ * Barrel-axis low end supplies a geometric torso-support pitch, without a
  * species pose preset.
  */
 function axisEnd(
@@ -113,18 +113,11 @@ function axisEnd(
   const part: IAutoMovieModelPart | undefined = animal.parts.find(
     (candidate: IAutoMovieModelPart): boolean => candidate.id === id,
   );
-  if (
-    part?.transform === null ||
-    part?.transform === undefined ||
-    part.geometry.type !== "primitive" ||
-    part.geometry.shape.type !== "capsule"
-  )
-    throw new RangeError(`Rest capture requires the actual ${id} capsule`);
-  return AutoMovieArchetypeFrame.point(part.transform, {
-    x: 0,
-    y: part.geometry.shape.height / 2,
-    z: 0,
-  });
+  const barrel: QuadrupedBarrel.IBar | null =
+    part === undefined ? null : QuadrupedBarrel.read(part);
+  if (barrel === null)
+    throw new RangeError(`Rest capture requires the actual ${id} barrel`);
+  return barrel.to;
 }
 
 /*

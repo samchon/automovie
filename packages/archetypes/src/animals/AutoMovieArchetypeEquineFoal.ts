@@ -22,6 +22,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadru
 import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 import { EquineRecumbency } from "./equine/EquineRecumbency";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 
 /**
  * A mare and her foal: following at her flank, suckling, and the foaling.
@@ -134,39 +135,30 @@ export namespace AutoMovieArchetypeEquineFoal {
   export function udder<Id extends string, D extends string>(
     mare: AutoMovieArchetypeRide.IPose<Id, D>,
   ): IAutoMovieVector3 {
-    const trunk: IAutoMovieModelPart = mare.archetype.parts.find(
-      (part: IAutoMovieModelPart): boolean => part.id === "trunk",
+    const trunk: QuadrupedBarrel.IBar = QuadrupedBarrel.read(
+      mare.archetype.parts.find(
+        (part: IAutoMovieModelPart): boolean => part.id === "trunk",
+      )!,
     )!;
-    const height: number =
-      trunk.geometry.type === "primitive" &&
-      trunk.geometry.shape.type === "capsule"
-        ? trunk.geometry.shape.height
-        : 0;
-    const radius: number =
-      trunk.geometry.type === "primitive" &&
-      trunk.geometry.shape.type === "capsule"
-        ? trunk.geometry.shape.radius
-        : 0;
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      trunk.transform!.rotation,
-      { x: 0, y: 1, z: 0 },
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(trunk.to, trunk.from),
     );
-    const rear: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      trunk.transform!.translation,
-      axis,
-      -height / 2,
-    );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      rear,
-      axis,
-      UDDER * height,
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      trunk.from,
+      trunk.to,
+      UDDER,
     );
     const down: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.addScaled({ x: 0, y: -1, z: 0 }, axis, axis.y),
     );
+    const belly: number = QuadrupedBarrel.surface(
+      trunk.section,
+      QuadrupedBarrel.lateral(trunk),
+      down,
+    ).reach;
     return AutoMovieArchetypeFrame.point(
       mare.placement,
-      AutoMovieEngineVector3.addScaled(centre, down, radius + HANG),
+      AutoMovieEngineVector3.addScaled(centre, down, belly + HANG),
     );
   }
 
