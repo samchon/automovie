@@ -1771,6 +1771,9 @@ export namespace FamilyConicBody {
       }
       return faceSkinMesh;
     }
+    // `--face-lips-groove=<k,...>`: the lips' layout with a groove after those anchors of the limb at depth 1 (the lips' line, the design's
+    // groove of an inflection, a concave floor and an inflection); absent, the plain limb layouts.
+    const FACE_LIPS_GROOVE: number[] = (process.argv.find((a: string): boolean => a.startsWith("--face-lips-groove="))?.slice(19) ?? "").split(",").filter((x: string): boolean => x.length > 0).map(Number);
     const FACE_AROUND: number = Number(process.argv.find((a: string): boolean => a.startsWith("--face-around="))?.slice(14) ?? 0.5);
     function faceParts(): IPart[] {
       const L = AutoMovieHumanF1Landmarks;
@@ -1794,7 +1797,7 @@ export namespace FamilyConicBody {
           gap: 3,
           mirrored: false,
           skin: "outer",
-          layouts: part.layout === "bilateral" ? BILATERAL : LIMB,
+          layouts: part.layout === "bilateral" ? BILATERAL : part.name === "lips" && FACE_LIPS_GROOVE.length > 0 ? [{ layout: C.inflected(1, FACE_LIPS_GROOVE), depth: 1 }] : LIMB,
           clip: part.outside,
           // A part on the wall's side keeps only its face; behind it each section closes round its course point across the wall it
           // stands on (`opening` with `around`), a closure that is no observation (the joints' shared-loop join, step 2).
