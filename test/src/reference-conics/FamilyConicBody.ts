@@ -2,6 +2,8 @@ import { FamilyConicClosure } from "./FamilyConicClosure";
 import { FamilyConicDivide } from "./FamilyConicDivide";
 import { FamilyConicExcursion as X } from "./FamilyConicExcursion";
 import { FamilyConicFit as F } from "./FamilyConicFit";
+import { FamilyConicHeadParts } from "./FamilyConicHeadParts";
+import { FamilyConicOuterSkin } from "./FamilyConicOuterSkin";
 import { FamilyConicLoft as K } from "./FamilyConicLoft";
 import { FamilyConicLoop } from "./FamilyConicLoop";
 import { FamilyConicRelief as H } from "./FamilyConicRelief";
@@ -22,6 +24,8 @@ import {
   AutoMovieHumanConicSection as S,
   AutoMovieHumanCourseRuns,
   AutoMovieHumanF1,
+  AutoMovieHumanF1Landmarks,
+  AutoMovieHumanF1Placement,
 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicSection,
@@ -1474,6 +1478,13 @@ export namespace FamilyConicBody {
     /** Cut the head skin alone. */
     head?: boolean;
 
+    /**
+     * How far apart two open ends of a plane's cut may stand and still be joined into the loop round the course, mm; absent, 3, or
+     * `NECK_BRIDGE_MM` for a part closed round its course. The head's wall reads its sections across the lid fissures, open rims of the
+     * skin up to 11 mm high, which its clip leaves out with the eye's skin round them.
+     */
+    bridge?: number;
+
     /** The part's loop need not wind round its course: of each plane's closed loops the clip leaves, the largest whose hull holds the course is taken, and the family is measured against that hull. */
     loose?: boolean;
 
@@ -1545,6 +1556,13 @@ export namespace FamilyConicBody {
 
     /** Also emitted mirrored in the median plane `z = 0`. */
     mirrored: boolean;
+
+    /**
+     * Whether the family crosses the median plane along its course and is symmetric about it there (the face's lips, from corner to
+     * corner): its domain starts at the median's station, only that half is read and fitted, its fields even about the median
+     * (`FamilyConicFit.fit` with `even`), and it is stored whole (`FamilyConicFit.mirror`), so both halves are one law.
+     */
+    even?: boolean;
 
     /** Largest distance between neighbouring phases, mm, written into the module (`AutoMovieHumanConicLoft.IFamily.pitch`); absent, the model's default. */
     pitch?: number;
@@ -1752,8 +1770,78 @@ export namespace FamilyConicBody {
       return { point: [frame.origin[0], frame.origin[1], frame.origin[2]], normal: [frame.v[1] * frame.u[2] - frame.v[2] * frame.u[1], frame.v[2] * frame.u[0] - frame.v[0] * frame.u[2], frame.v[0] * frame.u[1] - frame.v[1] * frame.u[0]] };
     }
     divides.push(...FamilyConicDivide.build(source, armscye, 808, { hand: sectionAt(armCentres, handHalves, arm.up, 4), foot: sectionAt(legCentres, [40, 62, TOE_TURN.half], [1, 0, 0], 3), wrist: planeAt(armCentres, [SHOULDER_HALF_MM, 30, 10, 16], arm.up, AutoMovieHumanF1.ARM_TO_MM) }));
+    // The face's parts (`docs/techniques/face-one-shot.md`, The design, decided): the head's wall on the neck's and the head's course, the
+    // nose on its own course, the +Z eye on the canthal line and the lips on the muzzle line, each the head's skin clipped by the face's
+    // dividing surfaces (`FamilyConicHeadParts`), complementary by construction. The neck's base centre is the face instrument's.
+    // The face's parts read the head's skin that sees the outside (`FamilyConicOuterSkin`): its largest piece, the eyeballs left out, past
+    // the whole head; the mouth's lining, the nasal vestibules and the eye sockets drop out. Built once a run.
+    let faceSkinMesh: R.ISource["body"] | undefined;
+    function faceSkin(): R.ISource["body"] {
+      if (faceSkinMesh === undefined) {
+        const head: R.ISource["body"] = source.head;
+        const piece: number[] = FamilyConicOuterSkin.pieces(head)[0]!;
+        faceSkinMesh = { positions: head.positions, indices: FamilyConicOuterSkin.outer({ positions: head.positions, indices: piece }, head) };
+        log("family-body-face-skin", { headTriangles: head.indices.length / 3, skinTriangles: piece.length / 3, outerTriangles: faceSkinMesh.indices.length / 3 });
+      }
+      return faceSkinMesh;
+    }
+    // `--face-lips-groove=<k,...>`: the lips' layout with a groove after those anchors of the limb at depth 1 (the lips' line, the design's
+    // groove of an inflection, a concave floor and an inflection); absent, after the first extreme, where the lips' chart puts the line
+    // (`FamilyConicHeadParts`). On the plain limb layouts the line was bridged: 5.7 mm at its floor along the whole mouth, against 4.0.
+    const FACE_LIPS_GROOVE: number[] = (process.argv.find((a: string): boolean => a.startsWith("--face-lips-groove="))?.slice(19) ?? "").split(",").filter((x: string): boolean => x.length > 0).map(Number);
+    // The widest open gap the wall's planes are read across: the lid fissure's 11 mm height with room (`IPart.bridge`).
+    const FACE_FISSURE_BRIDGE_MM: number = 15;
+    // `--face-depth=<n>`: the bilateral parts' median depth (`C.bilateral`); absent, `BILATERAL`'s.
+    const FACE_DEPTH: number | undefined = process.argv.find((a: string): boolean => a.startsWith("--face-depth="))?.slice(13) === undefined ? undefined : Number(process.argv.find((a: string): boolean => a.startsWith("--face-depth="))!.slice(13));
+    const FACE_AROUND: number = Number(process.argv.find((a: string): boolean => a.startsWith("--face-around="))?.slice(14) ?? 0.5);
+    function faceParts(): IPart[] {
+      const L = AutoMovieHumanF1Landmarks;
+      const head = AutoMovieHumanF1Placement.frame("head");
+      const ear = AutoMovieHumanF1Placement.frame("ear");
+      const built: FamilyConicHeadParts.IPart[] = FamilyConicHeadParts.build(
+        { nasion: L.nasion, alarBase: L.alarBase, subnasale: L.subnasale, stomion: L.stomion, cheilion: L.cheilion, sublabiale: L.sublabiale, cervical: L.cervical, globe: L.globe, endocanthion: L.endocanthion, exocanthion: L.exocanthion },
+        head.axes as [R.V, R.V, R.V],
+        head.origin as R.V,
+        [-13.4, 1415.5, 0],
+        {
+          frame: { origin: ear.origin as R.V, axes: ear.axes as [R.V, R.V, R.V] },
+          outline: [...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k: number): string => "helix." + k), ...[0, 1, 2, 3, 4].map((k: number): string => "plate." + k)].map(
+            (name: string): R.V => AutoMovieHumanF1Placement.point(name) as R.V,
+          ),
+        },
+      );
+      return built.map(
+        (part: FamilyConicHeadParts.IPart): IPart => {
+          // A course that crosses the median plane (the lips', corner to corner) is symmetric about the station where it does: the family
+          // is fitted from there on and stored whole by reflection (`IPart.even`).
+          const [z0, z1]: number[] = [part.centres[0][2], part.centres[1][2]];
+          const median: number | null = part.domain[1] !== null && z0 * z1 < 0 ? (part.domain[1] * z0) / (z0 - z1) : null;
+          return {
+          name: "face." + part.name,
+          centres: part.centres,
+          course: JSON.stringify(part.centres),
+          halves: [],
+          up: part.up,
+          domain: part.domain[1] === null ? "auto" : [median ?? part.domain[0], part.domain[1]],
+          ...(median === null ? {} : { even: true }),
+          head: true,
+          step: 1,
+          gap: 3,
+          mirrored: false,
+          skin: "outer",
+          layouts: part.layout === "bilateral" ? (FACE_DEPTH === undefined ? BILATERAL : [{ layout: C.bilateral(FACE_DEPTH), depth: FACE_DEPTH }]) : part.name === "lips" ? [{ layout: C.inflected(1, FACE_LIPS_GROOVE.length > 0 ? FACE_LIPS_GROOVE : [0]), depth: 1 }] : LIMB,
+          clip: part.outside,
+          // A part on the wall's side keeps only its face; behind it each section closes round its course point across the wall it
+          // stands on (`opening` with `around`), a closure that is no observation (the joints' shared-loop join, step 2).
+          ...(part.name === "head" ? { tip: true, bridge: FACE_FISSURE_BRIDGE_MM } : { opening: part.outside, around: FACE_AROUND }),
+          reliefs: [],
+          };
+        },
+      );
+    }
     const parts: IPart[] = (
       [
+        ...(process.argv.some((a: string): boolean => a.startsWith("face.")) ? faceParts() : []),
         ...["index", "middle", "ring", "pinky"].map((finger: string): IPart => digit("finger." + finger, [finger + "_01_r", finger + "_02_r", finger + "_03_r"], [1, 0, 0])),
         digit("finger.thumb", ["thumb_01_r", "thumb_02_r", "thumb_03_r"], [0, 1, 0]),
         ...["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"].map((toe: string): IPart => digit("toe." + toe.replace("toe", ""), [toe + "_01_r", toe + "_02_r"], [0, 1, 0])),
@@ -2185,7 +2273,7 @@ export namespace FamilyConicBody {
       function gap(s: number): number {
         return (typeof part.gap === "function" ? part.gap(s) : (part.gap ?? GAP_MM));
       }
-      const skin: R.ISource["body"] = part.head === true ? source.head : part.whole === true ? source.all : source.body;
+      const skin: R.ISource["body"] = part.name.startsWith("face.") ? faceSkin() : part.head === true ? source.head : part.whole === true ? source.all : source.body;
       // `--air-skin=<directory>`: an air part's walls are the reference's skin and the generated trunk's together (a `zone` dump:
       // `mesh.positions.bin` in metres, `mesh.indices.bin`, `mesh.owners.json`, its faces owned by `trunk`), the nearest crossing along
       // each ray kept. A cutter must stay inside the walls it cuts: the stored slit cutter, read from the reference's walls alone, lost its
@@ -2415,7 +2503,7 @@ export namespace FamilyConicBody {
           // A part closed round its course (`IPart.around`) reads its skin across the body's open seam at the neck, where the head's mesh
           // takes over: there the body's cut is one open chain whose ends stand 17 to 175 mm apart across the neck (f1's arm planes 16 to
           // 46 mm above the shoulder joint), and that chord lies on the parent's side, which the clip drops.
-          const whole: C.P[] | null = R.cut(skin, frame, part.around === undefined ? 3 : NECK_BRIDGE_MM).loop;
+          const whole: C.P[] | null = R.cut(skin, frame, part.bridge ?? (part.around === undefined ? 3 : NECK_BRIDGE_MM)).loop;
           if (whole === null) missed.set(s, "no loop round the course");
           if (whole === null || part.clip === undefined) return whole;
           const recorded: number = closures.length;
@@ -2493,7 +2581,7 @@ export namespace FamilyConicBody {
       // `--to=<station>`: fit only up to that station, for the head of a wall whose far end is spliced in from another fit. Fitted whole, a
       // wall's growth goes to its worst sections, and the arm's are in the hand, which left the shoulder with ten knots at a mean of 0.7 mm.
       const to: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--to="))?.slice(5);
-      const whole: [number, number] = part.domain === "auto" ? span(skin, axis, part.centres) : part.domain;
+      const whole: [number, number] = part.domain === "auto" ? span(skin, axis, part.centres, part.bridge) : part.domain;
 
       // `--from=<station>`: fit only from that station on, for the far end of a wall whose head is another fit's.
       const from: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--from="))?.slice(7);
@@ -2932,13 +3020,19 @@ export namespace FamilyConicBody {
       // The stored wall's own reliefs and ends as read (`--wall`), for `--refit-reliefs`.
       let carried: { reliefs: IAutoMovieLoftRelief[]; tips: K.IStored["tips"] } | null = null;
       const trail: unknown[] = [];
+      // An even part (`IPart.even`) is fitted on its half's knots and read whole wherever it is stored or realized.
+      const even: boolean = part.even === true;
+      function wholeOf(knots: number[], values: number[][]): { knots: number[]; values: number[][] } {
+        return even ? F.mirror(knots, values) : { knots, values };
+      }
       function attempt(knots: number[], layout: C.ILayout, initial: number[][] | undefined, note: string, power: number = 4): F.IResult {
-        const fitted: F.IResult = F.fit(rows, knots, layout, power, initial, part.margin);
+        const half: F.IResult = F.fit(rows, knots, layout, power, initial, part.margin, true, even);
+        const fitted: F.IResult = half.fault !== null ? half : { ...half, ...wholeOf(half.knots, half.values) };
         // A candidate the construction's own path refuses is no candidate: the fit's admissibility reads the fields at each station, the
         // engine reads the derived numbers between stations by its own spline, and the slit cutter refitted on the corrected trunk, held
         // admissible every 0.25 mm, was refused there (arc 5's tangent lines meeting behind its end, b -0.227).
-        const native: string[] = fitted.fault !== null ? [] : K.refusals({ name: part.name, centres: part.centres.map((c: R.V): number[] => c.map(round)), halves: part.halves, up: part.up, ...(part.roll === undefined ? {} : { roll: part.roll }), layout: fitted.layout, knots: fitted.knots.map(round), values: fitted.values.map((field: number[], f: number): number[] => field.map(C.units(fitted.layout)[f] === "mm" ? round : round4)) } as unknown as K.IStored);
-        const result: F.IResult = native.length === 0 ? fitted : { ...fitted, fault: NATIVE_REFUSAL + native[0]!.slice(0, 200) };
+        const native: string[] = fitted.fault !== null ? [] : K.refusals({ name: part.name, centres: part.centres.map((c: R.V): number[] => c.map(round)), halves: part.halves, up: part.up, ...(part.roll === undefined ? {} : { roll: part.roll }), layout: fitted.layout, knots: fitted.knots.map(round), values: fitted.values.map((field: number[], f: number): number[] => field.map((x: number): number => F.storedOf(x, C.units(fitted.layout)[f]!))) } as unknown as K.IStored);
+        const result: F.IResult = native.length === 0 ? half : { ...half, fault: NATIVE_REFUSAL + native[0]!.slice(0, 200) };
         const row = { note, fields: result.layout.anchors.length === 0 ? 0 : C.units(layout).length, knots: knots.length, scalars: knots.length * (1 + C.units(layout).length), trainMaxMm: round(result.training.maximumMm), trainMeanMm: round(result.training.meanMm), heldMaxMm: round(result.heldout.maximumMm), heldMeanMm: round(result.heldout.meanMm), fault: result.fault, ms: Math.round(result.milliseconds) };
         trail.push(row);
         log("family-body-candidate", { part: part.name, ...row });
@@ -3309,7 +3403,7 @@ export namespace FamilyConicBody {
         const inserted: number[] = fading.filter((s: number, i: number): boolean => s > domain[0] && s < domain[1] && result.knots.every((k: number): boolean => Math.abs(k - s) >= gap(s)) && fading.slice(0, i).every((t: number): boolean => Math.abs(t - s) >= gap(s)));
         if (result.fault === null && inserted.length > 0) {
           const next: number[] = [...result.knots, ...inserted].sort((a: number, b: number): number => a - b);
-          const trial: F.IResult = attempt(next, layout, F.resample(result.values, result.knots, next), "feature knots");
+          const trial: F.IResult = attempt(next, layout, F.resample(result.values, result.knots, next, even), "feature knots");
           if (trial.fault === null && trial.training.meanMm < result.training.meanMm) result = trial;
         }
 
@@ -3327,7 +3421,7 @@ export namespace FamilyConicBody {
           for (const r of open) if (added.length < 4 && added.every((s: number): boolean => Math.abs(s - r.s) >= 2 * gap(r.s))) added.push(r.s);
           if (added.length === 0) break;
           const next: number[] = [...held.knots, ...added].sort((a: number, b: number): number => a - b);
-          const trial: F.IResult = attempt(next, layout, F.resample(held.values, held.knots, next), "grow");
+          const trial: F.IResult = attempt(next, layout, F.resample(held.values, held.knots, next, even), "grow");
           if (trial.fault === null && (held.fault !== null || trial.training.meanMm < 0.97 * held.training.meanMm)) {
             result = trial;
             idle = 0;
@@ -3351,7 +3445,7 @@ export namespace FamilyConicBody {
           const limitMean: number = 1.05 * base.training.meanMm;
           for (let k: number = thinned.knots.length - 2; k >= 1; --k) {
             const next: number[] = thinned.knots.filter((_: number, i: number): boolean => i !== k);
-            const trial: F.IResult = attempt(next, thinned.layout, F.resample(thinned.values, thinned.knots, next), "prune", 2);
+            const trial: F.IResult = attempt(next, thinned.layout, F.resample(thinned.values, thinned.knots, next, even), "prune", 2);
             if (trial.fault === null && trial.training.maximumMm <= limitMax && trial.training.meanMm <= limitMean) thinned = trial;
           }
           if (thinned.knots.length < best.knots.length) {
@@ -3449,8 +3543,9 @@ export namespace FamilyConicBody {
         }
         best = { ...best, values };
       }
-      const led: { knots: number[]; values: number[][] } = part.lead === undefined ? { knots: best.knots, values: best.values } :{ knots: [...[3, 2, 1].map((k: number): number => best!.knots[0]! - (part.lead! * k) / 3), ...best.knots], values: best.values.map((field: number[]): number[] => [field[0]!, field[0]!, field[0]!, ...field]) };
-      const stored: string = JSON.stringify({ name: part.name, centres: part.centres.map((c: R.V): number[] => c.map(round)), halves: part.halves, up: part.up, ...(part.roll === undefined ? {} : { roll: part.roll }), layout: best.layout, knots: led.knots.map(round), values: led.values.map((field: number[], f: number): number[] => field.map(C.units(best!.layout)[f] === "mm" ? round : round4)) });
+      const stood: { knots: number[]; values: number[][] } = wholeOf(best.knots, best.values);
+      const led: { knots: number[]; values: number[][] } = part.lead === undefined ? stood : { knots: [...[3, 2, 1].map((k: number): number => stood.knots[0]! - (part.lead! * k) / 3), ...stood.knots], values: stood.values.map((field: number[]): number[] => [field[0]!, field[0]!, field[0]!, ...field]) };
+      const stored: string = JSON.stringify({ name: part.name, centres: part.centres.map((c: R.V): number[] => c.map(round)), halves: part.halves, up: part.up, ...(part.roll === undefined ? {} : { roll: part.roll }), layout: best.layout, knots: led.knots.map(round), values: led.values.map((field: number[], f: number): number[] => field.map((x: number): number => F.storedOf(x, C.units(best!.layout)[f]!))) });
       await fs.writeFile(path.join(out, part.name + ".family.json"), stored);
       const definition: K.IStored = JSON.parse(stored) as K.IStored;
 
@@ -3605,7 +3700,9 @@ export namespace FamilyConicBody {
           }
           // A net round the part's runs (`IPart.rounds`) is fitted again below even where it spans less than a turn (the palm's), so a stored
           // one is not carried as a hollow as well.
-          function round(relief: IAutoMovieLoftRelief): boolean {
+          // Not named `round`: a block's function declaration is hoisted through the bundle's function scope and shadowed the module's
+          // `round` everywhere above it, so the arm's course read `round` before it was set.
+          function roundsPart(relief: IAutoMovieLoftRelief): boolean {
             return rounds.some((window: IWindow): boolean => window.name === relief.name);
           }
           // The other wall's nets round the part wholly past `at` (the arm's forearm, hand and palm nets) are carried as stored, on the very
@@ -3616,7 +3713,7 @@ export namespace FamilyConicBody {
           }
           // A wall's hollow goes with the wall it starts on: the arm's elbow hollow, fitted on the head, runs 10 mm past the splice into the
           // forearm net's first stations, as the stored arm's own elbow hollow did.
-          definition.reliefs = [...head.filter((relief: IAutoMovieLoftRelief): boolean => window(relief) && !round(relief) && relief.stations.start < at).map(hollowName), ...(tail.reliefs ?? []).filter((relief: IAutoMovieLoftRelief): boolean => relief.stations.start >= at && (round(relief) || window(relief))).map((relief: IAutoMovieLoftRelief): IAutoMovieLoftRelief => (round(relief) ? relief : hollowName(relief)))];
+          definition.reliefs = [...head.filter((relief: IAutoMovieLoftRelief): boolean => window(relief) && !roundsPart(relief) && relief.stations.start < at).map(hollowName), ...(tail.reliefs ?? []).filter((relief: IAutoMovieLoftRelief): boolean => relief.stations.start >= at && (roundsPart(relief) || window(relief))).map((relief: IAutoMovieLoftRelief): IAutoMovieLoftRelief => (roundsPart(relief) ? relief : hollowName(relief)))];
           log("family-body-spliced", { part: part.name, at, reliefs: definition.reliefs.map((relief: IAutoMovieLoftRelief): string => relief.name + " " + relief.stations.start + ".." + relief.stations.end) });
         }
 
@@ -4431,6 +4528,7 @@ export namespace FamilyConicBody {
     mesh: R.ISource["body"],
     axis: IAutoMovieViewAxis.IAxis,
     centres: readonly R.V[],
+    bridge?: number,
   ): [number, number] {
     let length: number = 0;
     for (let i: number = 1; i < centres.length; ++i)
@@ -4441,7 +4539,7 @@ export namespace FamilyConicBody {
       );
     const areas: (number | null)[] = [];
     for (let s: number = 0; s <= length; ++s) {
-      const loop: C.P[] | null = R.cut(mesh, axis.at(s)).loop;
+      const loop: C.P[] | null = R.cut(mesh, axis.at(s), bridge).loop;
       areas.push(loop === null ? null : R.area(loop));
     }
     const outer: number[] = areas
@@ -5059,6 +5157,37 @@ export namespace FamilyConicBody {
           return made;
         }
         report?.("outside", `continued: ${made}`, span);
+      }
+      // Round the course with no tube to continue (`IPart.around` on a part that is never whole, the face's eye, lips and nose, whose
+      // kept skin is a front arc on the wall): the dropped stretch runs round the course point the loop's own way, from the exit's phase
+      // to the entry's, and the closure is the polar cubic Hermite of the radius over that sweep with the kept skin's radius and its
+      // slope at both ends, so it meets the skin with its tangent and keeps the course inside. It is buried in the wall and observes
+      // nothing. Closed across the chord or by the conic instead, every section of these parts left its course point outside.
+      if (around !== undefined && tube === undefined) {
+        const CLOSURE_LEAN: number = Math.PI / 4;
+        const a: number = Math.atan2(e1[1], e1[0]);
+        const sweep: number = (((Math.atan2(e2[1], e2[0]) - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        const [r1, r2]: number[] = [Math.hypot(e1[0], e1[1]), Math.hypot(e2[0], e2[1])];
+        // dr/dphi of the skin at an end: its tangent's radial over its circumferential part, times the radius, the skin's lean off the
+        // circle held within `CLOSURE_LEAN` either way. The Hermite's end terms grow with the sweep: where the eye's lids leave their
+        // kept arc almost straight out from the course, the unheld slope swung the closure 95 mm behind a kept skin 15 mm out.
+        function slope(at: C.P, along: C.P): number {
+          const radial: number = (along[0] * at[0] + along[1] * at[1]) / Math.hypot(at[0], at[1]);
+          const turn: number = (along[1] * at[0] - along[0] * at[1]) / Math.hypot(at[0], at[1]);
+          const lean: number = Math.atan2(radial, Math.abs(turn)) * (turn < 0 ? -1 : 1);
+          return Math.tan(Math.max(-CLOSURE_LEAN, Math.min(CLOSURE_LEAN, lean))) * Math.hypot(at[0], at[1]);
+        }
+        const [m1, m2]: number[] = [slope(e1, t1), slope(e2, t2)];
+        const steps: number = Math.max(8, Math.ceil(sweep / ((2 * Math.PI) / 180)));
+        const made: C.P[] = [];
+        for (let i: number = 1; i < steps; ++i) {
+          const t: number = i / steps;
+          const [h00, h10, h01, h11]: number[] = [2 * t * t * t - 3 * t * t + 1, t * t * t - 2 * t * t + t, -2 * t * t * t + 3 * t * t, t * t * t - t * t];
+          const r: number = Math.max(CLOSURE_LEAST, h00 * r1 + h10 * sweep * m1 + h01 * r2 + h11 * sweep * m2);
+          made.push([r * Math.cos(a + sweep * t), r * Math.sin(a + sweep * t)]);
+        }
+        report?.("around", `polar round the course over ${((sweep * 180) / Math.PI).toFixed(0)} degrees`);
+        return made;
       }
       const plain = meet(e1, t1, e2, [-t2[0], -t2[1]]);
       if (plain.a > 0 && plain.b > 0) {

@@ -125,6 +125,18 @@ export namespace FamilyConicFit {
   /** Spacing of the stations at which every candidate must be an admissible chain, mm (`fit`). */
   const DENSE_MM: number = 0.25;
 
+  /**
+   * A section number as a family's text stores it: millimetres to 0.01, shares and angles to 1e-4. A share lives in the open interval
+   * (0, 1), so it is stored at the nearest step inside it: rounded plainly, a share within 5e-5 of an end was stored on that end and the
+   * chain refused. The face's wall, fitted at three knots, held a share 5e-5 short of 1 at its crown end, and every start grown from it
+   * was refused there as stored, so the wall was never grown.
+   */
+  export function storedOf(value: number, unit: C.Unit): number {
+    if (unit === "mm") return Math.round(value * 100) / 100;
+    const rounded: number = Math.round(value * 1e4) / 1e4;
+    return unit === "share" ? Math.min(1 - 1e-4, Math.max(1e-4, rounded)) : rounded;
+  }
+
   /** `--adaptive-knots`: the start's knots placed from the data (`adaptiveKnots`), and refused own seeds left out of the projection. */
   const ADAPTIVE: boolean = process.argv.includes("--adaptive-knots");
 
@@ -375,6 +387,8 @@ export namespace FamilyConicFit {
    * @param initial Knot values to start from, by field then knot, for these knots and this depth; absent starts from each section's own reading.
    * @param margin The least share of its chord at which every arc's tangent lines must meet (`ADMISSIBLE_MARGIN`).
    * @param polish Whether to minimise at all; false only reports `initial` as it stands (`construct`).
+   * @param even Whether the family is symmetric about its first knot, the median it crosses: the rows and knots are its half from the
+   *   median on, and the family is the whole one `mirror` reads.
    */
   export function fit(
     rows: readonly IRow[],
@@ -384,6 +398,7 @@ export namespace FamilyConicFit {
     initial?: readonly (readonly number[])[],
     margin: number = ADMISSIBLE_MARGIN,
     polish: boolean = true,
+    even: boolean = false,
   ): IResult {
     const started: number = performance.now();
     const units: C.Unit[] = C.units(layout);
@@ -424,12 +439,14 @@ export namespace FamilyConicFit {
         : [...given];
     const M: number = knots.length;
     const samples: ISample[] = train.map(vertices);
+    // A knot's cardinal is the natural cubic with 1 at that knot and 0 at the others; for an even family, on the reflected knots
+    // (`mirror`) with 1 at the knot and at its mirror, so every candidate is the whole family as stored, with no free end at the median.
     const cardinals: IAutoMovieNaturalCubicSpline[] = knots.map(
-      (_: number, m: number): IAutoMovieNaturalCubicSpline =>
-        S.create(
-          knots,
-          knots.map((__: number, k: number): number => (k === m ? 1 : 0)),
-        ),
+      (_: number, m: number): IAutoMovieNaturalCubicSpline => {
+        const unit: number[][] = [knots.map((__: number, k: number): number => (k === m ? 1 : 0))];
+        const whole: { knots: number[]; values: number[][] } = even ? mirror(knots, unit) : { knots: [...knots], values: unit };
+        return S.create(whole.knots, whole.values[0]!);
+      },
     );
     function basis(s: number): number[] {
       return cardinals.map((spline: IAutoMovieNaturalCubicSpline): number =>
@@ -693,11 +710,7 @@ export namespace FamilyConicFit {
     // rounded to exactly parallel, the median between them fell on its chord and the engine refused the stored wall (`a` of 0 at 448 mm).
     function stored(values: number[][]): number[][] {
       return values.map((field: number[], f: number): number[] =>
-        field.map((y: number): number =>
-          units[f] === "mm"
-            ? Math.round(y * 100) / 100
-            : Math.round(y * 1e4) / 1e4,
-        ),
+        field.map((y: number): number => storedOf(y, units[f]!)),
       );
     }
     function meeting(t: number[]): number {
@@ -1587,14 +1600,32 @@ export namespace FamilyConicFit {
     };
   }
 
-  /** Carry a family to another knot vector by reading every field at the new knots. */
+  /**
+   * A family fitted on half its stations (`fit` with `even`) as a whole family: its knots reflected across its first knot, the median the
+   * family is symmetric about, and every field's value carried to its knot's mirror. The natural cubic through even values on symmetric
+   * knots is even, so this is the family the half-fit fitted, at every station on either side.
+   */
+  export function mirror(
+    knots: readonly number[],
+    values: readonly (readonly number[])[],
+  ): { knots: number[]; values: number[][] } {
+    const centre: number = knots[0]!;
+    return {
+      knots: [...knots.slice(1).reverse().map((k: number): number => 2 * centre - k), ...knots],
+      values: values.map((field: readonly number[]): number[] => [...field.slice(1).reverse(), ...field]),
+    };
+  }
+
+  /** Carry a family to another knot vector by reading every field at the new knots; an even family (`fit`) is read whole (`mirror`). */
   export function resample(
     values: readonly (readonly number[])[],
     from: readonly number[],
     to: readonly number[],
+    even: boolean = false,
   ): number[][] {
-    return values.map((field: readonly number[]): number[] => {
-      const spline: IAutoMovieNaturalCubicSpline = S.create(from, field);
+    const whole: { knots: number[]; values: number[][] } = even ? mirror(from, values) : { knots: [...from], values: values.map((field: readonly number[]): number[] => [...field]) };
+    return whole.values.map((field: number[]): number[] => {
+      const spline: IAutoMovieNaturalCubicSpline = S.create(whole.knots, field);
       return to.map((s: number): number => S.evaluate(spline, s));
     });
   }
@@ -2272,7 +2303,7 @@ export namespace FamilyConicFit {
       values.push(solved);
     }
     function stored(y: number, f: number): number {
-      return units[f] === "mm" ? Math.round(y * 100) / 100 : Math.round(y * 1e4) / 1e4;
+      return storedOf(y, units[f]!);
     }
     const stations: number[] = [];
     for (let s: number = knots[0]!; s <= knots[M - 1]! + 1e-9; s += DENSE_MM) {
