@@ -70,7 +70,7 @@ export namespace AutoMovieRenderFormationCycle {
    *
    * `built` must already be at rest with its world matrices current, because
    * the merged instance geometry was baked from exactly those rest matrices:
-   * what is stored per sample is `posed * rest?뼘?, the transform that carries a
+   * what is stored per sample is `posed * rest⁻¹`, the transform that carries a
    * rest-space vertex to where the cycle puts it. The object is left at the
    * last sampled pose; callers extract geometry before baking, never after.
    *

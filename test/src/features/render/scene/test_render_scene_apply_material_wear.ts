@@ -43,8 +43,8 @@ import { surfaceTriangleOf } from "../../internal/surfaceTriangleOf";
  *    key.
  *
  * GPU arithmetic is checked by a float-target capture under the
- * visual-debugging skill: at 1280 횞 720, the 24-vertex box and the box
- * subdivided 8 횞 8 per face each write their edge weight and their interpolated
+ * visual-debugging skill: at 1280 × 720, the 24-vertex box and the box
+ * subdivided 8 × 8 per face each write their edge weight and their interpolated
  * bind-pose point, and every covered pixel's weight must equal the CPU weight
  * at that pixel's own point within 1e-3. Comparing the two boxes' weights pixel
  * by pixel is not a valid check: the rasterizer snaps each triangle's vertices

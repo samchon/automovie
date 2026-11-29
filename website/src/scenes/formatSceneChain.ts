@@ -156,7 +156,7 @@ export function formatSceneChain(
   for (const performer of composition.performers) {
     if (performer.actions.length === 0) continue;
     body.push(
-      `// ${performer.subject}: body ${performer.body}, at (${performer.x}, ${performer.z}) m, facing ${performer.yaw}째, ${performer.proficiency}`,
+      `// ${performer.subject}: body ${performer.body}, at (${performer.x}, ${performer.z}) m, facing ${performer.yaw}°, ${performer.proficiency}`,
       `const ${identifier(performer.subject)} = AutoMovieMotionHumanChain.subject(${JSON.stringify(performer.subject)})`,
       ...calls(performer.actions, performer.body, "  "),
     );

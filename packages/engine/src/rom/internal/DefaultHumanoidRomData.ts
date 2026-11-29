@@ -95,7 +95,7 @@ export namespace DefaultHumanoidRomData {
    * hand's (`AutoMovieHumanNeutralThumbCmc`), which leaves its tip about 20
    * degrees palmar of the knuckles' plane, so a palm laid flat on a floor would
    * sink the thumb. The joint's retroposition, the thumb carried back behind the
-   * palm's plane (25 to 38 degrees, 31 짹 4, in 100 asymptomatic adults: Barakat,
+   * palm's plane (25 to 38 degrees, 31 ± 4, in 100 asymptomatic adults: Barakat,
    * Field and Taylor 2013, Hand 8(2):179-182), is admitted to -25, the low end of
    * that normal range, which brings the thumb into the palm's plane and some way
    * past it. Its abduction, about the palm's normal, swings the thumb within the

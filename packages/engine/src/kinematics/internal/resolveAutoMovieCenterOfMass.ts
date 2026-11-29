@@ -66,7 +66,7 @@ export namespace resolveAutoMovieCenterOfMass {
    * and Sinke 2005): its reciprocal is the time a centre of mass takes to cover
    * its own velocity's extrapolation.
    * Parameter length: The pendulum's length, metres; positive.
-   * Parameter gravity: Gravitational acceleration, m/s짼; standard gravity
+   * Parameter gravity: Gravitational acceleration, m/s²; standard gravity
    * (`AutoMovieEngineGravity.STANDARD`) when absent.
    * Returns: Radians per second.
    * When the length or gravity is not positive.
@@ -168,7 +168,7 @@ export namespace resolveAutoMovieCenterOfMass {
    * Parameter com: The centre of mass, world metres.
    * Parameter velocity: Its velocity, metres per second.
    * Parameter length: The pendulum length, metres; positive.
-   * Parameter gravity: Gravitational acceleration, m/s짼; standard gravity
+   * Parameter gravity: Gravitational acceleration, m/s²; standard gravity
    * (`AutoMovieEngineGravity.STANDARD`) when absent.
    * Returns: The extrapolated centre of mass, world metres.
    * When the length or gravity is not positive.

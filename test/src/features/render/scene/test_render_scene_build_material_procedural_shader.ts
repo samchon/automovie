@@ -26,7 +26,7 @@ import { nclose } from "../../internal/nclose";
  *    on three's own physical program splices the sample point into the vertex
  *    stage and the pattern, colour, roughness and bump into the fragment stage,
  *    after the chunks they extend.
- * 2. The sample point the uniforms give, `(uvTransform 쨌 (u, v, 1)).xy 횞 tile +
+ * 2. The sample point the uniforms give, `(uvTransform · (u, v, 1)).xy × tile +
  *    pieceOffset` with the normal offset as third coordinate, yields through
  *    `AutoMovieEngineMaterial.proceduralPattern` the same value as
  *    `AutoMovieEngineMaterial.sampleProceduralSurface` at 64 UV points, within
