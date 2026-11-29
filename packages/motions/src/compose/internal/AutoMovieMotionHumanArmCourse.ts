@@ -18,6 +18,7 @@ import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContactContinuation } from "../../posture/internal/HumanArmTrajectoryContactContinuation";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
+import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
 
@@ -143,7 +144,9 @@ export namespace AutoMovieMotionHumanArmCourse {
 
   /*
    * The group's course: its trajectories and whether the model admits them;
-   * none when the span holds no instant on the hold.
+   * none when the span holds no instant on the hold, or where the hold's
+   * continued fit loses its elbow path (`HumanLimbVanishedRefusal`), which
+   * the optimiser plans from its own seed.
    * Parameter props: The planner's readers.
    * Parameter inheritedPace: The original coupled speed limits for a separate trial
    * of one member.
@@ -186,7 +189,7 @@ export namespace AutoMovieMotionHumanArmCourse {
     // section 3.2.4), so each instant is reached from its neighbour by the
     // continued fit's own bounded step and neither the elbow's side nor the
     // forearm's twist can jump between two frames; a continuation whose
-    // admitted arc vanished refuses at its fit. The reach and the return are
+    // admitted arc vanished lays no course (below). The reach and the return are
     // the reader's to lay between the rest and these. The full frame-grid
     // admission still checks every displayed instant.
     const problem: HumanArmTrajectory.IProblem = props.problem(times);
@@ -210,14 +213,22 @@ export namespace AutoMovieMotionHumanArmCourse {
     // arms the course leaves from; after a reach the reader lays the way to
     // whichever solution the hold's first instant takes, the law's own where
     // it gives that solution's seed.
-    let previous: IHeldFit = knot(
-      held[0]!,
-      entered(props, times[held[0]!]!, span.ready > span.start + 1e-9),
-    );
-    course.set(times[previous.k]!, previous.arms);
-    for (let p: number = 1; p < held.length; ++p) {
-      previous = knot(held[p]!, previous);
+    // A continuation whose admitted arc vanished lays no course: the hold
+    // must change elbow path between two instants, which no continued fit
+    // reaches, and the optimiser plans it from its own seed instead.
+    try {
+      let previous: IHeldFit = knot(
+        held[0]!,
+        entered(props, times[held[0]!]!, span.ready > span.start + 1e-9),
+      );
       course.set(times[previous.k]!, previous.arms);
+      for (let p: number = 1; p < held.length; ++p) {
+        previous = knot(held[p]!, previous);
+        course.set(times[previous.k]!, previous.arms);
+      }
+    } catch (error: unknown) {
+      if (error instanceof HumanLimbVanishedRefusal) return undefined;
+      throw error;
     }
     const read: ReturnType<typeof HumanArmTrajectory.admitted> =
       HumanArmTrajectory.admitted(

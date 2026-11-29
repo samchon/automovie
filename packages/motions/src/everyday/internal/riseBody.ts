@@ -5,8 +5,6 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -15,12 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import type { stand } from "../../actions/internal/stand";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmChain } from "../../compose/internal/AutoMovieMotionHumanArmChain";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { courseHumanLegs } from "../../compose/internal/courseHumanLegs";
-import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
-import { humanHangingGoals } from "../../posture/internal/humanHangingGoals";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { HumanTrunk } from "./HumanTrunk";
 import type { prepareRiseFeet } from "./prepareRiseFeet";
@@ -189,48 +183,10 @@ export function riseBody(
   }
   // The hands bear on the thighs or the armrests and leave them on the
   // fitted course (`AutoMovieMotionHumanArmChain.continued`), each instant
-  // continuing the swivel the one before chose. Where that course would
-  // have to jump to another elbow path, the span is planned, as the refusal
-  // asks: the bearing held to seat-off and the release the planner's
-  // joint-space transport to the hanging arms (`courseArmGoal`), as a put
-  // down's return is. A slerped release turned m1's forearm, already near
-  // its twist's end on its thigh, past it as m1 left an office chair.
-  function laid(): (seconds: number) => IAutoMovieMotionHumanPosture {
-    try {
-      return AutoMovieMotionHumanArmChain.continued(body, released, supported);
-    } catch (error: unknown) {
-      if (!(error instanceof HumanLimbVanishedRefusal)) throw error;
-    }
-    const goals: IAutoMovieMotionHumanActionPlan = {
-      duration: released,
-      events: [],
-      contacts: [],
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(released, Math.max(0, seconds));
-        return t < released
-          ? supported(t)
-          : humanHangingGoals(body, risingPosture(released));
-      },
-    };
-    const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-      start: 0,
-      ready: 0,
-      relax: seatOff,
-      end: released,
-    };
-    const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
-      context,
-      plan: goals,
-      side: "left",
-      span,
-      beside: AutoMovieMotionHumanArm.together(),
-      with: [{ side: "right", span }],
-    });
-    coursed.prepare?.();
-    return (seconds: number): IAutoMovieMotionHumanPosture =>
-      coursed.posture(seconds);
-  }
-  const bearing: (seconds: number) => IAutoMovieMotionHumanPosture = laid();
+  // continuing the swivel the one before chose, and the course planning any
+  // change of elbow path it meets.
+  const bearing: (seconds: number) => IAutoMovieMotionHumanPosture =
+    AutoMovieMotionHumanArmChain.continued(body, released, supported);
   function rose(seconds: number): IAutoMovieMotionHumanPosture {
     return seconds < released ? bearing(seconds) : risingPosture(seconds);
   }

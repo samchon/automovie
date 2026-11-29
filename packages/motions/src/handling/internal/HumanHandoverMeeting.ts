@@ -90,10 +90,17 @@ export namespace HumanHandoverMeeting {
       atStart.colliders,
       { x: 0, y: 1, z: 0 },
     );
+    // An object offered by a hook grip hangs from the hooked fingers (a
+    // tote by its strap, Napier 1956's hook grip, which carries a hanging
+    // load): the hands meet at the exchange height and the object hangs
+    // below them. Any other is handed with its middle there.
+    const exchanged: number =
+      (exchange * (sternum(input.giver) + sternum(input.receiver))) / 2;
     return {
       height:
-        (exchange * (sternum(input.giver) + sternum(input.receiver))) / 2 -
-        ((bottom + top) / 2 - atStart.point.y),
+        atStart.grip === "hook"
+          ? exchanged
+          : exchanged - ((bottom + top) / 2 - atStart.point.y),
       a: handshake.arm(
         input.giver.body,
         input.giver.side,

@@ -4,17 +4,22 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
+import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
 import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
+import { courseHumanElbowPath } from "./courseHumanElbowPath";
 
 /*
  * A law's arm goals fitted along the action's course, each instant's fit
@@ -34,7 +39,11 @@ export namespace AutoMovieMotionHumanArmChain {
    * (`IAutoMovieSwivelNear`), the per-frame coherence a game's IK keeps. A
    * continued fit holds its hand on the goal and moves the swivel at most one
    * articulation step from its seed (`hingedSwivelNear`), so the elbow follows
-   * its hint smoothly and never across a ridge of the room. The course is plan
+   * its hint smoothly and never across a ridge of the room. Where the arc of
+   * swivels that takes the hand's turn vanishes on that path while another
+   * path takes it, the arm's change of path over the stretch about the instant
+   * is planned by the trajectory planner (`courseHumanElbowPath`) rather than
+   * jumped between two instants. The course is plan
    * data: every instant is fitted once, in order, when the course is made, and
    * a second reads its arms off the two instants about it, blended joint by
    * joint (`blendHumanJoint`), with no fit of its own; so a second's arms do
@@ -142,16 +151,89 @@ export namespace AutoMovieMotionHumanArmChain {
     // that has not moved, so a hold stays still.
     // Every instant is fitted here, in order from the start, so a second
     // read after is a closed-form blend of the two instants about it.
+    // Where a continued arm's admitted arc vanishes while another elbow path
+    // takes the hand's turn (`HumanLimbVanishedRefusal`), the arm's change of
+    // path over the stretch between the knots about the instant is planned by
+    // the trajectory planner (`courseHumanElbowPath`), and the stretch's
+    // instants take the planned arm, the other arms fitted on it.
+    const instants: ReadonlySet<number> = new Set<number>(knots);
     let previous: string | undefined;
     for (let j: number = 0; j < times.length; ++j) {
       const at: IAutoMovieMotionHumanPosture = posture(times[j]!);
       const key: string = JSON.stringify(at);
-      course.push(
-        j > 0 && key === previous
-          ? course[j - 1]!
-          : fit(at, j === 0 ? {} : course[j - 1]!.near),
-      );
-      previous = key;
+      try {
+        course.push(
+          j > 0 && key === previous
+            ? course[j - 1]!
+            : fit(at, j === 0 ? {} : course[j - 1]!.near),
+        );
+        previous = key;
+      } catch (error: unknown) {
+        if (j === 0 || !(error instanceof HumanLimbVanishedRefusal))
+          throw error;
+        j = planned(j, error.value as courseHumanElbowPath.Limb);
+        previous = undefined;
+      }
+    }
+    /*
+     * Plan the vanishing arm's change of elbow path over the stretch about an
+     * instant and lay the stretch's instants on it.
+     * Returns: The stretch's last instant's index.
+     */
+    function planned(j: number, limb: courseHumanElbowPath.Limb): number {
+      const side: AutoMovieHumanSide = courseHumanElbowPath.side(limb);
+      const { from, to }: courseHumanElbowPath.IStretch =
+        courseHumanElbowPath.stretch(
+          times,
+          j,
+          instants,
+          (k: number): boolean => posture(times[k]!).limbs[limb] !== undefined,
+        );
+      const entered: IAutoMovieSwivelNear | undefined =
+        course[from]!.near[limb];
+      const played: IAutoMovieMotionHumanArmTrajectory.Played =
+        courseHumanElbowPath({
+          body,
+          limb,
+          times: times.slice(from, to + 1),
+          instants,
+          posture: (seconds: number): IAutoMovieMotionHumanPosture =>
+            posture(seconds),
+          rest: course[from]!.arms[side]!,
+          ...(entered === undefined ? {} : { hold: entered }),
+        });
+      course.length = from + 1;
+      for (let k: number = from + 1; k <= to; ++k) {
+        const goaled: IAutoMovieMotionHumanPosture = posture(times[k]!);
+        const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed = played(
+          times[k]!,
+        );
+        const instant: IInstant = fit(
+          AutoMovieMotionHumanArmPlayed.written(goaled, side, arm, arm.digits),
+          course[k - 1]!.near,
+        );
+        const seed: IAutoMovieSwivelSeed | null = courseHumanElbowPath.seed(
+          body,
+          goaled,
+          limb,
+          arm,
+        );
+        course.push({
+          arms: instant.arms,
+          near: {
+            ...instant.near,
+            ...(seed === null
+              ? {}
+              : {
+                  [limb]: {
+                    ...seed,
+                    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+                  },
+                }),
+          },
+        });
+      }
+      return to;
     }
     function instant(k: number): IInstant {
       return course[k]!;
