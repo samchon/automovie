@@ -1816,14 +1816,19 @@ export namespace FamilyConicBody {
           // is fitted from there on and stored whole by reflection (`IPart.even`).
           const [z0, z1]: number[] = [part.centres[0][2], part.centres[1][2]];
           const median: number | null = part.domain[1] !== null && z0 * z1 < 0 ? (part.domain[1] * z0) / (z0 - z1) : null;
+          // Such a family ends at the mouth's corners, where its section closes to cheilion: its sections are fitted to one fitting step
+          // short of the corner and its cap closes them there (`IPart.tip`), the groove with them (`test_human_conic_groove_tip`). Fitted
+          // to the corner itself, the lips' last 4 mm held the margins every grown family was refused on (its arc 2 at 40 and 44 mm) and
+          // the native path refused their corner section, its phase not advancing round the course.
+          const corner: number | null = median === null ? null : part.domain[1];
           return {
           name: "face." + part.name,
           centres: part.centres,
           course: JSON.stringify(part.centres),
           halves: [],
           up: part.up,
-          domain: part.domain[1] === null ? "auto" : [median ?? part.domain[0], part.domain[1]],
-          ...(median === null ? {} : { even: true }),
+          domain: part.domain[1] === null ? "auto" : [median ?? part.domain[0], corner === null ? part.domain[1] : corner - STEP_MM],
+          ...(median === null || corner === null ? {} : { even: true, tip: corner }),
           head: true,
           step: 1,
           gap: 3,
@@ -2114,9 +2119,13 @@ export namespace FamilyConicBody {
         const file: string = path.join(framesOf, part.name + ".family.json");
         const definition: K.IStored | null = await fs.readFile(file, "utf8").then((text: string): K.IStored | null => JSON.parse(text) as K.IStored).catch((): null => null);
         if (definition === null) continue;
-        const [first, last]: [number, number] = [definition.knots[0]!, definition.knots.at(-1)!];
+        // A part closed in a tip at a declared station (`IPart.tip`, the lips' corners) is drawn with its cap, the stored family's last
+        // knot its `from`, and an even part's first cap its reflection; a tip read off the skin is not stored here, so it is drawn uncapped.
+        const [firstKnot, lastKnot]: [number, number] = [definition.knots[0]!, definition.knots.at(-1)!];
+        const tips: K.IStored["tips"] = typeof part.tip === "number" ? [part.even === true ? { from: firstKnot, tip: firstKnot - (part.tip - lastKnot) } : null, { from: lastKnot, tip: part.tip }] : undefined;
+        const [first, last]: [number, number] = [tips?.[0]?.tip ?? firstKnot, tips?.[1]?.tip ?? lastKnot];
         const stations: number[] = Array.from({ length: Math.ceil(last - first) + 1 }, (_: unknown, i: number): number => Math.min(last, first + i));
-        const loft: IAutoMovieViewLoft.IResult = K.create({ ...definition, tips: undefined }, stations);
+        const loft: IAutoMovieViewLoft.IResult = K.create({ ...definition, tips }, stations);
         if (loft.chain === null) {
           log("family-body-frames", { part: part.name, refused: loft.diagnostics });
           continue;
@@ -3853,6 +3862,8 @@ export namespace FamilyConicBody {
       // The authored module: the same definition as TypeScript, written beside the receipt and, with --emit, into the Human package.
       // A window splice keeps the stored wall's ends: recomputed from the cut, the trunk's crown cap moved up to 4 mm at 908 to 912 mm.
       if (spliced?.tips !== undefined) definition.tips = spliced.tips;
+      // An even family (`IPart.even`) is stored whole, so its cap stands at both ends, the first the last reflected across the median.
+      else if (tip !== null && part.even === true) definition.tips = [{ from: 2 * domain[0] - domain[1], tip: 2 * domain[0] - tip }, { from: domain[1], tip }];
       else if (tip !== null) definition.tips = [part.first !== undefined ? { from: domain[0], tip: part.first } : part.foot !== undefined ? { from: domain[0], tip: domain[0] - part.foot } : null, { from: part.cap ?? domain[1], tip, ...(part.covered === true ? { covered: true } : {}), ...(part.centre === undefined ? {} : { centre: part.centre }), ...(part.own === true ? { own: true } : {}) }];
 
       // Cast reliefs: skin that faces along the course, which no section sees. From points of the finished surface, by station and phase,
