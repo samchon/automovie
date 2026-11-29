@@ -1,5 +1,5 @@
-import type { LineMaterial } from "#three-addon/lines/LineMaterial";
-import type { LineSegments2 } from "#three-addon/lines/LineSegments2";
+import type { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import type {
   IAutoMovieInspectionRequest,
   IAutoMovieMark,
