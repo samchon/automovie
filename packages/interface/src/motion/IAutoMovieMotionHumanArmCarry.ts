@@ -149,12 +149,15 @@ export namespace IAutoMovieMotionHumanArmCarry {
 
     /**
      * The arms planned over the same span on one base, each as a problem of its
-     * own: every member is solved on the posture before the group's first
-     * member, which shows the others at their rest, so the plans do not depend
-     * on the order the arms are written in and two arms raised alike are each
-     * other's mirror. For arms that keep to their own sides (a stretch, a
-     * winner's two fists): arms whose paths may cross are one problem
-     * (`together`). When both are given, `beside` decides.
+     * own, in turn: the arm whose hand reaches its goal first is planned first
+     * (the left on a tie), and each later arm on the posture before the group's
+     * first member with every arm planned before it moving as its plan has it,
+     * so a later arm keeps clear of where the earlier one is at each instant.
+     * The plans do not depend on the order the arms are written in. For arms
+     * that mostly keep to their own sides (a stretch, a winner's two fists, two
+     * hands coming to rest on close thighs): arms whose paths must be traded
+     * off against each other are one problem (`together`). When both are given,
+     * `beside` decides.
      */
     beside?: IAutoMovieMotionHumanArmPlanned.ITogether;
 

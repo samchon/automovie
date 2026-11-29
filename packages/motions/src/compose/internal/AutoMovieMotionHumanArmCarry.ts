@@ -73,8 +73,9 @@ export namespace AutoMovieMotionHumanArmCarry {
       AutoMovieMotionHumanArmPlanned.together();
     group.carries.push(props);
 
-    // A group planned beside solves each member alone on the shared base
-    // (`IAutoMovieMotionHumanArmCarry.beside`): two problems of one arm's
+    // A group planned beside solves each member alone, in turn, on the shared
+    // base with the members before it moving as planned (`besides`,
+    // `IAutoMovieMotionHumanArmCarry.beside`): two problems of one arm's
     // nine coordinates, where one problem of both arms' eighteen costs
     // several times as much (measured on a six-second stretch: 95 s of a
     // 146 s spec in the joint problem's optimiser).
@@ -102,31 +103,74 @@ export namespace AutoMovieMotionHumanArmCarry {
             group,
             AutoMovieMotionHumanArmCarry.pace(group.carries),
           )
-        : new Map(
-            group.carries.flatMap(
-              (
-                member: IAutoMovieMotionHumanArmCarry.ICarry,
-              ): [
-                AutoMovieHumanSide,
-                IAutoMovieMotionHumanArmTrajectory.Played,
-              ][] => [
-                ...AutoMovieMotionHumanArmPlanned.planned(
-                  member.body,
-                  member.span === undefined ? span! : member.span,
-                  [
-                    motionHumanArmCarryHung(
-                      member,
-                      member.span === undefined ? span! : member.span,
-                      before,
-                    ),
-                  ],
-                  before,
-                  group,
-                  AutoMovieMotionHumanArmCarry.pace([member]),
-                ),
-              ],
-            ),
-          );
+        : besides(before);
+    }
+    // Each member beside the others is planned alone, in the order its hand
+    // reaches its goal (ties by side), on the posture so far with every
+    // member planned before it moving as its plan has it: the other arm is
+    // where it is at each instant, not where it rested, so two hands whose
+    // goals lie close cannot pass through each other.
+    function besides(
+      before: (seconds: number) => IAutoMovieMotionHumanPosture,
+    ): Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played> {
+      const solved: Map<
+        AutoMovieHumanSide,
+        IAutoMovieMotionHumanArmTrajectory.Played
+      > = new Map();
+      const placed: IPlacedMember[] = [];
+      // A member's own span, or the action's where it states none.
+      function spanOf(
+        member: IAutoMovieMotionHumanArmCarry.ICarry,
+      ): IAutoMovieMotionHumanArmPlanned.ISpan {
+        return member.span === undefined ? span! : member.span;
+      }
+      for (const member of [...group.carries].sort(
+        (
+          a: IAutoMovieMotionHumanArmCarry.ICarry,
+          b: IAutoMovieMotionHumanArmCarry.ICarry,
+        ): number =>
+          spanOf(a).ready - spanOf(b).ready ||
+          SIDES.indexOf(a.side) - SIDES.indexOf(b.side),
+      )) {
+        const own: IAutoMovieMotionHumanArmPlanned.ISpan = spanOf(member);
+        const shown: (seconds: number) => IAutoMovieMotionHumanPosture =
+          placed.length === 0
+            ? before
+            : (seconds: number): IAutoMovieMotionHumanPosture =>
+                placed.reduce(
+                  (
+                    posture: IAutoMovieMotionHumanPosture,
+                    earlier: IPlacedMember,
+                  ): IAutoMovieMotionHumanPosture => {
+                    if (
+                      seconds < earlier.span.start ||
+                      seconds > earlier.span.end
+                    )
+                      return posture;
+                    const played: IAutoMovieMotionHumanArmTrajectory.IPlayed =
+                      earlier.played(seconds);
+                    return AutoMovieMotionHumanArmPlayed.written(
+                      posture,
+                      earlier.side,
+                      played,
+                      played.digits,
+                    );
+                  },
+                  before(seconds),
+                );
+        const played: IAutoMovieMotionHumanArmTrajectory.Played =
+          AutoMovieMotionHumanArmPlanned.planned(
+            member.body,
+            own,
+            [motionHumanArmCarryHung(member, own, shown)],
+            shown,
+            group,
+            AutoMovieMotionHumanArmCarry.pace([member]),
+          ).get(member.side)!;
+        solved.set(member.side, played);
+        placed.push({ side: member.side, span: own, played });
+      }
+      return solved;
     }
     function planned(
       before: (seconds: number) => IAutoMovieMotionHumanPosture,
@@ -444,3 +488,29 @@ export namespace AutoMovieMotionHumanArmCarry {
  * The alternatives of `CarriedLimb`'s site.
  */
 type CarriedLimb = "leftArm" | "rightArm";
+
+/*
+ * The sides in the order a tie between members beside each other is broken.
+ */
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+
+/*
+ * A member beside the others already planned: the arm it moves, the span its
+ * plan covers and the plan.
+ */
+interface IPlacedMember {
+  /*
+   * The arm.
+   */
+  side: AutoMovieHumanSide;
+
+  /*
+   * The span its plan covers, seconds since the action's start.
+   */
+  span: IAutoMovieMotionHumanArmPlanned.ISpan;
+
+  /*
+   * Its arm and hand at each second of the span.
+   */
+  played: IAutoMovieMotionHumanArmTrajectory.Played;
+}
