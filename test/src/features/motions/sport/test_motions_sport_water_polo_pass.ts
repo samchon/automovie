@@ -50,12 +50,13 @@ const CORNER: IAutoMovieVector3 = { x: 1, y: 0.55, z: 9.25 };
  *    three performers pass the shipped take audit.
  * 4. In a forward goal layout, the receiver keeps the same ball through the next
  *    attack and scores against the actual aperture. A keeper who tries to
- *    intercept that shot high in front of the goal cannot reach the ball with
- *    the left palm.
+ *    intercept that shot high in front of the goal, facing the ball and with
+ *    its stock palms straight under it, cannot reach the ball with the left
+ *    palm.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the held pass, the supported catch, the following goal, the three refusal cases and the whole take audits.
  * @evidence contracts/development/testing.md#behavioral-verification Composes held, passed, caught and shot states, and reads native flights, possession, displayed palms and body bones, the actual goal cue and both whole-take verdicts. Attempts the same shot with the keeper's staged two-hand interception and records its reach refusal.
- * @evidence contracts/development/testing.md#independent-expectations The aim fixes the pass point and the circumference gives the sphere radius independently of the displayed palms. The fixed aperture and actual second launch determine the scoring plane and keeper interception. Side-on, delayed and high-keeper layouts exercise pace, swept clearance and static reach separately.
+ * @evidence contracts/development/testing.md#independent-expectations The aim fixes the pass point and the circumference gives the sphere radius independently of the displayed palms. The fixed aperture and actual second launch determine the scoring plane and keeper interception. The high keeper stands under that interception, its stock palms' midpoint straight below the ball and facing its arrival, read from the product's own keeper posture. Side-on, delayed and high-keeper layouts exercise pace, swept clearance and static reach separately.
  */
 export function test_motions_sport_water_polo_pass(): void {
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
@@ -354,10 +355,12 @@ function assertPassShot(
       intercept,
       {
         ...attack,
-        keeper: {
-          at: { x: -2.6601692809358104, y: WATER, z: 1.8028043067361512 },
-          yaw: 34.600012401028984,
-        },
+        keeper: placeKeeper(
+          body,
+          film.prop("ball", shot.launch + keeperIntercept).position,
+          shot.projectile.velocity,
+          shot.launch + keeperIntercept,
+        ),
         keeperIntercept,
       },
       receiver,
@@ -500,6 +503,58 @@ function stage(
       parts: [passer.node, receiver.node, keeper.node],
     },
   });
+}
+
+/**
+ * Stand the high keeper under the shot's interception from the stock keeper
+ * posture, read from the product rather than stored, so a change of the body's
+ * geometry moves the stand with it.
+ *
+ * The keeper faces the ball's arrival head on. Its stock keeper posture is read
+ * at the interception instant, and its stand is shifted so the interception
+ * lies straight above the midpoint of its two palms. The ball's height alone
+ * then decides whether its hands reach it.
+ */
+function placeKeeper(
+  body: IAutoMovieMotionHumanBody,
+  ball: IAutoMovieVector3,
+  velocity: IAutoMovieVector3,
+  seconds: number,
+): Pick<IAutoMovieMotionHumanPerformer, "at" | "yaw"> {
+  const yaw: number = (Math.atan2(-velocity.x, -velocity.z) * 180) / Math.PI;
+  const keep = {
+    kind: "waterPolo",
+    role: "keeper",
+    side: "right",
+    water: WATER,
+  } as const;
+  const probe: AutoMovieMotionHumanPerformance =
+    new AutoMovieMotionHumanPerformance({
+      seed: "water-polo-goal",
+      laws: [AutoMovieMotionHumanSwim.aquatic],
+      performers: [
+        {
+          subject: "keeper",
+          body,
+          at: { x: 0, y: WATER, z: 0 },
+          yaw,
+          proficiency: { level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("keeper")
+        .registered("aquatic", keep)
+        .registered("aquatic", keep).node,
+    });
+  const bones = probe.bones("keeper", seconds);
+  const hands: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    HumanHand.frame(body, bones, "left", "palm").point,
+    HumanHand.frame(body, bones, "right", "palm").point,
+    0.5,
+  );
+  return {
+    at: { x: ball.x - hands.x, y: WATER, z: ball.z - hands.z },
+    yaw,
+  };
 }
 
 /** Where and how the facing receiver stands for the pass. */
