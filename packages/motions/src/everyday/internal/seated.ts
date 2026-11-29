@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSeated,
+  IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,11 +18,12 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import type { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { seatedHands } from "./seatedHands";
-import type { seatedHandsThighs } from "./seatedHandsThighs";
+import { seatedHandsThighs } from "./seatedHandsThighs";
 
 /*
  * The geometry every seat law shares: where on a seat the body's seat socket
@@ -307,6 +309,8 @@ export namespace seated {
    * Parameter projection: Optional genuine same-query ROM source; actual joints
    * still project.
    * Parameter palms: The contact geometry prepared for this seated phase.
+   * Parameter kept: Each palm's slide along its thigh its action found once
+   * (`slides`); the thigh's front region when absent.
    * Returns: Arm goals.
    */
   export function hands(
@@ -316,6 +320,7 @@ export namespace seated {
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
     palms?: ReturnType<typeof prepareSeatedPalms>,
+    kept?: seatedHandsThighs.Slides,
   ): IAutoMovieMotionHumanPosture["limbs"] {
     return seatedHands.hands(
       body,
@@ -324,6 +329,7 @@ export namespace seated {
       resolution,
       projection,
       palms,
+      kept,
     );
   }
 
@@ -410,21 +416,41 @@ export namespace seated {
 
   /*
    * How far each palm resting on its thigh lies slid along it toward the knee
-   * on a posture, so its forearm rests on the trunk rather than in it, for a
-   * caller that keeps the rest while the trunk moves over it (`rested`).
+   * so the arm the planner holds there is clear, found once by the action
+   * that keeps the rest (`rested`, `hands`): the planner's own judgement of
+   * the still arm, its allowances read from the arm the action's course
+   * leaves from.
    * Parameter body: The body.
    * Parameter posture: The posture with its legs placed and no arm goals.
    * Parameter sides: The hands that rest on their thighs.
+   * Parameter references: Each arm as the action's course leaves from it.
    * Returns: Each palm's slide, metres.
    */
   export function slides(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     sides: readonly AutoMovieHumanSide[],
+    references: Parameters<typeof seatedHands.slides>[3],
   ): seatedHandsThighs.Slides {
-    return seatedHands.slides(body, posture, sides);
+    return seatedHands.slides(body, posture, sides, references);
   }
 
+  /*
+   * How far a palm lying on its thigh lies slid along it, metres
+   * (`seatedHandsThighs.entered`): the rest a previous action left, as the
+   * action that bears on it reads it.
+   * Parameter body: The body.
+   * Parameter pose: The resolved pose.
+   * Parameter side: The hand.
+   * Returns: The slide.
+   */
+  export function entered(
+    body: IAutoMovieMotionHumanBody,
+    pose: IAutoMoviePose,
+    side: AutoMovieHumanSide,
+  ): number {
+    return seatedHandsThighs.entered(body, poseBones(body, pose), side);
+  }
   /*
    * The goal that rests a hand on its armrest: the wrist a fifth of a hand's
    * length above the rest, the palm down and the fingers ahead along the seat's

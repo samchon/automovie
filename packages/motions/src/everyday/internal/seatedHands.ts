@@ -32,8 +32,9 @@ import { seatedHandsThighs } from "./seatedHandsThighs";
  */
 export namespace seatedHands {
   /*
-   * Lay both palms on their own front thighs, fingers toward the knees. The
-   * input's leg goals are solved before the surface is measured.
+   * Lay both palms on their own front thighs, fingers toward the knees, each
+   * at the slide its action keeps (`slides`), the thigh's front region when
+   * none. The input's leg goals are solved before the surface is measured.
    */
   export function hands(
     body: IAutoMovieMotionHumanBody,
@@ -42,6 +43,7 @@ export namespace seatedHands {
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
     skin?: seatedHandsThighs.PalmRests,
+    kept?: seatedHandsThighs.Slides,
   ): IAutoMovieMotionHumanPosture["limbs"] {
     const sides: readonly AutoMovieHumanSide[] =
       side === undefined ? SIDES : [side];
@@ -57,28 +59,32 @@ export namespace seatedHands {
       ),
       sides,
       skin,
+      kept,
     );
   }
 
   /*
-   * How far each resting palm slides along its thigh on a posture so its
-   * forearm rests on the trunk rather than in it (`seatedHandsThighs.slides`),
-   * for a caller that keeps the rest through a motion of the trunk.
+   * How far each resting palm slides along its thigh on a posture so the arm
+   * the planner holds there is clear (`seatedHandsThighs.slides`), found once
+   * by the action that keeps the rest.
    * Parameter body: The body.
    * Parameter posture: The posture with its legs placed.
    * Parameter sides: The hands to rest.
+   * Parameter references: Each arm as the action's course leaves from it.
    * Returns: Each palm's slide, metres.
    */
   export function slides(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     sides: readonly AutoMovieHumanSide[],
+    references: Parameters<typeof seatedHandsThighs.slides>[4],
   ): seatedHandsThighs.Slides {
     return seatedHandsThighs.slides(
       body,
       posture,
       resolved(body, posture, thighBones(body, sides, false)),
       sides,
+      references,
     );
   }
 

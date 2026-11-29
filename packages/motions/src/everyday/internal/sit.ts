@@ -498,6 +498,34 @@ export namespace sit {
       unbraced("left") || unbraced("right")
         ? prepareSeatedPalms(body, context.entry.posture)
         : undefined;
+    // Where each palm comes to rest along its thigh, found once on the
+    // seated body the sit ends in (`seated.slides`): the planner's own
+    // judgement of the still arm against the arm its course leaves from,
+    // read when a goal first asks for it and kept for every later read.
+    let slides: ReturnType<typeof seated.slides> | undefined;
+    function rested(): ReturnType<typeof seated.slides> {
+      if (slides !== undefined) return slides;
+      const onThighs: AutoMovieHumanSide[] = (
+        ["left", "right"] as const
+      ).filter(
+        (side: AutoMovieHumanSide): boolean =>
+          seat.armrests?.[side] === undefined,
+      );
+      const references: Parameters<typeof seated.slides>[3] =
+        Object.fromEntries(
+          onThighs.map((side: AutoMovieHumanSide) => [
+            side,
+            AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+          ]),
+        );
+      slides = seated.slides(
+        body,
+        spans.legs(lowered(duration, travel(duration)), duration),
+        onThighs,
+        references,
+      );
+      return slides;
+    }
     function arm(
       side: AutoMovieHumanSide,
       together: IAutoMovieMotionHumanArmPlanned.ITogether,
@@ -539,6 +567,7 @@ export namespace sit {
               resolution,
               projection,
               palms,
+              rested(),
             )[`${side}Arm`]!;
           const read = prepareHumanPoseResolution(resolution);
           const clear: IAutoMovieMotionHumanPosture = HumanArmSwing(

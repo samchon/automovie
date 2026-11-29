@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
@@ -144,16 +145,51 @@ export function riseBody(
     instants: [prepared, seatOff],
     entry: context.entry.pose,
   });
-  // The palms rest where the seated body sets them (`seated.slides`) and
-  // bear there as the trunk leans over them: a bearing hand does not slide
-  // along its thigh.
-  const kept: ReturnType<typeof seated.slides> = seated.slides(
-    body,
-    lowerHumanPosture(body, legs(bodyAt(0), 0)),
-    (["left", "right"] as const).filter(
-      (side: AutoMovieHumanSide): boolean => rests?.[side] === undefined,
-    ),
-  );
+  // The palms bear where the arm the planner holds there stays clear over
+  // the whole lean: the largest slide along each thigh any instant of the
+  // lean asks (`seated.slides`), judged against the arm the rise's course
+  // leaves from, read every `SWEEP` seconds from the preparation's end to
+  // seat-off, and never short of where the palm entered (`seated.entered`).
+  // The palm moves there from where it entered while the feet draw back, as
+  // a person shifts the hands forward on the thighs before pushing up, then
+  // bears there without sliding as the trunk leans over it. Found once here,
+  // where the rise needs it.
+  const resting: readonly AutoMovieHumanSide[] = (
+    ["left", "right"] as const
+  ).filter((side: AutoMovieHumanSide): boolean => rests?.[side] === undefined);
+  const references: Partial<
+    Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmClearance.IArm>
+  > = {};
+  const entered: ReturnType<typeof seated.slides> = {};
+  for (const side of resting) {
+    references[side] = AutoMovieMotionHumanArm.angles(context.entry.pose, side);
+    entered[side] = Math.max(0, seated.entered(body, context.entry.pose, side));
+  }
+  const swept: ReturnType<typeof seated.slides> = { ...entered };
+  if (prepared > 0)
+    for (let t: number = prepared; t <= seatOff + SWEEP / 2; t += SWEEP) {
+      const at: number = Math.min(t, seatOff);
+      const found: ReturnType<typeof seated.slides> = seated.slides(
+        body,
+        lowerHumanPosture(body, legs(bodyAt(at), at)),
+        resting,
+        references,
+      );
+      for (const side of resting)
+        swept[side] = Math.max(swept[side] ?? 0, found[side] ?? 0);
+    }
+  function kept(t: number): ReturnType<typeof seated.slides> {
+    if (t >= prepared) return swept;
+    const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      t / prepared,
+    );
+    const moved: ReturnType<typeof seated.slides> = {};
+    for (const side of resting)
+      moved[side] =
+        (entered[side] ?? 0) +
+        ((swept[side] ?? 0) - (entered[side] ?? 0)) * share;
+    return moved;
+  }
   function risingPosture(seconds: number): IAutoMovieMotionHumanPosture {
     const t: number = Math.min(duration, Math.max(0, seconds));
     return riseRested(
@@ -169,7 +205,7 @@ export function riseBody(
             ),
       undefined,
       undefined,
-      kept,
+      kept(t),
     );
   }
   const palmRoll: ReturnType<typeof prepareRisePalmRoll> = prepareRisePalmRoll(
@@ -382,3 +418,9 @@ export namespace riseBody {
     LAG: number;
   }
 }
+
+/*
+ * The interval the rise reads its lean's clearing slides on, seconds: one film
+ * frame at 30 frames a second.
+ */
+const SWEEP: number = 1 / 30;
