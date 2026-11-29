@@ -1436,81 +1436,85 @@ export namespace FamilyConicFit {
               }
             for (let a: number = 0; a < N; ++a)
               for (let c: number = 0; c < a; ++c) JTJ[a]![c] = JTJ[c]![a]!;
-            let accepted: boolean = false;
-            let converged: boolean = false;
-            for (
-              let attempt: number = 0;
-              attempt < 12 && !accepted;
-              ++attempt
-            ) {
-              const A: number[][] = JTJ.map(
-                (row: number[], a: number): number[] => {
-                  const copy: number[] = [...row];
-                  copy[a] =
-                    row[a]! * (1 + lambda) +
-                    1e-12 +
-                    (held.has(Math.floor(a / M)) ? 1e12 : 0);
-                  return copy;
-                },
-              );
-              const delta: number[] | null = solve(
-                A,
-                JTr.map((v: number): number => -v),
-              );
-              if (delta === null) ++refusedSteps.singular;
-              if (delta !== null) {
-                const next: number[][] = Y.map(
-                  (field: number[], f: number): number[] =>
-                    field.map(
-                      (y: number, m: number): number => y + delta[f * M + m]!,
-                    ),
-                );
-                const trial: { total: number; residuals: number[][] } | null =
-                  cost(next);
-                // `--seeds`: why each trial step is refused, counted by the code path that refuses it (`admissible` at the dense stations, the
-                // barrier, a fitting section's residual) or because it does not lower the cost.
+            function moved(delta: readonly number[]): number[][] {
+              return Y.map((field: number[], f: number): number[] => field.map((y: number, m: number): number => y + delta[f * M + m]!));
+            }
+            // The trials of this round, by their steps, so the step the search accepts is read back with its residuals.
+            const tried: Map<readonly number[], { total: number; residuals: number[][] }> = new Map();
+            const found: IDescended | null = descend({
+              normal: JTJ,
+              gradient: JTr,
+              lambda,
+              held: (a: number): boolean => held.has(Math.floor(a / M)),
+              current: current.total,
+              singular: (): void => void ++refusedSteps.singular,
+              // The margins a refused trial leaves negative (`margins`, what `admissible` asks to be positive), one per run of
+              // neighbouring dense stations, at its worst, with its gradient over the knot values: the section numbers' finite
+              // difference chained through that station's basis.
+              crossed: (delta: readonly number[]): ICrossed[] => {
+                const next: number[][] = moved(delta);
+                const after: (number[] | null)[] = dense.map((b: number[]): number[] | null => margins(theta(next, b)));
+                if (after.some((m: number[] | null): boolean => m === null)) return [];
+                const out: ICrossed[] = [];
+                const J: number = after[0]!.length;
+                for (let j: number = 0; j < J; ++j) {
+                  let worst: number = -1;
+                  for (let s: number = 0; s <= dense.length; ++s) {
+                    const value: number = s < dense.length ? after[s]![j]! : Infinity;
+                    if (value < 0 && (worst < 0 || value < after[worst]![j]!)) worst = s;
+                    if (!(value < 0) && worst >= 0) {
+                      const b: number[] = dense[worst]!;
+                      const t: number[] = theta(Y, b);
+                      const before: number[] | null = margins(t);
+                      if (before === null) return [];
+                      const gradient: number[] = new Array<number>(F * M).fill(0);
+                      for (let f: number = 0; f < F; ++f) {
+                        const shifted: number[] = [...t];
+                        shifted[f]! += steps[f]!;
+                        const m: number[] | null = margins(shifted);
+                        if (m === null) return [];
+                        const slope: number = (m[j]! - before[j]!) / steps[f]!;
+                        for (let q: number = 0; q < M; ++q) gradient[f * M + q] = slope * b[q]!;
+                      }
+                      out.push({ key: j + "@" + worst, value: before[j]!, after: after[worst]![j]!, gradient });
+                      worst = -1;
+                    }
+                  }
+                }
+                return out;
+              },
+              trial: (delta: readonly number[]): number | null => {
+                const next: number[][] = moved(delta);
+                const trial: { total: number; residuals: number[][] } | null = cost(next);
+                // `--seeds`: why each trial step is refused, counted by the code path that refuses it (`admissible` at the dense stations,
+                // the barrier, a fitting section's residual) or because it does not lower the cost.
                 if (trial === null) {
                   if (!admissible(next)) {
                     ++refusedSteps.inadmissible;
                     // Refused only as stored: every raw station admissible, a rounded one not.
-                    if (
-                      dense.every(
-                        (b: number[]): boolean =>
-                          C.chain(theta(next, b), layout).fault === null &&
-                          meeting(theta(next, b)) >= margin &&
-                          inside(theta(next, b)),
-                      )
-                    )
+                    if (dense.every((b: number[]): boolean => C.chain(theta(next, b), layout).fault === null && meeting(theta(next, b)) >= margin && inside(theta(next, b))))
                       ++refusedSteps.rounding;
-                    const at: number = dense.findIndex(
-                      (b: number[]): boolean =>
-                        C.chain(theta(next, b), layout).fault !== null,
-                    );
-                    if (at >= 0)
-                      refusedSteps.where.set(
-                        Math.floor((knots[0]! + at * DENSE_MM) / 100) * 100,
-                        (refusedSteps.where.get(
-                          Math.floor((knots[0]! + at * DENSE_MM) / 100) * 100,
-                        ) ?? 0) + 1,
-                      );
-                  } else if (mu > 0 && barrier(next) === null)
-                    ++refusedSteps.barrier;
+                    const at: number = dense.findIndex((b: number[]): boolean => C.chain(theta(next, b), layout).fault !== null);
+                    if (at >= 0) {
+                      const key: number = Math.floor((knots[0]! + at * DENSE_MM) / 100) * 100;
+                      refusedSteps.where.set(key, (refusedSteps.where.get(key) ?? 0) + 1);
+                    }
+                  } else if (mu > 0 && barrier(next) === null) ++refusedSteps.barrier;
                   else ++refusedSteps.residual;
-                } else if (!(trial.total < current.total)) ++refusedSteps.worse;
-                if (trial !== null && trial.total < current.total) {
-                  converged =
-                    (current.total - trial.total) / current.total < 1e-6;
-                  Y = next;
-                  current = trial;
-                  lambda = Math.max(lambda / 3, 1e-9);
-                  accepted = true;
-                  ++iterations;
-                  break;
+                  return null;
                 }
-              }
-              lambda *= 4;
-            }
-            if (!accepted || converged) break;
+                if (!(trial.total < current.total)) ++refusedSteps.worse;
+                tried.set(delta, trial);
+                return trial.total;
+              },
+            });
+            if (found === null) break;
+            const converged: boolean = (current.total - found.cost) / current.total < 1e-6;
+            Y = moved(found.delta);
+            current = tried.get(found.delta)!;
+            lambda = found.lambda;
+            ++iterations;
+            if (converged) break;
           }
         }
         if (process.argv.includes("--seeds"))
@@ -2652,6 +2656,150 @@ export namespace FamilyConicFit {
     return Array.from({ length: rows }, (): number[] =>
       new Array<number>(columns).fill(0),
     );
+  }
+
+  /** One round of the fit's step search (`descend`): the Gauss-Newton system at the current point and how a trial is judged. */
+  export interface IDescent {
+    /** `J^T W J` with its ridge and barrier terms, over the variables. */
+    normal: readonly (readonly number[])[];
+
+    /** `J^T W r` with its ridge and barrier terms. */
+    gradient: readonly number[];
+
+    /** Marquardt's damping at the round's start. */
+    lambda: number;
+
+    /** Whether a variable is held where it stands. */
+    held?: (a: number) => boolean;
+
+    /** The cost at the current point. */
+    current: number;
+
+    /** A trial step's cost, or null when the trial is refused. */
+    trial: (delta: readonly number[]) => number | null;
+
+    /** Told when a damped system is not positive definite. */
+    singular?: () => void;
+
+    /**
+     * The admissibility constraints a refused trial crosses, each with its value before the step (positive inside), after it, and its
+     * gradient before it; none when the trial was refused for another reason.
+     */
+    crossed?: (delta: readonly number[]) => ICrossed[];
+  }
+
+  /** A constraint a trial step crosses (`IDescent.crossed`). */
+  export interface ICrossed {
+    /** Which constraint: the same key for the same constraint in every trial of a round. */
+    key: string;
+
+    /** Its value at the current point, positive inside. */
+    value: number;
+
+    /** Its value at the trial point, negative once crossed. */
+    after: number;
+
+    /** Its gradient at the current point, over the variables. */
+    gradient: number[];
+  }
+
+  /** The step a round accepts, its cost and the damping the next round starts from. */
+  export interface IDescended {
+    /** The step. */
+    delta: number[];
+
+    /** The cost after it. */
+    cost: number;
+
+    /** The damping for the next round. */
+    lambda: number;
+  }
+
+  /** How far inside the wall a slid step aims for a constraint it approaches from farther in; one nearer is held where it stands (`descend`). */
+  export const SLIDE_INSIDE: number = 1e-3;
+
+  /** Second-order corrections a slid step takes at most before the attempt is given up (`descend`). */
+  const SLIDE_CORRECTIONS: number = 4;
+
+  /**
+   * One round of Levenberg-Marquardt with Marquardt's diagonal scaling: the damped Gauss-Newton step, tried with the damping raised
+   * fourfold up to twelve times until a trial is admitted and lowers the cost; the damping then falls threefold. Null when none is.
+   *
+   * A trial that crosses the admissible region's wall (`IDescent.crossed`) is not only shortened: it slides along the wall. The step is
+   * solved again with every constraint it crossed held as an equality, halfway to the wall from far inside and where it stands within
+   * `SLIDE_INSIDE` of it (the active-set step;
+   * Nocedal and Wright, Numerical Optimization, ch. 16), through the Schur complement of the damped system; a constraint it crosses again,
+   * by the wall's curvature, takes the second-order correction (ibid., ch. 15.6), its target lowered by the linearisation's miss, and the
+   * newly crossed join the held set. Only shortened, a step whose direction leaves the region creeps to the wall and stops there for
+   * every damping: the face's lips stopped so on a tangent meeting at the mouth's corner, 4e-7 inside its margin, every round after.
+   */
+  export function descend(d: IDescent): IDescended | null {
+    const N: number = d.gradient.length;
+    let lambda: number = d.lambda;
+    for (let attempt: number = 0; attempt < 12; ++attempt) {
+      const A: number[][] = d.normal.map((row: readonly number[], a: number): number[] => {
+        const copy: number[] = [...row];
+        copy[a] = row[a]! * (1 + lambda) + 1e-12 + (d.held?.(a) === true ? 1e12 : 0);
+        return copy;
+      });
+      const delta: number[] | null = solve(A.map((row: number[]): number[] => [...row]), Array.from({ length: N }, (_: unknown, a: number): number => -d.gradient[a]!));
+      if (delta === null) d.singular?.();
+      else {
+        const cost: number | null = d.trial(delta);
+        if (cost !== null && cost < d.current) return { delta, cost, lambda: Math.max(lambda / 3, 1e-9) };
+        if (cost === null && d.crossed !== undefined) {
+          const slid: { delta: number[]; cost: number } | null = slide(A, delta, d);
+          if (slid !== null) return { ...slid, lambda: Math.max(lambda / 3, 1e-9) };
+        }
+      }
+      lambda *= 4;
+    }
+    return null;
+  }
+
+  /** The step `free` solved again with the constraints it crosses held (`descend`); null when no admitted, cheaper step is found. */
+  function slide(A: readonly (readonly number[])[], free: readonly number[], d: IDescent): { delta: number[]; cost: number } | null {
+    const held: Map<string, { gradient: number[]; target: number }> = new Map();
+    // `A^-1 g_i` for each held gradient, read once.
+    const solved: Map<string, number[]> = new Map();
+    let step: number[] = [...free];
+    for (let correction: number = 0; correction <= SLIDE_CORRECTIONS; ++correction) {
+      const crossed: ICrossed[] = d.crossed!(step);
+      if (crossed.length === 0) return null;
+      for (const c of crossed) {
+        const row = held.get(c.key);
+        // The linear model's miss at the trial is the curvature's: the next solve aims that much short (the second-order correction).
+        if (row !== undefined) row.target -= c.after - (c.value + dot(row.gradient, step));
+        else {
+          // A constraint far inside is approached halfway; one within `SLIDE_INSIDE` of the wall is held where it stands, so the step runs
+          // along the wall. Pushed back to `SLIDE_INSIDE` from the wall, the step paid more than its slide gained near the best point and
+          // was refused 0.013 short of it on the made disk.
+          const aim: number = c.value < SLIDE_INSIDE ? c.value : Math.max(c.value / 2, SLIDE_INSIDE);
+          held.set(c.key, { gradient: c.gradient, target: aim - c.value });
+          const column: number[] | null = solve(A.map((r: readonly number[]): number[] => [...r]), c.gradient);
+          if (column === null) return null;
+          solved.set(c.key, column);
+        }
+      }
+      // Minimise the damped model with `G delta = target`: `delta = free - A^-1 G^T nu`, `(G A^-1 G^T) nu = G free - target`. Neighbouring
+      // stations hold nearly the same constraint, so the Schur complement takes a ridge of 1e-10 of its mean diagonal.
+      const keys: string[] = [...held.keys()];
+      const S: number[][] = keys.map((i: string): number[] => keys.map((j: string): number => dot(held.get(i)!.gradient, solved.get(j)!)));
+      const ridge: number = 1e-10 * Math.max(1e-300, S.reduce((sum: number, row: number[], i: number): number => sum + row[i]!, 0) / keys.length);
+      S.forEach((row: number[], i: number): void => void (row[i]! += ridge));
+      const nu: number[] | null = solve(S, keys.map((key: string): number => dot(held.get(key)!.gradient, free) - held.get(key)!.target));
+      if (nu === null) return null;
+      step = free.map((v: number, a: number): number => v - keys.reduce((sum: number, key: string, i: number): number => sum + nu[i]! * solved.get(key)![a]!, 0));
+      const cost: number | null = d.trial(step);
+      if (cost !== null) return cost < d.current ? { delta: step, cost } : null;
+    }
+    return null;
+  }
+
+  function dot(a: readonly number[], b: readonly number[]): number {
+    let sum: number = 0;
+    for (let i: number = 0; i < a.length; ++i) sum += a[i]! * b[i]!;
+    return sum;
   }
 
   /** Solve a symmetric positive-definite system by Cholesky factorisation in place; null when it is not positive definite. */
