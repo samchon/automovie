@@ -1783,6 +1783,8 @@ export namespace FamilyConicBody {
     const FACE_LIPS_GROOVE: number[] = (process.argv.find((a: string): boolean => a.startsWith("--face-lips-groove="))?.slice(19) ?? "").split(",").filter((x: string): boolean => x.length > 0).map(Number);
     // The widest open gap the wall's planes are read across: the lid fissure's 11 mm height with room (`IPart.bridge`).
     const FACE_FISSURE_BRIDGE_MM: number = 15;
+    // `--face-depth=<n>`: the bilateral parts' median depth (`C.bilateral`); absent, `BILATERAL`'s.
+    const FACE_DEPTH: number | undefined = process.argv.find((a: string): boolean => a.startsWith("--face-depth="))?.slice(13) === undefined ? undefined : Number(process.argv.find((a: string): boolean => a.startsWith("--face-depth="))!.slice(13));
     const FACE_AROUND: number = Number(process.argv.find((a: string): boolean => a.startsWith("--face-around="))?.slice(14) ?? 0.5);
     function faceParts(): IPart[] {
       const L = AutoMovieHumanF1Landmarks;
@@ -1813,7 +1815,7 @@ export namespace FamilyConicBody {
           gap: 3,
           mirrored: false,
           skin: "outer",
-          layouts: part.layout === "bilateral" ? BILATERAL : part.name === "lips" && FACE_LIPS_GROOVE.length > 0 ? [{ layout: C.inflected(1, FACE_LIPS_GROOVE), depth: 1 }] : LIMB,
+          layouts: part.layout === "bilateral" ? (FACE_DEPTH === undefined ? BILATERAL : [{ layout: C.bilateral(FACE_DEPTH), depth: FACE_DEPTH }]) : part.name === "lips" && FACE_LIPS_GROOVE.length > 0 ? [{ layout: C.inflected(1, FACE_LIPS_GROOVE), depth: 1 }] : LIMB,
           clip: part.outside,
           // A part on the wall's side keeps only its face; behind it each section closes round its course point across the wall it
           // stands on (`opening` with `around`), a closure that is no observation (the joints' shared-loop join, step 2).
@@ -5140,14 +5142,18 @@ export namespace FamilyConicBody {
       // slope at both ends, so it meets the skin with its tangent and keeps the course inside. It is buried in the wall and observes
       // nothing. Closed across the chord or by the conic instead, every section of these parts left its course point outside.
       if (around !== undefined && tube === undefined) {
+        const CLOSURE_LEAN: number = Math.PI / 4;
         const a: number = Math.atan2(e1[1], e1[0]);
         const sweep: number = (((Math.atan2(e2[1], e2[0]) - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
         const [r1, r2]: number[] = [Math.hypot(e1[0], e1[1]), Math.hypot(e2[0], e2[1])];
-        // dr/dphi of the skin at an end: its tangent's radial over its circumferential part, times the radius.
+        // dr/dphi of the skin at an end: its tangent's radial over its circumferential part, times the radius, the skin's lean off the
+        // circle held within `CLOSURE_LEAN` either way. The Hermite's end terms grow with the sweep: where the eye's lids leave their
+        // kept arc almost straight out from the course, the unheld slope swung the closure 95 mm behind a kept skin 15 mm out.
         function slope(at: C.P, along: C.P): number {
           const radial: number = (along[0] * at[0] + along[1] * at[1]) / Math.hypot(at[0], at[1]);
           const turn: number = (along[1] * at[0] - along[0] * at[1]) / Math.hypot(at[0], at[1]);
-          return Math.abs(turn) < 1e-6 ? 0 : (radial / turn) * Math.hypot(at[0], at[1]);
+          const lean: number = Math.atan2(radial, Math.abs(turn)) * (turn < 0 ? -1 : 1);
+          return Math.tan(Math.max(-CLOSURE_LEAN, Math.min(CLOSURE_LEAN, lean))) * Math.hypot(at[0], at[1]);
         }
         const [m1, m2]: number[] = [slope(e1, t1), slope(e2, t2)];
         const steps: number = Math.max(8, Math.ceil(sweep / ((2 * Math.PI) / 180)));
