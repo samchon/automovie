@@ -2,6 +2,7 @@ import { FamilyConicClosure } from "./FamilyConicClosure";
 import { FamilyConicDivide } from "./FamilyConicDivide";
 import { FamilyConicExcursion as X } from "./FamilyConicExcursion";
 import { FamilyConicFit as F } from "./FamilyConicFit";
+import { FamilyConicHeadParts } from "./FamilyConicHeadParts";
 import { FamilyConicLoft as K } from "./FamilyConicLoft";
 import { FamilyConicLoop } from "./FamilyConicLoop";
 import { FamilyConicRelief as H } from "./FamilyConicRelief";
@@ -22,6 +23,8 @@ import {
   AutoMovieHumanConicSection as S,
   AutoMovieHumanCourseRuns,
   AutoMovieHumanF1,
+  AutoMovieHumanF1Landmarks,
+  AutoMovieHumanF1Placement,
 } from "@automovie/human";
 import type {
   IAutoMovieHumanConicSection,
@@ -1752,8 +1755,44 @@ export namespace FamilyConicBody {
       return { point: [frame.origin[0], frame.origin[1], frame.origin[2]], normal: [frame.v[1] * frame.u[2] - frame.v[2] * frame.u[1], frame.v[2] * frame.u[0] - frame.v[0] * frame.u[2], frame.v[0] * frame.u[1] - frame.v[1] * frame.u[0]] };
     }
     divides.push(...FamilyConicDivide.build(source, armscye, 808, { hand: sectionAt(armCentres, handHalves, arm.up, 4), foot: sectionAt(legCentres, [40, 62, TOE_TURN.half], [1, 0, 0], 3), wrist: planeAt(armCentres, [SHOULDER_HALF_MM, 30, 10, 16], arm.up, AutoMovieHumanF1.ARM_TO_MM) }));
+    // The face's parts (`docs/techniques/face-one-shot.md`, The design, decided): the head's wall on the neck's and the head's course, the
+    // nose on its own course, the +Z eye on the canthal line and the lips on the muzzle line, each the head's skin clipped by the face's
+    // dividing surfaces (`FamilyConicHeadParts`), complementary by construction. The neck's base centre is the face instrument's.
+    const FACE_AROUND: number = Number(process.argv.find((a: string): boolean => a.startsWith("--face-around="))?.slice(14) ?? 0.5);
+    function faceParts(): IPart[] {
+      const L = AutoMovieHumanF1Landmarks;
+      const head = AutoMovieHumanF1Placement.frame("head");
+      const built: FamilyConicHeadParts.IPart[] = FamilyConicHeadParts.build(
+        { nasion: L.nasion, alarBase: L.alarBase, subnasale: L.subnasale, stomion: L.stomion, cheilion: L.cheilion, sublabiale: L.sublabiale, cervical: L.cervical, globe: L.globe, endocanthion: L.endocanthion, exocanthion: L.exocanthion },
+        head.axes as [R.V, R.V, R.V],
+        head.origin as R.V,
+        [-13.4, 1415.5, 0],
+      );
+      return built.map(
+        (part: FamilyConicHeadParts.IPart): IPart => ({
+          name: "face." + part.name,
+          centres: part.centres,
+          course: JSON.stringify(part.centres),
+          halves: [],
+          up: part.up,
+          domain: part.domain[1] === null ? "auto" : [part.domain[0], part.domain[1]],
+          head: true,
+          step: 1,
+          gap: 3,
+          mirrored: false,
+          skin: "outer",
+          layouts: part.layout === "bilateral" ? BILATERAL : LIMB,
+          clip: part.outside,
+          // A part on the wall's side keeps only its face; behind it each section closes round its course point across the wall it
+          // stands on (`opening` with `around`), a closure that is no observation (the joints' shared-loop join, step 2).
+          ...(part.name === "head" ? {} : { opening: part.outside, around: FACE_AROUND }),
+          reliefs: [],
+        }),
+      );
+    }
     const parts: IPart[] = (
       [
+        ...(process.argv.some((a: string): boolean => a.startsWith("face.")) ? faceParts() : []),
         ...["index", "middle", "ring", "pinky"].map((finger: string): IPart => digit("finger." + finger, [finger + "_01_r", finger + "_02_r", finger + "_03_r"], [1, 0, 0])),
         digit("finger.thumb", ["thumb_01_r", "thumb_02_r", "thumb_03_r"], [0, 1, 0]),
         ...["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"].map((toe: string): IPart => digit("toe." + toe.replace("toe", ""), [toe + "_01_r", toe + "_02_r"], [0, 1, 0])),
@@ -3605,7 +3644,9 @@ export namespace FamilyConicBody {
           }
           // A net round the part's runs (`IPart.rounds`) is fitted again below even where it spans less than a turn (the palm's), so a stored
           // one is not carried as a hollow as well.
-          function round(relief: IAutoMovieLoftRelief): boolean {
+          // Not named `round`: a block's function declaration is hoisted through the bundle's function scope and shadowed the module's
+          // `round` everywhere above it, so the arm's course read `round` before it was set.
+          function roundsPart(relief: IAutoMovieLoftRelief): boolean {
             return rounds.some((window: IWindow): boolean => window.name === relief.name);
           }
           // The other wall's nets round the part wholly past `at` (the arm's forearm, hand and palm nets) are carried as stored, on the very
@@ -3616,7 +3657,7 @@ export namespace FamilyConicBody {
           }
           // A wall's hollow goes with the wall it starts on: the arm's elbow hollow, fitted on the head, runs 10 mm past the splice into the
           // forearm net's first stations, as the stored arm's own elbow hollow did.
-          definition.reliefs = [...head.filter((relief: IAutoMovieLoftRelief): boolean => window(relief) && !round(relief) && relief.stations.start < at).map(hollowName), ...(tail.reliefs ?? []).filter((relief: IAutoMovieLoftRelief): boolean => relief.stations.start >= at && (round(relief) || window(relief))).map((relief: IAutoMovieLoftRelief): IAutoMovieLoftRelief => (round(relief) ? relief : hollowName(relief)))];
+          definition.reliefs = [...head.filter((relief: IAutoMovieLoftRelief): boolean => window(relief) && !roundsPart(relief) && relief.stations.start < at).map(hollowName), ...(tail.reliefs ?? []).filter((relief: IAutoMovieLoftRelief): boolean => relief.stations.start >= at && (round(relief) || window(relief))).map((relief: IAutoMovieLoftRelief): IAutoMovieLoftRelief => (round(relief) ? relief : hollowName(relief)))];
           log("family-body-spliced", { part: part.name, at, reliefs: definition.reliefs.map((relief: IAutoMovieLoftRelief): string => relief.name + " " + relief.stations.start + ".." + relief.stations.end) });
         }
 

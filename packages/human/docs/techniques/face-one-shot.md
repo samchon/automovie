@@ -637,6 +637,17 @@ Unfinished:
 | Fits, the tree, the shared round | Not started; they wait for the joints batch |
 | Wiring requests | Written above; none made |
 
+*Read 2026-11-29*, the queue's first command (`FamilyConicBody.ts face.<part> --precheck`, the parts declared from `FamilyConicHeadParts.build` on the stored landmarks, each the head's skin clipped by its region; the eye, the nose and the lips closing behind their faces by `opening` with `around` 0.5):
+
+| Part | Sections read | Finding |
+| --- | --- | --- |
+| `face.head` | 141, none skipped | Rays fold at stations 52.5 to 72 (up to 136 of 720 rays), where the design expected none about this course: to be read against the jaw's floor before the wall's fit |
+| `face.nose` | 107 | Every section closed across its opening's chord, so the course point stands outside it: the closure round the course does not take |
+| `face.eye` | 81 | The same: the lids' arc is too short for the closure's two arcs to stand ahead of the course, and the chord closes it |
+| `face.lips` | 11 | Stations 3 to 41.5 have no loop round the course on the head's piece (`no loop round the course`) |
+
+So before any fit, the opening's closure must be made to hold a part whose kept skin is a front arc (the eye, the lips, the nose), and the lips' sagittal sections need the head's piece closed across the neck. The precheck's other rows are in that run's `family-conic-body` folder.
+
 First steps on resumption:
 
 1. Inspect a matched face capture before resuming a fit. Use the eye and lip-and-nose law readings above to locate any mismatch.
