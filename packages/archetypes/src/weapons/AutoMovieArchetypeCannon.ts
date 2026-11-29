@@ -199,7 +199,7 @@ export namespace AutoMovieArchetypeCannon {
    *   tilts it; it rides `elevation`.
    * - `recoil`: a field gun's whole carriage running back along the ground by its
    *   `recoil`, a slider every other part and contact rides;
-   *   `createCannon.recoil` drives it after a shot.
+   *   `AutoMovieArchetypeCannon.recoil` drives it after a shot.
    * - `elevation`: the tube's hinge on the trunnions' axis, raising the muzzle
    *   and, in reverse, lowering it.
    * - `screwRise`: the elevating screw rising and sinking in its box with the

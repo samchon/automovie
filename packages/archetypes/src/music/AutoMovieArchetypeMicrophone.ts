@@ -308,7 +308,7 @@ export namespace AutoMovieArchetypeMicrophone {
     },
   };
 
-  /** The `ESTIMATES`. */
+  /** The stand's estimated construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {
     /** The stand's lower tube diameter, metres. */
     lower: number;

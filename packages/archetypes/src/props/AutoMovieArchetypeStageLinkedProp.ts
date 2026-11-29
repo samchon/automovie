@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeStageLinkedProp {
    */
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 
-  /** The model identity, dimensions. */
+  /** The model's scene id and an override of the prop's height, metres. */
   export type IParams = Pick<
     AutoMovieArchetypeStageWeaponProp.IParams,
     "id" | "height"

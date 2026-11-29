@@ -26,15 +26,16 @@ export namespace AutoMovieArchetypeHolster {
    *   up, lowered or raised from the belt line by the `ride` dimension. It
    *   marks where the pistol's butt leaves the mouth; a holstered pistol lies
    *   muzzle down in the pouch, which the holstering act places, and no frame
-   *   of `createHandgun` seats coincident on the socket to give that.
+   *   of `AutoMovieArchetypeHandgun` seats coincident on the socket to give
+   *   that.
    * - A scabbard and a sheath stand on their tip (the chape) at the origin, the
    *   mouth straight up along `+Y` at the drawn length, the blade's flats
    *   toward `X`. `mouth` is the opening, facing up: a sheathed blade stands
-   *   point down in it with its shoulder (`createSword`'s origin) on the mouth.
-   *   `belt` is the hanger on the metal throat below the mouth. A throat held
-   *   while the blade is drawn waits for a source of the throat's size. Its
-   *   hanging angle is not modelled: it hangs straight, since no source read
-   *   gives the angle a hanger sets.
+   *   point down in it with its shoulder (`AutoMovieArchetypeSword`'s origin)
+   *   on the mouth. `belt` is the hanger on the metal throat below the mouth. A
+   *   throat held while the blade is drawn waits for a source of the throat's
+   *   size. Its hanging angle is not modelled: it hangs straight, since no
+   *   source read gives the angle a hanger sets.
    * - A quiver stands on its bottom at the origin, a tube open upward. `socket`
    *   is the mouth, facing up, and `slot1` to `slot<slots>` the places the
    *   arrows stand in it, each facing up on the mouth's plane; `belt` hangs it
@@ -146,11 +147,11 @@ export namespace AutoMovieArchetypeHolster {
   /**
    * How many items a kind with slots holds: its whole-number capacity and its
    * count when none is asked, kept together with no optional member so a kind
-   * has both or neither; read by `createHolster` to admit and default the
-   * `slots` parameter.
+   * has both or neither; `create` reads it to admit and default the `slots`
+   * parameter.
    */
   export interface ISlots {
-    /** The most it holds. */
+    /** The most items it holds, a whole number. */
     capacity: number;
 
     /** How many it holds when none are asked. */
@@ -159,8 +160,7 @@ export namespace AutoMovieArchetypeHolster {
 
   /**
    * The slots of the kinds that have them: a quiver at most the 50 arrows the
-   * largest capacity seen claims, a dozen when none are asked, as #3485
-   * places.
+   * largest capacity seen claims, a dozen when none are asked.
    */
   export const SLOTS: Readonly<Partial<Record<Kind, ISlots>>> =
     HolsterRecipe.SLOTS;
@@ -230,8 +230,8 @@ export namespace AutoMovieArchetypeHolster {
   > = HolsterRecipe.MODELS;
 
   /**
-   * The blades a scabbard is made to: `createSword`'s read longswords and
-   * arming swords, and a sabre, a katana and a rapier.
+   * The blades a scabbard is made to: `AutoMovieArchetypeSword`'s longswords
+   * and arming swords, and a sabre, a katana and a rapier.
    */
   export type ScabbardBlade =
     | "crecy"
@@ -242,7 +242,10 @@ export namespace AutoMovieArchetypeHolster {
     | "katana"
     | "rapier";
 
-  /** The blades a sheath is made to: `createSword`'s dagger and knife. */
+  /**
+   * The blades a sheath is made to: `AutoMovieArchetypeSword`'s dagger and
+   * knife.
+   */
   export type SheathBlade = "dagger" | "knife";
 
   /** A blade a scabbard or a sheath is made to. */
@@ -372,7 +375,7 @@ export namespace AutoMovieArchetypeHolster {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = HolsterRecipe.BANDS;
 
-  /** The `BLADES`. */
+  /** The fitted blades of scabbards and sheaths, the shape of `BLADES`. */
   export interface IBlades {
     /** Each scabbard blade's fitted length and width bands. */
     scabbard: Readonly<Record<ScabbardBlade, Fitted>>;
@@ -382,10 +385,10 @@ export namespace AutoMovieArchetypeHolster {
   }
 
   /**
-   * The parameters every carrier shares: the id and an override for any of
-   * the carrier's dimensions, in that dimension's unit. An override out of its
-   * band is refused, and each dimension left out comes from the fitted blade
-   * or is drawn from the seed.
+   * The parameters every carrier shares: the id and an override for any of the
+   * carrier's dimensions, in that dimension's unit. An override out of its band
+   * is refused, and each dimension left out comes from the fitted blade or is
+   * drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** The model's id, unique in a scene; `holster` when absent. */

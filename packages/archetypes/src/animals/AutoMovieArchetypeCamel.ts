@@ -64,9 +64,15 @@ export namespace AutoMovieArchetypeCamel {
    */
   export const CONSTRUCTION: Readonly<IConstruction> = CamelRecipe.CONSTRUCTION;
 
-  /** The `CONSTRUCTION`. */
+  /** The hump's estimated size and place, the shape of `CONSTRUCTION`. */
   export interface IConstruction {
+    /** The hump's radius over the height at the withers, a ratio. */
     humpRadius: number;
+
+    /**
+     * How far the hump sits behind the trunk's midpoint, over the trunk's
+     * length, a ratio.
+     */
     humpBehind: number;
   }
 }

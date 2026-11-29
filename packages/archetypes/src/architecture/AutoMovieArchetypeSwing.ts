@@ -290,8 +290,8 @@ export namespace AutoMovieArchetypeSwing {
   /* The swing's ride and its contract. */
   /**
    * A pumped playground swing on the ride's clock: the hanging seat model
-   * (`createSwing.seat`) turns about the beam's pivot axis by the swing angle,
-   * positive toward `+Z`.
+   * (`AutoMovieArchetypeSwing.seat`) turns about the beam's pivot axis by the
+   * swing angle, positive toward `+Z`.
    *
    * The seat is a simple pendulum of the hanging length to the seated centre of
    * mass, with angular frequency `sqrt(g / length)`. Seated pumping, by the

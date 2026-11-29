@@ -236,16 +236,16 @@ export namespace AutoMovieArchetypeQuadruped {
     table: AutoMovieArchetypeQuadrupedGait.ITable;
 
     /**
-     * Producer part-id vocabulary carried by the common neck nod, including
-     * neck/head themselves and optional tack that need not exist on every
-     * animal. QuadrupedCarriage binds existing accessories only.
+     * The part ids the common neck nod carries, the neck and head themselves
+     * among them, and tack that need not exist on every animal; only the parts
+     * an animal has are carried.
      */
     nodding: readonly string[];
 
     /**
-     * Producer contact-id vocabulary carried by the common neck nod; optional
-     * contacts need not exist on every animal. Absent or unlisted contacts
-     * preserve trunk carriage, including the legacy equid held-rein policy.
+     * The contact ids the common neck nod carries; they need not exist on every
+     * animal. A contact left out keeps the trunk's carriage, as an equid's held
+     * reins do.
      */
     noddingContacts?: readonly string[];
   }
@@ -328,10 +328,10 @@ export namespace AutoMovieArchetypeQuadruped {
    * of it while the body passes over, then swings forward, lifted clear of the
    * ground and of any authored pole its hoof crosses, with its carpus or hock
    * folded; a gait that states its swing height by landmark
-   * (`IAutoMovieGaitTable.IGait.elevation`) lifts the toe to that point
-   * of the cannon. A planted foot stays at its recorded world footprint on
-   * level straight and curved legs, including signed backing and gait changes.
-   * A route pause holds the hoof clock and emits no new touchdown inside its
+   * (`IAutoMovieGaitTable.IGait.elevation`) lifts the toe to that point of the
+   * cannon. A planted foot stays at its recorded world footprint on level
+   * straight and curved legs, including signed backing and gait changes. A
+   * route pause holds the hoof clock and emits no new touchdown inside its
    * stationary interval. The ride adds an instant for every landing,
    * `leftForeOn`, `rightHindOn` and so on, which a rider's rising trot or a
    * walker's step beside the animal locks to. The tack rides the trunk, so
@@ -477,7 +477,7 @@ export namespace AutoMovieArchetypeQuadruped {
     legs: readonly IRideLeg[];
   }
 
-  /** The `PRODUCERS`. */
+  /** Each kind's `create` function, the shape of `PRODUCERS`. */
   export interface IProducers {
     /** The horse's producer. */
     horse: typeof AutoMovieArchetypeHorse.create;

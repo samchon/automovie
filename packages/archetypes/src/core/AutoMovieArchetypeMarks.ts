@@ -179,8 +179,12 @@ export namespace AutoMovieArchetypeMarks {
     return marks;
   }
 
+  /* A slider's run, as the articulation's range gives it. */
   interface IOfRun {
+    /* The least travel, metres, or null for no limit. */
     minimum: number | null;
+
+    /* The greatest travel, metres, or null for no limit. */
     maximum: number | null;
   }
 }

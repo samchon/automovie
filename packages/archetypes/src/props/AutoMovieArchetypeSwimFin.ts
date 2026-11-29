@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeSwimFin {
     return builder.build(d.mass);
   }
 
-  /* Dimensions and the socket of {@link createSwimFin}. */
+  /* The swim fin's dimensions and socket. */
   /** `wear` mounts the pocket at the ankle. `blade` is the upper blade face. */
   export type Affordance = "wear" | "blade";
 

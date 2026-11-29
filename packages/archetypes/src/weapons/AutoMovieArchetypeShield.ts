@@ -253,7 +253,7 @@ export namespace AutoMovieArchetypeShield {
    * - `rim-negative-x` and `rim-positive-x`: lateral marks on the strapped stage
    *   shield.
    * - `slung`: the shield's rearmost point on its axis, `+Y` toward a wearer
-   *   whose back the shield hangs on (#3500).
+   *   whose back the shield hangs on.
    */
   export type Affordance =
     | "grip"

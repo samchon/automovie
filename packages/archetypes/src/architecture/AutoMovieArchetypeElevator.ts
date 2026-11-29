@@ -26,8 +26,8 @@ export namespace AutoMovieArchetypeElevator {
    * landing face at the drawn call height; `call` is its button. Its place
    * across the return is a construction estimate, since no source read places
    * it. The car is built for static use: riding it between floors is standing
-   * on a moving support, which no motion law covers yet (#3491). The car's own
-   * buttons are not declared, since no source read places them.
+   * on a moving support, which no motion law covers. The car's own buttons are
+   * not declared, since no source read places them.
    *
    * @param params The car's and the door's heights and any dimension the author
    *   fixes.

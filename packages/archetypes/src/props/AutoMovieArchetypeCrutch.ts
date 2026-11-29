@@ -117,7 +117,7 @@ export namespace AutoMovieArchetypeCrutch {
     return builder.build(0.5528);
   }
 
-  /* The settings and local contacts of {@link createCrutch}. */
+  /* The crutch's settings and local contacts. */
   /**
    * The affordance ids. The crutch stands on its base at the origin with its
    * handle reaching along `+Z`:

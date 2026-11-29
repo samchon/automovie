@@ -78,7 +78,7 @@ export namespace AutoMovieArchetypeFeedingBottle {
     return builder.build(d.mass);
   }
 
-  /* Dimensions and contacts of {@link createFeedingBottle}. */
+  /* The feeding bottle's dimensions and contacts. */
   /**
    * The affordance ids. The bottle stands on its base's centre with the teat up
    * `+Y`:

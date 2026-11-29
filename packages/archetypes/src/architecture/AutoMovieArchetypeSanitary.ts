@@ -93,8 +93,8 @@ export namespace AutoMovieArchetypeSanitary {
    * - `width`, `depth`, `length`: the fixture along `X`, out from the wall along
    *   `Z`, and a toilet's bowl front or a bath's length.
    * - `bowlWidth`, `bowlDepth`: a basin's opening.
-   * - `tapHeight`, `tapReach`, `tapOutlet`: a basin mixer's, as `createTap`'s
-   *   `height`, `reach` and `outlet`.
+   * - `tapHeight`, `tapReach`, `tapOutlet`: a basin mixer's, as
+   *   `AutoMovieArchetypeTap`'s `height`, `reach` and `outlet`.
    * - `seat`: a toilet's or a shower seat's top above the floor.
    * - `seatDepth`: a toilet seat's from its hinge line to its front; a shower
    *   seat's out from its wall.
@@ -146,12 +146,17 @@ export namespace AutoMovieArchetypeSanitary {
     id?: string;
   }
 
-  /** A toilet lid's travel, degrees, as `SanitaryConstruction.LIFT` derives it. */
+  /**
+   * A toilet lid's travel, degrees: the quarter turn about its level hinge that
+   * lays the lid, upright at rest, flat on the ring.
+   */
   export const LIFT: number = SanitaryConstruction.LIFT;
 
   /**
-   * The construction sizes no source read gives, as
-   * `SanitaryConstruction.ESTIMATES` names them.
+   * The construction sizes no source gives, metres, each an estimate that no
+   * act reads: `ring` and `lid`, a toilet seat ring's and lid's thickness;
+   * `wall`, a shower stall's wall thickness; `seatThickness`, a shower's
+   * folding seat's thickness.
    */
   export const ESTIMATES: typeof SanitaryConstruction.ESTIMATES =
     SanitaryConstruction.ESTIMATES;

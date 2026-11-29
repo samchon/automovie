@@ -71,10 +71,23 @@ export function ArchetypeTrackEase<Id extends string>(
   };
 }
 
+/* The timing and travels of one ease. */
 interface IArchetypeTrackEaseProps {
+  /* The film second the ease leaves `from`. */
   start: number;
+
+  /* The travel held before the ease, in the articulation's unit. */
   from: number;
+
+  /* The travel reached and held after the ease, in the articulation's unit. */
   to: number;
+
+  /* The ease's duration, seconds; positive. */
   seconds: number;
+
+  /*
+   * A travel between `from` and `to` whose crossing the track reports as its
+   * launch, with the second and rate it is crossed at; no launch when absent.
+   */
   launch?: number;
 }

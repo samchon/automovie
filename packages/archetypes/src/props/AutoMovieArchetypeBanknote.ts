@@ -48,10 +48,10 @@ export namespace AutoMovieArchetypeBanknote {
 
   /** The note's size, metres and kilograms. */
   export interface INote {
-    /** Along the long side, read. */
+    /** The note's length along its long side, metres, as measured. */
     length: number;
 
-    /** Across the short side, read. */
+    /** The note's width across its short side, metres, as measured. */
     width: number;
 
     /** The paper's thickness, read. */

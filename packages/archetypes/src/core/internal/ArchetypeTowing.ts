@@ -18,45 +18,48 @@ import { AutoMovieArchetypeUnits } from "../AutoMovieArchetypeUnits";
  * towing.
  */
 export namespace ArchetypeTowing {
-  /*
-   * Front steering pivot and its declared yaw articulation.
+  /**
+   * The steering front axle of a four-wheeled towed vehicle: the pivot it turns
+   * about and the contact that turns it.
    */
   export interface IFront<Id extends string> {
-    /*
-     * Model-space front axle centre/pivot, metres.
+    /**
+     * The centre of the front axle in the trailer's model space, metres. It is
+     * the pivot the front axle turns about, and it lies on the coupling's
+     * centreline ahead of the rear axle.
      */
     pivot: IAutoMovieVector3;
-    /*
-     * Source steering articulation.
+
+    /**
+     * The id of the trailer's `wheel` contact that steers the front axle. It
+     * sits at `pivot` with its `+Y` axis upright, and its `travel` is the
+     * steering lock in degrees; a course that needs more is refused.
      */
     turn: Id;
   }
 
-  /*
-   * Producer-declared support with one pitching axle or two grounded axles.
+  /**
+   * The wheel support a producer declares for its towed vehicle: one axle that
+   * lets the body pitch, or two axles that both stay on the ground.
    */
   export type Support<Id extends string> =
     | ISingleAxleSupport
     | IFixedGroundSupport<Id>;
 
-  /*
-   * One authored ground plane under a horizontal world point: a point on it and
-   * its upward unit normal.
-   */
+  /** A flat piece of ground: a point on it and its upward unit normal. */
   export interface IPlane {
-    /*
-     * A point on the plane, world metres.
-     */
+    /** A point on the plane, world metres. */
     point: IAutoMovieVector3;
-    /*
-     * Its upward unit normal.
-     */
+
+    /** The plane's unit normal; its `y` must be positive, so it faces up. */
     normal: IAutoMovieVector3;
   }
 
-  /*
-   * The authored ground plane under a horizontal world point, for a single axle
-   * drawn over sloped ground.
+  /**
+   * Reads the ground under a world point given by its horizontal coordinates
+   * `x` and `z`, in metres. A single-axle tow uses it to set its wheels on
+   * sloped ground. The plane may slope along the tow's heading but not across
+   * the axle.
    */
   export type Ground = (x: number, z: number) => IPlane;
 
@@ -94,9 +97,19 @@ export namespace ArchetypeTowing {
     ) => IPreparedPoseResult<Id>;
   }
 
-  /*
-   * What `prepare` reads of a towed ride's options: explicit axle and front
-   * data, producer support and optional authored ground.
+  /**
+   * The support options of a towed ride: an optional explicit axle, plus one
+   * support mode. Each mode admits only the fields it reads, and an optional
+   * `type` names it.
+   *
+   * - `level`: no producer support. The coupling height never changes.
+   * - `singleAxle`: one axle; the body pitches to keep the coupling on the hitch
+   *   over the course's ground.
+   * - `terrain`: one axle over the ground that `ground` reads.
+   * - `fixedGround`: two axles that both stay on the ground, with an optional
+   *   drawbar hinge.
+   * - An untagged producer support, whose own `kind` selects `singleAxle` or
+   *   `fixedGround`.
    */
   export type IOptions<Id extends string> = IAxleOptions &
     (
@@ -107,34 +120,89 @@ export namespace ArchetypeTowing {
       | IDeclaredDatumOptions<Id>
     );
 
+  /**
+   * A level tow. The trailer has no declared wheel support, so the coupling
+   * must stay at its rest height above the course; a hitch that rises or falls
+   * is refused.
+   */
   export interface ILevelOptions<Id extends string> {
+    /** Names this mode; optional. */
     type?: "level";
+
+    /**
+     * The steering front axle, for a four-wheeled vehicle; absent for one towed
+     * link.
+     */
     front?: IFront<Id>;
+
+    /** Not admitted in this mode. */
     support?: never;
+
+    /** Not admitted in this mode. */
     ground?: never;
   }
 
+  /**
+   * A single-axle tow over the course's own ground. The body pitches about the
+   * axle so the coupling stays on the hitch, and the coupling may trail behind
+   * the axle for a tow in reverse.
+   */
   export interface ISingleAxleOptions {
+    /** Names this mode; optional. */
     type?: "singleAxle";
+
+    /** Not admitted: a single axle has no steering front axle. */
     front?: never;
+
+    /** The declared axle. */
     support: ISingleAxleSupport;
+
+    /** Not admitted in this mode; use `terrain` for authored ground. */
     ground?: never;
   }
 
+  /**
+   * A single-axle tow over authored ground. It is `singleAxle`, but the wheels
+   * stand on the plane `ground` reads under the axle instead of on the course's
+   * ground.
+   */
   export interface ITerrainOptions {
+    /** Names this mode; optional. */
     type?: "terrain";
+
+    /** Not admitted: a single axle has no steering front axle. */
     front?: never;
+
+    /** The declared axle. */
     support: ISingleAxleSupport;
+
+    /** Reads the ground plane under the axle. */
     ground: Ground;
   }
 
+  /**
+   * A two-axle tow whose rear and front axles both stay on the ground. The
+   * front axle steers, and a drawbar hinge, when declared, takes up changes in
+   * hitch height.
+   */
   export interface IFixedGroundOptions<Id extends string> {
+    /** Names this mode; optional. */
     type?: "fixedGround";
+
+    /** The steering front axle. When given, it must match the one in `support`. */
     front?: IFront<Id>;
+
+    /** The declared axles and drawbar hinge. */
     support: IFixedGroundSupport<Id>;
+
+    /** Not admitted in this mode. */
     ground?: never;
   }
 
+  /*
+   * Return the single-axle support that authored ground requires, refusing any
+   * other support.
+   */
   export function requireSingleAxle<Id extends string, D extends string>(
     trailer: AutoMovieArchetype<Id, D>,
     coupling: Id,
@@ -515,60 +583,116 @@ export namespace ArchetypeTowing {
 
   /** The result of `height` of `IPrepared`. */
   export interface IPreparedHeightResult {
+    /** The horizontal distance from the hitch back to the pivot, metres. */
     reach: number;
+
+    /** The body's pitch about the model's `X` axis, radians. */
     pitch: number;
   }
 
   /** The result of `pose` of `IPrepared`. */
   export interface IPreparedPoseResult<Id extends string> {
+    /** The trailer root's world placement. */
     placement: IAutoMovieTransform;
+
+    /**
+     * The steering and drawbar-hinge travels, in degrees, keyed by contact id;
+     * empty for a tow with neither.
+     */
     travels: Partial<Record<Id, number>>;
   }
 
-  /*
-   * A support that pitches freely around one axle.
+  /**
+   * One axle that the body pitches about, so the coupling can follow a hitch
+   * that rises or falls.
    */
   interface ISingleAxleSupport {
+    /** Selects this support. */
     kind: "singleAxle";
+
+    /**
+     * The wheel centre on the axle, in the trailer's model space, metres. It
+     * lies on the coupling's centreline at a positive height above the floor.
+     */
     axle: IAutoMovieVector3;
   }
 
+  /** Two axles that both stay on the ground, the front one steering. */
   interface IFixedGroundSupport<Id extends string> {
+    /** Selects this support. */
     kind: "fixedGround";
+
+    /**
+     * The rear wheel centre, in the trailer's model space, metres, at a
+     * positive height above the floor.
+     */
     axle: IAutoMovieVector3;
+
+    /** The steering front axle, ahead of the rear axle. */
     front: IFront<Id>;
+
+    /**
+     * The id of the drawbar's `hinge` contact, if any. It sits at the front
+     * pivot with its `+Y` axis along the model's `X`, rests at zero travel, and
+     * the coupling rides on it, so it takes up changes in hitch height. Without
+     * it the hitch height may not change.
+     */
     pitch?: Id;
   }
 
-  // An explicit axle applies to every mode and must agree with declared support.
+  /** The axle field every support mode admits. */
   interface IAxleOptions {
+    /**
+     * The rear wheel centre in the trailer's model space, metres. When
+     * `support` is also given, the two must agree. Defaults to the model's
+     * origin.
+     */
     axle?: IAutoMovieVector3;
   }
 
-  /*
-   * A producer's untagged support union, as `towing()` returns it: its own
-   * `kind` selects the single-axle datum or fixed-ground mode, so it takes no
-   * front override or authored ground.
+  /**
+   * A producer's support given untagged, as the producer's towing geometry
+   * returns it. Its own `kind` selects the `singleAxle` or `fixedGround` mode,
+   * so it admits no separate front axle or authored ground.
    */
   interface IDeclaredDatumOptions<Id extends string> {
+    /** Not admitted: the support's `kind` selects the mode. */
     type?: never;
+
+    /** Not admitted: a two-axle support declares its own front axle. */
     front?: never;
+
+    /** The producer's declared support. */
     support: Support<Id>;
+
+    /** Not admitted in this mode. */
     ground?: never;
   }
 
+  /* What `height` solves: the reach back to the pivot and the body's pitch. */
   interface IPrepareHeightResult {
+    /* The horizontal distance from the hitch back to the pivot, metres. */
     reach: number;
+
+    /* The body's pitch about the model's `X` axis, radians. */
     pitch: number;
   }
 
+  /* What `pose` returns: the trailer's placement and its tow travels. */
   interface IPreparePoseResult<Id extends string> {
+    /* The trailer root's world placement. */
     placement: IAutoMovieTransform;
+
+    /* The steering and drawbar-hinge travels, degrees, keyed by contact id. */
     travels: Partial<Record<Id, number>>;
   }
 
+  /* The reach and pitch `pose` reads from `height`. */
   interface IPrepareSolved {
+    /* The horizontal distance from the hitch back to the pivot, metres. */
     reach: number;
+
+    /* The body's pitch about the model's `X` axis, radians. */
     pitch: number;
   }
 }

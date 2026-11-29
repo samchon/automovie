@@ -48,10 +48,15 @@ export namespace AutoMovieArchetypeCrowdBarrier {
   /** The estimated feet, bottom-rail height and picket diameter, metres. */
   export const ESTIMATES: Readonly<IEstimates> = CrowdBarrierRecipe.ESTIMATES;
 
-  /** The `ESTIMATES`. */
+  /** The barrier's estimated construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {
+    /** Each foot's length, front to back, metres. */
     foot: number;
+
+    /** The bottom rail's height, metres. */
     bottomRail: number;
+
+    /** Each picket's diameter, metres. */
     picket: number;
   }
 }

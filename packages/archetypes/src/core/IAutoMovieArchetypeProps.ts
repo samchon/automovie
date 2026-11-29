@@ -46,8 +46,8 @@ export interface IAutoMovieArchetypeProps<
   parts: IAutoMovieModelPart[];
 
   /**
-   * Explicit convex wall cells by part id; absent for legacy primitive-only
-   * records. Cell points remain local and follow each part's current rigid
+   * Explicit convex wall cells by part id; absent for a model built only of
+   * primitives. Cell points remain local and follow each part's current rigid
    * transform.
    */
   cells?: AutoMovieArchetypeConvexCell.Table;

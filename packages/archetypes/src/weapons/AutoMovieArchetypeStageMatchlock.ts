@@ -7,12 +7,12 @@ export namespace AutoMovieArchetypeStageMatchlock {
   /**
    * An inert matchlock silhouette for the screen.
    *
-   * The gun lies along `+Z` from its butt plate to its muzzle, as
-   * `StagePeriodGunConstruction` lays it. Its lock is a serpentine, the
-   * S-shaped arm that lowers the glowing match into the pan, on the right of
-   * the breech, and a coil of match cord hangs from it. The `serpentine` is the
-   * thumb's place on the arm and the `match` the cord's burning end over the
-   * `pan`. No mechanism moves: the prop is exterior geometry for the camera.
+   * The gun lies along `+Z` from its butt plate to its muzzle. Its lock is a
+   * serpentine, the S-shaped arm that lowers the glowing match into the pan, on
+   * the right of the breech, and a coil of match cord hangs from it. The
+   * `serpentine` is the thumb's place on the arm and the `match` the cord's
+   * burning end over the `pan`. No mechanism moves: the prop is exterior
+   * geometry for the camera.
    *
    * @param params The optional scene id.
    * @returns The inert model and its contact frames, metres.

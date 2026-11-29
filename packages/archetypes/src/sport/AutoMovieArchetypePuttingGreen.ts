@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypePuttingGreen {
   /** `green`, the putting surface at Y = 0; `cup`, the hole's centre on it. */
   export type Affordance = "green" | "cup";
 
-  /** The parameters. */
+  /** Only the model's scene id; no dimension can be overridden. */
   export interface IParams {
     /** The model's id, unique in a scene; `puttingGreen` when absent. */
     id?: string;

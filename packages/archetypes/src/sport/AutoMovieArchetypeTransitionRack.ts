@@ -80,7 +80,7 @@ export namespace AutoMovieArchetypeTransitionRack {
     return builder.build(d.mass);
   }
 
-  /* Dimensions and the bar contact of {@link createTransitionRack}. */
+  /* The transition rack's dimensions and bar contact. */
   /**
    * The affordance id `bar`: the bar's top, `height` above the ground at the
    * bay's middle, where a racked bicycle's saddle nose rests. Its frame is

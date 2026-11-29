@@ -234,19 +234,19 @@ export namespace AutoMovieArchetypeInstrument {
     bugle: AutoMovieArchetypeBugle.create,
   };
 
-  /** The `params` argument of `createCymbal`. */
+  /** The parameters of `createCymbal`: only the scene identity. */
   export interface ICreateCymbalParams {
     /** Scene object ID; the archetype's name when absent. */
     id?: string;
   }
 
-  /** The `params` argument of `createDrumstick`. */
+  /** The parameters of `createDrumstick`: only the scene identity. */
   export interface ICreateDrumstickParams {
     /** Scene object ID; the archetype's name when absent. */
     id?: string;
   }
 
-  /** The `params` argument of `createViolinBow`. */
+  /** The parameters of `createViolinBow`: only the scene identity. */
   export interface ICreateViolinBowParams {
     /** Scene object ID; the archetype's name when absent. */
     id?: string;

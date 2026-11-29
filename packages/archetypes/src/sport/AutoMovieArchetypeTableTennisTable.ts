@@ -8,15 +8,15 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 /** Constructs the table tennis table archetype from its recipe. */
 export namespace AutoMovieArchetypeTableTennisTable {
   /**
-   * A table tennis table at the ITTF Laws' dimensions: the playing surface 2.74 m
-   * long along Z and 1.525 m wide along X, lying 76 cm above the floor (Law
-   * 2.1.1), with a net 15.25 cm high across its middle whose posts stand 15.25 cm
-   * outside the side lines (Law 2.2.2), on four legs. The model's origin is the
-   * floor under the net's centre.
+   * A table tennis table at the ITTF Laws' dimensions: the playing surface 2.74
+   * m long along Z and 1.525 m wide along X, lying 76 cm above the floor (Law
+   * 2.1.1), with a net 15.25 cm high across its middle whose posts stand 15.25
+   * cm outside the side lines (Law 2.2.2), on four legs. The model's origin is
+   * the floor under the net's centre.
    *
-   * `surface` is the playing surface's centre, `net` the top of the net's centre,
-   * and `end` and `far` the middles of the two end lines, where a server stands
-   * behind and a receiver faces.
+   * `surface` is the playing surface's centre, `net` the top of the net's
+   * centre, and `end` and `far` the middles of the two end lines, where a
+   * server stands behind and a receiver faces.
    *
    * @param params The model's id.
    * @param seed The seed; the table has no drawn dimension.
@@ -106,7 +106,7 @@ export namespace AutoMovieArchetypeTableTennisTable {
    */
   export type Affordance = "surface" | "net" | "end" | "far";
 
-  /** The parameters. */
+  /** Only the model's scene id; no dimension can be overridden. */
   export interface IParams {
     /** The model's id, unique in a scene; `tableTennisTable` when absent. */
     id?: string;

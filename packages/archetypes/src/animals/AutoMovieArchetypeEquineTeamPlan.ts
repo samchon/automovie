@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
    * authored states.
    */
   export interface IParams {
-    /** The hitch. */
+    /** How the horses are put to: a pair, tandem, four-in-hand and so on. */
     hitch: Hitch;
     /** Centre-to-centre spacing of horses abreast, metres. */
     spacing: number;
@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
 
   /** One displayed second of the team. */
   export interface ISample<VehicleId extends string, VehicleD extends string> {
-    /** The stage. */
+    /** Whether the team is drawing or braking at this second. */
     stage: Stage;
     /** Each horse, in place order. */
     horses: readonly AutoMovieArchetypeRide.ISample<

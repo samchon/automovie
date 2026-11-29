@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeCar {
    * `HumanTravelCar.getIn` stages entry by a front door;
    * `HumanTravelCarExit.getOut` stages exit from the rear bench through an
    * already-open adjacent rear door. Rear-door entry, sliding doors and
-   * tailgates serve static staging (#3498).
+   * tailgates serve static staging.
    *
    * @param params The class, its read model and tyre, the driving side and any
    *   dimension the author fixes.
@@ -477,7 +477,7 @@ export namespace AutoMovieArchetypeCar {
     return driveCar(car, course);
   }
 
-  /** The `HANDLE`. */
+  /** An outside door handle's place and length, the shape of `HANDLE`. */
   export interface IHandle {
     /** The handle's middle below the belt line, metres. */
     drop: number;
@@ -490,10 +490,10 @@ export namespace AutoMovieArchetypeCar {
   }
 
   /**
-   * The parameters every car class shares: its class, model, tyre, driving
-   * side and id, and an override for any of its dimensions, in that
-   * dimension's unit. An override out of its band is refused, and each
-   * dimension left out comes from the chosen model or is drawn from the seed.
+   * The parameters every car class shares: its class, model, tyre, driving side
+   * and id, and an override for any of its dimensions, in that dimension's
+   * unit. An override out of its band is refused, and each dimension left out
+   * comes from the chosen model or is drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** Which class. */

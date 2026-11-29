@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeScubaSet {
     return builder.build(d.mass);
   }
 
-  /* Dimensions and the socket of {@link createScubaSet}. */
+  /* The scuba set's dimensions and socket. */
   /**
    * The affordance ids. The set's origin is the jacket's back plate centre,
    * `+Z` out of the diver's back and `+Y` toward the head:

@@ -144,9 +144,15 @@ export namespace ArchetypeShapes {
     return shapes;
   }
 
+  /* The fields every collider shares, whatever its shape. */
   interface IOfBase {
+    /* The part's id, which the collider keeps. */
     id: string;
+
+    /* The contact material, always `MATERIAL`. */
     material: string;
+
+    /* The part's current position and rotation in the model's space. */
     transform: IAutoMovieRigidTransform;
   }
 }

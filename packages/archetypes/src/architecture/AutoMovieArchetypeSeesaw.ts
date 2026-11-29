@@ -18,9 +18,9 @@ export namespace AutoMovieArchetypeSeesaw {
    *
    * The pivot axis runs along `x` at `y = pivot`, `z = 0`, above the ground at
    * `y = 0`. This model draws the fixed post. The beam with its seats and
-   * handles is a separate rigid model, `createSeesaw.beam`, whose origin is the
-   * pivot, so a rotation of its frame about the pivot axis rocks it
-   * (`AutoMovieArchetypeSeesaw.ride`).
+   * handles is a separate rigid model, `AutoMovieArchetypeSeesaw.beam`, whose
+   * origin is the pivot, so a rotation of its frame about the pivot axis rocks
+   * it (`AutoMovieArchetypeSeesaw.ride`).
    *
    * @param params Fixed dimensions.
    * @param seed The seed for any unfixed dimension.
@@ -236,8 +236,8 @@ export namespace AutoMovieArchetypeSeesaw {
   /* The seesaw's ride and its parameters and readers. */
   /**
    * A seesaw rocked by its riders' push-offs on the ride's clock: the beam
-   * model (`createSeesaw.beam`) turns about the pivot axis, positive lowering
-   * the front end at `+z`.
+   * model (`AutoMovieArchetypeSeesaw.beam`) turns about the pivot axis,
+   * positive lowering the front end at `+z`.
    *
    * The beam is held level while the riders sit, then let go at settle: its
    * front end drops to the ground, the rest angle whose sine is the pivot

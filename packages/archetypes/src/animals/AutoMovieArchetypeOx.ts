@@ -55,9 +55,15 @@ export namespace AutoMovieArchetypeOx {
    */
   export const CONSTRUCTION: Readonly<IConstruction> = OxRecipe.CONSTRUCTION;
 
-  /** The `CONSTRUCTION`. */
+  /**
+   * The coarse horn and ear rods' proportions, the shape of `CONSTRUCTION`; not
+   * anatomical measurements.
+   */
   export interface IConstruction {
+    /** Each horn rod's radius over its length, a ratio. */
     hornRadius: number;
+
+    /** Each ear rod's radius over its length, a ratio. */
     earRadius: number;
   }
 }

@@ -20,10 +20,9 @@ import { QuadrupedScapula } from "./quadruped/QuadrupedScapula";
  * neck, a head and a tail, and four bones down each limb; each is a bar from
  * joint to joint, so the animal is posed by moving joints. The trunk and the
  * hindquarters are the barrel, an oval capsule whose section's perimeter is the
- * heart girth (`QuadrupedBarrel`). A species differs from another only by its
- * `IBody`: bone lengths and standing angles as fractions of the height at the
- * withers and degrees, mass shares as percentages, and the few shapes of the
- * head, neck and tail.
+ * heart girth. A species differs from another only by its `IBody`: bone lengths
+ * and standing angles as fractions of the height at the withers and degrees,
+ * mass shares as percentages, and the few shapes of the head, neck and tail.
  */
 export namespace AutoMovieArchetypeQuadrupedBody {
   /** The four limbs. */

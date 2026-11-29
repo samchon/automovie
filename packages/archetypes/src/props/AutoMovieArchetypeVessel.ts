@@ -177,10 +177,7 @@ export namespace AutoMovieArchetypeVessel {
     /** Selects the body, material, admissible measurements and grip arrangement. */
     kind: K;
 
-    /**
-     * Catalogue selector for the bowl or ashtray. Other saved kinds disregard
-     * this legacy field.
-     */
+    /** The catalogue model of a bowl or an ashtray; other kinds ignore it. */
     model?: IKindModels[K];
 
     /** Scene object ID, defaulting to `vessel`. */

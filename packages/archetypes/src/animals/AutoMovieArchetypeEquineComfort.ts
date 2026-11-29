@@ -14,7 +14,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadru
  * The standing horse's rest, comfort and elimination behaviours over a halt,
  * and seeded idle cycles of them.
  *
- * Each act expands into stance rows (`EquineComfortRows` through
+ * Each act expands into stance rows (played through
  * `AutoMovieArchetypeEquineStance`) and expression cues
  * (`AutoMovieArchetypeEquineExpression`), both ending in the neutral halt by
  * the act's end: a standing rest rests a hind hoof on its toe; a doze lowers

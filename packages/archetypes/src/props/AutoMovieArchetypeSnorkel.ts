@@ -72,7 +72,7 @@ export namespace AutoMovieArchetypeSnorkel {
     return builder.build(d.mass);
   }
 
-  /* Dimensions and the socket of {@link createSnorkel}. */
+  /* The snorkel's dimensions and socket. */
   /** `wear` is the mouthpiece socket. `top` marks the barrel's open end. */
   export type Affordance = "wear" | "top";
 

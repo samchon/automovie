@@ -63,7 +63,10 @@ export namespace AutoMovieArchetypeSea {
     phase: number;
   }
 
-  /** A sea. */
+  /**
+   * A sea surface: a sum of sinusoidal waves travelling one way, read for its
+   * elevation and slope at any point and second.
+   */
   export interface ISea {
     /** The direction the waves travel, degrees about `+Y` from `+Z`. */
     heading: number;
@@ -382,13 +385,21 @@ export namespace AutoMovieArchetypeSea {
     z: number;
   }
 
+  /* The surface's slope at a point, as `slope` returns it. */
   interface IOfSlopeResult {
+    /* The surface's rise per metre along `X`. */
     x: number;
+
+    /* The surface's rise per metre along `Z`. */
     z: number;
   }
 
+  /* The surface's slope under a floating body. */
   interface IMotionSlope {
+    /* The surface's rise per metre along `X`. */
     x: number;
+
+    /* The surface's rise per metre along `Z`. */
     z: number;
   }
 }

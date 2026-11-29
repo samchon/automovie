@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeEquineBank {
 
   /** A slide down the steep face a course leg descends. */
   export interface ISlide {
-    /** The discriminator. */
+    /** Selects this technique: a slide down a bank. */
     kind: "bank-slide";
     /**
      * The static friction coefficient between a loaded hoof and the face,

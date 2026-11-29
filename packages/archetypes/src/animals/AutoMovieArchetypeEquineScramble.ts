@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeEquineScramble {
 
   /** A scramble up the steep face a course leg climbs. */
   export interface IScramble {
-    /** The discriminator. */
+    /** Selects this technique: a scramble up a bank. */
     kind: "bank-scramble";
     /**
      * The static friction coefficient between a loaded hoof and the face,

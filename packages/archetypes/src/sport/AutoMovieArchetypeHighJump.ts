@@ -87,7 +87,7 @@ export namespace AutoMovieArchetypeHighJump {
    * one a jump reads and its length the bar's. A pole vault also declares
    * `box`, the socket at the stop board's foot where the pole's tip plants,
    * `+Y` up out of the box. The landing area is its own archetype
-   * (`createLandingMat`), placed beyond the bar on `+Z`.
+   * (`AutoMovieArchetypeLandingMat`), placed beyond the bar on `+Z`.
    *
    * @param params The kind, `highJump` when absent, and any dimension the
    *   author fixes; `height` is the bar's.

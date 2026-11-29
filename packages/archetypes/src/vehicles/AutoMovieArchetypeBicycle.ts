@@ -493,7 +493,7 @@ export namespace AutoMovieArchetypeBicycle {
 
   /** A labelled instant of the ride, film seconds from the course's clock. */
   export interface IRideInstant {
-    /** Seconds. */
+    /** The instant's film second. */
     seconds: number;
 
     /** What happens then. */
@@ -666,7 +666,7 @@ export namespace AutoMovieArchetypeBicycle {
     };
   }
 
-  /** The `PEDAL`. */
+  /** A pedal platform's size, the shape of `PEDAL`. */
   export interface IPedal {
     /** The pedal platform's width, metres. */
     width: number;

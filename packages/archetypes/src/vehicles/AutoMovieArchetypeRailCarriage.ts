@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeRailCarriage {
    * upward surfaces. Board along −X onto threshold, then stage onward travel on
    * the aisle. The seat is the aisle-side seat on −X, facing +Z. The grabRail
    * is vertical, just inside the principal bay. Create the stationary platform
-   * with AutoMovieArchetypeRailCarriage.createPlatform and move only the
+   * with `AutoMovieArchetypeRailCarriage.createPlatform` and move only the
    * carriage on a ride.
    *
    * @param params Model id and floor-relative seat height. An authored
@@ -504,7 +504,7 @@ export namespace AutoMovieArchetypeRailCarriage {
     return builder.build(CONCRETE_DENSITY * depth * length * height);
   }
 
-  /** The `REFERENCE`. */
+  /** The carriage's reference width and floor height, the shape of `REFERENCE`. */
   export interface IReference {
     /** The carriage's outside width, metres. */
     width: number;

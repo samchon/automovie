@@ -6,9 +6,8 @@ export namespace AutoMovieArchetypeWashbasin {
   /**
    * A wall-backed washbasin with a rim, tap lever and spout contact.
    *
-   * The mixer tap and lift retain their shared lever and parented articulation
-   * in `SanitaryConstruction.washbasin`. The fixture is centred on X, with its
-   * back at Z = 0 and its front towards +Z.
+   * The mixer's turn and lift share one lever, the lift riding the turn. The
+   * fixture is centred on X, with its back at Z = 0 and its front towards +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.

@@ -16,12 +16,12 @@ export namespace AutoMovieArchetypeMule {
    * female or male of 94 weighed working mules (Velásquez Mosquera et al.
    * 2020), its height at the withers, heart girth and weighed mass all that
    * sex's, so a mule is one sex's body, never a blend. Its bones are the
-   * horse's fractions of the height, provisional: no study measures a mule's
+   * horse's fractions of the height, an estimate: no study measures a mule's
    * segments. It rides the horse's measured gaits scaled to its height
-   * (`createQuadruped.SPECIES`). The added ear plates transfer a separate
-   * same-sex Araucan donor's paired ear-length/breadth/height means, as
-   * EquineEarProfiles documents. Their thickness and diagonal neutral pose are
-   * authored rectangular proxies, not anatomy.
+   * (`AutoMovieArchetypeQuadruped.SPECIES`). The added ear plates transfer a
+   * separate same-sex Araucan donor's paired means of ear length, breadth and
+   * height. Their thickness and diagonal neutral pose are authored rectangular
+   * proxies, not anatomy.
    *
    * @param params The sex, the tack and any dimension the author fixes.
    * @param seed The seed that draws the sex and every dimension left free
@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeMule {
   /** The producer's name. */
   export const ARCHETYPE: string = MuleRecipe.ARCHETYPE;
 
-  /** The sexes. */
+  /** The mule's sex, which selects its read body figures. */
   export type Sex = "female" | "male";
 
   /**
@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypeMule {
    * ear plates.
    *
    * @param figures The sex's read figures (`MEASURES`).
-   * @param sex Ear donor sex, female for the legacy one-argument profile call.
+   * @param sex The ear donor's sex; female when absent.
    * @returns The profile.
    */
   export function profile(

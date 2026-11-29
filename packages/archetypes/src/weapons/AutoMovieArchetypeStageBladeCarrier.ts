@@ -9,8 +9,8 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
    * Worn blade carrier silhouette.
    *
    * The classic digitized sheath forms stand upright from the base, with a
-   * visible throat and wearer-facing hook. Both share legacy opening
-   * placement.
+   * visible throat and wearer-facing hook. Both place their opening the same
+   * way.
    *
    * @param params The scene id, optional display dimensions and this carrier's
    *   own fit options.

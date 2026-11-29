@@ -172,7 +172,7 @@ export namespace AutoMovieArchetypeBin {
     );
   }
 
-  /* Companion types and constants of {@link createBin}. */
+  /* The bin's companion types and constants. */
   /**
    * The kinds of container:
    *
@@ -245,7 +245,7 @@ export namespace AutoMovieArchetypeBin {
 
   /** A wheelie bin with one of its litre-rated models. */
   export interface IWheelieBinParams extends ISharedParams {
-    /** Discriminator of a wheelie bin. */
+    /** Selects a two-wheeled kerbside wheelie bin. */
     kind: "wheelieBin";
 
     /** The litre-rated model; drawn from the seed when absent. */
@@ -254,7 +254,7 @@ export namespace AutoMovieArchetypeBin {
 
   /** A dumpster with one of its cubic-yard models. */
   export interface IDumpsterParams extends ISharedParams {
-    /** Discriminator of a dumpster. */
+    /** Selects a dumpster, the large lidded skip. */
     kind: "dumpster";
 
     /** The cubic-yard model; drawn from the seed when absent. */

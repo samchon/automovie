@@ -479,7 +479,7 @@ export namespace AutoMovieArchetypeMotorcycle {
     return rideMotorcycle(machine, course, AutoMovieArchetypeMotorcycle.LEAN);
   }
 
-  /** The `SEAT`. */
+  /** The seat's size, the shape of `SEAT`. */
   export interface ISeat {
     /** The seat's width across the machine, metres. */
     width: number;

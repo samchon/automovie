@@ -44,111 +44,106 @@ export namespace createCartParts {
     lock: 40,
   };
 
-  /** The `chest` of `LIMBER`. */
+  /** The limber's ammunition chest inside, `chest` of `LIMBER`. */
   export interface ILimberChest {
+    /** The chest's inside length across the limber, metres. */
     length: number;
+
+    /** The chest's inside width along the limber, metres. */
     width: number;
+
+    /** The chest's inside depth, metres. */
     depth: number;
   }
 
-  /** The `WAGON`. */
+  /** A wagon's places beyond its bands, the shape of `WAGON`. */
   export interface IWagon {
-    /*
+    /**
      * The tongue's front end above the ground at rest, metres: it is "to hang
      * within 2 feet of the ground" (p. 1).
      */
     drop: number;
 
-    /*
-     * The body's floor above the hind axle, metres, a provisional value: not
-     * read. It rests on the hind bolster, 3.5 in deep (p. 2), over the axle-tree,
-     * whose depth the specification gives elsewhere; the source to read is its
-     * axle-tree clause.
+    /**
+     * The body's floor above the hind axle, metres, an estimate: it rests on
+     * the hind bolster, 3.5 in deep (p. 2), over the axle-tree, whose depth the
+     * specification does not give here.
      */
     bed: number;
 
-    /*
-     * The front axle's lock to either side, degrees, a provisional value: not
-     * read. The four-horse wagon's specification gives iron plates for the front
-     * wheels to strike in turning (pp. 9-16) but no angle; the source to read is
-     * a drawing of the running gear.
+    /**
+     * The front axle's lock to either side, degrees, an estimate: the
+     * specification gives iron plates for the front wheels to strike in turning
+     * (pp. 9-16) but no angle.
      */
     lock: number;
   }
 
-  /** The `door` of `CARRIAGE`. */
+  /** A carriage door's size and swing, `door` of `CARRIAGE`. */
   export interface ICarriageDoor {
+    /** The door's width, metres. */
     width: number;
+
+    /** The door's height, metres. */
     height: number;
+
+    /** The door's widest opening, degrees. */
     swing: number;
   }
 
-  /** The `LIMBER`. */
+  /** A limber's frame, the shape of `LIMBER`. */
   export interface ILimber {
-    /*
+    /**
      * The frame's rear end behind the axle, metres: the 57 in wheel's 28.5 in
      * radius less the 11.88 in the wheels add to the limber's length (173.08 in
-     * with wheels and pole, 161.2 in without wheels), since only the wheels' rims
-     * stand behind the frame.
+     * with wheels and pole, 161.2 in without wheels), since only the wheels'
+     * rims stand behind the frame.
      */
     rear: number;
 
-    /*
-     * The ammunition chest's inside length across the limber, width along it and
-     * depth, metres: 40, 18 and 14.75 in (p. 77).
+    /**
+     * The ammunition chest's inside length across the limber, width along it
+     * and depth, metres: 40, 18 and 14.75 in (p. 77).
      */
     chest: Readonly<ILimberChest>;
 
-    /*
-     * The chest's boards, metres: a construction estimate, not read, which sets
-     * the chest's outside and so its lid's height, the gunners' seat.
+    /**
+     * The chest's boards' thickness, metres, a construction estimate, which
+     * sets the chest's outside and so its lid's height, the gunners' seat.
      */
     board: number;
 
-    /*
-     * The pintle hook above the ground, metres, a provisional value: taken at the
-     * axle's height, not read. The source to read is the Ordnance Manual's limber
-     * plate or the Instruction for Field Artillery (1864).
+    /**
+     * The pintle hook's height above the ground, metres, an estimate taken at
+     * the axle's height.
      */
     pintle: number;
   }
 
-  /** The `CARRIAGE`. */
+  /** A carriage's estimated places, the shape of `CARRIAGE`. */
   export interface ICarriage {
-    /*
-     * The wheels' track short of the overall width, metres: the hubs' projection,
-     * taken from the width because no record gives the track.
+    /**
+     * How much shorter the wheels' track is than the overall width, metres: the
+     * hubs' projection, since no record gives the track.
      */
     hubs: number;
 
-    /*
-     * The body's floor above the ground, metres.
-     */
+    /** The body's floor above the ground, metres. */
     floor: number;
 
-    /*
-     * The inside seat above the floor, metres.
-     */
+    /** The inside seat above the floor, metres. */
     seat: number;
 
-    /*
-     * The driver's box seat above the ground, metres.
-     */
+    /** The driver's box seat above the ground, metres. */
     box: number;
 
-    /*
-     * A door's width and height, metres, and its widest opening, degrees.
-     */
+    /** A door's width and height, metres, and its widest opening, degrees. */
     door: Readonly<ICarriageDoor>;
 
-    /*
-     * The pole from the front axle to its end, metres.
-     */
+    /** The pole from the front axle to its end, metres. */
     pole: number;
 
-    /*
-     * The front axle's lock to either side, degrees.
-     */
+    /** The front axle's lock to either side, degrees. */
     lock: number;
   }
 }

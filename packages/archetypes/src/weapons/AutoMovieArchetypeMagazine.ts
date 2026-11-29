@@ -20,9 +20,9 @@ export namespace AutoMovieArchetypeMagazine {
    * base plate's underside, facing down: the palm strikes it to seat the
    * magazine, and the magazine is seated when its `base` coincides with the
    * gun's `magazine` socket, the well's mouth facing down out of the grip
-   * (`createHandgun`), so the body stands up inside the well. `grip` is the
-   * body a hand closes round, taken from the `-X` side. A rifle's magazine is
-   * drawn straight; its curve is not modelled.
+   * (`AutoMovieArchetypeHandgun`), so the body stands up inside the well.
+   * `grip` is the body a hand closes round, taken from the `-X` side. A rifle's
+   * magazine is drawn straight; its curve is not modelled.
    *
    * @param params The kind, whether it is loaded and any dimension the author
    *   fixes.

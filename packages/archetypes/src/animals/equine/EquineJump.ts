@@ -94,7 +94,7 @@ export namespace EquineJump {
 
   /** Jump the obstacles on this leg. */
   export interface IJump {
-    /** The discriminator. */
+    /** Selects this technique: the obstacles jumped. */
     kind: "jump";
     /**
      * Metres the lowest displayed part keeps above each obstacle, at least 0:
@@ -105,7 +105,7 @@ export namespace EquineJump {
 
   /** Stop before the obstacle and settle: the leg ends at a halt with a pause. */
   export interface IBaulk {
-    /** The discriminator. */
+    /** Selects this technique: a stop before the obstacle. */
     kind: "baulk";
   }
 

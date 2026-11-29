@@ -15,13 +15,12 @@ export namespace AutoMovieArchetypePony {
    * The breed is given or drawn whole from the seed
    * (`AutoMovieArchetypeDrawSession.model`, its figures `MEASURES`): a
    * Shetland, a Welsh Mountain Pony, a Welsh Pony, a Dartmoor or a Connemara,
-   * each as Brooks et al. 2010's measured animals of that breed average
-   * (`EquineSegments.BREEDS`). Its height at the withers and its heart girth
-   * are its breed's, its mass follows them by the girth-squared-times-length
-   * law anchored on weighed warmbloods (`AutoMovieArchetypeEquine.mass`), and
-   * its bones are the horse's fractions of the height, each measured one scaled
-   * by its breed's surface measure against the Thoroughbred's
-   * (`EquineSegments.lengths`), so a pony is one breed's body, never a blend of
+   * each as Brooks et al. 2010's measured animals of that breed average. Its
+   * height at the withers and its heart girth are its breed's, its mass follows
+   * them by the girth-squared-times-length law anchored on weighed warmbloods
+   * (`AutoMovieArchetypeEquine.mass`), and its bones are the horse's fractions
+   * of the height, each measured one scaled by its breed's surface measure
+   * against the Thoroughbred's, so a pony is one breed's body, never a blend of
    * two. Its mass is shared among its bones as the horse's is: Nauwelaerts et
    * al. 2011 found that an equid's mass distribution does not change with size
    * below 600 kg, so Kubo's horse shares hold for a pony. It rides as the horse
@@ -63,8 +62,7 @@ export namespace AutoMovieArchetypePony {
 
   /**
    * Each breed's read figures, the default first: its mean height at the
-   * withers and heart girth in Brooks et al. 2010's published rows
-   * (`EquineSegments.BREEDS`), in metres.
+   * withers and heart girth in Brooks et al. 2010's published rows, in metres.
    */
   export const MEASURES: Readonly<
     Record<

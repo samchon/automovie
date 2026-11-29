@@ -15,9 +15,10 @@ import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBo
 import { AnnularFitting } from "./fittings/AnnularFitting";
 
 /**
- * A fore hobble (`createHobble`) worn by a moving equid: at each film second
- * each cuff closes round its foreleg's cannon a little above the fetlock, along
- * the cannon's own axis, and the strap is laid between the cuffs' inner sides.
+ * A fore hobble (`AutoMovieArchetypeHobble`) worn by a moving equid: at each
+ * film second each cuff closes round its foreleg's cannon a little above the
+ * fetlock, along the cannon's own axis, and the strap is laid between the
+ * cuffs' inner sides.
  *
  * The cuffs are posed in world coordinates from the equid's sample, so the
  * strap's drawn length is the distance the forelegs hold the cuffs apart; read

@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeRake {
     return builder.build(d.mass);
   }
 
-  /* Kinds, dimensions and contacts of {@link createRake}. */
+  /* The rake's kinds, dimensions and contacts. */
   /**
    * The kinds:
    *

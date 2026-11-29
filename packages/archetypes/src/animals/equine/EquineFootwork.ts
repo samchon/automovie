@@ -49,13 +49,13 @@ export namespace EquineFootwork {
 
   /** Backing on alternating diagonals from rest to rest. */
   export interface IReinBack {
-    /** The discriminator. */
+    /** Selects this technique: a rein-back. */
     kind: "rein-back";
   }
 
   /** A terminal arena slide on both hind feet. */
   export interface ISlideStop {
-    /** The discriminator. */
+    /** Selects this technique: a sliding stop. */
     kind: "slide-stop";
     /** Seconds from the first slide cue through the terminal stop. */
     seconds: number;

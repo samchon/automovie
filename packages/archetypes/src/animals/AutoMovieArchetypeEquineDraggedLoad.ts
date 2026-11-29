@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
    *
    * @param ride The horse's ride.
    * @param horse The harnessed horse it rides.
-   * @param load A load from `createDragged`.
+   * @param load A load from `AutoMovieArchetypeDragged.create`.
    * @param params The trace length, depth, headland lifts, declared draught and
    *   capacity, and footing.
    * @returns The load's ride by film second.
@@ -342,9 +342,9 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
 
   /** A headland interval the plough is lifted over, film seconds. */
   export interface ILift {
-    /** When the lift begins. */
+    /** The film second the lift begins. */
     from: number;
-    /** When the plough is back at work. */
+    /** The film second the plough is back at work. */
     to: number;
   }
 

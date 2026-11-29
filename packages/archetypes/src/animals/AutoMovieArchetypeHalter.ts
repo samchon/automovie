@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeHalter {
     radius: number;
   }
 
-  /** The parameters. */
+  /** Only the model's scene id; no dimension can be overridden. */
   export interface IParams {
     /** The model's id, unique in a scene; `halter` when absent. */
     id?: string;

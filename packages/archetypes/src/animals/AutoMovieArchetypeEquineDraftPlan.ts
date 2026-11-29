@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
     tension: Tension;
     /** Whether the breeching holds the cart back. */
     breeching: boolean;
-    /** The horse. */
+    /** The horse at this second: its posed model and world placement. */
     horse: AutoMovieArchetypeRide.ISample<HorseId, HorseD>;
     /** The cart in its placement's model space. */
     cart: AutoMovieArchetype<CartId, CartD>;
@@ -101,15 +101,15 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
 
   /** The take's stage boundaries, film seconds. */
   export interface IEvents {
-    /** The hitch reaches the coupling. */
+    /** The film second the hitch reaches the coupling. */
     connect: number;
-    /** The horse leans into the collar. */
+    /** The film second the horse leans into the collar. */
     pull: number;
-    /** The braking begins. */
+    /** The film second the braking begins. */
     brake: number;
-    /** The cart stands; the traces come off. */
+    /** The film second the cart stands and the traces come off. */
     release: number;
-    /** The horse walks out of the shafts. */
+    /** The film second the horse walks out of the shafts. */
     depart: number;
   }
 

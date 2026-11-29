@@ -9,14 +9,14 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 /** Constructs the football flag archetype from its recipe. */
 export namespace AutoMovieArchetypeFootballFlag {
   /**
-   * One flag of a flag football belt at the IFAF Flag Football Rules' dimensions:
-   * a strip 15 to 16 inches long from its socket (the middle, 15.5 in), 1.8 to
-   * 2.0 inches wide (1.9 in) and 0.02 to 0.10 inches thick (0.06 in), hanging
-   * down along -Y from its socket at the origin. A player wears one at each hip;
-   * a defender's hand that grips it pulls it off.
+   * One flag of a flag football belt at the IFAF Flag Football Rules'
+   * dimensions: a strip 15 to 16 inches long from its socket (the middle, 15.5
+   * in), 1.8 to 2.0 inches wide (1.9 in) and 0.02 to 0.10 inches thick (0.06
+   * in), hanging down along -Y from its socket at the origin. A player wears
+   * one at each hip; a defender's hand that grips it pulls it off.
    *
-   * `socket` is where it clips to the belt, worn on the hips; `tip` its free end,
-   * `grip` the middle a pulling hand closes on.
+   * `socket` is where it clips to the belt, worn on the hips; `tip` its free
+   * end, `grip` the middle a pulling hand closes on.
    *
    * @param params The model's id.
    * @param seed The seed; the flag has no drawn dimension.
@@ -69,7 +69,7 @@ export namespace AutoMovieArchetypeFootballFlag {
    */
   export type Affordance = "socket" | "grip" | "tip";
 
-  /** The parameters. */
+  /** Only the model's scene id; no dimension can be overridden. */
   export interface IParams {
     /** The model's id, unique in a scene; `footballFlag` when absent. */
     id?: string;

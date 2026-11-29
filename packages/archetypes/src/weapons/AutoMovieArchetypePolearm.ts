@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypePolearm {
    * thrust goes, and `butt` the lower. A lance also declares `grip`, the sling
    * at the shaft's midpoint where the one hand holds it; the steel head puts
    * the balance ahead of it, so a couched lance's point is carried forward of
-   * the hand. A thrown spear is `createJavelin`'s.
+   * the hand. A thrown spear is `AutoMovieArchetypeJavelin`'s.
    *
    * @param params The kind, a spear's head and any dimension the author fixes.
    * @param seed The seed that picks the head left free and draws every

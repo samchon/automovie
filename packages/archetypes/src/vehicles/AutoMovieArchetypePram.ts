@@ -16,9 +16,9 @@ export namespace AutoMovieArchetypePram {
    * bar at its back.
    *
    * It stands on the floor with its front toward `+Z` and the person pushing it
-   * behind at `-Z`, as `createCart`'s trolley does. `handle` is the push bar
-   * across its back, taken from above along `+X`; `bassinet` the bassinet's
-   * floor, where a baby lies.
+   * behind at `-Z`, as `AutoMovieArchetypeCart`'s trolley does. `handle` is the
+   * push bar across its back, taken from above along `+X`; `bassinet` the
+   * bassinet's floor, where a baby lies.
    *
    * @param params Any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -214,7 +214,7 @@ export namespace AutoMovieArchetypePram {
     ),
   };
 
-  /** The `WHEEL`. */
+  /** The front and rear wheel radii, the shape of `WHEEL`. */
   export interface IWheel {
     /** Each front wheel's radius, metres. */
     front: number;

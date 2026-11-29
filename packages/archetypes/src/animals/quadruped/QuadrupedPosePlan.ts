@@ -27,19 +27,21 @@ export namespace QuadrupedPosePlan {
     "trunk" | "hindquarters" | "neck" | "head" | "tail" | QuadrupedScapula.Bone
   >;
 
-  /*
-   * Axial target with an authored world orientation.
-   */
+  /** A target for an axial bar: an authored world orientation. */
   export interface IRotationGoal {
+    /** Selects an orientation target. */
     kind: "rotation";
+
+    /** The bar's world orientation, a unit quaternion. */
     rotation: IAutoMovieQuaternion;
   }
 
-  /*
-   * Axial target with an authored nonzero direction.
-   */
+  /** A target for an axial bar: an authored nonzero world direction. */
   export interface IDirectionGoal {
+    /** Selects a direction target. */
     kind: "direction";
+
+    /** The direction the bar points in the world; nonzero. */
     direction: IAutoMovieVector3;
   }
 

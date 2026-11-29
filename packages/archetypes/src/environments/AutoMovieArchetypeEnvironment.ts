@@ -55,8 +55,11 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingDoorOpening extends IBuildingOpeningBase {
     /** Selects the hinged-door opening variant. */
     readonly kind: "door";
+    /** Not admitted: the door's leaf sets the opening's width. */
     readonly width?: never;
+    /** Not admitted: the door's leaf sets the opening's height. */
     readonly height?: never;
+    /** Not admitted: a doorway's sill is at floor level. */
     readonly sill?: never;
     /**
      * Nominal leaf and hardware choices; this producer owns placement identity
@@ -105,8 +108,11 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingPassageOpening extends IBuildingOpeningBase {
     /** Selects a clear passage opening with its sill at floor level. */
     readonly kind: "passage";
+    /** Not admitted: a passage has no door. */
     readonly door?: never;
+    /** Not admitted: a passage has no door to swing. */
     readonly swing?: never;
+    /** Not admitted: a passage's sill is at floor level. */
     readonly sill?: never;
     /** Clear opening width in metres. */
     readonly width: number;
@@ -118,7 +124,9 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingWindowOpening extends IBuildingOpeningBase {
     /** Selects a window opening without a floor threshold. */
     readonly kind: "window";
+    /** Not admitted: a window opening has no door. */
     readonly door?: never;
+    /** Not admitted: a window opening has no door to swing. */
     readonly swing?: never;
     /** Opening width in metres. */
     readonly width: number;
@@ -213,7 +221,9 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingLevelPlanProps extends IBuildingPropsBase {
     /** Selects the level-plan building variant. */
     readonly type: "levels";
+    /** Not admitted: the levels' rooms set the footprint. */
     readonly footprint?: never;
+    /** Not admitted: the levels set the height. */
     readonly height?: never;
     /** Levels in bottom-to-top order with nonoverlapping vertical interiors. */
     readonly levels: readonly IBuildingLevel[];
@@ -229,9 +239,13 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingExteriorProps extends IBuildingPropsBase {
     /** Selects the exterior-only building variant. */
     readonly type: "exterior";
+    /** Not admitted: an exterior-only mass has no levels. */
     readonly levels?: never;
+    /** Not admitted: an exterior-only mass has no stairs. */
     readonly stairs?: never;
+    /** Not admitted: an exterior-only mass has no slabs. */
     readonly slabThickness?: never;
+    /** Not admitted: an exterior-only mass has no interior walls. */
     readonly wallThickness?: never;
     /** Footprint of an exterior-only mass. */
     readonly footprint: IAutoMovieArchetypeEnvironmentBuildingFootprint;
@@ -243,23 +257,25 @@ export namespace AutoMovieArchetypeEnvironment {
   export type IBuildingProps = IBuildingLevelPlanProps | IBuildingExteriorProps;
 
   /**
-   * The sill height relative to the module, or a named world sill to align.
-   * Numeric heights use metres. A referenced sill must lie on the shaft axis
+   * A stop aligned to a named world sill. The sill must lie on the shaft axis
    * with the same upright orientation and landing direction.
    */
-  /** A named world sill to align to. */
   export interface ILiftAnchorStop {
+    /** Selects an anchored stop; optional, since `anchor` alone implies it. */
     type?: "anchor";
     /** Existing placed anchor whose upright sill the shaft must align to. */
     anchor: string;
+    /** Not admitted: the anchor sets the stop's height. */
     height?: never;
   }
 
   /** A tagged stop at a lift-local floor height. */
   export interface ILiftHeightStop {
+    /** Selects a stop at a local height. */
     type: "height";
     /** Finite floor height above the lift placement, in metres. */
     height: number;
+    /** Not admitted: the height places the stop. */
     anchor?: never;
   }
 
@@ -372,17 +388,21 @@ export namespace AutoMovieArchetypeEnvironment {
 
   /** A generated opening anchor carrying clear section frames. */
   export interface IPassageOpeningEndpoint {
+    /** Selects an opening endpoint; optional, since `opening` alone implies it. */
     readonly type?: "opening";
     /** Scoped opening anchor carrying generated clear section frames. */
     readonly opening: string;
+    /** Not admitted: the opening places the endpoint. */
     readonly anchor?: never;
   }
 
   /** A tagged plain scenic anchor, the same mode as a bare anchor path. */
   export interface IPassageAnchorEndpoint {
+    /** Selects a plain anchor endpoint. */
     readonly type: "anchor";
     /** Scoped anchor path the passage lands on. */
     readonly anchor: string;
+    /** Not admitted: the anchor places the endpoint. */
     readonly opening?: never;
   }
 
@@ -479,12 +499,12 @@ export namespace AutoMovieArchetypeEnvironment {
 
   /**
    * Define a lift whose cab, door panels and stopped landings can be staged
-   * together by `createEnvironment`. Local +Y is up and +Z points out of the
-   * cab. The module exports `<stop>` at the sill, `<stop>/approach` at the
-   * landing's outer edge and `<stop>/call` on the fixed button. The cab and
-   * landing are ordinary props with `floor` and aperture-width `sill`
-   * affordances. Their existing motion-transfer inputs come from `transfer` for
-   * a checked open interval.
+   * together by `AutoMovieArchetypeEnvironment.create`. Local +Y is up and +Z
+   * points out of the cab. The module exports `<stop>` at the sill,
+   * `<stop>/approach` at the landing's outer edge and `<stop>/call` on the
+   * fixed button. The cab and landing are ordinary props with `floor` and
+   * aperture-width `sill` affordances. Their existing motion-transfer inputs
+   * come from `transfer` for a checked open interval.
    *
    * Each stop's landing door opening states its two leaves' travel as an
    * `operation`: prismatic panels `leftDoor` and `rightDoor`, each sliding out

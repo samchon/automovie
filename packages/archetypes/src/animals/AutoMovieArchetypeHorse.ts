@@ -34,21 +34,20 @@ export namespace AutoMovieArchetypeHorse {
    * is the lead rope's held run, beside the head on the horse's left. In
    * harness (`tack` `harness`) the horse wears a breast collar, a driving
    * saddle with its tugs, terrets, girth and backstrap, a breeching and a
-   * bridle with blinkers, as `EquineHarness` lays them; its one contact is the
-   * `hitch` between the tugs, which a cart's `coupling` is held on. The traces
-   * and the driving lines run between the horse and the vehicle, so the towing
-   * ride lays them (`createCart.lines`). A postilion's horse (`tack` `both`)
-   * wears the harness under the riding saddle and offers both's contacts. Under
-   * a pack saddle (`tack` `pack`) the horse wears FM 25-7's Phillips cargo
-   * saddle sized to it, with its cinch, breast collar, croup piece and
-   * breeching, as `EquinePack` lays them; its contacts are the `lead` and a
-   * load against each side, `leftLoad` and `rightLoad`. The alternative mounted
-   * supports keep the horse's body: a bareback bridle (`tack` `bareback`)
-   * offers only the two reins, the `lead` and a `seat` on the back itself; a
-   * side saddle (`tack` `sidesaddle`, `EquineSideSaddle`) offers a `seat`
-   * entered sideways from the near side, the `fixedHead` and `leapingHead`, the
-   * one `leftStirrup`, the reins and the `lead`; a vaulting surcingle (`tack`
-   * `surcingle`, `EquineSurcingle`) offers the `leftHandle` and `rightHandle`,
+   * bridle with blinkers; its one contact is the `hitch` between the tugs,
+   * which a cart's `coupling` is held on. The traces and the driving lines run
+   * between the horse and the vehicle, so the towing ride lays them
+   * (`AutoMovieArchetypeCart.lines`). A postilion's horse (`tack` `both`) wears
+   * the harness under the riding saddle and offers both's contacts. Under a
+   * pack saddle (`tack` `pack`) the horse wears FM 25-7's Phillips cargo saddle
+   * sized to it, with its cinch, breast collar, croup piece and breeching; its
+   * contacts are the `lead` and a load against each side, `leftLoad` and
+   * `rightLoad`. The alternative mounted supports keep the horse's body: a
+   * bareback bridle (`tack` `bareback`) offers only the two reins, the `lead`
+   * and a `seat` on the back itself; a side saddle (`tack` `sidesaddle`) offers
+   * a `seat` entered sideways from the near side, the `fixedHead` and
+   * `leapingHead`, the one `leftStirrup`, the reins and the `lead`; a vaulting
+   * surcingle (`tack` `surcingle`) offers the `leftHandle` and `rightHandle`,
    * the back `pad` and the basic `seat` astride on it; a double saddle (`tack`
    * `double`) is the riding saddle with a pillion pad behind its cantle, whose
    * `pillion` seat a passenger rides double on; a trick saddle (`tack` `trick`)

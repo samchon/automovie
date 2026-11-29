@@ -9,8 +9,8 @@ export namespace AutoMovieArchetypeHandgun {
   /**
    * A handgun as a film prop: a self-loading pistol, a slide over a frame with
    * a grip, a trigger and sights; a revolver, its hammer cocking and its
-   * cylinder turning; or a flintlock pistol with the musket's lock
-   * (`HandgunActions`). It models no effect.
+   * cylinder turning; or a flintlock pistol with the musket's lock. It models
+   * no effect.
    *
    * The pistol stands on the base of its grip at the origin with its muzzle
    * toward `+Z` and its backstrap at `z = 0`. The shooting hand takes the

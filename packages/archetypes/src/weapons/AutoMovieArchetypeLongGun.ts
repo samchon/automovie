@@ -9,7 +9,7 @@ export namespace AutoMovieArchetypeLongGun {
   /**
    * A long gun as a film prop: a carbine with a sliding stock, a pump shotgun,
    * a flintlock musket, a bolt-action rifle or a lever action. It models no
-   * effect; the period and repeating kinds' mechanisms are `LongGunLock`'s.
+   * effect, though the period and repeating kinds' mechanisms move.
    *
    * The gun lies along `+Z` from its butt plate at the origin to its muzzle,
    * the barrel's line at `y = 0`. The firing hand takes the `grip` behind the
@@ -75,14 +75,13 @@ export namespace AutoMovieArchetypeLongGun {
    * - `stock`: a carbine's stock, a slider drawn back to lengthen the pull.
    * - `pump`: a shotgun's fore-end slide, drawn back.
    * - `cock`, `spur`, `frizzen`, `pan`, `ramrod`, `pipe`, `bayonet`: a musket's
-   *   lock, the cock's thumb piece riding it, its rod and their sockets
-   *   (`LongGunLock.musket`); a musket's `muzzle` is a socket. `bayonetEntry`
-   *   shares the `bayonet` socket's attitude ahead of the muzzle, where a
-   *   socket bayonet starts its slide on.
+   *   lock, the cock's thumb piece riding it, its rod and their sockets; a
+   *   musket's `muzzle` is a socket. `bayonetEntry` shares the `bayonet`
+   *   socket's attitude ahead of the muzzle, where a socket bayonet starts its
+   *   slide on.
    * - `bolt`, `boltSlide`, `magazine`: a bolt action's lift, its draw and its
-   *   magazine (`LongGunLock.bolt`).
-   * - `lever`, `hammer`: a lever action's lever and the hammer that follows it
-   *   (`LongGunLock.lever`).
+   *   magazine.
+   * - `lever`, `hammer`: a lever action's lever and the hammer that follows it.
    */
   export type Affordance =
     | "grip"

@@ -51,7 +51,7 @@ export namespace EquineLateral {
    * show.
    */
   export interface IShoulderIn {
-    /** The discriminator. */
+    /** Selects this figure: shoulder-in. */
     kind: "shoulder-in";
     /**
      * The side the horse moves toward relative to its body; the bend, and so
@@ -67,7 +67,7 @@ export namespace EquineLateral {
 
   /** Leg-yielding or half-pass on a straight leg at an authored angle. */
   export interface ITwoTrack {
-    /** The figure. */
+    /** Selects this figure and names it: `leg-yield` or `half-pass`. */
     kind: TwoTrackKind;
     /** The side the horse moves toward relative to its body. */
     toward: Side;
@@ -82,7 +82,7 @@ export namespace EquineLateral {
 
   /** A pirouette on a turn leg about the inside hind hoof. */
   export interface IPirouette {
-    /** The discriminator. */
+    /** Selects this figure: a pirouette. */
     kind: "pirouette";
     /** Seconds of the entry and of the recovery, positive. */
     blend: number;

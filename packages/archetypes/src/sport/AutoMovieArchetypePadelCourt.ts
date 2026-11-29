@@ -8,11 +8,12 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 /** Constructs the padel court archetype from its recipe. */
 export namespace AutoMovieArchetypePadelCourt {
   /**
-   * A padel court at the International Padel Federation's dimensions: the playing
-   * area 20 m long along Z and 10 m wide along X, divided by a net 88 cm high at
-   * its centre, closed at each end by a back wall 3 m high and on each side by a
-   * wall 3 m high for the first 2 m from the back wall and 2 m high for the next
-   * 2 m. The model's origin is the floor under the net's centre.
+   * A padel court at the International Padel Federation's dimensions: the
+   * playing area 20 m long along Z and 10 m wide along X, divided by a net 88
+   * cm high at its centre, closed at each end by a back wall 3 m high and on
+   * each side by a wall 3 m high for the first 2 m from the back wall and 2 m
+   * high for the next 2 m. The model's origin is the floor under the net's
+   * centre.
    *
    * The walls are the glass a ball is played off; the wire mesh that closes the
    * rest of the sides is not modelled. `net` is the net's top centre, `end` and
@@ -102,7 +103,7 @@ export namespace AutoMovieArchetypePadelCourt {
    */
   export type Affordance = "net" | "end" | "far";
 
-  /** The parameters. */
+  /** Only the model's scene id; no dimension can be overridden. */
   export interface IParams {
     /** The model's id, unique in a scene; `padelCourt` when absent. */
     id?: string;

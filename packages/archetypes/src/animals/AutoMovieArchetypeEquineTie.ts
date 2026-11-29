@@ -27,11 +27,10 @@ import { EquineLine } from "./equine/EquineLine";
  * on the live hanging place, so the line is the equid's own lead before the tie
  * and after the untie. No knot is tied finger by finger, as no knot law exists
  * to compose one from: the wraps and the hand that closes on the lead through
- * them stand for the hitch. The line is laid from the held run to the halter
- * (`EquineLine`). While tied the lead's drawn length is the tether, the
- * distance the head may go from the ring: a sample whose halter is farther from
- * the knot than the tether is refused, so a tied head stays within the tether's
- * reach.
+ * them stand for the hitch. The line is laid from the held run to the halter.
+ * While tied the lead's drawn length is the tether, the distance the head may
+ * go from the ring: a sample whose halter is farther from the knot than the
+ * tether is refused, so a tied head stays within the tether's reach.
  */
 export namespace AutoMovieArchetypeEquineTie {
   /**
@@ -55,7 +54,10 @@ export namespace AutoMovieArchetypeEquineTie {
     wrap: number;
   }
 
-  /** A tie. */
+  /**
+   * A lead rope tied to a ring on a bar: where the ring is, how the lead wraps
+   * the bar and how far it lets the horse reach.
+   */
   export interface ITie {
     /** The ring's centre on its bar, world metres. */
     ring: IAutoMovieVector3;
@@ -90,7 +92,7 @@ export namespace AutoMovieArchetypeEquineTie {
    * @returns The ride with the lead tied.
    * @throws {RangeError} For malformed phases or geometry.
    * @throws {AutoMovieArchetypeRefusal} At a tied sample whose halter is beyond
-   *   the tether, or as `EquineLine.layer` refuses.
+   *   the tether, or for a lead line that cannot be laid.
    */
   export function layer<Id extends string, D extends string>(
     ride: AutoMovieArchetypeRide.IRide<Id, D>,

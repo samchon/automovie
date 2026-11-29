@@ -252,9 +252,15 @@ export namespace AutoMovieArchetypeMass {
     placement: IPlacedPlacement;
   }
 
-  /** The placement object of {@link IPlaced}. */
+  /**
+   * Where a body's own space sits in the common space: a rigid move with unit
+   * scale.
+   */
   export type IPlacedPlacement = {
+    /** The body's origin in the common space, metres. */
     translation: IAutoMovieVector3;
+
+    /** The unit quaternion that turns the body's axes into the common space. */
     rotation: IAutoMovieQuaternion;
   };
 
@@ -429,13 +435,21 @@ export namespace AutoMovieArchetypeMass {
     return result;
   }
 
+  /* The solids' weights, normalized before they are summed. */
   interface IOfNormalized {
+    /* The largest weight, which every weight is divided by. */
     scale: number;
+
+    /* The sum of each weight divided by `scale`, dimensionless. */
     total: number;
   }
 
+  /* The parts' weights, normalized before they are summed. */
   interface IPartsNormalized {
+    /* The largest weight, which every weight is divided by. */
     scale: number;
+
+    /* The sum of each weight divided by `scale`, dimensionless. */
     total: number;
   }
 }

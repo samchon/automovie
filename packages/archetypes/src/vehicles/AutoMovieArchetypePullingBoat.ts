@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypePullingBoat {
    */
   export type Affordance = AutoMovieArchetypeBoat.Affordance;
 
-  /** The model identity, dimensions. */
+  /** The model's scene id and overrides of the length, beam, depth and mass. */
   export type IParams = Pick<
     AutoMovieArchetypeBoat.IParams,
     "id" | "length" | "beam" | "depth" | "mass"

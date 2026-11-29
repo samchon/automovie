@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeShowcase {
     id?: string;
   }
 
-  /** The `DOORS`. */
+  /** A recorded clerk-side door's size, the shape of `DOORS`. */
   export interface IDoors {
     /** Clerk-side door width, metres. */
     width: number;

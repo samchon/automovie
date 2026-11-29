@@ -9,25 +9,24 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeGroomingBrushData } from "./internal/AutoMovieArchetypeGroomingBrushData";
 
 /**
- * Constructs the grooming brush archetype from its recipe.
- *
- * Companion types and bands of {@link createGroomingBrush}.
+ * Constructs the grooming brush archetype from its recipe, with its types and
+ * bands.
  */
 export namespace AutoMovieArchetypeGroomingBrush {
   /**
    * A horse's body brush: a flat wooden back held in the palm and a block of
    * bristles under it.
    *
-   * The brush lies with its back up and its bristles down, its length along `+Z`.
-   * The hand holds it over its back, the palm facing down onto it, so the
-   * bristles face the way the palm does: `grip` is the back's top, facing up, and
-   * `face` is the bristles' working face, facing down. Its length, width and
-   * bristle depth are drawn from the two body brushes read; its back thickness
-   * and mass are authored.
+   * The brush lies with its back up and its bristles down, its length along
+   * `+Z`. The hand holds it over its back, the palm facing down onto it, so the
+   * bristles face the way the palm does: `grip` is the back's top, facing up,
+   * and `face` is the bristles' working face, facing down. Its length, width
+   * and bristle depth are drawn from the two body brushes read; its back
+   * thickness and mass are authored.
    *
    * @param params Any dimension the author fixes, and the model's id.
-   * @param seed The seed that draws each free dimension inside its band; absent,
-   *   each takes its band's middle.
+   * @param seed The seed that draws each free dimension inside its band;
+   *   absent, each takes its band's middle.
    * @returns The brush.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */

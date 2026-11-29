@@ -120,7 +120,7 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
     swingLift: number;
     /**
      * The admitted poles, world metres, which a swing lifts over where its hoof
-     * crosses them (`QuadrupedPoleSwing`).
+     * crosses them.
      */
     poles: readonly IPole[];
     /** Read the authored surface at the horizontal footprint. */

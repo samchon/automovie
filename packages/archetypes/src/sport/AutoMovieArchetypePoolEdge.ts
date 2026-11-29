@@ -373,7 +373,7 @@ export namespace AutoMovieArchetypePoolEdge {
     z: number;
   }
 
-  /** The `ESTIMATES`. */
+  /** The pool edge's construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {
     /** How far the deck extends behind the lip, setting `deckFace`, metres. */
     deck: number;

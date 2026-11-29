@@ -210,7 +210,7 @@ export namespace AutoMovieArchetypeLight {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = LightRecipe.BANDS;
 
-  /** The `LANTERN_ESTIMATES`. */
+  /** A lantern's estimated fittings, the shape of `LANTERN_ESTIMATES`. */
   export interface ILanternEstimates {
     /** The fount's burner height, metres. */
     fount: number;

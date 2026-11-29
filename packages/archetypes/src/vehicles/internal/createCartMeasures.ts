@@ -82,8 +82,12 @@ export namespace createCartMeasures {
    */
   export const RICKSHAW_FOOTBOARD: number = 23 * AutoMovieArchetypeUnits.INCH;
 
-  /** The `REST`. */
+  /** The driving lines' rest shape, the shape of `REST`. */
   export interface IRest {
+    /**
+     * The height above the seat that each line's held run is laid toward,
+     * metres.
+     */
     elbow: number;
   }
 }

@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeProjectile {
    * flight data is its model body's (`flight`): its drag, its restitution where
    * it bounces or rolls and its depth where it sticks, each only where a source
    * read it, with how it is held in flight and how its flight ends (`ATTITUDE`,
-   * `OUTCOME`), for the flight #3479 runs. A cartridge, the paper tube of a
+   * `OUTCOME`), for a flight law to run. A cartridge, the paper tube of a
    * musket's ball and powder, stands along `+Y` from its ball end at the origin
    * to its powder end: `grip` is its paper pinched between the thumb and two
    * fingers, and `end` its powder end, which the teeth bite off to prime and
@@ -202,8 +202,8 @@ export namespace AutoMovieArchetypeProjectile {
   /**
    * How each launched kind is held in flight: `velocity`, its axis along its
    * velocity, point first, as an arrow and a bolt fly; `free`, turning as it
-   * will, as a sphere does (#3482). A cartridge is loaded, not launched, so it
-   * has none.
+   * will, as a sphere does. A cartridge is loaded, not launched, so it has
+   * none.
    */
   export const ATTITUDE: Readonly<
     Record<Exclude<Kind, "cartridge">, "velocity" | "free">
@@ -217,10 +217,10 @@ export namespace AutoMovieArchetypeProjectile {
   };
 
   /**
-   * How each launched kind's flight ends (#3482): `stick`, it embeds where it
-   * strikes; `bounce`, it rebounds and then rolls, as a round shot and a stone
-   * do; `roll`, it rolls where it lands. A cartridge is loaded, not launched,
-   * so it has none.
+   * How each launched kind's flight ends: `stick`, it embeds where it strikes;
+   * `bounce`, it rebounds and then rolls, as a round shot and a stone do;
+   * `roll`, it rolls where it lands. A cartridge is loaded, not launched, so it
+   * has none.
    */
   export const OUTCOME: Readonly<
     Record<Exclude<Kind, "cartridge">, "stick" | "bounce" | "roll">
@@ -422,7 +422,7 @@ export namespace AutoMovieArchetypeProjectile {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = ProjectileRecipe.BANDS;
 
-  /** The `FLIGHT`. */
+  /** The read drag, embedding and restitution data, the shape of `FLIGHT`. */
   export interface IFlight {
     /** A sphere's drag coefficient on its cross-sectional area. */
     sphere: number;
@@ -439,7 +439,10 @@ export namespace AutoMovieArchetypeProjectile {
     /** A round shot's least depth in earth by read shot, metres. */
     shotEmbed: Readonly<Partial<Record<Model, number>>>;
 
-    /** The restitution of a sphere striking soil. */
+    /**
+     * The normal restitution of a sphere striking soil: the ratio of rebound to
+     * impact speed, from 0 to 1.
+     */
     ground: number;
   }
 }

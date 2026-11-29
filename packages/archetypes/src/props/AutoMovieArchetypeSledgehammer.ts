@@ -89,7 +89,7 @@ export namespace AutoMovieArchetypeSledgehammer {
     return builder.build(d.mass);
   }
 
-  /* Kinds, dimensions and contacts of {@link createSledgehammer}. */
+  /* The sledgehammer's kinds, dimensions and contacts. */
   /**
    * The kinds:
    *

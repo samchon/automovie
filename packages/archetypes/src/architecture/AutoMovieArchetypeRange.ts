@@ -6,10 +6,9 @@ export namespace AutoMovieArchetypeRange {
   /**
    * A freestanding range with a cooktop and four pan landing surfaces.
    *
-   * The hob and its four load surfaces remain in
-   * `ApplianceConstruction.cooker`; the visible oven door and knobs carry no
-   * motion contacts. The fixture is centred on X, with its back at Z = 0 and
-   * its front towards +Z.
+   * The hob carries the four load surfaces; the visible oven door and knobs
+   * carry no motion contacts. The fixture is centred on X, with its back at Z =
+   * 0 and its front towards +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.

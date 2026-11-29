@@ -181,10 +181,6 @@ export namespace AutoMovieArchetypeStillRings {
     return builder.build(values.mass);
   }
 
-  /*
-   * Companion dimensions and independently posed contacts of
-   * {@link createStillRings}.
-   */
   /**
    * The affordance ids:
    *

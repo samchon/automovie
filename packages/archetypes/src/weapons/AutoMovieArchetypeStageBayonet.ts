@@ -49,16 +49,19 @@ export namespace AutoMovieArchetypeStageBayonet {
 
   /** The separately generated musket the socket fits and the bayonet's own id. */
   export interface IParams {
-    /** A `createLongGun` musket whose barrel the socket slides over. */
+    /**
+     * An `AutoMovieArchetypeLongGun` musket whose barrel the socket slides
+     * over.
+     */
     gun: ReturnType<typeof AutoMovieArchetypeLongGun.create>;
 
     /** The bayonet's own id, distinct from the musket's id. */
     id?: string;
   }
 
-  /** The bayonet's provisional proportions, metres. */
+  /** The bayonet's estimated proportions, metres. */
   export interface IEstimates {
-    /** The blade, shoulder to tip. */
+    /** The blade's length from the shoulder to the tip, metres. */
     blade: number;
 
     /** The socket tube's length. */

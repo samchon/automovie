@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeHeavyBag {
    * `+Y` up. Where the hook hangs, a ceiling's or a stand's, is the
    * placement's.
    *
-   * A bag swinging after a hit is the force law of #3417, not this archetype's.
+   * A bag swinging after a hit is a force law's work, not this archetype's.
    *
    * @param params Any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;

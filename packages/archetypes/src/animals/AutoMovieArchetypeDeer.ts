@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeDeer {
    */
   export const CONSTRUCTION: Readonly<IConstruction> = DeerRecipe.CONSTRUCTION;
 
-  /** The `ANTLERS`. */
+  /** A mature Boso stag's measured antler sizes, the shape of `ANTLERS`. */
   export interface IAntlers {
     /** Curve length along the antler, not root to tip, metres. */
     curve: number;
@@ -101,10 +101,15 @@ export namespace AutoMovieArchetypeDeer {
     baseShort: number;
   }
 
-  /** The `CONSTRUCTION`. */
+  /** The antlers' authored tine layout, the shape of `CONSTRUCTION`. */
   export interface IConstruction {
+    /** How many tines branch from each main beam. */
     tines: number;
+
+    /** Each tine's length over the main beam's length, a ratio. */
     tineLength: number;
+
+    /** Each tine's radius over the main beam's radius, a ratio. */
     tineRadius: number;
   }
 }

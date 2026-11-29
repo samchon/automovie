@@ -13,7 +13,7 @@ import { AutoMovieArchetypeVaultingPoleData } from "./internal/AutoMovieArchetyp
 export namespace AutoMovieArchetypeVaultingPole {
   /**
    * A vaulting pole: a long, smooth tube a vaulter runs with, plants in the box
-   * and swings on (#3529).
+   * and swings on.
    *
    * The pole stands on its plant end at the origin, its length along `+Y`.
    * `tip` is the plant end, its `+Y` pointing out of the end along the pole, so

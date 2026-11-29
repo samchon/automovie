@@ -48,7 +48,10 @@ export namespace AutoMovieArchetypeWheelbarrow {
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
-  /** The model identity, dimensions. */
+  /**
+   * The model's scene id and overrides of the dimensions picked here, each as
+   * `AutoMovieArchetypeCart.IParams` documents it.
+   */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
     | "id"

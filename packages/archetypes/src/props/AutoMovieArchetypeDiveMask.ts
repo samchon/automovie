@@ -72,7 +72,7 @@ export namespace AutoMovieArchetypeDiveMask {
     return builder.build(d.mass);
   }
 
-  /* Dimensions and the socket of {@link createDiveMask}. */
+  /* The dive mask's dimensions and socket. */
   /**
    * The affordance ids. The mask's origin is the lens's centre, `+Z` out of the
    * face and `+Y` up:

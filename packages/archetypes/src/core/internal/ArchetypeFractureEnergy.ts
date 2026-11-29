@@ -90,11 +90,20 @@ export function ArchetypeFractureEnergy(
   return { sufficient: false, minimum: view.getFloat64(0, false) };
 }
 
+/* The incident energy is enough for the fragments' momentum. */
 interface IArchetypeFractureEnergyResultSufficient {
+  /* Marks the energy as enough. */
   sufficient: true;
 }
 
+/* The incident energy is too little for the fragments' momentum. */
 interface IArchetypeFractureEnergyResultSufficientNot {
+  /* Marks the energy as too little. */
   sufficient: false;
+
+  /*
+   * The least binary64 energy that is enough, joules, or null when no finite
+   * energy is.
+   */
   minimum: number | null;
 }

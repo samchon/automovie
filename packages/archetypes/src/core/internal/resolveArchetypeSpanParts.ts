@@ -153,7 +153,11 @@ export function resolveArchetypeSpanParts(
   }
 }
 
+/* The model with its flexible lines rebuilt. */
 interface IResolveArchetypeSpanPartsResult {
+  /* The model's parts, each line's cylinder rebuilt between its ends. */
   parts: IAutoMovieModelPart[];
+
+  /* Each span's resolved state, in declaration order. */
   states: AutoMovieArchetypeSpan.IState[];
 }

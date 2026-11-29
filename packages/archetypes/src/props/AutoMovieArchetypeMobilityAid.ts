@@ -185,7 +185,7 @@ export namespace AutoMovieArchetypeMobilityAid {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = MobilityAidRecipe.BANDS;
 
-  /** The `STAND`. */
+  /** The infusion stand's measured construction, the shape of `STAND`. */
   export interface IStand {
     /** The number of base legs. */
     legs: number;

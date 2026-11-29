@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeBow {
     return variants[kind].build(params, seed);
   }
 
-  /* Companion types, constants, bands and rules of {@link createBow}. */
+  /* The bow's companion types, constants, bands and rules. */
   /** The canonical factories for saved kinds, read after the catalogue loads. */
   export const PRODUCERS = {
     get longbow(): typeof AutoMovieArchetypeStageHandBowProp.create {
@@ -379,7 +379,7 @@ export namespace AutoMovieArchetypeBow {
    */
   export const launchSpeed: typeof bowLaunchSpeed = bowLaunchSpeed;
 
-  /** The `CROSSBOW`. */
+  /** The crossbow's stock places and spanning gear, the shape of `CROSSBOW`. */
   export interface ICrossbow {
     /** The stock's extreme length, metres. */
     stock: number;
@@ -421,7 +421,7 @@ export namespace AutoMovieArchetypeBow {
     thickness: number;
   }
 
-  /** The `KOOI`. */
+  /** The launch model's borrowed reference numbers, the shape of `KOOI`. */
   export interface IKooi {
     /** The straight-end bow's stroke factor, reused as authored. */
     straight: number;

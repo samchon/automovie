@@ -198,7 +198,7 @@ export namespace AutoMovieArchetypeBag {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = BagRecipe.BANDS;
 
-  /** The `HANDLE`. */
+  /** A carry handle's least length and clearance, the shape of `HANDLE`. */
   export interface IHandle {
     /** The handle's least length, metres. */
     length: number;
@@ -210,8 +210,8 @@ export namespace AutoMovieArchetypeBag {
   /**
    * The parameters every bag shares: its kind, catalogue choices, id and load,
    * and an override for any of its dimensions, in that dimension's unit. An
-   * override out of its band is refused, and each dimension left out comes
-   * from the chosen model or is drawn from the seed.
+   * override out of its band is refused, and each dimension left out comes from
+   * the chosen model or is drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     /** Which bag. */

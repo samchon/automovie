@@ -19,10 +19,10 @@ import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
  * stance rows, then optionally a lie-down and stay or a lateral "dead" hold and
  * the rise from it.
  *
- * The rows play through the stance (`AutoMovieArchetypeEquineStance` with
- * `EquineLibertyRows`). A recline plays the shared rests from the halt: the
- * sternal rest (`AutoMovieArchetypeQuadrupedRest`), or the lateral rest that
- * rolls onto a side, holds it and rolls back to rise
+ * The rows play through the stance (`AutoMovieArchetypeEquineStance`). A
+ * recline plays the shared rests from the halt: the sternal rest
+ * (`AutoMovieArchetypeQuadrupedRest`), or the lateral rest that rolls onto a
+ * side, holds it and rolls back to rise
  * (`AutoMovieArchetypeQuadrupedLateralRest`), each placed at the halt and
  * carrying the horse's own tack through its carriers; the rest's phases are its
  * named entry, hold and exit, and its events join the ride's instants.

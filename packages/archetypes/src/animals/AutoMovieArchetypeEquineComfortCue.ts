@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeEquineComfortCue {
    * lock).
    */
   export interface IRest extends AutoMovieArchetypeEquineStanceCue.IPhases {
-    /** Discriminator. */
+    /** Selects this row: a hind limb rested on its toe. */
     kind: "rest";
 
     /** The resting hind limb's side. */
@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeEquineComfortCue {
    * along the floor.
    */
   export interface IPaw extends AutoMovieArchetypeEquineStanceCue.IPhases {
-    /** Discriminator. */
+    /** Selects this row: a fore hoof pawing. */
     kind: "paw";
 
     /** The pawing fore limb's side. */
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeEquineComfortCue {
 
   /** Stamp one hoof: lift it and strike it down where it stood. */
   export interface IStamp extends AutoMovieArchetypeEquineStanceCue.IPhases {
-    /** Discriminator. */
+    /** Selects this row: one hoof lifted and struck down. */
     kind: "stamp";
 
     /** The stamping limb. */
@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypeEquineComfortCue {
    * back.
    */
   export interface ICowKick extends AutoMovieArchetypeEquineStanceCue.IPhases {
-    /** Discriminator. */
+    /** Selects this row: a hind hoof swung toward the belly. */
     kind: "cowKick";
 
     /** The kicking hind limb's side. */
@@ -66,20 +66,20 @@ export namespace AutoMovieArchetypeEquineComfortCue {
 
   /** Shake the trunk from side to side with all four hooves planted. */
   export interface IShake extends AutoMovieArchetypeEquineStanceCue.IPhases {
-    /** Discriminator. */
+    /** Selects this row: the trunk shaken with the hooves planted. */
     kind: "shake";
   }
 
   /** Camp out: step both hind hooves back and lower the back, as for urination. */
   export interface ICamp extends AutoMovieArchetypeEquineStanceCue.IPhases {
-    /** Discriminator. */
+    /** Selects this row: the camped-out stance. */
     kind: "camp";
   }
 
   /** Any comfort row of the stance. */
   export type Row = IRest | IPaw | IStamp | ICowKick | IShake | ICamp;
 
-  /** An act's window. */
+  /** The time span an act fills. */
   export interface IWindow {
     /** Film second the act starts; the horse must be standing. */
     from: number;
@@ -99,77 +99,83 @@ export namespace AutoMovieArchetypeEquineComfortCue {
 
   /** Rest a hind limb, the hips tilted, for the window. */
   export interface IRestAct extends IWindow {
-    /** Discriminator. */
+    /** Selects this act: a hind limb rested, the hips tilted. */
     kind: "rest";
 
-    /** The resting hind's side. */
+    /** The resting hind limb's side. */
     side: AutoMovieArchetypeEquineExpressionCue.Side;
   }
 
   /** Paw with a fore hoof. */
   export interface IPawAct extends IWindow {
-    /** Discriminator. */
+    /** Selects this act: a fore hoof pawing. */
     kind: "paw";
 
-    /** The pawing fore's side. */
+    /** The pawing fore limb's side. */
     side: AutoMovieArchetypeEquineExpressionCue.Side;
 
-    /** The strokes. */
+    /** How many scraping strokes, a positive whole number. */
     strokes: number;
   }
 
   /** Stamp a hoof. */
   export interface IStampAct extends IWindow {
-    /** Discriminator. */
+    /** Selects this act: one hoof stamped. */
     kind: "stamp";
 
-    /** The limb. */
+    /** The limb that stamps. */
     limb: AutoMovieArchetypeQuadrupedBody.Limb;
   }
 
   /** Cow-kick at an insect with a hind hoof. */
   export interface ICowKickAct extends IWindow {
-    /** Discriminator. */
+    /** Selects this act: a cow-kick at an insect. */
     kind: "cowKick";
 
-    /** The kicking hind's side. */
+    /** The kicking hind limb's side. */
     side: AutoMovieArchetypeEquineExpressionCue.Side;
   }
 
   /** Shake the whole body, the neck leading the trunk. */
   export interface IShakeAct extends IWindow {
-    /** Discriminator. */
+    /** Selects this act: a whole-body shake. */
     kind: "shake";
   }
 
   /** A doze, the flehmen or a yawn. */
   export interface IFaceAct extends IWindow {
-    /** Discriminator. */
+    /**
+     * Selects this act and names the facial behaviour: `doze`, `flehmen` (the
+     * upper lip curled back) or `yawn`.
+     */
     kind: Face;
   }
 
   /** Swish the tail at flies. */
   export interface ISwishAct extends IWindow {
-    /** Discriminator. */
+    /** Selects this act: the tail swished. */
     kind: "swish";
   }
 
   /** Twitch the skin at a region, marked at the window's start. */
   export interface ITwitchAct extends IWindow {
-    /** Discriminator. */
+    /** Selects this act: a skin twitch. */
     kind: "twitch";
 
-    /** The region. */
+    /** The body region whose skin twitches. */
     region: AutoMovieArchetypeEquineExpressionCue.Region;
   }
 
   /** Urinate or defecate. */
   export interface IEliminationAct extends IWindow {
-    /** Discriminator. */
+    /**
+     * Selects this act and names it: `urinate`, in the camped-out stance with
+     * the tail raised, or `defecate`, with the tail lifted.
+     */
     kind: Elimination;
   }
 
-  /** Any act. */
+  /** Any act a scene authors, told apart by its `kind`. */
   export type Act =
     | IRestAct
     | IPawAct

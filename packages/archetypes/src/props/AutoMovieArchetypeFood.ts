@@ -242,8 +242,8 @@ export namespace AutoMovieArchetypeFood {
 
   /**
    * A drumstick's bare knuckle, metres, its length along the drumstick and its
-   * diameter: a provisional estimate, searched for as its band's shape was, the
-   * grip's length and aperture.
+   * diameter: an estimate no source gives, which sets the grip's length and
+   * aperture.
    */
   export const KNUCKLE: Readonly<IKnuckle> = {
     length: 0.03,
@@ -418,7 +418,7 @@ export namespace AutoMovieArchetypeFood {
     figures: AutoMovieArchetypeFood.Figures;
   }
 
-  /** The `STALK`. */
+  /** An apple stalk's size, the shape of `STALK`. */
   export interface IStalk {
     /** The apple stalk's radius, metres. */
     radius: number;
@@ -427,7 +427,7 @@ export namespace AutoMovieArchetypeFood {
     length: number;
   }
 
-  /** The `KNUCKLE`. */
+  /** A drumstick's bare knuckle, the shape of `KNUCKLE`. */
   export interface IKnuckle {
     /** The bare knuckle's length along the drumstick, metres. */
     length: number;
@@ -436,7 +436,7 @@ export namespace AutoMovieArchetypeFood {
     diameter: number;
   }
 
-  /** The `ESTIMATES`. */
+  /** A drumstick's estimated size, the shape of `ESTIMATES`. */
   export interface IEstimates {
     /** The drumstick's length, metres. */
     length: number;

@@ -514,6 +514,11 @@ export namespace AutoMovieArchetypeDoor {
   /** The band of each free dimension, by hardware, and for a sliding door. */
   export const BANDS: typeof DOOR_BANDS = DOOR_BANDS;
 
+  /**
+   * The parameters every leaf shares: its nominal sizes, and an override for
+   * any other dimension in that dimension's unit. An override out of its band
+   * is refused, and each dimension left out is drawn from the seed.
+   */
   interface ISharedParams extends Partial<
     Record<Exclude<Dimension, "width" | "height" | "thickness">, number>
   > {

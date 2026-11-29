@@ -53,7 +53,11 @@ export function ArchetypeTrackRange<Id extends string>(
   return affordance;
 }
 
+/* An articulation's travel range. */
 interface IArchetypeTrackRange {
+  /* Least travel in the articulation's unit, or null for no lower limit. */
   minimum: number | null;
+
+  /* Greatest travel in the articulation's unit, or null for no upper limit. */
   maximum: number | null;
 }

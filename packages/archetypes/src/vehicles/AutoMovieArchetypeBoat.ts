@@ -361,10 +361,10 @@ export namespace AutoMovieArchetypeBoat {
    * the finish in the water, the finish takes it out, and the recovery carries
    * it clear back to the catch. The boat covers `STROKE` metres a stroke, so
    * the stroke rate is the speed over that, and the drive takes Kleshnev's
-   * share of the cycle at that rate. The oars sweep the `BoatOars.ARC`, easing
+   * share of the cycle at that rate. The oars sweep their measured arc, easing
    * in and out of each end; through the drive the blade sinks from the water's
    * surface at the catch to its working depth and rises back to the surface at
-   * the finish, and through the recovery it lifts `BoatOars.CLEAR` above the
+   * the finish, and through the recovery it lifts a set clearance above the
    * water and comes down again. The ride's instants add `catch<k>` at each
    * stroke's catch, so a rower's hands follow the handles as a cyclist's feet
    * follow the pedals.
@@ -532,7 +532,7 @@ export namespace AutoMovieArchetypeBoat {
     return BoatRecipe.drive(strokes);
   }
 
-  /** The `bottom` of `ESTIMATES`. */
+  /** The bottom board's estimated size, `bottom` of `ESTIMATES`. */
   export interface IEstimatesBottom {
     /** The bottom board's width as a share of the beam. */
     beam: number;
@@ -544,7 +544,7 @@ export namespace AutoMovieArchetypeBoat {
     thickness: number;
   }
 
-  /** The `floor` of `ESTIMATES`. */
+  /** The floorboards' estimated size, `floor` of `ESTIMATES`. */
   export interface IEstimatesFloor {
     /** The floorboards' width as a share of the beam. */
     beam: number;
@@ -556,7 +556,7 @@ export namespace AutoMovieArchetypeBoat {
     thickness: number;
   }
 
-  /** The `seats` of `ESTIMATES`. */
+  /** Each seat's estimated width, `seats` of `ESTIMATES`. */
   export interface IEstimatesSeats {
     /** A rowboat's rowing thwart's width as a share of the beam there. */
     rowing: number;
@@ -574,7 +574,7 @@ export namespace AutoMovieArchetypeBoat {
     launch: number;
   }
 
-  /** The `ROWBOAT`. */
+  /** A rowboat's estimated seat places, the shape of `ROWBOAT`. */
   export interface IRowboat {
     /** The forward thwart's distance ahead of the rowing thwart, metres. */
     forward: number;
@@ -583,7 +583,7 @@ export namespace AutoMovieArchetypeBoat {
     stern: number;
   }
 
-  /** The `CANOE`. */
+  /** A canoe's seat places, the shape of `CANOE`. */
   export interface ICanoe {
     /** The bow seat's front edge's distance ahead of the middle, metres. */
     bow: number;
@@ -592,7 +592,7 @@ export namespace AutoMovieArchetypeBoat {
     stern: number;
   }
 
-  /** The `LAUNCH`. */
+  /** A launch's thwart layout, the shape of `LAUNCH`. */
   export interface ILaunch {
     /** How many thwarts the launch has. */
     thwarts: number;
@@ -604,7 +604,7 @@ export namespace AutoMovieArchetypeBoat {
     below: number;
   }
 
-  /** The `ESTIMATES`. */
+  /** The hull's estimated construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {
     /** The bottom board's shares of the beam and length and its thickness. */
     bottom: Readonly<IEstimatesBottom>;

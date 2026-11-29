@@ -7,11 +7,10 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
   /**
    * An inert percussion rifle silhouette for the screen.
    *
-   * The gun lies along `+Z` from its butt plate to its muzzle, as
-   * `StagePeriodGunConstruction` lays it. Its lock is a side hammer on the
-   * right of the breech that falls on the `nipple`, the cone a percussion cap
-   * sits on; the `hammer` is the thumb's place on its spur. No mechanism moves:
-   * the prop is exterior geometry for the camera.
+   * The gun lies along `+Z` from its butt plate to its muzzle. Its lock is a
+   * side hammer on the right of the breech that falls on the `nipple`, the cone
+   * a percussion cap sits on; the `hammer` is the thumb's place on its spur. No
+   * mechanism moves: the prop is exterior geometry for the camera.
    *
    * @param params The optional scene id.
    * @returns The inert model and its contact frames, metres.

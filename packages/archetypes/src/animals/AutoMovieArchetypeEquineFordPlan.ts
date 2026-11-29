@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeEquineFordPlan {
     start: AutoMovieArchetypeCourse.ICourse["start"];
     /** The grounded wading down the ford. */
     entry: IGrounded;
-    /** The swim. */
+    /** The swim across the deep water, from where the wading ends. */
     swim: ISwim;
     /**
      * The grounded climbing out from where the swim ends, on its heading; the

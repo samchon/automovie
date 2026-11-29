@@ -67,13 +67,12 @@ const { part, top, shape } = EquineFordBarReads;
  * speed. Between them the animal floats with its back `immersion` below the
  * water, its trunk level on the wading course's final heading, travelling
  * straight at the swim speed, its neck raised by `neck` degrees, and each limb
- * paddling its end's measured stroke (`EquineSwimStroke`, `EquineSwimPose`),
- * the diagonal pairs half a cycle apart. Each cut, from the last grounded
- * second into the swim and from the swim into the first grounded second, is
- * inertialized over `transition` seconds (`QuadrupedWorldPose`), so every
- * displayed bar and its velocity are continuous there; within each cut the
- * whole body rises by the depth of any solid that would enter a bed
- * (`QuadrupedFootingClearance`), the contact correction applied after an
+ * paddling its end's measured stroke, the diagonal pairs half a cycle apart.
+ * Each cut, from the last grounded second into the swim and from the swim into
+ * the first grounded second, is inertialized over `transition` seconds, so
+ * every displayed bar and its velocity are continuous there; within each cut
+ * the whole body rises by the depth of any solid that would enter a bed, the
+ * contact correction applied after an
  * inertialized blend. Each grounded ride runs with its course datum at the
  * authored ground under its start, an exact vertical translation, so a graded
  * bed is followed by its course legs' rise.

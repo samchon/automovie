@@ -20,12 +20,12 @@ export namespace AutoMovieArchetypeEquinePackLoad {
    *
    * Each `leftLoad` and `rightLoad` contact is a surface frame whose `+Y` faces
    * out of the pad, whose `+X` runs along the back and whose `width` and
-   * `depth` give the pad's extent along the back and down the side
-   * (`EquinePack.lay`). A load is a box `length` along the back, `height` down
-   * the side and `thickness` out from the pad, its inner face centred on the
-   * contact; both sides take the same box, an authored balanced pair. A load
-   * longer than the pad along the back or taller than the pad down the side
-   * does not sit on it and is refused.
+   * `depth` give the pad's extent along the back and down the side. A load is a
+   * box `length` along the back, `height` down the side and `thickness` out
+   * from the pad, its inner face centred on the contact; both sides take the
+   * same box, an authored balanced pair. A load longer than the pad along the
+   * back or taller than the pad down the side does not sit on it and is
+   * refused.
    *
    * @param horse A horse under a pack saddle.
    * @param load The box hung on each side, metres and kilograms.
@@ -144,13 +144,13 @@ export namespace AutoMovieArchetypeEquinePackLoad {
 
   /** A side load's box, metres, and its mass, kilograms. */
   export interface ILoad {
-    /** Along the back. */
+    /** The box's length along the horse's back, metres. */
     length: number;
-    /** Down the side. */
+    /** The box's height down the horse's side, metres. */
     height: number;
-    /** Out from the pad. */
+    /** The box's thickness out from the pad, metres. */
     thickness: number;
-    /** Each side's mass. */
+    /** The load's mass on each side, kilograms. */
     mass: number;
   }
 

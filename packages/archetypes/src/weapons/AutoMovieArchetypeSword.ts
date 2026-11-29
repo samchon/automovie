@@ -45,15 +45,26 @@ export namespace AutoMovieArchetypeSword {
     return createSwordImplementation(params, seed);
   }
 
-  /** The moved type {@link createSwordShapes.Kind}. */
+  /**
+   * The kind of blade: `longsword`, `armingSword`, `sabre`, `katana`, `rapier`,
+   * `dagger` or `knife`, a fighting knife.
+   */
   export type Kind = parts.Kind;
-  /** The moved constant {@link createSwordShapes.KINDS}. */
+  /** Every kind, for a caller that reads one at run time. */
   export const KINDS: typeof parts.KINDS = SwordRecipe.KINDS;
-  /** The moved constant {@link createSwordShapes.NAMES}. */
+  /** Each kind's readable name, such as `arming sword`. */
   export const NAMES: typeof parts.NAMES = SwordRecipe.NAMES;
-  /** The moved type {@link createSwordShapes.IShape}. */
+  /**
+   * What a kind of blade is beyond its drawn dimensions: its hands, edges,
+   * curve, guard, pommel and hilt mass split.
+   */
   export type IShape = parts.IShape;
-  /** The moved constant {@link createSwordShapes.SHAPES}. */
+  /**
+   * Each kind's shape. The hands and edges define the kinds; every other number
+   * is an estimate that no source gives, except that a katana's curve stands
+   * for a sori of about 18 mm and a sabre's for the 1796 pattern's pronounced
+   * curve.
+   */
   export const SHAPES: typeof parts.SHAPES = SwordRecipe.SHAPES;
 
   /** How many boxes a blade is laid as. */

@@ -46,7 +46,10 @@ export namespace AutoMovieArchetypeLimber {
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
-  /** The model identity, dimensions. */
+  /**
+   * The model's scene id and overrides of the wheel diameter, track, length,
+   * pole length and mass.
+   */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
     "id" | "wheelDiameter" | "track" | "length" | "poleLength" | "mass"

@@ -78,7 +78,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
     kind: Kind;
     /** A model from this form's catalogue. */
     model?: Model;
-    /** A legacy catalogue selector available on the horse-bow silhouette. */
+    /** The draw-weight catalogue choice, available on the horse-bow silhouette. */
     weight?: AutoMovieArchetypeBow.Weight;
   }
 }

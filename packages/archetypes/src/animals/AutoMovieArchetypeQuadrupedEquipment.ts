@@ -95,7 +95,10 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    * hook.
    */
   export interface IYoke {
-    /** Complete lateral beam length; must span neck, beam radius and clearance. */
+    /**
+     * The beam's whole length across the neck, metres; it must span the neck,
+     * the beam's radius and the clearance.
+     */
     width: number;
 
     /** Circular crossbeam radius, metres. */
@@ -123,8 +126,8 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    */
   export interface IPack {
     /**
-     * Fore-aft pad/rail length; its crossbars fit the trunk behind the
-     * neck-root footprint.
+     * The pads' and rails' length fore and aft, metres; the crossbars must fit
+     * the trunk behind where the neck joins it.
      */
     length: number;
 

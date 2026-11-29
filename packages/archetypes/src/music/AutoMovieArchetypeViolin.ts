@@ -9,7 +9,7 @@ export namespace AutoMovieArchetypeViolin {
    *
    * The violin lies on its back with the neck along +X and string1 on its -Z
    * edge. The bow is made separately with
-   * AutoMovieArchetypeInstrument.createViolinBow.
+   * `AutoMovieArchetypeInstrument.createViolinBow`.
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.

@@ -234,13 +234,13 @@ export namespace AutoMovieArchetypeControl {
 
   /** A DIN 6337 lever, optionally with a fixed lever model. */
   export interface ILeverParams extends ISharedParams {
-    /** Discriminator of a lever. */
+    /** Selects a DIN 6337 lever. */
     kind: "lever";
   }
 
   /** A selector dial, which has no lever model. */
   export interface IDialParams extends ISharedParams {
-    /** Discriminator of a dial. */
+    /** Selects a selector dial. */
     kind: "dial";
 
     /** A dial has no lever model. */
@@ -256,7 +256,10 @@ export namespace AutoMovieArchetypeControl {
     ),
   };
 
-  /** The `SELECTOR`. */
+  /**
+   * The measured selector dial `SELECTOR`: its head size, how far it stands
+   * proud, its turn and its weight.
+   */
   export interface ISelector {
     /** The head's width across, metres. */
     head: number;
@@ -272,9 +275,9 @@ export namespace AutoMovieArchetypeControl {
   }
 
   /**
-   * The parameters a lever and a dial share. `height`, in metres, overrides
-   * the control's height; out of its band it is refused, and when absent it
-   * is drawn from the seed.
+   * The parameters a lever and a dial share. `height`, in metres, overrides the
+   * control's height; out of its band it is refused, and when absent it is
+   * drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<"height", number>> {
     /** Which control. */

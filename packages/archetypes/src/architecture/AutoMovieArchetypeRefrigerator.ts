@@ -7,8 +7,7 @@ export namespace AutoMovieArchetypeRefrigerator {
    * A wall-backed fridge-freezer with right-hinged doors, attached handles and
    * four shelf landing surfaces.
    *
-   * The hollow cabinet and four shelves remain in
-   * `ApplianceConstruction.refrigerator`; each door carries its handle. The
+   * The cabinet is hollow with four shelves; each door carries its handle. The
    * fixture is centred on X, with its back at Z = 0 and its front towards +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their

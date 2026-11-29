@@ -10,7 +10,10 @@ import { AutoMovieArchetypeThrowingCircleData } from "./internal/AutoMovieArchet
 
 /** Constructs the throwing circle archetype from its recipe. */
 export namespace AutoMovieArchetypeThrowingCircle {
-  /** The events. */
+  /**
+   * The throwing event the circle is laid out for: the shot put, the discus,
+   * the hammer or the javelin.
+   */
   export type Event = "shot" | "discus" | "hammer" | "javelin";
 
   /**

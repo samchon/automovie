@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
   export const EDGE: StageBladeConstruction.Span =
     StagePracticeSwordPropRecipe.EDGE;
 
-  /** The model identity, dimensions. */
+  /** The model's scene id and an override of the prop's length, metres. */
   export type IParams = Pick<
     AutoMovieArchetypeStageBladeProp.IParams,
     "id" | "length"

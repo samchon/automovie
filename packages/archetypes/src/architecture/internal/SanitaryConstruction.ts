@@ -448,17 +448,27 @@ export namespace SanitaryConstruction {
     });
   }
 
-  /** The `ESTIMATES`. */
+  /** The estimated construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {
+    /** A toilet seat ring's thickness, metres. */
     ring: number;
+
+    /** A toilet lid's thickness, metres. */
     lid: number;
+
+    /** A shower stall's wall thickness, metres. */
     wall: number;
+
+    /** A shower's folding seat's thickness, metres. */
     seatThickness: number;
   }
 
-  /** The `MIXER`. */
+  /** A basin mixer lever's measured motion, the shape of `MIXER`. */
   export interface IMixer {
+    /** The lever's turn to either side of the middle, degrees. */
     turn: number;
+
+    /** The lever's lift from closed to full flow, degrees. */
     lift: number;
   }
 }

@@ -117,7 +117,7 @@ export namespace AutoMovieArchetypeInfant {
     return builder.build(d.mass);
   }
 
-  /* Dimensions and sites of {@link createInfant}. */
+  /* The infant's dimensions and sites. */
   /**
    * The affordance ids. The bundle's origin is its bottom, with `+Y` along the
    * body toward the head and `+Z` out of the face:

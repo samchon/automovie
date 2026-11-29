@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
   export interface ILameness {
     /** The lame limb. */
     limb: AutoMovieArchetypeQuadrupedBody.Limb;
-    /** Its grade. */
+    /** How lame the limb is: `subtle`, `mild` or `moderate`. */
     grade: Grade;
     /** For a hindlimb, also nod the head as if the ipsilateral fore were lame. */
     compensation?: boolean;

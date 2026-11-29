@@ -47,8 +47,8 @@ import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGa
  * d·v/(v_max − v)), the bound a team horse's turn is held to. Two consecutive
  * reins on the same side, which no change of rein joins, are refused.
  *
- * `EquineLungeLine` lays the equid's lead out as the lunge line to the
- * handler's line hand at the centre.
+ * The equid's lead is laid out as the lunge line to the handler's line hand at
+ * the centre.
  */
 export namespace AutoMovieArchetypeEquineLunge {
   /** A point on the floor. */
@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeEquineLunge {
 
   /** One work on a rein: laps at a gait. */
   export interface IWork {
-    /** The gait. */
+    /** The gait the laps are worked at. */
     gait: AutoMovieArchetypeQuadrupedGait.Gait;
 
     /** Laps of the circle, positive, fractions allowed. */

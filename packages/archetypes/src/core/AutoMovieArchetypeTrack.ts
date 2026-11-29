@@ -71,7 +71,7 @@ export namespace AutoMovieArchetypeTrack {
     /** The film second. */
     seconds: number;
 
-    /** The travel, the one asked for. */
+    /** The launch travel asked for, degrees or metres as the articulation moves. */
     travel: number;
 
     /** The travel's rate there, degrees or metres per second. */

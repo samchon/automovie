@@ -231,7 +231,10 @@ export namespace AutoMovieArchetypeTable {
     }
   > = TableRecipe.BANDS;
 
-  /** The `ALTAR_PEDESTAL`. */
+  /**
+   * An altar pedestal's size as shares of the top, the shape of
+   * `ALTAR_PEDESTAL`.
+   */
   export interface IAltarPedestal {
     /** Each pedestal's width as a share of the top's length. */
     width: number;

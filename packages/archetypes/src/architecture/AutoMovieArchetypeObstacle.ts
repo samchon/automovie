@@ -176,7 +176,7 @@ export namespace AutoMovieArchetypeObstacle {
     Record<Kind, (...args: never[]) => AutoMovieArchetype>
   >;
 
-  /** The `ESTIMATES`. */
+  /** The obstacles' estimated construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {
     /** A crowd barrier's foot, front to back, metres. */
     foot: number;
@@ -188,8 +188,8 @@ export namespace AutoMovieArchetypeObstacle {
     plate: number;
   }
   /**
-   * The parameters every obstacle shares: its id and an override for any of
-   * its dimensions, in that dimension's unit. An override out of its band is
+   * The parameters every obstacle shares: its id and an override for any of its
+   * dimensions, in that dimension's unit. An override out of its band is
    * refused, and each dimension left out is drawn from the seed.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {

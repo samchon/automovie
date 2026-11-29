@@ -249,37 +249,72 @@ export namespace AutoMovieArchetypeCart {
    */
   export const RESTS: Readonly<Record<Kind, IRestsEntry>> = CartRecipe.RESTS;
 
-  /** The moved constant {@link createCartMeasures.GRIP}. */
+  /**
+   * A wheelbarrow handgrip's length, metres: the 130 mm of the Matador M-130-L4
+   * data sheet.
+   */
   export const GRIP: typeof measures.GRIP = CartRecipe.GRIP;
-  /** The moved constant {@link createCartMeasures.SINGLE_TREE}. */
+  /**
+   * How far a cart's single tree stands ahead of its axle, metres, an estimate
+   * no source gives. It sets how far the coupling stands ahead of the axle, so
+   * a towing ride reads it.
+   */
   export const SINGLE_TREE: typeof measures.SINGLE_TREE =
     CartRecipe.SINGLE_TREE;
-  /** The moved constant {@link createCartMeasures.REST}. */
+  /**
+   * The rest shape of a cart's driving lines, metres: `elbow`, the height above
+   * the seat that each line's held run is laid toward, the mean elbow rest
+   * height of ANSUR II's women and men. It shapes the lines at rest only.
+   */
   export const REST: typeof measures.REST = CartRecipe.REST;
-  /** The moved constant {@link createCartMeasures.LINES}. */
+  /**
+   * A single horse's driving lines' length from the bit, metres: the 14 ft of
+   * stock horse lines.
+   */
   export const LINES: typeof measures.LINES = CartRecipe.LINES;
-  /** The moved constant {@link createCartMeasures.LINE}. */
+  /** A single horse's driving line's width, metres: 3/4 in leather reins. */
   export const LINE: typeof measures.LINE = CartRecipe.LINE;
-  /** The moved constant {@link createCartMeasures.TRACE}. */
+  /**
+   * A trace's radius, metres: the harness's own strap, a construction estimate
+   * that no act reads.
+   */
   export const TRACE: typeof measures.TRACE = CartRecipe.TRACE;
-  /** The moved constant {@link createCartMeasures.RICKSHAW_SEAT}. */
+  /**
+   * A rickshaw seat's height above the ground, metres, an estimate no source
+   * gives.
+   */
   export const RICKSHAW_SEAT: typeof measures.RICKSHAW_SEAT =
     CartRecipe.RICKSHAW_SEAT;
-  /** The moved constant {@link createCartMeasures.RICKSHAW_SHAFTS}. */
+  /**
+   * How far apart a rickshaw's shafts stand at the runner's hands, centre to
+   * centre, metres, an estimate no source gives.
+   */
   export const RICKSHAW_SHAFTS: typeof measures.RICKSHAW_SHAFTS =
     CartRecipe.RICKSHAW_SHAFTS;
-  /** The moved constant {@link createCartMeasures.RICKSHAW_SEAT_WIDTH}. */
+  /**
+   * A rickshaw seat's width, metres: 21 in, from the Hong Kong public rickshaw
+   * rules of 1882.
+   */
   export const RICKSHAW_SEAT_WIDTH: typeof measures.RICKSHAW_SEAT_WIDTH =
     CartRecipe.RICKSHAW_SEAT_WIDTH;
-  /** The moved constant {@link createCartMeasures.RICKSHAW_FOOTBOARD}. */
+  /**
+   * A rickshaw footboard's distance ahead of the seat, metres: 23 in from the
+   * seat to the footboard's front, from the same rules.
+   */
   export const RICKSHAW_FOOTBOARD: typeof measures.RICKSHAW_FOOTBOARD =
     CartRecipe.RICKSHAW_FOOTBOARD;
 
-  /** The moved constant {@link createCartParts.LIMBER}. */
+  /**
+   * A limber's frame, measured and derived from The Ordnance Manual (1861), pp.
+   * 74 and 77.
+   */
   export const LIMBER: typeof parts.LIMBER = CartRecipe.LIMBER;
-  /** The moved constant {@link createCartParts.WAGON}. */
+  /**
+   * A wagon's places beyond its dimension bands, from the Army's specification
+   * where it gives them.
+   */
   export const WAGON: typeof parts.WAGON = CartRecipe.WAGON;
-  /** The moved constant {@link createCartParts.CARRIAGE}. */
+  /** A carriage's places that no museum record gives, each an estimate. */
   export const CARRIAGE: typeof parts.CARRIAGE = CartRecipe.CARRIAGE;
 
   /**
@@ -432,8 +467,8 @@ export namespace AutoMovieArchetypeCart {
    * - `poleLength`: a chariot's pole from the axle to the yoke; a limber's pole
    *   beyond its frame; a wagon's tongue.
    * - `withersHeight`, `girth`: the height at the withers of the horse a cart or
-   *   a chariot is sized for, as `createHorse` draws it, and that horse's heart
-   *   girth (`createHorse.PROFILE.girth`).
+   *   a chariot is sized for, as `AutoMovieArchetypeHorse` draws it, and that
+   *   horse's heart girth (`AutoMovieArchetypeHorse.PROFILE`).
    * - `mass`: the empty carrier, kilograms.
    */
   export type Dimension =
@@ -498,9 +533,11 @@ export namespace AutoMovieArchetypeCart {
   > = CartRecipe.BANDS;
 
   /**
-   * Wheel/pivot support for generic towing; cartTowing owns admission.
+   * The cart's declared wheel and pivot support, for the support options of
+   * `AutoMovieArchetypeRide.towed`.
    *
-   * @param cart CreateCart output in its neutral steering/drawbar pose.
+   * @param cart A model from `create`, in its neutral steering and drawbar
+   *   pose.
    * @returns Independent model-space metre support: one freely pitching wheel
    *   axle, or grounded front/rear axles with the declared drawbar hinge.
    * @throws {RangeError} For another producer, invalid wheel-axis geometry or a
@@ -544,7 +581,7 @@ export namespace AutoMovieArchetypeCart {
    */
   export type Held = (side: Side, seconds: number) => IAutoMovieVector3;
 
-  /** The `RESTS`. */
+  /** What one kind's tyres are and what ground they rest on, a `RESTS` entry. */
   export interface IRestsEntry {
     /** The tyre material the kind rests on; absent when no source names it. */
     rests?: AutoMovieArchetypeFriction.Material;

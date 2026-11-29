@@ -30,13 +30,13 @@ export namespace AutoMovieArchetypeEquineTeam {
    * wheelers abreast `spacing` apart either side of the pole, each with its
    * chest's front at the pole head, and each further rank `length` ahead; a
    * quadriga's outer pair runs abreast of the poled pair as trace horses. Each
-   * horse's course is the team's path offset to its place (`EquineTeamCourse`),
-   * so in a turn the outside horse travels farther in proportion to its radius,
-   * and each horse keeps its own gait phase on its own ride
+   * horse's course is the team's path offset to its place, so in a turn the
+   * outside horse travels farther in proportion to its radius, and each horse
+   * keeps its own gait phase on its own ride
    * (`AutoMovieArchetypeHorseRide.ride`). The vehicle is the existing towed
-   * contract (`createCart.towing`, `AutoMovieArchetypeRide.towed`) drawn by a
-   * pole head that follows the team's own course at the wheelers' hitch
-   * height.
+   * contract (`AutoMovieArchetypeCart.towing`, `AutoMovieArchetypeRide.towed`)
+   * drawn by a pole head that follows the team's own course at the wheelers'
+   * hitch height.
    *
    * The spans are laid between posed parts and vehicle-rigid points: a pole
    * strap from each poled wheeler's inner point of draft to the pole head; the
@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeEquineTeam {
    *
    * @param horses The harnessed horses, in place order: wheelers first, left
    *   before right, then each rank forward.
-   * @param vehicle A pole vehicle from `createCart`.
+   * @param vehicle A pole vehicle from `AutoMovieArchetypeCart.create`.
    * @param params The hitch, spacings, course and authored states.
    * @returns The team, sampled by film second.
    * @throws {AutoMovieArchetypeRefusal} As stated above.

@@ -153,7 +153,10 @@ export namespace AutoMovieArchetypeRide {
     frame?(id: Id): IAutoMovieTransform | undefined;
   }
 
-  /** A ride. */
+  /**
+   * An archetype carried along a planned course: its pose and contact frames at
+   * any film second.
+   */
   export interface IRide<Id extends string, Dimension extends string> {
     /** The planned course. */
     plan: AutoMovieArchetypeCourse.IPlan;
@@ -335,9 +338,9 @@ export namespace AutoMovieArchetypeRide {
    * @param leader The leader's ride.
    * @param hitch The leader's contact the trailer is hitched to.
    * @param trailer The trailer at rest.
-   * @param coupling The source contact held on the hitch; legacy inputs require
-   *   it ahead along +Z, while declared single-axle support can tow a rear
-   *   contact in reverse.
+   * @param coupling The trailer's contact held on the hitch. It must lie ahead
+   *   along +Z, except that declared single-axle support can tow a rear contact
+   *   in reverse.
    * @param options Support is producer-read axle geometry: a single axle
    *   permits body pitch, and fixedGround keeps two axles grounded with an
    *   optional drawbar hinge. Without it only an unchanged level coupling
@@ -612,16 +615,33 @@ export namespace AutoMovieArchetypeRide {
   }
 
   // The edits apply to every support mode, so they join the tagged options by intersection.
+  /** The pose and line options of `towed`, admitted by every support mode. */
   interface ITowedEdits<Id extends string, Dimension extends string> {
+    /**
+     * The trailer with its current articulations at a course state of the
+     * leader; the trailer at rest when absent. The tow's own steering and
+     * drawbar travels are applied on top.
+     */
     pose?: (
       state: AutoMovieArchetypeCourse.IState,
     ) => AutoMovieArchetype<Id, Dimension>;
+
+    /**
+     * Lines strung between the leader and the trailer, such as driving lines,
+     * each placed at every second on both models; none when absent.
+     */
     lines?: readonly ILine[];
   }
 
+  /* The posed model a line end is found on: the leader's or the trailer's. */
   interface ITowedWorldModel {
+    /* The model's archetype name, which a refusal names. */
     archetype: string;
+
+    /* The model's parts in its current pose. */
     parts: readonly IAutoMovieModelPart[];
+
+    /* The model's contacts in its current pose. */
     affordances: readonly IAutoMovieAffordance[];
   }
 }

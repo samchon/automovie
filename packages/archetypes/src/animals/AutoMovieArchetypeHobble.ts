@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeHobble {
     return createHobbleImplementation(cannon, params);
   }
 
-  /** The parameters. */
+  /** The strap's length between the cuffs and the model's scene id. */
   export interface IParams {
     /**
      * The most the cuffs' middles stand apart, metres, more than the two cuffs

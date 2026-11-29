@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeChoppingBlock {
     return builder.build(d.mass);
   }
 
-  /* Dimensions and the surface of {@link createChoppingBlock}. */
+  /* The chopping block's dimensions and surface. */
   /**
    * The affordance id `top`: the round block's chopping face at its `height`,
    * an unrotated surface frame at its centre with `+Y` up, its `radius` twice

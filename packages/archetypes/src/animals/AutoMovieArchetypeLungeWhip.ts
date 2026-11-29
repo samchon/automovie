@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeLungeWhip {
   /** The contacts: `grip`, the handle a hand closes on. */
   export type Affordance = "grip";
 
-  /** The parameters. */
+  /** Only the model's scene id; no dimension can be overridden. */
   export interface IParams {
     /** The model's id, unique in a scene; `lungeWhip` when absent. */
     id?: string;

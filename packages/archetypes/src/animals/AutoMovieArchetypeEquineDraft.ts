@@ -62,13 +62,14 @@ const SAG_POINTS: number = 9;
  * The horse is the ordinary ride (`AutoMovieArchetypeHorseRide.ride`) on one course: a rein-back of
  * `approach` metres pausing `connect` seconds, the `pull` legs at `cruise`
  * ending in a stop that pauses `release` seconds, and the `depart` legs. The
- * cart is the existing vehicle contract (`createCart`, `createCart.towing`,
- * `createCart.lines`, `AutoMovieArchetypeRide.towed`), towed by the horse's
+ * cart is the existing vehicle contract (`AutoMovieArchetypeCart.create`,
+ * `AutoMovieArchetypeCart.towing`, `AutoMovieArchetypeCart.lines`,
+ * `AutoMovieArchetypeRide.towed`), towed by the horse's
  * `hitch` while the horse stands in the shafts, from the end of the approach to
  * the start of the walk out; before and after, it stands at the coupled pose of
  * those two seconds, so the parked cart is exactly where the hitch meets its
  * coupling. With `footing` the horse walks the authored planes and the cart's
- * wheels stand on the plane under their axle (`ArchetypeTowing.Ground`);
+ * wheels stand on the plane under their axle (the towed ride's `ground`);
  * without it the ground is level Y=0 and a graded leg is refused. The towing
  * clock runs only over the coupled interval, so the cart's heading integrates
  * only while it is drawn.
@@ -76,7 +77,7 @@ const SAG_POINTS: number = 9;
  * The traces' visible states are authored by stage: detached while backing in
  * and after unhooking; hanging slack while hooked at a stand and while the
  * horse brakes, when the breeching rather than the collar holds the cart back
- * (the breeching `EquineHarness` lays); drawn straight between the collar's
+ * (the harness's breeching); drawn straight between the collar's
  * points of draft and the single tree's ends while the horse pulls. A slack
  * trace sags `sag` metres at its middle along a parabola through `SAG_POINTS`
  * points; this is a look, not a cable simulation or a measured draught force.

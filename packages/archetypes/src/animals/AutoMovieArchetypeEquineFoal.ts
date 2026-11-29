@@ -32,11 +32,10 @@ import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
  * Suckling is a touching muzzle reach of the foal onto the mare's udder, read
  * from her trunk bar: `HANG` below its underside at `UDDER` of the bar from the
  * rear, the coarse body drawing no udder of its own. The foaling lies the mare
- * down on her side with her limbs extended (`EquineRecumbency`); the newborn
- * appears lying behind her at the delivery, rises through the shared sternal
- * rest's rise and, once both stand, walks round to her flank, turns in to face
- * her udder and makes its first suckling attempts. The offsets and the udder's
- * place are authored.
+ * down on her side with her limbs extended; the newborn appears lying behind
+ * her at the delivery, rises through the shared sternal rest's rise and, once
+ * both stand, walks round to her flank, turns in to face her udder and makes
+ * its first suckling attempts. The offsets and the udder's place are authored.
  */
 export namespace AutoMovieArchetypeEquineFoal {
   /** Where a following foal keeps to. */

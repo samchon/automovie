@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeStageCasing {
 
   /** The case figures, metres and kilograms. */
   export interface ICase {
-    /** Rim to mouth, read. */
+    /** The case's length from the rim to the mouth, metres, as measured. */
     length: number;
 
     /** The body's diameter at the base, read. */

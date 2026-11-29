@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
    */
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 
-  /** The model identity, dimensions. */
+  /** The model's scene id and overrides of the diameter, length and mass. */
   export type IParams = Pick<
     AutoMovieArchetypeProjectile.IParams,
     "id" | "diameter" | "length" | "mass"

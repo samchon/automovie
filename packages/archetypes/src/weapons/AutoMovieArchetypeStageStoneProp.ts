@@ -41,7 +41,10 @@ export namespace AutoMovieArchetypeStageStoneProp {
    */
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 
-  /** The model identity, dimensions. */
+  /**
+   * The model's scene id and overrides of the stone's mass and `gravity`, as
+   * `AutoMovieArchetypeProjectile.IParams` documents them.
+   */
   export type IParams = Pick<
     AutoMovieArchetypeProjectile.IParams,
     "id" | "mass" | "gravity"

@@ -330,7 +330,7 @@ export namespace AutoMovieArchetypeRowingMachine {
     height: number;
   }
 
-  /** The `SEAT`. */
+  /** The sliding seat's size, the shape of `SEAT`. */
   export interface ISeat {
     /** The seat's width, metres. */
     width: number;
@@ -342,7 +342,7 @@ export namespace AutoMovieArchetypeRowingMachine {
     thick: number;
   }
 
-  /** The `PLATE`. */
+  /** A foot stretcher plate's size, the shape of `PLATE`. */
   export interface IPlate {
     /** Each stretcher plate's width, metres. */
     width: number;
