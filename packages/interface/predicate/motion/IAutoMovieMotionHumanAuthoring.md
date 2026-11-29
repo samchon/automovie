@@ -80,6 +80,12 @@ The comment states what the weapons are offered to and the default, none.
 
 The comment states what the entries report, the owner that reads them and the default.
 
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.IPart.flight
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the owner command that plans it, the plan field it reaches, the limit of one per act and the default.
+
 # src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.IWeapon
 
 ## @evidence contracts/development/common.md#meaningful-documentation

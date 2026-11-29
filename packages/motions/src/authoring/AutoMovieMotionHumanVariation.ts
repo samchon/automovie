@@ -1,13 +1,14 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanVariation,
   IAutoMovieProficiency,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariationDraw } from "../compose/internal/AutoMovieMotionHumanVariationDraw";
-import { motionHumanTiming } from "../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../skill/internal/HumanSkill";
 
@@ -36,8 +37,9 @@ import { HumanSkill } from "../skill/internal/HumanSkill";
  * - freezing and release of degrees of freedom, and the proximal-to-distal
  *   sequence of a kinetic chain (Bernstein 1967; Vereijken et al. 1992;
  *   Putnam 1993);
- * - speed and accuracy: an aimed movement's time by Fitts's law at the
- *   performer's pace (Fitts 1954), and its scatter;
+ * - speed and accuracy: an aimed movement's time by Fitts's law with a
+ *   skill-dependent intercept and slope (Fitts 1954; MacKenzie 1992), and its
+ *   scatter;
  * - anticipation: postural preparation and the quiet eye before a movement
  *   (Aruin and Latash 1995; Vickers 1996).
  *
@@ -210,6 +212,11 @@ export namespace AutoMovieMotionHumanVariation {
    * keyed further by the action and its instance. Each draw is a standard
    * normal truncated at `AutoMovieMotionHumanVariationDraw.TRUNCATE` spreads.
    *
+   * A refusal never depends on the seed: an owner that judges a varied
+   * quantity's feasibility judges its nominal value (the range read at the
+   * skill, with no draw), and shrinks the spread until the `TRUNCATE`
+   * envelope fits the feasible bound, as the slot draws do.
+   *
    * @param context The occurrence's context, whose skill, performer and
    *   draws apply.
    * @param props The declared range and the skill to read it at.
@@ -291,14 +298,129 @@ export namespace AutoMovieMotionHumanVariation {
   }
 
   /**
-   * An aimed movement as a primary submovement and its corrections (Meyer et   * al. 1988, the optimised submovement model).
+   * A discipline's fault, weighed for this performer and occurrence: the
+   * fault's shape, a part of modifiers, scaled by how strongly and whether
+   * the fault appears.
+   *
+   * Use it for every movement that marks a lack of skill in a discipline (a
+   * guard that drops after a punch, a head lifted to breathe): build the
+   * fault's shape from owner commands as the full fault, and pass it here; the
+   * law never sees the weight. The weight is the fault's `weight` range read
+   * at the skill and moved by the performer's style (the same in every
+   * repeat), times 0 or 1 by the instance's draw against its `chance` range;
+   * every modifier's influence peak is multiplied by it, and at 0 the part has
+   * no modifier. The part reports `<key>.weight` and `<key>.chance` in its
+   * variations. Feasibility is judged on the part at full weight, so no
+   * refusal depends on the seed.
+   *
+   * @param context The occurrence's context, whose discipline declares the
+   *   fault.
+   * @param props The fault's key and shape.
+   * @returns The weighed part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a key the discipline
+   *   does not declare (axis `key`; declare the fault in the discipline's
+   *   `faults`), or a part with primitives, claims, attachments, leans,
+   *   events, weapons or cues, which cannot be weighed (axis `part`; build the
+   *   fault from modifiers only).
+   */
+  export function fault(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanVariation.IFaultProps,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    const declared: readonly IAutoMovieMotionHumanVariation.IFault[] =
+      (props.discipline ?? context.discipline)?.faults ?? [];
+    const found: IAutoMovieMotionHumanVariation.IFault | undefined =
+      declared.find(
+        (f: IAutoMovieMotionHumanVariation.IFault): boolean =>
+          f.key === props.key,
+      );
+    if (found === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "key",
+        value: props.key,
+        feasible: {
+          kind: "alternatives",
+          values: declared.map(
+            (f: IAutoMovieMotionHumanVariation.IFault): string => f.key,
+          ),
+        },
+        reason: `the discipline declares no fault "${props.key}"`,
+        fix: "declare the fault in the discipline's faults, or name a declared one",
+      });
+    const part: IAutoMovieMotionHumanAuthoring.IPart = props.part;
+    if (
+      part.primitives.length !== 0 ||
+      part.claims.length !== 0 ||
+      part.attachments.length !== 0 ||
+      part.leans.length !== 0 ||
+      part.events.length !== 0 ||
+      (part.weapons?.length ?? 0) !== 0 ||
+      (part.cues?.length ?? 0) !== 0
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "part",
+        value: props.key,
+        reason: `the fault "${props.key}" carries more than modifiers, which a weight cannot scale`,
+        fix: "build the fault's shape from modifiers only",
+      });
+    const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
+    const strength: number = Math.min(
+      1,
+      Math.max(
+        0,
+        quantity(context, { range: { ...found.weight, style: 1 }, skill })
+          .value,
+      ),
+    );
+    const chance: number =
+      found.chance === undefined ? 1 : read(skill, found.chance);
+    const appears: boolean =
+      context.random(`variation/${props.key}/chance`).float(0) < chance;
+    const weight: number = appears ? strength : 0;
+    return {
+      ...part,
+      modifiers:
+        weight === 0
+          ? []
+          : part.modifiers.map(
+              (
+                modifier: IAutoMovieMotionHumanModifier,
+              ): IAutoMovieMotionHumanModifier => ({
+                ...modifier,
+                influence: {
+                  ...modifier.influence,
+                  peak: modifier.influence.peak * weight,
+                },
+              }),
+            ),
+      variations: [
+        ...(part.variations ?? []),
+        {
+          key: `${props.key}.weight`,
+          value: weight,
+          source: found.weight.source,
+        },
+        {
+          key: `${props.key}.chance`,
+          value: chance,
+          source: (found.chance ?? found.weight).source,
+        },
+      ],
+    };
+  }
+
+  /**
+   * An aimed movement as a primary submovement and its corrections (Meyer et
+   * al. 1988, the optimised submovement model).
    *
    * The primary submovement covers the distance less the undershoot
-   * (`UNDERSHOOT`), scattered by impulse variability `k D / T` (Schmidt et
+   * (`MECHANISMS.undershoot`), scattered by impulse variability `k D / T` (Schmidt et
    * al. 1979; `MECHANISMS.submovements`). While the error left exceeds half
    * the goal's width, a correction covers it with its own undershoot and
-   * scatter, in the time an aimed movement of that size takes
-   * (`motionHumanTiming.aimed`); the last submovement lands on the goal. The
+   * scatter, in the time the performer's aimed movement of that size takes
+   * ({@link accuracy}); the last submovement lands on the goal. The
    * submovements are laid end to end and scaled into the movement's
    * duration, each minimum-jerk over its own window, so a novice, with larger
    * `k` and undershoot, makes more corrections and a less smooth movement
@@ -325,10 +447,17 @@ export namespace AutoMovieMotionHumanVariation {
       "submovements",
     );
     const k: number = read(skill, impulse);
-    const under: number = read(skill, UNDERSHOOT);
+    const undershoot: IAutoMovieMotionHumanVariation.IRange = mechanism(
+      context,
+      props.discipline,
+      "undershoot",
+    );
+    const under: number = read(skill, undershoot);
+    const fitts: IFitts = law(context, props.discipline, skill);
     const uses: IAutoMovieMotionHumanVariation.IUse[] = [
       { key: impulse.key, value: k, source: impulse.source },
-      { key: UNDERSHOOT.key, value: under, source: UNDERSHOOT.source },
+      { key: undershoot.key, value: under, source: undershoot.source },
+      ...fitts.uses,
     ];
     if (props.distance === 0)
       return movement([{ amplitude: 0, seconds: props.seconds }], uses);
@@ -340,7 +469,7 @@ export namespace AutoMovieMotionHumanVariation {
       const seconds: number =
         i === 0
           ? props.seconds
-          : motionHumanTiming.aimed(Math.abs(left), props.target);
+          : fitts.seconds(Math.abs(left), props.target);
       if (i === STROKES - 1 || Math.abs(left) <= props.target / 2) {
         strokes.push({ amplitude: left, seconds });
         break;
@@ -378,7 +507,7 @@ export namespace AutoMovieMotionHumanVariation {
    * Segment `i` of `n` keeps `1 - f i / (n - 1)` of its excursion, `f` the
    * frozen share (`MECHANISMS.freezing`); it starts `i l T` seconds after the
    * movement, `l` the lag share (`MECHANISMS.lag`) and `T` its duration; the
-   * coupling is `COUPLING` at the skill. All three read the `sequencing`
+   * coupling is `MECHANISMS.coupling` at the skill. All three read the `sequencing`
    * axis.
    *
    * @param context The occurrence's context.
@@ -421,7 +550,12 @@ export namespace AutoMovieMotionHumanVariation {
     );
     const frozen: number = read(skill, freezing);
     const lag: number = read(skill, lagging);
-    const coupling: number = read(skill, COUPLING);
+    const coupled: IAutoMovieMotionHumanVariation.IRange = mechanism(
+      context,
+      props.discipline,
+      "coupling",
+    );
+    const coupling: number = read(skill, coupled);
     const last: number = Math.max(1, props.segments - 1);
     return {
       gains: Array.from(
@@ -436,25 +570,28 @@ export namespace AutoMovieMotionHumanVariation {
       uses: [
         { key: freezing.key, value: frozen, source: freezing.source },
         { key: lagging.key, value: lag, source: lagging.source },
-        { key: COUPLING.key, value: coupling, source: COUPLING.source },
+        { key: coupled.key, value: coupling, source: coupled.source },
       ],
     };
   }
 
   /**
-   * An aimed movement's time and endpoint scatter at the performer's skill:
-   * the time an aimed movement of that distance and goal width takes by
-   * Fitts's law (Fitts 1954; `motionHumanTiming.aimed`, written for a
-   * trained performer) at the performer's pace (`PACE` on the `speed` axis,
-   * relative to the trained level), and impulse
-   * variability's scatter `k D / T` over that time (Schmidt et al. 1979), so
-   * a faster movement scatters more.
+   * An aimed movement's time and endpoint scatter at the performer's skill.
+   *
+   * Use it to size a reach's phase (phases read it for an aimed length) or
+   * to judge how far a fast movement strays. The time is Fitts's law in its
+   * Shannon form, `a + b log2(D / W + 1)` (Fitts 1954; MacKenzie 1992), with
+   * the intercept `a` and slope `b` read at the skill on the `speed` axis
+   * (`MECHANISMS.intercept`, `MECHANISMS.slope`) and `W` the goal's width,
+   * at least `POINT`. The scatter is impulse variability's `k D / T` over
+   * that time (Schmidt et al. 1979; `MECHANISMS.submovements`), so a novice
+   * is slower and strays more, and a faster movement strays more.
    *
    * @param context The occurrence's context.
    * @param props The distance and the goal's width.
-   * @returns The time and the scatter.
+   * @returns The time, the scatter and the ranges read.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative distance
-   *   or goal width (axis `distance` or `target`).
+   *   or goal width (axis `distance` or `target`); give 0 or more metres.
    */
   export function accuracy(
     context: IAutoMovieMotionHumanActionContext,
@@ -469,19 +606,42 @@ export namespace AutoMovieMotionHumanVariation {
       "submovements",
     );
     const k: number = read(skill, impulse);
-    const pace: number = read(skill, PACE) / read(TRAINED, PACE);
-    const seconds: number =
-      motionHumanTiming.aimed(props.distance, props.target) * pace;
+    const fitts: IFitts = law(context, props.discipline, skill);
+    const seconds: number = fitts.seconds(props.distance, props.target);
     return {
       seconds,
       scatter: (k * props.distance) / seconds,
-      uses: [
-        { key: impulse.key, value: k, source: impulse.source },
-        { key: PACE.key, value: pace, source: PACE.source },
-      ],
+      uses: [{ key: impulse.key, value: k, source: impulse.source }, ...fitts.uses],
     };
   }
 
+  /**
+   * A movement in free space at the performer's skill: a swing out of the
+   * way, a return to the side, with no goal to stop on.
+   *
+   * Use it for a transported phase; for a movement that stops on a goal use
+   * {@link accuracy}. The time is the performer's Fitts law at the free
+   * endpoint tolerance `FREE`, `a + b log2(D / FREE + 1)`.
+   *
+   * @param context The occurrence's context.
+   * @param props The distance; the goal's width is ignored.
+   * @returns The time, no scatter, and the ranges read.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative distance
+   *   (axis `distance`); give 0 or more metres.
+   */
+  export function transport(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanVariation.IAccuracy,
+  ): IAutoMovieMotionHumanVariation.IAccurate {
+    nonNegative("distance", props.distance, "m");
+    const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
+    const fitts: IFitts = law(context, props.discipline, skill);
+    return {
+      seconds: fitts.seconds(props.distance, FREE),
+      scatter: 0,
+      uses: fitts.uses,
+    };
+  }
   /**
    * How early a performer prepares a movement: the posture's anticipatory
    * adjustment before it (Aruin and Latash 1995; `MECHANISMS.anticipation`)
@@ -538,13 +698,55 @@ interface ISpan {
 }
 
 /*
- * The trained performer, the skill the movement-time law is written for.
+ * A performer's Fitts law: the intercept and slope read at the skill, and the
+ * time of a movement of a distance to a goal of a width.
  */
-const TRAINED: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-  { level: "trained" },
-  "trained",
-);
+interface IFitts {
+  /*
+   * The time of a movement, seconds.
+   */
+  seconds: (distance: number, width: number) => number;
 
+  /*
+   * The two ranges read.
+   */
+  uses: readonly IAutoMovieMotionHumanVariation.IUse[];
+}
+
+/*
+ * The performer's Fitts law in its Shannon form, the goal at least `POINT`
+ * wide.
+ */
+function law(
+  context: IAutoMovieMotionHumanActionContext,
+  discipline: IAutoMovieMotionHumanVariation.IDiscipline | undefined,
+  skill: IAutoMovieMotionHumanSkill,
+): IFitts {
+  const intercept: IAutoMovieMotionHumanVariation.IRange = mechanism(
+    context,
+    discipline,
+    "intercept",
+  );
+  const slope: IAutoMovieMotionHumanVariation.IRange = mechanism(
+    context,
+    discipline,
+    "slope",
+  );
+  const a: number = read(skill, intercept);
+  const b: number = read(skill, slope);
+  return {
+    seconds: (distance: number, width: number): number =>
+      a +
+      b *
+        Math.log2(
+          distance / Math.max(AutoMovieMotionHumanVariation.POINT, width) + 1,
+        ),
+    uses: [
+      { key: intercept.key, value: a, source: intercept.source },
+      { key: slope.key, value: b, source: slope.source },
+    ],
+  };
+}
 /*
  * A range read at a skill on its axis.
  */
@@ -680,4 +882,7 @@ function positive(axis: string, value: number): void {
         unit: "s",
         open: "minimum",
       },
-     
+      reason: `a movement of ${value} s`,
+      fix: "give the movement a positive duration in seconds",
+    });
+}

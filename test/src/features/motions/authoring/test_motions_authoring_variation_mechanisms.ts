@@ -2,15 +2,16 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
-import { motionHumanTiming } from "../../../../../packages/motions/src/compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { motionSmoothness } from "../../internal/motionSmoothness";
 import { nclose } from "../../internal/nclose";
 
 /** The seeds the skill contrast is read over. */
@@ -32,17 +33,16 @@ const REACH = { distance: 0.4, target: 0.03, seconds: 0.6 } as const;
  *
  * 1. Submovements: every movement's progress is 0 at its start and exactly 1
  *    at its end, its strokes tile [0, 1] in order; over 30 seeds the novice
- *    makes more submovements and a movement of greater jerk cost (the
- *    integral of the squared third derivative of progress) than the elite.
+ *    makes more submovements, more speed peaks and a movement of greater jerk
+ *    cost (`motionSmoothness`) than the elite.
  * 2. The same seed gives the same submovements.
  * 3. Coordination of a 4-segment chain: the novice freezes the distal end
  *    (gain 0.5 at the last segment) and starts every segment at once,
  *    coupled at 0.9; the elite keeps every gain at 1, starts segment i at
  *    i·0.1·T and is coupled at 0.3.
- * 4. Accuracy: the elite's aimed time is shorter than the novice's at one
- *    distance and width, the novice's longer than the trained performer's
- *    aimed time, the elite's scatter smaller, and each scatter is k D / T over
- *    its own time.
+ * 4. Accuracy: each aimed time is Fitts's a + b log2(D / W + 1) with the a and
+ *    b read at the skill; the elite's is shorter than the novice's and its
+ *    scatter smaller, and each scatter is k D / T over its own time.
  * 5. Anticipation: the elite's quiet eye is Vickers 1996's 0.972 s and the
  *    novice's 0.357 s, the posture's lead longer for the elite.
  * 6. A discipline's own range replaces the generic one: a darts quiet eye of
@@ -53,7 +53,7 @@ const REACH = { distance: 0.4, target: 0.03, seconds: 0.6 } as const;
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each mechanism's monotone direction, its bounds, the discipline override and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Reads each mechanism through performers' contexts at the two ends of skill and over seeds.
- * @evidence contracts/development/testing.md#independent-expectations The coordination and anticipation values are the generic ranges' ends; the aimed time is the movement-time law's own value times the pace; jerk cost is integrated by finite differences on the returned progress.
+ * @evidence contracts/development/testing.md#independent-expectations The coordination and anticipation values are the generic ranges' ends; the aimed time is Fitts's formula evaluated by hand on the reported intercept and slope; jerk cost is integrated by finite differences on the returned progress.
  */
 export async function test_motions_authoring_variation_mechanisms(): Promise<void> {
   const body = await humanFixtureBody("m-average");
@@ -65,22 +65,17 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
     skill: HumanSkill.resolve({ level }, seed),
   });
 
-  const jerk = (movement: IAutoMovieMotionHumanVariation.IMovement): number => {
-    const n: number = 2000;
-    const h: number = 1 / n;
-    let cost: number = 0;
-    for (let i: number = 2; i < n - 1; ++i) {
-      const third: number =
-        (movement.progress((i + 2) * h) -
-          2 * movement.progress((i + 1) * h) +
-          2 * movement.progress((i - 1) * h) -
-          movement.progress((i - 2) * h)) /
-        (2 * h * h * h);
-      cost += third * third * h;
-    }
-    return cost;
-  };
+  // The movement's progress as an effector path along one axis.
+  const path = (
+    movement: IAutoMovieMotionHumanVariation.IMovement,
+  ): ((seconds: number) => IAutoMovieVector3) =>
+    (seconds: number): IAutoMovieVector3 => ({
+      x: movement.progress(Math.min(1, Math.max(0, seconds))),
+      y: 0,
+      z: 0,
+    });
   let counts: [number, number] = [0, 0];
+  let peaks: [number, number] = [0, 0];
   let costs: [number, number] = [0, 0];
   let tiled: boolean = true;
   for (const seed of SEEDS)
@@ -90,7 +85,8 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
         ...REACH,
       });
       counts[side]! += movement.strokes.length;
-      costs[side]! += jerk(movement);
+      costs[side]! += motionSmoothness.jerk(path(movement), 0, 1, 1 / 2000);
+      peaks[side]! += motionSmoothness.peaks(path(movement), 0, 1, 0.1, 1 / 2000);
       tiled &&=
         movement.progress(0) === 0 &&
         nclose(movement.progress(1), 1) &&
@@ -106,7 +102,7 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
   );
   TestValidator.predicate(
     "the novice corrects more and moves less smoothly than the elite",
-    counts[0] > counts[1] && costs[0] > costs[1],
+    counts[0] > counts[1] && costs[0] > costs[1] && peaks[0] > peaks[1],
   );
   TestValidator.equals(
     "the same seed gives the same submovements",
@@ -141,7 +137,15 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
   TestValidator.predicate(
     "the elite is faster and scatters less; the scatter is k D / T over the time",
     eliteAim.seconds < noviceAim.seconds &&
-      noviceAim.seconds > motionHumanTiming.aimed(REACH.distance, REACH.target) &&
+      [noviceAim, eliteAim].every(
+        (a: IAutoMovieMotionHumanVariation.IAccurate): boolean =>
+          nclose(
+            a.seconds,
+            a.uses.find((u) => u.key === "variation.intercept")!.value +
+              a.uses.find((u) => u.key === "variation.slope")!.value *
+                Math.log2(REACH.distance / REACH.target + 1),
+          ),
+      ) &&
       eliteAim.scatter < noviceAim.scatter &&
       [noviceAim, eliteAim].every(
         (a: IAutoMovieMotionHumanVariation.IAccurate): boolean =>

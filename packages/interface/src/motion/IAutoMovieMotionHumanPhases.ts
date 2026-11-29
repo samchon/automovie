@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
 
 /**
@@ -14,9 +15,10 @@ import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
  * between `start` and `end`. Either may add names of its own for an instant
  * (`names`), which events, readers and cut rows accept beside the instant's.
  *
- * A length given as an aimed movement is the time of a movement that stops on
- * a target of that size (Fitts's law, as the arm planner's travel bound reads
- * it), and a transport the time of a movement in free space. The performer's
+ * A length given as an aimed movement is the performer's time for a movement
+ * that stops on a target of that size, and a transport the performer's time
+ * for a movement in free space, both by Fitts's law at the performer's skill
+ * (`AutoMovieMotionHumanVariation.accuracy` and `transport`). The performer's
  * manner varies each moving phase without making an aimed or transported one
  * shorter than that time.
  *
@@ -24,7 +26,14 @@ import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
  */
 export interface IAutoMovieMotionHumanPhases<
   Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-> extends IAutoMovieMotionPhases<Instant> {}
+> extends IAutoMovieMotionPhases<Instant> {
+  /**
+   * The skill ranges the phases' lengths read (an aimed or transported
+   * movement's time, a declared range), which `AutoMovieMotionHumanAuthoring.act`
+   * adds to the plan's `variations`; none when absent.
+   */
+  uses?: readonly IAutoMovieMotionHumanVariation.IUse[];
+}
 
 /** The phases' instants, lengths and specifications. */
 export namespace IAutoMovieMotionHumanPhases {
@@ -37,9 +46,27 @@ export namespace IAutoMovieMotionHumanPhases {
 
   /**
    * A phase's length: seconds, a movement the body times (aimed or in free
-   * space), or a span of an entity's published cycle.
+   * space, at the performer's skill), a declared skill range, a span of an
+   * entity's published cycle, or the second it ends at.
    */
-  export type Length = IAutoMovieMotionPhases.Length | IAimed | ITransport;
+  export type Length =
+    | IAutoMovieMotionPhases.Length
+    | IAimed
+    | ITransport
+    | IRanged;
+
+  /**
+   * A phase whose length is a declared skill range in seconds, read at the
+   * performer's skill with their style and the instance's scatter
+   * (`AutoMovieMotionHumanVariation.quantity`).
+   */
+  export interface IRanged {
+    /** The variant's tag. */
+    type: "range";
+
+    /** The range, in seconds (`unit: "s"`). */
+    range: IAutoMovieMotionHumanVariation.IRange;
+  }
 
   /** A movement that stops on a target, timed by its distance and size. */
   export interface IAimed {

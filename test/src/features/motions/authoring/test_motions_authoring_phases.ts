@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { motionHumanTiming } from "../../../../../packages/motions/src/compose/internal/motionHumanTiming";
+import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -21,9 +21,9 @@ const HANDLE: number = 0.03;
  * 1. A wait, an aimed approach, a hold and an aimed release lay out the
  *    instants `start`, `approach`, `contact`, `release` and `end` in that
  *    order, the wait and the hold keeping their seconds.
- * 2. The aimed approach and release take no less than the time of an aimed
- *    movement of that reach to that target, at a novice's and an elite's
- *    manner alike.
+ * 2. The aimed approach and release take no less than the performer's own
+ *    time for an aimed movement of that reach to that target, at a novice's
+ *    and an elite's manner alike.
  * 3. Progress between two instants is minimum-jerk: 0 at the opening, 1 at
  *    the close and one half at the midpoint, with uniform progress beside it.
  * 4. The events name `approach`, `contact` and `release` at the shares of the
@@ -34,11 +34,10 @@ const HANDLE: number = 0.03;
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the instants, the aimed bound, the progress and the events.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the phases from a performer's context and reads their instants, progress and events.
- * @evidence contracts/development/testing.md#independent-expectations The aimed bound is the movement-time law's own value for the reach and the handle; minimum-jerk progress is one half at a window's midpoint by its symmetry.
+ * @evidence contracts/development/testing.md#independent-expectations The aimed bound is the performer's own aimed time for the reach and the handle (`AutoMovieMotionHumanVariation.accuracy`); minimum-jerk progress is one half at a window's midpoint by its symmetry.
  */
 export async function test_motions_authoring_phases(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const aimed: number = motionHumanTiming.aimed(REACH, HANDLE);
   const spec: IAutoMovieMotionHumanPhases.ISpec = {
     wait: 0.2,
     approach: { type: "aimed", reach: REACH, target: HANDLE },
@@ -50,6 +49,11 @@ export async function test_motions_authoring_phases(): Promise<void> {
       ...motionActionContext(body, {}),
       skill: HumanSkill.resolve({ level }, "unit"),
     };
+    // The performer's own aimed time for the reach and the handle.
+    const aimed: number = AutoMovieMotionHumanVariation.accuracy(context, {
+      distance: REACH,
+      target: HANDLE,
+    }).seconds;
     const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
       context,
       spec,

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { motionHumanTiming } from "../../../../../packages/motions/src/compose/internal/motionHumanTiming";
+import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -55,12 +55,23 @@ const INSTANTS = ["start", "walk", "grip", "steady", "release", "end"] as const;
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the running sum, the still, fixed and timed phases, the progress, the events and names, and the repeat.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the phases from a performer's context and reads their instants, progress and events.
- * @evidence contracts/development/testing.md#independent-expectations The running sums are added by hand from the lengths and the movement-time laws' own values; minimum-jerk progress is one half at a window's midpoint by its symmetry.
+ * @evidence contracts/development/testing.md#independent-expectations The running sums are added by hand from the lengths and the performer's own aimed and free-space times (`AutoMovieMotionHumanVariation`); minimum-jerk progress is one half at a window's midpoint by its symmetry.
  */
 export async function test_motions_authoring_phases_sequence(): Promise<void> {
   const body = await humanFixtureBody("m-average");
-  const grip: number = motionHumanTiming.aimed(GRIP.reach, GRIP.target);
-  const release: number = motionHumanTiming.transport(RELEASE.reach);
+  // The trained performer's own times for the grip and the release.
+  const trained = {
+    ...motionActionContext(body, {}),
+    skill: HumanSkill.resolve({ level: "trained" }, "unit"),
+  };
+  const grip: number = AutoMovieMotionHumanVariation.accuracy(trained, {
+    distance: GRIP.reach,
+    target: GRIP.target,
+  }).seconds;
+  const release: number = AutoMovieMotionHumanVariation.transport(trained, {
+    distance: RELEASE.reach,
+    target: 0,
+  }).seconds;
   const lay = (
     level: "novice" | "trained" | "elite",
     still: boolean,
@@ -99,6 +110,18 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
 
   for (const level of ["novice", "elite"] as const) {
     const phases = lay(level, false);
+    const own = {
+      ...motionActionContext(body, {}),
+      skill: HumanSkill.resolve({ level }, "unit"),
+    };
+    const ownGrip: number = AutoMovieMotionHumanVariation.accuracy(own, {
+      distance: GRIP.reach,
+      target: GRIP.target,
+    }).seconds;
+    const ownRelease: number = AutoMovieMotionHumanVariation.transport(own, {
+      distance: RELEASE.reach,
+      target: 0,
+    }).seconds;
     const at = phases.at;
     TestValidator.predicate(
       `${level}: the instants lie in order`,
@@ -114,8 +137,8 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
       `${level}: the fixed walk and the steady hold keep their lengths, the timed phases their bound`,
       nclose(at("grip") - at("walk"), WALK) &&
         nclose(at("release") - at("steady"), STEADY) &&
-        at("steady") - at("grip") >= grip - 1e-9 &&
-        at("end") - at("release") >= release - 1e-9,
+        at("steady") - at("grip") >= ownGrip - 1e-9 &&
+        at("end") - at("release") >= ownRelease - 1e-9,
     );
     const middle: number = (at("grip") + at("steady")) / 2;
     TestValidator.predicate(

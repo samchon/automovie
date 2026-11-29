@@ -12,6 +12,12 @@ It extends the generic phases reader with the reach's instants as its default ty
 
 It adds no member to the generic reader; the human specifications live in its namespace, and the timing laws stay with `AutoMovieMotionHumanPhases`.
 
+# src/motion/IAutoMovieMotionHumanPhases.ts#IAutoMovieMotionHumanPhases.uses
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states which readings are reported, who adds them to the plan, and the default.
+
 # src/motion/IAutoMovieMotionHumanPhases.ts#IAutoMovieMotionHumanPhases.Instant
 
 ## @evidence contracts/development/common.md#meaningful-documentation
@@ -97,6 +103,32 @@ The comment marks it as the variant's tag.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The comment gives the distance's unit, metres.
+
+# src/motion/IAutoMovieMotionHumanPhases.ts#IAutoMovieMotionHumanPhases.IRanged
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that the length is a declared range in seconds and how it is read.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A tagged range lets a law declare a skill-dependent phase length without computing it.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+It carries the range and its tag.
+
+# src/motion/IAutoMovieMotionHumanPhases.ts#IAutoMovieMotionHumanPhases.IRanged.type
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment marks it as the variant's tag.
+
+# src/motion/IAutoMovieMotionHumanPhases.ts#IAutoMovieMotionHumanPhases.IRanged.range
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states the range's unit, seconds.
 
 # src/motion/IAutoMovieMotionHumanPhases.ts#IAutoMovieMotionHumanPhases.ISpec
 

@@ -28,11 +28,17 @@ export namespace IAutoMovieMotionHumanDefault {
    *   angle within which a destination counts as facing up, a lift's height and
    *   a carrying elbow's flexion.
    * - `drive.*`: an operated part's press, turn, slide and swing.
-   * - `step.*`, `balance.*`: a step's length, its first share and its foot
-   *   clearance, and the balance margin.
+   * - `step.*`, `balance.*`: a step's length, its first share, its foot
+   *   clearance, a footwork step's share of the stance and its period, and the
+   *   balance margin.
    * - `trunk.share.*`, `gaze.*`: how a trunk turn and a gaze are shared along
    *   the spine and between the eyes and the head.
    * - `repeat.*`: a repeated stroke's speed.
+   * - `ride.*`: the share of the balance angle a carried body leans by against
+   *   its carrier's horizontal acceleration.
+   * - `weapon.*`, `strike.*`: a strike's contact dwell, the settling time of
+   *   its through-travel after contact, and its effector's speed at contact as
+   *   a share of its peak.
    * - `secondary.*`: a secondary motion's frequency and damping.
    */
   export type Key =
@@ -70,6 +76,8 @@ export namespace IAutoMovieMotionHumanDefault {
     | "step.length"
     | "step.firstShare"
     | "step.clearance"
+    | "step.stanceShare"
+    | "step.period"
     | "balance.margin"
     | "trunk.share.lumbar"
     | "trunk.share.thoracic"
@@ -79,6 +87,10 @@ export namespace IAutoMovieMotionHumanDefault {
     | "duck.margin"
     | "duck.lead"
     | "repeat.speed"
+    | "ride.leanShare"
+    | "weapon.tail"
+    | "weapon.dwell"
+    | "strike.impactSpeed"
     | "secondary.frequency"
     | "secondary.damping";
 

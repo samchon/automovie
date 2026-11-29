@@ -4,6 +4,7 @@ import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActi
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
+import type { IAutoMovieMotionHumanFlight } from "./IAutoMovieMotionHumanFlight";
 import type { IAutoMovieMotionHumanModifier } from "./IAutoMovieMotionHumanModifier";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrimitive";
@@ -97,6 +98,13 @@ export namespace IAutoMovieMotionHumanAuthoring {
      * entity's cue track before that entity's law plans; none when absent.
      */
     cues?: readonly ICue[];
+
+    /**
+     * The ballistic flight the part plans (`AutoMovieMotionHumanFlight.arc`),
+     * which the act reports as the plan's `flight`; one part of an act at
+     * most carries one. None when absent.
+     */
+    flight?: IAutoMovieMotionHumanFlight;
   }
 
   /**

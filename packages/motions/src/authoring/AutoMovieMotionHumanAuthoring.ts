@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEvaluation,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -104,9 +105,12 @@ export namespace AutoMovieMotionHumanAuthoring {
    * in write order, then every modifier's `prepare` in run order. The plan's
    * events are the phases' followed by the parts', its contact the decisive
    * instant, and its contact windows the primitives'. Its slot claims,
-   * defaults, variations and attachments are the parts', in list order; its
+   * attachments are the parts', in list order; its defaults are the base's
+   * then the parts', and its variations the base's, the phases' and then the
+   * parts'; its
    * cues are the parts', ordered by second, then entity, then name; each
-   * launch resolves once on the composed posture, modifiers included. A
+   * launch resolves once on the composed posture, modifiers included, and the
+   * one part's ballistic flight is the plan's `flight`. A
    * declared law's discipline is on the context before its plan runs. Its
    * weapons are
    * the primitives' and then the parts' capsules, each read on the posture
@@ -124,7 +128,8 @@ export namespace AutoMovieMotionHumanAuthoring {
    *   `parts[i].modifiers[j].influence`), or the decisive instant is not one
    *   of the phases' (axis `decisive`); `affordance`, when two parts claim
    *   one slot over overlapping windows (axis `parts[i].claims[j]`), the act
-   *   wields two tools (axis `attachments`), or two weapons carry a strike
+   *   wields two tools (axis `attachments`), two parts plan a flight (axis
+   *   `flight`), or two weapons carry a strike
    *   record (axis `weapons`); `parameter` too when a weapon rides a modifier
    *   the act lacks (axis `parts[i].weapons[j].rides`).
    */
@@ -231,6 +236,19 @@ export namespace AutoMovieMotionHumanAuthoring {
         fix: "wield the second tool in an action of its own",
       });
 
+    const flights: IAutoMovieMotionHumanFlight[] = parts.flatMap(
+      (part: IAutoMovieMotionHumanAuthoring.IPart): IAutoMovieMotionHumanFlight[] =>
+        part.flight === undefined ? [] : [part.flight],
+    );
+    if (flights.length > 1 || (flights.length === 1 && props.base.flight))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "flight",
+        value: flights.length,
+        reason: "an act plans one ballistic flight at most",
+        fix: "plan the second flight in an action of its own",
+      });
+
     const events: IAutoMovieMotionEvent[] = [
       ...props.phases.events(),
       ...parts.flatMap(
@@ -272,11 +290,17 @@ export namespace AutoMovieMotionHumanAuthoring {
         part: IAutoMovieMotionHumanAuthoring.IPart,
       ): readonly IAutoMovieMotionSlot.IClaim[] => part.claims,
     );
-    const variations: IAutoMovieMotionHumanVariation.IUse[] = parts.flatMap(
-      (
-        part: IAutoMovieMotionHumanAuthoring.IPart,
-      ): readonly IAutoMovieMotionHumanVariation.IUse[] => part.variations ?? [],
-    );
+    // The phases' readings first, then the parts', in list order.
+    const variations: IAutoMovieMotionHumanVariation.IUse[] = [
+      ...(props.base.variations ?? []),
+      ...(props.phases.uses ?? []),
+      ...parts.flatMap(
+        (
+          part: IAutoMovieMotionHumanAuthoring.IPart,
+        ): readonly IAutoMovieMotionHumanVariation.IUse[] =>
+          part.variations ?? [],
+      ),
+    ];
     // Cues in one fixed order: by second, then entity, then name.
     const cues: IAutoMovieMotionHumanAuthoring.ICue[] = parts
       .flatMap(
@@ -293,11 +317,15 @@ export namespace AutoMovieMotionHumanAuthoring {
           (a.entity < b.entity ? -1 : a.entity > b.entity ? 1 : 0) ||
           (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
       );
-    const defaults: IAutoMovieMotionHumanDefault.IUse[] = parts.flatMap(
-      (
-        part: IAutoMovieMotionHumanAuthoring.IPart,
-      ): readonly IAutoMovieMotionHumanDefault.IUse[] => part.defaults,
-    );
+    // The base's own readings first (a ride's lean share), then the parts'.
+    const defaults: IAutoMovieMotionHumanDefault.IUse[] = [
+      ...(props.base.defaults ?? []),
+      ...parts.flatMap(
+        (
+          part: IAutoMovieMotionHumanAuthoring.IPart,
+        ): readonly IAutoMovieMotionHumanDefault.IUse[] => part.defaults,
+      ),
+    ];
     const holds: IAutoMovieMotionPropHold[] = [
       ...(composed.holds ?? []),
       ...records<IAutoMovieMotionHumanAuthoring.IHold>(attachments, "hold"),
@@ -333,6 +361,7 @@ export namespace AutoMovieMotionHumanAuthoring {
       ...(defaults.length === 0 ? {} : { defaults }),
       ...(variations.length === 0 ? {} : { variations }),
       ...(cues.length === 0 ? {} : { cues }),
+      ...(flights.length === 0 ? {} : { flight: flights[0]! }),
     };
     const composedPlan: IAutoMovieMotionHumanActionPlan =
       modifiers.length === 0 && weapons.length === 0

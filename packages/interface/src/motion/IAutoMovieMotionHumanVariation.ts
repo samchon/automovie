@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieMotionHumanAuthoring } from "./IAutoMovieMotionHumanAuthoring";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
@@ -137,6 +138,54 @@ export namespace IAutoMovieMotionHumanVariation {
      * the generic one with its own citation; the generic ones when absent.
      */
     mechanisms?: IMechanisms;
+
+    /**
+     * The discipline's faults: movements that appear as skill falls (a novice
+     * boxer's guard dropping after a punch, a novice swimmer lifting the head
+     * to breathe); none when absent.
+     */
+    faults?: readonly IFault[];
+  }
+
+  /**
+   * A fault a discipline declares: how strongly it appears at each skill and
+   * in how many instances. The law composes the fault's shape from owner
+   * commands and passes it through `AutoMovieMotionHumanVariation.fault`,
+   * which weighs it.
+   */
+  export interface IFault {
+    /** The fault's key, such as `guard.drop`; its draws are keyed by it. */
+    key: string;
+
+    /**
+     * Its weight, a share in [0, 1] (unit empty), for a novice and an elite on
+     * its axis: `{ novice: 1, elite: 0 }` for a fault an elite never shows.
+     */
+    weight: IRange;
+
+    /**
+     * The share of instances in which it appears, in [0, 1], for a novice and
+     * an elite, drawn once per instance; every instance when absent.
+     */
+    chance?: IRange;
+  }
+
+  /** A fault's shape to weigh (`AutoMovieMotionHumanVariation.fault`). */
+  export interface IFaultProps {
+    /** The fault's key, one the discipline declares. */
+    key: string;
+
+    /**
+     * The fault's shape: a part of modifiers only, built by owner commands,
+     * which the fault's weight scales.
+     */
+    part: IAutoMovieMotionHumanAuthoring.IPart;
+
+    /** The discipline; the context's when absent. */
+    discipline?: IDiscipline;
+
+    /** The skill; the performer's when absent. */
+    skill?: IAutoMovieMotionHumanSkill;
   }
 
   /**

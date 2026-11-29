@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
@@ -37,13 +38,15 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  *    `wields`, each without its tag; the decisive `taken` is the contact, and
  *    the declared physical window from 1.2 to 1.6 s is the plan's; the cues
  *    are ordered by second, then entity, then name; the ball's launch is
- *    resolved on the composed posture at 1.5 s.
+ *    resolved on the composed posture at 1.5 s, and the sitter's leap is the
+ *    plan's flight.
  * 2. A law declared from an authored one keeps its name and cut table, and
  *    its plan is the composed act's.
  * 3. Refusals: two modifiers named alike on `parts[1].modifiers[0].name`;
  *    ramps longer than a window on `parts[0].modifiers[0].influence`; a peak
  *    of 1.5 on the same axis; two parts claiming the handle at once on
  *    `parts[1].claims[0]` (`affordance`); two tools on `attachments`
+ *    (`affordance`); two parts each planning a flight on `flight`
  *    (`affordance`); a decisive instant the act lacks on `decisive`, offering
  *    the act's events; two primitives on the head at once (`channel`).
  *
@@ -99,6 +102,7 @@ export async function test_motions_authoring_act_report(): Promise<void> {
       { entity: "dog", name: "halt", seconds: 1.2 },
       { entity: "horse", name: "halt", seconds: 0.4 },
     ],
+    flight: LEAP,
   };
   const act: IAutoMovieMotionHumanAuthoring.IAct = {
     phases,
@@ -122,6 +126,7 @@ export async function test_motions_authoring_act_report(): Promise<void> {
       wields: plan.wields,
       cues: plan.cues,
       launches: plan.launches,
+      flight: plan.flight,
     },
     {
       events: [
@@ -151,6 +156,7 @@ export async function test_motions_authoring_act_report(): Promise<void> {
           velocity: { x: 0, y: 2, z: 1 },
         },
       ],
+      flight: LEAP,
     },
   );
 
@@ -259,6 +265,15 @@ export async function test_motions_authoring_act_report(): Promise<void> {
     "attachments",
   );
   refused(
+    "two flights",
+    [
+      { ...empty(), flight: LEAP },
+      { ...empty(), flight: LEAP },
+    ],
+    "affordance",
+    "flight",
+  );
+  refused(
     "a decisive instant the act lacks",
     [empty()],
     "parameter",
@@ -282,6 +297,15 @@ export async function test_motions_authoring_act_report(): Promise<void> {
     "channel",
   );
 }
+
+/*
+ * A short upright leap between 0.5 and 1 s.
+ */
+const LEAP: IAutoMovieMotionHumanFlight = {
+  from: 0.5,
+  to: 1,
+  momentum: { kind: "turns", somersault: 0, twist: 0 },
+};
 
 /*
  * A part that contributes nothing.

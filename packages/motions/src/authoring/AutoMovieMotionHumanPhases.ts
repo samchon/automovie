@@ -7,15 +7,16 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
   IAutoMovieMotionManner,
   IAutoMovieMotionPhases,
 } from "@automovie/interface";
 
 import { motionClock } from "../compose/internal/motionClock";
-import { motionHumanTiming } from "../compose/internal/motionHumanTiming";
 import { motionManner } from "../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
  * Times a person's action: lays out its phases on one clock, so every part of
@@ -94,6 +95,7 @@ export namespace AutoMovieMotionHumanPhases {
       context,
       spec.manner,
     );
+    const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
     const clock: IAutoMovieMotionClock = timed(
       context,
       lengths,
@@ -119,6 +121,7 @@ export namespace AutoMovieMotionHumanPhases {
           { holds: ["start", "stroke"], ...spans(lengths, seconds) },
         );
       },
+      uses,
     );
     return read(clock, {
       aliases: [
@@ -131,6 +134,7 @@ export namespace AutoMovieMotionHumanPhases {
         ...named("spec.names", spec.names ?? {}, clock, INSTANTS),
       ],
       silent: [],
+      uses,
     });
   }
 
@@ -199,6 +203,7 @@ export namespace AutoMovieMotionHumanPhases {
       context,
       props.manner,
     );
+    const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
     const clock: IAutoMovieMotionClock = timed(
       context,
       lengths,
@@ -230,10 +235,12 @@ export namespace AutoMovieMotionHumanPhases {
           least: timing.least,
         });
       },
+      uses,
     );
     return read(clock, {
       aliases: named("names", props.names ?? {}, clock, {}),
       silent,
+      uses,
     });
   }
 
@@ -277,6 +284,7 @@ function read<Instant extends string>(
   props: {
     aliases: readonly (readonly [string, string])[];
     silent: readonly string[];
+    uses: readonly IAutoMovieMotionHumanVariation.IUse[];
   },
 ): IAutoMovieMotionHumanPhases<Instant> {
   const aliases: Map<string, string> = new Map<string, string>(
@@ -289,6 +297,7 @@ function read<Instant extends string>(
   return {
     clock,
     duration: clock.duration,
+    ...(props.uses.length === 0 ? {} : { uses: props.uses }),
     at,
     share: (from: Instant, to: Instant, seconds: number): number =>
       clock.progress(name(from), name(to), seconds),
@@ -568,6 +577,7 @@ function timed(
   context: IAutoMovieMotionHumanActionContext,
   lengths: readonly IAxis[],
   build: (seconds: ReadonlyMap<string, number>) => IAutoMovieMotionClock,
+  uses: IAutoMovieMotionHumanVariation.IUse[],
 ): IAutoMovieMotionClock {
   const anchors: IAnchored[] = lengths.flatMap(
     (axis: IAxis): IAnchored[] => {
@@ -619,7 +629,7 @@ function timed(
         typeof length === "object" &&
         (length.type === "cycle" || length.type === "at")
           ? 0
-          : measured(axis.axis, length),
+          : measured(context, axis.axis, length, uses),
       ];
     }),
   );
@@ -642,9 +652,9 @@ function timed(
   return clock;
 }
 /*
- * The manner's spans of the phases: a cycle span or a pinned phase fixed,
- * since the cycle or the pin and not the performer times it, and a timed
- * movement bounded below by its own time.
+ * The manner's spans of the phases: a cycle span, a pinned phase or a ranged
+ * one fixed, since the cycle, the pin or the range already times it, and a
+ * timed movement bounded below by the performer's own time.
  */
 function spans(
   lengths: readonly IAxis[],
@@ -654,29 +664,51 @@ function spans(
   const least: Record<string, number> = {};
   for (const axis of lengths)
     if (typeof axis.length === "object")
-      if (axis.length.type === "cycle" || axis.length.type === "at")
+      if (
+        axis.length.type === "cycle" ||
+        axis.length.type === "at" ||
+        axis.length.type === "range"
+      )
         fixed.push(axis.opening);
       else least[axis.opening] = seconds.get(axis.opening)!;
   return { fixed, least };
 }
 
 /*
- * A length's seconds other than an anchored phase's: as given, or the time of a
- * timed movement; a negative second is refused on its axis.
+ * A length's seconds other than an anchored phase's: as given; the
+ * performer's time for an aimed or a free-space movement; or a declared range
+ * read at the performer's skill. A negative second is refused on its axis,
+ * and every range read is added to `uses`.
  */
 function measured(
+  context: IAutoMovieMotionHumanActionContext,
   axis: string,
   length: Exclude<
     IAutoMovieMotionHumanPhases.Length,
     IAutoMovieMotionPhases.ICycleSpan | IAutoMovieMotionPhases.IAt
   >,
+  uses: IAutoMovieMotionHumanVariation.IUse[],
 ): number {
   if (typeof length === "number") return given(axis, length);
-  if (length.type === "aimed")
-    return motionHumanTiming.aimed(length.reach, length.target);
-  return motionHumanTiming.transport(length.reach);
+  if (length.type === "range") {
+    const read: IAutoMovieMotionHumanVariation.IQuantified =
+      AutoMovieMotionHumanVariation.quantity(context, { range: length.range });
+    uses.push(read.use);
+    return given(axis, read.value);
+  }
+  const timed: IAutoMovieMotionHumanVariation.IAccurate =
+    length.type === "aimed"
+      ? AutoMovieMotionHumanVariation.accuracy(context, {
+          distance: length.reach,
+          target: length.target,
+        })
+      : AutoMovieMotionHumanVariation.transport(context, {
+          distance: length.reach,
+          target: 0,
+        });
+  uses.push(...timed.uses);
+  return timed.seconds;
 }
-
 /*
  * The cycle a span reads, refused as `participant` when the context reads no
  * entity or the entity publishes no such cycle, and its shares refused when

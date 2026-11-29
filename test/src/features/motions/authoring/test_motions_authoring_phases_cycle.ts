@@ -63,6 +63,7 @@ export async function test_motions_authoring_phases_cycle(): Promise<void> {
     rate: () => null,
     cycle: (name: string): IAutoMovieMotionCycle | undefined =>
       name === "stride" ? stride : undefined,
+    instant: () => undefined,
     claims: () => [],
     restsThrough: () => false,
   };

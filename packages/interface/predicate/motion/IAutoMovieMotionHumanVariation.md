@@ -194,6 +194,106 @@ The comment names the duration, its unit and its source.
 
 The comment names the lead, its unit and its source.
 
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IMechanisms.intercept
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the intercept, its unit and Fitts's formula.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IMechanisms.slope
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the slope and its unit, seconds per bit.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IMechanisms.undershoot
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the share and its source.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IMechanisms.coupling
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the measure, its range and its source.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IDiscipline.faults
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what a fault is, gives two examples and the default.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IFault
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what a fault declares and how a law uses it with the weighing reader.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A weight range and an optional chance range state how strongly and how often a fault appears, the two quantities a study reports.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+It carries the key and the two ranges.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IFault.key
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives an example and that the draws are keyed by it.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IFault.weight
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the share's range and unit, and an example.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IFault.chance
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states the share's meaning, how it is drawn and the default.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IFaultProps
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names it as a fault's shape to weigh.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The key, the shape and optional overrides are the reader's whole input.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+It reuses the authoring part as the shape.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IFaultProps.key
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that the discipline must declare it.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IFaultProps.part
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that the part holds modifiers only, built by owner commands.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IFaultProps.discipline
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states the default.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IFaultProps.skill
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states the default.
+
 # src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IQuantity
 
 ## @evidence contracts/development/common.md#meaningful-documentation
