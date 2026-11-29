@@ -534,12 +534,16 @@ export namespace catchObject {
     const base: IAutoMovieMotionHumanActionPlan =
       AutoMovieMotionHumanBase.under(context, duration);
     // The arm before the catch: the carrier's own as the reach begins,
-    // its goal for this arm stripped, or the entry's when nothing carries.
+    // its goal for this arm stripped, or the entry's when nothing carries
+    // or the reach begins as the catch is entered. Entered there, the arm is
+    // where it is shown (an earlier overlay's, a dribble's push), not where
+    // the carrier would hold it: planned from the carrier's arm, the hand
+    // would go out to that place and back to the ball.
     function before(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanEntryState["pose"] {
       const carried: IAutoMovieMotionHumanPosture | undefined =
-        context.carrier?.posture(reach);
+        reach <= 0 ? undefined : context.carrier?.posture(reach);
       if (carried === undefined) return context.entry.pose;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...carried.limbs };
       delete limbs[side === "left" ? "leftArm" : "rightArm"];
