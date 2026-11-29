@@ -4,7 +4,7 @@ F1 tests named below belong to the original investigation. Recheck the captured 
 
 The investigation that precedes one implementation batch for the whole head of the f1 figure: the skull's wall, the forehead and brows, the eyes with their lids, the cheeks, the nose, the mouth, the chin and jaw, the auricle, and how each of them meets its neighbours. [Every joint in one shot](joints-one-shot.md) holds the body's joints and the kernel's operators with their premises, and [Centres and courses](centres-and-courses.md) holds how a course follows a person. This note does not repeat them.
 
-**State of this note.** The face work is paused. Nothing of the figure is changed: no family is fitted, no node of the tree is declared, and no shared file but the Human package's barrel (seven export lines) is edited. What exists is the instrument, its readings, pure modules with unit tests and this plan; [State at the pause](#state-at-the-pause) lists it with what is unfinished and the first steps on resumption. Every statement carries how it was obtained, and what is not measured is said where it stands and collected under [Risks](#risks).
+**State of this note.** The face's fit queue runs in the fit tool. Nothing of the figure is changed: no family is stored in the figure, no node of the tree is declared, and no shared file but the Human package's barrel (seven export lines) is edited. What exists is the instrument, its readings, pure modules with unit tests and this plan; [State at the pause](#state-at-the-pause) lists it with what is unfinished and the first steps on resumption. Every statement carries how it was obtained, and what is not measured is said where it stands and collected under [Risks](#risks).
 
 | Mark | Meaning |
 | --- | --- |
@@ -249,7 +249,7 @@ The joints batch makes the neck a family whose top is "the head's skin cut by th
 
 The eye, the mouth and the nostril are the same construction: a family on the line its skin is star-shaped about, whose course runs along the lines the eye reads, and an opening cut out of it by a `diff` on a declared loop, whose rim is a fold of stated radius. Only the cutter's wall inside the host is kept, and that wall is the lid margin, the lip's inner face or the nostril's wall.
 
-**The loop is declared, never traced.** Each opening's loop is a curve the part's own law generates on the part's chart: the two margin phases about the canthal line, the lips' line about the muzzle line, the nostril's rim in the nose's chart. The cutter is that curve carried inward along the opening's axis, so one owner supplies the loop to both surfaces. Read in the engine: `AutoMovieEngineConstructionSharedLoop.create` serves a `diff` as it serves a `merge` (it keeps the part `inside`, and the width laws take `diff`), and the loop is `IAutoMovieConstructionPort.ILoop`, an ellipse on the host face's chart with one share a column joined by a periodic cubic, one C2 curve. The made case `test_construction_operator_pointed_cut` (test, `test/src/features/geometry/construction/operator`), run red first:
+**The loop is declared, never traced.** Each opening's loop is a curve the part's own law generates on the part's chart: the two margin phases about the canthal line, the lips' line about the muzzle line, the nostril's rim in the nose's chart. The cutter is that curve carried inward along the opening's axis, so one owner supplies the loop to both surfaces. Read in the engine: `AutoMovieEngineConstructionSharedLoop.create` serves a `diff` as it serves a `merge` (it keeps the part `inside`, and the width laws take `diff`), and the loop is `IAutoMovieConstructionPort.ILoop`, an ellipse on the host face's chart with one share a column joined by a periodic cubic, one C2 curve. The made case `test_construction_operator_pointed_cut` was run red first in the paused session; its file is not in the repository, so this is that session's record:
 
 | Made loop on a plane, 64 columns, rim radius 0.5 mm | Result |
 | --- | --- |
@@ -333,7 +333,7 @@ So the lips' line cannot be a crease of the layout, and the risk this note carri
 
 How many of those sections are admitted chains in the layout is the fit tool's precheck, which runs when the joints queue is idle; it is not read yet.
 
-**How each feature line ends.** The body work's made case (`test_human_conic_lined_fade`, read with its log entry) shows that a groove which ends between two stations by blending to the smooth section is refused by the layout ("the tangent lines meet behind the start"); it is admitted only when it narrows, its width, depth and turn going down together, and on one layout it keeps a remainder (0.6 mm deep and 5.5 mm wide at a quarter of its width in that case). So every feature line of the head either leaves its part's domain or narrows to a remainder where the part is hidden:
+**How each feature line ends.** The body work's made case (`test_human_conic_lined_fade`, read with its log entry; its file is not in the repository) showed that a groove which ends between two stations by blending to the smooth section is refused by the layout ("the tangent lines meet behind the start"); it is admitted only when it narrows, its width, depth and turn going down together, and on one layout it keeps a remainder (0.6 mm deep and 5.5 mm wide at a quarter of its width in that case). So every feature line of the head either leaves its part's domain or narrows to a remainder where the part is hidden:
 
 | Line | Where it ends in life | How it ends in the family |
 | --- | --- | --- |
@@ -343,7 +343,7 @@ How many of those sections are admitted chains in the layout is the fit tool's p
 | Dorsum, columella, the nose's breadth | Outlines, no groove | - |
 | Philtrum; cupid's bow | Not lines along the course | The upper lip's radius and the upper edge's phase as functions of the station |
 
-A made case of this on the lips' own layout (a groove on a section that closes in a tip) is not written yet.
+The made case on the lips' own layout is `test_human_conic_groove_tip`: a groove after the first extreme of `inflected(1, [0])` held to a tip, whose cap scales the whole last section, groove included, about the course (one scale a station round 72 phases within 1e-6 mm, falling toward the tip). It passed on its first run; a cap gathering about a chart point off the course (`ITip.centre`) fails it.
 
 ### Each declaration's premises against today's values
 
@@ -488,7 +488,7 @@ Each row's last column is shape no source gave. It enters as f1's own curve in t
 
 ### The three laws, written together, beside f1
 
-`AutoMovieHumanF1EyeLaw`, `AutoMovieHumanF1LipsLaw` and `AutoMovieHumanF1NoseLaw` are pure modules with unit tests on made measures (`test_human_f1_eye_law`, `test_human_f1_lips_nose_law`). Nothing reads them. f1's side of each comparison is the instrument's reading (`o-contours.txt`), never a number in a module.
+`AutoMovieHumanF1EyeLaw`, `AutoMovieHumanF1LipsLaw` and `AutoMovieHumanF1NoseLaw` are pure modules. Their unit tests on made measures (`test_human_f1_eye_law`, `test_human_f1_lips_nose_law`) were written in the paused session and are not in the repository. Nothing reads the modules. f1's side of each comparison is the instrument's reading (`o-contours.txt`), never a number in a module.
 
 **Eye.** The law is written in the level frame about the pupil: each margin is a published radial profile taken as its ratio to the distance straight up (Shin 2025) or straight down (the Chinese cohort), scaled by the person's MRD1 and MRD2; the medial canthus stands 3.7 mm below the pupil (van den Bosch) and the lateral one above it by the fissure's length times the sine of the tilt. f1's rim in the same frame, as ratios (the sectors at 75 and 105 degrees hold no rim point):
 
@@ -547,11 +547,11 @@ Published sizes for the auricle as a whole: length 59.4 (3.9), breadth 33.2 (2.8
 
 | Piece | Where | Made case that fails first |
 | --- | --- | --- |
-| A loop as a face's skin cut by a declared surface | Human: `AutoMovieHumanSkinCutLoop.shares`, written with its made case `test_human_skin_cut_loop` | A plane cut by a cylinder of radius 20 about a line tilted 0.6 rad: the shares against a circle are `1 / sqrt(cos^2 c cos^2 t + sin^2 c)`; a cylinder one hundredth wider must be missed; a ray out of reach and a centre outside are refused. It gives a loop's shares at the columns; the curve between columns is the engine's cubic |
-| A `diff` on a declared loop for an opening with two ends | Engine: exists | Written and run: `test_construction_operator_pointed_cut`, red on its first run (the pointed lens refused, where this note first expected it admitted), green with the pointed lens expected refused and the rounded lens admitted on closed-form rails. No engine change is needed |
+| A loop as a face's skin cut by a declared surface | Human: `AutoMovieHumanSkinCutLoop.shares`; its made case `test_human_skin_cut_loop` is not in the repository | A plane cut by a cylinder of radius 20 about a line tilted 0.6 rad: the shares against a circle are `1 / sqrt(cos^2 c cos^2 t + sin^2 c)`; a cylinder one hundredth wider must be missed; a ray out of reach and a centre outside are refused. It gives a loop's shares at the columns; the curve between columns is the engine's cubic |
+| A `diff` on a declared loop for an opening with two ends | Engine: exists | Run in the paused session, its file not in the repository: `test_construction_operator_pointed_cut`, red on its first run (the pointed lens refused, where this note first expected it admitted), green with the pointed lens expected refused and the rounded lens admitted on closed-form rails. No engine change is needed |
 | The same `diff` realized through `AutoMovieEngineSolidBody.merge` and drawn | Engine | The rounded lens cut from a plane face: a two-manifold whose only free edges lie on reported boundaries, as the mixed join's sixth scenario reads a merge. Not written yet |
-| A family that crosses its own plane of symmetry along the course, fitted on half its stations | Fit tool | A made spindle fitted on stations 0 to L and reflected: its fields' odd derivatives at station 0 are zero |
-| A relief moved along a direction that is a field of the window, not one constant | Human | A net on a made cylinder moved along the local normal: a height of 1 mm stands 1 mm off the wall at every phase |
+| A family that crosses its own plane of symmetry along the course, fitted on half its stations | Fit tool: `FamilyConicFit.fit` with `even`, its cardinals on the knots reflected across the median; `FamilyConicFit.mirror`; `IPart.even` | `test_recovery_fitting_even_family`: a made spindle of ellipses even in the station, fitted on 0 to 20 mm and reflected, has zero slope at the median and the stored family reads every row with the fit's own misfit. Red with `even` a no-op (the reflected half-fit read the rows differently), green after |
+| A relief moved along a direction that is a field of the window, not one constant | Human | A net on a made cylinder moved along the local normal: a height of 1 mm stands 1 mm off the wall at every phase. A package change, its own pull request; not written yet |
 | The instrument's paired landmarks by rule (canthi, cheilion, alar base) | Tool, this note's `FamilyConicFace.ts` | - |
 
 ### Deletions
@@ -580,9 +580,11 @@ What exists in new files, and the edits to shared files this note asks for in th
 | New file | Holds | Read by |
 | --- | --- | --- |
 | `src/generation/AutoMovieHumanF1FacePriors.ts` | Nine published measures, each with its source and read status | `AutoMovieHumanF1FaceCentres` |
-| `src/generation/AutoMovieHumanF1FaceCentres.ts` | The eye's frame, the mouth's line, the ring's plane, the orbit's cylinder, the lips' wedge and the nose's two planes as functions of landmarks | `test_human_f1_face_centres`; `FamilyConicFace.ts --divides` |
-| `test/src/features/human/frames/test_human_f1_face_centres.ts` | The six definitions on made points | - |
-| `test/src/features/geometry/construction/operator/test_construction_operator_pointed_cut.ts` | The opening on a declared loop | - |
+| `src/generation/AutoMovieHumanF1FaceCentres.ts` | The eye's frame, the mouth's line, the ring's plane, the orbit's cylinder, the lips' wedge and the nose's two planes as functions of landmarks | `FamilyConicHeadParts`; `FamilyConicFace.ts --divides` |
+| `test/src/features/recovery/fitting/test_recovery_fitting_even_family.ts` | The half-fitted symmetric family | - |
+| `test/src/features/human/test_human_conic_groove_tip.ts` | A groove on a section closing in a tip | - |
+
+The paused session also wrote `test_human_f1_face_centres` (the six definitions on made points) and `test_construction_operator_pointed_cut` (the opening on a declared loop); neither file is in the repository.
 
 Two export lines were added to `packages/human/src/index.ts` for the two modules.
 
@@ -625,16 +627,17 @@ What exists:
 | Part declarations | `test/src/reference-conics/FamilyConicHeadParts.ts` | Head, nose, eye, lips: course centres, domains, layout kinds, clips and an exact membership rule |
 | Readings | `packages/human/.shots/face-one-shot-20261117/`: `o-*.txt` on the reference's outer skin, `g-*.txt` on the stored trunk family's loft, the stills | `o-contours.txt`, `o-divides-ruled.txt`, `o-margins.txt` are the latest |
 | Human modules | `src/generation/AutoMovieHumanF1FacePriors.ts`, `...FaceCentres.ts`, `...EyeLaw.ts`, `...LipsLaw.ts`, `...NoseLaw.ts`; `src/generation/AutoMovieHumanSkinCutLoop.ts` | Compile; nothing in the figure reads them |
-| Tests | `test_construction_operator_pointed_cut`, `test_human_f1_face_centres`, `test_human_skin_cut_loop`, `test_human_head_parts_complement`: run green. `test_human_f1_eye_law` as rewritten and `test_human_f1_lips_nose_law`: compile, never run | - |
+| Tests | `test_recovery_fitting_even_family`, `test_human_conic_groove_tip` | Green. The paused session's `test_construction_operator_pointed_cut`, `test_human_f1_face_centres`, `test_human_skin_cut_loop`, `test_human_head_parts_complement`, `test_human_f1_eye_law` and `test_human_f1_lips_nose_law` are not in the repository |
 
 Unfinished:
 
 | Item | State |
 | --- | --- |
-| The eye's, the lips' and the nose's laws | Written and type-checked, their two tests never run; their f1 comparisons are in this note |
-| Made cases | Not written: the half-fitted symmetric family, the relief moved along a field of normals, a groove on a section that closes in a tip |
+| The eye's, the lips' and the nose's laws | Written and type-checked, with no test in the repository; their f1 comparisons are in this note |
+| Made cases | The half-fitted symmetric family and the groove on a section closing in a tip are written and green. The relief moved along a field of normals is a package change with its own pull request, not written yet |
 | Templates | Decided: the body work's one record widened by four fields, written above as a request; no auricle, brow or zygoma template exists |
-| Fits, the tree, the shared round | Not started; they wait for the joints batch |
+| Fits | Run in the fit tool, below; none is admitted to the figure |
+| The tree, the shared round | Not started; they wait for the joints batch |
 | Wiring requests | Written above; none made |
 
 *Read 2026-11-29*, the queue's first command (`FamilyConicBody.ts face.<part> --precheck`). The parts are declared from `FamilyConicHeadParts.build` on the stored landmarks, each the head's skin clipped by its region. They read the head's skin that sees the outside (`FamilyConicOuterSkin`: its largest piece past the whole head, 41,023 of 64,094 triangles; read through the mouth's lining, the lips' course point stood in the oral cavity and no section of the lips was read). The eye, the nose and the lips close behind their faces by a polar Hermite round the course, since they have no whole section whose tube a closure could continue (across the chord, every section of the eye and the nose left its course point outside):
@@ -646,11 +649,29 @@ Unfinished:
 | `face.eye` | 81 | 1 to 8, with all at station 23 |
 | `face.lips` | 89, none skipped | 1 to 5 |
 
-First steps on resumption:
+With the nose's course from subnasale and the medial lids given to the eye (below), the nose reads 122 sections, none skipped, folding only at stations 8 to 12, the nostrils' cavities the cutters remove; the eye's fold of every ray at station 23 is gone. The lips, read from the median on, take 45 sections with 1 to 3 folded rays.
 
-1. Inspect a matched face capture before resuming a fit. Use the eye and lip-and-nose law readings above to locate any mismatch.
-2. Write the three made cases, each red first.
-3. Run the head queue's first command, the precheck of admitted sections, once the joints batch has landed and the tool reads the head's parts.
+*Fitted 2026-11-29*, the queue's runs #2 to #5 (`FamilyConicBody.ts face.<part>`), each admitted by the engine's own path with no diagnostic unless said. A matched capture of today's figure (`FamilyConicFigure.ts --zones=head,eyes,mouth,nose`) showed the defects this note lists and nothing new: lids as a relief with no fissure, the lips a slab with a straight line and square corners, the alae a ledge with no rim or groove, stair facets on the brow and the upper lip.
+
+| Cause found | What it did | Change |
+| --- | --- | --- |
+| A share stored to 1e-4 could round onto an end of (0, 1) | The wall's depth-1 fit held a share 5e-5 short of 1 at its crown end; every grown start was refused there as stored, so the wall stayed at three knots (engine mean 3.89 mm, max 31.3), and the nose and the eye could not grow either | A share is stored at the nearest step inside (0, 1) (`FamilyConicFit.storedOf`), in the fit's admissibility, the native check and the written family |
+| The nose's course started level with the alar bases, 7 mm above subnasale | It missed the base below them and ran past nasion: its last 15 sections kept under three points | It starts at subnasale's level, so a station is the nasal surface's own distance |
+| The nose kept the medial upper lids, which stand as far forward as its plane at nasion's level across the medial canthal hollow | Its sections there folded on every ray | The eye keeps its whole cylinder; the nose keeps its tent outside both orbits |
+| The lips' chart started on the lips' line, which was its first extreme, and a groove stands only after an extreme | The line was bridged, 5.7 mm at its floor along the whole mouth | The chart starts on the upper lip, between stomion's and subnasale's directions; the layout takes a groove after the first extreme |
+
+| Part | Result | Where its largest misfit stands |
+| --- | --- | --- |
+| `face.nose` | 11 knots, mean 2.29 mm, max 11.09 (before: 3 knots, 6.39, 47.07) | Behind the course at phase 180 degrees, over the nostrils (stations 9 to 16) and below nasion (44 to 55); the render shows the flank straight past the ala, and the buried closure swollen behind the nose |
+| `face.lips` | Fitted from the median and stored whole (`IPart.even`); with the groove, 3 knots, mean 0.57 mm, max 4.01 (plain on the old chart: 0.64, 5.73) | On the lips' line, 3 to 4 mm along the whole mouth; the family ends square at the corners, with no tip declared |
+| `face.eye` | Before the clip change: 4 knots, mean 1.29 mm, max 8.43; its depth-1 start refused | The medial end, 8.2 mm |
+| `face.head` | Growing to 11 knots: mean 0.88 mm, max 17.0, where growth stalls | Not read yet |
+
+Next:
+
+1. Hold each face part's polar closure as invented, not skin, as the tape wall's closure is: the polar closure reports no span, so the rows carry none and its points are fitted as data.
+2. Give the nose its wing's lines (the tool's `NOSE_WING`), the design's alar groove along the course.
+3. Read where the wall's largest misfit stands and why its growth stalls, and close the lips in a tip at each corner.
 
 ## Risks
 
