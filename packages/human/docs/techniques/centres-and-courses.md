@@ -50,7 +50,7 @@ A course whose speed is not one hands its children's bands a station jet that is
 | --- | --- |
 | Upper arm, forearm, thigh, shank, hand length and breadth, foot length and breadth, the fingers' and the thumb's bones | Generated through the arm's, the hand's, the leg's and the digits' courses. The limb's skin root follows the person's own course, carried by the root law (arm) or translated onto the same skin datum (leg), so the handoff from the root to the bone course keeps one set of section planes. |
 | The same lengths on the arm's side, at the armscye | Refused by the shared-root law, *measured 2026-11-17* on the case with every limb length at 0.9: `arm: no sign bracket on the original root-facing source ray at column 95`. The armscye's loop is a recorded table (centre, semi-axes and one share per clock in the trunk's chart) that `AutoMovieHumanF1NativeRootLevel` re-levels per clock in the arm's caliper frame at station 42. f1's frame is bit-identical to the recorded basis, so f1 never runs the solve. With the elbow moved along the humerus the shoulder turn's angle changes, the frame at 42 tilts by about 0.07 degrees, and under the arm (trunk address [551.46, 1.642]) the level rises from 0.25538 to 0.25671 while it stands at 0.26078 at the loop's centre: the level is not monotone along the ray there, because the trunk's skin under the arm runs nearly along the arm's axis. Any moved arm is refused on that fold arc. The loop is to be the trunk's skin cut by a plane fixed in the thorax's frame (`test/src/reference-conics/FamilyConicArmscyeRule.ts`), generated for the person, with the shoulder's join; the levelling law is not repaired. |
-| `pelvisToThorax`, `thoraxToHead` | Refused by name (`AutoMovieHumanF1NativeCourse.admit`). See the trunk below. |
+| `pelvisToThorax`, `thoraxToHead` | Generated through the trunk's material map and the neck's reliefs (`AutoMovieHumanF1TrunkLength`). See the trunk below. |
 | The root's height | Not generated. The pelvis is the chain's root and keeps its height, so a person's legs move the ankles off the floor by their change of length. The skin datums of the trunk's children are read in the reference's world (`skinPoint`), so a root-height law goes with the trunk's own course. |
 | A person's lengths under a pose | Refused: the pose map and the material map are not composed yet. |
 
@@ -74,7 +74,7 @@ Today they are one family: 31 knots of a `bilateral(1)` tape hull on a straight 
 - **The sections are to be centred on the origin line**: the area centroids smoothed along the course at half the mean guide reach (`AutoMovieHumanF1TrunkCentre`; *recorded*: least back to front reach ratio 0.343 to 0.671, least star-shape margin 0.456 to 0.483, origin line slope at most 0.32 mm a millimetre).
 - **The forms a level section cannot hold leave the trunk family**: lips, lids, the alae and the ear's folds become families of their own in the head's frame, and the breast one mound.
 
-### Why a trunk length is refused
+### Why a trunk length was refused
 
 Three findings by landmark arithmetic on f1's trunk stations (the pelvis's origin at 124.8 mm, suprasternale at 635.5, the bitragion midpoint at 783.0, the course's end at 925.0), *measured 2026-11-17*:
 
@@ -82,7 +82,41 @@ Three findings by landmark arithmetic on f1's trunk stations (the pelvis's origi
 2. Rigid blocks do not fit inter-person variation. Taking ANSUR II women's iliocristale and tenth rib heights as shares of trochanterion to suprasternale (0.310 and 0.436, from 995.7, 1056.3, 845.4 and 1329.7 mm in `docs/sources/ansur-ii.md`) puts f1's free waist between stations 283 and 347, 64 mm; a tenth more `pelvisToThorax` (51 mm) taken there alone is a local ratio of 1.8.
 3. The neck is oblique. In front it runs from suprasternale (635.5) to the jaw (about 703, the station where the hull's front extreme rises from 58.8 to 97.2 mm between the knots at 696 and 716); behind it runs from cervicale (about 705, by ANSUR II women's cervicale and suprasternale shares of stature, 0.857 and 0.816) to the occiput (about 783). A level-section stretch between 636 and 703 stretches the neck's front and the upper back; one between 705 and 783 stretches the nape and the whole lower face.
 
-Finding 3 is the measured need for the neck's own course. Finding 1 says what the torso needs within the one family: its segment origins as run ends (`AutoMovieHumanF1NativeSites.runs` already reads them), and the thorax's datums carried along the course by the same map.
+Finding 3 was the measured need for the neck's own course; the neck's reliefs answer it within the one family. Finding 1 says what the torso needs within the one family: its segment origins as run ends (`AutoMovieHumanF1NativeSites.runs` already reads them), and the thorax's datums carried along the course by the same map.
+
+### The trunk's length, generated
+
+`pelvisToThorax` moves suprasternale along the trunk's course, keeping the thorax's offset square to the course. A longer trunk is taller, not leaning further forward. The trunk's sections keep f1's material stations, and the course reads them through one C2 map (`AutoMovieHumanF1TrunkLength.map`).
+
+The map's corners are the hip centres' midpoint, iliocristale, the tenth rib, the chest point, the axilla and suprasternale. Each landmark sits at ANSUR II women's mean share of the trochanterion-to-suprasternale length and moves by its regression slope on that length times the change (`docs/sources/ansur-ii-trunk-ratios.md`); between corners the move is linear, rounded over each corner. The slopes are 0.46, 0.57, 0.72 and 0.88 at shares of 0.31, 0.44, 0.67 and 0.81. So the map is neither one ratio nor a rigid thorax over a stretching waist, the two answers findings 1 and 2 ruled out. The pelvis below the hip centres is rigid. The thorax, the neck and the head above suprasternale translate. Each corner is rounded over 20 mm either side, about the landmarks' residual scatter.
+
+Whatever the thorax carries below suprasternale rides the same map. The breast's joint centre and the thorax's own datums move by the map at their own stations. The humerus moves by the map at its own centre, station 573, the middle of the armscye's span on the wall. Carried by the map at `armRoot` (station 520), the arm's root stood lower than the wall at the armscye's top, and the root's level solve refused it there. Datums placed at the person and read on the wall (`armpit`, `breastFan`) find their material station through the map's preimage.
+
+*Measured 2026-11-29*, realized at a 2 mm chord on f1's native path, every case with no diagnostic:
+
+| Case | Triangles | Edges folding 60 degrees or more |
+| --- | --- | --- |
+| f1 | 1,495,540 | 343 |
+| `pelvisToThorax` +10 % | 1,495,464 | 345 |
+| `pelvisToThorax` -10 % | 1,491,352 | 343 |
+| `thoraxToHead` +15 % | 1,502,740 | 342 |
+| `thoraxToHead` -15 % | 1,502,740 | 346 |
+
+ANSUR II women's 5th to 95th percentiles of the two lengths are about plus or minus 9 % and 15 %. The new folds are one edge each at the armscye's front, 63 degrees at a tenth more trunk, beside f1's own armpit faceting, and f1's fold under the chin, 63 to 67 degrees at the shortest neck. With the breast's root carried rigidly by the wall at its anchor, its cap stood 8 mm off the stretched wall at plus or minus 10 %, a crescent rim round its foot, which the root's stretch removed. f1's bound neutral is unchanged, byte for byte.
+
+### The neck's length, generated
+
+`thoraxToHead` moves the head along the trunk's course, like the trunk's length. The neck between suprasternale and the head stretches as one ramp from suprasternale's level up to the head's underside, and the head stands rigid above it. In ANSUR II cervicale moves 0.50 of the neck's change at 0.38 of its length (`docs/sources/ansur-ii-trunk-ratios.md`), so the back of the neck stretches about evenly from suprasternale's level. The bottom of the ramp is level.
+
+The top is oblique, finding 3 above (`AutoMovieHumanF1TrunkLength.NECK`):
+
+- in front, the menton at 703;
+- under the ears, 755, 16 mm under the lowest ear point (771.2 at 81 degrees), so the ear and its root ride the head;
+- behind, the occiput at the bitragion midpoint's level, 783.
+
+The top is flat between 80 and 100 degrees of phase and turns to the front's and the back's by the quintic smoothstep in the phase. The map ramps the neck to the side's level. Two reliefs along the course, one in front and one behind, add the difference between each phase's ramp and the level one (`AutoMovieHumanF1TrunkLength.reliefs`). The difference vanishes under the ears and outside the neck, where each net's outer rings stand. Each net is the cubic quasi-interpolant of the difference at its controls, 4 mm and 5 degrees apart.
+
+*Measured 2026-11-29* on a neck 10 mm longer: the total move along the course completes at 703 in front, 750 to 755 at the sides and 783 behind, and at cervicale's level behind it is 5.6 mm. The map is a sum of rounded piecewise-linear moves, not a solve over runs, so a change moves nothing outside its own stretch: the trunk below suprasternale's window stays exactly, and the whole head moves 10.10 mm, the along-course part of a 10 mm longer offset. A solved run map (`AutoMovieHumanCourseRuns.smooth`) had lent each neighbouring run a little, -0.22 mm below suprasternale and 10.15 to 10.41 mm over the head, and the arm's root level solve refused that 0.5 mm under the arm.
 
 ### Open
 

@@ -176,6 +176,7 @@ export * from "./AutoMovieHumanNativeRadialContact";
 export * from "./AutoMovieHumanSegmentScaling";
 export * from "./AutoMovieHumanSkinDatum";
 export * from "./AutoMovieHumanF1SegmentLengths";
+export * from "./AutoMovieHumanF1TrunkLength";
 export * from "./AutoMovieHumanF1Datums";
 export * from "./AutoMovieHumanF1FieldModel";
 export * from "./AutoMovieHumanF1Centres";

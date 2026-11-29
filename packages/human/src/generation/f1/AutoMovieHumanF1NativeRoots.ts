@@ -14,6 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanConicLoft as H } from "../AutoMovieHumanConicLoft";
+import { AutoMovieHumanCourseRuns as Runs } from "../AutoMovieHumanCourseRuns";
+import { AutoMovieHumanF1NativeCalibration as Calibration } from "../AutoMovieHumanF1NativeCalibration";
+import { AutoMovieHumanF1NativeCourse as LengthCourse } from "../AutoMovieHumanF1NativeCourse";
+import { AutoMovieHumanF1NativeRootLaw as Root } from "../AutoMovieHumanF1NativeRootLaw";
+import { AutoMovieHumanF1RootRails } from "../AutoMovieHumanF1RootRails";
+import { AutoMovieHumanF1TrunkLength as Trunk } from "../AutoMovieHumanF1TrunkLength";
 import { AutoMovieHumanNativeControlLaw as N } from "../AutoMovieHumanNativeControlLaw";
 import { AutoMovieHumanNativeFamily as Native } from "../AutoMovieHumanNativeFamily";
 import { AutoMovieHumanNativeFeatureLaw } from "../AutoMovieHumanNativeFeatureLaw";
@@ -22,11 +28,7 @@ import { AutoMovieHumanPeriodicRailRange } from "../AutoMovieHumanPeriodicRailRa
 import { AutoMovieHumanSegmentFrame as F } from "../AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanF1ArmEnd } from "./AutoMovieHumanF1ArmEnd";
 import type { AutoMovieHumanF1NativeBuild as Build } from "./AutoMovieHumanF1NativeBuild";
-import { AutoMovieHumanF1NativeCalibration as Calibration } from "../AutoMovieHumanF1NativeCalibration";
-import { AutoMovieHumanF1NativeCourse as LengthCourse } from "../AutoMovieHumanF1NativeCourse";
 import { AutoMovieHumanF1NativeRootContact as Contact } from "./AutoMovieHumanF1NativeRootContact";
-import { AutoMovieHumanF1NativeRootLaw as Root } from "../AutoMovieHumanF1NativeRootLaw";
-import { AutoMovieHumanF1RootRails } from "../AutoMovieHumanF1RootRails";
 
 /*
  * Create F1 native root sources.
@@ -102,15 +104,20 @@ export namespace AutoMovieHumanF1NativeRoots {
       new Map();
     const rootFailures: string[] = [];
     const parentSource: IAutoMovieViewPart = H.source(family("trunk"));
+    const trunkMap: Runs.IMap = Trunk.map(bone.frames);
     /*
      * Reuse original calibration and resolve a current candidate from the same
      * wall/field invocation.
      */
-    function prepareRoot(
+    /*
+     * The original root's calibration, read once per side from the original sources.
+     */
+    function calibrationOf(
       name: "arm" | "breast" | "nose",
       side: 1 | -1,
-    ): IAutoMovieHumanF1NativeRoot.IPrepared {
-      const key: string = original.body[name].name + (side < 0 ? ".mirror" : "");
+    ): IAutoMovieHumanF1NativeRoot.ICalibration {
+      const key: string =
+        original.body[name].name + (side < 0 ? ".mirror" : "");
       const prior: IAutoMovieHumanConicLoft.IFamily = original.body[name];
       let calibration: IAutoMovieHumanF1NativeRoot.ICalibration | undefined =
         rootCalibrations.get(key);
@@ -152,10 +159,46 @@ export namespace AutoMovieHumanF1NativeRoots {
         });
         rootCalibrations.set(key, calibration);
       }
+      return calibration;
+    }
+    /*
+     * How the trunk's map stretches the wall under a root along the trunk's course: the breast's root spans the chest from the inframammary
+     * fold toward the axilla, where the map's ratio follows the chest point's and the axilla's covariation
+     * (`AutoMovieHumanF1TrunkLength`), so the root and the mound on it stretch with the wall. The map's mean ratio over the root's
+     * stations multiplies the root's caliper along the trunk (its chart's u, `breast.up`). Moved rigidly by the wall at its anchor
+     * instead, the breast stood 8 mm off the wall under it at a tenth more trunk length, a rim round its foot.
+     */
+    function wallStretch(name: keyof IFields["roots"]): number {
+      if (name !== "breast" || trunkMap === Runs.identity) return 1;
+      const stations: number[] = calibrationOf(name, 1).charts.map(
+        ([station]: [number, number]): number => station,
+      );
+      const [low, high]: [number, number] = [
+        Math.min(...stations),
+        Math.max(...stations),
+      ];
+      return (trunkMap(high) - trunkMap(low)) / (high - low);
+    }
+    /*
+     * The root's caliper ratio, with the wall's stretch along the trunk.
+     */
+    function rootScale(name: keyof IFields["roots"]): AutoMovieVector2Tuple {
+      const r: AutoMovieVector2Tuple = ratio(rootField(name), zero.roots[name]);
+      const k: number = wallStretch(name);
+      return k === 1 ? r : [r[0] * k, r[1]];
+    }
+    function prepareRoot(
+      name: "arm" | "breast" | "nose",
+      side: 1 | -1,
+    ): IAutoMovieHumanF1NativeRoot.IPrepared {
+      const key: string =
+        original.body[name].name + (side < 0 ? ".mirror" : "");
+      const calibration: IAutoMovieHumanF1NativeRoot.ICalibration =
+        calibrationOf(name, side);
       const prepared: IAutoMovieHumanF1NativeRoot.IPrepared = Root.prepare(
         calibration,
         parentSource,
-        ratio(rootField(name), zero.roots[name]),
+        rootScale(name),
       );
       rootPrepared.set(key, prepared);
       return prepared;
@@ -168,14 +211,15 @@ export namespace AutoMovieHumanF1NativeRoots {
       try {
         const prior: IAutoMovieHumanConicLoft.IFamily = original.body[name],
           placed: IAutoMovieHumanConicLoft.IFamily = bone.body[name];
-        const rootRatio: AutoMovieVector2Tuple = ratio(
-          rootField(name),
-          zero.roots[name],
-        );
+        const rootRatio: AutoMovieVector2Tuple = rootScale(name);
         const rail: number = prior.knots[0]! + RAIL[name];
         const originalRange: readonly [number, number] =
           name === "arm" || name === "nose"
-            ? AutoMovieHumanPeriodicRailRange.of(name === "arm" ? AutoMovieHumanF1RootRails.arm : AutoMovieHumanF1RootRails.nose)
+            ? AutoMovieHumanPeriodicRailRange.of(
+                name === "arm"
+                  ? AutoMovieHumanF1RootRails.arm
+                  : AutoMovieHumanF1RootRails.nose,
+              )
             : [RAIL[name], RAIL[name]];
         const originalMinimum: number = prior.knots[0]! + originalRange[0],
           originalMaximum: number = prior.knots[0]! + originalRange[1];
@@ -206,14 +250,29 @@ export namespace AutoMovieHumanF1NativeRoots {
         );
         const moved: boolean =
           name === "arm" && !LengthCourse.unchanged(prior, placed);
+        // The bone's course already carries the chain's move of the root's first centre (a trunk length moves the thorax and
+        // its children), and the root law adds the wall's own move at its anchor (`AutoMovieHumanF1NativeRootLaw.prepare`).
+        // The chain's move is taken out of the bone's course before the law carries it, so the root follows the wall once:
+        // carried twice, a tenth longer trunk lifted the arm's root 97 mm for the wall's 51 and the root's level solve refused it.
+        const chainMove: AutoMovieVector3Tuple = F.sub(
+          placed.centres[0]! as AutoMovieVector3Tuple,
+          prior.centres[0]! as AutoMovieVector3Tuple,
+        );
         const skin: IAutoMovieViewAxis.IAxis =
           prepared !== undefined
             ? moved
-              ? prepared.cutterAxis(boneAxis)
+              ? prepared.cutterAxis(
+                  chainMove.every((x: number): boolean => x === 0)
+                    ? boneAxis
+                    : translated(boneAxis, F.scale(chainMove, -1)),
+                )
               : prepared.axis
             : translated(
                 priorAxis,
-                F.sub(skinPoint(priorAxis.at(0).origin), priorAxis.at(0).origin),
+                F.sub(
+                  skinPoint(priorAxis.at(0).origin),
+                  priorAxis.at(0).origin,
+                ),
               );
 
         // The part's own scale past its root, as a station function with its jet (the native source applies it
@@ -240,18 +299,21 @@ export namespace AutoMovieHumanF1NativeRoots {
 
         // Semantic feature ownership is fixed on the original material scope,
         // before the edited rail/range is computed.
-        function featureScale(net: IAutoMovieLoftRelief): AutoMovieVector2Tuple {
+        function featureScale(
+          net: IAutoMovieLoftRelief,
+        ): AutoMovieVector2Tuple {
           return net.name === name + ".hollow.0" ||
             (name === "nose" && net.name === "nose.side")
             ? rootRatio
             : own((net.stations.start + net.stations.end) / 2);
         }
-        const features: IAutoMovieLoftRelief[] = AutoMovieHumanNativeFeatureLaw.resolve(
-          prior.reliefs ?? [],
-          placed.reliefs ?? [],
-          featureScale,
-          forward,
-        );
+        const features: IAutoMovieLoftRelief[] =
+          AutoMovieHumanNativeFeatureLaw.resolve(
+            prior.reliefs ?? [],
+            placed.reliefs ?? [],
+            featureScale,
+            forward,
+          );
         const rootTargets: ReadonlyMap<string, IAutoMovieViewPart> = targets(
           prior,
           sourceAxis,
@@ -263,20 +325,21 @@ export namespace AutoMovieHumanF1NativeRoots {
         // Tape candidates request these same native source controls, not a port.
         // Their original material junction/range is independent of the parent cut solve.
         if (prepared !== undefined && request.scope === "all") {
-          const primary: IAutoMovieHumanF1NativeRoot.IRootSpec = prepared.resolve(
-            rootTargets.get(prior.name)!,
-          );
+          const primary: IAutoMovieHumanF1NativeRoot.IRootSpec =
+            prepared.resolve(rootTargets.get(prior.name)!);
           rootPorts.set(prior.name, primary);
           minimumRail = primary.range[0];
           maximumRail = primary.range[1];
-          if (request.scope === "all" && (name === "arm" || name === "breast")) {
+          if (
+            request.scope === "all" &&
+            (name === "arm" || name === "breast")
+          ) {
             const mirrored: IAutoMovieHumanF1NativeRoot.IPrepared = prepareRoot(
               name,
               -1,
             );
-            const spec: IAutoMovieHumanF1NativeRoot.IRootSpec = mirrored.resolve(
-              rootTargets.get(prior.name + ".mirror")!,
-            );
+            const spec: IAutoMovieHumanF1NativeRoot.IRootSpec =
+              mirrored.resolve(rootTargets.get(prior.name + ".mirror")!);
             rootPorts.set(prior.name + ".mirror", spec);
             minimumRail = Math.min(minimumRail, spec.range[0]);
             maximumRail = Math.max(maximumRail, spec.range[1]);
@@ -309,7 +372,10 @@ export namespace AutoMovieHumanF1NativeRoots {
                   station: rail,
                 },
               ];
-        const siteTargets: readonly (readonly [number, AutoMovieVector2Tuple])[] =
+        const siteTargets: readonly (readonly [
+          number,
+          AutoMovieVector2Tuple,
+        ])[] =
           name === "arm"
             ? ARM.filter(([key]): boolean => key !== "wrist").map(
                 ([key, s]): readonly [number, AutoMovieVector2Tuple] => [
@@ -381,17 +447,22 @@ export namespace AutoMovieHumanF1NativeRoots {
         );
       } catch (error: unknown) {
         rootFailures.push(
-          name + ": " + (error instanceof Error ? error.message : String(error)),
+          name +
+            ": " +
+            (error instanceof Error ? error.message : String(error)),
         );
       }
     }
     if (rootFailures.length > 0)
       throw new Error(
-        "native shared-root source admission failed:\n" + rootFailures.join("\n"),
+        "native shared-root source admission failed:\n" +
+          rootFailures.join("\n"),
       );
 
-    const seedControls: Map<string, IAutoMovieHumanF1NativeRoot.ISeedTransport> =
-      new Map();
+    const seedControls: Map<
+      string,
+      IAutoMovieHumanF1NativeRoot.ISeedTransport
+    > = new Map();
     /*
      * Issue the original search or named material point from this same
      * root/source owner.
@@ -430,7 +501,8 @@ export namespace AutoMovieHumanF1NativeRoots {
       name: "arm" | "breast" | "nose",
       side: 1 | -1,
     ): IAutoMovieConstructionPortLoop {
-      const key: string = original.body[name].name + (side < 0 ? ".mirror" : "");
+      const key: string =
+        original.body[name].name + (side < 0 ? ".mirror" : "");
       const spec: IAutoMovieHumanF1NativeRoot.IRootSpec | undefined =
         rootPorts.get(key);
       if (spec === undefined)
@@ -513,7 +585,9 @@ interface IContext {
 
 /** Named shapes of `IContext`. */
 namespace IContext {
-  export interface IMapsEntry { forward: (s: number) => number }
+  export interface IMapsEntry {
+    forward: (s: number) => number;
+  }
 }
 
 /*
