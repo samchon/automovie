@@ -50,4 +50,5 @@ export * from "./AutoMovieEngineMotionRetargeting";
 export * from "./AutoMovieEngineMotionTrajectory";
 export * from "./AutoMovieEngineHumanoidLegChains";
 export * from "./AutoMovieEngineLocomoteGroundEpsilon";
+export * from "./AutoMovieEngineMotionWarp";
 export * from "./AutoMovieEnginePlantResidualEpsilon";

@@ -750,5 +750,6 @@ export type * from "./IAutoMovieCreateDynamicActorExtendClip";
 export type * from "./IAutoMovieCreateDynamicActorJabClip";
 export type * from "./IAutoMovieCreateDynamicActorPoseClip";
 export type * from "./IAutoMovieMaskedContent";
+export type * from "./IAutoMovieMotionWarp";
 export type * from "./IAutoMoviePoseLayer";
 export type * from "./IAutoMovieResumeActorSynthesisRuntime";
