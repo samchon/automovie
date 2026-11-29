@@ -49,22 +49,21 @@ export function test_recovery_fitting_margin_slide(): void {
       gradient: [at[0]! - p[0], at[1]! - p[1]],
       lambda,
       current: cost(at),
-      trial: (delta: readonly number[]): number | null => {
-        const next: number[] = [at[0]! + delta[0]!, at[1]! + delta[1]!];
-        return inside(next) >= 0 ? cost(next) : null;
-      },
-      crossed: (delta: readonly number[]): FamilyConicFit.ICrossed[] => {
+      trial: (delta: readonly number[]): FamilyConicFit.ITrial => {
         const next: number[] = [at[0]! + delta[0]!, at[1]! + delta[1]!];
         return inside(next) >= 0
-          ? []
-          : [
-              {
-                key: "disk",
-                value: inside(at),
-                after: inside(next),
-                gradient: [-2 * at[0]!, -2 * at[1]!],
-              },
-            ];
+          ? { cost: cost(next) }
+          : {
+              cost: null,
+              crossed: (): FamilyConicFit.ICrossed[] => [
+                {
+                  key: "disk",
+                  value: inside(at),
+                  after: inside(next),
+                  gradient: [-2 * at[0]!, -2 * at[1]!],
+                },
+              ],
+            };
       },
     });
     if (found === null) break;
