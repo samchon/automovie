@@ -11,11 +11,28 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 /** Constructs the rail carriage archetype from its recipe. */
 export namespace AutoMovieArchetypeRailCarriage {
   /**
-   * Fixed shell dimensions, named carriage contacts and the authored seat
-   * height.
+   * The affordance ids. The car's origin is centred at rail-top height, `Z`
+   * runs along the track and the platform side is `+X`:
    *
-   * Boarding supports and hand contact at the principal bay plus the positive-Z
-   * leader and negative-Z follower of each paired door.
+   * - `threshold`: the floor strip just inside the principal doorway at `Z = 0`,
+   *   an unrotated surface with `+Y` up, where a boarding passenger first
+   *   steps.
+   * - `doorway`: the principal bay's opening in the `+X` side, an aperture two
+   *   door leaves wide and the door's height tall, passed through to board.
+   * - `aisle`: the cabin floor along the car's middle, an unrotated surface with
+   *   `+Y` up, where passengers stand and walk.
+   * - `seat`: the aisle-side seat on the `-X` side, facing `+Z`, its pad at the
+   *   `seatHeight` above the floor, with a backrest.
+   * - `grabRail`: the vertical pole just inside the principal bay, a bar from the
+   *   floor to the ceiling held in a power grip round its 1.375 in; any turn
+   *   about it is the same grasp.
+   * - `door`, `rearDoor`, `frontDoor`: the leading leaves of the platform side's
+   *   three door pairs at `Z = 0`, `-Z` and `+Z`, each a slider whose travel,
+   *   one leaf's width, opens it along `+Z`.
+   * - `farDoor0`, `farDoor1`, `farDoor2`: the leading leaves of the far side's
+   *   three pairs from `-Z` to `+Z`, framed the same way.
+   * - `doorFollower` and the like: each pair's following leaf, which moves along
+   *   `-Z` by the same travel as its leader.
    */
   export type Affordance =
     | "threshold"

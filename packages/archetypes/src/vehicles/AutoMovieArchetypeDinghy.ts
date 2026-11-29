@@ -60,11 +60,35 @@ export namespace AutoMovieArchetypeDinghy {
 
   /* Reference dimensions and the model's named crew and rig contacts. */
   /**
-   * Standing surfaces, control joints, line guides, and grip sites.
+   * The affordance ids. The bow points along `+Z` and the waterline is `Y = 0`:
    *
-   * `helmDeck` and `crewDeck` bound the two stands. `boom` carries `clew`.
-   * `sheetBlock`, `sheetSwing`, and `sheetLift` locate and pose `mainSheet`.
-   * `rudder` carries `tillerEnd` and the extension joints that pose `tiller`.
+   * - `helmDeck`, `crewDeck`: the cockpit floor's two stands, the helm's 0.3 m
+   *   aft of the middle and the crew's 0.8 m forward, each an unrotated surface
+   *   frame with `+Y` up, 0.76 m long along `Z` and most of the beam wide.
+   * - `boom`: the boom's gooseneck at the mast, a hinge with a vertical `+Y` axis
+   *   that swings the boom and the sail up to 65 degrees to either side.
+   * - `clew`: the boom's aft end, where the sheet attaches, an unrotated socket
+   *   riding `boom`.
+   * - `sheetBlock`: the mainsheet's block on the cockpit floor near the middle,
+   *   an unrotated socket the sheet runs through from the clew.
+   * - `sheetSwing`: the sheet tail's swing about the block's vertical, up to 180
+   *   degrees to either side, so it leaves the block toward the helm's hand.
+   * - `sheetLift`: the tail's lift about a level axis at the block, up to 40
+   *   degrees one way and 60 the other, riding `sheetSwing`.
+   * - `mainSheet`: the sheet's free tail, a 0.6 m rope the helm's forward hand
+   *   holds anywhere along it in a power grip round its 18 mm, riding
+   *   `sheetLift`; any turn about it is the same grasp.
+   * - `rudder`: the rudder's pivot at the stern, a hinge with a vertical `+Y`
+   *   axis that turns the blade and tiller up to 40 degrees to either side.
+   * - `tillerEnd`: the tiller's forward end, an unrotated socket riding `rudder`,
+   *   where the extension's joint sits.
+   * - `extensionSwing`: the extension's swing about the tiller end's vertical, up
+   *   to 120 degrees to either side, riding `rudder`.
+   * - `extensionLift`: the extension's lift about a level axis at the tiller's
+   *   end, up to 90 degrees up and 20 down, riding `extensionSwing`.
+   * - `tiller`: the extension's grip, 60% of the way to its tip, a 0.5 m handle
+   *   the helm's aft hand holds in a power grip round its 25 mm, riding
+   *   `extensionLift`.
    */
   export type Affordance =
     | "helmDeck"

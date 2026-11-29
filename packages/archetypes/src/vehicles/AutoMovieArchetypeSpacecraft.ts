@@ -15,10 +15,11 @@ export namespace AutoMovieArchetypeSpacecraft {
   /**
    * A fictional civilian spacecraft set with an occupiable cabin, rear boarding
    * hatch and forward crew station. The cabin floor is at Y=0, the blunt nose
-   * faces +Z and boarding proceeds along +Z from the walkway. The hatch is closed
-   * at rest and swings 90 degrees out to -Z on its -X jamb. Two starboard
-   * handrails stage a clear glide alongside the crew furniture. Their color and
-   * function follow the mobility aid guidance in {@link MOBILITY_AIDS}.
+   * faces +Z and boarding proceeds along +Z from the walkway. The hatch is
+   * closed at rest and swings 90 degrees out to -Z on its -X jamb. Two
+   * starboard handrails stage a clear glide alongside the crew furniture. Their
+   * color and function follow the mobility aid guidance in
+   * {@link MOBILITY_AIDS}.
    *
    * @param params The model id and any fixed dimensions in metres.
    * @param seed A number that draws the remaining dimensions. With no seed,
@@ -389,8 +390,31 @@ export namespace AutoMovieArchetypeSpacecraft {
 
   /* The spacecraft's typed contacts, dimensions and fictional staging bands. */
   /**
-   * Contacts for the walking route, hatch articulation, cabin mobility and
-   * forward crew station.
+   * The affordance ids. The nose faces `+Z`, the cabin floor is `Y = 0` and
+   * boarding runs along `+Z` from the rear:
+   *
+   * - `boardingWalkway`: the walkway behind the rear hatch, an unrotated surface
+   *   with `+Y` up, the hatch's width across and `walkwayLength` long.
+   * - `boardingOpening`: the rear hatch's opening in the rear wall, an unrotated
+   *   aperture `hatchWidth` wide and `hatchHeight` tall.
+   * - `boardingHatch`: the hatch leaf's hinge on the opening's `-X` jamb, an
+   *   unrotated frame halfway up the hatch, whose travel swings the leaf out
+   *   toward `-Z` by up to 90 degrees; it carries the leaf and its grip.
+   * - `boardingHandle`: the hatch leaf's outside grip, a 0.18 m upright handle
+   *   held in a power grip round its 32 mm at 1.03 m up, riding
+   *   `boardingHatch`; the grasp exists at one turn only.
+   * - `cabinFloor`: the cabin's floor from the rear wall to the nose's shoulder,
+   *   an unrotated surface the hatch's width across, where the crew walk.
+   * - `aftHandrail`, `forwardHandrail`: the two handrails on the starboard (`-X`)
+   *   wall, 1.2 m and 3.6 m forward of the rear wall at 1.63 m up, each a 0.32
+   *   m bar along `Z` held in a power grip round its 32 mm, its `+Y` pointing
+   *   out from the wall; any turn about it is the same grasp.
+   * - `crewSeat`: the crew seat at the forward station on the port side, an
+   *   unrotated seat frame at its front edge 0.46 m up, facing `+Z`, 0.52 m
+   *   wide and 0.48 m deep with a 0.5 m back.
+   * - `controlConsole`: the console's top ahead of the seat, 0.86 m up, an
+   *   unrotated surface 0.72 m wide and 0.44 m deep, where the crew's hands
+   *   work the controls.
    */
   export type Affordance =
     | "boardingWalkway"

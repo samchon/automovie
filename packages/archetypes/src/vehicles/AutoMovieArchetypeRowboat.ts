@@ -39,9 +39,11 @@ export namespace AutoMovieArchetypeRowboat {
   export type Dimension = AutoMovieArchetypeBoat.Dimension;
 
   /**
-   * The boat construction's contact set, which the rowing ride reads. This
-   * producer builds bow, floor, gunwale, leftHandle, leftOar, leftOarlock,
-   * rightHandle, rightOar, rightOarlock, stern, sternSeat, thwart0, thwart1.
+   * The boats' shared affordance ids, documented on
+   * `AutoMovieArchetypeBoat.Affordance`, which the rowing ride reads. This
+   * producer builds `bow`, `stern`, `floor`, `gunwale`, `thwart0`, `thwart1`,
+   * `sternSeat`, and each side's `leftOarlock`, `leftOar` and `leftHandle` and
+   * `rightOarlock`, `rightOar` and `rightHandle`.
    */
   export type Affordance = AutoMovieArchetypeBoat.Affordance;
 

@@ -51,8 +51,21 @@ export namespace AutoMovieArchetypeScenicShip {
   export type Dimension = "length" | "beam" | "draft" | "freeboard" | "mass";
 
   /**
-   * Deck walkway, the port entry, clear aft deck, helm standing area and
-   * aft-facing bench-edge seats on the oared profile.
+   * The affordance ids. The bow points along `+Z`, port is `+X`, and each deck
+   * surface lies at the `freeboard` height with `+Y` up:
+   *
+   * - `deck`: the 1 m walkway along the port side, two thirds of the hull's
+   *   `length` long, where crew walk fore and aft.
+   * - `boarding`: the entry through the port rail at the walkway's middle, a
+   *   surface 1.33 m along the hull and 1 m across, crossed inward to board.
+   * - `aftDeck`: the clear work area on the centreline aft of the middle, 38% of
+   *   the `beam` wide and 7% of the `length` long.
+   * - `helm`: the helmsman's standing area on the centreline, 0.85 m wide and
+   *   0.75 m long, near the stern or, on the wheelhouse profile, forward.
+   * - `rower-port-0` to `rower-port-3`, `rower-starboard-0` to
+   *   `rower-starboard-3`: on the oared profile only, the rowing benches inside
+   *   the walkways from aft to fore, each a seat 0.43 m above the deck, 0.7 m
+   *   wide and 0.34 m deep, facing aft.
    */
   export type Affordance =
     | "deck"

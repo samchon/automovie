@@ -169,9 +169,27 @@ export namespace AutoMovieArchetypeTransitBus {
   export type Dimension = "aisleWidth";
 
   /**
-   * Front and rear sliders, with their coupled leaves, apertures, thresholds
-   * and stanchions. The center aisle and a forward-facing passenger seat are
-   * shared staging contacts for both routes.
+   * The affordance ids. `+Z` points forward and the curb side is `-X`; each
+   * door bay has the same five ids, prefixed `front` or `rear`:
+   *
+   * - `frontDoor`, `rearDoor`: each bay's leading leaf, a slider whose travel,
+   *   one leaf's width, opens it along `+Z`.
+   * - `frontDoorFollower`, `rearDoorFollower`: each bay's other leaf, which moves
+   *   along `-Z` by the same travel as its leader.
+   * - `frontDoorway`, `rearDoorway`: each bay's opening in the curb-side wall, an
+   *   aperture two leaves wide and the door's height tall, framed at floor
+   *   level with `+Y` up and `+X` along `+Z`.
+   * - `frontThreshold`, `rearThreshold`: the floor strip just inside each
+   *   doorway, 0.39 m deep and two leaves long, an unrotated surface where a
+   *   boarding passenger first steps.
+   * - `frontGrabRail`, `rearGrabRail`: the stanchion beside each doorway in the
+   *   vestibule, a vertical bar from floor to ceiling held in a power grip
+   *   round its 1.375 in; any turn about it is the same grasp.
+   * - `aisle`: the centre aisle's floor along the bus, an unrotated surface the
+   *   `aisleWidth` across, level with the thresholds, where passengers stand
+   *   and walk.
+   * - `seat`: a forward-facing passenger seat on the street side (`+X`) next to
+   *   the aisle, with a backrest.
    */
   export type Affordance =
     | "frontDoor"

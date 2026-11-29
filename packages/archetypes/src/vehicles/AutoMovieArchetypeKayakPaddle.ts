@@ -92,7 +92,19 @@ export namespace AutoMovieArchetypeKayakPaddle {
   }
 
   /* The shaft dimensions, the two palm sites and the two wet blade edges. */
-  /** Left and right shaft grips and the tip at each blade's outer end. */
+  /**
+   * The affordance ids. The paddle lies along `X`, its shaft's middle at the
+   * origin and its left blade toward `+X`:
+   *
+   * - `leftGrip`, `rightGrip`: the hands' places on the shaft, 0.27 m to `+X` and
+   *   `-X`, each a 0.15 m handle held in a power grip round the 29 mm shaft,
+   *   its `+Y` up and its `+X` toward the middle; any turn about it is the same
+   *   grasp.
+   * - `leftTip`, `rightTip`: each blade's outer end at half the paddle's `length`
+   *   from the middle, a surface whose `+Y` points away from the shaft along
+   *   the paddle, two thirds of the `bladeWidth` across, where the blade enters
+   *   the water first.
+   */
   export type Affordance = "leftGrip" | "rightGrip" | "leftTip" | "rightTip";
   /** Overall length and blade dimensions in metres, mass in kilograms. */
   export type Dimension = "length" | "bladeLength" | "bladeWidth" | "mass";

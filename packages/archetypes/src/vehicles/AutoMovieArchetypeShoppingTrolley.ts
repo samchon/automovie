@@ -42,8 +42,9 @@ export namespace AutoMovieArchetypeShoppingTrolley {
     | "width";
 
   /**
-   * The createCart contact set its shared construction types. This producer
-   * builds handle, load.
+   * The carts' shared affordance ids, documented on
+   * `AutoMovieArchetypeCart.Affordance`. This producer builds the push bar's
+   * `handle` and the basket's `load`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 

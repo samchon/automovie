@@ -42,8 +42,9 @@ export namespace AutoMovieArchetypeWheelbarrow {
     | "width";
 
   /**
-   * The createCart contact set its shared construction types. This producer
-   * builds leftHandle, load, rightHandle.
+   * The carts' shared affordance ids, documented on
+   * `AutoMovieArchetypeCart.Affordance`. This producer builds the handgrips
+   * `leftHandle` and `rightHandle` and the tray's `load`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 

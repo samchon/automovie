@@ -43,8 +43,9 @@ export namespace AutoMovieArchetypeCanoe {
   export type Dimension = AutoMovieArchetypeBoat.Dimension;
 
   /**
-   * Shared boat contact identifiers. The canoe supplies `bow`, `stern`,
-   * `floor`, `gunwale`, `thwart0`, and `thwart1`.
+   * The boats' shared affordance ids, documented on
+   * `AutoMovieArchetypeBoat.Affordance`. This producer builds `bow`, `stern`,
+   * `floor`, `gunwale`, and the bow and stern seats `thwart0` and `thwart1`.
    */
   export type Affordance = AutoMovieArchetypeBoat.Affordance;
 

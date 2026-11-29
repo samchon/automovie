@@ -40,8 +40,9 @@ export namespace AutoMovieArchetypeLimber {
     | "wheelDiameter";
 
   /**
-   * The createCart contact set its shared construction types. This producer
-   * builds chest, coupling, leftSpin, pintle, rightSpin, seat.
+   * The carts' shared affordance ids, documented on
+   * `AutoMovieArchetypeCart.Affordance`. This producer builds `coupling`,
+   * `chest`, `seat`, `pintle`, `leftSpin` and `rightSpin`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 

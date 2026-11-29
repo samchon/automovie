@@ -44,9 +44,10 @@ export namespace AutoMovieArchetypeWagon {
     | "width";
 
   /**
-   * The createCart contact set its shared construction types. This producer
-   * builds bed, coupling, drawbarPitch, frontAxle, frontLeftSpin,
-   * frontRightSpin, rearLeftSpin, rearRightSpin.
+   * The carts' shared affordance ids, documented on
+   * `AutoMovieArchetypeCart.Affordance`. This producer builds `bed`,
+   * `coupling`, `drawbarPitch`, `frontAxle`, `frontLeftSpin`, `frontRightSpin`,
+   * `rearLeftSpin` and `rearRightSpin`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 

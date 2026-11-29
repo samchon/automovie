@@ -107,7 +107,16 @@ export namespace AutoMovieArchetypeKayak {
   }
 
   /* Fixed dimension sites and the three contact affordance names. */
-  /** The forward-facing seat and the two footbrace faces inside the cockpit. */
+  /**
+   * The affordance ids. The bow points along `+Z`:
+   *
+   * - `seat`: the cockpit's seat, an unrotated seat frame at its front edge
+   *   facing the bow, where the paddler sits.
+   * - `leftFoot`, `rightFoot`: the footbrace faces on `+X` and `-X`, 0.53 m ahead
+   *   of the middle, each tilted back 70 degrees toward the paddler so its `+Y`
+   *   points at the sole, 0.21 m along the toes by 0.105 m across; the
+   *   paddler's feet push on them (see `Brace`).
+   */
   export type Affordance = "seat" | Brace;
 
   /** Foot contact faces. `leftFoot` is on local `+X` and `rightFoot` on `-X`. */

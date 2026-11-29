@@ -43,9 +43,10 @@ export namespace AutoMovieArchetypeRickshaw {
     | "width";
 
   /**
-   * The createCart contact set its shared construction types. This producer
-   * builds coupling, footboard, leftShaft, leftSpin, rightShaft, rightSpin,
-   * seat.
+   * The carts' shared affordance ids, documented on
+   * `AutoMovieArchetypeCart.Affordance`. This producer builds `coupling`,
+   * `leftShaft`, `rightShaft`, `seat`, `footboard`, `leftSpin` and
+   * `rightSpin`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 

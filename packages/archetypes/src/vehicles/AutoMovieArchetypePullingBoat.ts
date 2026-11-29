@@ -35,9 +35,9 @@ export namespace AutoMovieArchetypePullingBoat {
   export type Dimension = AutoMovieArchetypeBoat.Dimension;
 
   /**
-   * The AutoMovieArchetypeBoat contact set its shared construction types. This
-   * producer builds bow, floor, gunwale, stern, thwart0, thwart1, thwart2,
-   * thwart3, thwart4.
+   * The boats' shared affordance ids, documented on
+   * `AutoMovieArchetypeBoat.Affordance`. This producer builds `bow`, `stern`,
+   * `floor`, `gunwale` and the five thwarts `thwart0` to `thwart4`.
    */
   export type Affordance = AutoMovieArchetypeBoat.Affordance;
 

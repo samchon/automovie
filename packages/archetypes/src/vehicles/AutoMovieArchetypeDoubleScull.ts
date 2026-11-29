@@ -68,11 +68,26 @@ export namespace AutoMovieArchetypeDoubleScull {
   /** Side suffix from the aft-facing rower's point of view. */
   export type Side = "Left" | "Right";
   /**
-   * Station-prefixed seats, slides, feet, handles, sweep and dip joints, and
-   * blade tips.
+   * The affordance ids, each prefixed by its `Station` (`bow` or `stroke`) and,
+   * for the oars and feet, its `Side` (`Left` or `Right` from the aft-facing
+   * rower's point of view). The bow points along `+Z`:
    *
-   * For example, `bowSlide` moves `bowSeat`. `bowLeftDip` rides `bowLeftSweep`,
-   * and carries `bowLeftHandle` and `bowLeftBladeTip`.
+   * - `bowSlide`, `strokeSlide`: each seat's slide on its rails, a slider whose
+   *   travel moves the seat up to 0.48 m along `+Z`, toward the bow, from its
+   *   catch position.
+   * - `bowSeat`, `strokeSeat`: each sliding seat, facing aft, riding its slide.
+   * - `bowLeftFoot` and the like: each footplate's surface, tilted back toward
+   *   the rower, where one foot pushes.
+   * - `bowLeftSweep` and the like: each oar's sweep about its lock's upright, a
+   *   wheel turning up to 60 degrees to either side.
+   * - `bowLeftDip` and the like: each oar's dip about a level axis at the lock,
+   *   up to 15 degrees one way and 20 the other, riding its sweep; it carries
+   *   the oar's grip, shaft and blade.
+   * - `bowLeftHandle` and the like: each oar's handle, a handle one hand holds in
+   *   a power grip round its 34 mm, riding its dip; any turn about it is the
+   *   same grasp.
+   * - `bowLeftBladeTip` and the like: each blade's outer end, a surface 0.22 m
+   *   deep whose `+Y` points out along the oar, riding its dip.
    */
   export type Affordance =
     | `${Station}${"Seat" | "Slide"}`

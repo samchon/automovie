@@ -43,8 +43,9 @@ export namespace AutoMovieArchetypeChariot {
     | "withersHeight";
 
   /**
-   * The createCart contact set its shared construction types. This producer
-   * builds coupling, floor, leftSpin, rightSpin, rim.
+   * The carts' shared affordance ids, documented on
+   * `AutoMovieArchetypeCart.Affordance`. This producer builds `coupling`,
+   * `floor`, `rim`, `leftSpin` and `rightSpin`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
