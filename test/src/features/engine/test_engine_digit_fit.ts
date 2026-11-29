@@ -145,8 +145,12 @@ const fit = (
  *    mm, the joints move at most 5 degrees per step and the original target's
  *    residual, once out of reach, only grows. Below that band the answer is
  *    bit-identical to the unsoftened fit.
- * 4. Opposition: either thumb's tip reaches its pinching index pad within 1 mm on
- *    every body of `EXTREMES`.
+ * 4. Opposition: either thumb's tip reaches the pad of an index in the tip pinch
+ *    within 1 mm on every body of `EXTREMES`. The index takes the tip pinch's
+ *    posture of An, Chao, Cooney and Linscheid's normative hand model (J
+ *    Biomech 1979, 12:775-788, as relayed by Ergonomic Evaluation of
+ *    Biomechanical Hand Function, PMC4372184): flexion 48 at the knuckle, 50
+ *    at the middle joint and 25 at the end joint.
  * 5. No fitted joint leaves its range.
  * 6. A zero, negative or non-finite radial rate is refused.
  *
@@ -415,19 +419,19 @@ export function test_engine_digit_fit(): void {
       const pinch: IAutoMoviePose = posed(person, [
         {
           bone: `${side}IndexProximal`,
-          flexion: 45,
+          flexion: 48,
           abduction: 0,
           twist: null,
         },
         {
           bone: `${side}IndexIntermediate`,
-          flexion: 45,
+          flexion: 50,
           abduction: null,
           twist: null,
         },
         {
           bone: `${side}IndexDistal`,
-          flexion: 30,
+          flexion: 25,
           abduction: null,
           twist: null,
         },

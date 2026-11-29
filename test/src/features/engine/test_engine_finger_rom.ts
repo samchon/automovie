@@ -32,10 +32,12 @@ const SPREAD: number = 8;
  * flexion 100-115; DIP flexion 80-90, extension 20; thumb MCP flexion 50-55;
  * thumb IP flexion 85-90, extension 0-5) and the thumb carpometacarpal arcs of
  * Cooney, Lucca, Chao and Linscheid 1981 (J Bone Joint Surg Am 63:1371-1381:
- * flexion-extension 53, abduction- adduction 42, axial rotation 17 degrees),
- * with the carpometacarpal's retroposition behind the palm's plane at the low
- * end of the normal 25-38 degrees of Barakat, Field and Taylor 2013 (Hand
- * 8(2):179-182).
+ * flexion-extension 53, abduction- adduction 42 degrees), with the
+ * carpometacarpal's retroposition behind the palm's plane at the low end of
+ * the normal 25-38 degrees of Barakat, Field and Taylor 2013 (Hand
+ * 8(2):179-182), and its pronation the 57-degree pronation-supination arc of a
+ * three-dimensional CT study in active motion (J Hand Surg Asian Pac Vol 2016,
+ * doi:10.1142/S2424835516500120).
  *
  * Scenarios:
  *
@@ -73,7 +75,7 @@ export function test_engine_finger_rom(): void {
     ThumbMetacarpal: {
       flexion: range(-25, 42),
       abduction: range(-26.5, 26.5),
-      twist: range(-8.5, 8.5),
+      twist: range(-28.5, 28.5),
     },
     ThumbProximal: { flexion: range(0, 55), abduction: null, twist: null },
     ThumbDistal: { flexion: range(-5, 90), abduction: null, twist: null },
