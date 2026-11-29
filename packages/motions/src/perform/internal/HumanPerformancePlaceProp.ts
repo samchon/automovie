@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
@@ -15,6 +16,7 @@ import { HumanPerformancePropSnapshot } from "./HumanPerformancePropSnapshot";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceRest } from "./HumanPerformanceRest";
 import { HumanPerformanceSite } from "./HumanPerformanceSite";
+import type { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanSegmentShown } from "./HumanSegmentShown";
 
@@ -99,11 +101,28 @@ export function HumanPerformancePlaceProp(
         HumanPerformanceRest(self, subject, seconds),
       launchAt: (seconds: number): IAutoMovieMotionPropLaunch | undefined =>
         HumanPropFlight.active(self, subject, seconds)?.published,
+      // A catch's own hands are this action's to place: left out of the
+      // flight from its launch (a sweep starts there) through the
+      // interception.
       flightApproach: (
         seconds: number,
         before: number,
+        reserved: readonly AutoMovieHumanSide[] = [],
       ): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =>
-        HumanPropFlight.approach(self, subject, seconds, before),
+        HumanPropFlight.approach(
+          self,
+          subject,
+          seconds,
+          before,
+          reserved.map(
+            (side: AutoMovieHumanSide): HumanPropCatchHands.IApproach => ({
+              subject: own,
+              side,
+              from: -Infinity,
+              until: seconds,
+            }),
+          ),
+        ),
       mountAt: (
         seconds: number,
       ):

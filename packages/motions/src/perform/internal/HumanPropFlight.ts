@@ -62,6 +62,10 @@ export namespace HumanPropFlight {
    * Parameter through: Optional film second limiting a point-in-time read during
    * placement. Full hit scans omit it, and completed performances always use
    * the final horizon.
+   * Parameter reserved: The hands a catch being planned takes the prop with,
+   * left out of what every flight meets over their span
+   * (`IAutoMovieMotionHumanPropReader.flightApproach`); such a reading is
+   * swept afresh, never the prepared one.
    * Returns: The flights.
    * When the final flight does not reach a staged
    * interception.
@@ -70,8 +74,12 @@ export namespace HumanPropFlight {
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
     through: number = Infinity,
+    reserved: readonly HumanPropCatchHands.IApproach[] = [],
   ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] {
-    return self.flights.get(subject) ?? sweep(self, subject, through);
+    return (
+      (reserved.length === 0 ? self.flights.get(subject) : undefined) ??
+      sweep(self, subject, through, reserved)
+    );
   }
 
   /*
@@ -82,12 +90,15 @@ export namespace HumanPropFlight {
    * Parameter subject: The prop.
    * Parameter through: Optional film second limiting a point-in-time read during
    * placement.
+   * Parameter reserved: The hands a catch being planned takes the prop with
+   * (`flights`).
    * Returns: The flights.
    */
   export function sweep(
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
     through: number = Infinity,
+    reserved: readonly HumanPropCatchHands.IApproach[] = [],
   ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] {
     // A launch reading its own prop while its flights are swept sees the
     // flights before it.
@@ -143,6 +154,7 @@ export namespace HumanPropFlight {
             launches[index + 1]?.seconds,
             launches[index + 1]?.source,
             launches[index + 1]?.launch.touching,
+            reserved,
           ),
         );
       if (!self.resolving) {
@@ -163,11 +175,13 @@ export namespace HumanPropFlight {
     subject: string,
     seconds: number,
     since: number = -Infinity,
+    reserved: readonly HumanPropCatchHands.IApproach[] = [],
   ): IAutoMovieMotionHumanPropFlight.IFlight | undefined {
     const list: readonly IAutoMovieMotionHumanPropFlight.IFlight[] = flights(
       self,
       subject,
       seconds,
+      reserved,
     );
     for (let index: number = list.length - 1; index >= 0; --index) {
       const flight: IAutoMovieMotionHumanPropFlight.IFlight = list[index]!;
@@ -182,19 +196,29 @@ export namespace HumanPropFlight {
   }
 
   /*
-   * Read two frames of one approach, without resweeping the placed flight at
-   * the earlier sample.
+   * Read two frames of one approach, and any other on the same flight, without
+   * resweeping it (`IAutoMovieMotionHumanPropReader.flightApproach`).
+   * Parameter self: The performance.
+   * Parameter subject: The prop.
+   * Parameter seconds: The later film second, at interception.
+   * Parameter before: An earlier film second on the same launch.
+   * Parameter reserved: The hands a catch being planned takes the prop with
+   * (`flights`).
+   * Returns: The approach, if one flight owns both seconds.
    */
   export function approach(
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
     seconds: number,
     before: number,
+    reserved: readonly HumanPropCatchHands.IApproach[] = [],
   ): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined {
     const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined = active(
       self,
       subject,
       seconds,
+      -Infinity,
+      reserved,
     );
     if (flight === undefined || before < flight.launch || before > seconds)
       return undefined;
@@ -205,6 +229,8 @@ export namespace HumanPropFlight {
     );
     return {
       launch: flight.published,
+      sample: (at: number): IAutoMovieRigidTransform =>
+        HumanPropFlightFrame.sample(self, flight, at),
       frame,
       before:
         before === seconds
@@ -399,7 +425,8 @@ export namespace HumanPropFlight {
 
   /*
    * Fly one launch to its first contact and on, by the outcome its body's data
-   * give.
+   * give. The placed capture's hands over their fitted approach, and a catch
+   * being planned's reserved hands, are left out of what it meets.
    */
   function fly(
     self: IAutoMovieMotionHumanPerformanceState,
@@ -411,6 +438,7 @@ export namespace HumanPropFlight {
     nextLaunch: number | undefined,
     successor: IAutoMovieMotionHumanPropFlight.IFlight["source"] | undefined,
     touching: IAutoMovieMotionPropLaunch["touching"],
+    reserved: readonly HumanPropCatchHands.IApproach[],
   ): IAutoMovieMotionHumanPropFlight.IFlight {
     // The prop leaves from where it is shown at the launch, when a grip
     // shows it there; a prop set on its way leaves from the launch's point.
@@ -462,8 +490,10 @@ export namespace HumanPropFlight {
       ...(capturedAt === undefined ? {} : { capturedAt }),
     };
     if (through <= 0) return flight;
-    const captureHands: readonly HumanPropCatchHands.IApproach[] =
-      HumanPropCatchHands.forLaunch(launch, grips, capturedAt);
+    const captureHands: readonly HumanPropCatchHands.IApproach[] = [
+      ...HumanPropCatchHands.forLaunch(launch, grips, capturedAt),
+      ...reserved,
+    ];
 
     // A later launch that ends this flight meets the prop by its own fit,
     // so the props its performer holds then are that launch's to meet.

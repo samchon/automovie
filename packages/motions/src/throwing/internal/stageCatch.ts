@@ -23,7 +23,10 @@ import { catchObject } from "./catchObject";
  * prop must reach the base law's interception point on its actual flight before
  * this law gives its grip custody of the prop. An authored `intercept` reads
  * that flight at release plus its seconds, including any intervening rebound,
- * and uses the same arm planner. The interception second is the flight's
+ * and uses the same arm planner. The flight is read with the catching hands
+ * left out of what it meets, since this plan places them and the admitted
+ * capture's hands are left out alike, so the stock pose of a carrier's hand
+ * deflects no ball it is about to take. The interception second is the flight's
  * provisional planning horizon, so a long pass is caught after the thrower's
  * action has ended. Final flight admission checks that the launch survives and
  * its frame matches the grip.
@@ -72,6 +75,10 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
 
     const released: number = source.start + launch.seconds;
     const specified: number | undefined = context.params.intercept;
+    const hands: readonly AutoMovieHumanSide[] =
+      context.params.hands === "one"
+        ? [context.params.hand ?? "right"]
+        : ["left", "right"];
     const sphereHands: boolean =
       specified !== undefined &&
       launch.sphere !== undefined &&
@@ -99,8 +106,18 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
           fix: "give positive seconds after release, within the catcher's window",
         });
       const previous: number = at - Math.min((at - released) / 2, 1e-4);
-      approach = reader.flightApproach?.(at, previous);
-      if (approach?.launch !== launch)
+      // The flight as the catch takes it: its hands, which this plan places,
+      // are no obstacle on the way, as the admitted capture's are not. They
+      // are reserved from the release through the interception, wider than
+      // the admission's [handContactFrom, capture], because the reception's
+      // start is this plan's own output and the hands' pose before it is the
+      // carrier's, which the plan replaces. The final admission sweeps the
+      // flight again over the planned arm, so nothing this leaves out goes
+      // unread.
+      const reading: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
+        reader.flightApproach?.(at, previous, hands);
+      approach = reading;
+      if (reading === undefined || reading.launch !== launch)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "partner",
@@ -108,10 +125,10 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
           reason: "the anchored launch must own the prop at interception",
           fix: "place the catch before another grip or launch takes the prop",
         });
-      const expected: IAutoMovieVector3 = centre(approach.frame);
+      const expected: IAutoMovieVector3 = centre(reading.frame);
       const movement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         expected,
-        centre(approach.before),
+        centre(reading.before),
       );
       if (AutoMovieEngineVector3.length(movement) <= 0)
         throw new AutoMovieMotionHumanRefusal({
@@ -128,7 +145,9 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
         before: (seconds: number): IAutoMovieVector3 =>
           seconds >= at - context.start
             ? expected
-            : centre(reader.frame(Math.max(released, context.start + seconds))),
+            : centre(
+                reading.sample(Math.max(released, context.start + seconds)),
+              ),
       };
     }
     const plan: IAutoMovieMotionHumanCatchObject.IPlan = catchObject.plan(
@@ -153,7 +172,8 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
     const placedAt: number = context.start + contact;
     const approached:
       | IAutoMovieMotionHumanPropReader.IFlightApproach
-      | undefined = approach ?? reader.flightApproach?.(placedAt, placedAt);
+      | undefined =
+      approach ?? reader.flightApproach?.(placedAt, placedAt, hands);
     if (
       (approached === undefined
         ? reader.launchAt?.(placedAt)
@@ -206,10 +226,6 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
         fix: "align the published launch and the catch on the same unobstructed path",
       });
 
-    const hands: readonly AutoMovieHumanSide[] =
-      context.params.hands === "one"
-        ? [context.params.hand ?? "right"]
-        : ["left", "right"];
     // The catching hands are this plan's own: name them, so over a
     // carrier the overlay keeps posing a hand that holds the ball instead
     // of handing it to the carrier's carry fit.
