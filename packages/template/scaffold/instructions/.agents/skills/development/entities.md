@@ -14,7 +14,7 @@ Prepare cast bodies from their records and share the same body between drawing a
 
 A person has no modeled surface of its own: clothing, a face and a build beyond the body facts stay out.
 
-Attach worn and held equipment as objects.
+Attach worn and held equipment as objects, fitted to the wearer under [rigging](../3d-modeling/rigging.md#binding). Hang a sheath or scabbard with `AutoMovieMotionHumanDress.Sheath.hang` from `@automovie/motions`.
 
 ### Objects
 

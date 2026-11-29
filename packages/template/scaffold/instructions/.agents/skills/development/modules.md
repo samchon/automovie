@@ -1,6 +1,6 @@
 # Modules
 
-Read the existing source and relevant installed APIs before implementing a capability. Give each module explicit inputs, outputs and state ownership. Test what the module owns and verify the composition through its consumer.
+Read the existing source and relevant installed APIs before implementing a capability. Pass the installed packages finite, in-range values as their JSDoc states; they trust their declared types and do not refuse a `NaN` or out-of-range number. Give each module explicit inputs, outputs and state ownership. Test what the module owns and verify the composition through its consumer.
 
 ## How the parts work together
 

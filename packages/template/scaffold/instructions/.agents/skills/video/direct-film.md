@@ -67,6 +67,8 @@ Use an external renderer only through a documented scene export. Report unsuppor
 
 Return the camera response from the film's `optics`, in the film module as [source layout](../development/source-layout.md#source) places it. The response holds the exposure in EV100, the white balance as the key light's kelvin, the tone curve, any glare around practical lamps and bright windows, and the adopted grade as ASC CDL values.
 
+Choose the tone curve by the look, as `AutoMovieToneMapping`'s JSDoc describes each: `neutral` keeps every input's hue, `agx` rolls highlights off toward white more gently than ACES, and `acesFilmic` desaturates and turns the hue of saturated highlights.
+
 Without `optics`, physical light renders white, and the film's `shading` and any staged `medium` are refused.
 
 Meter each scene's key subject with `AutoMovieEngineExposure.meterAutoMovieIlluminance` from `@automovie/engine` under the metering rule [project context](../production/project-context.md#finishing-approach) records, and set `ev100` from `AutoMovieEngineExposure.autoMovieIncidentEv100` of its lux. Run `AutoMovieEngineExposure.checkAutoMovieExposureContinuity` over the film's cuts, grouped by screenplay scene, and mark each exposure change the screenplay decided with `change: true`. Check the camera response against the adopted look, metering rule and screenplay.

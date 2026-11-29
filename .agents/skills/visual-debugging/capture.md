@@ -31,6 +31,7 @@ Select the coverage the questions need:
 - the whole, as a viewer first meets it;
 - each unit alone;
 - each unit with the neighbors it touches or shares a boundary with;
+- each stage of a staged build-up, with the parts not yet built hidden;
 - each defect's region.
 
 Select by the subject's own group and part names. Keep enough reference or surrounding geometry visible to judge placement and depth. Confirm the selection in the capture record.
@@ -58,6 +59,8 @@ Use focused stills for diagnosis and separate continuous 1× playback for pace.
 Read contact sheets with labeled cells. Open full-size stills for detail that decides the finding.
 
 Use the reading model's documented image limits and enough pixels per cell to see the deciding detail. Split oversized sheets and open full-size stills or crops when necessary. For GPT image inputs, see [Images and vision](https://developers.openai.com/api/docs/guides/images-vision#analyze-images).
+
+Where a pixel's owner is in doubt, ask the capture what lies under it instead of guessing from color.
 
 Mark missing cells with their cause and leave them unverified.
 

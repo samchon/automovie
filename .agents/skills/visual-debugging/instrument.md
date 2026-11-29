@@ -63,9 +63,9 @@ Follow the [reader budget](capture.md#stills-and-sheets). Default to a 1568 px l
 
 ### Record
 
-Write stills, sheets and record in the capture or round folder. List files before writing and mark complete after the last write. Refuse folders with unlisted files. Replace interrupted captures on rerun.
+Write stills, sheets and record in the capture or round folder. List files before writing and mark complete after the last write. Refuse folders with unlisted files. Replace an interrupted capture on rerun, unless `--resume` asks to reuse the stills it proved for the same plan and source; resuming needs the production in a git checkout.
 
-Record revision, request, budget, layout, times and event windows. Per drawn cell, record path, hash, backend, camera and topmost matches and counts for each pattern. Record and mark failed cells with their cause.
+Record revision, request, budget, layout, times and event windows. Record each cell's outcome by `success`. Per drawn cell, record path, hash, backend, camera, topmost matches and counts for each pattern, the build-up stage it draws when the plan draws stages, and what lies under each requested pick. Record each failed cell with its cause.
 
 ### Comparison
 
@@ -82,7 +82,7 @@ Sample the video itself. Detect cuts at the configured FFmpeg threshold (default
 | Field shades and raking lights | Coarse form by silhouette and structure |
 | Ghost poses | Use time-ordered stills and trails |
 | In-page comparison | The capture writes sheets for still inspection |
-| Sound | Outside the product's scope for 3D hints |
+| Sound | The instrument draws pictures; a film's sound is judged by listening |
 
 Supply skin weights, UVs and curvature as marks when needed under [form inspection](../3d-modeling/inspection.md#fields-judged-only-where-needed).
 

@@ -6,7 +6,7 @@ Author the performance with the installed vocabulary's [supports, contacts and f
 
 ### When to simulate
 
-Use a closed form when it meets the requirement. Simulate the short response at a contact change, impact or touchdown only when kinematic motion cannot supply it. Include the bodies and degrees of freedom the response needs.
+Use a closed form when it meets the requirement. For a dangling chain's lag and follow-through, such as a ponytail, strap or tail, prepare it with `AutoMovieEngineMotionSecondary.prepare` from `@automovie/engine`. Simulate the short response at a contact change, impact or touchdown only when kinematic motion cannot supply it. Include the bodies and degrees of freedom the response needs.
 
 In the scene's composition comment, name the required response, why it needs simulation, and the bodies and interval it affects. State any departure from the solved result.
 

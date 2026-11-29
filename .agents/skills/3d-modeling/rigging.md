@@ -28,7 +28,9 @@ Inspect the required bones and every used influence, rigid accessories included.
 
 Map each deforming vertex to the joint palette and bind interpretation in use, and validate influence indices, finite weights, admitted sums and influence counts, parent relationships and coordinate conversion through the supported APIs.
 
-Give a rigid prop a transform or attachment, not a skin. Keep unknown joints and extra influences; a deliberate reduction is a new derivative whose error is measured and rendered at the required poses.
+Give a rigid prop a transform or attachment, not a skin. Fit worn and ridden equipment to its wearer's own measured body, such as a sheath standing off the pelvis, a shoe along the foot's axis or a saddle on the barrel's section, never at one offset copied across bodies.
+
+Keep unknown joints and extra influences; a deliberate reduction is a new derivative whose error is measured and rendered at the required poses.
 
 ## Weight sources
 
@@ -81,7 +83,7 @@ Keep proportions and control identities stable across detail variants, and reche
 
 Record which DCC operations produce the required deformation and which channels the exporter, ingest profile and runtime preserve. Check the ingest profile's subset of the interchange format.
 
-Where needed, bake evaluated results into kept channels or a supported fixed representation, preserving the original and the conversion's identity. Report required behavior the path cannot carry instead of exporting only the rest mesh.
+Keep cubic-spline channels as splines where the ingest profile accepts them. Where needed, bake evaluated results into kept channels or a supported fixed representation, preserving the original and the conversion's identity. Reduce baked keys only within a stated error bound, and record the bound with the conversion. Report required behavior the path cannot carry instead of exporting only the rest mesh.
 
 Compare evaluated source and imported deformation at matched times and views. Cover required corrective or facial states, attachments and nonuniform scale where used. Judge visible error at the promised scale and verify the retained channels.
 
