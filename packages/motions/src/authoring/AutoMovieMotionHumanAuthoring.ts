@@ -12,9 +12,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanStrikingRecord,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionModifier,
   IAutoMovieMotionPropDrive,
   IAutoMovieMotionPropHold,
+  IAutoMovieMotionPropLaunch,
   IAutoMovieMotionPropMount,
   IAutoMovieMotionPropWear,
   IAutoMovieMotionSlot,
@@ -39,11 +41,23 @@ import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
  * its phases and base as one act. Shipped laws and laws a production writes
  * use the same entry.
  *
+ * A law is written as `law({ name, interrupts, discipline?, plan })`, whose
+ * `plan(context)` builds its phases (`AutoMovieMotionHumanPhases`), asks the
+ * owners' commands for parts, and returns `{ phases, base, parts }`; `law`
+ * composes that act with {@link act}. Call `act` yourself only to compose an
+ * act outside a law (a test, a composite command).
+ *
  * An act composes in two tiers. The parts' primitives write their claimed
  * channels exclusively over the base, in channel order. The parts' modifiers
- * then run by stage (`STAGES`) and list order, each moving the posture so far
- * toward its own output by its influence (`AutoMovieEngineMotionStack`). The
- * trunk leans once for every part's goals, ahead of every other aim.
+ * then run by stage (`STAGES`: warp, balance, aim, reach, clear, layer,
+ * contact) and list order, each moving the posture so far toward its own
+ * output by its influence (`AutoMovieEngineMotionStack`, the layered blend of
+ * game-engine animation graphs). The trunk leans once for every part's goals,
+ * ahead of every other aim.
+ *
+ * Variation: composing adds none of its own. Skill and seed reach the plan
+ * through the parts the commands built, and their readings are reported in
+ * the plan's `variations` and `defaults`.
  */
 export namespace AutoMovieMotionHumanAuthoring {
   /** The modifier stages in run order (`IAutoMovieMotionModifier.Stage`). */
@@ -68,7 +82,15 @@ export namespace AutoMovieMotionHumanAuthoring {
       ...props,
       plan: (
         context: IAutoMovieMotionHumanActionContext<P>,
-      ): IAutoMovieMotionHumanActionPlan => act(context, props.plan(context)),
+      ): IAutoMovieMotionHumanActionPlan => {
+        // The discipline is on the context before the plan runs, since the
+        // commands read it while the plan builds its parts.
+        const within: IAutoMovieMotionHumanActionContext<P> =
+          props.discipline === undefined
+            ? context
+            : { ...context, discipline: props.discipline };
+        return act(within, props.plan(within));
+      },
     };
   }
 
@@ -82,7 +104,11 @@ export namespace AutoMovieMotionHumanAuthoring {
    * in write order, then every modifier's `prepare` in run order. The plan's
    * events are the phases' followed by the parts', its contact the decisive
    * instant, and its contact windows the primitives'. Its slot claims,
-   * defaults and attachments are the parts', in list order. Its weapons are
+   * defaults, variations and attachments are the parts', in list order; its
+   * cues are the parts', ordered by second, then entity, then name; each
+   * launch resolves once on the composed posture, modifiers included. A
+   * declared law's discipline is on the context before its plan runs. Its
+   * weapons are
    * the primitives' and then the parts' capsules, each read on the posture
    * without the modifiers that ride it; a committed stop reaches each weapon's
    * own contacts and prepares every modifier again, and the strike record is
@@ -246,6 +272,27 @@ export namespace AutoMovieMotionHumanAuthoring {
         part: IAutoMovieMotionHumanAuthoring.IPart,
       ): readonly IAutoMovieMotionSlot.IClaim[] => part.claims,
     );
+    const variations: IAutoMovieMotionHumanVariation.IUse[] = parts.flatMap(
+      (
+        part: IAutoMovieMotionHumanAuthoring.IPart,
+      ): readonly IAutoMovieMotionHumanVariation.IUse[] => part.variations ?? [],
+    );
+    // Cues in one fixed order: by second, then entity, then name.
+    const cues: IAutoMovieMotionHumanAuthoring.ICue[] = parts
+      .flatMap(
+        (
+          part: IAutoMovieMotionHumanAuthoring.IPart,
+        ): readonly IAutoMovieMotionHumanAuthoring.ICue[] => part.cues ?? [],
+      )
+      .sort(
+        (
+          a: IAutoMovieMotionHumanAuthoring.ICue,
+          b: IAutoMovieMotionHumanAuthoring.ICue,
+        ): number =>
+          a.seconds - b.seconds ||
+          (a.entity < b.entity ? -1 : a.entity > b.entity ? 1 : 0) ||
+          (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+      );
     const defaults: IAutoMovieMotionHumanDefault.IUse[] = parts.flatMap(
       (
         part: IAutoMovieMotionHumanAuthoring.IPart,
@@ -274,6 +321,9 @@ export namespace AutoMovieMotionHumanAuthoring {
       ...composed,
       events,
       ...(props.decisive === undefined ? {} : { contact: props.decisive }),
+      ...(props.physical === undefined
+        ? {}
+        : { physicalWindow: props.physical }),
       ...(holds.length === 0 ? {} : { holds }),
       ...(wears.length === 0 ? {} : { wears }),
       ...(mounts.length === 0 ? {} : { mounts }),
@@ -281,10 +331,33 @@ export namespace AutoMovieMotionHumanAuthoring {
       ...(wields === undefined ? {} : { wields }),
       ...(claims.length === 0 ? {} : { claims }),
       ...(defaults.length === 0 ? {} : { defaults }),
+      ...(variations.length === 0 ? {} : { variations }),
+      ...(cues.length === 0 ? {} : { cues }),
     };
-    return modifiers.length === 0 && weapons.length === 0
-      ? plan
-      : stacked(plan, modifiers, weapons);
+    const composedPlan: IAutoMovieMotionHumanActionPlan =
+      modifiers.length === 0 && weapons.length === 0
+        ? plan
+        : stacked(plan, modifiers, weapons);
+    // A launch reads the held prop on the composed posture, so it resolves
+    // last, once, in part order.
+    const launches: IAutoMovieMotionPropLaunch[] = [
+      ...(composedPlan.launches ?? []),
+      ...attachments
+        .filter(
+          (
+            a: IAutoMovieMotionHumanAuthoring.Attachment,
+          ): a is IAutoMovieMotionHumanAuthoring.ILaunch => a.type === "launch",
+        )
+        .map(
+          (
+            launch: IAutoMovieMotionHumanAuthoring.ILaunch,
+          ): IAutoMovieMotionPropLaunch =>
+            launch.resolve(composedPlan.posture),
+        ),
+    ];
+    return launches.length === 0
+      ? composedPlan
+      : { ...composedPlan, launches };
   }
 }
 

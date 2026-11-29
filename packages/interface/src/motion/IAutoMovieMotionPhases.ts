@@ -72,9 +72,13 @@ export interface IAutoMovieMotionPhases<Instant extends string = string> {
   /**
    * A scalar keyed at instants, such as a joint angle that drives a shape (a
    * handspring's arch, a bow's depth): the first key's value until its
-   * instant, the last key's from its instant, and minimum-jerk between two
-   * consecutive keys (Flash and Hogan 1985), at rest at every key. Two keys
-   * at one instant step from the first value to the second there.
+   * instant and the last key's from its instant, at rest at both. Between
+   * them it is a quintic via-point spline (Flash and Hogan 1985's
+   * minimum-jerk between rests): it passes through an interior key at a rate
+   * matched on both sides, at rest where the key is a turning point, ties a
+   * neighbour or is marked `through: false`, so it never overshoots its keys.
+   * Two equal keys hold the value between them; two keys at one instant step
+   * from the first value to the second there.
    *
    * @param props The keys, in time order.
    * @returns The scalar at a second since the action's start.
@@ -86,8 +90,28 @@ export interface IAutoMovieMotionPhases<Instant extends string = string> {
 
 /** The phases' lengths and specifications. */
 export namespace IAutoMovieMotionPhases {
-  /** A phase's length: seconds, or a span of an entity's published cycle. */
-  export type Length = number | ICycleSpan;
+  /**
+   * A phase's length: seconds, a span of an entity's published cycle, or the
+   * second the phase ends at.
+   */
+  export type Length = number | ICycleSpan | IAt;
+
+  /**
+   * A phase pinned to end at an action second, such as a catch's contact at an
+   * intercept's second or a beat matched to a partner's. The manner never
+   * varies it, so the phases before it absorb their manner and it still ends
+   * there.
+   */
+  export interface IAt {
+    /** The variant's tag. */
+    type: "at";
+
+    /**
+     * The second the phase ends at, since the action's start; at or after the
+     * second it opens.
+     */
+    seconds: number;
+  }
 
   /**
    * A span of an entity's published cycle (`IAutoMovieMotionCycle`), in
@@ -178,6 +202,12 @@ export namespace IAutoMovieMotionPhases {
 
     /** The value, in the scalar's own unit (degrees for an angle). */
     value: number;
+
+    /**
+     * Whether the scalar passes through an interior key without stopping;
+     * true when absent. The first and last keys always rest.
+     */
+    through?: boolean;
   }
 
   /**

@@ -1,8 +1,20 @@
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
+import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
 
 /**
- * The seeded offset of a symbolic slot: how one performance of an action
+ * How skill, style and chance shape a performer's movements: a law's declared
+ * ranges, the records of the readers that apply them, and the seeded offset of
+ * a symbolic slot.
+ *
+ * A law declares its skill-dependent quantities as cited ranges (`IRange`) and
+ * its discipline's measured differences (`IDiscipline`);
+ * `AutoMovieMotionHumanVariation` reads them through the records `IQuantity`,
+ * `ISubmovements`, `ICoordination`, `IAccuracy` and `IAnticipation`, and each
+ * read reports an `IUse`.
+ *
+ * The seeded offset of a symbolic slot is how one performance of an action
  * differs from the next.
  *
  * A slot is one authored value of a law: a place, a strike point, a direction,
@@ -37,19 +49,344 @@ import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
  */
 export namespace IAutoMovieMotionHumanVariation {
   /**
-   * A measured quantity for a performer: interpolated between novice and
-   * expert by skill, then scattered by a keyed draw
+   * A measured quantity's cited range across skill: what a law declares, and
+   * all it declares, of how skill changes a quantity. The common layer reads
+   * it (`AutoMovieMotionHumanVariation`).
+   */
+  export interface IRange {
+    /**
+     * The quantity's key, such as `reach.place`; the draws are keyed by the
+     * film's seed, the performer, the action, its instance and this key.
+     */
+    key: string;
+
+    /** The novice's value, in `unit`. */
+    novice: number;
+
+    /** The elite's value, in `unit`. */
+    elite: number;
+
+    /** The unit of both values. */
+    unit: IAutoMovieMotionHumanDefault.Unit;
+
+    /** Where the two values come from. */
+    source: IAutoMovieMotionHumanDefault.Source;
+
+    /**
+     * The skill axis the quantity follows; `path` for a spatial quantity when
+     * absent (a temporal one states `timing`).
+     */
+    axis?: IAutoMovieProficiency.Axis;
+
+    /**
+     * The trial-to-trial coefficient of variation for a novice and for an
+     * elite, such as Bril et al. 2010's 12 % and 3 % for a striking
+     * amplitude; no scatter when absent.
+     */
+    scatter?: readonly [novice: number, elite: number];
+
+    /**
+     * The share of the scatter's variance that is the performer's own style,
+     * the same in every repeat, in [0, 1]: 1 for a trait that differs between
+     * people but not between one person's repeats (a wave's frequency), 0 for
+     * a pure trial-to-trial scatter; `AutoMovieMotionHumanVariation.STYLE`
+     * when absent.
+     */
+    style?: number;
+  }
+
+  /**
+   * A categorical quantity a law declares: its options and how often each
+   * occurs (a listener's nod of one cycle in 51 % of nods, two in 33 %), drawn
+   * once per instance (`AutoMovieMotionHumanVariation.choice`).
+   */
+  export interface IChoice {
+    /** The quantity's key; the draw is keyed by it as a range's is. */
+    key: string;
+
+    /** The options and their weights; at least one, every weight positive. */
+    options: readonly IOption[];
+
+    /** Where the weights come from. */
+    source: IAutoMovieMotionHumanDefault.Source;
+  }
+
+  /** One option of a categorical quantity. */
+  export interface IOption {
+    /** The option's value (a count, an index), in the quantity's unit. */
+    value: number;
+
+    /** Its weight, relative to the others; positive. */
+    weight: number;
+  }
+
+  /**
+   * A discipline's skill differences: its cited ranges, and its own ranges
+   * for the mechanisms the common layer models, where its studies measured
+   * them.
+   */
+  export interface IDiscipline {
+    /** The discipline's name (`darts`, `boxing`, `knapping`). */
+    name: string;
+
+    /** The discipline's measured quantities. */
+    ranges: readonly IRange[];
+
+    /**
+     * The discipline's own ranges for the common mechanisms, each replacing
+     * the generic one with its own citation; the generic ones when absent.
+     */
+    mechanisms?: IMechanisms;
+  }
+
+  /**
+   * A discipline's own ranges for the common layer's skill mechanisms; each
+   * absent one keeps the generic range.
+   */
+  export interface IMechanisms {
+    /**
+     * The impulse variability constant of an aimed movement's endpoint
+     * scatter, seconds (`k` of Schmidt et al. 1979's `k D / T`).
+     */
+    submovements?: IRange;
+
+    /**
+     * The share of a distal joint's excursion a performer freezes (Vereijken
+     * et al. 1992).
+     */
+    freezing?: IRange;
+
+    /**
+     * The proximal-to-distal onset lag between consecutive segments, as a
+     * share of the movement (Putnam 1993).
+     */
+    lag?: IRange;
+
+    /** The quiet eye's duration before a movement, seconds (Vickers 1996). */
+    quietEye?: IRange;
+
+    /**
+     * How long before a movement the posture prepares for it, seconds
+     * (anticipatory postural adjustments, Aruin and Latash 1995).
+     */
+    anticipation?: IRange;
+
+    /**
+     * The intercept of an aimed movement's time, seconds (`a` of Fitts's
+     * law, `a + b log2(D / W + 1)`).
+     */
+    intercept?: IRange;
+
+    /**
+     * The slope of an aimed movement's time, seconds per bit of difficulty
+     * (`b` of Fitts's law).
+     */
+    slope?: IRange;
+
+    /**
+     * The primary submovement's undershoot, as a share of the distance
+     * (Elliott, Helsen and Chua 2001).
+     */
+    undershoot?: IRange;
+
+    /**
+     * How rigidly a chain's segments are coupled, in [0, 1] (the
+     * cross-correlation of their angles, Vereijken et al. 1992).
+     */
+    coupling?: IRange;
+  }
+
+  /**
+   * A measured quantity for a performer: its declared range read at the
+   * performer's skill, the performer's style and the instance's scatter
    * (`AutoMovieMotionHumanVariation.quantity`).
    */
   export interface IQuantity {
-    /** The quantity's key; the draw is keyed by seed, performer, action, instance and this key. */
+    /** The quantity's declared range. */
+    range: IRange;
+
+    /** The skill the range is read at; the performer's when absent. */
+    skill?: IAutoMovieMotionHumanSkill;
+  }
+
+  /** A quantity as read, with its report entry. */
+  export interface IQuantified {
+    /** The value, in the range's unit. */
+    value: number;
+
+    /** The report entry the reading command adds to its part's `variations`. */
+    use: IUse;
+  }
+
+  /**
+   * One read of a declared or generic range, as a plan reports it: which
+   * quantity, the value used and its basis.
+   */
+  export interface IUse {
+    /** The quantity's key. */
     key: string;
-    /** The novice's value. */
-    novice: number;
-    /** The expert's value. */
-    expert: number;
-    /** The scatter's standard deviation as a share of the value; none when absent. */
-    scatter?: number;
+
+    /** The value used, in the range's unit. */
+    value: number;
+
+    /** The basis of the range the value was read from. */
+    source: IAutoMovieMotionHumanDefault.Source;
+  }
+
+  /** An aimed movement to analyse into submovements. */
+  export interface ISubmovements {
+    /** The movement's key; its draws are keyed by it. */
+    key: string;
+
+    /** The distance to the goal, metres. */
+    distance: number;
+
+    /**
+     * The goal's width along the movement, metres; 0 for a point. A
+     * submovement that lands within half of it needs no correction.
+     */
+    target: number;
+
+    /** The movement's planned duration, seconds; positive. */
+    seconds: number;
+
+    /** The discipline; the context's when absent. */
+    discipline?: IDiscipline;
+
+    /** The skill; the performer's when absent. */
+    skill?: IAutoMovieMotionHumanSkill;
+  }
+
+  /**
+   * An aimed movement as a primary submovement and the corrections that
+   * bring it onto its goal (Meyer et al. 1988).
+   */
+  export interface IMovement {
+    /** The submovements in order, the last ending on the goal. */
+    strokes: readonly IStroke[];
+
+    /**
+     * The movement's progress toward its goal at a share of its duration:
+     * the sum of its submovements, each minimum-jerk over its own window.
+     *
+     * @param share The share of the movement's duration, in [0, 1].
+     * @returns The share of the distance covered: 0 at the start, 1 at the
+     *   end, beyond 1 inside an overshoot.
+     */
+    progress(share: number): number;
+
+    /** The ranges read, as report entries. */
+    uses: readonly IUse[];
+  }
+
+  /** One submovement of an aimed movement. */
+  export interface IStroke {
+    /** Its opening, as a share of the movement's duration. */
+    from: number;
+
+    /** Its close, as a share of the movement's duration. */
+    to: number;
+
+    /**
+     * The distance it covers, as a share of the movement's distance;
+     * negative for a correction back from an overshoot.
+     */
+    amplitude: number;
+  }
+
+  /** A multi-segment movement to coordinate, proximal to distal. */
+  export interface ICoordination {
+    /** How many segments move, from the proximal one; at least 1. */
+    segments: number;
+
+    /** The movement's duration, seconds; positive. */
+    seconds: number;
+
+    /** The discipline; the context's when absent. */
+    discipline?: IDiscipline;
+
+    /** The skill; the performer's when absent. */
+    skill?: IAutoMovieMotionHumanSkill;
+  }
+
+  /**
+   * How a performer recruits a chain of segments: how much of each segment's
+   * excursion it releases, when each starts after the one before it, and how
+   * rigidly they are coupled.
+   */
+  export interface ICoordinated {
+    /**
+     * Each segment's share of its full excursion, proximal first: 1 where
+     * released, less toward the distal end where frozen.
+     */
+    gains: readonly number[];
+
+    /**
+     * Each segment's onset after the movement's, seconds, proximal first: 0
+     * for all when moved as one block, rising toward the distal end in a
+     * kinetic chain.
+     */
+    onsets: readonly number[];
+
+    /**
+     * How rigidly the segments are coupled, in [0, 1]: near 1 when they move
+     * as one, lower when released.
+     */
+    coupling: number;
+
+    /** The ranges read, as report entries. */
+    uses: readonly IUse[];
+  }
+
+  /** An aimed movement whose time and scatter are read. */
+  export interface IAccuracy {
+    /** The distance to the goal, metres. */
+    distance: number;
+
+    /**
+     * The target's width across the grip or the touch, metres; 0 for a point
+     * (as `IAutoMovieMotionHumanPhases.IAimed.target` times it).
+     */
+    target: number;
+
+    /** The discipline; the context's when absent. */
+    discipline?: IDiscipline;
+
+    /** The skill; the performer's when absent. */
+    skill?: IAutoMovieMotionHumanSkill;
+  }
+
+  /** An aimed movement's time and endpoint scatter at a skill. */
+  export interface IAccurate {
+    /** The movement's time, seconds. */
+    seconds: number;
+
+    /** The endpoint's standard deviation along the movement, metres. */
+    scatter: number;
+
+    /** The ranges read, as report entries. */
+    uses: readonly IUse[];
+  }
+
+  /** What an anticipation is read for. */
+  export interface IAnticipation {
+    /** The discipline; the context's when absent. */
+    discipline?: IDiscipline;
+
+    /** The skill; the performer's when absent. */
+    skill?: IAutoMovieMotionHumanSkill;
+  }
+
+  /** How early a performer prepares a movement. */
+  export interface IAnticipated {
+    /** How long before the movement the posture starts to prepare, seconds. */
+    posture: number;
+
+    /** How long the gaze rests on the target before the movement, seconds. */
+    gaze: number;
+
+    /** The ranges read, as report entries. */
+    uses: readonly IUse[];
   }
 
   /** What the slots of one action instance draw from. */

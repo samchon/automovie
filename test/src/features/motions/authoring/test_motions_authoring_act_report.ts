@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionInfluence,
+  IAutoMovieMotionPropLaunch,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -33,7 +34,10 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  *    list order: the events `taken` then `closed`, the claims on the cup's
  *    `handle` then the chair's `seat`, the defaults `grip.closure` then
  *    `contact.point`, the hold in `holds`, the wear in `wears`, the tool in
- *    `wields`, each without its tag; the decisive `taken` is the contact.
+ *    `wields`, each without its tag; the decisive `taken` is the contact, and
+ *    the declared physical window from 1.2 to 1.6 s is the plan's; the cues
+ *    are ordered by second, then entity, then name; the ball's launch is
+ *    resolved on the composed posture at 1.5 s.
  * 2. A law declared from an authored one keeps its name and cut table, and
  *    its plan is the composed act's.
  * 3. Refusals: two modifiers named alike on `parts[1].modifiers[0].name`;
@@ -76,6 +80,24 @@ export async function test_motions_authoring_act_report(): Promise<void> {
     defaults: [{ key: "contact.point", value: 0.01, unit: "m", source: { type: "cited", citation: "a study, table 1" }, overridden: true }],
     attachments: [
       { type: "wear", prop: "hat", bone: "head", from: 0 },
+      {
+        type: "launch",
+        prop: "ball",
+        seconds: 1.5,
+        resolve: (
+          posture: IAutoMovieMotionHumanPrimitive.Reader,
+        ): IAutoMovieMotionPropLaunch => ({
+          prop: "ball",
+          seconds: 1.5,
+          point: posture(1.5).root,
+          velocity: { x: 0, y: 2, z: 1 },
+        }),
+      },
+    ],
+    cues: [
+      { entity: "horse", name: "legAid", seconds: 1.2 },
+      { entity: "dog", name: "halt", seconds: 1.2 },
+      { entity: "horse", name: "halt", seconds: 0.4 },
     ],
   };
   const act: IAutoMovieMotionHumanAuthoring.IAct = {
@@ -83,6 +105,7 @@ export async function test_motions_authoring_act_report(): Promise<void> {
     base,
     parts: [giver, sitter],
     decisive: "taken",
+    physical: { from: 1.2, to: 1.6 },
   };
   const plan: IAutoMovieMotionHumanActionPlan =
     AutoMovieMotionHumanAuthoring.act(context, act);
@@ -91,11 +114,14 @@ export async function test_motions_authoring_act_report(): Promise<void> {
     {
       events: plan.events,
       contact: plan.contact,
+      physicalWindow: plan.physicalWindow,
       claims: plan.claims,
       defaults: plan.defaults,
       holds: plan.holds,
       wears: plan.wears,
       wields: plan.wields,
+      cues: plan.cues,
+      launches: plan.launches,
     },
     {
       events: [
@@ -103,6 +129,7 @@ export async function test_motions_authoring_act_report(): Promise<void> {
         { name: "closed", share: 0.7 },
       ],
       contact: "taken",
+      physicalWindow: { from: 1.2, to: 1.6 },
       claims: [claim("cup", "handle", 0.5, 2), claim("chair", "seat", 0, 2)],
       defaults: [
         { key: "grip.closure", value: 0.2, unit: "s", source: { type: "provisional", missing: "closure time across grasp widths" }, overridden: false },
@@ -111,6 +138,19 @@ export async function test_motions_authoring_act_report(): Promise<void> {
       holds: [{ side: "right", prop: "cup", from: 1.2 }],
       wears: [{ prop: "hat", bone: "head", from: 0 }],
       wields: { prop: "cup", side: "right", tip: "rim" },
+      cues: [
+        { entity: "horse", name: "halt", seconds: 0.4 },
+        { entity: "dog", name: "halt", seconds: 1.2 },
+        { entity: "horse", name: "legAid", seconds: 1.2 },
+      ],
+      launches: [
+        {
+          prop: "ball",
+          seconds: 1.5,
+          point: base.posture(1.5).root,
+          velocity: { x: 0, y: 2, z: 1 },
+        },
+      ],
     },
   );
 

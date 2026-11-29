@@ -74,6 +74,12 @@ The comment names the kinds of attachment and that the plan records them.
 
 The comment states what the weapons are offered to and the default, none.
 
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.IPart.variations
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what the entries report, the owner that reads them and the default.
+
 # src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.IWeapon
 
 ## @evidence contracts/development/common.md#meaningful-documentation
@@ -194,6 +200,12 @@ The comment states that their order is free and that modifiers keep list order w
 
 The comment states when it is given, what it names, and that the plan reports it as its contact.
 
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.IAct.physical
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states the unit, the plan field it reaches, what the window means and the default.
+
 # src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.ILaw
 
 ## @evidence contracts/development/common.md#meaningful-documentation
@@ -207,6 +219,12 @@ Deriving the type from the action law by omitting `plan` keeps every hook (overl
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 It replaces one member, `plan`.
+
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.ILaw.discipline
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what the discipline carries, how commands reach it and the default.
 
 # src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.ILaw.plan
 
@@ -327,3 +345,41 @@ It adds only the tag.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The comment marks it as the variant's tag.
+
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.ILaunch
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the plan field it reaches, gives examples, and explains why the record comes from a resolver: its point and velocity exist only on the composed posture.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A resolver over the composed reader keeps the record exact to the posture the act shows, with the prop and second stated up front for review.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+It returns the existing launch record; the act only calls it once.
+
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.ILaunch.type
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment marks it as the variant's tag.
+
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.ILaunch.prop
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names it as the prop set flying.
+
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.ILaunch.seconds
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the unit and origin and what happens then.
+
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.ILaunch.resolve
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what it returns, what it may read and why, and the reader's unit and origin.

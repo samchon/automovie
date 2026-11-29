@@ -20,6 +20,7 @@ import type { IAutoMovieMotionHumanPlacedAction } from "./IAutoMovieMotionHumanP
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPropReader } from "./IAutoMovieMotionHumanPropReader";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
 import type { IAutoMovieMotionMeetingKind } from "./IAutoMovieMotionMeetingKind";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
@@ -163,6 +164,14 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * @throws {Error} When no such entity exists.
    */
   entity?(id: string): IAutoMovieMotionEntityReader;
+
+  /**
+   * The discipline the action belongs to, whose cited skill differences the
+   * common layer reads (`AutoMovieMotionHumanVariation`): an authored law's
+   * own (`IAutoMovieMotionHumanAuthoring.ILaw.discipline`), set before its
+   * plan runs. The generic ranges apply when absent.
+   */
+  discipline?: IAutoMovieMotionHumanVariation.IDiscipline;
 
   /**
    * The meeting of an action this performer does with others: the one record

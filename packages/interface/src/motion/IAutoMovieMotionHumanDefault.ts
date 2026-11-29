@@ -91,10 +91,10 @@ export namespace IAutoMovieMotionHumanDefault {
 
   /**
    * One rung of the recourse ladder an out-of-reach goal climbs, tried in
-   * order until the goal is within reach: stoop or squat, lean the trunk, turn
-   * the base, or step.
+   * order until the goal is within reach: stoop or squat, rise onto the toes,
+   * lean the trunk, turn the base, or step.
    */
-  export type Recourse = "lower" | "lean" | "turn" | "step";
+  export type Recourse = "lower" | "rise" | "lean" | "turn" | "step";
 
   /**
    * A default's value: a number in the entry's unit, or the recourse ladder

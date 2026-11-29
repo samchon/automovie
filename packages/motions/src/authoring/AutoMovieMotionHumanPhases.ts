@@ -18,36 +18,48 @@ import { motionManner } from "../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /**
- * Lays out the phases of a person's action on one action clock, at the
- * performer's manner.
+ * Times a person's action: lays out its phases on one clock, so every part of
+ * the body, a held prop and a partner move on the same named instants.
  *
- * The phases of one reach (`of`) are the clock's own phrase: a wait, then the
- * approach to the contact, a hold on it and the release back. Named phases
- * (`sequence`) lay out an action whose shape is not a single reach. Every
- * moving channel of a law reads its progress from the same phases,
- * so the arm, the fingers and a held prop move on the same instants, and a
- * partner or an interrupt reads the same names.
+ * Every law starts here. Use `of` for one reach to a contact and back (take a
+ * cup, press a button, touch a face), and `sequence` for any other shape (a
+ * throw's wind-up, stride and release; a climb's rungs). Read the result
+ * through its members: `at` for an instant's second, `share` for minimum-jerk
+ * progress between two instants, `influence` for a modifier's weight window,
+ * and `shape` for a value keyed at instants (a joint angle that rises and
+ * falls). For a value driven by something other than time (an arch that
+ * follows a hand's angle), use `progress`. Name instants, never shares or
+ * seconds, in every command that takes the phases.
  *
- * A length may be seconds, an aimed movement (`IAutoMovieMotionHumanPhases.IAimed`),
- * timed by Fitts's law as the arm planner's travel bound reads it, or a
- * movement in free space (`IAutoMovieMotionHumanPhases.ITransport`). The
- * performer's manner then varies each moving phase by skill and seed, keeps
- * the still and fixed phases as given, and never makes an aimed or transported
- * phase shorter than its own time. A cycle span of an entity's published cycle
- * (`IAutoMovieMotionPhases.ICycleSpan`) locks its phase to that cycle and is
- * never varied. Progress between two instants, and an influence's ramps, are
- * minimum-jerk (Flash and Hogan 1985).
+ * A phase's length may be seconds; an aimed movement (`IAutoMovieMotionHumanPhases.IAimed`:
+ * its distance and the target's width, timed by Fitts's law); a movement in
+ * free space (`IAutoMovieMotionHumanPhases.ITransport`: its distance); a span
+ * of another entity's cycle (`IAutoMovieMotionPhases.ICycleSpan`: posting on a
+ * horse's stride, pedalling); or the second the phase must end at
+ * (`IAutoMovieMotionPhases.IAt`: a catch's contact at an intercept).
+ *
+ * Variation: the performer's skill and the film's seed vary every moving
+ * phase's length (Wing and Kristofferson 1973 timing variability; a novice
+ * slower, an elite faster than the trained performer the lengths are written
+ * for) and never make an aimed or transported phase shorter than its own
+ * time. A still, fixed, cycle or pinned phase keeps its length, and the phases
+ * before a pinned one absorb their variation. The same seed gives the same
+ * phases. Progress between instants, an influence's ramps and a shape's
+ * spans are minimum-jerk (Flash and Hogan 1985).
  */
 export namespace AutoMovieMotionHumanPhases {
   /**
    * Lays out one reach to a contact and back on one clock: an optional wait,
    * the approach, a hold and the release.
    *
-   * The release takes the approach's length when absent; the wait and the
-   * hold are none when absent. The instants are the clock phrase's
-   * (`approach` = `strokeStart`, `contact` = `stroke`, `release` =
-   * `strokeEnd`), so a partner or an interrupt may name either, and each of
-   * `names` is one more name for its instant.
+   * Use it for any action that goes to one contact and comes back; for any
+   * other shape use {@link sequence}. The release takes the approach's length
+   * when absent; the wait and the hold are none when absent. The instants are
+   * `start`, `approach`, `contact`, `release` and `end`, the clock phrase's
+   * `strokeStart`, `stroke` and `strokeEnd` by their other names, so a partner
+   * or an interrupt may name either; each of `names` (`{ contact: "offered" }`)
+   * is one more name for its instant and one more event. The events are the
+   * phrase's instants and these names.
    *
    * @param context The action's context, whose performer, manner draws and
    *   tempo time the moving phases.
@@ -58,7 +70,9 @@ export namespace AutoMovieMotionHumanPhases {
    *   name that repeats an instant (axis `spec.names.<instant>`), or a cycle
    *   span that does not close after it opens (axis `spec.<phase>.to`);
    *   `participant` on a cycle span whose entity or cycle the context cannot
-   *   read, or whose cycle stops first (axis `spec.<phase>`).
+   *   read, or whose cycle stops first (axis `spec.<phase>`). Each refusal's
+   *   `fix` names the repair: a length of 0 or more seconds, an approach with
+   *   length, an added name no instant takes.
    */
   export function of<Alias extends string = never>(
     context: IAutoMovieMotionHumanActionContext,
@@ -125,9 +139,10 @@ export namespace AutoMovieMotionHumanPhases {
    * not a single reach (a climb's rungs, a throw's wind-up, stride and
    * release).
    *
-   * Each phase's name is an instant at its opening second, `start` opens the
-   * first and `end` closes the last, so the instants are the running sum of
-   * the lengths. The manner varies the moving phases as {@link of} does and
+   * Use it for every action that is not a single reach. Each phase's name is
+   * an instant at its opening second, `start` opens the first and `end` closes
+   * the last, so the instants are the running sum of the lengths; mark a
+   * first phase `event: false` so it does not repeat `start` as an event. The manner varies the moving phases as {@link of} does and
    * never makes a timed phase shorter than its own time; a `still` or `fixed`
    * phase keeps its length. A phase with `event: false` is an instant but no
    * event, and each of `names` is one more name for its instant.
@@ -143,7 +158,8 @@ export namespace AutoMovieMotionHumanPhases {
    *   name that repeats an instant (axis `names.<instant>`), or a cycle span
    *   that does not close after it opens (axis `phases[i].length.to`);
    *   `participant` on a cycle span whose entity or cycle the context cannot
-   *   read, or whose cycle stops first (axis `phases[i].length`).
+   *   read, or whose cycle stops first (axis `phases[i].length`); `parameter`
+   *   on a phase pinned to end before it opens (axis `phases[i].length`).
    */
   export function sequence<
     Name extends string,
@@ -219,6 +235,35 @@ export namespace AutoMovieMotionHumanPhases {
       aliases: named("names", props.names ?? {}, clock, {}),
       silent,
     });
+  }
+
+  /**
+   * Progress through a span of a scalar other than time: 0 at `from`, 1 at
+   * `to`, held beyond both, and minimum-jerk (Flash and Hogan 1985) or linear
+   * between. A shape driven by an angle or a distance reads it as phases read
+   * a share of time, and the span may run either way.
+   *
+   * @param props The value, the span's two ends and the profile.
+   * @returns The progress, in [0, 1].
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` when the span's ends are
+   *   equal (axis `to`).
+   */
+  export function progress(props: IAutoMovieMotionHumanPhases.IProgress): number {
+    if (props.to === props.from)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "to",
+        value: props.to,
+        reason: `the span opens and closes at ${props.to}`,
+        fix: "give the span two different ends",
+      });
+    const u: number = Math.min(
+      1,
+      Math.max(0, (props.value - props.from) / (props.to - props.from)),
+    );
+    return props.shape === "linear"
+      ? u
+      : AutoMovieEngineMotionSampling.minimumJerkShare(u);
   }
 }
 
@@ -322,6 +367,27 @@ function shape<Instant extends string>(
       return [seconds, key.value];
     },
   );
+  // Each key's rate: 0 at the ends, at a turning point, beside a tie or a
+  // step, and where the author stops; otherwise the weighted harmonic mean of
+  // the two secants (Fritsch and Butland 1984), which keeps every span within
+  // its two keys.
+  const rates: readonly number[] = keys.map(
+    (key: readonly [number, number], i: number): number => {
+      if (i === 0 || i === keys.length - 1 || spec.keys[i]!.through === false)
+        return 0;
+      const [t0, v0] = keys[i - 1]!;
+      const [t2, v2] = keys[i + 1]!;
+      const h0: number = key[0] - t0;
+      const h1: number = t2 - key[0];
+      if (!(h0 > 0 && h1 > 0)) return 0;
+      const d0: number = (key[1] - v0) / h0;
+      const d1: number = (v2 - key[1]) / h1;
+      if (!(d0 * d1 > 0)) return 0;
+      const w0: number = 2 * h1 + h0;
+      const w1: number = h1 + 2 * h0;
+      return (w0 + w1) / (w0 / d0 + w1 / d1);
+    },
+  );
   return (seconds: number): number => {
     // The last key at or before the second; the first when none is.
     let i: number = 0;
@@ -329,14 +395,33 @@ function shape<Instant extends string>(
     const [from, a] = keys[i]!;
     if (i + 1 === keys.length || seconds <= from) return a;
     const [to, b] = keys[i + 1]!;
-    return (
-      a +
-      (b - a) *
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          (seconds - from) / (to - from),
-        )
-    );
+    return quintic(a, b, rates[i]!, rates[i + 1]!, to - from, seconds - from);
   };
+}
+
+/*
+ * The quintic Hermite span from `a` to `b` over `h` seconds with the given
+ * rates and no acceleration at either end, at `t` seconds into it; with both
+ * rates 0 it is the minimum-jerk profile.
+ */
+function quintic(
+  a: number,
+  b: number,
+  ra: number,
+  rb: number,
+  h: number,
+  t: number,
+): number {
+  const u: number = t / h;
+  const u3: number = u * u * u;
+  const u4: number = u3 * u;
+  const u5: number = u4 * u;
+  const rise: number = 10 * u3 - 15 * u4 + 6 * u5;
+  return (
+    a +
+    (b - a) * rise +
+    h * (ra * (u - 6 * u3 + 8 * u4 - 3 * u5) + rb * (-4 * u3 + 7 * u4 - 3 * u5))
+  );
 }
 
 /*
@@ -452,77 +537,114 @@ interface IAxis {
 }
 
 /*
- * A cycle span of a phase and the cycle it reads.
+ * A phase whose length depends on the second it opens at: a cycle span, or a
+ * phase pinned to end at a second.
  */
-interface ICycled {
+interface IAnchored {
   /*
    * The phase's authored length.
    */
   axis: IAxis;
 
   /*
-   * The span.
+   * The phase's seconds when it opens at an action second, never negative.
    */
-  spec: IAutoMovieMotionPhases.ICycleSpan;
+  measure: (opening: number) => number;
 
   /*
-   * The cycle the span reads.
+   * Refuses the phase when it cannot open at that action second.
    */
-  read: IAutoMovieMotionCycle;
+  check: (opening: number) => void;
 }
 
 /*
- * A clock built from the phases' seconds, its cycle spans read where their
- * phases open on it. A span depends only on the phases before it, so the
- * clock is rebuilt with every span read on the clock before until no span
- * changes, at most once per span beyond the first build.
+ * A clock built from the phases' seconds, its anchored phases measured where
+ * they open on it. An anchored phase depends only on the phases before it, so
+ * the clock is rebuilt with every anchored phase measured on the clock before
+ * until none changes, at most once per anchored phase beyond the first build;
+ * each is then checked where it finally opens.
  */
 function timed(
   context: IAutoMovieMotionHumanActionContext,
   lengths: readonly IAxis[],
   build: (seconds: ReadonlyMap<string, number>) => IAutoMovieMotionClock,
 ): IAutoMovieMotionClock {
-  const cycles: ICycled[] = lengths.flatMap((axis: IAxis): ICycled[] =>
-    typeof axis.length === "object" && axis.length.type === "cycle"
-      ? [
+  const anchors: IAnchored[] = lengths.flatMap(
+    (axis: IAxis): IAnchored[] => {
+      const length: IAutoMovieMotionHumanPhases.Length = axis.length;
+      if (typeof length !== "object") return [];
+      if (length.type === "cycle") {
+        const read: IAutoMovieMotionCycle = cycle(context, axis.axis, length);
+        return [
           {
             axis,
-            spec: axis.length,
-            read: cycle(context, axis.axis, axis.length),
+            measure: (opening: number): number =>
+              span(axis.axis, length, read, context.start + opening),
+            check: (): void => {},
           },
-        ]
-      : [],
+        ];
+      }
+      if (length.type === "at")
+        return [
+          {
+            axis,
+            measure: (opening: number): number =>
+              Math.max(0, length.seconds - opening),
+            check: (opening: number): void => {
+              if (length.seconds < opening - 1e-9)
+                throw new AutoMovieMotionHumanRefusal({
+                  kind: "parameter",
+                  axis: axis.axis,
+                  value: length,
+                  feasible: {
+                    kind: "range",
+                    minimum: opening,
+                    maximum: null,
+                    unit: "s",
+                  },
+                  reason: `the phase is pinned to end at ${length.seconds} s but opens at ${opening} s`,
+                  fix: "pin the phase to a second after it opens, or shorten the phases before it",
+                });
+            },
+          },
+        ];
+      return [];
+    },
   );
   const seconds: Map<string, number> = new Map<string, number>(
-    lengths.map((axis: IAxis): [string, number] => [
-      axis.opening,
-      typeof axis.length === "object" && axis.length.type === "cycle"
-        ? 0
-        : measured(axis.axis, axis.length),
-    ]),
+    lengths.map((axis: IAxis): [string, number] => {
+      const length: IAutoMovieMotionHumanPhases.Length = axis.length;
+      return [
+        axis.opening,
+        typeof length === "object" &&
+        (length.type === "cycle" || length.type === "at")
+          ? 0
+          : measured(axis.axis, length),
+      ];
+    }),
   );
-  // The first build opens every span at the action's start.
-  for (const cycled of cycles)
-    seconds.set(cycled.axis.opening, span(cycled, context.start));
+  // The first build opens every anchored phase at the action's start.
+  for (const anchor of anchors)
+    seconds.set(anchor.axis.opening, anchor.measure(0));
   let clock: IAutoMovieMotionClock = build(seconds);
-  for (let pass: number = 0; pass < cycles.length; ++pass) {
+  for (let pass: number = 0; pass < anchors.length; ++pass) {
     let changed: boolean = false;
-    for (const cycled of cycles) {
-      const opening: string = cycled.axis.opening;
-      const next: number = span(cycled, context.start + clock.at(opening));
+    for (const anchor of anchors) {
+      const opening: string = anchor.axis.opening;
+      const next: number = anchor.measure(clock.at(opening));
       if (next !== seconds.get(opening)) changed = true;
       seconds.set(opening, next);
     }
     if (!changed) break;
     clock = build(seconds);
   }
+  for (const anchor of anchors) anchor.check(clock.at(anchor.axis.opening));
   return clock;
 }
-
 /*
- * The manner's spans of the phases: a cycle span fixed, since the cycle and
- * not the performer times it, and a timed movement bounded below by its own
- * time.
+ * The manner's spans of the phases: a cycle span or a pinned phase fixed,
+ * since the cycle or the pin and not the performer times it, and a timed
+ * movement bounded below by its own time.
  */
 function spans(
   lengths: readonly IAxis[],
@@ -532,20 +654,21 @@ function spans(
   const least: Record<string, number> = {};
   for (const axis of lengths)
     if (typeof axis.length === "object")
-      if (axis.length.type === "cycle") fixed.push(axis.opening);
+      if (axis.length.type === "cycle" || axis.length.type === "at")
+        fixed.push(axis.opening);
       else least[axis.opening] = seconds.get(axis.opening)!;
   return { fixed, least };
 }
 
 /*
- * A length's seconds other than a cycle span's: as given, or the time of a
+ * A length's seconds other than an anchored phase's: as given, or the time of a
  * timed movement; a negative second is refused on its axis.
  */
 function measured(
   axis: string,
   length: Exclude<
     IAutoMovieMotionHumanPhases.Length,
-    IAutoMovieMotionPhases.ICycleSpan
+    IAutoMovieMotionPhases.ICycleSpan | IAutoMovieMotionPhases.IAt
   >,
 ): number {
   if (typeof length === "number") return given(axis, length);
@@ -602,8 +725,12 @@ function cycle(
  * (completed cycles plus phase) are inverted by Newton steps on its period,
  * exact at once for a constant period.
  */
-function span(cycled: ICycled, opening: number): number {
-  const { axis, spec, read } = cycled;
+function span(
+  axis: string,
+  spec: IAutoMovieMotionPhases.ICycleSpan,
+  read: IAutoMovieMotionCycle,
+  opening: number,
+): number {
   const turns: (seconds: number) => number = (seconds: number): number =>
     read.count(seconds) + read.phase(seconds);
   const start: number = turns(opening);

@@ -6,6 +6,7 @@ import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanCha
 import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRotation";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
+import type { IAutoMovieMotionHumanAuthoring } from "./IAutoMovieMotionHumanAuthoring";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
@@ -19,6 +20,7 @@ import type { IAutoMovieMotionHumanPlayback } from "./IAutoMovieMotionHumanPlayb
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanStrikingRecord } from "./IAutoMovieMotionHumanStrikingRecord";
 import type { IAutoMovieMotionHumanUseTool } from "./IAutoMovieMotionHumanUseTool";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionPropDrive } from "./IAutoMovieMotionPropDrive";
 import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
 import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
@@ -274,6 +276,14 @@ export interface IAutoMovieMotionHumanActionPlan {
   drives?: readonly IAutoMovieMotionPropDrive[];
 
   /**
+   * The cues this action gives other entities, collected from its parts
+   * (`IAutoMovieMotionHumanAuthoring.IPart.cues`): the performance publishes
+   * each on its entity's cue track, shifted to film seconds, before that
+   * entity's law plans. None when absent.
+   */
+  cues?: readonly IAutoMovieMotionHumanAuthoring.ICue[];
+
+  /**
    * Props this action sets flying: a thrown bottle at the hand's opening, an
    * arrow at the loose, a ball at the trigger's break. From its second the prop
    * leaves every grip and flies from the launch's point and velocity until its
@@ -296,6 +306,14 @@ export interface IAutoMovieMotionHumanActionPlan {
    * absent.
    */
   defaults?: readonly IAutoMovieMotionHumanDefault.IUse[];
+
+  /**
+   * The skill ranges this action's plan read, each with the value used and its
+   * basis, in the order its parts read them: the report beside `defaults` that
+   * shows how the performer's skill, style and the instance's scatter set the
+   * law's measured quantities; none when absent.
+   */
+  variations?: readonly IAutoMovieMotionHumanVariation.IUse[];
 
   /**
    * Hands this action drives with no contact window, such as a wave or a point.

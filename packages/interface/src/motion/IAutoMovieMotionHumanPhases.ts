@@ -113,6 +113,27 @@ export namespace IAutoMovieMotionHumanPhases {
   }
 
   /**
+   * Progress through a span of a scalar other than time, such as a
+   * handspring's arch as its hands pass from vertical to the floor's angle.
+   */
+  export interface IProgress {
+    /** The scalar's value now. */
+    value: number;
+
+    /** The value at which progress is 0; below `to` or above it. */
+    from: number;
+
+    /** The value at which progress is 1; not equal to `from`. */
+    to: number;
+
+    /**
+     * The profile across the span: minimum-jerk (at rest at both ends) or
+     * linear; minimum-jerk when absent.
+     */
+    shape?: "minimum-jerk" | "linear";
+  }
+
+  /**
    * One named phase of a person's sequence.
    *
    * @template Name The phase's name.

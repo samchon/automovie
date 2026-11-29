@@ -174,6 +174,44 @@ The comment states what the manner varies and the default.
 
 The comment states that each name is an event and accepted wherever its instant is, and the default.
 
+# src/motion/IAutoMovieMotionHumanPhases.ts#IAutoMovieMotionHumanPhases.IProgress
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what the progress is over, a scalar other than time, with an example.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A value and the two ends of its span, with a closed choice of profile, are the whole input of a pure function of the scalar.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+It is the props of `AutoMovieMotionHumanPhases.progress` and nothing more.
+
+# src/motion/IAutoMovieMotionHumanPhases.ts#IAutoMovieMotionHumanPhases.IProgress.value
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names it as the scalar's value now.
+
+# src/motion/IAutoMovieMotionHumanPhases.ts#IAutoMovieMotionHumanPhases.IProgress.from
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that progress is 0 here and that the span may run either way.
+
+# src/motion/IAutoMovieMotionHumanPhases.ts#IAutoMovieMotionHumanPhases.IProgress.to
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that progress is 1 here and that it differs from `from`.
+
+# src/motion/IAutoMovieMotionHumanPhases.ts#IAutoMovieMotionHumanPhases.IProgress.shape
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names both profiles and the default.
+
 # src/motion/IAutoMovieMotionHumanPhases.ts#IAutoMovieMotionHumanPhases.IPhase
 
 ## @evidence contracts/development/common.md#meaningful-documentation
