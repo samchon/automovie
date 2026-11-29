@@ -214,7 +214,9 @@ export namespace AutoMovieEngineKinematicsTypes {
    * {@link IAutoMovieEngineKinematicsHingedArmArticulationProps}.
    */
   export type IAutoMovieEngineKinematicsHingedArmArticulationPropsMinimum = {
+    /** Certified lower bound of every score's ROM overshoot, degrees. */
     overshoot: number;
+    /** Certified lower bound of every score's exact deviation. */
     deviation: number;
   };
 

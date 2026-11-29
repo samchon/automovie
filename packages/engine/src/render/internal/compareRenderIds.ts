@@ -1,10 +1,13 @@
+import { compareCodeUnits } from "../../text/internal/compareCodeUnits";
+
 /*
  * Compare two strings by UTF-16 code unit.
  *
- * Relational comparison uses the same code-unit order as the native default
- * string sort, without locale collation. This named comparator also applies
- * that order to ids extracted from records on every host.
+ * The order is the engine's one ordinal comparator
+ * (`AutoMovieEngineText.compareCodeUnits`), the native default string sort's
+ * order without locale collation. This name applies it to ids extracted
+ * from records on every host.
  */
 export function compareRenderIds(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
+  return compareCodeUnits(left, right);
 }

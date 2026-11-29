@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -359,7 +360,8 @@ export namespace AquaticSail {
           from: 0,
           to: 1,
           travel: (t: number): number =>
-            swingSign * (((heading(aim(t)) - heading(rest) + 540) % 360) - 180),
+            swingSign *
+            AutoMovieEngineMath.wrapDegrees(heading(aim(t)) - heading(rest)),
         },
         {
           prop: hull.id,

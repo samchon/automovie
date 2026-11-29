@@ -119,7 +119,7 @@ export namespace AutoMovieMotionHumanCarryPerson {
    *   nearest the places the row's holds put the bearer's hands; the borne legs
    *   and a lone bearer's stance (trunk inclination and knee lowering) are the
    *   carry's own and upright changed least so every hold lies within its arm,
-   *   a hold beyond it refused (`HumanCarriedCouplingFit.fit`); it is a pure
+   *   a hold beyond it refused (`CarriedCouplingFit.fit`); it is a pure
    *   function of the two bodies and the carry, so the record is the same
    *   whichever role plans first and wherever the pair stands.
    * - **Floor.** A drag (`HumanCarriedDrag`) also rests the dragged body's lowest
@@ -141,8 +141,8 @@ export namespace AutoMovieMotionHumanCarryPerson {
    *   held object keeps its offset in the hand: the resting region stays on its
    *   region however the bearer's trunk turns and bends. The bearer's hands
    *   reach the held regions in the same anchor frame
-   *   (`HumanCarriedCouplingPose.holds`). It is per instant, with no state, so
-   *   it cannot lag a turning bearer.
+   *   (`CarriedCouplingPose.holds`). It is per instant, with no state, so it
+   *   cannot lag a turning bearer.
    * - **Capacity.** The borne mass is refused above the mass whose moment about
    *   the bearer's base exceeds the bearer's own at a right angle, `m d <= M
    *   h`, the bound beyond which no lean balances the pair (`HumanLoad.lean`).
@@ -158,7 +158,7 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * bearer's stance fitted, not a whole-body fit of both bodies
    * (`HumanBodyFit`); the borne centre is read with the arms at their clinical
    * zero. The bearer tips by the pair's balance forward and sideways
-   * (`HumanCarriedCouplingLoad.lean`); the capacity reads the moment along the
+   * (`CarriedCouplingLoad.lean`); the capacity reads the moment along the
    * facing alone (`HumanLoad.lean`).
    */
   export import CarriedCoupling = HumanCarriedCouplingSource;
@@ -168,7 +168,7 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * and the borne legs changed least from the upright bearer and the carry's
    * own legs so every hold's wrist goal lies within its arm, the borne resting
    * region exactly on the bearer's, its turn about that point fitted to the
-   * row's hold places. `HumanCarriedCoupling` builds the coupling on it.
+   * row's hold places. `CarriedCoupling` builds the coupling on it.
    */
   export import CarriedCouplingFit = HumanCarriedCouplingFitSource;
 
@@ -176,8 +176,8 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * The weight a coupled carry puts on its bearers: the bearing contacts'
    * shares of the borne weight, each bearer's load for a layer's lean
    * (`HumanLoad.lean`), the tip that balances a bearer the borne body rides,
-   * and the capacity a bearer's moment balance bounds. `HumanCarriedCoupling`
-   * states the coupling these read.
+   * and the capacity a bearer's moment balance bounds. `CarriedCoupling` states
+   * the coupling these read.
    */
   export import CarriedCouplingLoad = HumanCarriedCouplingLoadSource;
 
@@ -185,8 +185,7 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * The borne body of a coupled carry placed on its bearer: the carry's key
    * posture, the region places both bodies are read at, the anchor bone the
    * borne body rides, its posture carried by that bone at each instant and the
-   * bearer's hold places. `HumanCarriedCoupling` states the coupling these
-   * read.
+   * bearer's hold places. `CarriedCoupling` states the coupling these read.
    */
   export import CarriedCouplingPose = HumanCarriedCouplingPoseSource;
 
@@ -214,12 +213,12 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * read for them. A piggyback leans 20 degrees forward, a load over the
    * shoulder 10; a cradle and the drags lean back 10. The dance lifts have no
    * table angle: their lean is the coupled load's moment balance alone
-   * (`HumanCarriedCouplingLoad.load`), and none without it.
+   * (`CarriedCouplingLoad.load`), and none without it.
    *
    * With the carried person named, `bearing` performed as its own action tips
    * the carrier by the coupled pair's own balance through `tipped`
-   * (`HumanCarriedCouplingLoad.lean`), forward and sideways; performed over a
-   * walk, which keeps its trunk, the composition schedules that tip as a layer
+   * (`CarriedCouplingLoad.lean`), forward and sideways; performed over a walk,
+   * which keeps its trunk, the composition schedules that tip as a layer
    * (`coupled`); the table's layer is left for a carry with no person.
    *
    * First pass: the layer's lean is a constant of the carry, coming in over the
@@ -264,9 +263,9 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * - **grappling**: both performers follow one authored grappling scene,
    *   including its lead side, result and clock.
    *
-   * Arm wrestling is `HumanSocial.armWrestle` with the author's winner; the
-   * loser's trunk turn the winner's torque gives is not planned. A tug of war
-   * has no law.
+   * Arm wrestling is `AutoMovieMotionHumanTouch.Social.armWrestle` with the
+   * author's winner; the loser's trunk turn the winner's torque gives is not
+   * planned. A tug of war has no law.
    */
   export import Coupled = HumanCoupledSource;
 

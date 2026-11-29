@@ -110,7 +110,9 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
 
   /** The intended object of {@link IHip}. */
   export type IHipIntended = {
+    /** The parent's intended world rotation. */
     rotation: IAutoMovieQuaternion;
+    /** The parent's intended angular velocity, radians per second. */
     spin: IAutoMovieVector3;
   };
 

@@ -300,7 +300,12 @@ function resolvePublicSourceFiles(directory: string): string[] {
   return [...files].sort(compareOrdinal);
 }
 
-/* Order strings by UTF-16 code unit, independent of locale. */
+/*
+ * Order strings by UTF-16 code unit, independent of locale: the order of the
+ * engine's `AutoMovieEngineText.compareCodeUnits`. This package keeps its own
+ * copy because it has no dependencies and every package, the engine included,
+ * builds its tooling on it, so importing the engine here would be a cycle.
+ */
 function compareOrdinal(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }

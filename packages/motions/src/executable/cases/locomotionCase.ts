@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -385,7 +386,10 @@ export function locomotionCase(
         : [
             {
               name: "faces the requested heading within 3 degrees",
-              passed: Math.abs(((facing - extra.face + 540) % 360) - 180) <= 3,
+              passed:
+                Math.abs(
+                  AutoMovieEngineMath.wrapDegrees(facing - extra.face),
+                ) <= 3,
               detail: `${facing.toFixed(1)} against ${extra.face}`,
             },
           ]),

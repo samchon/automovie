@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineTransform,
   AutoMovieEngineVector3,
@@ -90,7 +91,7 @@ export namespace HumanTravelLeafWalk {
       return (Math.atan2(v.x, v.z) * 180) / Math.PI;
     }
     function turned(from: number, to: number): number {
-      return ((((to - from) % 360) + 540) % 360) - 180;
+      return AutoMovieEngineMath.wrapDegrees(to - from);
     }
     const yaw: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
       AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });

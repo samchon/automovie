@@ -129,13 +129,17 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
 
   /** The final object of {@link ITransferPlan}. */
   export type ITransferPlanFinal = {
+    /** The frame the cubic's end rides on. */
     frame: IAttachment;
+    /** The capture point and its rate at the end, in that frame. */
     state: Tools.IAttached;
   };
 
   /** The initial object of {@link ITransferPlan}. */
   export type ITransferPlanInitial = {
+    /** The frame the cubic's start rides on. */
     frame: IAttachment;
+    /** The capture point and its rate at the start, in that frame. */
     state: Tools.IAttached;
   };
 

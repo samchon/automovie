@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -73,7 +76,7 @@ export function prepareHumanPostureCourse(
   const positions: number[][] = knots.map(
     (knot: prepareHumanPostureCourse.IKnot): number[] => {
       const p: IAutoMovieMotionHumanPosture = knot.posture;
-      yaw += ((((p.yaw - yaw) % 360) + 540) % 360) - 180;
+      yaw += AutoMovieEngineMath.wrapDegrees(p.yaw - yaw);
       const out: number[] = [
         p.root.x,
         p.root.y,

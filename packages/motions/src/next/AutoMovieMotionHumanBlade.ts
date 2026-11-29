@@ -32,10 +32,10 @@ import { HUMAN_BLADE_VOID_STEP } from "../lexicon/presets/HUMAN_BLADE_VOID_STEP"
  * target; with neither, the law is a solo drill of the bare hand.
  *
  * The presets are the constants of `AutoMovieMotionHumanBlade` that the film
- * rows of `HumanBlade` and `HumanWeaponMelee` read: the footwork steps
- * (`ADVANCE`, `RETREAT`, `TRAVERSE`, `VOID_STEP`), the parry holds (`BEAT`,
- * `BIND`), the feint (`FEINT`), the club blows (`CLUB_SWING`, `CLUB_STRIKE`)
- * and the reload (`RELOAD`).
+ * rows of `Lexicon` and `WeaponMelee` read: the footwork steps (`ADVANCE`,
+ * `RETREAT`, `TRAVERSE`, `VOID_STEP`), the parry holds (`BEAT`, `BIND`), the
+ * feint (`FEINT`), the club blows (`CLUB_SWING`, `CLUB_STRIKE`) and the reload
+ * (`RELOAD`).
  *
  * Laws and helpers, each the shipped function under the family name:
  *
@@ -94,9 +94,8 @@ import { HUMAN_BLADE_VOID_STEP } from "../lexicon/presets/HUMAN_BLADE_VOID_STEP"
  *   the right hand holds the lance by its grip with the upper arm out and down
  *   from the shoulder, the shaft along the travel at the grasp's angle to the
  *   forearm, and the left holds both reins at their middle.
- * - `Lexicon`: Blade work under film names, each a row of a law of `HumanSword`,
- *   `HumanSwordGuard`, `HumanSwordParry`, `HumanSwordTaken` or
- *   `HumanSwordThrust`.
+ * - `Lexicon`: Blade work under film names, each a row of a law of `Sword`,
+ *   `HumanSwordGuard`, `SwordParry`, `SwordTaken` or `SwordThrust`.
  * - `WeaponMelee`: One-handed melee weapons and the firearm's reload under film
  *   names, each a blade row with the blade timing of
  *   `IAutoMovieMotionHumanSword` (a cut's edge at 6 to 10 m/s, a thrust's point
@@ -127,8 +126,8 @@ export namespace AutoMovieMotionHumanBlade {
 
   /**
    * Blade work with the blade as the effector: the cut on the eight lines, and
-   * what every blade action shares. `HumanSwordThrust` holds the thrust,
-   * `HumanSwordGuard` the guards and `HumanSwordParry` the parry.
+   * what every blade action shares. `SwordThrust` holds the thrust,
+   * `HumanSwordGuard` the guards and `SwordParry` the parry.
    *
    * The blade is a prop the hand already holds
    * (`AutoMovieMotionHumanObject.prop` of a sword, then `pickUp` by its grip);
@@ -138,8 +137,8 @@ export namespace AutoMovieMotionHumanBlade {
    * stands in, so every action also plays as a solo drill.
    *
    * Cuts are named by the side they come from (Meyer's cutting diagram, 1570:
-   * descending, rising, horizontal and vertical lines; decision 8).
-   * `HumanBlade` names rows of these in a tradition's words.
+   * descending, rising, horizontal and vertical lines; decision 8). `Lexicon`
+   * names rows of these in a tradition's words.
    *
    * A cut or a thrust that a parry is to meet is declared `parried`: it stops
    * short of its target at its decisive instant, where the parry's blade meets
@@ -169,15 +168,15 @@ export namespace AutoMovieMotionHumanBlade {
    * The parry of blade work: the strong of the blade brought across an incoming
    * blade where its attack is stopped.
    *
-   * A parry answers an attack the author declared `parried` (`HumanSword`),
-   * named by its anchor. It reads the attacker's blade at the attack's decisive
-   * instant, where that blade stands stopped, and puts its own blade across it
-   * there: point up for a high line and down for a low one, on the defender's
-   * side, the two centre lines `HumanSword.GAP` apart. The parry waits in the
-   * hold it was entered in for as long as puts its meeting (`stroke`) on the
-   * attack's decisive instant, so a parry that starts in time meets its attack;
-   * `sync` with `align: "stroke"` starts it in time. With no attack named it
-   * closes a line as a drill.
+   * A parry answers an attack the author declared `parried` (`Sword`), named by
+   * its anchor. It reads the attacker's blade at the attack's decisive instant,
+   * where that blade stands stopped, and puts its own blade across it there:
+   * point up for a high line and down for a low one, on the defender's side,
+   * the two centre lines `Sword.GAP` apart. The parry waits in the hold it was
+   * entered in for as long as puts its meeting (`stroke`) on the attack's
+   * decisive instant, so a parry that starts in time meets its attack; `sync`
+   * with `align: "stroke"` starts it in time. With no attack named it closes a
+   * line as a drill.
    *
    * It meets the attacking blade on its weak and, while the arm cannot hold its
    * own blade across it there, slides the meeting back along that blade
@@ -188,21 +187,21 @@ export namespace AutoMovieMotionHumanBlade {
    * together (`aside`): level and square to the defender's front, until the
    * whole attacking blade lies outside the defender's broadest half breadth, so
    * a riposte's lunge passes beside it; the attacker's blade follows
-   * (`HumanSwordTaken`). First pass: a blade not taken is not beaten aside.
+   * (`SwordTaken`). First pass: a blade not taken is not beaten aside.
    *
    * What the row fixes: the parry meets the attacking blade at the middle of
    * its foible, 1/6 of its length back from the point (`WEAK`), slides to the
    * middle of the blade, 1/2, when the arm cannot hold it there (`SLIDE`), the
-   * two centre lines 5 mm apart (`HumanSword.GAP`), and the blade may lean
-   * about 30 degrees (29.7) from the square to the attacker's (`LEAN`, the
-   * friction angle of steel). The attack is stopped where this parry's guard
-   * meets it, a forearm short of its target (`HumanSword.stopped`). The parry's
-   * own travel is timed as the thrust's, at 2.6 to 3.2 m/s by skill, and it
-   * never arrives faster than its skill: a parry that starts late meets late.
-   * It waits in its hold until its meeting falls on the attack's decisive
-   * instant, so a parry synced to the attack's `stroke` is in time; the hold
-   * afterwards is the stopped attack's own stay. A taken blade is carried aside
-   * by one minimum-jerk unit from the end of the attack's follow-through to the
+   * two centre lines 5 mm apart (`Sword.GAP`), and the blade may lean about 30
+   * degrees (29.7) from the square to the attacker's (`LEAN`, the friction
+   * angle of steel). The attack is stopped where this parry's guard meets it, a
+   * forearm short of its target (`Sword.stopped`). The parry's own travel is
+   * timed as the thrust's, at 2.6 to 3.2 m/s by skill, and it never arrives
+   * faster than its skill: a parry that starts late meets late. It waits in its
+   * hold until its meeting falls on the attack's decisive instant, so a parry
+   * synced to the attack's `stroke` is in time; the hold afterwards is the
+   * stopped attack's own stay. A taken blade is carried aside by one
+   * minimum-jerk unit from the end of the attack's follow-through to the
    * parry's relax, and the parry keeps it there until it turns back.
    */
   export import SwordParry = HumanSwordParrySource;
@@ -213,22 +212,22 @@ export namespace AutoMovieMotionHumanBlade {
    *
    * A thrust states where the point goes and about which way the blade runs;
    * the blade's turn about its own line, and a lean of that line inside
-   * `HumanSword.CONE`, are the ones the arm holds best with the blade as the
-   * hand took it (`StrikingRoll.hand`). The attack lasts as a minimum-jerk unit
+   * `Sword.CONE`, are the ones the arm holds best with the blade as the hand
+   * took it (`StrikingRoll.hand`). The attack lasts as a minimum-jerk unit
    * arrested at its peak, at the sword's cited peak speed in a lunge
-   * (`HumanSword.SPEED`). Parameters, the advance and the parried outcome are
-   * `HumanSword`'s.
+   * (`Sword.SPEED`). Parameters, the advance and the parried outcome are
+   * `Sword`'s.
    *
    * What the row fixes: the point lands at the decisive instant (`stroke`) on a
    * line that may leave the shoulder-to-target line by at most 40 degrees
-   * (`HumanSword.CONE`); the chamber holds the upper arm 25 degrees out from
-   * the trunk (`CHAMBER`); a target nearer than 0.3 of the arm from the
-   * shoulder in a pose the arm cannot hold is refused (`NEAR`); a target beyond
-   * 0.9 of the arm less the blade takes an advance (`HumanSword.REACH`). The
-   * duration is the sword timing model's (`IAutoMovieMotionHumanSword`): 1.875
-   * times the path over a point speed of 2.6 m/s at novice to 3.2 m/s at elite,
-   * so a 0.8 m thrust takes 0.47 s at elite. The row fixes no duration of its
-   * own; all its values are provisional but the speeds.
+   * (`Sword.CONE`); the chamber holds the upper arm 25 degrees out from the
+   * trunk (`CHAMBER`); a target nearer than 0.3 of the arm from the shoulder in
+   * a pose the arm cannot hold is refused (`NEAR`); a target beyond 0.9 of the
+   * arm less the blade takes an advance (`Sword.REACH`). The duration is the
+   * sword timing model's (`IAutoMovieMotionHumanSword`): 1.875 times the path
+   * over a point speed of 2.6 m/s at novice to 3.2 m/s at elite, so a 0.8 m
+   * thrust takes 0.47 s at elite. The row fixes no duration of its own; all its
+   * values are provisional but the speeds.
    */
   export import SwordThrust = HumanSwordThrustSource;
 
@@ -241,7 +240,7 @@ export namespace AutoMovieMotionHumanBlade {
    * The attack ended where it was stopped, so this starts on that pose. The
    * hand keeps its grip and its attitude, and is carried by the parrying
    * blade's own displayed translation since this action's start, the two blades
-   * staying together as the parry carries them (`HumanSwordParry`), up to the
+   * staying together as the parry carries them (`SwordParry`), up to the
    * parry's relax, where the parry leaves the blade; it holds that place until
    * the action named by `until` ends, or the parry ends. The body keeps its
    * entry posture, an advance's stance included. The row fixes no number: its
@@ -265,7 +264,7 @@ export namespace AutoMovieMotionHumanBlade {
    * it. The left hand holds both reins at their middle. A charge cue brings the
    * slope to the engage after the rider's warned reaction over `transition`
    * seconds by a minimum-jerk path in the seat frame; the grip stays closed
-   * throughout. Register `HumanSabre` to use it.
+   * throughout. Register `sabre` to use it.
    */
   export const sabre: typeof HumanSabreSource = HumanSabreSource;
 
@@ -289,11 +288,11 @@ export namespace AutoMovieMotionHumanBlade {
   export const lanceCouch: typeof HumanLanceCouchSource = HumanLanceCouchSource;
 
   /**
-   * Blade work under film names, each a row of a law of `HumanSword`,
-   * `HumanSwordGuard`, `HumanSwordParry`, `HumanSwordTaken` or
-   * `HumanSwordThrust`. The composition gives the held blade (`blade`, a sword
-   * prop the hand picked up) and the target; with neither, the row is a solo
-   * drill of the bare hand. Register the ones a film uses.
+   * Blade work under film names, each a row of a law of `Sword`,
+   * `HumanSwordGuard`, `SwordParry`, `SwordTaken` or `SwordThrust`. The
+   * composition gives the held blade (`blade`, a sword prop the hand picked up)
+   * and the target; with neither, the row is a solo drill of the bare hand.
+   * Register the ones a film uses.
    *
    * The guard names are Liechtenauer's four, as Ringeck's gloss describes them:
    * `vomTag` (from the roof, the hilt at the shoulder), `ochs` (the ox, the
@@ -311,10 +310,10 @@ export namespace AutoMovieMotionHumanBlade {
    * Every attack row keeps the blade timing of `IAutoMovieMotionHumanSword`: a
    * thrust, lunge, stab, wind and disengage reach contact on a point speed of
    * 2.6 m/s at novice to 3.2 m/s at elite, a cut, slash, draw and backslash on
-   * an edge speed of 6 to 10 m/s (`HumanSword.SPEED`), a path of 0.8 m taking
-   * 0.47 s at elite for a thrust. A bind holds the parry for a second
-   * (provisional); the footwork rows (`advance`, `retreat`, `traverse`) take
-   * one stance step, 0.35 s at the reference hip (`step.PERIOD`).
+   * an edge speed of 6 to 10 m/s (`Sword.SPEED`), a path of 0.8 m taking 0.47 s
+   * at elite for a thrust. A bind holds the parry for a second (provisional);
+   * the footwork rows (`advance`, `retreat`, `traverse`) take one stance step,
+   * 0.35 s at the reference hip (`step.PERIOD`).
    */
   export import Lexicon = HumanBladeSource;
 
@@ -325,7 +324,8 @@ export namespace AutoMovieMotionHumanBlade {
    * each a row of a blade law or of the touch. The composition gives the weapon
    * the hand holds (`blade`; a club's striking contact is `tip: "strike"`,
    * fixed here) and the target; with neither, the row is a shadow stroke of the
-   * empty hand. The receiver's part is its own row (`HumanStageFight`).
+   * empty hand. The receiver's part is its own row
+   * (`AutoMovieMotionHumanStageFight.Lexicon`).
    *
    * First pass: a blow is the arm's stroke with the advance the cut offers; a
    * body does not stop it. The reload brings the support hand's palm to the
@@ -336,65 +336,65 @@ export namespace AutoMovieMotionHumanBlade {
 
   /**
    * The advance preset: one step forward with the stance kept, the footwork of
-   * an advance. The `advance` row of `HumanBlade` reads it, so the row and the
+   * an advance. The `advance` row of `Lexicon` reads it, so the row and the
    * preset share one value.
    */
   export const ADVANCE: typeof HUMAN_BLADE_ADVANCE = HUMAN_BLADE_ADVANCE;
 
   /**
    * The retreat preset: one step back with the stance kept, the footwork of a
-   * retreat. The `retreat` row of `HumanBlade` reads it, so the row and the
-   * preset share one value.
+   * retreat. The `retreat` row of `Lexicon` reads it, so the row and the preset
+   * share one value.
    */
   export const RETREAT: typeof HUMAN_BLADE_RETREAT = HUMAN_BLADE_RETREAT;
 
   /**
    * The traverse preset: one step to the left with the stance kept, the
-   * footwork of a traverse. The `traverse` row of `HumanBlade` reads it, so the
+   * footwork of a traverse. The `traverse` row of `Lexicon` reads it, so the
    * row and the preset share one value.
    */
   export const TRAVERSE: typeof HUMAN_BLADE_TRAVERSE = HUMAN_BLADE_TRAVERSE;
 
   /**
    * The void step preset: one step back with the stance kept, the step that
-   * leaves the line of an attack. The `voidStep` row of `HumanBlade` reads it,
-   * so the row and the preset share one value.
+   * leaves the line of an attack. The `voidStep` row of `Lexicon` reads it, so
+   * the row and the preset share one value.
    */
   export const VOID_STEP: typeof HUMAN_BLADE_VOID_STEP = HUMAN_BLADE_VOID_STEP;
 
   /**
    * The beat preset: a parry that is not held: the blade strikes the opponent's
-   * blade aside and does not stay on it. The `beat` row of `HumanBlade` reads
-   * it, so the row and the preset share one value.
+   * blade aside and does not stay on it. The `beat` row of `Lexicon` reads it,
+   * so the row and the preset share one value.
    */
   export const BEAT: typeof HUMAN_BLADE_BEAT = HUMAN_BLADE_BEAT;
 
   /**
    * The bind preset: a parry held for one second (provisional): the blade stays
-   * on the opponent's blade. The `bind` row of `HumanBlade` reads it, so the
-   * row and the preset share one value.
+   * on the opponent's blade. The `bind` row of `Lexicon` reads it, so the row
+   * and the preset share one value.
    */
   export const BIND: typeof HUMAN_BLADE_BIND = HUMAN_BLADE_BIND;
 
   /**
    * The feint preset: a cut carried to half its delivery (provisional) and
-   * withdrawn. The `feint` row of `HumanBlade` reads it, so the row and the
-   * preset share one value.
+   * withdrawn. The `feint` row of `Lexicon` reads it, so the row and the preset
+   * share one value.
    */
   export const FEINT: typeof HUMAN_BLADE_FEINT = HUMAN_BLADE_FEINT;
 
   /**
    * The club swing preset: a club or a bat swung level from the blade hand's
-   * side, its striking contact the tip. The `clubSwing` row of
-   * `HumanWeaponMelee` reads it, so the row and the preset share one value.
+   * side, its striking contact the tip. The `clubSwing` row of `WeaponMelee`
+   * reads it, so the row and the preset share one value.
    */
   export const CLUB_SWING: typeof HUMAN_BLADE_CLUB_SWING =
     HUMAN_BLADE_CLUB_SWING;
 
   /**
    * The club strike preset: a club or a baton brought down from above, its
-   * striking contact the tip. The `clubStrike` row of `HumanWeaponMelee` reads
-   * it, so the row and the preset share one value.
+   * striking contact the tip. The `clubStrike` row of `WeaponMelee` reads it,
+   * so the row and the preset share one value.
    */
   export const CLUB_STRIKE: typeof HUMAN_BLADE_CLUB_STRIKE =
     HUMAN_BLADE_CLUB_STRIKE;
@@ -402,7 +402,7 @@ export namespace AutoMovieMotionHumanBlade {
   /**
    * The reload preset: the support hand's palm pressed once at the place the
    * composition names (the pistol's `magazine` contact). The `reload` row of
-   * `HumanWeaponMelee` reads it, so the row and the preset share one value.
+   * `WeaponMelee` reads it, so the row and the preset share one value.
    */
   export const RELOAD: typeof HUMAN_BLADE_RELOAD = HUMAN_BLADE_RELOAD;
 }

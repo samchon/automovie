@@ -16,8 +16,7 @@ import { HumanRegrasp as HumanRegraspSource } from "../lexicon/internal/HumanReg
 
 /**
  * Taking, holding and releasing an object by hand: the grasp, the carry pose
- * and the regrasp. pickUp and putDown share one reach model
- * (`HumanPrehension`).
+ * and the regrasp. pickUp and putDown share one reach model (`Model`).
  *
  * Laws and helpers, each the shipped function under the family name:
  *
@@ -49,7 +48,7 @@ import { HumanRegrasp as HumanRegraspSource } from "../lexicon/internal/HumanReg
  *   contact, solved, never authored.
  * - `Preshape`: The open hand a reach carries toward a grasp: the pre-shape whose
  *   thumb-index aperture is the peak aperture for the grasped width
- *   (`HumanPrehension.aperture`).
+ *   (`Model.aperture`).
  * - `Model`: Reach to grasp as two coupled components, the model of prehension
  *   since Jeannerod (1981, 1984): the transport carries the hand to the object
  *   and the grasp shapes the hand, opening it to a peak aperture during the
@@ -60,10 +59,10 @@ import { HumanRegrasp as HumanRegraspSource } from "../lexicon/internal/HumanReg
  *   kept through the act.
  * - `HeldUse`: A held tool used as the grasp it was taken up by presents it: the
  *   act that works with it keeps the hand's rotation the grasp was chosen to
- *   hold at the place of use (`HumanGraspUse.presented`), so it asks the wrist
- *   only what the grip was taken for, and a second hand that steadies the tool
- *   (a camera's other end) is laid on the tool's other handle where the first
- *   hand carries it.
+ *   hold at the place of use (`GraspUse.presented`), so it asks the wrist only
+ *   what the grip was taken for, and a second hand that steadies the tool (a
+ *   camera's other end) is laid on the tool's other handle where the first hand
+ *   carries it.
  * - `Pocket`: Small props stowed in the body's pockets.
  * - `Regrasp`: A held object moved within or with the hand, without being put
  *   down: each a row of `regrasp`.
@@ -79,22 +78,22 @@ export namespace AutoMovieMotionHumanPrehension {
    * Reaching for a prop's grip, grasping it and lifting it clear.
    *
    * The goal is the grip, not the arm: the hand's grip socket is brought onto
-   * the prop's grip affordance along its approach axis (`HumanGrasp`), taken as
-   * the archetype declares it: untilted, and from the side about the grip's
-   * axis the arm reaches with the least wrist error among the sides its
-   * declared symmetry allows (any side of a round grip, either of a
-   * half-symmetric one, the declared one otherwise; `pickUpSearch.TURNS`); a
-   * use's grasp is searched over its own turns and tilts. Then the fingers open
-   * to the peak aperture on the way and close on the prop's colliders until
-   * contact (`HumanGrip`), and inverse kinematics solves the arm. Where the arm
-   * reaches the grip from the posture the action is entered in, the rest of the
-   * body holds that posture, so a pick up continues a stand or the deepest
-   * point of a bend with its feet planted, and only the reaching arm and its
-   * fingers move. Where it does not, a standing body is lowered toward the grip
-   * over the reach, as the bend law lowers it (`pickUpPosture`): a slight lean
-   * at a counter, a stoop or a squat for a low one, the feet planted; a seated
-   * one leans from its seat; and where the arm still misses, the trunk turns
-   * toward the grip first and a standing body then takes one adjustment step
+   * the prop's grip affordance along its approach axis (`Grasp`), taken as the
+   * archetype declares it: untilted, and from the side about the grip's axis
+   * the arm reaches with the least wrist error among the sides its declared
+   * symmetry allows (any side of a round grip, either of a half-symmetric one,
+   * the declared one otherwise; `pickUpSearch.TURNS`); a use's grasp is
+   * searched over its own turns and tilts. Then the fingers open to the peak
+   * aperture on the way and close on the prop's colliders until contact
+   * (`Grip`), and inverse kinematics solves the arm. Where the arm reaches the
+   * grip from the posture the action is entered in, the rest of the body holds
+   * that posture, so a pick up continues a stand or the deepest point of a bend
+   * with its feet planted, and only the reaching arm and its fingers move.
+   * Where it does not, a standing body is lowered toward the grip over the
+   * reach, as the bend law lowers it (`pickUpPosture`): a slight lean at a
+   * counter, a stoop or a squat for a low one, the feet planted; a seated one
+   * leans from its seat; and where the arm still misses, the trunk turns toward
+   * the grip first and a standing body then takes one adjustment step
    * (`pickUpAdjust`). The lift is the whole body's: the trunk or the stance
    * carries what the arm cannot, and where neither does, the step is taken for
    * the grip and the lifted place together (`pickUpStance`). A body that moved
@@ -104,12 +103,12 @@ export namespace AutoMovieMotionHumanPrehension {
    *
    * Phases:
    *
-   * 1. Reach: the reach-to-grasp transport (`HumanPrehension`): the two-factor
-   *    movement time of McIntosh et al. (2018) for the wrist's travel and the
-   *    grasped width, with the performer's timing variability; the hand comes
-   *    in the last stretch along the approach axis from a setback equal to the
-   *    peak aperture, so the open hand clears the object, and the aperture
-   *    peaks inside Jeannerod's 60 to 70 % band.
+   * 1. Reach: the reach-to-grasp transport (`Model`): the two-factor movement time
+   *    of McIntosh et al. (2018) for the wrist's travel and the grasped width,
+   *    with the performer's timing variability; the hand comes in the last
+   *    stretch along the approach axis from a setback equal to the peak
+   *    aperture, so the open hand clears the object, and the aperture peaks
+   *    inside Jeannerod's 60 to 70 % band.
    * 2. Load: the hand holds for 0.15 s with the fingers closed, the preload and
    *    load phases that precede lift-off in a precision lift (Johansson and
    *    Westling 1984, Exp. Brain Res. 56:550); the duration is provisional, as
@@ -161,12 +160,12 @@ export namespace AutoMovieMotionHumanPrehension {
    * while the rest of the body keeps its entry posture.
    *
    * Phases: a transport of the hand to the placing frame, timed by the
-   * reach-to-grasp movement time over the travel (`HumanPrehension`), its last
-   * 0.05 m straight down so the prop lands rather than slides (provisional
-   * setback); the release, the fingers opening flat over 0.2 s (provisional) as
-   * the grip ends, which leaves the prop where it was placed; and the hand's
-   * return to where the arm hangs, rising the same 0.05 m first, over another
-   * movement time.
+   * reach-to-grasp movement time over the travel (`Model`), its last 0.05 m
+   * straight down so the prop lands rather than slides (provisional setback);
+   * the release, the fingers opening flat over 0.2 s (provisional) as the grip
+   * ends, which leaves the prop where it was placed; and the hand's return to
+   * where the arm hangs, rising the same 0.05 m first, over another movement
+   * time.
    *
    * Events: `placed` transfers the prop from the grip to its resting frame.
    * `release` marks the end of finger opening. A placing frame beyond the arm's
@@ -182,7 +181,7 @@ export namespace AutoMovieMotionHumanPrehension {
    * put down: turned about one of its own axes (a key in a lock, a cap),
    * shifted to another of its grips (a pen turned into a writing grip, a phone
    * from a carry grip to a texting grip), or rolled across the fingers (a
-   * coin). Rows name each kind (`HumanRegrasp`).
+   * coin). Rows name each kind (`Regrasp`).
    *
    * `twist`: the wrist does the turn and the grip holds. The hand, and the
    * object riding it with the offset stored at closure, rotate together about
@@ -191,8 +190,8 @@ export namespace AutoMovieMotionHumanPrehension {
    * only; the angle is counter-clockwise looking down the axis.
    *
    * `regrip`: the object moves in the still hand from the grip it is held by to
-   * the grip a named affordance takes (`HumanGrasp.hand`, the grip a pick-up of
-   * that affordance would close), as the grip window's in-hand motion
+   * the grip a named affordance takes (`Grasp.hand`, the grip a pick-up of that
+   * affordance would close), as the grip window's in-hand motion
    * (`HumanContactWindow.inHand`): its origin on a straight line in the hand
    * and its rotation along the shortest arc, both on one minimum-jerk profile.
    *
@@ -281,7 +280,7 @@ export namespace AutoMovieMotionHumanPrehension {
    * The grasped width is the affordance's `aperture`, or else the extent along
    * the approach axis of the prop's collider nearest the grip point (the span
    * the closing hand must clear), read from the engine's `physicalShapeSpan`.
-   * `HumanPreshape` opens the hand for it on the way.
+   * `Preshape` opens the hand for it on the way.
    */
   export import Grasp = HumanGraspSource;
 
@@ -293,7 +292,7 @@ export namespace AutoMovieMotionHumanPrehension {
    * A handle can be wrapped from any side, and the side a hanging arm reaches
    * most easily leaves a blade or a barrel where the wrist cannot later aim it.
    * So a grasp taken for a use must also hold in one more key pose of the
-   * grasp's choice (`HumanGrasp.reachable`): the tool presented ahead of the
+   * grasp's choice (`Grasp.reachable`): the tool presented ahead of the
    * shoulder on the line of its use.
    */
   export import GraspUse = HumanGraspUseSource;
@@ -331,14 +330,14 @@ export namespace AutoMovieMotionHumanPrehension {
   /**
    * The open hand a reach carries toward a grasp: the pre-shape whose
    * thumb-index aperture is the peak aperture for the grasped width
-   * (`HumanPrehension.aperture`).
+   * (`Model.aperture`).
    *
    * The open hand is found on the thumb-index aperture of the body's own digit
-   * colliders (`HumanGrip.aperture`): a blend from the closed grasp toward the
-   * flat hand when the flat hand is wide enough, else the flat hand with the
-   * thumb's carpometacarpal joint abducted until it is, the joint that opens
-   * the human grip span; a span the hand cannot reach within the joint's range
-   * of abduction stops at the range's end and reports the aperture it reached.
+   * colliders (`Grip.aperture`): a blend from the closed grasp toward the flat
+   * hand when the flat hand is wide enough, else the flat hand with the thumb's
+   * carpometacarpal joint abducted until it is, the joint that opens the human
+   * grip span; a span the hand cannot reach within the joint's range of
+   * abduction stops at the range's end and reports the aperture it reached.
    */
   export import Preshape = HumanPreshapeSource;
 
@@ -410,10 +409,10 @@ export namespace AutoMovieMotionHumanPrehension {
   /**
    * A held tool used as the grasp it was taken up by presents it: the act that
    * works with it keeps the hand's rotation the grasp was chosen to hold at the
-   * place of use (`HumanGraspUse.presented`), so it asks the wrist only what
-   * the grip was taken for, and a second hand that steadies the tool (a
-   * camera's other end) is laid on the tool's other handle where the first hand
-   * carries it.
+   * place of use (`GraspUse.presented`), so it asks the wrist only what the
+   * grip was taken for, and a second hand that steadies the tool (a camera's
+   * other end) is laid on the tool's other handle where the first hand carries
+   * it.
    */
   export import HeldUse = HumanHeldUseSource;
 

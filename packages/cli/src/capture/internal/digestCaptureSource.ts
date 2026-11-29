@@ -1,3 +1,4 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -46,7 +47,7 @@ export async function digestCaptureSource(
         ]),
         ...git(root, ["ls-files", "-z", "--others", "--exclude-standard"]),
       ]),
-    ].sort(compareOrdinal);
+    ].sort(AutoMovieEngineText.compareCodeUnits);
   } catch {
     return null;
   }
@@ -236,12 +237,7 @@ function entryFiles(manifest: IPackageManifest): string[] {
         .filter((target: string): boolean => !target.includes("*"))
         .map((target: string): string => path.posix.normalize(target)),
     ),
-  ].sort(compareOrdinal);
-}
-
-/* Order strings by UTF-16 code unit, independent of locale. */
-function compareOrdinal(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
+  ].sort(AutoMovieEngineText.compareCodeUnits);
 }
 
 /* The names in a folder, or none when it does not exist. */

@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineKinematicsJointRotation,
   type AutoMovieEngineKinematicsTypes,
+  AutoMovieEngineMath,
   AutoMovieEngineSwivelJointReadings,
 } from "@automovie/engine";
 import type {
@@ -295,7 +296,7 @@ function premised(
         fitted = read.turn * Math.atan2(y, x) * DEGREES;
       }
       const gap: number = Math.abs(
-        ((((fitted - actual[axis]) % 360) + 540) % 360) - 180,
+        AutoMovieEngineMath.wrapDegrees(fitted - actual[axis]),
       );
       if (gap > AutoMovieMotionHumanBendEnclosure.SLACK / 100) return false;
     }

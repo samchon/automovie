@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -89,7 +93,7 @@ export namespace crawlFeet {
     // tucked heading is the body's yaw as written, so the turn is taken the
     // short way round: a body facing 270 degrees would otherwise spin its
     // foot almost a whole turn as it rolls.
-    const turn: number = ((((heading - from) % 360) + 540) % 360) - 180;
+    const turn: number = AutoMovieEngineMath.wrapDegrees(heading - from);
 
     // The toes' tip bears throughout: while the toes lie flat the heel's
     // pitch about the toes' joint leaves the tip where it stood, and once
@@ -165,17 +169,26 @@ export namespace crawlFeet {
         -foot.pitch,
         1,
       ).mtp;
-      const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(toes, foot.at);
+      const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        toes,
+        foot.at,
+      );
       const along: number = AutoMovieEngineVector3.dot(off, forward);
       const across: IAutoMovieVector3 = {
-        ...AutoMovieEngineVector3.subtract(off, AutoMovieEngineVector3.scale(forward, along)),
+        ...AutoMovieEngineVector3.subtract(
+          off,
+          AutoMovieEngineVector3.scale(forward, along),
+        ),
         y: 0,
       };
       return {
         along,
         tuck: {
           foot: { ...foot, at: AutoMovieEngineVector3.add(foot.at, across) },
-          offset: AutoMovieEngineVector3.add(AutoMovieEngineVector3.subtract(foot.at, at), across),
+          offset: AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.subtract(foot.at, at),
+            across,
+          ),
         },
       };
     });
@@ -183,7 +196,10 @@ export namespace crawlFeet {
       frame: {
         origin: AutoMovieEngineVector3.add(
           measured.origin,
-          AutoMovieEngineVector3.scale(forward, (feet[0]!.along + feet[1]!.along) / 2 - ahead),
+          AutoMovieEngineVector3.scale(
+            forward,
+            (feet[0]!.along + feet[1]!.along) / 2 - ahead,
+          ),
         ),
         yaw: measured.yaw,
       },

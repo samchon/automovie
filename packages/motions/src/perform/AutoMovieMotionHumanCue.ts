@@ -158,15 +158,18 @@ export namespace AutoMovieMotionHumanCue {
   }
 
   /**
-   * Emit a beat track, with a downbeat preceding the first beat of each bar.
+   * Emit a beat track: a `beat` at every beat, and at the first beat of each
+   * bar a `downbeat` at the same second, listed before that beat.
    *
    * Supply a positive tempo in beats per minute and a positive beat count. The
    * first film second defaults to 0 and the positive meter defaults to four
    * beats per bar. Read the sixth beat as `{ event: "beat", index: 5 }` and the
    * second bar's first beat as `{ event: "downbeat", index: 1 }`.
    *
-   * Throws if the tempo, count or meter is not positive, or the number of cues
-   * exceeds array capacity.
+   * @param beats The tempo, the first beat, the count and the meter.
+   * @returns The track.
+   * @throws {Error} When the tempo, count or meter is not positive, or the
+   *   number of cues exceeds array capacity.
    */
   export function beats(
     beats: IAutoMovieMotionHumanCue.IBeats,

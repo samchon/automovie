@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -235,7 +236,7 @@ export namespace floorEntry {
       from.joints,
       to.joints,
     );
-    const turn: number = ((((to.yaw - from.yaw) % 360) + 540) % 360) - 180;
+    const turn: number = AutoMovieEngineMath.wrapDegrees(to.yaw - from.yaw);
     const hipsAt: (weight: number) => IAutoMovieVector3 =
       AutoMovieEngineVector3.prepareLerp(hips(body, from), hips(body, to));
     function carried(weight: number): IAutoMovieMotionHumanPosture {

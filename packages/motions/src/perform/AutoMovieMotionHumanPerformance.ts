@@ -338,8 +338,9 @@ export class AutoMovieMotionHumanPerformance {
   }
 
   /**
-   * One ball's play (`HumanBallPlay.read`): its hand holds, launches and flight
-   * contacts in film order, for a sport to credit its result.
+   * One ball's play (`AutoMovieMotionHumanThrowCatch.BallPlay.read`): its hand
+   * holds, launches and flight contacts in film order, for a sport to credit
+   * its result.
    *
    * @param subject The ball.
    * @returns The play; no events for a ball never held or launched.
@@ -422,8 +423,9 @@ export class AutoMovieMotionHumanPerformance {
   }
 
   /**
-   * Resolve a film second from an absolute time, a played action event, or a
-   * cue track.
+   * Resolve a film second from an absolute time, a played action event, a cue
+   * track, or an anchored layer's window instant (`onset`, `full`, `offset` or
+   * `end`).
    *
    * An action contributes events within its realized span, including an event
    * at the exact cut. Without an event name, use its played contact or entry

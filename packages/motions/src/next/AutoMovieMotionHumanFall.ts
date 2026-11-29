@@ -322,8 +322,8 @@ export namespace AutoMovieMotionHumanFall {
 
   /**
    * Staged stunt falls: a tumble or seat slide down a staircase and a high fall
-   * onto a pad or the ground (`planStuntFall`). Register
-   * `HumanStuntFall.stuntFall` to use it.
+   * onto a pad or the ground (`planStuntFall`). Register `StuntFall.stuntFall`
+   * to use it.
    */
   export import StuntFall = HumanStuntFallSource;
 
@@ -331,7 +331,7 @@ export namespace AutoMovieMotionHumanFall {
    * Resolving a walk's staged trip or slip: the walk is cut at the measured cue
    * and continues into a capture step, a fall or a braced rail catch
    * (`planEnvironmentRecovery`). Register
-   * `HumanEnvironmentRecovery.environmentalRecovery` to use it.
+   * `EnvironmentRecovery.environmentalRecovery` to use it.
    *
    * Timing: the walk keeps its own speed
    * (`IAutoMovieMotionHumanWalkParams.pace`) up to the cue; the lost foot is
@@ -364,7 +364,7 @@ export namespace AutoMovieMotionHumanFall {
   /**
    * The goalkeeper's dive to the left: the body dives to its own left side.
    * Spread into the dive law's parameters with the kind of fall; the
-   * `goalkeeperDiveLeft` row of `HumanFloorFall` fixes this value.
+   * `goalkeeperDiveLeft` row of `FloorFall` fixes this value.
    */
   export const GOALKEEPER_DIVE_LEFT: typeof HUMAN_FALL_GOALKEEPER_DIVE_LEFT =
     HUMAN_FALL_GOALKEEPER_DIVE_LEFT;
@@ -372,7 +372,7 @@ export namespace AutoMovieMotionHumanFall {
   /**
    * The goalkeeper's dive to the right: the body dives to its own right side.
    * Spread into the dive law's parameters with the kind of fall; the
-   * `goalkeeperDiveRight` row of `HumanFloorFall` fixes this value.
+   * `goalkeeperDiveRight` row of `FloorFall` fixes this value.
    */
   export const GOALKEEPER_DIVE_RIGHT: typeof HUMAN_FALL_GOALKEEPER_DIVE_RIGHT =
     HUMAN_FALL_GOALKEEPER_DIVE_RIGHT;

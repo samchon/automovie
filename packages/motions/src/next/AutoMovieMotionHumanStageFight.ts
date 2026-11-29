@@ -47,8 +47,8 @@ import { HUMAN_STAGE_FIGHT_STRUGGLE } from "../lexicon/presets/HUMAN_STAGE_FIGHT
  * the timing adds no contact between performers.
  *
  * The presets are the constants of `AutoMovieMotionHumanStageFight` that the
- * rows of `HumanStageFight` read; each names the members of its law that the
- * row fixes.
+ * rows of `Lexicon` read; each names the members of its law that the row
+ * fixes.
  *
  * Laws and helpers, each the shipped function under the family name:
  *
@@ -132,20 +132,20 @@ export namespace AutoMovieMotionHumanStageFight {
   /**
    * A two-performer bout on a piste or a kendo court. The opening distance is
    * authored by the marks; each advance of the approach covers at most 0.3 m
-   * (`HumanStagePiste.ADVANCE`, about a foot, provisional) in the `duration`
-   * the take gives it, so the approach lasts the advances' count times that.
-   * The epee scores a double touch when the two touches fall within 0.04 s
-   * (`HumanStagePiste.DOUBLE`, FIE). The attack is the weapon's own blade
-   * timing (`IAutoMovieMotionHumanSword`): a lunge's point at 2.6 to 3.2 m/s
-   * for foil and epee, a cut at 6 to 10 m/s for sabre and kendo. From their
-   * opening marks both close the distance in advances of the weapon's own
-   * footwork, then the first attacks and the screenplay's result decides the
-   * exchange. A touch for the first lands its attack; one for the second has
-   * the attack parried and the second riposte; the epee's double touch lands
-   * both attacks at one instant, each blade following the other performer as it
-   * lunges; no touch has the attack parried and left there. The result is
-   * announced at the decisive instant of the touch that scores, or of the parry
-   * that closes the attack.
+   * (`StagePiste.ADVANCE`, about a foot, provisional) in the `duration` the
+   * take gives it, so the approach lasts the advances' count times that. The
+   * epee scores a double touch when the two touches fall within 0.04 s
+   * (`StagePiste.DOUBLE`, FIE). The attack is the weapon's own blade timing
+   * (`IAutoMovieMotionHumanSword`): a lunge's point at 2.6 to 3.2 m/s for foil
+   * and epee, a cut at 6 to 10 m/s for sabre and kendo. From their opening
+   * marks both close the distance in advances of the weapon's own footwork,
+   * then the first attacks and the screenplay's result decides the exchange. A
+   * touch for the first lands its attack; one for the second has the attack
+   * parried and the second riposte; the epee's double touch lands both attacks
+   * at one instant, each blade following the other performer as it lunges; no
+   * touch has the attack parried and left there. The result is announced at the
+   * decisive instant of the touch that scores, or of the parry that closes the
+   * attack.
    *
    * The rules are checked before anything is placed. A touch must aim at the
    * weapon's valid target (FIE Technical Rules): the foil's trunk, every region
@@ -248,8 +248,8 @@ export namespace AutoMovieMotionHumanStageFight {
   /**
    * The stage palm strike preset: the rear palm heel driven at the target and
    * stopped short at 0.85 of its delivery (provisional), with no contact
-   * declared. The `stagePalmStrike` row of `HumanStageFight` reads it, so the
-   * row and the preset share one value.
+   * declared. The `stagePalmStrike` row of `Lexicon` reads it, so the row and
+   * the preset share one value.
    */
   export const STAGE_PALM_STRIKE: typeof HUMAN_STAGE_FIGHT_STAGE_PALM_STRIKE =
     HUMAN_STAGE_FIGHT_STAGE_PALM_STRIKE;
@@ -257,151 +257,150 @@ export namespace AutoMovieMotionHumanStageFight {
   /**
    * The stage headbutt preset: the forehead driven at the target and stopped
    * short at 0.85 of its delivery (provisional), with no contact declared. The
-   * `stageHeadbutt` row of `HumanStageFight` reads it, so the row and the
-   * preset share one value.
+   * `stageHeadbutt` row of `Lexicon` reads it, so the row and the preset share
+   * one value.
    */
   export const STAGE_HEADBUTT: typeof HUMAN_STAGE_FIGHT_STAGE_HEADBUTT =
     HUMAN_STAGE_FIGHT_STAGE_HEADBUTT;
 
   /**
    * The slap preset: one tap of the open palm swept across the target. The
-   * `slap` row of `HumanStageFight` reads it, so the row and the preset share
-   * one value.
+   * `slap` row of `Lexicon` reads it, so the row and the preset share one
+   * value.
    */
   export const SLAP: typeof HUMAN_STAGE_FIGHT_SLAP = HUMAN_STAGE_FIGHT_SLAP;
 
   /**
    * The stage slap preset: one tap of the open palm swept across the target,
    * half a hand's length clear of it (provisional), with no contact declared.
-   * The `stageSlap` row of `HumanStageFight` reads it, so the row and the
-   * preset share one value.
+   * The `stageSlap` row of `Lexicon` reads it, so the row and the preset share
+   * one value.
    */
   export const STAGE_SLAP: typeof HUMAN_STAGE_FIGHT_STAGE_SLAP =
     HUMAN_STAGE_FIGHT_STAGE_SLAP;
 
   /**
    * The backhand preset: one tap of the hand's back swept across the target.
-   * The `backhand` row of `HumanStageFight` reads it, so the row and the preset
-   * share one value.
+   * The `backhand` row of `Lexicon` reads it, so the row and the preset share
+   * one value.
    */
   export const BACKHAND: typeof HUMAN_STAGE_FIGHT_BACKHAND =
     HUMAN_STAGE_FIGHT_BACKHAND;
 
   /**
-   * The shove preset: one press of the palm. The `shove` row of
-   * `HumanStageFight` reads it, so the row and the preset share one value.
+   * The shove preset: one press of the palm. The `shove` row of `Lexicon` reads
+   * it, so the row and the preset share one value.
    */
   export const SHOVE: typeof HUMAN_STAGE_FIGHT_SHOVE = HUMAN_STAGE_FIGHT_SHOVE;
 
   /**
-   * The grab preset: one squeeze of the palm. The `grab` row of
-   * `HumanStageFight` reads it, so the row and the preset share one value.
+   * The grab preset: one squeeze of the palm. The `grab` row of `Lexicon` reads
+   * it, so the row and the preset share one value.
    */
   export const GRAB: typeof HUMAN_STAGE_FIGHT_GRAB = HUMAN_STAGE_FIGHT_GRAB;
 
   /**
-   * The poke preset: a tap of the fingertips. The `poke` row of
-   * `HumanStageFight` reads it, so the row and the preset share one value.
+   * The poke preset: a tap of the fingertips. The `poke` row of `Lexicon` reads
+   * it, so the row and the preset share one value.
    */
   export const POKE: typeof HUMAN_STAGE_FIGHT_POKE = HUMAN_STAGE_FIGHT_POKE;
 
   /**
-   * The restrain preset: a clinch held for 3 s. The `restrain` row of
-   * `HumanStageFight` reads it, so the row and the preset share one value.
+   * The restrain preset: a clinch held for 3 s. The `restrain` row of `Lexicon`
+   * reads it, so the row and the preset share one value.
    */
   export const RESTRAIN: typeof HUMAN_STAGE_FIGHT_RESTRAIN =
     HUMAN_STAGE_FIGHT_RESTRAIN;
 
   /**
-   * The headlock preset: a clinch held for 2 s. The `headlock` row of
-   * `HumanStageFight` reads it, so the row and the preset share one value.
+   * The headlock preset: a clinch held for 2 s. The `headlock` row of `Lexicon`
+   * reads it, so the row and the preset share one value.
    */
   export const HEADLOCK: typeof HUMAN_STAGE_FIGHT_HEADLOCK =
     HUMAN_STAGE_FIGHT_HEADLOCK;
 
   /**
    * The slapped preset: the head giving way from the blow. The `slapped` row of
-   * `HumanStageFight` reads it, so the row and the preset share one value.
+   * `Lexicon` reads it, so the row and the preset share one value.
    */
   export const SLAPPED: typeof HUMAN_STAGE_FIGHT_SLAPPED =
     HUMAN_STAGE_FIGHT_SLAPPED;
 
   /**
    * The grabbed preset: the trunk giving way toward the grip. The `grabbed` row
-   * of `HumanStageFight` reads it, so the row and the preset share one value.
+   * of `Lexicon` reads it, so the row and the preset share one value.
    */
   export const GRABBED: typeof HUMAN_STAGE_FIGHT_GRABBED =
     HUMAN_STAGE_FIGHT_GRABBED;
 
   /**
    * The lean back preset: the trunk giving way away from the threat. The
-   * `leanBack` row of `HumanStageFight` reads it, so the row and the preset
-   * share one value.
+   * `leanBack` row of `Lexicon` reads it, so the row and the preset share one
+   * value.
    */
   export const LEAN_BACK: typeof HUMAN_STAGE_FIGHT_LEAN_BACK =
     HUMAN_STAGE_FIGHT_LEAN_BACK;
 
   /**
    * The pushed preset: the trunk giving way from a push at half intensity. The
-   * `pushed` row of `HumanStageFight` reads it, so the row and the preset share
-   * one value.
+   * `pushed` row of `Lexicon` reads it, so the row and the preset share one
+   * value.
    */
   export const PUSHED: typeof HUMAN_STAGE_FIGHT_PUSHED =
     HUMAN_STAGE_FIGHT_PUSHED;
 
   /**
    * The shoved preset: a stagger at a speed of 0.8. The `shoved` row of
-   * `HumanStageFight` reads it, so the row and the preset share one value.
+   * `Lexicon` reads it, so the row and the preset share one value.
    */
   export const SHOVED: typeof HUMAN_STAGE_FIGHT_SHOVED =
     HUMAN_STAGE_FIGHT_SHOVED;
 
   /**
    * The choke preset: one squeeze of the palm held for 2 s. The `choke` row of
-   * `HumanStageFight` reads it, so the row and the preset share one value.
+   * `Lexicon` reads it, so the row and the preset share one value.
    */
   export const CHOKE: typeof HUMAN_STAGE_FIGHT_CHOKE = HUMAN_STAGE_FIGHT_CHOKE;
 
   /**
    * The hair pull preset: one squeeze of the palm held for 1.5 s. The
-   * `hairPull` row of `HumanStageFight` reads it, so the row and the preset
-   * share one value.
+   * `hairPull` row of `Lexicon` reads it, so the row and the preset share one
+   * value.
    */
   export const HAIR_PULL: typeof HUMAN_STAGE_FIGHT_HAIR_PULL =
     HUMAN_STAGE_FIGHT_HAIR_PULL;
 
   /**
    * The struggle preset: one squeeze of the palm held for 1.5 s. The `struggle`
-   * row of `HumanStageFight` reads it, so the row and the preset share one
-   * value.
+   * row of `Lexicon` reads it, so the row and the preset share one value.
    */
   export const STRUGGLE: typeof HUMAN_STAGE_FIGHT_STRUGGLE =
     HUMAN_STAGE_FIGHT_STRUGGLE;
 
   /**
    * The dive for cover preset: a prone lie down held for 3 s. The
-   * `diveForCover` row of `HumanStageFight` reads it, so the row and the preset
-   * share one value.
+   * `diveForCover` row of `Lexicon` reads it, so the row and the preset share
+   * one value.
    */
   export const DIVE_FOR_COVER: typeof HUMAN_STAGE_FIGHT_DIVE_FOR_COVER =
     HUMAN_STAGE_FIGHT_DIVE_FOR_COVER;
 
   /**
    * The duck preset: a partial crouch held for 0.3 s. The `duck` row of
-   * `HumanStageFight` reads it, so the row and the preset share one value.
+   * `Lexicon` reads it, so the row and the preset share one value.
    */
   export const DUCK: typeof HUMAN_STAGE_FIGHT_DUCK = HUMAN_STAGE_FIGHT_DUCK;
 
   /**
    * The esquiva preset: a full crouch held for 0.6 s. The `esquiva` row of
-   * `HumanStageFight` reads it, so the row and the preset share one value.
+   * `Lexicon` reads it, so the row and the preset share one value.
    */
   export const ESQUIVA: typeof HUMAN_STAGE_FIGHT_ESQUIVA =
     HUMAN_STAGE_FIGHT_ESQUIVA;
 
   /**
-   * The dodge preset: one step to the right. The `dodge` row of
-   * `HumanStageFight` reads it, so the row and the preset share one value.
+   * The dodge preset: one step to the right. The `dodge` row of `Lexicon` reads
+   * it, so the row and the preset share one value.
    */
   export const DODGE: typeof HUMAN_STAGE_FIGHT_DODGE = HUMAN_STAGE_FIGHT_DODGE;
 

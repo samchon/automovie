@@ -1,4 +1,7 @@
-import { AutoMovieEngineSha256DigestPattern } from "@automovie/engine";
+import {
+  AutoMovieEngineSha256DigestPattern,
+  AutoMovieEngineText,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -19,7 +22,6 @@ import type {
 
 import { composeLocalTransform } from "../../internal/composeLocalTransform";
 import { AUTOMOVIE_GLTF_MOTION_INTERPRETATION_PROFILE } from "./AUTOMOVIE_GLTF_MOTION_INTERPRETATION_PROFILE";
-import { compareCodeUnits } from "./compareCodeUnits";
 
 /*
  * Select one inspected take and validate the author's native or retarget
@@ -231,7 +233,8 @@ function validateMotionBinding(
         (
           left: IAutoMovieImportedNodeBoneMapping,
           right: IAutoMovieImportedNodeBoneMapping,
-        ): number => compareCodeUnits(left.node, right.node),
+        ): number =>
+          AutoMovieEngineText.compareCodeUnits(left.node, right.node),
       ),
   };
 }

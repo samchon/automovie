@@ -143,7 +143,8 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainSport {
    * performs its part of the mutual action at once, so each person's earlier
    * actions are placed before any role plans the meeting.
    * `AutoMovieMotionHumanMutual` holds the vocabulary's mutual actions; a
-   * production states its own as an `IHumanMutual` over its registered laws.
+   * production states its own as an `IAutoMovieMotionHumanMutual` over its
+   * registered laws.
    *
    * ```ts
    * AutoMovieMotionHumanChain.mutual(

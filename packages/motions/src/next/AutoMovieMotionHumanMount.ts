@@ -58,11 +58,11 @@ import { HumanUnseat as HumanUnseatLaw } from "../lexicon/internal/HumanUnseat";
  *   turns the trunk toward a target before the arms present to it, since the
  *   seat and the legs keep the pelvis facing the horse's travel.
  * - `Reach`: How far a seated rider leans the trunk forward to reach what the
- *   hands hold (`HumanMountRider.lean`), in closed form: flexing the spine
- *   turns everything above it about the spine joint's flexion axis, so each
- *   shoulder runs on a circle read from three forward-kinematics passes, and
- *   the least flexion bringing both points within reach is found on the
- *   intersection of the reachable arcs.
+ *   hands hold (`Rider.lean`), in closed form: flexing the spine turns
+ *   everything above it about the spine joint's flexion axis, so each shoulder
+ *   runs on a circle read from three forward-kinematics passes, and the least
+ *   flexion bringing both points within reach is found on the intersection of
+ *   the reachable arcs.
  * - `Rider`: What a seated rider's own body gives to stay on a mount's parts: the
  *   ankle that points a foot down to a pedal the leg would not reach, and the
  *   trunk that leans forward to a bar the arms would not reach.
@@ -131,19 +131,19 @@ export namespace AutoMovieMotionHumanMount {
    *
    * The pelvis faces the horse's bearing from the centre between the feet at
    * every second, turning to it from the entry's heading over `transition`; the
-   * feet pivot round that centre in steps (`HumanLungePivot`), each foot's
-   * ankle and sole turned about the centre on a minimum-jerk share and lifted
-   * on a half-sine of `LIFT` of stature while it swings, and the legs reach
-   * them through the stance's leg goals (`StrikingStance.legs`). The line hand
+   * feet pivot round that centre in steps (`LungePivot`), each foot's ankle and
+   * sole turned about the centre on a minimum-jerk share and lifted on a
+   * half-sine of `LIFT` of stature while it swings, and the legs reach them
+   * through the stance's leg goals (`StrikingStance.legs`). The line hand
    * closes on the horse's line contact as a lead is held (`HumanRideHands`,
-   * `HumanMountRider.hold`), the palm on the line; the whip hand holds the whip
-   * out to its side at hip height, its shaft turned toward the quarters from
-   * the bearing and below level (`HumanLungeHands.whip`). At a change of rein
-   * the hands change over (`HumanLungeChange`): the whip hand comes to the line
-   * and closes beside the line hand, the line hand takes the whip from it, and
-   * each goes out to its new side as the horse's ride carries the line over.
-   * Both arms are laid on one planned course (`courseArmGoal`). A pivot step
-   * takes two of `step.period`'s swings, one per foot.
+   * `Rider.hold`), the palm on the line; the whip hand holds the whip out to
+   * its side at hip height, its shaft turned toward the quarters from the
+   * bearing and below level (`LungeHands.whip`). At a change of rein the hands
+   * change over (`LungeChange`): the whip hand comes to the line and closes
+   * beside the line hand, the line hand takes the whip from it, and each goes
+   * out to its new side as the horse's ride carries the line over. Both arms
+   * are laid on one planned course (`courseArmGoal`). A pivot step takes two of
+   * `step.period`'s swings, one per foot.
    */
   export const lunge: typeof HumanLungeLaw = HumanLungeLaw;
 
@@ -214,11 +214,12 @@ export namespace AutoMovieMotionHumanMount {
    * a target before the arms present to it, since the seat and the legs keep
    * the pelvis facing the horse's travel.
    *
-   * A standing presentation reaches `HumanWeaponPresent.TURN` off the heading
-   * by the arms alone. In the saddle the trunk adds its own axial rotation,
-   * which `StrikingBlade.turned` splits `AutoMovieMotionHumanTrunk.CHEST` to
-   * the chest and the rest to the lumbar spine, so a rider presents as far off
-   * the horse's heading as the chest's and the spine's axial ranges
+   * A standing presentation reaches
+   * `AutoMovieMotionHumanFirearm.WeaponPresent.TURN` off the heading by the
+   * arms alone. In the saddle the trunk adds its own axial rotation, which
+   * `StrikingBlade.turned` splits `AutoMovieMotionHumanTrunk.CHEST` to the
+   * chest and the rest to the lumbar spine, so a rider presents as far off the
+   * horse's heading as the chest's and the spine's axial ranges
    * (`AutoMovieEngineDefaultHumanoidRom`, the bound `HumanSupportAim` keeps a
    * moving support's aim within) allow plus the arms' own `TURN`, which reaches
    * behind the rider's shoulders, short of dead astern: there the horse must
@@ -228,11 +229,11 @@ export namespace AutoMovieMotionHumanMount {
 
   /**
    * How far a seated rider leans the trunk forward to reach what the hands hold
-   * (`HumanMountRider.lean`), in closed form: flexing the spine turns
-   * everything above it about the spine joint's flexion axis, so each shoulder
-   * runs on a circle read from three forward-kinematics passes, and the least
-   * flexion bringing both points within reach is found on the intersection of
-   * the reachable arcs.
+   * (`Rider.lean`), in closed form: flexing the spine turns everything above it
+   * about the spine joint's flexion axis, so each shoulder runs on a circle
+   * read from three forward-kinematics passes, and the least flexion bringing
+   * both points within reach is found on the intersection of the reachable
+   * arcs.
    */
   export import Reach = HumanMountReachSource;
 

@@ -108,11 +108,11 @@ export namespace AutoMovieMotionHumanFirearm {
    * to a ready position; `fire` presses the trigger (driving the weapon's
    * `trigger` articulation to its full travel by the break and back by the end,
    * `IHumanActionPlan.drives`), turns the muzzle up about the hand and returns
-   * it onto the line. `HumanWeaponFirearm` keeps both under its firearm names.
-   * Both may be performed over a carrier, a stand, a ride or a stance on a
-   * moving floor: then they claim the trunk's turn and the holding arms and
-   * hands, and their plan, made in the world at their start, is carried by the
-   * support's motion (`HumanSupportCarry`).
+   * it onto the line. `WeaponFirearm` keeps both under its firearm names. Both
+   * may be performed over a carrier, a stand, a ride or a stance on a moving
+   * floor: then they claim the trunk's turn and the holding arms and hands, and
+   * their plan, made in the world at their start, is carried by the support's
+   * motion (`HumanSupportCarry`).
    *
    * A handgun is held in both hands unless one is asked, the support hand
    * wrapped beside the shooting hand; a long gun (a prop that declares a
@@ -134,10 +134,9 @@ export namespace AutoMovieMotionHumanFirearm {
    *
    * The firearm is a prop the hand holds (`AutoMovieMotionHumanObject.prop` of
    * a handgun or a long gun, taken by its `grip`); presenting and firing are
-   * the generalised launcher laws of `HumanWeaponPresent` under the firearm's
-   * names, reading the gun's `muzzle` and `sight` and aiming from the eye (a
-   * handgun) or the cheek (a long gun) unless a row names another tip, edge or
-   * anchor.
+   * the generalised launcher laws of `WeaponPresent` under the firearm's names,
+   * reading the gun's `muzzle` and `sight` and aiming from the eye (a handgun)
+   * or the cheek (a long gun) unless a row names another tip, edge or anchor.
    *
    * A shot is three actions in a chain: `draw` (a pick up of the holstered
    * pistol by its grip), `present` (the muzzle brought onto the line from the
@@ -148,22 +147,21 @@ export namespace AutoMovieMotionHumanFirearm {
    * Timing (`IAutoMovieMotionHumanWeaponPresent`): `present` takes 0.9 s at
    * novice to 0.5 s at elite, `fire` 0.42 s (press 0.1, rise 0.07, return
    * 0.25), all provisional. The two-hand rules, the refusal of a target past
-   * `TURN` and what the first pass leaves out are `HumanWeaponPresent`'s, whose
-   * laws these are.
+   * `TURN` and what the first pass leaves out are `WeaponPresent`'s, whose laws
+   * these are.
    */
   export import WeaponFirearm = HumanWeaponFirearmSource;
 
   /**
-   * Firearm handling under film names. The rows of `HumanWeaponFirearm` take
-   * the held firearm (`gun`, a handgun or long gun prop the hand picked up) and
-   * aim its bore; with no gun named they are the same movements of the empty
-   * hand. Register the ones a film uses.
+   * Firearm handling under film names. The rows of `WeaponFirearm` take the
+   * held firearm (`gun`, a handgun or long gun prop the hand picked up) and aim
+   * its bore; with no gun named they are the same movements of the empty hand.
+   * Register the ones a film uses.
    *
    * `takeAim` and the ready rows take 0.9 s at novice to 0.5 s at elite and
    * `recoil` 0.42 s, provisional (`IAutoMovieMotionHumanWeaponPresent`). A shot
-   * from the holster is `HumanWeaponFirearm.draw`, then `takeAim`, then
-   * `recoil`; `lowReady` lowers the weapon and `HumanWeaponFirearm.holster`
-   * returns it.
+   * from the holster is `WeaponFirearm.draw`, then `takeAim`, then `recoil`;
+   * `lowReady` lowers the weapon and `WeaponFirearm.holster` returns it.
    */
   export import Lexicon = HumanFirearmSource;
 
@@ -196,23 +194,23 @@ export namespace AutoMovieMotionHumanFirearm {
 
   /**
    * The reach holster preset: the right palm held on the right hip for 0.3 s,
-   * the reach for the holstered firearm. The `reachHolster` row of
-   * `HumanFirearm` reads it, so the row and the preset share one value.
+   * the reach for the holstered firearm. The `reachHolster` row of `Lexicon`
+   * reads it, so the row and the preset share one value.
    */
   export const REACH_HOLSTER: typeof HUMAN_FIREARM_REACH_HOLSTER =
     HUMAN_FIREARM_REACH_HOLSTER;
 
   /**
    * The surrender preset: the hands raised and held for 2 s. The `surrender`
-   * row of `HumanFirearm` reads it, so the row and the preset share one value.
+   * row of `Lexicon` reads it, so the row and the preset share one value.
    */
   export const SURRENDER: typeof HUMAN_FIREARM_SURRENDER =
     HUMAN_FIREARM_SURRENDER;
 
   /**
    * The draw preset: the holstered firearm taken by its grip and lifted 0.15 m
-   * clear, its bore continuing the forearm. The `draw` row of
-   * `HumanWeaponFirearm` reads it, so the row and the preset share one value.
+   * clear, its bore continuing the forearm. The `draw` row of `WeaponFirearm`
+   * reads it, so the row and the preset share one value.
    */
   export const DRAW: typeof HUMAN_FIREARM_DRAW = HUMAN_FIREARM_DRAW;
 }

@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineFilm,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineText,
 } from "@automovie/engine";
 import type {
   AutoMovieFurnishingWall,
@@ -128,8 +129,7 @@ export function furnishRoom(
         feasible: {
           kind: "alternatives",
           values: [...Object.keys(pieces), ...gridRoles.keys()].sort(
-            (left: string, right: string): number =>
-              left < right ? -1 : left > right ? 1 : 0,
+            AutoMovieEngineText.compareCodeUnits,
           ),
         },
         reason: "the role names no furnished prop",

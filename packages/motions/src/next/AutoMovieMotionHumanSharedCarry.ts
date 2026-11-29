@@ -56,8 +56,12 @@ export namespace AutoMovieMotionHumanSharedCarry {
    * @param input The carton, both actors, supporting faces and course.
    * @returns Two role chains, their law, and the episode to register with the
    *   performance's `sharedCarry` input.
-   * @throws {AutoMovieMotionHumanRefusal} When a role, material fit, reach,
-   *   arrival, carried span or placed grip cannot support the authored course.
+   * @throws {AutoMovieMotionHumanRefusal} When the id is empty, both roles name
+   *   one actor or one handle, the carton has no rigid box collider, the
+   *   course's duration or rise is not positive, a wait or release time is
+   *   negative, a carrier's feet are not settled at closure, or a material fit,
+   *   reach, arrival, carried span or placed grip cannot support the authored
+   *   course.
    */
   export function stage(
     input: IAutoMovieMotionHumanSharedCarry.IStage,

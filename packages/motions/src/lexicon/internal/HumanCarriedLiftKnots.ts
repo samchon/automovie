@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -244,7 +245,7 @@ import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
         p[2] + (q[2] - p[2]) * share,
       ];
     }
-    const turn: number = ((((b.yaw - a.yaw) % 360) + 540) % 360) - 180;
+    const turn: number = AutoMovieEngineMath.wrapDegrees(b.yaw - a.yaw);
     const ta: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
       turnHumanPosture(a);
     const tb: IAutoMovieMotionHumanTurnHumanPosture.ITurned =

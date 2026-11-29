@@ -120,10 +120,10 @@ export namespace AutoMovieMotionHumanScene {
   export const aidRoute: typeof sceneMobility.aidRoute = sceneMobility.aidRoute;
 
   /**
-   * The registered law of a snowboard ride. It refuses a foot that is not on
-   * the board's `frontBinding` or `rearBinding`, and an edge that is not below
-   * the other edge and on the snow plane at `edgeAt`; it publishes `edge`
-   * then.
+   * The registered law of a snowboard ride. It refuses an `edgeAt` not strictly
+   * inside the ride's duration, a foot that is not on the board's
+   * `frontBinding` or `rearBinding`, and an edge that is not below the other
+   * edge and on the snow plane at `edgeAt`; it publishes `edge` then.
    */
   export const snowboardRide: typeof sceneWinter.snowboardRide =
     sceneWinter.snowboardRide;

@@ -282,15 +282,27 @@ export namespace AutoMovieEnginePhysicalRootTracking {
 
   /** The desired object of {@link IInput}. */
   export type IInputDesired = {
+    /** The planned capture point this substep, world x and z, metres. */
     position: IInputDesiredPosition;
+    /** The planned capture point's rate, world x and z, metres per second. */
     velocity: IInputDesiredVelocity;
   };
 
   /** The planned capture point's rate, world x and z, metres per second. */
-  export type IInputDesiredVelocity = { x: number; z: number };
+  export type IInputDesiredVelocity = {
+    /** The world x velocity, metres per second. */
+    x: number;
+    /** The world z velocity, metres per second. */
+    z: number;
+  };
 
   /** The planned capture point, world x and z, metres. */
-  export type IInputDesiredPosition = { x: number; z: number };
+  export type IInputDesiredPosition = {
+    /** The world x coordinate, metres. */
+    x: number;
+    /** The world z coordinate, metres. */
+    z: number;
+  };
 
   /** The `seating` of `IInput`. */
   export interface IInputSeatingEntry {

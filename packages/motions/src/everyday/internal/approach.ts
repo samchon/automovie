@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieMotionHumanActionName,
   IAutoMovieBodyMeasure,
@@ -302,7 +302,7 @@ export namespace approach {
    * crossing ±180 is not read as a whole turn.
    */
   function turnBetween(from: number, to: number): number {
-    return ((((to - from) % 360) + 540) % 360) - 180;
+    return AutoMovieEngineMath.wrapDegrees(to - from);
   }
 
   /*

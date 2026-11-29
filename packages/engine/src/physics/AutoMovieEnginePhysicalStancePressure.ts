@@ -31,8 +31,11 @@ export namespace AutoMovieEnginePhysicalStancePressure {
 
   /** The pressure object of {@link IObjective}. */
   export type IObjectivePressure = {
+    /** The desired centre of pressure, world metres. */
     point: IAutoMovieVector3;
+    /** The command's objective weight (`CENTER_OF_PRESSURE_WEIGHT`). */
     weight: number;
+    /** The commanded foot's endpoint bone; all the stance's when absent. */
     bone?: string;
   };
 

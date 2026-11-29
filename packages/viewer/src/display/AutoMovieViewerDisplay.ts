@@ -404,6 +404,7 @@ export namespace AutoMovieViewerDisplay {
 
   /** The canvas object of {@link IApplyCaptureCanvasSizeRequest}. */
   export type IApplyCaptureCanvasSizeRequestCanvas = {
+    /** The canvas style whose CSS width and height are set. */
     style: Pick<HTMLCanvasElement["style"], "width" | "height">;
   };
 

@@ -97,8 +97,8 @@ export namespace AutoMovieMotionHumanEnsemble {
    * numbers from, so changing a row reaches every law and pass that reads it.
    *
    * An effect is a value read between its value at the attribute's 0 and at its
-   * 1 (`HumanAttribute.effect`, linear). Attributes shape how and when, never
-   * what: no row decides that a member misfires, routs or falls.
+   * 1 (`Attribute.effect`, linear). Attributes shape how and when, never what:
+   * no row decides that a member misfires, routs or falls.
    *
    * - `discipline.axes`: the proficiency axes a member's discipline replaces its
    *   drawn proficiency on (`timing`, `reaction`, `anticipation`), so a drilled
@@ -115,13 +115,13 @@ export namespace AutoMovieMotionHumanEnsemble {
    *   for measured gains in paced stepping (Repp 2005; Repp and Keller 2004,
    *   2008) found no table read; 0.3 to 0.7 is provisional.
    * - `discipline.dress`: the factor on a member's dress bound about its slot
-   *   (`HumanEnsemble.station`, read by the walk family's station keeping);
+   *   (`Model.station`, read by the walk family's station keeping);
    *   provisional.
    * - `fatigue.pace`: the factor on a steered member's desired speed
-   *   (`HumanCrowd.steer`) and on the speed of a walk-family gait that draws
-   *   its own tempo (`walk.locomote`; a cadenced march keeps its count), from
-   *   fresh to the `weary` manner preset's pace (`motionManner.PRESETS.weary`,
-   *   itself provisional), so one table owns weariness.
+   *   (`Crowd.steer`) and on the speed of a walk-family gait that draws its own
+   *   tempo (`walk.locomote`; a cadenced march keeps its count), from fresh to
+   *   the `weary` manner preset's pace (`motionManner.PRESETS.weary`, itself
+   *   provisional), so one table owns weariness.
    * - `morale.latency`: the factor on a response latency's mean (hesitation,
    *   `HumanResponse.latency`); provisional.
    * - `morale.speed`: the factor on a fleeing member's desired speed, from the
@@ -168,9 +168,9 @@ export namespace AutoMovieMotionHumanEnsemble {
    *   (`manoeuvreWheel`, after Dundas 1792).
    * - `deploy`: column block k takes line block k, its files marching by the
    *   flank along the line's front to their own file, then fronting and
-   *   marching up into place (`HumanManoeuvre`'s flank way, after Dundas 1792),
-   *   the farthest first; the base block halts in place. A straight oblique
-   *   from a closed column would brush the blocks ahead.
+   *   marching up into place (`Manoeuvre`'s flank way, after Dundas 1792), the
+   *   farthest first; the base block halts in place. A straight oblique from a
+   *   closed column would brush the blocks ahead.
    * - `ploy`: the deployment reversed, the nearest first.
    * - `square`: file order kept, straight in whole steps, together; the front
    *   rank kneels, the rest stand (French regulation, through the Balagan
@@ -290,9 +290,9 @@ export namespace AutoMovieMotionHumanEnsemble {
    * template whose window is not inside one stepping action. `standing` holds
    * the pose of one settled stand at every phase. The design lays the
    * formation's blocks for the engine's own `formationSlotPosition`, whose
-   * placement with the facing turned about is the formation's
-   * (`HumanFormation`), so a population member stands on the slot it would have
-   * had as a performer; the performed members are its hero overrides.
+   * placement with the facing turned about is the formation's (`Formation`), so
+   * a population member stands on the slot it would have had as a performer;
+   * the performed members are its hero overrides.
    */
   export import Population = HumanPopulationSource;
 
@@ -337,13 +337,13 @@ export namespace AutoMovieMotionHumanEnsemble {
    *
    * The wheeling frame is a course standing on the pivot, the `from`
    * formation's blocks moved so each slot stands where it stood at the word,
-   * its heading turning and sampled every `HumanFormation.SAMPLE` seconds: a
-   * frame that only turns carries every slot round the pivot exactly between
-   * samples. Its angular speed is the slowest member's travel speed lengthened
-   * by `LENGTHENED`, over the outward radius, so the outward man takes the
+   * its heading turning and sampled every `Formation.SAMPLE` seconds: a frame
+   * that only turns carries every slot round the pivot exactly between samples.
+   * Its angular speed is the slowest member's travel speed lengthened by
+   * `LENGTHENED`, over the outward radius, so the outward man takes the
    * lengthened step and nobody a longer one; it gathers and sheds that speed at
-   * `HumanFormation.ACCELERATION` over the same radius. Each member keeps its
-   * own slot of the wheeling formation as a station, so at a called cadence its
+   * `Formation.ACCELERATION` over the same radius. Each member keeps its own
+   * slot of the wheeling formation as a station, so at a called cadence its
    * steps shorten with its radius (`walkStation.cadenced`) and the pivot turns
    * on its own ground. Its way on paper is the arc its slot draws, a point
    * every `ARC` degrees.

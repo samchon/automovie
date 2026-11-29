@@ -18,6 +18,7 @@ import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { convexHull2D } from "../../math/internal/convexHull2D";
 import { transformedBoxBounds } from "../../math/internal/transformedBoxBounds";
+import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { builtEnvironmentWorldMatrices } from "./builtEnvironmentWorldMatrices";
 import { builtOpeningSweepEnvelope } from "./builtOpeningSweepEnvelope";
 
@@ -153,10 +154,10 @@ export function environmentOpeningClearance(
       left: IAutoMovieOpeningClearance,
       right: IAutoMovieOpeningClearance,
     ): number =>
-      compareCodeUnits(left.building, right.building) ||
-      compareCodeUnits(left.opening, right.opening) ||
-      compareCodeUnits(left.panel, right.panel) ||
-      compareCodeUnits(left.node, right.node),
+      AutoMovieEngineText.compareCodeUnits(left.building, right.building) ||
+      AutoMovieEngineText.compareCodeUnits(left.opening, right.opening) ||
+      AutoMovieEngineText.compareCodeUnits(left.panel, right.panel) ||
+      AutoMovieEngineText.compareCodeUnits(left.node, right.node),
   );
 }
 
@@ -619,11 +620,4 @@ function cross(
   right: IAutoMoviePlanarPoint,
 ): number {
   return left.x * right.y - left.y * right.x;
-}
-
-/*
- * Order two strings by UTF-16 code units, independent of locale.
- */
-function compareCodeUnits(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
 }

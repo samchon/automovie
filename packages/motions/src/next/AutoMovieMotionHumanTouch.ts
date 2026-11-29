@@ -6,14 +6,14 @@ import { AutoMovieMotionHumanTouchRows } from "./internal/AutoMovieMotionHumanTo
  *
  * The family carries its fixed-parameter touches as presets, data on
  * `AutoMovieMotionHumanTouch`: the touch kinds `TAP`, `PAT`, `STROKE`, `RUB`,
- * `PRESS`, `SQUEEZE`, `HOLD` and `SCRATCH`, read by the rows of
- * `HumanTouchRows`; the emblems `EMBLEM_SALUTE`, `EMBLEM_HAND_ON_HEART`,
- * `EMBLEM_BLOWN_KISS_SEND`, `EMBLEM_COVER_MOUTH` and `EMBLEM_COVER_EARS`, read
- * by the rows of `HumanEmblem`; the social touches `SOCIAL_SHOULDER_PAT`,
- * `SOCIAL_COMFORT` and `SOCIAL_FIRM_PRESS`, read by the rows of `HumanSocial`;
- * and `PARTNER_DANCE_HOLD`, read by the row of `HumanPartner`. A preset adds no
- * method and is spread into the parameters of `touch`; each row and its preset
- * share one value.
+ * `PRESS`, `SQUEEZE`, `HOLD` and `SCRATCH`, read by the rows of `Rows`; the
+ * emblems `EMBLEM_SALUTE`, `EMBLEM_HAND_ON_HEART`, `EMBLEM_BLOWN_KISS_SEND`,
+ * `EMBLEM_COVER_MOUTH` and `EMBLEM_COVER_EARS`, read by the rows of
+ * `AutoMovieMotionHumanGesture.Emblem`; the social touches
+ * `SOCIAL_SHOULDER_PAT`, `SOCIAL_COMFORT` and `SOCIAL_FIRM_PRESS`, read by the
+ * rows of `Social`; and `PARTNER_DANCE_HOLD`, read by the row of `Partner`. A
+ * preset adds no method and is spread into the parameters of `touch`; each row
+ * and its preset share one value.
  *
  * Laws and helpers, each the shipped function under the family name:
  *
@@ -63,40 +63,45 @@ import { AutoMovieMotionHumanTouchRows } from "./internal/AutoMovieMotionHumanTo
  *   vessel leaned at the face (`ITouch.lean`) tips toward it, and the first
  *   share of the way back over which it is righted, by the hand's attitude
  *   (provisional: a drinker tips the glass at the lips).
- * - `TAP`: The values the `touchTap` row of `HumanTouchRows` fixes on `touch`,
+ * - `TAP`: The values the `touchTap` row of `Rows` fixes on `touch`, spread into
+ *   its parameters.
+ * - `PAT`: The values the `touchPat` row of `Rows` fixes on `touch`, spread into
+ *   its parameters.
+ * - `STROKE`: The values the `touchStroke` row of `Rows` fixes on `touch`, spread
+ *   into its parameters.
+ * - `RUB`: The values the `touchRub` row of `Rows` fixes on `touch`, spread into
+ *   its parameters.
+ * - `PRESS`: The values the `touchPress` row of `Rows` fixes on `touch`, spread
+ *   into its parameters.
+ * - `SQUEEZE`: The values the `touchSqueeze` row of `Rows` fixes on `touch`,
  *   spread into its parameters.
- * - `PAT`: The values the `touchPat` row of `HumanTouchRows` fixes on `touch`,
+ * - `HOLD`: The values the `touchHold` row of `Rows` fixes on `touch`, spread
+ *   into its parameters.
+ * - `SCRATCH`: The values the `touchScratch` row of `Rows` fixes on `touch`,
  *   spread into its parameters.
- * - `STROKE`: The values the `touchStroke` row of `HumanTouchRows` fixes on
+ * - `EMBLEM_SALUTE`: The values the `salute` row of
+ *   `AutoMovieMotionHumanGesture.Emblem` fixes on `touch`, spread into its
+ *   parameters.
+ * - `EMBLEM_HAND_ON_HEART`: The values the `handOnHeart` row of
+ *   `AutoMovieMotionHumanGesture.Emblem` fixes on `touch`, spread into its
+ *   parameters.
+ * - `EMBLEM_BLOWN_KISS_SEND`: The values the `blownKissSend` row of
+ *   `AutoMovieMotionHumanGesture.Emblem` fixes on `touch`, spread into its
+ *   parameters.
+ * - `EMBLEM_COVER_MOUTH`: The values the `coverMouth` row of
+ *   `AutoMovieMotionHumanGesture.Emblem` fixes on `touch`, spread into its
+ *   parameters.
+ * - `EMBLEM_COVER_EARS`: The values the `coverEars` row of
+ *   `AutoMovieMotionHumanGesture.Emblem` fixes on `touch`, spread into its
+ *   parameters.
+ * - `SOCIAL_SHOULDER_PAT`: The values the `shoulderPat` row of `Social` fixes on
  *   `touch`, spread into its parameters.
- * - `RUB`: The values the `touchRub` row of `HumanTouchRows` fixes on `touch`,
+ * - `SOCIAL_COMFORT`: The values the `comfort` row of `Social` fixes on `touch`,
  *   spread into its parameters.
- * - `PRESS`: The values the `touchPress` row of `HumanTouchRows` fixes on
+ * - `SOCIAL_FIRM_PRESS`: The values the `firmPress` row of `Social` fixes on
  *   `touch`, spread into its parameters.
- * - `SQUEEZE`: The values the `touchSqueeze` row of `HumanTouchRows` fixes on
+ * - `PARTNER_DANCE_HOLD`: The values the `danceHold` row of `Partner` fixes on
  *   `touch`, spread into its parameters.
- * - `HOLD`: The values the `touchHold` row of `HumanTouchRows` fixes on `touch`,
- *   spread into its parameters.
- * - `SCRATCH`: The values the `touchScratch` row of `HumanTouchRows` fixes on
- *   `touch`, spread into its parameters.
- * - `EMBLEM_SALUTE`: The values the `salute` row of `HumanEmblem` fixes on
- *   `touch`, spread into its parameters.
- * - `EMBLEM_HAND_ON_HEART`: The values the `handOnHeart` row of `HumanEmblem`
- *   fixes on `touch`, spread into its parameters.
- * - `EMBLEM_BLOWN_KISS_SEND`: The values the `blownKissSend` row of `HumanEmblem`
- *   fixes on `touch`, spread into its parameters.
- * - `EMBLEM_COVER_MOUTH`: The values the `coverMouth` row of `HumanEmblem` fixes
- *   on `touch`, spread into its parameters.
- * - `EMBLEM_COVER_EARS`: The values the `coverEars` row of `HumanEmblem` fixes on
- *   `touch`, spread into its parameters.
- * - `SOCIAL_SHOULDER_PAT`: The values the `shoulderPat` row of `HumanSocial`
- *   fixes on `touch`, spread into its parameters.
- * - `SOCIAL_COMFORT`: The values the `comfort` row of `HumanSocial` fixes on
- *   `touch`, spread into its parameters.
- * - `SOCIAL_FIRM_PRESS`: The values the `firmPress` row of `HumanSocial` fixes on
- *   `touch`, spread into its parameters.
- * - `PARTNER_DANCE_HOLD`: The values the `danceHold` row of `HumanPartner` fixes
- *   on `touch`, spread into its parameters.
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
@@ -347,111 +352,109 @@ export namespace AutoMovieMotionHumanTouch {
   export import Rows = AutoMovieMotionHumanTouchRows.HumanTouchRows;
 
   /**
-   * The values the `touchTap` row of `HumanTouchRows` fixes on `touch`, spread
-   * into its parameters. See `AutoMovieMotionHumanTouchRows.TAP`.
+   * The values the `touchTap` row of `Rows` fixes on `touch`, spread into its
+   * parameters. See `AutoMovieMotionHumanTouchRows.TAP`.
    */
   export import TAP = AutoMovieMotionHumanTouchRows.TAP;
 
   /**
-   * The values the `touchPat` row of `HumanTouchRows` fixes on `touch`, spread
-   * into its parameters. See `AutoMovieMotionHumanTouchRows.PAT`.
+   * The values the `touchPat` row of `Rows` fixes on `touch`, spread into its
+   * parameters. See `AutoMovieMotionHumanTouchRows.PAT`.
    */
   export import PAT = AutoMovieMotionHumanTouchRows.PAT;
 
   /**
-   * The values the `touchStroke` row of `HumanTouchRows` fixes on `touch`,
-   * spread into its parameters. See `AutoMovieMotionHumanTouchRows.STROKE`.
+   * The values the `touchStroke` row of `Rows` fixes on `touch`, spread into
+   * its parameters. See `AutoMovieMotionHumanTouchRows.STROKE`.
    */
   export import STROKE = AutoMovieMotionHumanTouchRows.STROKE;
 
   /**
-   * The values the `touchRub` row of `HumanTouchRows` fixes on `touch`, spread
-   * into its parameters. See `AutoMovieMotionHumanTouchRows.RUB`.
+   * The values the `touchRub` row of `Rows` fixes on `touch`, spread into its
+   * parameters. See `AutoMovieMotionHumanTouchRows.RUB`.
    */
   export import RUB = AutoMovieMotionHumanTouchRows.RUB;
 
   /**
-   * The values the `touchPress` row of `HumanTouchRows` fixes on `touch`,
-   * spread into its parameters. See `AutoMovieMotionHumanTouchRows.PRESS`.
+   * The values the `touchPress` row of `Rows` fixes on `touch`, spread into its
+   * parameters. See `AutoMovieMotionHumanTouchRows.PRESS`.
    */
   export import PRESS = AutoMovieMotionHumanTouchRows.PRESS;
 
   /**
-   * The values the `touchSqueeze` row of `HumanTouchRows` fixes on `touch`,
-   * spread into its parameters. See `AutoMovieMotionHumanTouchRows.SQUEEZE`.
+   * The values the `touchSqueeze` row of `Rows` fixes on `touch`, spread into
+   * its parameters. See `AutoMovieMotionHumanTouchRows.SQUEEZE`.
    */
   export import SQUEEZE = AutoMovieMotionHumanTouchRows.SQUEEZE;
 
   /**
-   * The values the `touchHold` row of `HumanTouchRows` fixes on `touch`, spread
-   * into its parameters. See `AutoMovieMotionHumanTouchRows.HOLD`.
+   * The values the `touchHold` row of `Rows` fixes on `touch`, spread into its
+   * parameters. See `AutoMovieMotionHumanTouchRows.HOLD`.
    */
   export import HOLD = AutoMovieMotionHumanTouchRows.HOLD;
 
   /**
-   * The values the `touchScratch` row of `HumanTouchRows` fixes on `touch`,
-   * spread into its parameters. See `AutoMovieMotionHumanTouchRows.SCRATCH`.
+   * The values the `touchScratch` row of `Rows` fixes on `touch`, spread into
+   * its parameters. See `AutoMovieMotionHumanTouchRows.SCRATCH`.
    */
   export import SCRATCH = AutoMovieMotionHumanTouchRows.SCRATCH;
 
   /**
-   * The values the `salute` row of `HumanEmblem` fixes on `touch`, spread into
-   * its parameters. See `AutoMovieMotionHumanTouchRows.EMBLEM_SALUTE`.
+   * The values the `salute` row of `AutoMovieMotionHumanGesture.Emblem` fixes
+   * on `touch`, spread into its parameters. See
+   * `AutoMovieMotionHumanTouchRows.EMBLEM_SALUTE`.
    */
   export import EMBLEM_SALUTE = AutoMovieMotionHumanTouchRows.EMBLEM_SALUTE;
 
   /**
-   * The values the `handOnHeart` row of `HumanEmblem` fixes on `touch`, spread
-   * into its parameters. See
+   * The values the `handOnHeart` row of `AutoMovieMotionHumanGesture.Emblem`
+   * fixes on `touch`, spread into its parameters. See
    * `AutoMovieMotionHumanTouchRows.EMBLEM_HAND_ON_HEART`.
    */
   export import EMBLEM_HAND_ON_HEART = AutoMovieMotionHumanTouchRows.EMBLEM_HAND_ON_HEART;
 
   /**
-   * The values the `blownKissSend` row of `HumanEmblem` fixes on `touch`,
-   * spread into its parameters. See
+   * The values the `blownKissSend` row of `AutoMovieMotionHumanGesture.Emblem`
+   * fixes on `touch`, spread into its parameters. See
    * `AutoMovieMotionHumanTouchRows.EMBLEM_BLOWN_KISS_SEND`.
    */
   export import EMBLEM_BLOWN_KISS_SEND = AutoMovieMotionHumanTouchRows.EMBLEM_BLOWN_KISS_SEND;
 
   /**
-   * The values the `coverMouth` row of `HumanEmblem` fixes on `touch`, spread
-   * into its parameters. See
+   * The values the `coverMouth` row of `AutoMovieMotionHumanGesture.Emblem`
+   * fixes on `touch`, spread into its parameters. See
    * `AutoMovieMotionHumanTouchRows.EMBLEM_COVER_MOUTH`.
    */
   export import EMBLEM_COVER_MOUTH = AutoMovieMotionHumanTouchRows.EMBLEM_COVER_MOUTH;
 
   /**
-   * The values the `coverEars` row of `HumanEmblem` fixes on `touch`, spread
-   * into its parameters. See
+   * The values the `coverEars` row of `AutoMovieMotionHumanGesture.Emblem`
+   * fixes on `touch`, spread into its parameters. See
    * `AutoMovieMotionHumanTouchRows.EMBLEM_COVER_EARS`.
    */
   export import EMBLEM_COVER_EARS = AutoMovieMotionHumanTouchRows.EMBLEM_COVER_EARS;
 
   /**
-   * The values the `shoulderPat` row of `HumanSocial` fixes on `touch`, spread
-   * into its parameters. See
-   * `AutoMovieMotionHumanTouchRows.SOCIAL_SHOULDER_PAT`.
+   * The values the `shoulderPat` row of `Social` fixes on `touch`, spread into
+   * its parameters. See `AutoMovieMotionHumanTouchRows.SOCIAL_SHOULDER_PAT`.
    */
   export import SOCIAL_SHOULDER_PAT = AutoMovieMotionHumanTouchRows.SOCIAL_SHOULDER_PAT;
 
   /**
-   * The values the `comfort` row of `HumanSocial` fixes on `touch`, spread into
-   * its parameters. See `AutoMovieMotionHumanTouchRows.SOCIAL_COMFORT`.
+   * The values the `comfort` row of `Social` fixes on `touch`, spread into its
+   * parameters. See `AutoMovieMotionHumanTouchRows.SOCIAL_COMFORT`.
    */
   export import SOCIAL_COMFORT = AutoMovieMotionHumanTouchRows.SOCIAL_COMFORT;
 
   /**
-   * The values the `firmPress` row of `HumanSocial` fixes on `touch`, spread
-   * into its parameters. See
-   * `AutoMovieMotionHumanTouchRows.SOCIAL_FIRM_PRESS`.
+   * The values the `firmPress` row of `Social` fixes on `touch`, spread into
+   * its parameters. See `AutoMovieMotionHumanTouchRows.SOCIAL_FIRM_PRESS`.
    */
   export import SOCIAL_FIRM_PRESS = AutoMovieMotionHumanTouchRows.SOCIAL_FIRM_PRESS;
 
   /**
-   * The values the `danceHold` row of `HumanPartner` fixes on `touch`, spread
-   * into its parameters. See
-   * `AutoMovieMotionHumanTouchRows.PARTNER_DANCE_HOLD`.
+   * The values the `danceHold` row of `Partner` fixes on `touch`, spread into
+   * its parameters. See `AutoMovieMotionHumanTouchRows.PARTNER_DANCE_HOLD`.
    */
   export import PARTNER_DANCE_HOLD = AutoMovieMotionHumanTouchRows.PARTNER_DANCE_HOLD;
 }

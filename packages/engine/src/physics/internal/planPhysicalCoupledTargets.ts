@@ -13,6 +13,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import { PHYSICAL_COUPLED_RELATIONSHIP_LIMIT } from "./PHYSICAL_COUPLED_RELATIONSHIP_LIMIT";
 import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
@@ -34,7 +35,8 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
     input.scene.bodies.map((body: Body): [string, Body] => [body.id, body]),
   );
   const members: Member[] = [...input.members].sort(
-    (a: Member, b: Member): number => compare(a.body, b.body),
+    (a: Member, b: Member): number =>
+      AutoMovieEngineText.compareCodeUnits(a.body, b.body),
   );
   const participating: Set<string> = new Set(
     members.map((member: Member): string => member.body),
@@ -106,7 +108,7 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
       (
         a: IAutoMoviePhysicalContactBinding,
         b: IAutoMoviePhysicalContactBinding,
-      ): number => compare(a.id, b.id),
+      ): number => AutoMovieEngineText.compareCodeUnits(a.id, b.id),
     );
     const points: IAutoMoviePhysicalPointBound[] = [
       ...(member.target.pointBounds ?? []),
@@ -114,7 +116,7 @@ export function planPhysicalCoupledTargets(input: IInput): IResult {
       (
         a: IAutoMoviePhysicalPointBound,
         b: IAutoMoviePhysicalPointBound,
-      ): number => compare(a.id, b.id),
+      ): number => AutoMovieEngineText.compareCodeUnits(a.id, b.id),
     );
     relationships += bindings.length + points.length;
     if (relationships > PHYSICAL_COUPLED_RELATIONSHIP_LIMIT)
@@ -420,8 +422,4 @@ function hasPose(actual: Plan["actual"], body: string, bone: string): boolean {
 
 function qualify(body: string, bone: string): string {
   return JSON.stringify([body, bone]);
-}
-
-function compare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }

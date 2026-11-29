@@ -7,6 +7,7 @@ import type {
 import { unionSubjectBoxes } from "../../film/internal/unionSubjectBoxes";
 import { subjectBoxesOverlap } from "../../geometry/internal/subjectBoxesOverlap";
 import { physicalShapeBoundsImplementation } from "../../physics/internal/physicalShapeBoundsImplementation";
+import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 
 /*
  * Measure external interpenetration from the film owner's evaluated parts.
@@ -75,7 +76,9 @@ export function measureSceneCollision(
         if (!spend("parts")) return;
         if (!subjectBoxesOverlap(a.bounds, b.bounds)) continue;
         const [first, second]: [IPreparedPart, IPreparedPart] =
-          comparePaths(a.source.id, b.source.id) < 0 ? [a, b] : [b, a];
+          AutoMovieEngineText.compareCodeUnits(a.source.id, b.source.id) < 0
+            ? [a, b]
+            : [b, a];
         const allowance: number | null =
           allowances.get(pairKey(first.source.id, second.source.id)) ?? null;
         const firstShape: Collision.IPart["geometry"] = first.source.geometry;
@@ -175,12 +178,13 @@ export function measureSceneCollision(
 
   return {
     findings: findings.sort(comparePairs),
-    unboundedParts: unboundedParts.sort(comparePaths),
-    proxyParts: proxyParts.sort(comparePaths),
+    unboundedParts: unboundedParts.sort(AutoMovieEngineText.compareCodeUnits),
+    proxyParts: proxyParts.sort(AutoMovieEngineText.compareCodeUnits),
     unavailablePairs: unavailablePairs.sort(comparePairs),
     internalGroups: [...internalGroups.values()].sort(
       (a: Collision.IGroup, b: Collision.IGroup): number =>
-        comparePaths(a.id, b.id) || comparePaths(a.kind, b.kind),
+        AutoMovieEngineText.compareCodeUnits(a.id, b.id) ||
+        AutoMovieEngineText.compareCodeUnits(a.kind, b.kind),
     ),
     budgetExhausted,
     compared,
@@ -276,7 +280,7 @@ function prepareGroups(
     byGroup,
     ([id, group]: [string, IPreparedPart[]]): IGroup => {
       group.sort((a: IPreparedPart, b: IPreparedPart): number =>
-        comparePaths(a.source.id, b.source.id),
+        AutoMovieEngineText.compareCodeUnits(a.source.id, b.source.id),
       );
       const bounds: IAutoMovieSubjectBox = unionSubjectBoxes(
         group.map((part: IPreparedPart): IAutoMovieSubjectBox => part.bounds),
@@ -290,7 +294,8 @@ function prepareGroups(
     },
   ).sort(
     (a: IGroup, b: IGroup): number =>
-      a.bounds.min.x - b.bounds.min.x || comparePaths(a.id, b.id),
+      a.bounds.min.x - b.bounds.min.x ||
+      AutoMovieEngineText.compareCodeUnits(a.id, b.id),
   );
 }
 
@@ -315,7 +320,9 @@ function regionsOf(parts: IPreparedPart[]): IRegion[] {
       )!,
       parts: region,
     }),
-  ).sort((a: IRegion, b: IRegion): number => comparePaths(a.id, b.id));
+  ).sort((a: IRegion, b: IRegion): number =>
+    AutoMovieEngineText.compareCodeUnits(a.id, b.id),
+  );
 }
 
 /*
@@ -417,20 +424,16 @@ function activeAllowances(
 }
 
 /*
- * Compare paths without environment-specific collation.
- */
-function comparePaths(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-/*
  * Order pairs by their stable first and second paths.
  */
 function comparePairs(
   a: { first: string; second: string },
   b: { first: string; second: string },
 ): number {
-  return comparePaths(a.first, b.first) || comparePaths(a.second, b.second);
+  return (
+    AutoMovieEngineText.compareCodeUnits(a.first, b.first) ||
+    AutoMovieEngineText.compareCodeUnits(a.second, b.second)
+  );
 }
 
 /*
@@ -438,7 +441,9 @@ function comparePairs(
  */
 function pairKey(first: string, second: string): string {
   return JSON.stringify(
-    comparePaths(first, second) < 0 ? [first, second] : [second, first],
+    AutoMovieEngineText.compareCodeUnits(first, second) < 0
+      ? [first, second]
+      : [second, first],
   );
 }
 

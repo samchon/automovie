@@ -127,24 +127,24 @@ export namespace AutoMovieMotionHumanDress {
    * The hand has gripped the seated object (a pickup with no lift). The object
    * then rides the carrier's slide socket while the action drives the carrier's
    * slider from the seat to the opening on one minimum-jerk movement, timed as
-   * a loaded carry (`HumanPrehension.carry`), so the carrier keeps it on its
-   * line as a scabbard guides its blade. The hand follows on its grip, its
-   * wrist placed through the grip's rigid offset read from the displayed frames
-   * at the start, and takes the object over at the opening. The rest of the
-   * body holds the posture the action was entered in, so the carrier, worn or
-   * placed, holds still under the line. Adult insertion trials separate the
-   * transport to an opening from the aligned insertion (Ossmy et al. 2020,
-   * https://pmc.ncbi.nlm.nih.gov/articles/PMC6851484/); this is the aligned
-   * part run backward. The fitted hand is judged against its planned place on
-   * the grip at plan time, and a draw it cannot follow is refused rather than
-   * shown with the hand off the hilt. Events: `unseated` at the start and
-   * `drawn` at the end. A cut to `stand` inside the draw, or to `walk` at its
-   * end, keeps the grip. Over a carrier (a seated rider's draw), the draw
-   * claims only its hands and arms, their goals riding the bone the carrier is
-   * worn on so they follow the line as the body moves; there the fit is not
-   * judged against the line. With a `pull`, a blade longer than the arm's
-   * reach, the other hand slides the carrier back along its own line and then
-   * turns it about where it hangs toward the drawing shoulder, each by the
+   * a loaded carry (`AutoMovieMotionHumanPrehension.Model.carry`), so the
+   * carrier keeps it on its line as a scabbard guides its blade. The hand
+   * follows on its grip, its wrist placed through the grip's rigid offset read
+   * from the displayed frames at the start, and takes the object over at the
+   * opening. The rest of the body holds the posture the action was entered in,
+   * so the carrier, worn or placed, holds still under the line. Adult insertion
+   * trials separate the transport to an opening from the aligned insertion
+   * (Ossmy et al. 2020, https://pmc.ncbi.nlm.nih.gov/articles/PMC6851484/);
+   * this is the aligned part run backward. The fitted hand is judged against
+   * its planned place on the grip at plan time, and a draw it cannot follow is
+   * refused rather than shown with the hand off the hilt. Events: `unseated` at
+   * the start and `drawn` at the end. A cut to `stand` inside the draw, or to
+   * `walk` at its end, keeps the grip. Over a carrier (a seated rider's draw),
+   * the draw claims only its hands and arms, their goals riding the bone the
+   * carrier is worn on so they follow the line as the body moves; there the fit
+   * is not judged against the line. With a `pull`, a blade longer than the
+   * arm's reach, the other hand slides the carrier back along its own line and
+   * then turns it about where it hangs toward the drawing shoulder, each by the
    * least that brings the drawn wrist within reach (`pivoting`), while the
    * trunk turns away, and the blade leaves low and in front along the moving
    * line.
@@ -177,7 +177,8 @@ export namespace AutoMovieMotionHumanDress {
    *
    * Each row writes no motion: its law plans it, so it fits any body, refuses
    * and is checked as the law is, and its draws are keyed by its own name. The
-   * rows over the arm's phrases themselves are `HumanUpperRows`.
+   * rows over the arm's phrases themselves are
+   * `AutoMovieMotionHumanGesture.UpperRows`.
    */
   export import Rows = HumanDressRowsSource;
 

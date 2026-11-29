@@ -50,6 +50,8 @@ import { throwObject as throwObjectLaw } from "../throwing/internal/throwObject"
  *   interception of `stageCatch`, whose hand meets the ball on its actual
  *   flight at the authored instant, hands the same ball straight back instead
  *   of closing on it.
+ * - `dribblePush`: Pushing a court ball down while a walk or run carries the body
+ *   on the ground.
  *
  * Presets, named parameter values spread into a law's parameters beside the
  * hold; a preset adds no method:
@@ -516,7 +518,7 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * fixes only the style its name means; an event's own technique (a pitcher's
    * windup, a jump shot's leap before the release, a hurdle's trail leg) is not
    * planned, and the row says so; a high jump's arch over the bar is
-   * `HumanGymnastics.fosburyFlop`.
+   * `AutoMovieMotionHumanAcrobatics.Gymnastics.fosburyFlop`.
    */
   export import SportThrow = HumanSportThrowSource;
 }

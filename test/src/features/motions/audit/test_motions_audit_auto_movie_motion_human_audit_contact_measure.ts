@@ -36,8 +36,9 @@ const SLIDE: number = 0.2;
  *    right foot riding an escalator tread at 0.5 m/s past its plant window on
  *    it skates nothing on the tread, read in the tread's frame, and 0.5 m/s
  *    read in the world.
- * 2. The same slide with both feet planted is loose at 0.2 m/s, at either foot,
- *    and skates not.
+ * 2. The same slide with both feet planted is loose at 0.2 m/s and skates not.
+ *    Both feet slide alike in every step, so the tie names the earliest step,
+ *    0.25 s, and the left foot.
  * 3. Still and planted, raised 0.02 m, nothing skates or slips and the contact
  *    floats its quiet-stance height plus 0.02 m.
  *
@@ -46,7 +47,7 @@ const SLIDE: number = 0.2;
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names unsupported floor sliding, swimming, absolute and tread-relative travel, planted looseness and lifted contact.
  * @evidence contracts/development/testing.md#behavioral-verification Calls AuditContact.measure on stored-foot motion readers with an explicit 4 Hz grid, ground or water, and prepared moving-support frames.
- * @evidence contracts/development/testing.md#independent-expectations The 0.2 m/s floor-relative slide fills every interval when undeclared and becomes looseness when planted. Subtracting a 0.5 m/s tread motion leaves zero relative travel. A uniform 0.02 m lift adds that amount to quiet contact height.
+ * @evidence contracts/development/testing.md#independent-expectations The 0.2 m/s floor-relative slide fills every interval when undeclared and becomes looseness when planted; the stated tie order names its first 4 Hz step and the left foot. Subtracting a 0.5 m/s tread motion leaves zero relative travel. A uniform 0.02 m lift adds that amount to quiet contact height.
  */
 export async function test_motions_audit_auto_movie_motion_human_audit_contact_measure(): Promise<void> {
   // Reads the body's foot sole geometry (`HumanFoot.sockets`); the parameter is the whole body record, which has no stored or partial typed form without a cast.
@@ -134,13 +135,11 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
       body,
       4,
     );
-  // Both planted feet slide at the same speed, so the worst contact may name
-  // either foot; which one wins the tie is rounding, not behaviour.
   TestValidator.predicate(
     "a planted slide",
     nclose(loose.loose.value, SLIDE, ROUNDING) &&
-      (loose.loose.where === "stand leftFoot" ||
-        loose.loose.where === "stand rightFoot") &&
+      loose.loose.where === "stand leftFoot" &&
+      nclose(loose.loose.seconds, 0.25, ROUNDING) &&
       loose.skate.value === 0 &&
       loose.share === 0,
   );

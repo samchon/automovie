@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -167,7 +168,7 @@ export namespace HumanCarriedLift {
           a[2] + (b[2] - a[2]) * w,
         ];
       }
-      const turn: number = ((((to.yaw - from.yaw) % 360) + 540) % 360) - 180;
+      const turn: number = AutoMovieEngineMath.wrapDegrees(to.yaw - from.yaw);
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
         a.rotation,
         b.rotation,

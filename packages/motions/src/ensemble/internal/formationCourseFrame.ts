@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanFormation,
   IAutoMovieVector3,
@@ -44,7 +45,7 @@ export function formationCourseFrame(
         z: a.z + (b.z - a.z) * u,
       },
       heading:
-        a.heading + (((((b.heading - a.heading) % 360) + 540) % 360) - 180) * u,
+        a.heading + AutoMovieEngineMath.wrapDegrees(b.heading - a.heading) * u,
     };
   // The heading of the last moving span at or before this one, else of the
   // first after it. A member that stopped reads it at every later frame, so

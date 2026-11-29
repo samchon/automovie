@@ -1,8 +1,6 @@
-import {
-  closeStrike
-} from "../../../../../packages/motions/src/striking/internal/closeStrike";
 import { TestValidator } from "@nestia/e2e";
 
+import { closeStrike } from "../../../../../packages/motions/src/striking/internal/closeStrike";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -21,10 +19,12 @@ import { nclose } from "../../internal/nclose";
  * 2. With the right rear, a right horizontal elbow turns 50 degrees, a left one
  *    -40; with the left rear the right one turns 40; a headbutt at a target 270
  *    degrees round turns -90.
+ * 3. A headbutt at a target -630 degrees round, past the -540 degrees a single
+ *    shifted remainder still wraps, turns the short 90 degrees.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes the animation envelope and signed trunk-turn convention for authored close-strike variants.
  * @evidence contracts/development/testing.md#behavioral-verification Samples drive before, at and after the shown instant, varying envelope and side labels, then queries trunk turn.
- * @evidence contracts/development/testing.md#independent-expectations A 0.4 s in and out clock gives half, full and half drive at 0.2, 0.4 and 0.6 s. The wrapped 270-degree fixture takes the short -90-degree path.
+ * @evidence contracts/development/testing.md#independent-expectations A 0.4 s in and out clock gives half, full and half drive at 0.2, 0.4 and 0.6 s. The wrapped 270-degree fixture takes the short -90-degree path, and -630 degrees, one and three quarter turns clockwise, is the short 90-degree turn.
  */
 export function test_motions_striking_close_strike(): void {
   TestValidator.predicate(
@@ -56,5 +56,9 @@ export function test_motions_striking_close_strike(): void {
         1e-12,
       ) &&
       nclose(closeStrike.turn("headbutt", "right", "right", 270), -90, 1e-12),
+  );
+  TestValidator.predicate(
+    "the headbutt turn below -540 degrees",
+    nclose(closeStrike.turn("headbutt", "right", "right", -630), 90, 1e-12),
   );
 }

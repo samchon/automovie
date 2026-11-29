@@ -1,7 +1,7 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import type { IHumanoidSlot } from "./IHumanoidSlot";
-import { compareCodeUnits } from "./compareCodeUnits";
 import { object } from "./object";
 import { optionalObject } from "./optionalObject";
 import { requiredArray } from "./requiredArray";
@@ -41,7 +41,7 @@ export function vrmHumanoidBones(
     );
     return Object.entries(bones)
       .sort(([left]: [string, unknown], [right]: [string, unknown]): number =>
-        compareCodeUnits(left, right),
+        AutoMovieEngineText.compareCodeUnits(left, right),
       )
       .map(([bone, value]: [string, unknown]): IHumanoidSlot => {
         if (Object.hasOwn(HUMANOID_BONES, bone) === false)

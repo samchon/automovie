@@ -47,6 +47,12 @@ import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovie
  * its contact, so only steps wholly outside all of them are read for `skate`: a
  * step a window's edge falls inside, between two grid instants, is partly
  * declared and is not read.
+ *
+ * Each reading names its worst step. Two readings within `TIE` of each other
+ * tie, and a tie names the reading first in a stated order: the earlier
+ * second, then the left foot before the right, then the sole's socket order.
+ * Two feet that slide alike are thus named the same way whatever the rounding
+ * of their positions.
  */
 export namespace AutoMovieMotionHumanAuditContact {
   /*
@@ -66,6 +72,14 @@ export namespace AutoMovieMotionHumanAuditContact {
    * events and intervals, Gait and Posture 20(3):266-272).
    */
   export const SPEED: number = 0.05;
+
+  /*
+   * How close two readings are to tie, in the reading's own unit (metres per
+   * second or metres): a nanometre per second or a nanometre, far below the
+   * `SPEED` and `HEIGHT` a reading is judged by and far above the rounding of
+   * positions differenced over one grid step.
+   */
+  export const TIE: number = 1e-9;
 
   /*
    * Read one person's feet over a motion.
@@ -209,7 +223,7 @@ export namespace AutoMovieMotionHumanAuditContact {
               const v: number =
                 Math.hypot(now.x - then.x, now.z - then.z) / span;
               if (v > SPEED) skated[i] = true;
-              if (v > out.skate.value)
+              if (worse(v, t, out.skate))
                 out.skate = {
                   value: v,
                   seconds: t,
@@ -229,7 +243,7 @@ export namespace AutoMovieMotionHumanAuditContact {
               AutoMovieMotionHumanAuditGround.held(body, bones, side, declared);
             if (support.kind === "ground") {
               const above: number = low.point.y - (support.height ?? 0);
-              if (above > out.afloat.value)
+              if (worse(above, t, out.afloat))
                 out.afloat = { value: above, seconds: t, where };
             }
             const prior: AutoMovieMotionHumanAuditGround.IHeld =
@@ -247,7 +261,7 @@ export namespace AutoMovieMotionHumanAuditContact {
               prior.point,
             );
             const v: number = Math.hypot(now.x - then.x, now.z - then.z) / span;
-            if (v > out.loose.value)
+            if (worse(v, t, out.loose))
               out.loose = { value: v, seconds: t, where };
           }
         }
@@ -262,6 +276,26 @@ export namespace AutoMovieMotionHumanAuditContact {
           (frames.length - 1);
     return out;
   }
+}
+
+/*
+ * Whether a reading at a second replaces the worst so far. Any positive reading
+ * replaces none. Beyond that, a reading must exceed the worst by more than
+ * `TIE`; within it, the readings tie and the earlier second wins. The feet are
+ * read left before right and each in time and socket order, so a tie at the
+ * same second keeps the reading already taken.
+ */
+function worse(
+  value: number,
+  seconds: number,
+  worst: IAutoMovieMotionHumanAuditMeasure,
+): boolean {
+  if (worst.where === "none") return value > worst.value;
+  if (value > worst.value + AutoMovieMotionHumanAuditContact.TIE) return true;
+  return (
+    value >= worst.value - AutoMovieMotionHumanAuditContact.TIE &&
+    seconds < worst.seconds - 1e-9
+  );
 }
 
 /*

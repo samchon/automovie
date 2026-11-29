@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
@@ -194,7 +195,9 @@ function planLieTogether(
   let theirs: AutoMovieHumanoidRegion;
   if (p.way === "spoon") {
     const heading: number = Math.abs(
-      ((partner.root(context.start).yaw - entry.yaw + 540) % 360) - 180,
+      AutoMovieEngineMath.wrapDegrees(
+        partner.root(context.start).yaw - entry.yaw,
+      ),
     );
     if (heading > LieTogetherData.ALIGNED)
       throw new AutoMovieMotionHumanRefusal({

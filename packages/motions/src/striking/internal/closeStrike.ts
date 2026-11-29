@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -111,7 +112,7 @@ export namespace closeStrike {
     facing: number,
   ): number {
     return technique === "headbutt"
-      ? ((facing + 540) % 360) - 180
+      ? AutoMovieEngineMath.wrapDegrees(facing)
       : TURN[technique] *
           (side === rear ? 1 : -0.8) *
           (rear === "left" ? -1 : 1);
