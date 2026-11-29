@@ -10,6 +10,7 @@ export * from "./constants";
 
 export * from "./drawing";
 export * from "./effectRuntime";
+export * from "./entity";
 export * from "./film";
 export * from "./fluid";
 export * from "./geometry";
