@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineMotionSampling,
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -12,7 +13,9 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanPutDownAperture,
+  IAutoMoviePhysicalShape,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -33,6 +36,11 @@ import type { putDownTravel } from "./putDownTravel";
  * Adult shape-sorter trials distinguish transport to the opening from
  * insertion, with orientation primarily adjusted during transport (Ossmy et al.
  * 2020, Figures 1 and 3, https://pmc.ncbi.nlm.nih.gov/articles/PMC6851484/).
+ *
+ * A load set onto a seat it does not mate with (no `via`, no guide) rests
+ * wholly past the seat's socket, which marks where the receptacle's floor
+ * begins behind the opening: the load's own extent behind its origin, along
+ * the passage inward, decides how far.
  *
  * A receptacle with a guide (`onto.guide`) carries the object itself from the
  * opening to the seat: the object rides the guide's socket while the placement
@@ -169,11 +177,42 @@ function plan(
       insertion: offsets.slice(approach.length + 1, -1),
     };
   }
-  const plan: IAutoMovieMotionHumanActionPlan = putDown.plan(
-    context,
-    offset,
-    route,
-  );
+
+  // A load set through the opening onto a seat it does not mate with (no
+  // `via`, no guide) rests wholly past the seat's socket, the place where the
+  // receptacle's floor begins behind the opening: moved along the passage's
+  // inward direction (the opening to its first stop past it) by the load's
+  // own extent behind its origin there, its colliders' support read exactly.
+  // The stops past the opening move with it; the opening and the approach
+  // stay where the receptacle declares them.
+  const rested: IAutoMovieVector3 | undefined =
+    onto.via === undefined && onto.guide === undefined
+      ? restedPast(
+          context.prop(prop).prop.shapes ?? [],
+          seat.rotation,
+          AutoMovieEngineVector3.subtract(
+            (insertion.length === 0 ? seat : through(insertion[0]!)).position,
+            mouth.position,
+          ),
+        )
+      : undefined;
+  const plan: IAutoMovieMotionHumanActionPlan =
+    rested === undefined
+      ? putDown.plan(context, offset, route)
+      : putDown.plan(
+          context,
+          AutoMovieEngineVector3.subtract(offset, rested),
+          route === undefined
+            ? undefined
+            : {
+                approach: route.approach.map(
+                  (stop: IAutoMovieVector3): IAutoMovieVector3 =>
+                    AutoMovieEngineVector3.subtract(stop, rested),
+                ),
+                insertion: route.insertion,
+              },
+          rested,
+        );
   // The placing arm is laid as one admitted course by the planner it shares
   // (`putDownPlan`): the passage held on its route, the transports to it and
   // back from it planned; over a carrier the carried hand keeps its riding
@@ -217,4 +256,41 @@ function plan(
       },
     ],
   };
+}
+
+/*
+ * How far from its seat's socket a load set through an opening rests, world
+ * metres: along the passage's inward direction, by the load's extent behind its
+ * origin there, so the whole load lies past the socket.
+ * Parameter shapes: The load's colliders, in its own frame.
+ * Parameter rotation: The load's attitude on the seat, world.
+ * Parameter inward: The passage's direction past the opening, world; any
+ * length.
+ * Returns: The rest's offset from the socket; zero for a load with no
+ * colliders.
+ */
+function restedPast(
+  shapes: readonly IAutoMoviePhysicalShape[],
+  rotation: IAutoMovieQuaternion,
+  inward: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(inward);
+  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.inverse(rotation),
+    along,
+  );
+  let behind: number = 0;
+  for (const shape of shapes)
+    behind = Math.max(
+      behind,
+      -AutoMovieEnginePhysics.physicalShapeSpan(
+        {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
+        shape,
+        local,
+      )[0],
+    );
+  return AutoMovieEngineVector3.scale(along, behind);
 }

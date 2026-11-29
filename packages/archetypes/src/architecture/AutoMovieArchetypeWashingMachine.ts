@@ -6,7 +6,7 @@ export namespace AutoMovieArchetypeWashingMachine {
   /**
    * A front-loading washing machine with a hinged round door, a physically
    * hollow drum and a worktop. The door opens 160 degrees and carries its
-   * handle; the drum keeps its opening, the loading waypoints and the seat a
+   * handle; the drum keeps its opening, the waypoint inside it and the seat a
    * load rests on fixed in the body.
    *
    * The construction retains the washer's round door pieces, left hinge and
@@ -35,8 +35,6 @@ export namespace AutoMovieArchetypeWashingMachine {
     | "door"
     | "doorHandle"
     | "drumAperture"
-    | "loadApproach"
-    | "loadAlign"
     | "loadOpening"
     | "drumEntry"
     | "drumSeat"

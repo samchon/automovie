@@ -84,17 +84,15 @@ export function WasherDrum(
     height: span,
   });
 
-  // The outside stops pull laundry clear of the side before it aligns with
-  // the loading port. The next two stops take it through the port and past
-  // the lip before it descends to the drum floor. They stand `STANDOFF` in
-  // front of the port: a hand that crosses there must pass in front of the
-  // loader's shoulder and chest and still reach the drum floor.
+  // The stops lie on the port's axis: the opening in the body's front plane,
+  // then the drum's front behind the lip, and the drum floor's front edge
+  // below it, where a load comes to rest. How far past that edge the load
+  // lies, and how the hand comes to the opening, are the loading law's
+  // (`putDownAperture`), from the load and within its loader's reach.
   for (const [id, x, y, z] of [
-    ["loadApproach", 0.41, centre, front + STANDOFF],
-    ["loadAlign", 0, centre, front + STANDOFF],
     ["loadOpening", 0, centre, front],
-    ["drumEntry", 0, centre, drumFront - 0.16],
-    ["drumSeat", 0, drumBottom, drumFront - 0.16],
+    ["drumEntry", 0, centre, drumFront],
+    ["drumSeat", 0, drumBottom, drumFront],
   ] as const)
     builder.affordance({
       id,
@@ -152,17 +150,6 @@ interface IDrumStation {
  * Keep angular stations in one turn.
  */
 const TURN: number = 2 * Math.PI;
-
-/*
- * How far in front of the loading port the outside stops stand, metres
- * (provisional: a geometric bound, read from no source). At the former
- * 0.165 m the aligning stop lay 0.41 m from the drum floor, and a shoulder
- * that clears the crossing hand by the folded arm's least wrist distance
- * (about 0.13 m) stood farther from the floor than a 0.48 m arm reaches, so
- * no loader reached it. At 0.06 m every stock body reaches the floor with
- * the crossing clear of its chest.
- */
-const STANDOFF: number = 0.06;
 
 /*
  * The maker's drum volume, in cubic metres.

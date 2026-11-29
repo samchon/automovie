@@ -50,8 +50,7 @@ export namespace AutoMovieArchetypeAppliance {
    * - Cooker: `top` (stack-top, the hob), `zone1` to `zone4` (stack-tops);
    * - Microwave: `door` (hinge without travel), `floor`, `top` (stack-tops);
    * - WashingMachine: `door` and its riding `doorHandle`, fixed `drumAperture`,
-   *   `loadApproach`, `loadAlign`, `loadOpening`, `drumEntry`, and `drumSeat`,
-   *   and `top` (stack-top).
+   *   `loadOpening`, `drumEntry`, and `drumSeat`, and `top` (stack-top).
    */
   export type Affordance =
     | "fridgeDoor"
@@ -65,8 +64,6 @@ export namespace AutoMovieArchetypeAppliance {
     | "floor"
     | "doorHandle"
     | "drumAperture"
-    | "loadApproach"
-    | "loadAlign"
     | "loadOpening"
     | "drumEntry"
     | "drumSeat";

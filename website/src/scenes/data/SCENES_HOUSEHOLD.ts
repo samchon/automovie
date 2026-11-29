@@ -134,7 +134,6 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
             prop: "washer",
             aperture: "loadOpening",
             point: "drumSeat",
-            approach: ["loadApproach", "loadAlign"],
             insertion: ["drumEntry"],
           },
         }),

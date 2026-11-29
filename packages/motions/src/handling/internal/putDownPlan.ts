@@ -50,6 +50,9 @@ import { putDownWrist } from "./putDownWrist";
  * Parameter aperture: Offset from the seat to the opening, world metres, when the
  * registered aperture law shares this planner.
  * Parameter route: Optional waypoint offsets in metres from the seating frame.
+ * Parameter rested: How far from its socket, world metres, a prop set through
+ * an opening rests (`putDownAperture`), the seating frame then lying there; on
+ * the socket when absent.
  * Returns: The plan.
  * When no destination is named, the placing wrist lies
  * beyond the arm's reach, or a socket placement's grasp cannot lay its socket
@@ -59,6 +62,7 @@ export function putDownPlan(
   input: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
   aperture?: IAutoMovieVector3,
   route?: putDownTravel.IRoute,
+  rested?: IAutoMovieVector3,
 ): IAutoMovieMotionHumanActionPlan {
   const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.Placement> =
     { ...input, params: admitPutDown(input.params) };
@@ -109,7 +113,13 @@ export function putDownPlan(
   // bow out between them; the hand is then laid from that body, which may
   // rest the prop at another heading or the elbow on another hint. Over a
   // carrier the carrier keeps the body.
-  const first: putDownWrist.IWrist = putDownWrist(context, side, body, held);
+  const first: putDownWrist.IWrist = putDownWrist(
+    context,
+    side,
+    body,
+    held,
+    rested,
+  );
   const stance: pickUpPosture.IStance | null =
     context.carrier === undefined
       ? humanReachStance(
@@ -121,7 +131,7 @@ export function putDownPlan(
       : null;
   const bottom: IAutoMovieMotionHumanPosture = stance?.posture ?? held;
   const laid: putDownWrist.IWrist =
-    stance === null ? first : putDownWrist(context, side, body, bottom);
+    stance === null ? first : putDownWrist(context, side, body, bottom, rested);
   const { offset, bend, on, onto, attitude, chosen }: putDownWrist.IWrist =
     laid;
 
@@ -363,8 +373,9 @@ export function putDownPlan(
               point: onto.point,
               from: down / duration,
               // Set exactly on its seat, its own `via` socket on the
-              // receiving one; the hand brings it there.
-              offset: putDownTarget.seated(context),
+              // receiving one, or where it rests from the socket; the hand
+              // brings it there.
+              offset: putDownTarget.seated(context, rested),
             },
           ],
         }),

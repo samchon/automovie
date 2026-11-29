@@ -39,6 +39,8 @@ import { putDownTarget } from "./putDownTarget";
  * Parameter side: The holding hand.
  * Parameter body: The performer's body.
  * Parameter held: The entry posture.
+ * Parameter rested: How far from its socket, world metres, a prop set through
+ * an opening rests (`putDownAperture`); on the socket when absent.
  * Returns: The hand, the grip's offset, the elbow's hint, the destination's
  * kind and the chosen wrist.
  * When no destination is named.
@@ -48,6 +50,7 @@ export function putDownWrist(
   side: AutoMovieHumanSide,
   body: IAutoMovieMotionHumanBody,
   held: IAutoMovieMotionHumanPosture,
+  rested?: IAutoMovieVector3,
 ): putDownWrist.IWrist {
   // The hand-to-prop offset the grip keeps, from the displayed frames now.
   const hand: IAutoMovieResolvedBone = poseBones(
@@ -118,10 +121,17 @@ export function putDownWrist(
   const on: IAutoMovieMotionHumanPutDown.IParams["on"] = context.params.on;
   const onto: IAutoMovieMotionHumanPutDown.IParams["onto"] =
     context.params.onto;
-  const wearing: IAutoMovieRigidTransform | undefined = putDownTarget(
+  const socket: IAutoMovieRigidTransform | undefined = putDownTarget(
     context,
     (): IAutoMoviePose => context.entry.pose,
   );
+  const wearing: IAutoMovieRigidTransform | undefined =
+    socket === undefined || rested === undefined
+      ? socket
+      : {
+          position: AutoMovieEngineVector3.add(socket.position, rested),
+          rotation: socket.rotation,
+        };
   if (wearing === undefined && context.params.to === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
