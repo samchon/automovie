@@ -67,7 +67,7 @@ export function motionHumanArmPlannedReads(
   // out, the base each arm is read against, and each arm's goal there as
   // the plan perceives it, each read once however often the plan and its
   // refinement ask (each arm's goal by motionHumanArmAimed).
-  const read: Map<number, IPlannedReadEntry> = new Map();
+  const read: Map<number, IPlannedReadEntry> = scope.known ?? new Map();
   // The instant resolved last and its limbs' seeds: an instant within a
   // frame of it continues those fits instead of sweeping every swivel
   // again, the frame-to-frame coherence an animation system's IK keeps
@@ -105,8 +105,22 @@ export function motionHumanArmPlannedReads(
     }
     return found;
   }
-  const aimed: (a: number, t: number) => IAutoMovieHumanLimbGoal =
+  const written: (a: number, t: number) => IAutoMovieHumanLimbGoal =
     motionHumanArmAimed(carries, at, resolution, projection);
+  // A goal family read at the values the planner chose for its key.
+  const choice: ReadonlyMap<string, readonly number[]> | undefined =
+    scope.choice;
+  const aimed: (a: number, t: number) => IAutoMovieHumanLimbGoal =
+    choice === undefined
+      ? written
+      : (a: number, t: number): IAutoMovieHumanLimbGoal => {
+          const goal: IAutoMovieHumanLimbGoal = written(a, t);
+          const family: IAutoMovieHumanLimbGoal.IFamily | undefined =
+            goal.family;
+          if (family === undefined) return goal;
+          const values: readonly number[] | undefined = choice.get(family.key);
+          return values === undefined ? goal : family.at(values);
+        };
   const fits: Map<number, IAutoMovieMotionHumanArmAngles.IAngles>[] =
     carries.map(
       (): Map<number, IAutoMovieMotionHumanArmAngles.IAngles> => new Map(),
@@ -340,6 +354,21 @@ export namespace motionHumanArmPlannedReads {
      * The plan's range-of-motion projector.
      */
     projection: ReturnType<typeof prepareHumanPostureProjection>;
+
+    /*
+     * The values the planner reads each goal family at, by the family's key
+     * (`IAutoMovieHumanLimbGoal.IFamily`): a goal whose family has values here
+     * is read as the family's goal at them. Absent, every goal is read as the
+     * law writes it.
+     */
+    choice?: ReadonlyMap<string, readonly number[]>;
+
+    /*
+     * The instants' postures so far already read for the same plan
+     * (`IReads.read`), shared by a reading at other family values: they leave
+     * the planned arms out, so no choice changes them.
+     */
+    known?: Map<number, IPlannedReadEntry>;
   }
 
   /*

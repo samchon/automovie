@@ -135,6 +135,15 @@ export interface IAutoMovieHumanLimbGoal {
 
   /** Collider frames of a rigidly carried partner in this goal's `on` frame. */
   clearanceOn?: IAutoMovieHumanLimbGoal.IClearance;
+
+  /**
+   * The frames the law admits for this goal, of which this goal is the nominal
+   * one: the planner, not the law, picks within them, once for the hold the
+   * goal belongs to, by its own reading of the course (the same reach,
+   * clearance and held-frame judgement it refuses by). Absent, the family is
+   * this goal alone, of width zero: the planner reads the goal as it is.
+   */
+  family?: IAutoMovieHumanLimbGoal.IFamily;
 }
 
 /** Companion types of {@link IAutoMovieHumanLimbGoal}. */
@@ -156,4 +165,77 @@ export namespace IAutoMovieHumanLimbGoal {
    * sweep's least strain, or at the place the law's elbow search chose.
    */
   export type Elbow = "strain" | "placed";
+
+  /**
+   * A family of goals the law admits at one instant: values along ordered axes,
+   * each from its preferred end toward its other, and the goal each choice of
+   * values gives at the same instant. The planner picks one value per axis for
+   * the whole hold: the first axis's value nearest its preferred end at which
+   * the planner admits the course, then the next axis's the same way with the
+   * earlier ones kept, and continuity within the hold after that. Where no
+   * value is admitted, the preferred ends are taken and the planner refuses as
+   * it would the goal alone.
+   */
+  export interface IFamily {
+    /**
+     * The family's identity across the instants of a hold and the arms of a
+     * planned group: goals whose families share it take one choice of values
+     * (two hands on one ball), each arm its own goal from them (`at`).
+     */
+    key: string;
+
+    /**
+     * The axes, in the order they are chosen; a value per axis is what `at`
+     * reads.
+     */
+    axes: readonly IAxis[];
+
+    /**
+     * Told the values the planner took, once it has chosen, so that the law's
+     * own readings of the same hold (a carried object's path) follow the
+     * choice. Called once per plan.
+     *
+     * @param values A value per axis.
+     */
+    choose(values: readonly number[]): void;
+
+    /**
+     * The goal at this same instant for a value on every axis, in the axes'
+     * order, each between its axis's `from` and `to`. It carries no family of
+     * its own.
+     *
+     * @param values A value per axis.
+     * @returns The goal.
+     */
+    at(values: readonly number[]): IAutoMovieHumanLimbGoal;
+  }
+
+  /** One axis of a goal family: a range of one quantity the law states. */
+  export interface IAxis {
+    /** The value the law prefers, in the axis's unit: the first one tried. */
+    from: number;
+
+    /**
+     * The far end of the admitted range, in the axis's unit; may be below
+     * `from`.
+     */
+    to: number;
+
+    /**
+     * How finely a value is told apart, in the axis's unit, positive: the
+     * planner resolves its choice to it and no finer.
+     */
+    resolution: number;
+
+    /** The axis's unit, for a reader (`"rad"`, `"m"`). */
+    unit: string;
+
+    /**
+     * Whether the axis runs both ways from `from`, out to `|to - from|` on
+     * either side, the nearer value first and the side toward `to` first at
+     * equal distance (a turn either way). One-sided from `from` to `to` when
+     * absent.
+     */
+    symmetric?: true;
+  }
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -15,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
@@ -53,6 +57,29 @@ export namespace AutoMovieMotionHumanPlaced {
         shape,
         ...(props.bend === undefined ? {} : { bend: props.bend }),
       });
+    // A free roll (`roll`) is the fingers' turn about the surface's normal,
+    // degrees: from the law's own forward either way to half a turn, resolved
+    // to the turn that moves a fingertip, a hand's length out, the model's
+    // millimetre (`HumanArmTrajectoryTerms.TOLERANCE`). The planner chooses
+    // it (`IAutoMovieHumanLimbGoal.family`); the goal is written at its choice
+    // once made.
+    const axes: readonly IAutoMovieHumanLimbGoal.IAxis[] | undefined =
+      props.roll === true
+        ? [
+            {
+              from: 0,
+              to: 180,
+              resolution:
+                (HumanArmTrajectoryTerms.TOLERANCE /
+                  1000 /
+                  props.body.measure.hand) *
+                (180 / Math.PI),
+              unit: "deg",
+              symmetric: true,
+            },
+          ]
+        : undefined;
+    let roll: number = 0;
     return [
       AutoMovieMotionHumanArm.carried({
         body: props.body,
@@ -71,11 +98,40 @@ export namespace AutoMovieMotionHumanPlaced {
         ): IAutoMovieHumanLimbGoal => {
           const at: ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> =
             props.place(posture, seconds, resolution, projection);
-          return target(
-            posture,
-            { point: at.point, normal: AutoMovieEngineVector3.scale(at.facing, -1) },
-            at.forward,
-          );
+          const forward: IAutoMovieVector3 | undefined = at.forward;
+          function turned(turn: number): IAutoMovieHumanLimbGoal {
+            return target(
+              posture,
+              {
+                point: at.point,
+                normal: AutoMovieEngineVector3.scale(at.facing, -1),
+              },
+              forward === undefined || turn === 0
+                ? forward
+                : AutoMovieEngineQuaternion.rotateVector(
+                    AutoMovieEngineQuaternion.fromAxisAngle(
+                      AutoMovieEngineVector3.normalize(at.facing),
+                      turn,
+                    ),
+                    forward,
+                  ),
+            );
+          }
+          // A place that names no forward has no turn of its own to free.
+          const goal: IAutoMovieHumanLimbGoal = turned(roll);
+          if (axes === undefined || forward === undefined) return goal;
+          return {
+            ...goal,
+            family: {
+              key: `placed:${props.side}:${props.from}:${props.to}`,
+              axes,
+              choose: (values: readonly number[]): void => {
+                roll = values[0]!;
+              },
+              at: (values: readonly number[]): IAutoMovieHumanLimbGoal =>
+                turned(values[0]!),
+            },
+          };
         },
       }),
       AutoMovieMotionHumanHand.shape({
@@ -109,7 +165,10 @@ export namespace AutoMovieMotionHumanPlaced {
     const rest: IAutoMovieVector3 = body.rest.get("hips")!;
     const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       posture.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), rest),
+      AutoMovieEngineQuaternion.rotateVector(
+        humanPostureHeading(posture),
+        rest,
+      ),
     );
     const standing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       humanPostureHeading({ yaw: posture.yaw, pitch: 0, roll: 0 }),
@@ -117,7 +176,10 @@ export namespace AutoMovieMotionHumanPlaced {
     );
     return AutoMovieMotionHumanTarget.fallback(
       body,
-      { root: AutoMovieEngineVector3.subtract(hips, standing), yaw: posture.yaw },
+      {
+        root: AutoMovieEngineVector3.subtract(hips, standing),
+        yaw: posture.yaw,
+      },
       AutoMovieMotionHumanTargetGrid.place(
         body,
         side,
@@ -196,9 +258,8 @@ export namespace AutoMovieMotionHumanPlaced {
       undefined,
       HumanBoneGroups.CHEST,
     ).get("chest")!;
-    const inverse: ReturnType<typeof AutoMovieEngineQuaternion.inverse> = AutoMovieEngineQuaternion.inverse(
-      from.worldRotation,
-    );
+    const inverse: ReturnType<typeof AutoMovieEngineQuaternion.inverse> =
+      AutoMovieEngineQuaternion.inverse(from.worldRotation);
     return (
       posture: IAutoMovieMotionHumanPosture,
       resolution?: IFK,
@@ -296,7 +357,10 @@ export namespace AutoMovieMotionHumanPlaced {
   ): IAutoMovieVector3 {
     return AutoMovieEngineVector3.subtract(
       point,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), rest),
+      AutoMovieEngineQuaternion.rotateVector(
+        humanPostureHeading(posture),
+        rest,
+      ),
     );
   }
 

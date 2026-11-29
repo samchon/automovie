@@ -2,12 +2,12 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
-import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
+import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
  * An arm carried to a place of the air: the hand surface laid on a point with a
@@ -81,6 +81,16 @@ export namespace IAutoMovieMotionHumanPlaced {
 
     /** The elbow's preset; the solved least-strain place when absent. */
     bend?: IAutoMovieMotionHumanBend.Arm;
+
+    /**
+     * Whether the fingers' turn about the hand surface's normal is free: the
+     * place's `forward` is the law's preferred turn, and the arm planner, not
+     * the law, turns it either way as far as half a turn where the course holds
+     * the hand's frame only so (`IAutoMovieHumanLimbGoal.family`). For a hand
+     * whose facing does the work (a palm pushing or pressing a ball) and whose
+     * fingers' direction is only how the hand is turned. Fixed when absent.
+     */
+    roll?: true;
   }
 
   /** A hand-surface target placed in world coordinates. */

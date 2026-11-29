@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
@@ -17,6 +18,7 @@ import { prepareHumanPostureProjection } from "../../posture/internal/prepareHum
 import { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
 import { AutoMovieMotionHumanArmObservation } from "./AutoMovieMotionHumanArmObservation";
 import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
+import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
 import { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
 import { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 import { motionHumanArmPlannedSolve } from "./motionHumanArmPlannedSolve";
@@ -254,49 +256,76 @@ export namespace AutoMovieMotionHumanArmPlanned {
       prepareHumanPoseResolution();
     const projection: ReturnType<typeof prepareHumanPostureProjection> =
       prepareHumanPostureProjection(body);
-    const {
-      without,
-      read,
-      at,
-      aimed,
-      fitted,
-      travel,
-      bases,
-      fingers,
-      base,
-      holding,
-    }: motionHumanArmPlannedReads.IReads = motionHumanArmPlannedReads({
-      body,
-      span,
-      carries,
-      before,
-      resolution,
-      projection,
-    });
-    const {
-      times,
-      waypoints,
-      problem,
-      guess,
-    }: motionHumanArmPlannedProblem.IReaders = motionHumanArmPlannedProblem({
-      body,
-      span,
-      carries,
-      at,
-      aimed,
-      base,
-      holding,
-      travel,
-      resolution,
-      least: LEAST,
-      spacing: AutoMovieMotionHumanArmPlannedData.SPACING,
-    });
+    const written: motionHumanArmPlannedReads.IReads =
+      motionHumanArmPlannedReads({
+        body,
+        span,
+        carries,
+        before,
+        resolution,
+        projection,
+      });
+    // The readings and the problem at a choice of the goals' families'
+    // values, the law's own goals where none is given.
+    function readAt(choice?: ReadonlyMap<string, readonly number[]>): IChosen {
+      const reads: motionHumanArmPlannedReads.IReads =
+        choice === undefined
+          ? written
+          : motionHumanArmPlannedReads({
+              body,
+              span,
+              carries,
+              before,
+              resolution,
+              projection,
+              choice,
+              known: written.read,
+            });
+      return {
+        reads,
+        readers: motionHumanArmPlannedProblem({
+          body,
+          span,
+          carries,
+          at: reads.at,
+          aimed: reads.aimed,
+          base: reads.base,
+          holding: reads.holding,
+          travel: reads.travel,
+          resolution,
+          least: LEAST,
+          spacing: AutoMovieMotionHumanArmPlannedData.SPACING,
+        }),
+      };
+    }
+    // The course an animation system lays (`AutoMovieMotionHumanArmCourse`)
+    // on a reading, kept when the model's own reading admits it; otherwise
+    // the optimiser's seed.
+    function lay(
+      chosen: IChosen,
+    ): ReturnType<typeof AutoMovieMotionHumanArmCourse.course> {
+      return AutoMovieMotionHumanArmCourse.course(
+        {
+          body,
+          span,
+          tempo: plan?.tempo,
+          arms: carries,
+          at: chosen.reads.at,
+          aimed: chosen.reads.aimed,
+          problem: chosen.readers.problem,
+          resolution,
+        },
+        inheritedPace,
+      );
+    }
     // A still check (`stands`) solves the hold's one instant as the course's
     // own still problem (`HumanArmSeed.held`), on the course's own bases and
-    // sites, from each arm's own fit there, and lays no course.
-    if (still === true) {
+    // sites, from each arm's own fit there, and lays no course; it refuses
+    // as the course would there.
+    function stands(chosen: IChosen): void {
       const instants: number[] = [span.start, span.ready, span.end];
-      const read: HumanArmTrajectory.IProblem = problem(instants);
+      const read: HumanArmTrajectory.IProblem =
+        chosen.readers.problem(instants);
       const context: ReturnType<
         ReturnType<typeof HumanArmTrajectoryContext.prepare>
       > = HumanArmTrajectoryContext.prepare(
@@ -317,30 +346,85 @@ export namespace AutoMovieMotionHumanArmPlanned {
             instants.map((t: number): number[] =>
               HumanArmGeometry.encode(
                 context.setups[a]!,
-                t === span.ready ? fitted(a, t) : c.rest,
+                t === span.ready ? chosen.reads.fitted(a, t) : c.rest,
               ),
             ),
         ),
       );
-      return new Map();
     }
-    // The course an animation system lays (`AutoMovieMotionHumanArmCourse`),
-    // kept when the model's own reading admits it; otherwise the
-    // optimiser's seed.
-    const laid: ReturnType<typeof AutoMovieMotionHumanArmCourse.course> =
-      AutoMovieMotionHumanArmCourse.course(
-        {
-          body,
-          span,
-          tempo: plan?.tempo,
-          arms: carries,
-          at,
-          aimed,
-          problem,
-          resolution,
+    // The goals' families at the hold's first instant, by key: the planner,
+    // not the law, chooses within them by its own admission, the still check
+    // or the laid course (`motionHumanArmPlannedChoice`), and tells each
+    // family its choice.
+    const families: Map<string, IAutoMovieHumanLimbGoal.IFamily> = new Map();
+    carries.forEach(
+      (_: IAutoMovieMotionHumanArmPlanned.IPlanned, a: number): void => {
+        const family: IAutoMovieHumanLimbGoal.IFamily | undefined =
+          written.aimed(a, span.ready).family;
+        if (family !== undefined && !families.has(family.key))
+          families.set(family.key, family);
+      },
+    );
+    let chosen: IChosen;
+    let laid: ReturnType<typeof AutoMovieMotionHumanArmCourse.course>;
+    if (families.size === 0) {
+      chosen = readAt();
+      if (still === true) {
+        stands(chosen);
+        return new Map();
+      }
+      laid = lay(chosen);
+    } else {
+      const trials: Map<string, ITrial> = new Map();
+      const trial = (
+        choice: ReadonlyMap<string, readonly number[]>,
+      ): ITrial => {
+        const key: string = JSON.stringify([...choice]);
+        let found: ITrial | undefined = trials.get(key);
+        if (found !== undefined) return found;
+        const reading: IChosen = readAt(choice);
+        try {
+          if (still === true) {
+            stands(reading);
+            found = { chosen: reading, laid: undefined };
+          } else found = { chosen: reading, laid: lay(reading) };
+        } catch (error: unknown) {
+          if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+          found = { chosen: reading, laid: undefined, refused: error };
+        }
+        trials.set(key, found);
+        return found;
+      };
+      const values: Map<string, number[]> = motionHumanArmPlannedChoice(
+        families,
+        (choice: ReadonlyMap<string, readonly number[]>): boolean => {
+          const tried: ITrial = trial(choice);
+          return still === true
+            ? tried.refused === undefined
+            : tried.laid?.admitted === true;
         },
-        inheritedPace,
       );
+      for (const [key, family] of families) family.choose(values.get(key)!);
+      const taken: ITrial = trial(values);
+      if (taken.refused !== undefined) throw taken.refused;
+      if (still === true) return new Map();
+      chosen = taken.chosen;
+      laid = taken.laid;
+    }
+    const {
+      without,
+      read,
+      aimed,
+      fitted,
+      bases,
+      fingers,
+    }: motionHumanArmPlannedReads.IReads = chosen.reads;
+    const {
+      times,
+      waypoints,
+      problem,
+      guess,
+    }: motionHumanArmPlannedProblem.IReaders = chosen.readers;
     return motionHumanArmPlannedSolve({
       body,
       span,
@@ -409,3 +493,39 @@ const STEP: number = AutoMovieMotionHumanArmCourse.STEP;
  * The alternatives of `PlannedPlan`'s site.
  */
 type PlannedPlan = "warm" | "last" | "stretches" | "tempo" | "ordinal";
+
+/*
+ * A plan's readings and problem at one choice of its goals' families.
+ */
+interface IChosen {
+  /*
+   * The readings.
+   */
+  reads: motionHumanArmPlannedReads.IReads;
+
+  /*
+   * The problem's readers on them.
+   */
+  readers: motionHumanArmPlannedProblem.IReaders;
+}
+
+/*
+ * A choice's readings and the course laid on them, or the refusal laying it
+ * gave.
+ */
+interface ITrial {
+  /*
+   * The readings.
+   */
+  chosen: IChosen;
+
+  /*
+   * The course, none where none was laid.
+   */
+  laid: ReturnType<typeof AutoMovieMotionHumanArmCourse.course>;
+
+  /*
+   * The refusal laying the course gave, if any.
+   */
+  refused?: AutoMovieMotionHumanRefusal;
+}

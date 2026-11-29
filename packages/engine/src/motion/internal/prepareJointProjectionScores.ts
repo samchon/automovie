@@ -17,7 +17,8 @@ import { prepareJointProjectionClamp } from "./prepareJointProjectionClamp";
  *
  * Empty scratch capacity belongs to the fixed projector. A synchronous query
  * leases it exclusively; reentrant clamp queries use separate temporary
- * containers. finally clears every joint and map reference on success or throw.
+ * containers. finally clears every joint and target reference on success or
+ * throw.
  * Selected joints and requested raw quaternion copies remain independent.
  * Parameter props: Fixed mobile axes, exact composer/converter and original
  * equality under one unchanged rig.
@@ -39,6 +40,86 @@ export function prepareJointProjectionScores(
   const unitRoundoff: number = Number.EPSILON / 2;
   const gamma: number = (4 * unitRoundoff) / (1 - 4 * unitRoundoff);
   const queryStorage: ReturnType<typeof createStorage> = createStorage();
+
+  /*
+   * A workspace's scorer, made at its first query and kept with it: the
+   * composer, whose memo of axis factors is keyed by each exact angle, so one
+   * kept from an earlier query composes every joint as a fresh one does, and
+   * the visitors, which read the query's target from the workspace. A nested
+   * query's temporary workspace takes its own, so a query never reads
+   * another's target.
+   */
+  function scorer(storage: IWorkspace): (joint: IAutoMovieJointPose) => number {
+    const compose: ReturnType<IProps["composition"]> = props.composition();
+    // The candidates' cells, appended as the original array's pushes were,
+    // into capacity the workspace keeps between queries.
+    function push(a: number, b: number, c: number, d: number): void {
+      if (storage.cells + 4 > storage.scores.length) {
+        const grown: Float64Array = new Float64Array(2 * storage.scores.length);
+        grown.set(storage.scores);
+        storage.scores = grown;
+      }
+      const cells: Float64Array = storage.scores;
+      const at: number = storage.cells;
+      cells[at] = a;
+      cells[at + 1] = b;
+      cells[at + 2] = c;
+      cells[at + 3] = d;
+      storage.cells = at + 4;
+    }
+    function normalizedScore(
+      normalizedX: number,
+      normalizedY: number,
+      normalizedZ: number,
+      normalizedW: number,
+      joint: IAutoMovieJointPose,
+    ): number {
+      const local: IAutoMovieQuaternion = storage.local;
+      const x: number = local.x * normalizedX;
+      const y: number = local.y * normalizedY;
+      const z: number = local.z * normalizedZ;
+      const w: number = local.w * normalizedW;
+      let value: number = 0;
+      value += x;
+      value += y;
+      value += z;
+      value += w;
+      let magnitude: number = 0;
+      magnitude += Math.abs(x);
+      magnitude += Math.abs(y);
+      magnitude += Math.abs(z);
+      magnitude += Math.abs(w);
+      const index: number = storage.count;
+      storage.joints[storage.count++] = joint;
+      push(
+        Math.abs(value),
+        (gamma * magnitude) / (1 - gamma) + 4 * Number.MIN_VALUE,
+        0,
+        -1,
+      );
+      return index;
+    }
+    function scoreScalars(
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      joint: IAutoMovieJointPose,
+    ): number {
+      const index: number = readNormalizedQuaternion.fromScalars(
+        x,
+        y,
+        z,
+        w,
+        normalizedScore,
+        joint,
+      );
+      push(x, y, z, w);
+      return index;
+    }
+    return (joint: IAutoMovieJointPose): number =>
+      compose(joint, scoreScalars, joint);
+  }
   return (
     local: IAutoMovieQuaternion,
     reference: IAutoMovieJointPose,
@@ -50,85 +131,12 @@ export function prepareJointProjectionScores(
     // Higham, Accuracy and Stability of Numerical Algorithms, section 3.1;
     // https://epubs.siam.org/doi/10.1137/18M1226312 recalls gamma(n).
     // Four least-subnormal units cover gradual-underflow product errors.
-    const compose: ReturnType<IProps["composition"]> = props.composition();
-    const storage: IWorkspace = queryStorage.acquire();
+    const storage: IWorkspace = queryStorage.acquire(local);
+    const score: (joint: IAutoMovieJointPose) => number = (storage.score ??=
+      scorer(storage));
     try {
-      const { joints, buckets }: IWorkspace = storage;
-      // The candidates' cells, appended as the original array's pushes were,
-      // into capacity the projector keeps between queries.
-      function push(a: number, b: number, c: number, d: number): void {
-        if (storage.cells + 4 > storage.scores.length) {
-          const grown: Float64Array = new Float64Array(
-            2 * storage.scores.length,
-          );
-          grown.set(storage.scores);
-          storage.scores = grown;
-        }
-        const cells: Float64Array = storage.scores;
-        const at: number = storage.cells;
-        cells[at] = a;
-        cells[at + 1] = b;
-        cells[at + 2] = c;
-        cells[at + 3] = d;
-        storage.cells = at + 4;
-      }
-      /*
-       * One normalized-score visitor per query, never one per candidate.
-       */
-      function normalizedScore(
-        normalizedX: number,
-        normalizedY: number,
-        normalizedZ: number,
-        normalizedW: number,
-        joint: IAutoMovieJointPose,
-      ): number {
-        const x: number = local.x * normalizedX;
-        const y: number = local.y * normalizedY;
-        const z: number = local.z * normalizedZ;
-        const w: number = local.w * normalizedW;
-        let value: number = 0;
-        value += x;
-        value += y;
-        value += z;
-        value += w;
-        let magnitude: number = 0;
-        magnitude += Math.abs(x);
-        magnitude += Math.abs(y);
-        magnitude += Math.abs(z);
-        magnitude += Math.abs(w);
-        const index: number = storage.count;
-        joints[storage.count++] = joint;
-        push(
-          Math.abs(value),
-          (gamma * magnitude) / (1 - gamma) + 4 * Number.MIN_VALUE,
-          0,
-          -1,
-        );
-        return index;
-      }
-      function scoreScalars(
-        x: number,
-        y: number,
-        z: number,
-        w: number,
-        joint: IAutoMovieJointPose,
-      ): number {
-        const index: number = readNormalizedQuaternion.fromScalars(
-          x,
-          y,
-          z,
-          w,
-          normalizedScore,
-          joint,
-        );
-        push(x, y, z, w);
-        return index;
-      }
-      function score(joint: IAutoMovieJointPose): number {
-        return compose(joint, scoreScalars, joint);
-      }
+      const joints: IWorkspace["joints"] = storage.joints;
       score(reference);
-      buckets.set(reference[first], 0);
       let maximum: number = 0;
       for (let pair: number = 0; pair < pairs.length; pair += 2) {
         const admitted: IAutoMovieJointPose = clamp.candidate(
@@ -141,19 +149,22 @@ export function prepareJointProjectionScores(
 
         // The same admitted coordinates under this query's unchanged target,
         // basis and frame compose the same quaternion, including null/-0.
-        // Numeric membership only narrows the scan; sameJoint below still
-        // distinguishes signed zeros, every other coordinate and bone.
+        // Equal first coordinates (`===`, as the row's map keyed them, -0 as
+        // 0) only narrow the scan, newest first as the row's chain ran;
+        // sameJoint below still distinguishes signed zeros, every other
+        // coordinate and bone. A query holds a few candidates, so the scan
+        // replaces a map rebuilt every query.
         const coordinate: number | null = admitted[first];
-        const head: number | undefined = buckets.get(coordinate);
-        let index: number = head ?? -1;
+        let head: number | undefined;
         let known: number | undefined;
-        while (index >= 0) {
-          if (sameJoint(joints[index]!, admitted)) {
+        for (let index: number = storage.count - 1; index >= 0; --index) {
+          const other: IAutoMovieJointPose = joints[index]!;
+          if (other[first] !== coordinate) continue;
+          head ??= index;
+          if (sameJoint(other, admitted)) {
             known = index;
             break;
           }
-          index =
-            storage.scores[index * ScoreField.STRIDE + ScoreField.PREVIOUS]!;
         }
         if (known !== undefined) continue;
         const next: number = score(admitted);
@@ -167,7 +178,6 @@ export function prepareJointProjectionScores(
             (coordinate - (origin === null ? clinical(axis, 0) : origin)) ** 2;
         }
         cells[offset + ScoreField.PREVIOUS] = head ?? -1;
-        buckets.set(coordinate, next);
         if (
           cells[offset + ScoreField.VALUE]! >
           cells[maximum * ScoreField.STRIDE + ScoreField.VALUE]!
@@ -315,9 +325,16 @@ interface IWorkspace {
    */
   cells: number;
   /*
-   * Original first-coordinate duplicate-chain heads.
+   * The current query's normalized local target, set as the workspace is
+   * acquired; the identity (`RELEASED`) between queries, so no query's target
+   * is kept.
    */
-  buckets: Map<number | null, number>;
+  local: IAutoMovieQuaternion;
+  /*
+   * The scorer this workspace's queries share (`scorer`), made at its first
+   * query.
+   */
+  score?: (joint: IAutoMovieJointPose) => number;
 }
 
 /*
@@ -327,10 +344,11 @@ function createStorage(): ICreateStorageResult {
   const primary: IWorkspace = createWorkspace();
   let active: boolean = false;
   return {
-    acquire: (): IWorkspace => {
-      if (active) return createWorkspace();
+    acquire: (local: IAutoMovieQuaternion): IWorkspace => {
+      const workspace: IWorkspace = active ? createWorkspace() : primary;
       active = true;
-      return primary;
+      workspace.local = local;
+      return workspace;
     },
     release: (workspace: IWorkspace): void => {
       // Every joint reference is cleared; the arrays keep their capacity, so
@@ -338,7 +356,7 @@ function createStorage(): ICreateStorageResult {
       workspace.joints.fill(undefined, 0, workspace.count);
       workspace.count = 0;
       workspace.cells = 0;
-      workspace.buckets.clear();
+      workspace.local = RELEASED;
       if (workspace === primary) active = false;
     },
   };
@@ -353,15 +371,26 @@ function createWorkspace(): IWorkspace {
     count: 0,
     scores: new Float64Array(64),
     cells: 0,
-    buckets: new Map<number | null, number>(),
+    local: RELEASED,
   };
 }
 
+/*
+ * A released workspace's target: the identity, owned by no query.
+ */
+const RELEASED: IAutoMovieQuaternion = Object.freeze({
+  x: 0,
+  y: 0,
+  z: 0,
+  w: 1,
+});
+
 interface ICreateStorageResult {
   /*
-   * Acquire empty exclusive arrays/map for one synchronous query.
+   * Acquire empty exclusive arrays for one synchronous query, holding its
+   * normalized local target.
    */
-  acquire(): IWorkspace;
+  acquire(local: IAutoMovieQuaternion): IWorkspace;
   /*
    * Clear all query references and release any primary lease.
    */
