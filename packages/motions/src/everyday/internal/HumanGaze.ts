@@ -91,22 +91,30 @@ export namespace HumanGaze {
    * performer's left.
    * Parameter pitch: Direction from level, degrees, positive down.
    * Parameter recruit: Which segments may join; `auto` is `trunk`.
+   * Parameter shares: The eyes' eccentricity before the head joins and the
+   * head's yaw share, degrees; `EYES` and `HEAD.yaw` when absent.
    * Returns: The split.
    */
   export function split(
     yaw: number,
     pitch: number,
     recruit: IAutoMovieMotionHumanGaze.Recruit = "auto",
+    shares: IShares = SHARES,
   ): IAutoMovieMotionHumanGaze.ISplit {
     if (recruit === "eyes")
       return { eyes: { yaw, pitch }, head: { yaw: 0, pitch: 0 }, trunk: 0 };
     const [eyeYaw, headYaw]: [number, number] = splitShare(
       yaw,
-      EYES,
-      HEAD.yaw,
-      HEAD.yaw,
+      shares.eyes,
+      shares.head,
+      shares.head,
     );
-    const headPitch: number = splitShare(pitch, EYES, HEAD.down, HEAD.up)[1];
+    const headPitch: number = splitShare(
+      pitch,
+      shares.eyes,
+      HEAD.down,
+      HEAD.up,
+    )[1];
     const beyond: number = yaw - eyeYaw - headYaw;
     const trunk: number =
       recruit === "head"
@@ -189,6 +197,8 @@ export namespace HumanGaze {
    * synchronous gaze evaluation.
    * Parameter towards: Direction already computed from these exact body, posture
    * and point inputs; computed here when absent.
+   * Parameter shares: The split's eye and head shares (`split`); `EYES` and
+   * `HEAD.yaw` when absent.
    * Returns: The posture with the trunk, neck, head and eyes set; limb goals
    * unchanged.
    */
@@ -200,6 +210,7 @@ export namespace HumanGaze {
     weights: IAutoMovieMotionHumanGaze.IAimWeights,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     towards?: IAimTowards,
+    shares: IShares = SHARES,
   ): IAutoMovieMotionHumanPosture {
     const read: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution(resolution);
@@ -209,6 +220,7 @@ export namespace HumanGaze {
       facingTarget.yaw,
       facingTarget.pitch,
       recruit,
+      shares,
     );
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
@@ -334,7 +346,28 @@ export namespace HumanGaze {
   ): IAutoMovieMotionHumanLayer {
     return HumanGazeLayer(requests, name);
   }
+
+  /*
+   * A gaze split's yaw shares, degrees: the eyes' eccentricity before the head
+   * joins and the head and neck's comfortable yaw.
+   */
+  export interface IShares {
+    /*
+     * The eyes' share, degrees (`EYES` by default).
+     */
+    eyes: number;
+
+    /*
+     * The head and neck's yaw share, degrees (`HEAD.yaw` by default).
+     */
+    head: number;
+  }
 }
+
+/*
+ * The split's default yaw shares.
+ */
+const SHARES: HumanGaze.IShares = { eyes: HumanGaze.EYES, head: HumanGaze.HEAD.yaw };
 
 /*
  * The record of `IAimFacingTarget`'s site.

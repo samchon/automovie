@@ -386,6 +386,7 @@ export type * from "./IAutoMovieMotionHumanMutual";
 export type * from "./IAutoMovieMotionHumanPerformerReader";
 export type * from "./IAutoMovieMotionHumanPhases";
 export type * from "./IAutoMovieMotionHumanPlacedAction";
+export type * from "./IAutoMovieMotionHumanPose";
 export type * from "./IAutoMovieMotionHumanPropReader";
 export type * from "./IAutoMovieMotionHumanRefusal";
 export type * from "./IAutoMovieMotionHumanSpacecraftGlide";
