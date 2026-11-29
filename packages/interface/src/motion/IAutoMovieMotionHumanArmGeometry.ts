@@ -126,8 +126,9 @@ export namespace IAutoMovieMotionHumanArmGeometry {
     /** Posed obstruction shapes in the world. */
     shapes: IAutoMovieMotionHumanArmGeometry.IShape[];
     /**
-     * World collider corners outside the moving arms, including external
-     * bodies.
+     * World collider corners of the bodies outside the moving arms; the
+     * segments no human body carries are read as solids instead (`shapes`,
+     * `IShape.external`).
      */
     body: IFrameBodyItem[];
   }
@@ -162,6 +163,25 @@ export namespace IAutoMovieMotionHumanArmGeometry {
      * run from the least x, y and z to the greatest x, y and z.
      */
     readonly hullBox?: Readonly<Float64Array>;
+
+    /**
+     * Whether the segment belongs to no human body: a prop or an animal,
+     * given on the goal as `IAutoMovieMotionHumanColliders.IExternal`. The
+     * planner sets it; a law never does. Such a segment is measured against
+     * the arm's own solids at every waypoint by their exact convex distance
+     * (GJK with its penetration depth, Gilbert, Johnson and Keerthi 1988).
+     * The arm's surface probes also sweep it between waypoints. A body's
+     * segment, with this absent, is read by the probes alone.
+     */
+    external?: true;
+
+    /**
+     * Whether that external segment is hard all through, copied from
+     * `IAutoMovieMotionHumanColliders.IExternal.rigid`: the arm keeps clear
+     * of its exact surface. Absent, the arm may sink into it by the skin
+     * depth the tangle and partner audits allow.
+     */
+    rigid?: true;
   }
 
   /** The arm placed: its probes and its segments' world frames. */

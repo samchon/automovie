@@ -18,6 +18,7 @@ import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 import { HumanAuditModel } from "./HumanAuditModel";
+import { HumanContactFreedom } from "./HumanContactFreedom";
 
 /*
  * What the arm trajectory reads at one waypoint (`HumanArmTrajectoryModel`):
@@ -189,6 +190,10 @@ export namespace HumanArmTrajectoryPairs {
       for (const shape of c.reachable[a]![k]!) {
         const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
         if (frame.related[link.part]?.[s.part] === true) continue;
+        // A segment no human body carries is read exactly as a solid
+        // (`HumanArmTrajectoryOverlap.embedded`), unless the hand rests on it,
+        // whose contact its probes read.
+        if (HumanArmTrajectoryOverlap.exact(c, a, k, s)) continue;
 
         // The part's screen: its probes' sphere against the shape's.
         if (
@@ -302,8 +307,25 @@ export namespace HumanArmTrajectoryPairs {
       const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
         where < 0 ? undefined : frame.shapes[where];
       const height: number | undefined = c.siteHeights[a]![k];
+      // A contact free to slide (`HumanContactFreedom.point`) is read against
+      // its site moved with the hand: every reader of the site's place reads
+      // it here, the miss's finite differences included.
+      const own: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
+        (site.freedom?.type === "sphere" && site.freedom.round !== undefined) ||
+        (site.freedom?.type === "cylinder" && site.freedom.slide !== undefined)
+          ? placed(a)
+          : undefined;
       return {
-        point: site.point,
+        point:
+          own === undefined
+            ? site.point
+            : HumanContactFreedom.point(
+                site.point,
+                site.rotation,
+                site.freedom,
+                pad(own, site.contact),
+                own.hand,
+              ),
         ...(c.normals[a]![k] === undefined
           ? {}
           : { normal: c.normals[a]![k]! }),
@@ -443,6 +465,27 @@ export namespace HumanArmTrajectoryPairs {
   ): number {
     const dot: number = Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w);
     return (2 * Math.acos(Math.min(1, dot)) * 180) / Math.PI;
+  }
+
+  /*
+   * The rotation a site holds the hand to at a waypoint: the site's asked
+   * rotation where it stands (`ILocated.rotation`, else the site's own),
+   * turned by the hand's free turns (`M.ISite.freedom`,
+   * `HumanContactFreedom.held`). None for a site that asks no rotation.
+   * Parameter at: The site as placed.
+   * Parameter site: The site.
+   * Parameter hand: The hand's world rotation.
+   * Returns: The rotation.
+   */
+  export function held(
+    at: ILocated,
+    site: M.ISite,
+    hand: IAutoMovieQuaternion,
+  ): IAutoMovieQuaternion | undefined {
+    const asked: IAutoMovieQuaternion | undefined = at.rotation ?? site.rotation;
+    return asked === undefined
+      ? undefined
+      : HumanContactFreedom.held(asked, site.freedom, hand);
   }
 
   /*

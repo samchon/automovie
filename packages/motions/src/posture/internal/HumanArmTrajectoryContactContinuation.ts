@@ -99,9 +99,11 @@ export function HumanArmTrajectoryContactContinuation(
       // one longer than the original moves faster than that pace, which the
       // readmission refuses (Hollerbach and Flash 1982: a longer path at
       // the same pace takes longer).
-      const choices: number[][] = previous.failing[terminal]
-        ? []
-        : [[...x[a]![terminal]!]];
+      const choices: number[][] =
+        previous.failing[terminal] ||
+        !HumanArmTrajectoryContactCircle.pinned(c, a, terminal, x[a]![terminal]!)
+          ? []
+          : [[...x[a]![terminal]!]];
       for (const reference of [
         x[a]![boundary]!,
         x[a]![terminal]!,
@@ -157,13 +159,17 @@ export function HumanArmTrajectoryContactContinuation(
       // directly; only the remainder needs scored swivels or a local solve.
       const curve: number[][][] = endpointCurve(c, x, end, frames);
       const inspected: M.IEvaluation = M.evaluate(curveContext, curve);
+      // A frame of a held contact keeps the hand's frame its site asks
+      // (`HumanArmTrajectoryContactCircle.pinned`), or the span fails there.
       const firstFailure: number = frames.findIndex(
         (_: number, i: number): boolean =>
           inspected.failing[i]! ||
           curve.some((arm: number[][], a: number): boolean => {
             const q: number[] = arm[i]!;
-            return M.ranged(c, a, q).some(
-              (angle: number, d: number): boolean => angle !== q[d],
+            return (
+              M.ranged(c, a, q).some(
+                (angle: number, d: number): boolean => angle !== q[d],
+              ) || !HumanArmTrajectoryContactCircle.pinned(c, a, frames[i]!, q)
             );
           }),
       );
@@ -227,6 +233,9 @@ export function HumanArmTrajectoryContactContinuation(
               if (speed <= Math.max(approach, departure)) break;
             }
           }
+          // A held contact whose frame no clear swivel keeps ends the
+          // continuation there: no other step may turn the hand off it.
+          let unpinned: boolean = false;
           const seed: number[][][] = last.map(
             (q: number[], a: number): number[][] => {
               const circle: number[] | undefined =
@@ -235,6 +244,7 @@ export function HumanArmTrajectoryContactContinuation(
               const site: M.ISite | undefined = c.sites[a]![k];
               if (site === undefined || site.on !== undefined)
                 return [q, x[a]![k]!];
+              if (site.rotation !== undefined) unpinned = true;
               const placed: ReturnType<typeof HumanArmGeometry.placed> =
                 HumanArmGeometry.placed(
                   c.setups[a]!,
@@ -263,12 +273,22 @@ export function HumanArmTrajectoryContactContinuation(
               ];
             },
           );
+          if (unpinned) break;
           let tracked: number[][][] = seed;
           let measured: M.IEvaluation = M.evaluate(local, seed);
           if (measured.worst.value > M.TOLERANCE) {
             const fit: ReturnType<typeof HumanArmOptimiser.optimise> =
               HumanArmOptimiser.optimise(local, seed);
             if (fit.evaluation.worst.value > M.TOLERANCE) break;
+            // The local solve may trade the hand's frame within the site's
+            // limits; a held contact's frame it turns off ends the span.
+            if (
+              fit.x.some(
+                (arm: number[][], a: number): boolean =>
+                  !HumanArmTrajectoryContactCircle.pinned(c, a, k, arm[1]!),
+              )
+            )
+              break;
             tracked = fit.x;
             measured = fit.evaluation;
           }

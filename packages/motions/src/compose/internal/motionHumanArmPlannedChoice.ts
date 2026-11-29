@@ -41,7 +41,7 @@ export function motionHumanArmPlannedChoice(
   }
   const choice: Map<string, number[]> = new Map();
   for (const [key, family] of families)
-    choice.set(key, family.axes.map(preferred));
+    choice.set(key, family.axes.map(preferredOf));
   if (read(choice)) return { values: choice, lays };
   for (const [key, family] of families)
     for (let i: number = 0; i < family.axes.length; ++i) {
@@ -81,12 +81,43 @@ export namespace motionHumanArmPlannedChoice {
      */
     lays: number;
   }
+
+  /*
+   * The admitted value of one axis nearest its preferred end, by the same
+   * coarse-to-fine nearest-first search the families are chosen by (`search`),
+   * for a law's own one-axis choice judged by its own admission (a stored
+   * item's depth in the hand, judged by the grip's contacts). The preferred
+   * value itself is not read: the caller reads it first.
+   * Parameter axis: The axis.
+   * Parameter admits: Whether a value is admitted.
+   * Returns: The value; none where no value is admitted.
+   */
+  export const axis: typeof search = search;
+
+  /*
+   * Every family at its axes' preferred values: the choice the search reads
+   * first.
+   * Parameter families: The families, by key.
+   * Returns: The values, by key.
+   */
+  export function preferred(
+    families: ReadonlyMap<string, IAutoMovieHumanLimbGoal.IFamily>,
+  ): Map<string, number[]> {
+    return new Map(
+      [...families].map(
+        ([key, family]: [string, IAutoMovieHumanLimbGoal.IFamily]): [
+          string,
+          number[],
+        ] => [key, family.axes.map(preferredOf)],
+      ),
+    );
+  }
 }
 
 /*
  * An axis's preferred value: a range's `from`, a discrete axis's first value.
  */
-function preferred(axis: IAutoMovieHumanLimbGoal.IAxis): number {
+function preferredOf(axis: IAutoMovieHumanLimbGoal.IAxis): number {
   return "values" in axis ? axis.values[0]! : axis.from;
 }
 

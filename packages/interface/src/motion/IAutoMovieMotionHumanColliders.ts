@@ -77,6 +77,26 @@ export namespace IAutoMovieMotionHumanColliders {
 
     /** The segment's own part name within its subject. */
     part: string;
+
+    /**
+     * Marks the segment as hard all through, with no give at its surface: a
+     * flying ball, a metal rail, a glass pane.
+     *
+     * A limb then keeps clear of the segment's exact surface. Absent, the
+     * segment is read as soft-skinned, as a body or a saddle is, and a limb
+     * may sink into it by the skin depth the tangle and partner audits allow.
+     * A segment the goal lays the hand on gives no depth either way. The arm
+     * planner measures the segment's solids against the arm's own by their
+     * exact convex distance at every waypoint, rigid or not (GJK with its
+     * penetration depth, Gilbert, Johnson and Keerthi 1988), and refuses a
+     * course that cuts deeper, naming this segment by its {@link subject} and
+     * {@link part}.
+     *
+     * Set it for an object the eye reads as hard, where any visible sinking
+     * would look wrong. Leave it absent for padded, fleshy or upholstered
+     * parts.
+     */
+    rigid?: true;
   }
 
   /** A signed distance and the segment it is measured to. */

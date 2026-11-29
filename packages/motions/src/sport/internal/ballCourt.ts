@@ -195,6 +195,14 @@ export function ballCourt(
           context.tempo,
         ),
         bend: guard || kind === "handballThrow" ? "raised" : "forward",
+        // The palm presses or pushes the ball through its centre: its contact
+        // may move round the ball within the palm's covering band, its normal
+        // the ball's there (`sphere`), and the fingers' up or forward is only
+        // how the hand is turned, which the arm planner may turn either way.
+        // The ball leaves the palms at the stroke, its release, so the
+        // follow-through after it holds no frame of the hand.
+        roll: true,
+        ...(ball === undefined ? {} : { sphere: { radius, until: release } }),
         place: (
           posture: IAutoMovieMotionHumanPosture,
           seconds: number,

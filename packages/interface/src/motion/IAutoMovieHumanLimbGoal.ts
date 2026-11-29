@@ -2,6 +2,7 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieSwivelSeed } from "../pose/IAutoMovieSwivelSeed";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
 import type { IAutoMovieHumanEffectorPointLimit } from "./IAutoMovieHumanEffectorPointLimit";
 import type { IAutoMovieHumanLimbReference } from "./IAutoMovieHumanLimbReference";
 import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColliders";
@@ -152,6 +153,41 @@ export interface IAutoMovieHumanLimbGoal {
    * within the site's region. Within the region when absent.
    */
   touch?: true;
+
+  /**
+   * The turns, and for some contacts the slides, a held hand or foot may
+   * take without breaking its hold: a fist rolling round a rail, a palm
+   * spinning on a ball, fingers hooked over a strap, a sole on a pedal.
+   *
+   * Declare it whenever the contact's own geometry leaves a turn free, so the
+   * limb finds the most comfortable one instead of being forced into the one
+   * {@link rotation} happens to name. The kinds and their fields are in
+   * {@link IAutoMovieMotionContactFreedom}. Each is read in the limb's rest
+   * frame, the frame of {@link contact}. Put {@link contact} on the free
+   * axis, so the limb turns about the line through its contact. The contact
+   * then stays on the site, unless the kind also lets it move (a bar's
+   * `slide`, a ball's `round`, a wheel's rim), and {@link limits} along that
+   * axis keep their
+   * places too. Requires {@link rotation}: without one there is no turn to
+   * free, and the field is ignored. The whole rotation is held when absent,
+   * the same as `fixed`.
+   *
+   * The arm planner and the limb fit remove the free turn from the limb's
+   * turn off {@link rotation} before they judge it. They hold every other
+   * turn to the planner's tolerance, the angle a joint is resolved to. They
+   * refuse a held frame they cannot meet, as they do without a freedom.
+   * A bounded freedom is held at its bound, as a joint range is.
+   * A freedom frees only what its kind names. It never loosens the
+   * clearance or a joint's range.
+   *
+   * Use {@link family} instead for discrete alternatives a continuous freedom
+   * cannot express: a pinch or a palm, an overhand or an underhand grip.
+   *
+   * Variation: none of its own. The planner chooses the free turn
+   * deterministically from the course, so it changes only with the goals
+   * that skill and seed move.
+   */
+  freedom?: IAutoMovieMotionContactFreedom;
 }
 
 /** Companion types of {@link IAutoMovieHumanLimbGoal}. */

@@ -372,11 +372,29 @@ export function HumanArmTrajectoryEvaluate(
               `a task point ${limit.distance.toFixed(1)} mm off its asked place at ${times[k]!.toFixed(3)} s`,
           );
         if (site.rotation !== undefined) {
+          // Read off the asked rotation turned by the hand's twist about the
+          // site's free axis, where it has one (`P.held`).
           const turned: number = P.angle(
-            at.rotation ?? site.rotation,
+            P.held(at, site, placed[a]![k]!.hand)!,
             placed[a]![k]!.hand,
           );
           objective += T.ROTATION * turned * turned;
+          // A held contact fixes the hand's frame (`T.TURN`): a turn past it
+          // fails the waypoint, read where it moves the hand's far end, a
+          // hand's length out, so its excess is in the model's millimetres
+          // and is refused exactly past `T.TURN`. A site that rides another
+          // arm takes that arm's turn and is not held here.
+          if (site.on === undefined && turned > T.TURN) {
+            const lever: number =
+              ((1000 * c.setups[a]!.body.measure.hand) * Math.PI) / 180;
+            note(
+              lever * turned,
+              "site",
+              () =>
+                `the hand turned ${turned.toFixed(2)}° off its site's attitude at ${times[k]!.toFixed(3)} s`,
+              lever * T.TURN - M.TOLERANCE,
+            );
+          }
         }
       }
       // Only the pairs the merit and the convex model can use are read

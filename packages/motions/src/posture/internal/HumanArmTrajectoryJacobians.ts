@@ -164,17 +164,23 @@ export namespace HumanArmTrajectoryJacobians {
             P.pad(here, site.contact),
             here.wrist,
           );
+    // Turned with the hand about the site's free axis (`P.held`): the twist
+    // leaves the least angle, so the angle's slope is the swing's alone.
     const target: IAutoMovieQuaternion | undefined =
       site?.rotation === undefined
         ? undefined
-        : (P.located(
-            c,
-            (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-              at.placed[arm]![k]!,
-            a,
-            k,
+        : P.held(
+            P.located(
+              c,
+              (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
+                at.placed[arm]![k]!,
+              a,
+              k,
+              site,
+            ),
             site,
-          ).rotation ?? site.rotation);
+            here.hand,
+          );
     for (const column of HumanArmJacobian.columns(
       c.setups[a]!,
       frame,

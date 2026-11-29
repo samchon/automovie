@@ -265,11 +265,13 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
   const strike = blocked.flights("ball")[0]!;
   const secondStrike = reordered.flights("ball")[0]!;
   const struck = strike.contact?.struck;
+  // The claim is the defender's raised left hand meeting the pass during the
+  // slide: any bone of that hand, the palm or a digit, not one golden bone.
   TestValidator.predicate(
     "the slide into the contest puts the defender's hand on the pass",
     struck?.kind === "person" &&
       struck.subject === "defender" &&
-      struck.bone === "leftRingDistal" &&
+      /^left(Hand|Thumb|Index|Middle|Ring|Little)/.test(struck.bone) &&
       strike.end < strike.launch + 0.4,
   );
   TestValidator.equals(

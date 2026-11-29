@@ -365,6 +365,7 @@ export namespace AutoMovieMotionHumanArmObservation {
           : (carry.disc ?? AutoMovieMotionHumanAuditTangle.BUILT),
       ...(world.rotation === undefined ? {} : { rotation: world.rotation }),
       ...(goal.touch === true ? { touch: true as const } : {}),
+      ...(goal.freedom === undefined ? {} : { freedom: goal.freedom }),
     };
   }
 }

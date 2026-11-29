@@ -24,6 +24,7 @@ import { HumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryTravel as V } from "./HumanArmTrajectoryTravel";
+import { HumanContactFreedom } from "./HumanContactFreedom";
 
 /*
  * The convex subproblem of an arms' trajectory about an iterate
@@ -324,11 +325,16 @@ export namespace HumanArmTrajectoryConvex {
           }
           rows.push(...L.rows(c, at0, jac, a, k, site, mu, index));
           if (site.rotation !== undefined) {
+            // Off the asked rotation turned by the hand's twist about the
+            // site's free axis (`P.held`), and only across that axis: the
+            // residual is in the hand's frame, where the axis is the site's
+            // own, so a turn about it is no residual to linearise.
             const r: IAutoMovieVector3 = P.rotationVector(
-              at.rotation ?? site.rotation,
+              P.held(at, site, placedK.hand)!,
               placedK.hand,
             );
-            for (const e of P.AXES) {
+            for (const e of HumanContactFreedom.residual(site.freedom) ??
+              P.AXES) {
               const v: ILinear = along(a, k, jac[a]![k]!.hand, e);
               square(
                 T.ROTATION,
@@ -375,8 +381,7 @@ export namespace HumanArmTrajectoryConvex {
           new Map<number, HumanArmTrajectoryOverlap.IEmbedded>()
         ).values()) {
           if (-pair.short > T.CHECK) continue;
-          const p: IAutoMovieVector3 =
-            c.frames[a]![k]!.body[pair.corner]!.point;
+          const p: IAutoMovieVector3 = pair.point;
           const g: IAutoMovieVector3 =
             AutoMovieEnginePhysics.physicalShapeNormal(
               pair.shape.pose,

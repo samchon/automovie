@@ -1,3 +1,4 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanColliders } from "./HumanColliders";
 import { HumanHandDirection } from "./HumanHandDirection";
 import { HumanHandShape } from "./HumanHandShape";
 import { alignHumanHandSurface } from "./alignHumanHandSurface";
@@ -184,6 +186,93 @@ export namespace HumanHand {
     form: IAutoMovieMotionHumanHand.Shape,
   ): Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>> {
     return HumanHandShape(side, form);
+  }
+
+  /*
+   * Half the palm's breadth across its surface point, metres, from the hand's
+   * own solid: along the palm's lateral axis (its normal crossed with the
+   * fingers' direction) to each edge, where a line through the palm's
+   * thickness stops meeting the solid, bisected to ten nanometres, and the
+   * two sides' mean, so it does not depend on which way the fingers are
+   * turned. None for a hand without a solid.
+   * Parameter body: The body.
+   * Parameter side: The hand.
+   * Returns: The half breadth, metres.
+   */
+  export function halfBreadth(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+  ): number | undefined {
+    const socket: IAutoMovieHumanoidSurfaces.IFrame =
+      body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
+    const bone: AutoMovieHumanoidBone = socket.bone;
+    if (!HumanColliders.bones(body).has(bone)) return undefined;
+    const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+    const sample: ReturnType<typeof HumanColliders.reading> =
+      HumanColliders.reading(
+        body,
+        new Map([
+          [
+            bone,
+            {
+              bone,
+              localRotation: identity,
+              worldPosition: { x: 0, y: 0, z: 0 },
+              worldRotation: identity,
+            },
+          ],
+        ]),
+      );
+    const frame: IAutoMovieMotionHumanHand.IFrame = offset(
+      body,
+      side,
+      "palm",
+      "flat",
+    );
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      frame.normal,
+    );
+    const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.cross(normal, frame.forward),
+    );
+    // Through the palm's thickness: a hand's length each way along the
+    // normal spans it wherever the line meets the solid.
+    const reach: number = body.measure.hand;
+    function meets(at: number): boolean {
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        frame.point,
+        AutoMovieEngineVector3.scale(lateral, at),
+      );
+      return (
+        sample.segment(
+          AutoMovieEngineVector3.add(
+            point,
+            AutoMovieEngineVector3.scale(normal, reach),
+          ),
+          AutoMovieEngineVector3.subtract(
+            point,
+            AutoMovieEngineVector3.scale(normal, reach),
+          ),
+        ).distance <= 0
+      );
+    }
+    function edge(direction: number): number | undefined {
+      let inside: number = 0;
+      let outside: number = direction * reach;
+      if (!meets(inside) || meets(outside)) return undefined;
+      while (Math.abs(outside - inside) > 1e-8) {
+        const middle: number = (inside + outside) / 2;
+        if (middle === inside || middle === outside) break;
+        if (meets(middle)) inside = middle;
+        else outside = middle;
+      }
+      return Math.abs(inside);
+    }
+    const positive: number | undefined = edge(1);
+    const negative: number | undefined = edge(-1);
+    return positive === undefined || negative === undefined
+      ? undefined
+      : (positive + negative) / 2;
   }
 
   /*

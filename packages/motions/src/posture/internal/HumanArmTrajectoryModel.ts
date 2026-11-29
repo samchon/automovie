@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionContactFreedom,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -85,6 +86,13 @@ export namespace HumanArmTrajectoryModel {
      * it is met to `HumanArmTrajectoryTerms.TOUCH` or the waypoint fails.
      */
     touch?: true;
+    /*
+     * How the hand may turn off `rotation` without breaking the hold
+     * (`IAutoMovieHumanLimbGoal.freedom`): every reading of the hand's turn
+     * reads the swing left once the free turns are taken
+     * (`HumanContactFreedom`).
+     */
+    freedom?: IAutoMovieMotionContactFreedom;
   }
 
   /*

@@ -7,6 +7,7 @@ import {
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMoviePhysicalShapePairContact,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -21,7 +22,8 @@ import { HumanAuditModel } from "./HumanAuditModel";
 
 /*
  * Collision pairs against moving arm colliders: the two solved arms against
- * each other, and the body's and external segments' corners inside an arm.
+ * each other, the body's corners inside an arm, and the external solids read
+ * exactly against it.
  * HumanArmTrajectoryPairs exposes these readings alongside the forward pairs.
  */
 export namespace HumanArmTrajectoryOverlap {
@@ -61,15 +63,21 @@ export namespace HumanArmTrajectoryOverlap {
   }
 
   /*
-   * A corner of the body or an external segment
-   * (`HumanArmGeometry.IFrame.body`) inside a collider shape of the arm, read
-   * the same way.
+   * A corner of the body (`HumanArmGeometry.IFrame.body`), or an external
+   * solid (`exact`), inside a collider shape of the arm, read the same way.
    */
   export interface IEmbedded {
     /*
-     * The corner's index in the frame's body corners.
+     * The corner's index in the frame's body corners; for an external solid,
+     * the frame's corner count plus the solid's index in the frame's shapes.
      */
     corner: number;
+    /*
+     * The point the arm's shape keeps clear of, world metres: the corner, or
+     * the external solid's witness of the two solids' convex distance, its
+     * point deepest in the arm's shape or nearest it.
+     */
+    point: IAutoMovieVector3;
     /*
      * The arm's shape, placed.
      */
@@ -414,6 +422,7 @@ export namespace HumanArmTrajectoryOverlap {
             if (!out.has(key))
               out.set(key, {
                 corner: i,
+                point: corner.point,
                 shape,
                 index: j,
                 owner: owners[j]!,
@@ -438,6 +447,7 @@ export namespace HumanArmTrajectoryOverlap {
             if (known === undefined)
               out.set(key, {
                 corner: i,
+                point: corner.point,
                 shape,
                 index: j,
                 owner: owners[j]!,
@@ -458,6 +468,7 @@ export namespace HumanArmTrajectoryOverlap {
           if (known === undefined || short > known.short) {
             out.set(key, {
               corner: i,
+              point: corner.point,
               shape,
               index: j,
               owner: owners[j]!,
@@ -469,6 +480,77 @@ export namespace HumanArmTrajectoryOverlap {
         },
       );
     }
+
+    // Each external solid the arm does not rest on, read exactly against each
+    // of the arm's shapes by the two solids' convex distance
+    // (`AutoMovieEnginePhysics.shapePairContact`, GJK and its penetration
+    // depth), with no corner to pass between: the pair keeps its deepest
+    // solid of the part. A rigid solid keeps its exact surface; another may
+    // take a skin's depth, none where the segment is declared to lie on it.
+    frame.shapes.forEach(
+      (s: IAutoMovieMotionHumanArmGeometry.IShape, index: number): void => {
+        if (!exact(c, a, k, s)) return;
+        mine.forEach(
+          (shape: IAutoMovieMotionHumanArmGeometry.IShape, j: number): void => {
+            const apart: number =
+              AutoMovieEngineVector3.distance(s.centre, shape.centre) -
+              s.radius -
+              shape.radius;
+            if (apart >= T.REACH) return;
+            const key: number = s.part * mine.length + j;
+            const own: EmbeddedVisitOwn =
+              owners[j] === "upper"
+                ? "upperArm"
+                : owners[j] === "lower"
+                  ? "lowerArm"
+                  : "hand";
+            const rested: boolean = c.lying(a, k, own, s.bone);
+            const allowance: number =
+              s.rigid === true || rested ? 0 : -T.DEPTH;
+            const known: IEmbedded | undefined = out.get(key);
+            const corner: number = frame.body.length + index;
+
+            // The bounding spheres bound the distance from below, as the
+            // corners' screen does.
+            const bound: number = 1000 * (allowance - apart);
+            if (known !== undefined && bound <= known.short) return;
+            if (bound < -cut && !rested) {
+              if (known === undefined)
+                out.set(key, {
+                  corner,
+                  point: s.centre,
+                  shape,
+                  index: j,
+                  owner: owners[j]!,
+                  bone: s.bone,
+                  short: bound,
+                  rested: false,
+                });
+              return;
+            }
+            const contact: IAutoMoviePhysicalShapePairContact =
+              AutoMovieEnginePhysics.shapePairContact(
+                s.pose,
+                s.shape,
+                shape.pose,
+                shape.shape,
+              );
+            const short: number = 1000 * (allowance - contact.distance);
+            if (known === undefined || short > known.short)
+              out.set(key, {
+                corner,
+                point: contact.pointA,
+                shape,
+                index: j,
+                owner: owners[j]!,
+                bone: s.bone,
+                short,
+                rested,
+              });
+          },
+        );
+      },
+    );
 
     // A part's corners all lie within its cluster's sphere, so a cluster
     // whose sphere lies past the reach of every segment's sphere holds no
@@ -536,8 +618,28 @@ export namespace HumanArmTrajectoryOverlap {
     }
     return out;
   }
-}
 
+  /*
+   * Whether a shape in the arm's way is read exactly as a solid at a
+   * waypoint (`IShape.external`, `embedded`): a segment no human body carries
+   * that the hand does not rest on there, whose contact the arm's surface
+   * probes read (`HumanArmTrajectoryPairs.deepest`); every other shape is read
+   * by those probes alone.
+   * Parameter c: The context.
+   * Parameter a: The arm.
+   * Parameter k: The waypoint.
+   * Parameter s: The shape.
+   * Returns: Whether it is read as a solid.
+   */
+  export function exact(
+    c: M.IContext,
+    a: number,
+    k: number,
+    s: IAutoMovieMotionHumanArmGeometry.IShape,
+  ): boolean {
+    return s.external === true && !c.frames[a]![k]!.resting.has(s.part);
+  }
+}
 /*
  * The alternatives of `EmbeddedVisitOwn`'s site.
  */

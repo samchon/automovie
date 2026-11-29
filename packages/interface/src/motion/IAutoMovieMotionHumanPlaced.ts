@@ -83,14 +83,79 @@ export namespace IAutoMovieMotionHumanPlaced {
     bend?: IAutoMovieMotionHumanBend.Arm;
 
     /**
-     * Whether the fingers' turn about the hand surface's normal is free: the
-     * place's `forward` is the law's preferred turn, and the arm planner, not
-     * the law, turns it either way as far as half a turn where the course holds
-     * the hand's frame only so (`IAutoMovieHumanLimbGoal.family`). For a hand
-     * whose facing does the work (a palm pushing or pressing a ball) and whose
-     * fingers' direction is only how the hand is turned. Fixed when absent.
+     * Lets the hand spin freely about its surface's normal, for a hand whose
+     * facing does the work and whose fingers' direction is only how it
+     * happens to be turned: a palm pushing a ball, pressing a wall or resting
+     * on a table.
+     *
+     * The place's `forward` becomes the preferred turn only. The arm planner
+     * turns the hand about the normal through the contact as far as the arm
+     * needs, the whole way round. It holds the facing and the contact point to
+     * the planner's tolerance, as without the flag. With {@link sphere}, the
+     * hand spins as a palm on a ball (`IAutoMovieMotionContactFreedom.ISphere`).
+     * Without it, it spins as a face on a plane
+     * (`IAutoMovieMotionContactFreedom.ISlab`, unbounded). A place that names
+     * no `forward` has no turn to free, so the flag changes nothing there.
+     *
+     * Use it only where any turn of the fingers reads as natural. To limit
+     * the spin to a range (a phone's screen against the ear), or to hold a
+     * grip that may roll on a bar, declare
+     * `IAutoMovieHumanLimbGoal.freedom` on a goal of your own instead. The
+     * whole hand frame is held when absent.
+     *
+     * Variation: the spin is planned, not drawn from the seed. Skill and
+     * seed change it only through the place they move.
      */
     roll?: true;
+
+    /**
+     * Lays the hand on a ball (one it pushes, presses or dribbles) and lets
+     * its contact move round the ball where the arm reaches it more easily.
+     *
+     * The place's point is on the ball's surface. Its facing points away from
+     * the ball, and the centre lies {@link ISphere.radius} metres behind the
+     * point, against the facing. The arm planner may move the contact round
+     * the centre about two axes: across the fingers, so the palm rolls
+     * toward the fingertips, and along them, so it rolls to the hand's sides.
+     * The palm's normal stays the ball's normal there. Each turn runs either
+     * way up to the band where the palm, its half breadth `e` either side of
+     * its centre, still covers the place's point: `sin(band) = e / radius`,
+     * 90 degrees once the radius is no more than `e`. The planner resolves
+     * that band to the turn that moves the contact one millimetre. The contact
+     * stays on the law's point when the place names no `forward`.
+     *
+     * Use it for a held or pressed ball only. For a ball the hand meets in
+     * flight, use the catch (`IAutoMovieMotionHumanCatchObject`) instead.
+     * Combine it with {@link roll}
+     * to also free the spin about the palm's normal. The place is held as it
+     * is when absent.
+     *
+     * Variation: the planner chooses the contact deterministically from the
+     * course. Skill and seed change it only through the place.
+     */
+    sphere?: IAutoMovieMotionHumanPlaced.ISphere;
+  }
+
+  /** The ball a placed hand lies on ({@link IArm.sphere}). */
+  export interface ISphere {
+    /**
+     * The ball's radius, metres, positive: the distance from its centre to
+     * the place's point.
+     */
+    radius: number;
+
+    /**
+     * Releases the ball at this many seconds from the action's start, as a
+     * push or a throw lets it go.
+     *
+     * The hand meets the ball exactly at this second, with no gap, as a last
+     * touch (`IAutoMovieHumanLimbGoal.touch`). After it the hand carries
+     * nothing. Its wrist keeps following the place's path, but its turn, its
+     * contact and its task limits are no longer held, so the arm planner
+     * leaves the hand free to relax. The ball is held for the whole span
+     * when absent. It must lie within the arm's `from` to `to`.
+     */
+    until?: number;
   }
 
   /** A hand-surface target placed in world coordinates. */

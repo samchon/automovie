@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieHumanDigitGoal,
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieHumanLimbGoal,
@@ -260,6 +261,7 @@ const EXTERNAL: Write<IAutoMovieMotionHumanColliders.IExternal> =
     part: TEXT,
     pose: TRANSFORM,
     shapes: SHAPES,
+    rigid: FLAG,
   });
 const ARC: Write<IAutoMovieSwivelArcs.IArc> = fields<IAutoMovieSwivelArcs.IArc>(
   {
@@ -321,6 +323,9 @@ const GOAL: Write<IAutoMovieHumanLimbGoal> = fields<IAutoMovieHumanLimbGoal>({
     out.text += `#${identity(out.memo, value)}`;
   },
   touch: FLAG,
+  freedom: (out: IWriter, value: IAutoMovieMotionContactFreedom): void => {
+    out.text += JSON.stringify(value);
+  },
 });
 const DIGIT: Write<IAutoMovieHumanDigitGoal> = fields<IAutoMovieHumanDigitGoal>(
   {

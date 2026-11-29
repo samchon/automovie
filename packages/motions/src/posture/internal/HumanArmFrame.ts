@@ -191,21 +191,27 @@ export function HumanArmFrame(
       );
   }
   // Segments no human body carries (a prop, an animal) follow the other
-  // bodies' parts, each named by its subject and part (`subject:part`).
+  // bodies' parts, each named by its subject and part (`subject:part`): solids
+  // read exactly against the arm's own colliders at each waypoint, by their
+  // convex distance (`IShape.external`, `HumanArmTrajectoryOverlap.embedded`),
+  // and swept by the arm's surface probes between waypoints; no corner of
+  // theirs is probed.
   const externals: readonly IAutoMovieMotionHumanColliders.IExternal[] =
     base.externals ?? [];
   externals.forEach(
     (segment: IAutoMovieMotionHumanColliders.IExternal, i: number): void => {
       for (const shape of segment.shapes)
-        shapes.push(
-          S.bounded(
+        shapes.push({
+          ...S.bounded(
             `${segment.subject}:${segment.part}`,
             model.parts.length + others.length + i,
             segment.pose,
             shape,
             HumanArmShapeBox.prepare(shape),
           ),
-        );
+          external: true,
+          ...(segment.rigid === true ? { rigid: true as const } : {}),
+        });
     },
   );
 
@@ -361,31 +367,6 @@ export function HumanArmFrame(
       });
     }
   }
-  externals.forEach(
-    (segment: IAutoMovieMotionHumanColliders.IExternal, i: number): void => {
-      let corner: number = 0;
-      for (const shape of segment.shapes)
-        for (const probe of HumanColliderCorners(shape))
-          corners.push({
-            point: AutoMovieEngineVector3.add(
-              segment.pose.position,
-              AutoMovieEngineQuaternion.rotateVector(
-                segment.pose.rotation,
-                AutoMovieEngineVector3.add(
-                  shape.transform.position,
-                  AutoMovieEngineQuaternion.rotateVector(
-                    shape.transform.rotation,
-                    probe,
-                  ),
-                ),
-              ),
-            ),
-            part: model.parts.length + others.length + i,
-            corner: corner++,
-            bone: `${segment.subject}:${segment.part}`,
-          });
-    },
-  );
   for (const segment of others) {
     let corner: number = 0;
     for (const shape of segment.shapes)

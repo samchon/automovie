@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
@@ -245,17 +246,35 @@ export namespace AquaticProp {
       point,
       rotation,
       contact: grip.point,
+      // A power grip wraps a round handle alike at any roll, so the hand is
+      // free to turn about the handle's bar (`IAutoMovieHumanLimbGoal.freedom`,
+      // a cylinder's).
+      freedom: {
+        type: "cylinder",
+        axis: AutoMovieEngineVector3.normalize(
+          AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.inverse(rotation),
+            AutoMovieEngineQuaternion.rotateVector(handle.rotation, {
+              x: 1,
+              y: 0,
+              z: 0,
+            }),
+          ),
+        ),
+      },
     };
   }
 }
 
 /*
- * The wrist's world target and its grip socket in hand space.
+ * The wrist's world target, its grip socket in hand space and the handle's bar
+ * in hand space, about which the grip leaves the hand free to turn.
  */
 interface IWrist {
   point: IAutoMovieVector3;
   rotation: IAutoMovieQuaternion;
   contact: IAutoMovieVector3;
+  freedom: IAutoMovieMotionContactFreedom.ICylinder;
 }
 
 /*

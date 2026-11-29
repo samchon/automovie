@@ -3,6 +3,7 @@ import type { HumanArmGeometry as G } from "./HumanArmGeometry";
 import { HumanArmMirror } from "./HumanArmMirror";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanContactFreedom } from "./HumanContactFreedom";
 
 /*
  * An arms' trajectory problem (`HumanArmTrajectory.IProblem`) read in the
@@ -123,6 +124,16 @@ function mirroredSite(site: M.ISite): M.ISite {
     ...(site.rotation === undefined
       ? {}
       : { rotation: HumanArmMirror.turn(site.rotation) }),
+    // The freedom's directions are in the hand's frame, mirrored as the
+    // contact is.
+    ...(site.freedom === undefined
+      ? {}
+      : {
+          freedom: HumanContactFreedom.mirrored(
+            site.freedom,
+            HumanArmMirror.flip,
+          ),
+        }),
 
     // A site riding another arm's segment, in that segment's own frame.
     ...(site.on === undefined

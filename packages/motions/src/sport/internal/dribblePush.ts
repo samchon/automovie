@@ -203,10 +203,12 @@ function continueDribble(
     ...current,
     y: current.y + prior.sphere.radius,
   };
+  // The palm holds the ball only at the touch, its launch: the hold ends there
+  // and the return starts from the contact.
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
     ready: contact,
-    relax: clock.at("recover"),
+    relax: contact,
     end: clock.duration,
   };
   const planned: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
@@ -231,20 +233,20 @@ function continueDribble(
         ["recover", "end"],
       ),
       bend: "forward",
+      // The palm presses the ball through its centre from above: its contact
+      // may move round the ball within the palm's covering band, its normal
+      // the ball's there (`sphere`), and the fingers forward is only how the
+      // hand is turned, which the arm planner may turn either way. The ball
+      // leaves the palm at the contact, its launch, so the return after it
+      // holds no frame of the hand.
+      roll: true,
+      sphere: { radius: prior.sphere.radius, until: contact },
       place: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
       ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => {
-        // Through the push the palm travels with the ball it pushes and eases
-        // 5 cm down, provisional, while the faster ball leaves it. The palm
-        // then holds as the arm recovers.
-        const travel: number = Math.min(follow, Math.max(0, seconds - contact));
+        // The palm meets the ball on its top at the touch.
         return {
-          point: {
-            x: palm.x + velocity.x * travel,
-            y: palm.y - (0.05 * travel) / follow,
-            z: palm.z + velocity.z * travel,
-          },
+          point: palm,
           facing: { x: 0, y: -1, z: 0 },
           forward: HumanFrame.point(
             { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },

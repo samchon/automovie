@@ -24,6 +24,7 @@ import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
 import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
+import { HumanContactFreedom } from "./HumanContactFreedom";
 import { placeHumanArmGeometry } from "./placeHumanArmGeometry";
 
 /*
@@ -151,13 +152,23 @@ export function HumanArmTrajectoryContactCircle(
     }
   }
   add(link, site.point);
+  // The hand as it stood, and as the site asks it, turned to the twist it
+  // stood at by the site's free turns (`HumanContactFreedom.held`).
   for (const hand of site.rotation === undefined
     ? [before.hand]
-    : [before.hand, site.rotation])
+    : [before.hand, HumanContactFreedom.held(site.rotation, site.freedom, before.hand)])
     add(
       setup.rest.hand.translation,
       AutoMovieEngineVector3.subtract(
-        site.point,
+        // The site's point as that hand moves it round a ball; a slide along
+        // a bar starts at the site itself.
+        HumanContactFreedom.point(
+          site.point,
+          site.rotation,
+          site.freedom,
+          site.point,
+          hand,
+        ),
         AutoMovieEngineQuaternion.rotateVector(hand, site.contact),
       ),
       hand,
@@ -267,7 +278,28 @@ export function HumanArmTrajectoryContactCircle(
       );
     const chain: ReturnType<typeof G.chain> = G.chain(setup, frame, q);
     const palm: IAutoMovieVector3 = P.pad(chain, site.contact);
-    if (AutoMovieEngineVector3.distance(palm, site.point) > reach)
+    if (
+      AutoMovieEngineVector3.distance(
+        palm,
+        HumanContactFreedom.point(
+          site.point,
+          site.rotation,
+          site.freedom,
+          palm,
+          chain.hand,
+        ),
+      ) > reach
+    )
+      return undefined;
+    // A held contact fixes the hand's frame (`HumanArmTrajectoryTerms.TURN`),
+    // and the swivel is the arm's one freedom: a candidate whose wrist its
+    // range turns off the asked attitude keeps the contact's point but not
+    // the hand's frame, and is refused.
+    if (
+      site.rotation !== undefined &&
+      P.angle(chain.hand, HumanContactFreedom.held(site.rotation, site.freedom, chain.hand)) >
+        T.TURN
+    )
       return undefined;
     const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
       placeHumanArmGeometry(setup, frame, chain, true);
@@ -372,6 +404,41 @@ export function HumanArmTrajectoryContactCircle(
     }
   }
   return [];
+}
+
+/*
+ * The held contact's frame rule, shared with the frames a contact's course
+ * builds otherwise (`HumanArmTrajectoryContactContinuation`).
+ */
+export namespace HumanArmTrajectoryContactCircle {
+  /*
+   * Whether an arm at a frame holds the hand's frame its site asks: no site,
+   * a site on another arm or one that asks no attitude asks nothing of it;
+   * otherwise the hand's world rotation is the site's, turned with the hand
+   * by the site's free turns (`HumanContactFreedom.held`), to
+   * `HumanArmTrajectoryTerms.TURN`.
+   * Parameter c: The course's context.
+   * Parameter a: The arm.
+   * Parameter k: The frame.
+   * Parameter q: The arm's coordinates there.
+   * Returns: Whether the frame keeps the held contact's frame.
+   */
+  export function pinned(
+    c: M.IContext,
+    a: number,
+    k: number,
+    q: readonly number[],
+  ): boolean {
+    const site: M.ISite | undefined = c.sites[a]![k];
+    if (site === undefined || site.on !== undefined || site.rotation === undefined)
+      return true;
+    const hand: IAutoMovieQuaternion = G.chain(
+      c.setups[a]!,
+      c.frames[a]![k]!,
+      q,
+    ).hand;
+    return P.angle(hand, HumanContactFreedom.held(site.rotation, site.freedom, hand)) <= T.TURN;
+  }
 }
 
 /*

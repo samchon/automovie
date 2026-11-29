@@ -243,7 +243,7 @@ export namespace HumanArmTrajectoryClear {
     }
     for (const pair of pairs.embedded.values()) {
       if (pair.rested || pair.short < -M.TOLERANCE) continue;
-      const p: IAutoMovieVector3 = frame.body[pair.corner]!.point;
+      const p: IAutoMovieVector3 = pair.point;
       const g: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalShapeNormal(
         pair.shape.pose,
         pair.shape.shape,

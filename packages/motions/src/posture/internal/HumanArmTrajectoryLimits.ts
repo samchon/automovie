@@ -33,8 +33,10 @@ export function HumanArmTrajectoryLimits(
       ? []
       : [skin(frame, own, at.point, site.skinDistance)];
   if (site.limits === undefined) return material;
-  const rotation: IAutoMovieQuaternion | undefined =
-    at.rotation ?? site.rotation;
+  // The asked rotation turned with the hand about the site's free axis
+  // (`P.held`): points along the axis keep their places, as they do under
+  // that turn.
+  const rotation: IAutoMovieQuaternion | undefined = P.held(at, site, own.hand);
   if (rotation === undefined)
     throw new Error("Task point limits require an asked effector rotation");
   return material.concat(

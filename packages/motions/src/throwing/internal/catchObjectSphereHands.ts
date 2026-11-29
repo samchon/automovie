@@ -6,133 +6,116 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanHand,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
- * A constrained wrist can keep the palm point while losing its orientation.
- * Admit the fitted frame before choosing the receiving roll.
+ * The palms of a two-handed catch that take a sphere flat on its surface: the
+ * hand parts they are read by, the palm solid's measured support and half
+ * breadth, and the capture's own reading of a palm on the sphere (`inspect`).
+ * Where the palms go is the catch's goal family (`catchObject`), which the
+ * arm planner admits or refuses; nothing here judges it.
  */
-export function catchObjectSphereHands(
-  input: catchObjectSphereHands.IInput,
-): catchObjectSphereHands.ISelection {
-  const {
-    body,
-    standing,
-    side,
-    outward,
-    meet,
-    radius,
-    forward,
-    rolls,
-  }: catchObjectSphereHands.IInput = input;
-  const support: number | undefined = palmOffset(body, side, radius);
-  if (support === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "ball",
-      value: input.ball,
-      reason: "the palm material has no measured tangent along its normal",
-      fix: "use a catcher with an exterior palm surface for this ball",
-    });
-  const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    meet,
-    AutoMovieEngineVector3.scale(outward, radius + support),
-  );
-  const members: ReadonlySet<AutoMovieHumanoidBone> =
-    catchObjectSphereHands.parts(body, side);
-  const joints: IAutoMovieMotionHumanPosture["joints"] = {
-    ...standing.joints,
-    ...HumanHand.shape(side, "flat"),
-  };
-  const original: ICandidate | undefined = tryRoll(forward);
-  if (original !== undefined) return { make: original.make, support };
-
-  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  let best: ICandidate | undefined;
-  for (const roll of rolls) {
-    const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.fromAxisAngle(
-        outward,
-        side === "left" ? -roll : roll,
-      ),
-      up,
-    );
-    const candidate: ICandidate | undefined = tryRoll(direction);
-    if (candidate !== undefined && candidate.facing > (best?.facing ?? 0)) {
-      best = candidate;
-      if (candidate.facing > 0.999) break;
-    }
-  }
-  if (best === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "ball",
-      value: input.ball,
-      reason: `the ${side} palm cannot reach the sphere with its fingers outside`,
-      fix: "bring the interception closer to the catcher's midline",
-    });
-  return { make: best.make, support };
-
-  function tryRoll(direction: IAutoMovieVector3): ICandidate | undefined {
-    const make: ReturnType<typeof HumanHandTarget.prepare> =
-      HumanHandTarget.prepare(body, side, outward, {
-        surface: "palm",
-        shape: "flat",
-        forward: direction,
-        bend: "hang",
-      });
-    const goal: ReturnType<typeof AutoMovieMotionHumanArmTarget.goal> =
-      AutoMovieMotionHumanArmTarget.goal(body, side, make(standing, tangent));
-    const placed: ReturnType<typeof poseBones> = poseBones(
-      body,
-      resolveHumanPosture(body, {
-        ...standing,
-        joints,
-        limbs: { ...standing.limbs, [`${side}Arm`]: goal },
-      }),
-      undefined,
-      members,
-    );
-    const facing: number | undefined = catchObjectSphereHands.inspect(
-      body,
-      side,
-      meet,
-      radius,
-      placed,
-    );
-    return facing === undefined ? undefined : { make, facing };
-  }
-}
-
 export namespace catchObjectSphereHands {
-  export interface IInput {
-    body: IAutoMovieMotionHumanBody;
-    standing: IAutoMovieMotionHumanPosture;
-    side: AutoMovieHumanSide;
-    ball: string;
-    meet: IAutoMovieVector3;
-    outward: IAutoMovieVector3;
-    radius: number;
-    forward: IAutoMovieVector3;
-    rolls: readonly number[];
+  /*
+   * How far a flat palm's surface stands off a sphere it lies on, metres: the
+   * palm solid's own calibrated tangent along its normal (`palmOffset`). None
+   * for a palm with no measured tangent.
+   * Parameter body: The body.
+   * Parameter side: The hand.
+   * Parameter radius: The sphere's radius, metres.
+   * Returns: The support, metres.
+   */
+  export function support(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    radius: number,
+  ): number | undefined {
+    return palmOffset(body, side, radius);
   }
 
-  export interface ISelection {
-    make: ReturnType<typeof HumanHandTarget.prepare>;
-    support: number;
+  /*
+   * How far a hand held in a shape stands off a sphere its palm faces,
+   * metres: the sphere's centre along the palm socket's normal, at its radius
+   * plus this support, first meets the hand's solids with the digits posed in
+   * that shape (a relaxed thumb stands proud of the palm toward the ball),
+   * by forward kinematics of that hand alone, bisected to ten nanometres as
+   * `support` is. None for a hand with no solids.
+   * Parameter body: The body.
+   * Parameter side: The hand.
+   * Parameter radius: The sphere's radius, metres.
+   * Parameter shape: The hand's shape.
+   * Returns: The support, metres.
+   */
+  export function supportIn(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    radius: number,
+    shape: IAutoMovieMotionHumanHand.Shape,
+  ): number | undefined {
+    const socket: ReturnType<typeof palm> = palm(body, side);
+    if (!HumanColliders.bones(body).has(socket.bone)) return undefined;
+    const joints: IAutoMovieJointPose[] = Object.entries(
+      HumanHandShape(side, shape),
+    ).map(
+      ([bone, a]): IAutoMovieJointPose => ({
+        bone: bone as AutoMovieHumanoidBone,
+        flexion: a![0],
+        abduction: a![1],
+        twist: a![2],
+      }),
+    );
+    const posed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
+      body,
+      { skeleton: body.skeleton.id, root: null, joints },
+    );
+    const hand: IAutoMovieResolvedBone | undefined = posed.get(socket.bone);
+    if (hand === undefined) return undefined;
+    const held: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      new Map(
+        [...posed].filter(([name]: [AutoMovieHumanoidBone, unknown]): boolean =>
+          part(name, side),
+        ),
+      );
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      hand.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, socket.point),
+    );
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, socket.normal),
+    );
+    function signed(offset: number): number {
+      return gap(
+        body,
+        held,
+        AutoMovieEngineVector3.add(
+          point,
+          AutoMovieEngineVector3.scale(normal, radius + offset),
+        ),
+        radius,
+      );
+    }
+    // Within, the sphere holds the palm's point; past a hand's length off it,
+    // no part of the hand reaches it.
+    let inside: number = -radius;
+    let outside: number = body.measure.hand;
+    if (signed(inside) >= 0 || signed(outside) < 0) return undefined;
+    while (outside - inside > 1e-8) {
+      const middle: number = (inside + outside) / 2;
+      if (middle === inside || middle === outside) break;
+      if (signed(middle) < 0) inside = middle;
+      else outside = middle;
+    }
+    return outside;
   }
 
   export function part(
@@ -265,9 +248,5 @@ function gap(
   return HumanColliders.distance(body, bones, centre).distance - radius;
 }
 
-interface ICandidate {
-  make: ReturnType<typeof HumanHandTarget.prepare>;
-  facing: number;
-}
 
 const CONTACT_PRECISION: number = HumanArmTrajectoryTerms.TOUCH / 1000;

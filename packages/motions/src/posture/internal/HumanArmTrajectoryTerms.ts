@@ -43,6 +43,16 @@ export namespace HumanArmTrajectoryTerms {
   export const ROTATION: number = 10;
 
   /*
+   * How far a held contact's hand may turn off the attitude its site asks,
+   * degrees: the angle a solver need resolve a joint to
+   * (`AutoMovieEngineRomTolerance`). A held contact fixes the hand's frame and
+   * leaves the arm its swivel, so a turn past this, as a wrist its range
+   * clamps off the asked attitude, fails the waypoint; the swivel circle
+   * (`HumanArmTrajectoryContactCircle`) and the evaluation read it alike.
+   */
+  export const TURN: number = AutoMovieEngineRomTolerance;
+
+  /*
    * How far a touching hand's site may be missed, millimetres: a micrometre,
    * the precision the touch and the palms' closure on a sphere are read to
    * (`HumanPropCatchHands.touches`, `catchObjectSphereHands.inspect`). A site

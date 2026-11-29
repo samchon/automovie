@@ -145,6 +145,46 @@ export namespace AutoMovieMotionHumanArmPlanned {
   }
 
   /*
+   * A choice of goals' families decided above the plans that read them
+   * (`decided`): a plan whose every family it names reads its goals at these
+   * values and searches none of them.
+   */
+  export interface IDecision {
+    /*
+     * The values, by the families' keys.
+     */
+    values: ReadonlyMap<string, readonly number[]>;
+
+    /*
+     * Whether this is a trial of the choice: each such plan admits its laid
+     * course by the admission its own search reads, or refuses, with no
+     * solve.
+     */
+    trial: boolean;
+  }
+
+  /*
+   * Run plans with their goals' families decided above them: a plan of
+   * several courses of one arm (`courseArmGoal.transports`) chooses all of
+   * its courses' families as one, a choice admitted only where every course
+   * is (a pinch's turn that leaves the palm grip no admitted turn is no
+   * choice), and lays each course at it. Scopes nest, and the enclosing one is
+   * restored on return or throw.
+   * Parameter decision: The choice.
+   * Parameter run: The plans.
+   * Returns: What `run` returns.
+   */
+  export function decided<T>(decision: IDecision, run: () => T): T {
+    const enclosing: IDecision | undefined = current;
+    current = decision;
+    try {
+      return run();
+    } finally {
+      current = enclosing;
+    }
+  }
+
+  /*
    * The span a carry's weight states, its four instants read off the weight's
    * crossings of 0 and 1 (`motionHumanArmStated`, which states the
    * precision and the weights that state no span). The alias transforms no
@@ -369,6 +409,17 @@ export namespace AutoMovieMotionHumanArmPlanned {
     );
     let chosen: IChosen;
     let laid: ReturnType<typeof AutoMovieMotionHumanArmCourse.course>;
+    // A choice decided above this plan (`decided`) for every one of its
+    // families is read, not searched.
+    const decision: IDecision | undefined = current;
+    const fixed: IDecision | undefined =
+      decision !== undefined &&
+      families.size > 0 &&
+      [...families.keys()].every((key: string): boolean =>
+        decision.values.has(key),
+      )
+        ? decision
+        : undefined;
     if (families.size === 0) {
       chosen = readAt();
       if (still === true) {
@@ -377,13 +428,16 @@ export namespace AutoMovieMotionHumanArmPlanned {
       }
       laid = lay(chosen);
     } else {
-      const trials: Map<string, ITrial> = new Map();
+      // Only the latest reading is kept: the search reads each choice once,
+      // and the choice it takes, read again, is often that latest one; a
+      // kept reading of every choice would hold every course it laid.
+      let latest: { key: string; trial: ITrial } | undefined;
       const trial = (
         choice: ReadonlyMap<string, readonly number[]>,
       ): ITrial => {
         const key: string = JSON.stringify([...choice]);
-        let found: ITrial | undefined = trials.get(key);
-        if (found !== undefined) return found;
+        if (latest?.key === key) return latest.trial;
+        let found: ITrial;
         const reading: IChosen = readAt(choice);
         try {
           if (still === true) {
@@ -394,80 +448,141 @@ export namespace AutoMovieMotionHumanArmPlanned {
           if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
           found = { chosen: reading, laid: undefined, refused: error };
         }
-        trials.set(key, found);
+        latest = { key, trial: found };
         return found;
       };
-      const values: Map<string, number[]> = motionHumanArmPlannedChoice(
-        families,
-        (choice: ReadonlyMap<string, readonly number[]>): boolean => {
-          const tried: ITrial = trial(choice);
-          // The course is admitted where it is laid admitted, or where its
-          // reading misses no term but its speed past the model's tolerance
-          // (`IEvaluation.placement`) and the planner's own retime along its
-          // path (TOPP-RA, `HumanArmTrajectoryRetime.timing`) gives it that
-          // pace within its span, as the solve retimes such a course in place
-          // (`planHumanArmTrajectory`). A speed the span cannot give is the
-          // choice's to find elsewhere, not a replan's to stretch.
-          if (still === true) return tried.refused === undefined;
-          const laid: ReturnType<typeof AutoMovieMotionHumanArmCourse.course> =
-            tried.laid;
-          if (laid === undefined) return false;
-          if (laid.admitted) return true;
-          if (
-            (laid.read.evaluation?.placement.value ?? Infinity) >
-            HumanArmTrajectoryTerms.TOLERANCE
-          )
-            return false;
-          const context: (typeof laid.read)["context"] = laid.read.context;
-          const timing: HumanArmTrajectoryRetime.ITiming =
-            HumanArmTrajectoryRetime.timing(context, laid.read.x);
-          return (
-            timing.status === "ok" &&
-            timing.timed.times[timing.timed.times.length - 1]! <=
-              context.times[context.n - 1]! - context.times[0]!
-          );
-        },
-      ).values;
+      // The course is admitted where it is laid admitted, or where its
+      // reading misses no term but its speed past the model's tolerance
+      // (`IEvaluation.placement`) and the planner's own retime along its path
+      // (TOPP-RA, `HumanArmTrajectoryRetime.timing`) gives it that pace within
+      // its span, as the solve retimes such a course in place
+      // (`planHumanArmTrajectory`). A speed the span cannot give is the
+      // choice's to find elsewhere, not a replan's to stretch.
+      function admitted(tried: ITrial): boolean {
+        if (still === true) return tried.refused === undefined;
+        const laid: ReturnType<typeof AutoMovieMotionHumanArmCourse.course> =
+          tried.laid;
+        if (laid === undefined) return false;
+        if (laid.admitted) return true;
+        if (
+          (laid.read.evaluation?.placement.value ?? Infinity) >
+          HumanArmTrajectoryTerms.TOLERANCE
+        )
+          return false;
+        const context: (typeof laid.read)["context"] = laid.read.context;
+        const timing: HumanArmTrajectoryRetime.ITiming =
+          HumanArmTrajectoryRetime.timing(context, laid.read.x);
+        return (
+          timing.status === "ok" &&
+          timing.timed.times[timing.timed.times.length - 1]! <=
+            context.times[context.n - 1]! - context.times[0]!
+        );
+      }
+      // Every family at its preferred values where the plan admits them: the
+      // plan's own admission there is its solve, which a laid course only
+      // screens for. Where the laid course misses but the solve admits the
+      // preferred values, the search would read every other value on lays the
+      // solve would have refined, then fall back to the preferred values and
+      // solve them; so the solve is tried there first, and the search runs
+      // only where it refuses.
+      if (fixed === undefined && still !== true) {
+        const first: Map<string, number[]> =
+          motionHumanArmPlannedChoice.preferred(families);
+        for (const [key, family] of families) family.choose(first.get(key)!);
+        const tried: ITrial = trial(first);
+        if (tried.refused === undefined && !admitted(tried)) {
+          // A refused attempt leaves the record of the refusing group as it
+          // was (`within`): the plan's refusal is the final solve's.
+          const record: IRefusal | undefined = scope?.refusal;
+          const kept: IRefusal | undefined =
+            record === undefined ? undefined : { ...record };
+          try {
+            return solve(tried.chosen, tried.laid);
+          } catch (error: unknown) {
+            if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+            if (record !== undefined) {
+              delete record.group;
+              delete record.error;
+              Object.assign(record, kept);
+            }
+          }
+        }
+      }
+      const values: Map<string, number[]> =
+        fixed !== undefined
+          ? new Map(
+              [...families.keys()].map((key: string): [string, number[]] => [
+                key,
+                [...fixed.values.get(key)!],
+              ]),
+            )
+          : motionHumanArmPlannedChoice(
+              families,
+              (choice: ReadonlyMap<string, readonly number[]>): boolean =>
+                admitted(trial(choice)),
+            ).values;
       for (const [key, family] of families) family.choose(values.get(key)!);
       const taken: ITrial = trial(values);
       if (taken.refused !== undefined) throw taken.refused;
+      // A trial of a choice decided above admits this course by the same
+      // admission its own search reads, or refuses it, with no solve.
+      if (fixed?.trial === true && !admitted(taken))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: [...families.keys()].join(","),
+          value: "decided",
+          feasible: { kind: "alternatives", values: [] },
+          reason:
+            "the course laid at the plan's choice of its goals is not admitted",
+          fix: "choose the plan's goals elsewhere in their families",
+        });
       if (still === true) return new Map();
       chosen = taken.chosen;
       laid = taken.laid;
     }
-    const {
-      without,
-      read,
-      aimed,
-      fitted,
-      bases,
-      fingers,
-    }: motionHumanArmPlannedReads.IReads = chosen.reads;
-    const {
-      times,
-      waypoints,
-      problem,
-      guess,
-    }: motionHumanArmPlannedProblem.IReaders = chosen.readers;
-    return motionHumanArmPlannedSolve({
-      body,
-      span,
-      carries,
-      plan,
-      laid,
-      fitted,
-      aimed,
-      without,
-      read,
-      bases,
-      fingers,
-      times,
-      waypoints,
-      problem,
-      guess,
-      refusal: (): IRefusal | undefined => scope?.refusal,
-      planned,
-    });
+    return solve(chosen, laid);
+
+    /*
+     * The plan solved on a reading and its laid course.
+     */
+    function solve(
+      chosen: IChosen,
+      laid: ReturnType<typeof AutoMovieMotionHumanArmCourse.course>,
+    ): ReturnType<typeof motionHumanArmPlannedSolve> {
+      const {
+        without,
+        read,
+        aimed,
+        fitted,
+        bases,
+        fingers,
+      }: motionHumanArmPlannedReads.IReads = chosen.reads;
+      const {
+        times,
+        waypoints,
+        problem,
+        guess,
+      }: motionHumanArmPlannedProblem.IReaders = chosen.readers;
+      return motionHumanArmPlannedSolve({
+        body,
+        span,
+        carries,
+        plan,
+        laid,
+        fitted,
+        aimed,
+        without,
+        read,
+        bases,
+        fingers,
+        times,
+        waypoints,
+        problem,
+        guess,
+        refusal: (): IRefusal | undefined => scope?.refusal,
+        planned,
+      });
+    }
   }
 
   /*
@@ -484,6 +599,11 @@ export namespace AutoMovieMotionHumanArmPlanned {
    * The plan in scope, while one runs (`within`).
    */
   let scope: IScope | undefined;
+
+  /*
+   * The choice decided above the plans running, while one is (`decided`).
+   */
+  let current: IDecision | undefined;
 
   /*
    * The plan in scope (`within`): its action's handover, how many groups it has

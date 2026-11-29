@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePlantChain,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
@@ -21,6 +22,8 @@ import type {
 import { HumanArmClearance } from "./HumanArmClearance";
 import { HumanArmObstacleBones } from "./HumanArmObstacleBones";
 import { HumanArmOvershoot } from "./HumanArmOvershoot";
+import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
+import { HumanContactFreedom } from "./HumanContactFreedom";
 import { HumanLimbAt } from "./HumanLimbAt";
 import { HumanLimbMirror } from "./HumanLimbMirror";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
@@ -124,17 +127,108 @@ export namespace HumanLimbFit {
     near?: IAutoMovieSwivelNear,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
   ): IAutoMovieSeededChainFit {
-    return solveHumanLimbFit.world(
-      body,
-      pose,
-      limb,
+    return rolled(
       attached,
-      placed,
-      rival,
-      near,
-      resolution,
-      "ordinary",
+      (goal: IAutoMovieHumanLimbGoal): IAutoMovieSeededChainFit =>
+        solveHumanLimbFit.world(
+          body,
+          pose,
+          limb,
+          goal,
+          placed,
+          rival,
+          near,
+          resolution,
+          "ordinary",
+        ),
     );
+  }
+
+  /*
+   * The coarse step of the free twist's search (`rolled`), degrees.
+   */
+  export const ROLL_STEP: number = 15;
+
+  /*
+   * A fit of a goal whose hand may turn freely about an axis
+   * (`IAutoMovieHumanLimbGoal.freedom`, `HumanContactFreedom.axis`): where no
+   * swivel takes the asked turn (`IAutoMovieSwivelSeed.unreached`), the asked
+   * rotation is turned about that axis, within its bounds, to the nearest
+   * twist some swivel takes, read coarse to fine: every `ROLL_STEP` degrees
+   * either way, nearest first, the first taken one then bisected against its
+   * untaken neighbour to the angle a joint is resolved to
+   * (`HumanArmTrajectoryTerms.TURN`). A goal with no free axis, one whose
+   * asked turn is taken, and one no twist reaches are fitted as asked. The
+   * arm planner reads the same freedom (`HumanContactFreedom.held`), so the
+   * fit seeds it with an arm it need not pull off a clamp.
+   * Parameter attached: The goal.
+   * Parameter run: The fit of a goal.
+   * Returns: The fit.
+   */
+  function rolled(
+    attached: IAutoMovieHumanLimbGoal,
+    run: (goal: IAutoMovieHumanLimbGoal) => IAutoMovieSeededChainFit,
+  ): IAutoMovieSeededChainFit {
+    const free: HumanContactFreedom.IAxis | undefined =
+      HumanContactFreedom.axis(attached.freedom);
+    const asked: IAutoMovieQuaternion | undefined = attached.rotation;
+    // A preferred turn (a slab's bias, a foot heel down) is tried first and
+    // kept when some swivel takes it; otherwise the search runs as asked.
+    if (free?.start !== undefined && free.start !== 0 && asked !== undefined) {
+      const preferred: IAutoMovieHumanLimbGoal = {
+        ...attached,
+        rotation: AutoMovieEngineQuaternion.multiply(
+          asked,
+          AutoMovieEngineQuaternion.fromAxisAngle(free.axis, free.start),
+        ),
+      };
+      const biased: IAutoMovieSeededChainFit = run(preferred);
+      if (biased.seed?.unreached !== true) return biased;
+    }
+    const first: IAutoMovieSeededChainFit = run(attached);
+    if (
+      free === undefined ||
+      asked === undefined ||
+      first.seed?.unreached !== true
+    )
+      return first;
+    function at(turn: number): IAutoMovieSeededChainFit | undefined {
+      try {
+        const fitted: IAutoMovieSeededChainFit = run({
+          ...attached,
+          rotation: AutoMovieEngineQuaternion.multiply(
+            asked!,
+            AutoMovieEngineQuaternion.fromAxisAngle(free!.axis, turn),
+          ),
+        });
+        return fitted.seed?.unreached === true ? undefined : fitted;
+      } catch (error: unknown) {
+        if (error instanceof HumanLimbVanishedRefusal) return undefined;
+        throw error;
+      }
+    }
+    for (let step: number = ROLL_STEP; step <= 180; step += ROLL_STEP)
+      for (const sign of [1, -1]) {
+        // Half a turn either way is one twist, read once; a turn past the
+        // freedom's bounds is no free turn.
+        if (step === 180 && sign < 0) continue;
+        if (sign * step < free.from || sign * step > free.to) continue;
+        let found: IAutoMovieSeededChainFit | undefined = at(sign * step);
+        if (found === undefined) continue;
+        let reached: number = sign * step;
+        let missed: number = sign * (step - ROLL_STEP);
+        while (Math.abs(reached - missed) > HumanArmTrajectoryTerms.TURN) {
+          const middle: number = (reached + missed) / 2;
+          const fitted: IAutoMovieSeededChainFit | undefined = at(middle);
+          if (fitted === undefined) missed = middle;
+          else {
+            reached = middle;
+            found = fitted;
+          }
+        }
+        return found;
+      }
+    return first;
   }
 
   /*
@@ -144,16 +238,20 @@ export namespace HumanLimbFit {
   export function continued(
     ...args: Parameters<typeof fit>
   ): IAutoMovieSeededChainFit {
-    return solveHumanLimbFit.world(
-      args[0],
-      args[1],
-      args[2],
+    return rolled(
       args[3],
-      args[4],
-      args[5],
-      args[6],
-      args[7],
-      "continuous",
+      (goal: IAutoMovieHumanLimbGoal): IAutoMovieSeededChainFit =>
+        solveHumanLimbFit.world(
+          args[0],
+          args[1],
+          args[2],
+          goal,
+          args[4],
+          args[5],
+          args[6],
+          args[7],
+          "continuous",
+        ),
     );
   }
 

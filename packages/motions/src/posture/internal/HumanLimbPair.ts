@@ -324,6 +324,7 @@ function solved(
       contact,
       disc: M.TOLERANCE / 1000,
       ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
+      ...(goal.freedom === undefined ? {} : { freedom: goal.freedom }),
     };
   }
   const others: IAutoMovieMotionHumanColliders.IPlaced[] = (
