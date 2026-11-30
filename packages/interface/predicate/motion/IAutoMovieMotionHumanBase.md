@@ -97,3 +97,53 @@ A settle is the posture to reach, the frame it is expressed in, the via points a
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 The phases, the posture, the frame and two instants, plus two optional refinements (the via points, the body before).
+
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.IHang
+
+## @evidence contracts/development/design.md#principled-representation
+
+A hang is the act's phases, the stances in order and whether the holds belong to one rigid frame. The holds of a climb change from stance to stance, so the stances, each reached at a named instant of the phases, are the input; a flat list of holds could not say when each is taken. A braced frame keeps the body's roll, which a ladder needs and a rope does not.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The phases and the stances, plus one optional flag with a stated default.
+
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.IHangStance
+
+## @evidence contracts/development/design.md#principled-representation
+
+A stance is the instant it is reached and the holds the body bears on then, after the stance sequences of multi-contact planning (Escande, Kheddar and Miossec 2013). The limbs it lets go free, the posture its solve stays nearest and its heading are the three ways a stance shapes the body beyond its holds: a tucked hang, a body turned to lie along a rope.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The instant and the holds, plus three optional refinements, each absent by default.
+
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.IHold
+
+## @evidence contracts/development/design.md#principled-representation
+
+A hold is a body point bearing on a place, how it touches (closed on a handle, or pressed by the body's weight) and whether it is set down anew on the same place. The touch defaults from the body point, a hand gripping and a foot or knee bearing, so a stance names only what differs.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The body point and the place, plus two optional refinements with stated defaults.
+
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.HoldTarget
+
+## @evidence contracts/development/design.md#principled-representation
+
+A hold bears on a site of the entity that owns it, on a frame offset from such a site, or on the floor under a point. The offset lets two hands share one rung a shoulder's width apart and turns the contact's outward normal; the floor carries a foot that has not left it yet. All three are frame targets, so the frame owner reads them at every second.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Three variants of the shared frame target, no new type.
+
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.IHoldEffector
+
+## @evidence contracts/development/design.md#principled-representation
+
+The body points a hang bears on are the hands, the feet and the knees, the parts the support law places on a hold; each is the shared effector variant, so a hold names a body point the way every other goal does.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Three variants of the shared effector union.

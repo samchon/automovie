@@ -1,5 +1,7 @@
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
+import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
@@ -159,6 +161,121 @@ export namespace IAutoMovieMotionHumanBase {
      */
     to: Instant;
   }
+
+  /**
+   * A body hung on hand and foot holds over an act
+   * (`AutoMovieMotionHumanBase.hang`): a ladder, a rope, a tree, a climbing
+   * wall, monkey bars.
+   *
+   * The stances follow one another on the act's phases. Each is reached at its
+   * instant, and its holds bear from then until the next stance's instant; the
+   * last stance holds until the phases' end. A hold kept from one stance to the
+   * next stays where it bore. A hold that moves lets go only once the next
+   * stance's new holds bear, unless the stance lets it go free.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IHang<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /**
+     * The stances in order, at least one; each instant later than the one
+     * before.
+     */
+    stances: readonly IAutoMovieMotionHumanBase.IHangStance<Instant>[];
+
+    /**
+     * Whether the holds belong to one rigid frame the hands brace on (a
+     * ladder, monkey bars, a climbing wall), so every stance keeps the body's
+     * roll square to it and the pelvis centred over the holds. A rope or a
+     * branch that gives leaves the roll to the solve. `false` when absent.
+     */
+    braced?: boolean;
+  }
+
+  /**
+   * One stance of a hang: the holds the body bears on at once.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IHangStance<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /**
+     * The instant the stance is reached. The move into it opens at the instant
+     * of the stance before, or at the action's start for the first.
+     */
+    at: Instant;
+
+    /** The holds, at least one. */
+    holds: readonly IAutoMovieMotionHumanBase.IHold[];
+
+    /**
+     * The limbs that let go of their holds in this stance and hang free,
+     * bearing on nothing; none when absent.
+     */
+    free?: readonly IAutoMovieMotionHumanBase.IHoldEffector[];
+
+    /**
+     * The posture the stance's solve stays nearest, by the whole body's tilt
+     * in degrees and the joints it names in clinical degrees: a hanging tuck
+     * with the hips and knees drawn up clear of the floor below a rope. The
+     * entry's posture when absent.
+     */
+    prefer?: IAutoMovieMotionHumanLieDown.IPose;
+
+    /**
+     * The heading the stance faces, degrees about +Y from the heading the act
+     * was entered with, positive toward the performer's left: a quarter turn
+     * to lie along a rope that ran across the body. The entry's heading when
+     * absent.
+     */
+    turn?: number;
+  }
+
+  /** One hold of a stance: a hand, a foot or a knee bearing on a site. */
+  export interface IHold {
+    /** The body point that holds. */
+    effector: IAutoMovieMotionHumanBase.IHoldEffector;
+
+    /**
+     * Where it bears: a site of the entity that owns it (a rung, a rail, a
+     * hold, a branch, a rope's grip point), a frame offset from such a site, so
+     * two hands can take one rung a shoulder's width apart, or the floor under
+     * a point. The frame's origin is the contact point and its +Y the outward
+     * normal.
+     */
+    target: IAutoMovieMotionHumanBase.HoldTarget;
+
+    /**
+     * `grip`, a hand closed on a handle, holding as well as pressing; `bear`,
+     * pressed by the body's weight. `grip` for a hand and `bear` for a foot or
+     * a knee when absent.
+     */
+    kind?: "grip" | "bear";
+
+    /**
+     * Whether the effector is set down anew in this stance, even on the site it
+     * bore on before (a regrip); it stays where it bore when absent.
+     */
+    step?: boolean;
+  }
+
+  /**
+   * Where a hang's hold bears: a site on an entity, a frame offset from one, or
+   * the support surface under a point (the floor a foot still stands on before
+   * it takes the first rung).
+   */
+  export type HoldTarget =
+    | IAutoMovieMotionFrameTarget.ISite
+    | IAutoMovieMotionFrameTarget.IOffset<IAutoMovieMotionFrameTarget.ISite>
+    | IAutoMovieMotionFrameTarget.ISurface;
+
+  /** A body point that can hold in a hang. */
+  export type IHoldEffector =
+    | IAutoMovieMotionHumanEffector.IHand
+    | IAutoMovieMotionHumanEffector.IFoot
+    | IAutoMovieMotionHumanEffector.IKnee;
 
   /** A body seated on something. */
   export interface ISeated {

@@ -6,6 +6,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
@@ -15,14 +16,18 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanSupport,
   IAutoMovieMotionRide,
+  IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { stand as standLaw } from "../actions/internal/stand";
+import { support } from "../actions/internal/support";
 import { AutoMovieMotionHumanBase as HeldBase } from "../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanMinimumJerkSpline } from "../posture/internal/HumanMinimumJerkSpline";
@@ -578,7 +583,297 @@ export namespace AutoMovieMotionHumanBase {
       },
     };
   }
+
+  /**
+   * Hang the body on its hand and foot holds and carry it from stance to
+   * stance: climbing a ladder, a rope, a tree or a wall, crossing monkey bars
+   * or a level rope. Each new hold takes weight before the old one lets go.
+   *
+   * Use it as the base of any act whose holds carry the body's weight. For a
+   * body that stands, sits or kneels, use `stand`, `seat` or `kneel`; for a
+   * carrier that moves by itself, `ride`; for a body settling into one pose,
+   * `settle`. The hands and feet need no grip or plant part of their own:
+   * the holds place them.
+   *
+   * Inputs:
+   *
+   * - `phases`: the act's phases; the base lasts their duration;
+   * - `stances`: the stances in order, at least one. Each is reached at its
+   *   instant `at`; the move into it opens at the stance before's instant, or
+   *   at the action's start for the first, and the last stance holds until the
+   *   phases' end. Each stance lists its `holds`, at least one: a hand, a foot
+   *   or a knee (`effector`) bearing on a `target`, which is a site of the
+   *   entity that owns it (a rung, a rail, a branch, a rope's line), a frame
+   *   offset from such a site (two hands a shoulder's width apart on one
+   *   rung, a foot on a rung's crown), or the floor under a point for a foot
+   *   that has not left it. A hold's `kind` is `grip` (a hand closed on a
+   *   handle; the default for a hand) or `bear` (pressed by the body's weight;
+   *   the default otherwise), and `step` sets it down anew on the same place
+   *   (a regrip). A stance may let limbs go `free`, `prefer` a posture its
+   *   solve stays nearest (a hanging tuck), and `turn` its heading (a quarter
+   *   turn to lie along a rope);
+   * - `braced`: the holds belong to one rigid frame the hands brace on (a
+   *   ladder, monkey bars, a wall), so every stance keeps the body's roll
+   *   square to it and the pelvis centred over the holds (absent: off, for a
+   *   rope or a branch that gives).
+   *
+   * Result: the base plan for the act's whole duration. It writes the whole
+   * posture. Each stance is the static multi-contact posture nearest the one
+   * before that puts every hold on its target within the joint ranges; a limb
+   * that changes its hold lifts clear of both places, and the body moves
+   * between stances on a minimum-jerk course in joint space. Its contact
+   * windows are the holds, each over the stances that keep it (a hand's
+   * `grip`, a foot's or knee's plant). Its events are the stances' instants,
+   * which the act reports from the phases.
+   *
+   * Refusals:
+   *
+   * - `parameter` (axis `stances`): no stance; give at least one stance with
+   *   its holds;
+   * - `parameter` (axis `stances[i].at`): an instant that does not fall after
+   *   the one before; order the stances by their instants;
+   * - `parameter` (axis `stances[i].holds`): a stance with no hold; give each
+   *   stance at least one hold;
+   * - `parameter` (axis `stances[i].holds[j].target`): a hold on the
+   *   performer's own body; name the entity whose rung, rail, branch or rope
+   *   the hold takes;
+   * - `reach` (axis `stances`): a hold no posture within the joint ranges puts
+   *   on its target within 10 mm; bring the holds within the body's reach of
+   *   one another, or add a stance between.
+   *
+   * Variation: none; skill and seed change nothing here, and the phases carry
+   * the performer's timing.
+   *
+   * Source: static multi-contact postures and transition stances (Bouyarmane
+   * and Kheddar 2010; Escande, Kheddar and Miossec 2013); minimum-jerk motion
+   * between them (Flash and Hogan 1985).
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the stances and whether the frame is braced.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` or `reach`, as above.
+   */
+  export function hang(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.IHang<string>,
+  ): IAutoMovieMotionHumanActionPlan {
+    if (props.stances.length === 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "stances",
+        value: 0,
+        reason: "a hang needs a stance to hang in",
+        fix: "give at least one stance with its holds",
+      });
+    // Each hold's place is staged under its own name, read by the frame owner,
+    // so a rung, a rail, a branch (an affordance) or a point offset from one is
+    // aimed at like a named contact point; its outward normal is +Y.
+    const staged: Map<string, IAutoMovieMotionFrameTarget> = new Map();
+    const aimed: Map<string, IAutoMovieMotionHumanPerformanceAim.IResult> =
+      new Map();
+    let opened: number = 0;
+    const stances: IAutoMovieMotionHumanSupport.IStance[] = props.stances.map(
+      (
+        stance: IAutoMovieMotionHumanBase.IHangStance<string>,
+        i: number,
+      ): IAutoMovieMotionHumanSupport.IStance => {
+        const at: number = props.phases.at(stance.at);
+        if (!(at > opened))
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `stances[${i}].at`,
+            value: stance.at,
+            feasible: {
+              kind: "range",
+              minimum: opened,
+              maximum: null,
+              unit: "s",
+              open: "minimum",
+            },
+            reason: `"${stance.at}" falls at ${at.toFixed(3)} s, not after ${opened.toFixed(3)} s`,
+            fix: "order the stances by their instants",
+          });
+        if (stance.holds.length === 0)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `stances[${i}].holds`,
+            value: 0,
+            reason: "a stance bears on nothing",
+            fix: "give each stance at least one hold",
+          });
+        const seconds: number = at - opened;
+        opened = at;
+        return {
+          contacts: stance.holds.map(
+            (
+              hold: IAutoMovieMotionHumanBase.IHold,
+              j: number,
+            ): IAutoMovieMotionHumanSupport.IContact =>
+              held(context, hold, `stances[${i}].holds[${j}].target`, staged),
+          ),
+          seconds,
+          event: stance.at,
+          ...(stance.free === undefined
+            ? {}
+            : { free: stance.free.map(holdPart) }),
+          ...(stance.prefer === undefined ? {} : { prefer: stance.prefer }),
+          ...(stance.turn === undefined ? {} : { turn: stance.turn }),
+        };
+      },
+    );
+    // The last stance holds to the phases' end as one more stance on the same
+    // holds, so the support law's own clock lasts the phases.
+    const rest: number = props.phases.duration - opened;
+    const last: IAutoMovieMotionHumanSupport.IStance = stances.at(-1)!;
+    return support.plan({
+      ...context,
+      aim: (
+        target: IAutoMovieMotionTarget,
+        seconds: number,
+      ): IAutoMovieMotionHumanPerformanceAim.IResult => {
+        const place: IAutoMovieMotionFrameTarget | undefined =
+          target.kind === "prop" ? staged.get(target.point) : undefined;
+        if (place === undefined) return context.aim(target, seconds);
+        // The support law reads one hold at one second many times while it
+        // solves its keys; the frame is read once per hold and second.
+        const key: string = `${target.point}@${seconds}`;
+        const known: IAutoMovieMotionHumanPerformanceAim.IResult | undefined =
+          aimed.get(key);
+        if (known !== undefined) return known;
+        const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+          context,
+          { target: place, seconds: seconds - context.start },
+        );
+        const result: IAutoMovieMotionHumanPerformanceAim.IResult = {
+          point: frame.position,
+          normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP),
+        };
+        aimed.set(key, result);
+        return result;
+      },
+      params: {
+        stances:
+          rest > 0
+            ? [
+                ...stances,
+                {
+                  contacts: last.contacts.map(
+                    (
+                      contact: IAutoMovieMotionHumanSupport.IContact,
+                    ): IAutoMovieMotionHumanSupport.IContact => ({
+                      part: contact.part,
+                      target: contact.target,
+                      kind: contact.kind,
+                    }),
+                  ),
+                  seconds: rest,
+                  event: HELD,
+                  ...(last.prefer === undefined ? {} : { prefer: last.prefer }),
+                  ...(last.turn === undefined ? {} : { turn: last.turn }),
+                },
+              ]
+            : stances,
+      },
+    }, undefined, props.braced === true);
+  }
 }
+
+/*
+ * A hang's hold as the support law's contact: its part, its place staged under
+ * a name of its own on the entity that owns the site, and how it touches. A
+ * hold bears on another entity's site; the performer's own body is no hold.
+ */
+function held(
+  context: IAutoMovieMotionHumanActionContext,
+  hold: IAutoMovieMotionHumanBase.IHold,
+  axis: string,
+  staged: Map<string, IAutoMovieMotionFrameTarget>,
+): IAutoMovieMotionHumanSupport.IContact {
+  const kind: "grip" | "bear" =
+    hold.kind ?? (hold.effector.type === "hand" ? "grip" : "bear");
+  // The floor under a point is a fixed world point on the surface, read once.
+  if (hold.target.type === "surface")
+    return {
+      part: holdPart(hold.effector),
+      target: {
+        kind: "point",
+        frame: "world",
+        at: AutoMovieMotionHumanFrame.at(context, {
+          target: hold.target,
+          seconds: 0,
+        }).position,
+        normal: UP,
+      },
+      kind,
+      ...(hold.step === true ? { step: true } : {}),
+    };
+  const site: IAutoMovieMotionFrameTarget.ISite =
+    hold.target.type === "site" ? hold.target : hold.target.of;
+  if (site.entity === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis,
+      value: site.site,
+      reason: "a hang's hold names a site of the performer's own body",
+      fix: "name the entity whose rung, rail, branch or rope the hold takes",
+    });
+  const name: string = stagedName(hold.target);
+  staged.set(name, hold.target);
+  return {
+    part: holdPart(hold.effector),
+    target: { kind: "prop", subject: site.entity, point: name },
+    kind,
+    ...(hold.step === true ? { step: true } : {}),
+  };
+}
+
+/*
+ * A hold place's staged name: the site id, with an offset's translation for a
+ * point offset from it, so one place keeps one name from stance to stance.
+ */
+function stagedName(
+  place: Exclude<
+    IAutoMovieMotionHumanBase.HoldTarget,
+    IAutoMovieMotionFrameTarget.ISurface
+  >,
+): string {
+  if (place.type === "site") return place.site;
+  const at: IAutoMovieVector3 = place.transform.position;
+  return `${place.of.site}@${at.x},${at.y},${at.z}:${place.axes ?? "of"}`;
+}
+
+/*
+ * The support law's part for a hold's effector.
+ */
+function holdPart(
+  effector: IAutoMovieMotionHumanBase.IHoldEffector,
+): IAutoMovieMotionHumanSupport.Part {
+  return HOLD_PARTS[effector.type][effector.side];
+}
+
+/*
+ * Each hold effector's support part, by side.
+ */
+const HOLD_PARTS: Readonly<
+  Record<
+    IAutoMovieMotionHumanBase.IHoldEffector["type"],
+    Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanSupport.Part>>
+  >
+> = {
+  hand: { left: "leftHand", right: "rightHand" },
+  foot: { left: "leftFoot", right: "rightFoot" },
+  knee: { left: "leftKnee", right: "rightKnee" },
+};
+
+/*
+ * The event of the stance that holds a hang's last holds to the phases' end.
+ */
+const HELD: string = "held";
+
+/*
+ * A site frame's outward axis.
+ */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
  * A posture given in a frame, placed in the world: its root carried by the
