@@ -21,7 +21,10 @@ import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
 /*
  * Trace each feasible endpoint swivel component towards an admitted hold in
  * both time directions. Uses the original course's physical limits, including
- * its time-dependent pace, for the final whole-course admission.
+ * its time-dependent pace, for the final whole-course admission. Every frame
+ * it replaces keeps the hand's frame its site asks, a preferred rotation no
+ * worse than the course it repairs (`keeps`); where none can, the course is
+ * left to the solve, which weighs the preference.
  * Parameter held: The waypoint indices of the original hold.
  * Parameter course: The original course and its prepared canonical problem.
  * Parameter tempo: The explicit replan's duration multiplier.
@@ -56,6 +59,38 @@ export function HumanArmTrajectoryContactContinuation(
   const x: number[][][] = course.read.x.map((arm: number[][]): number[][] => [
     ...arm,
   ]);
+
+  // A frame this continuation replaces keeps the hand's frame its site asks.
+  // A declared freedom holds it to `T.TURN` past the free turns
+  // (`HumanArmTrajectoryContactCircle.pinned`). A rotation asked without one
+  // is the objective's preference (`HumanArmTrajectoryTerms.ROTATION`), which
+  // the readmission does not weigh, so a replaced frame turns the hand no
+  // farther off it than the course it repairs did there: a path change is
+  // kept only where it is valid and no costlier than what it replaces (OMPL
+  // `PathSimplifier::perturbPath` and `shortcutPath`, github.com/ompl/ompl
+  // src/ompl/geometric/src/PathSimplifier.cpp lines 573-603 and 402-425 at
+  // commit 8aac764d8497befd46c85908a9708999807b2926, BSD-3-Clause), read
+  // frame by frame as the objective reads the turn.
+  const repaired: readonly (readonly number[][])[] = course.read.x;
+  function keeps(a: number, k: number, q: readonly number[]): boolean {
+    const site: M.ISite | undefined = c.sites[a]![k];
+    if (
+      site === undefined ||
+      site.on !== undefined ||
+      site.rotation === undefined
+    )
+      return true;
+    if (site.freedom !== undefined)
+      return HumanArmTrajectoryContactCircle.pinned(c, a, k, q);
+    const before: readonly number[] | undefined = repaired[a]![k];
+    return (
+      turned(c, a, k, site, q) <=
+      (before === undefined || before.length === 0
+        ? 0
+        : turned(c, a, k, site, before)) +
+        HumanArmTrajectoryTerms.TURN
+    );
+  }
   const canonical: HumanArmTrajectory.IProblem = course.read.problem;
 
   // Retain the original geometry and allowances at each physical instant.
@@ -100,8 +135,7 @@ export function HumanArmTrajectoryContactContinuation(
       // readmission refuses (Hollerbach and Flash 1982: a longer path at
       // the same pace takes longer).
       const choices: number[][] =
-        previous.failing[terminal] ||
-        !HumanArmTrajectoryContactCircle.pinned(c, a, terminal, x[a]![terminal]!)
+        previous.failing[terminal] || !keeps(a, terminal, x[a]![terminal]!)
           ? []
           : [[...x[a]![terminal]!]];
       for (const reference of [
@@ -160,7 +194,7 @@ export function HumanArmTrajectoryContactContinuation(
       const curve: number[][][] = endpointCurve(c, x, end, frames);
       const inspected: M.IEvaluation = M.evaluate(curveContext, curve);
       // A frame of a held contact keeps the hand's frame its site asks
-      // (`HumanArmTrajectoryContactCircle.pinned`), or the span fails there.
+      // (`keeps`), or the span fails there.
       const firstFailure: number = frames.findIndex(
         (_: number, i: number): boolean =>
           inspected.failing[i]! ||
@@ -169,7 +203,7 @@ export function HumanArmTrajectoryContactContinuation(
             return (
               M.ranged(c, a, q).some(
                 (angle: number, d: number): boolean => angle !== q[d],
-              ) || !HumanArmTrajectoryContactCircle.pinned(c, a, frames[i]!, q)
+              ) || !keeps(a, frames[i]!, q)
             );
           }),
       );
@@ -280,18 +314,17 @@ export function HumanArmTrajectoryContactContinuation(
             const fit: ReturnType<typeof HumanArmOptimiser.optimise> =
               HumanArmOptimiser.optimise(local, seed);
             if (fit.evaluation.worst.value > M.TOLERANCE) break;
-            // The local solve may trade the hand's frame within the site's
-            // limits; a held contact's frame it turns off ends the span.
-            if (
-              fit.x.some(
-                (arm: number[][], a: number): boolean =>
-                  !HumanArmTrajectoryContactCircle.pinned(c, a, k, arm[1]!),
-              )
-            )
-              break;
             tracked = fit.x;
             measured = fit.evaluation;
           }
+          // A swivel or a local solve may trade the hand's frame; a held
+          // contact's frame it turns off (`keeps`) ends the span.
+          if (
+            tracked.some(
+              (arm: number[][], a: number): boolean => !keeps(a, k, arm[1]!),
+            )
+          )
+            break;
           approach = fastest(c, from, k, measured.placed);
           tracked.forEach((arm: number[][], a: number): void => {
             path[a]!.push(arm[1]!);
@@ -333,6 +366,23 @@ export function HumanArmTrajectoryContactContinuation(
       tempo,
     );
   return candidate.admitted ? candidate : course;
+}
+
+/*
+ * How far, degrees, an arm's hand at a frame turns off the rotation its site
+ * asks.
+ */
+function turned(
+  c: M.IContext,
+  a: number,
+  k: number,
+  site: M.ISite,
+  q: readonly number[],
+): number {
+  return HumanArmTrajectoryPairs.angle(
+    HumanArmGeometry.chain(c.setups[a]!, c.frames[a]![k]!, q).hand,
+    site.rotation!,
+  );
 }
 
 /*
