@@ -56,20 +56,22 @@ interface ICarRider {
 }
 
 /**
- * Film seconds by which the passenger's door stands open: the hand on the
- * handle by 0.6 s, then a one-second swing to 45° (an authored pace for a door
- * opened in passing).
+ * Film seconds by which the passenger's door stands open: the swing starts as
+ * the passenger's hand closes on the handle and reaches 45° by 1.6 s (an
+ * authored pace for a door opened in passing).
  */
 const DOOR_OPEN: number = 1.6;
 
 /**
- * Film seconds by which the driver's door stands open, the clock this scene
- * kept before: the swing starts as the driver's hand closes on the handle and
- * reaches 45° by 3.15 s. The driver stands in the leaf's sweep, its handle
- * passing behind them at 45°, so a one-second swing outruns the fastest walk
- * round it.
+ * Film seconds by which the driver's door stands open: the swing starts as the
+ * driver's hand closes on the handle and reaches 45° by 3.8 s. The driver
+ * stands in the leaf's sweep, its handle passing behind them at 45°, so the
+ * driver walks round with it; over about 3.15 s the stance moves within the
+ * walk's fastest pace on every body with about 10% to spare (3.15 s, the
+ * scene's earlier clock, asked the walk 1% and 15% past it in two takes;
+ * door-environment's walk probe).
  */
-const DRIVER_DOOR_OPEN: number = 3.15;
+const DRIVER_DOOR_OPEN: number = 3.8;
 
 /**
  * Seconds a car door takes to swing shut once its occupant is in (the authored
@@ -122,15 +124,18 @@ function carRide(): IScene {
   const car: IPlaygroundComposition.IObject = {
     ...object("car", "createCar", "sedan", 0, 0),
     joints: {
-      // The driver's door swings once the driver's hand has closed on its
-      // handle (`gripClosed`), as the doors shut once both are in; a slower
+      // Each door swings once its rider's hand has closed on its handle
+      // (`gripClosed`), as the doors shut once both are in; a slower
       // performer's grip closes later, so a door keyed at a fixed second
       // would leave before the hand holds it.
       driverDoor: door(
         [{ of: "drv:openDoor", event: "gripClosed" }],
         DRIVER_DOOR_OPEN,
       ),
-      passengerDoor: door(0.6, DOOR_OPEN),
+      passengerDoor: door(
+        [{ of: "pas:openDoor", event: "gripClosed" }],
+        DOOR_OPEN,
+      ),
     },
     course: {
       ...TWO_WHEELS,
@@ -300,11 +305,6 @@ function twoWheelRide(
       setting: "ride",
       roles: { rider: "rider" },
       needs: [],
-      // The alternate cast does not fit the bicycle: its lowest saddle (0.62 m,
-      // 0.883 of a 0.70 m inseam) leaves f2's ball 11 mm off the pedal at
-      // bottom dead center, and f1, the alternate of an m2 rider, cannot reach
-      // the right grip while mounting, by 7.9 mm.
-      ...(bicycle ? { bodySwap: false } : {}),
     },
     id,
     [
