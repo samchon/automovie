@@ -3,10 +3,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionWeaponContact,
 } from "@automovie/interface";
-import {
-  StrikingStopRide
-} from "../../../../../packages/motions/src/striking/internal/StrikingStopRide";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanWeaponStop } from "../../../../../packages/motions/src/compose/internal/HumanWeaponStop";
 
 /** The posture a strike shows, before any ride. */
 const SHOWN: IAutoMovieMotionHumanPosture = {
@@ -19,7 +18,7 @@ const SHOWN: IAutoMovieMotionHumanPosture = {
 };
 
 /**
- * `StrikingStopRide` keeps a strike's committed stop, the first contact its
+ * `HumanWeaponStop` keeps a strike's committed stop, the first contact its
  * weapon made, and solves the stopped limb's ride on it when the plan is
  * prepared.
  *
@@ -40,10 +39,10 @@ const SHOWN: IAutoMovieMotionHumanPosture = {
  */
 export function test_motions_striking_stop_ride(): void {
   const solved: IAutoMovieMotionWeaponContact[] = [];
-  const stops: StrikingStopRide.IStop = StrikingStopRide(
+  const stops: HumanWeaponStop.IStop = HumanWeaponStop(
     (
       met: IAutoMovieMotionWeaponContact,
-    ): ReturnType<Parameters<typeof StrikingStopRide>[0]> => {
+    ): ReturnType<Parameters<typeof HumanWeaponStop>[0]> => {
       solved.push(met);
       return {
         carry: (

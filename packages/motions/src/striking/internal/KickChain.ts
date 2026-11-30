@@ -14,6 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanWeapon } from "../../compose/internal/HumanWeapon";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
@@ -21,7 +22,6 @@ import { KickCarriage } from "./KickCarriage";
 import { KickForm } from "./KickForm";
 import { StrikingBody } from "./StrikingBody";
 import { StrikingReach } from "./StrikingReach";
-import { StrikingWeapon } from "./StrikingWeapon";
 import { kickChainRead } from "./kickChainRead";
 
 /*
@@ -242,7 +242,7 @@ export namespace KickChain {
     // lands the ball of the foot, so its ankle lies behind the planned point
     // by the ball's offset under the sole-forward rotation and by the foot
     // capsule's radius about the ball, the surface that arrives first
-    // (`StrikingWeapon.legRadii`). Planned with the ball's own point on the
+    // (`HumanWeapon.legRadii`). Planned with the ball's own point on the
     // target, the capsule met the trunk a radius early: measured on the
     // staged push kick, the knee still folded 51.1 degrees at impact.
     const point: IAutoMovieVector3 = round
@@ -250,8 +250,8 @@ export namespace KickChain {
           props.planned,
           AutoMovieEngineVector3.scale(
             props.direction,
-            StrikingWeapon.girth(
-              StrikingWeapon.legRadii(props.body)[1],
+            HumanWeapon.girth(
+              HumanWeapon.legRadii(props.body)[1],
               KickForm.SHIN_SHARE,
             ),
           ),
@@ -260,7 +260,7 @@ export namespace KickChain {
           AutoMovieEngineVector3.subtract(props.planned, ball(props)),
           AutoMovieEngineVector3.scale(
             props.direction,
-            StrikingWeapon.legRadii(props.body)[2][0],
+            HumanWeapon.legRadii(props.body)[2][0],
           ),
         );
     return StrikingReach.chain({

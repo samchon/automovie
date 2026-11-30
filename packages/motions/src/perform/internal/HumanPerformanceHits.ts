@@ -18,8 +18,8 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanWeapon } from "../../compose/internal/HumanWeapon";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { StrikingWeapon } from "../../striking/internal/StrikingWeapon";
 import { HumanBlast } from "./HumanBlast";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
@@ -103,7 +103,7 @@ export namespace HumanPerformanceHits {
         strike: IAutoMovieMotionHumanPerformanceState.IStrike,
       ): IAutoMovieInteractionEvent => {
         const t: number = strike.seconds;
-        const [point, tail]: StrikingWeapon.IAxis = StrikingWeapon.read(
+        const [point, tail]: HumanWeapon.IAxis = HumanWeapon.read(
           strike.weapon,
           t,
         );

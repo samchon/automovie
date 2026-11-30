@@ -8,9 +8,9 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { HumanStrikeRecord } from "../../compose/internal/HumanStrikeRecord";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { DefenceOutcome } from "../../striking/internal/DefenceOutcome";
-import { StrikingRecord } from "../../striking/internal/StrikingRecord";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -242,7 +242,7 @@ function build(
       if (g.name !== "punch" && g.name !== "kick" && g.name !== "knee")
         continue;
       const record: IAutoMovieMotionHumanStrikingRecord.IRecord | undefined =
-        StrikingRecord.of(g.plan);
+        HumanStrikeRecord.of(g.plan);
       const stop: number | undefined = record?.stop(g.end);
       const contact: number = stop ?? StrikingVerdicts.peak(g);
       const limb: StrikingLimb.End = StrikingLimb.end(
@@ -398,7 +398,7 @@ function observeCover(
   const stop: number | undefined =
     attack === undefined
       ? undefined
-      : StrikingRecord.of(attack.plan)?.stop(attack.end);
+      : HumanStrikeRecord.of(attack.plan)?.stop(attack.end);
   const [read, set, plannedContact]: (number | undefined)[] =
     defence === undefined
       ? []

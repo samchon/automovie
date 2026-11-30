@@ -1,12 +1,10 @@
-import {
-  StrikingWeaponGirth
-} from "../../../../../packages/motions/src/striking/internal/StrikingWeaponGirth";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanWeaponGirth } from "../../../../../packages/motions/src/compose/internal/HumanWeaponGirth";
 import { nclose } from "../../internal/nclose";
 
 /**
- * A striking limb's girth (`StrikingWeaponGirth`): each segment's radius runs
+ * A striking limb's girth (`HumanWeaponGirth`): each segment's radius runs
  * linearly from its root to its tip; the leg's runs thigh to shank to a foot
  * half the ankle's height, the arm's upper arm to forearm.
  *
@@ -25,11 +23,11 @@ import { nclose } from "../../internal/nclose";
 export function test_motions_striking_weapon_girth(): void {
   TestValidator.predicate(
     "linear",
-    nclose(StrikingWeaponGirth.girth([0.06, 0.04], 0.5), 0.05, 1e-12),
+    nclose(HumanWeaponGirth.girth([0.06, 0.04], 0.5), 0.05, 1e-12),
   );
   TestValidator.equals(
     "the leg",
-    StrikingWeaponGirth.legRadii({
+    HumanWeaponGirth.legRadii({
       measure: { thighRadius: 0.08, shankRadius: 0.05, ankleHeight: 0.08 },
     }),
     [
@@ -40,7 +38,7 @@ export function test_motions_striking_weapon_girth(): void {
   );
   TestValidator.equals(
     "the arm",
-    StrikingWeaponGirth.armRadii({
+    HumanWeaponGirth.armRadii({
       measure: { upperArmRadius: 0.05, forearmRadius: 0.035 },
     }),
     [

@@ -18,11 +18,11 @@ import type {
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { StrikingWeaponBones } from "./StrikingWeaponBones";
-import { StrikingWeaponGirth } from "./StrikingWeaponGirth";
-import type { StrikingWeaponRecord } from "./StrikingWeaponRecord";
-import { StrikingWeaponSample } from "./StrikingWeaponSample";
-import { StrikingWeaponTable } from "./StrikingWeaponTable";
+import { HumanWeaponBones } from "./HumanWeaponBones";
+import { HumanWeaponGirth } from "./HumanWeaponGirth";
+import type { HumanWeaponRecord } from "./HumanWeaponRecord";
+import { HumanWeaponSample } from "./HumanWeaponSample";
+import { HumanWeaponTable } from "./HumanWeaponTable";
 
 /*
  * A striking limb as the capsule weapons the performance's joint contact
@@ -36,7 +36,7 @@ import { StrikingWeaponTable } from "./StrikingWeaponTable";
  * is a tapered capsule between the two girths, so a capsule never carries the
  * widest girth of its segment to the joint where the shown limb has narrowed.
  */
-export namespace StrikingWeapon {
+export namespace HumanWeapon {
   /*
    * How long past the planned contact a striking limb stays a weapon and its
    * stop is looked for, seconds, every strike's limb alike (provisional: the
@@ -80,13 +80,13 @@ export namespace StrikingWeapon {
     course: Course,
     side: AutoMovieHumanSide,
     seconds: number,
-    near?: Parameters<typeof StrikingWeaponBones>[5],
-    kept?: Parameters<typeof StrikingWeaponBones>[6],
-    prepared?: Parameters<typeof StrikingWeaponBones>[7],
+    near?: Parameters<typeof HumanWeaponBones>[5],
+    kept?: Parameters<typeof HumanWeaponBones>[6],
+    prepared?: Parameters<typeof HumanWeaponBones>[7],
   ): IAutoMovieVector3[] {
     return posed(
       body,
-      StrikingWeaponBones(
+      HumanWeaponBones(
         body,
         course,
         seconds,
@@ -168,12 +168,12 @@ export namespace StrikingWeapon {
     course: Course,
     side: AutoMovieHumanSide,
     seconds: number,
-    near?: Parameters<typeof StrikingWeaponBones>[5],
-    kept?: Parameters<typeof StrikingWeaponBones>[6],
-    prepared?: Parameters<typeof StrikingWeaponBones>[7],
+    near?: Parameters<typeof HumanWeaponBones>[5],
+    kept?: Parameters<typeof HumanWeaponBones>[6],
+    prepared?: Parameters<typeof HumanWeaponBones>[7],
   ): IAutoMovieVector3[] {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      StrikingWeaponBones(
+      HumanWeaponBones(
         body,
         course,
         seconds,
@@ -230,7 +230,7 @@ export namespace StrikingWeapon {
      * The reader of the record the ends are read on: kept ends hold while it
      * returns the same object.
      */
-    on: StrikingWeaponRecord;
+    on: HumanWeaponRecord;
 
     /*
      * The capsules' axis ends at a film second, one more than the capsules:
@@ -242,10 +242,10 @@ export namespace StrikingWeapon {
 
     /*
      * The same ends with the limb's fits continued from a neighbouring second's
-     * and their seeds returned (`StrikingWeaponTable.reader`); the capsules
+     * and their seeds returned (`HumanWeaponTable.reader`); the capsules
      * read the course through it when it is given.
      */
-    read?: StrikingWeaponTable.IRead;
+    read?: HumanWeaponTable.IRead;
   }
 
   /*
@@ -261,7 +261,7 @@ export namespace StrikingWeapon {
     // The chain's ends are its action's course posed at a second: a pure
     // function of the second on the law's solved geometry. A reader of
     // several capsules of the chain reads them together (`IChain` of
-    // `IAutoMovieMotionWeaponPath`, `StrikingWeaponSample.sample`), so the
+    // `IAutoMovieMotionWeaponPath`, `HumanWeaponSample.sample`), so the
     // limb is posed once a second for all of them.
     function ends(seconds: number): readonly IAutoMovieVector3[] {
       return chain.read === undefined
@@ -300,7 +300,7 @@ export namespace StrikingWeapon {
     weapon: IAutoMovieMotionWeaponPath,
     seconds: number,
   ): IAxis {
-    return StrikingWeaponSample.read(weapon, seconds);
+    return HumanWeaponSample.read(weapon, seconds);
   }
 
   /*
@@ -313,27 +313,26 @@ export namespace StrikingWeapon {
     weapons: readonly IAutoMovieMotionWeaponPath[],
     seconds: number,
   ): ReadonlyMap<IAutoMovieMotionWeaponPath, IAxis> {
-    return StrikingWeaponSample.sample(weapons, seconds);
+    return HumanWeaponSample.sample(weapons, seconds);
   }
 
   /*
-   * A shown leg's girths at its joints (`StrikingWeaponGirth.legRadii`).
+   * A shown leg's girths at its joints (`HumanWeaponGirth.legRadii`).
    */
-  export const legRadii: typeof StrikingWeaponGirth.legRadii =
-    StrikingWeaponGirth.legRadii;
+  export const legRadii: typeof HumanWeaponGirth.legRadii =
+    HumanWeaponGirth.legRadii;
 
   /*
-   * A shown arm's girths at its joints (`StrikingWeaponGirth.armRadii`).
+   * A shown arm's girths at its joints (`HumanWeaponGirth.armRadii`).
    */
-  export const armRadii: typeof StrikingWeaponGirth.armRadii =
-    StrikingWeaponGirth.armRadii;
+  export const armRadii: typeof HumanWeaponGirth.armRadii =
+    HumanWeaponGirth.armRadii;
 
   /*
    * A chain capsule's radius at a share of its axis
-   * (`StrikingWeaponGirth.girth`).
+   * (`HumanWeaponGirth.girth`).
    */
-  export const girth: typeof StrikingWeaponGirth.girth =
-    StrikingWeaponGirth.girth;
+  export const girth: typeof HumanWeaponGirth.girth = HumanWeaponGirth.girth;
 
   /*
    * The first of an action's resolved contacts.

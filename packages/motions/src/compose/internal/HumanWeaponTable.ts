@@ -21,7 +21,7 @@ import type {
  * reads them and in what order; a second off the knots or before the first is
  * fitted itself.
  */
-export namespace StrikingWeaponTable {
+export namespace HumanWeaponTable {
   /*
    * The knots' spacing, seconds: the contact scan's own step
    * (`HumanPerformanceContacts.STEP`), so the scan's samples from the weapon's
@@ -40,7 +40,7 @@ export namespace StrikingWeaponTable {
 
   /*
    * A reader from a limb's own solve, which hands its seeds to a callback
-   * (`StrikingWeapon.arm`, `StrikingWeapon.leg`).
+   * (`HumanWeapon.arm`, `HumanWeapon.leg`).
    * Parameter solve: The limb's ends at a second, continued from `near` where
    * given, reporting its fits' seeds through `kept`.
    * Returns: The reader.

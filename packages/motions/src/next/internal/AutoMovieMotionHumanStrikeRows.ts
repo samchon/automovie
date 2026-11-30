@@ -1,3 +1,4 @@
+import { HumanStrikeRecord } from "../../compose/internal/HumanStrikeRecord";
 import { HumanStrike as HumanStrikeSource } from "../../lexicon/internal/HumanStrike";
 import { StrikingAdvance as StrikingAdvanceSource } from "../../striking/internal/StrikingAdvance";
 import { StrikingAim as StrikingAimSource } from "../../striking/internal/StrikingAim";
@@ -8,7 +9,6 @@ import { StrikingGuardYield as StrikingGuardYieldSource } from "../../striking/i
 import { StrikingHeld as StrikingHeldSource } from "../../striking/internal/StrikingHeld";
 import { StrikingQuality as StrikingQualitySource } from "../../striking/internal/StrikingQuality";
 import { StrikingReach as StrikingReachSource } from "../../striking/internal/StrikingReach";
-import { StrikingRecord as StrikingRecordSource } from "../../striking/internal/StrikingRecord";
 import { StrikingRoll as StrikingRollSource } from "../../striking/internal/StrikingRoll";
 import { StrikingSkill as StrikingSkillSource } from "../../striking/internal/StrikingSkill";
 import { StrikingStance as StrikingStanceSource } from "../../striking/internal/StrikingStance";
@@ -253,7 +253,7 @@ export namespace AutoMovieMotionHumanStrikeRows {
    * on demand from the plan's geometry, so reading one evaluates the strike's
    * postures, and a plan copied or wrapped by a spread keeps it.
    */
-  export import StrikingRecord = StrikingRecordSource;
+  export import StrikingRecord = HumanStrikeRecord;
 
   /*
    * A thing held in the hand as the effector of an action: a blade whose point

@@ -3,16 +3,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { StrikingWeapon } from "./StrikingWeapon";
+import type { HumanWeapon } from "./HumanWeapon";
 
 /*
  * A plan weapon's axis read at a film second: its centre and its capsule's
- * other end. The capsules a chain builds (`StrikingWeapon.capsules`) declare
+ * other end. The capsules a chain builds (`HumanWeapon.capsules`) declare
  * their chain (`IAutoMovieMotionWeaponPath.chain`), so the two ends of one
  * capsule, and the shared ends of neighbouring capsules read together, come
  * from one posing of the course within one sample.
  */
-export namespace StrikingWeaponSample {
+export namespace HumanWeaponSample {
   /*
    * Read one weapon's axis at an exact film second.
    * Parameter weapon: The plan weapon.
@@ -22,7 +22,7 @@ export namespace StrikingWeaponSample {
   export function read(
     weapon: IAutoMovieMotionWeaponPath,
     seconds: number,
-  ): StrikingWeapon.IAxis {
+  ): HumanWeapon.IAxis {
     const chain: IAutoMovieMotionWeaponPath.IChain | undefined = weapon.chain;
     if (chain === undefined)
       return [weapon.path(seconds), weapon.tail?.(seconds)];
@@ -39,17 +39,15 @@ export namespace StrikingWeaponSample {
   export function sample(
     weapons: readonly IAutoMovieMotionWeaponPath[],
     seconds: number,
-  ): ReadonlyMap<IAutoMovieMotionWeaponPath, StrikingWeapon.IAxis> {
+  ): ReadonlyMap<IAutoMovieMotionWeaponPath, HumanWeapon.IAxis> {
     // The capsules of one chain read the chain's ends once for the second.
-    const axes: Map<IAutoMovieMotionWeaponPath, StrikingWeapon.IAxis> =
-      new Map();
+    const axes: Map<IAutoMovieMotionWeaponPath, HumanWeapon.IAxis> = new Map();
     const posed: Map<
       IAutoMovieMotionWeaponPath.IChain["ends"],
       readonly IAutoMovieVector3[]
     > = new Map();
     for (const weapon of weapons) {
-      const chain: IAutoMovieMotionWeaponPath.IChain | undefined =
-        weapon.chain;
+      const chain: IAutoMovieMotionWeaponPath.IChain | undefined = weapon.chain;
       if (chain === undefined) {
         axes.set(weapon, read(weapon, seconds));
         continue;

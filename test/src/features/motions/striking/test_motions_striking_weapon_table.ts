@@ -1,12 +1,11 @@
-import {
-  StrikingWeaponTable
-} from "../../../../../packages/motions/src/striking/internal/StrikingWeaponTable";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanWeaponTable } from "../../../../../packages/motions/src/compose/internal/HumanWeaponTable";
+
 /**
- * A striking weapon table's reader (`StrikingWeaponTable.reader`): it solves
- * the limb's ends at a second and keeps the seeds the solve hands back, none
- * when it hands none.
+ * A striking weapon table's reader (`HumanWeaponTable.reader`): it solves the
+ * limb's ends at a second and keeps the seeds the solve hands back, none when
+ * it hands none.
  *
  * Scenario: a solve handing back seeds returns its ends with those very seeds;
  * one handing none returns empty seeds.
@@ -16,21 +15,21 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The returned endpoints keep the stated seed identity when supplied, and an omitted evaluation seed yields the empty value.
  */
 export function test_motions_striking_weapon_table(): void {
-  const seeds: ReturnType<StrikingWeaponTable.IRead>["seeds"] = {};
-  const kept: StrikingWeaponTable.IRead = StrikingWeaponTable.reader(
+  const seeds: ReturnType<HumanWeaponTable.IRead>["seeds"] = {};
+  const kept: HumanWeaponTable.IRead = HumanWeaponTable.reader(
     (seconds, _near, keep) => {
       keep(seeds);
       return [{ x: seconds, y: 0, z: 0 }];
     },
   );
-  const none: StrikingWeaponTable.IRead = StrikingWeaponTable.reader(
-    (seconds) => [{ x: seconds, y: 0, z: 0 }],
-  );
+  const none: HumanWeaponTable.IRead = HumanWeaponTable.reader((seconds) => [
+    { x: seconds, y: 0, z: 0 },
+  ]);
   TestValidator.predicate(
     "the seeds",
     kept(2).seeds === seeds &&
       kept(2).ends[0]!.x === 2 &&
-      StrikingWeaponTable.STEP === 1 / 120,
+      HumanWeaponTable.STEP === 1 / 120,
   );
   TestValidator.equals("no seeds", none(1).seeds, {});
 }

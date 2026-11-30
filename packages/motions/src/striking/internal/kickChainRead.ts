@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -11,6 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanWeapon } from "../../compose/internal/HumanWeapon";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -19,7 +24,6 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { KickChain } from "./KickChain";
 import { KickForm } from "./KickForm";
 import { StrikingBody } from "./StrikingBody";
-import { StrikingWeapon } from "./StrikingWeapon";
 
 /*
  * Fit the leg once and read the fitted bones back (`KickChain.prepareFit`'s
@@ -79,11 +83,15 @@ export function kickChainRead(
   const reached: IAutoMovieVector3 =
     props.technique === "round"
       ? AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.lerp(knee, foot.worldPosition, solved.along / m.shank),
+          AutoMovieEngineVector3.lerp(
+            knee,
+            foot.worldPosition,
+            solved.along / m.shank,
+          ),
           AutoMovieEngineVector3.scale(
             props.direction,
-            StrikingWeapon.girth(
-              StrikingWeapon.legRadii(body)[1],
+            HumanWeapon.girth(
+              HumanWeapon.legRadii(body)[1],
               solved.along / m.shank,
             ),
           ),
@@ -97,9 +105,15 @@ export function kickChainRead(
               foot.worldRotation,
             ),
           ),
-          AutoMovieEngineVector3.scale(props.direction, StrikingWeapon.legRadii(body)[2][0]),
+          AutoMovieEngineVector3.scale(
+            props.direction,
+            HumanWeapon.legRadii(body)[2][0],
+          ),
         );
-  const residual: number = AutoMovieEngineVector3.distance(reached, props.planned);
+  const residual: number = AutoMovieEngineVector3.distance(
+    reached,
+    props.planned,
+  );
   const flexion: number =
     pose.joints.find((j): boolean => j.bone === `${side}LowerLeg`)?.flexion ??
     0;
@@ -170,6 +184,9 @@ function slip(
       foot.worldPosition,
       AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, offset),
     ),
-    AutoMovieEngineVector3.add(goal.point, AutoMovieEngineQuaternion.rotateVector(goal.rotation, offset)),
+    AutoMovieEngineVector3.add(
+      goal.point,
+      AutoMovieEngineQuaternion.rotateVector(goal.rotation, offset),
+    ),
   );
 }

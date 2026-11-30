@@ -5,4 +5,4 @@
  * when ends posed at a second may no longer hold; a caller keeps what it posed
  * only while two reads return the same object.
  */
-export type StrikingWeaponRecord = () => object;
+export type HumanWeaponRecord = () => object;

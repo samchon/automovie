@@ -10,8 +10,8 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanWeapon } from "../../compose/internal/HumanWeapon";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { StrikingWeapon } from "../../striking/internal/StrikingWeapon";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
@@ -171,8 +171,8 @@ export namespace HumanHitTrack {
                     sample: (
                       t: number,
                     ): IAutoMovieResolveContactEvents.IWeaponFrame => {
-                      const [position, end]: StrikingWeapon.IAxis =
-                        StrikingWeapon.read(w, t);
+                      const [position, end]: HumanWeapon.IAxis =
+                        HumanWeapon.read(w, t);
                       return {
                         position,
                         ...(end === undefined ? {} : { tail: end }),

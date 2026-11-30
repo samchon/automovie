@@ -10,24 +10,24 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import type { StrikingWeapon } from "./StrikingWeapon";
+import type { HumanWeapon } from "./HumanWeapon";
 
 /*
  * Fit one actual striking course and read its fixed limb endpoint bones. The
  * fixed requested-name reader is the caller's, prepared once with its plan's
- * chain (`StrikingWeapon.frames`), or prepared for this call alone; each pose,
+ * chain (`HumanWeapon.frames`), or prepared for this call alone; each pose,
  * course evaluation, genuine unchanged-table ROM loan and exact FK workspace
  * belongs to this call.
  * Parameter body: The unchanged canonical body, reusable across actors only as rig
  * metadata.
  * Parameter course: The actual current action's free course.
  * Parameter seconds: Its exact film second under the consumer's current context.
- * Parameter requested: One of StrikingWeapon's four private immutable limb output
+ * Parameter requested: One of HumanWeapon's four private immutable limb output
  * sets.
  * Parameter channels: Optional proven observational course demand, omitted for
  * arms.
  * Parameter near: Each limb's fit of a neighbouring second of the same course to
- * continue (`StrikingWeaponTable`); absent, every limb is solved cold. A
+ * continue (`HumanWeaponTable`); absent, every limb is solved cold. A
  * continued resolve fits every limb, as the resolver's own rule for a
  * continuation asks.
  * Parameter kept: Receives the seeds this second's fits were chosen at, for the
@@ -36,9 +36,9 @@ import type { StrikingWeapon } from "./StrikingWeapon";
  * chain; prepared here when absent.
  * Returns: Fresh actual endpoint bone frames at this invocation's pose.
  */
-export function StrikingWeaponBones(
+export function HumanWeaponBones(
   body: IAutoMovieMotionHumanBody,
-  course: StrikingWeapon.Course,
+  course: HumanWeapon.Course,
   seconds: number,
   requested: ReadonlySet<AutoMovieHumanoidBone>,
   channels?: readonly AutoMovieMotionHumanChannel[],

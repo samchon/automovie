@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { StrikingWeapon } from "../../../../../packages/motions/src/striking/internal/StrikingWeapon";
+import { HumanWeapon } from "../../../../../packages/motions/src/compose/internal/HumanWeapon";
 import { throwsError } from "../../internal/throwsError";
 
 /** A leg's three ends at a second: hip, knee and ankle. */
@@ -17,7 +17,7 @@ function ends(seconds: number): readonly IAutoMovieVector3[] {
 }
 
 /** A thigh and a shank, the thigh tapering. */
-const CHAIN: StrikingWeapon.IChain = {
+const CHAIN: HumanWeapon.IChain = {
   ids: ["thigh", "shank"],
   limb: "rightLeg",
   radii: [
@@ -31,7 +31,7 @@ const CHAIN: StrikingWeapon.IChain = {
 };
 
 /**
- * A striking limb's weapons (`StrikingWeapon.capsules`, `first`, `axis`): one
+ * A striking limb's weapons (`HumanWeapon.capsules`, `first`, `axis`): one
  * capsule per segment between adjacent ends, tapering when its radii differ;
  * the earliest contact; and a named capsule's ends.
  *
@@ -48,7 +48,7 @@ const CHAIN: StrikingWeapon.IChain = {
  * @evidence contracts/development/testing.md#independent-expectations Authored radii distinguish tapered and constant segments. Minimum of the three times is 0.2 s and an unknown identifier is refused.
  */
 export function test_motions_striking_weapon(): void {
-  const [thigh, shank] = StrikingWeapon.capsules(CHAIN);
+  const [thigh, shank] = HumanWeapon.capsules(CHAIN);
   TestValidator.predicate(
     "the capsules",
     thigh!.radius === 0.08 &&
@@ -59,7 +59,7 @@ export function test_motions_striking_weapon(): void {
       thigh!.tail!(1).y === 0.5 &&
       shank!.chain!.index === 1 &&
       throwsError(() =>
-        StrikingWeapon.capsules({ ...CHAIN, radii: [[0.08, 0.05]] }),
+        HumanWeapon.capsules({ ...CHAIN, radii: [[0.08, 0.05]] }),
       ),
   );
   function contact(seconds: number): IAutoMovieMotionWeaponContact {
@@ -72,17 +72,17 @@ export function test_motions_striking_weapon(): void {
   TestValidator.equals(
     "the first contact",
     [
-      StrikingWeapon.first([contact(0.4), contact(0.2), contact(0.3)]),
-      StrikingWeapon.first([]),
+      HumanWeapon.first([contact(0.4), contact(0.2), contact(0.3)]),
+      HumanWeapon.first([]),
     ],
     [contact(0.2), null],
   );
-  TestValidator.equals("an axis", StrikingWeapon.axis(CHAIN, "shank", 2), [
+  TestValidator.equals("an axis", HumanWeapon.axis(CHAIN, "shank", 2), [
     { x: 0, y: 0.5, z: 2 },
     { x: 0, y: 0.1, z: 2 },
   ]);
   TestValidator.predicate(
     "an unknown capsule",
-    throwsError(() => StrikingWeapon.axis(CHAIN, "foot", 2)),
+    throwsError(() => HumanWeapon.axis(CHAIN, "foot", 2)),
   );
 }

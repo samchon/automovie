@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { StrikingWeaponSample } from "../../../../../packages/motions/src/striking/internal/StrikingWeaponSample";
+import { HumanWeaponSample } from "../../../../../packages/motions/src/compose/internal/HumanWeaponSample";
 
 /**
- * Sampling striking weapons (`StrikingWeaponSample`): a weapon without a chain
+ * Sampling striking weapons (`HumanWeaponSample`): a weapon without a chain
  * reads its own path and tail; weapons on one chain read adjacent ends of that
  * chain, posed once for all of them at a second.
  *
@@ -53,13 +53,13 @@ export function test_motions_striking_weapon_sample(): void {
     path: (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 }),
     chain: { ends, index: 1 },
   };
-  TestValidator.equals("a free weapon", StrikingWeaponSample.read(fist, 2), [
+  TestValidator.equals("a free weapon", HumanWeaponSample.read(fist, 2), [
     { x: 2, y: 0, z: 0 },
     undefined,
   ]);
   posed = 0;
   const axes: ReadonlyMap<IAutoMovieMotionWeaponPath, unknown> =
-    StrikingWeaponSample.sample([fist, shin, foot], 2);
+    HumanWeaponSample.sample([fist, shin, foot], 2);
   TestValidator.equals(
     "a shared chain",
     [axes.get(shin), axes.get(foot), posed],

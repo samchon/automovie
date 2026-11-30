@@ -25,6 +25,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanWeapon } from "../../compose/internal/HumanWeapon";
+import { HumanWeaponRide } from "../../compose/internal/HumanWeaponRide";
+import { HumanWeaponStop } from "../../compose/internal/HumanWeaponStop";
+import { HumanWeaponTable } from "../../compose/internal/HumanWeaponTable";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -37,14 +41,10 @@ import { KneeForm } from "./KneeForm";
 import { KneeGeometry } from "./KneeGeometry";
 import { KneeReach } from "./KneeReach";
 import { StrikingBody } from "./StrikingBody";
-import { StrikingRide } from "./StrikingRide";
 import { StrikingSkill } from "./StrikingSkill";
 import { StrikingStance } from "./StrikingStance";
-import { StrikingStopRide } from "./StrikingStopRide";
 import { StrikingStroke } from "./StrikingStroke";
 import { StrikingTarget } from "./StrikingTarget";
-import { StrikingWeapon } from "./StrikingWeapon";
-import { StrikingWeaponTable } from "./StrikingWeaponTable";
 
 /*
  * A knee strike: the knee driven up and forward onto the target while the hands
@@ -69,8 +69,8 @@ import { StrikingWeaponTable } from "./StrikingWeaponTable";
  * foot.
  *
  * The thigh, shank and foot are contact capsules on the shown leg
- * (StrikingWeapon); first contact stops the knee for its dwell, then it
- * gives way before the met body (StrikingRide) and retraces its
+ * (HumanWeapon); first contact stops the knee for its dwell, then it
+ * gives way before the met body (HumanWeaponRide) and retraces its
  * approach.
  *
  * Timing (kickboxing research): the knee rises through the round kick's chamber
@@ -347,13 +347,13 @@ export namespace knee {
     }
 
     // The shown leg as capsules tapered between the girths at its joints,
-    // fitted on the knee's free course (`StrikingWeapon.leg`): the thigh, the
+    // fitted on the knee's free course (`HumanWeapon.leg`): the thigh, the
     // shank and the foot.
-    const course: StrikingWeapon.Course = (
+    const course: HumanWeapon.Course = (
       at: number,
-      channels?: Parameters<StrikingWeapon.Course>[1],
-      resolution?: Parameters<StrikingWeapon.Course>[2],
-      projection?: Parameters<StrikingWeapon.Course>[3],
+      channels?: Parameters<HumanWeapon.Course>[1],
+      resolution?: Parameters<HumanWeapon.Course>[2],
+      projection?: Parameters<HumanWeapon.Course>[3],
     ): IAutoMovieMotionHumanPosture =>
       free(
         at - t0,
@@ -366,16 +366,18 @@ export namespace knee {
         resolution,
         projection?.(),
       );
-    const frames: ReturnType<typeof StrikingWeapon.frames> =
-      StrikingWeapon.frames(context.body, leg);
-    const chain: StrikingWeapon.IChain = {
+    const frames: ReturnType<typeof HumanWeapon.frames> = HumanWeapon.frames(
+      context.body,
+      leg,
+    );
+    const chain: HumanWeapon.IChain = {
       ids: ["thigh", "shin", "foot"],
       limb: leg,
-      radii: StrikingWeapon.legRadii(context.body),
+      radii: HumanWeapon.legRadii(context.body),
       from: t0 + prep,
-      to: t0 + impact + StrikingWeapon.TAIL,
+      to: t0 + impact + HumanWeapon.TAIL,
       ends: (seconds: number): IAutoMovieVector3[] =>
-        StrikingWeapon.leg(
+        HumanWeapon.leg(
           context.body,
           course,
           side,
@@ -384,13 +386,13 @@ export namespace knee {
           undefined,
           frames,
         ),
-      read: StrikingWeaponTable.reader(
+      read: HumanWeaponTable.reader(
         (
           seconds: number,
-          near: Parameters<typeof StrikingWeapon.leg>[4],
-          kept: NonNullable<Parameters<typeof StrikingWeapon.leg>[5]>,
+          near: Parameters<typeof HumanWeapon.leg>[4],
+          kept: NonNullable<Parameters<typeof HumanWeapon.leg>[5]>,
         ): IAutoMovieVector3[] =>
-          StrikingWeapon.leg(
+          HumanWeapon.leg(
             context.body,
             course,
             side,
@@ -404,18 +406,18 @@ export namespace knee {
     };
 
     // The contact the performance committed, and the stopped leg's ride on
-    // the body it met ({@link StrikingRide}), solved when the plan is
+    // the body it met ({@link HumanWeaponRide}), solved when the plan is
     // prepared; none before.
-    const stops: StrikingStopRide.IStop = StrikingStopRide(
-      (event: IAutoMovieMotionWeaponContact): StrikingRide.IRide =>
-        StrikingRide.create({
+    const stops: HumanWeaponStop.IStop = HumanWeaponStop(
+      (event: IAutoMovieMotionWeaponContact): HumanWeaponRide.IRide =>
+        HumanWeaponRide.create({
           other: (): IAutoMovieMotionHumanPerformerReader =>
             context.performer(event.against),
           stop: event.seconds,
           goal: (at: number): IAutoMovieVector3 =>
             free(at - t0, at).limbs[leg]!.point,
           axis: (at: number): readonly [IAutoMovieVector3, IAutoMovieVector3] =>
-            StrikingWeapon.axis(chain, event.weapon, at),
+            HumanWeapon.axis(chain, event.weapon, at),
         }),
     );
     function carried(
@@ -424,10 +426,10 @@ export namespace knee {
     ): IAutoMovieMotionHumanPosture {
       return stops.carry(posture, leg, t0 + seconds);
     }
-    // What the knee decided, built on demand (`StrikingRecord`): its front
+    // What the knee decided, built on demand (`HumanStrikeRecord`): its front
     // where the leg's free course puts it at the planned impact, with the
     // solve's own status; the performer's own displayed bones read the
-    // entry's (`StrikingWeapon`).
+    // entry's (`HumanWeapon`).
     function record(): IAutoMovieMotionHumanStrikingRecord.IRecord {
       const g: KneeGeometry.IGeometry = geometry();
       const resolution: ReturnType<typeof prepareHumanPoseResolution> =
@@ -479,7 +481,7 @@ export namespace knee {
       },
       ...(p.at.kind === "person"
         ? {
-            weapons: StrikingWeapon.capsules(chain),
+            weapons: HumanWeapon.capsules(chain),
             stop: (found: readonly IAutoMovieMotionWeaponContact[]): void => {
               fixed = stops.stop(found);
 

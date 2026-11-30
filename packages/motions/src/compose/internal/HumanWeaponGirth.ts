@@ -1,19 +1,17 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { KickForm } from "./KickForm";
-
 /*
  * The girths of a striking limb's capsules: the radii a shown leg's and a shown
  * arm's tapered capsules carry at their joints, and a capsule's radius at a
  * share of its axis.
  */
-export namespace StrikingWeaponGirth {
+export namespace HumanWeaponGirth {
   /*
    * A shown leg's girths at its joints, metres, as its tapered capsules' radii:
    * the thigh narrows from its own radius at the hip to the shank's at the
    * knee, where the shown thigh meets the shank, and the shank from there to
    * the foot capsule's radius at the ankle (half the foot's depth,
-   * `KickForm.FOOT_RADIUS_SHARE`), which the foot keeps to the ball.
+   * `FOOT_RADIUS_SHARE`), which the foot keeps to the ball.
    * Parameter body: The leg's body.
    * Returns: The thigh's, the shank's and the foot's end radii.
    */
@@ -21,7 +19,7 @@ export namespace StrikingWeaponGirth {
     body: ILegRadiiBody,
   ): [GirthRadii, GirthRadii, GirthRadii] {
     const m: typeof body.measure = body.measure;
-    const foot: number = KickForm.FOOT_RADIUS_SHARE * m.ankleHeight;
+    const foot: number = FOOT_RADIUS_SHARE * m.ankleHeight;
     return [
       [m.thighRadius, m.shankRadius],
       [m.shankRadius, foot],
@@ -34,7 +32,7 @@ export namespace StrikingWeaponGirth {
    * upper arm narrows from its own radius at the shoulder to the forearm's at
    * the elbow, where the shown upper arm meets the forearm; the forearm and the
    * fist keep the forearm's radius, which places the fist's axis end one radius
-   * behind the knuckles (`StrikingWeapon.posed`).
+   * behind the knuckles (`HumanWeapon.posed`).
    * Parameter body: The arm's body.
    * Returns: The upper arm's, the forearm's and the fist's end radii.
    */
@@ -81,3 +79,9 @@ export namespace StrikingWeaponGirth {
  * radius.
  */
 type GirthRadii = readonly [number, number];
+
+/*
+ * The foot capsule's radius as a share of the ankle height (provisional: half
+ * the foot's depth).
+ */
+const FOOT_RADIUS_SHARE: number = 0.5;

@@ -1,14 +1,13 @@
-import {
-  StrikingRide
-} from "../../../../../packages/motions/src/striking/internal/StrikingRide";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanWeaponRide } from "../../../../../packages/motions/src/compose/internal/HumanWeaponRide";
 import { nclose } from "../../internal/nclose";
 
 /**
- * A strike riding a moving target (`StrikingRide.push`): the met point carried
- * with the struck bone's frame from the stop, pushed along the contact normal
- * by how far it advanced beyond what the limb has withdrawn, never pulled.
+ * A strike riding a moving target (`HumanWeaponRide.push`): the met point
+ * carried with the struck bone's frame from the stop, pushed along the contact
+ * normal by how far it advanced beyond what the limb has withdrawn, never
+ * pulled.
  *
  * Scenarios:
  *
@@ -34,8 +33,8 @@ export function test_motions_striking_ride(): void {
   };
   TestValidator.predicate(
     "the push",
-    nclose(StrikingRide.push(met, first, moved, 0.03), 0.07, 1e-12) &&
-      StrikingRide.push(met, first, moved, 0.2) === 0 &&
-      StrikingRide.push(met, first, turned, 0) === 0,
+    nclose(HumanWeaponRide.push(met, first, moved, 0.03), 0.07, 1e-12) &&
+      HumanWeaponRide.push(met, first, moved, 0.2) === 0 &&
+      HumanWeaponRide.push(met, first, turned, 0) === 0,
   );
 }

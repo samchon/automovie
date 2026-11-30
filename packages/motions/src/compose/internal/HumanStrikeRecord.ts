@@ -26,7 +26,7 @@ function readRecord(
  * geometry, so reading one evaluates the strike's postures, and a plan copied
  * or wrapped by a spread keeps it.
  */
-export namespace StrikingRecord {
+export namespace HumanStrikeRecord {
   /* A planned strike's record (`readRecord`). */
   export const of: typeof readRecord = readRecord;
 

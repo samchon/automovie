@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanWeapon } from "../../compose/internal/HumanWeapon";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { StrikingWeapon } from "../../striking/internal/StrikingWeapon";
 import type { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanSegmentStill } from "./HumanSegmentStill";
 
@@ -109,14 +109,19 @@ export function HumanPerformanceContactBodies(
       }
       const sampled: ReadonlyMap<
         IAutoMovieMotionWeaponPath,
-        StrikingWeapon.IAxis
-      > = StrikingWeapon.sample(
+        HumanWeapon.IAxis
+      > = HumanWeapon.sample(
         eligible.map(([, weapon]): IAutoMovieMotionWeaponPath => weapon),
         seconds,
       );
       for (const [key, weapon] of eligible) {
-        const [p, q]: StrikingWeapon.IAxis = sampled.get(weapon)!;
-        const distance: number = AutoMovieEngineMath.segmentSegmentDistance(a, b, p, q ?? p);
+        const [p, q]: HumanWeapon.IAxis = sampled.get(weapon)!;
+        const distance: number = AutoMovieEngineMath.segmentSegmentDistance(
+          a,
+          b,
+          p,
+          q ?? p,
+        );
         if (best === undefined || distance < best.distance)
           best = { key, distance };
       }

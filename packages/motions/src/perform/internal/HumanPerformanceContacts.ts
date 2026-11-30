@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanWeapon } from "../../compose/internal/HumanWeapon";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { StrikingWeapon } from "../../striking/internal/StrikingWeapon";
 import { HumanPerformanceContactBodies } from "./HumanPerformanceContactBodies";
 import { HumanPerformanceContactSpeed } from "./HumanPerformanceContactSpeed";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
@@ -165,27 +165,27 @@ export namespace HumanPerformanceContacts {
     const limbs: Map<string, ILimbsItemEntry[]> = new Map();
     const axes: Map<
       number,
-      Map<IAutoMovieMotionWeaponPath, StrikingWeapon.IAxis>
+      Map<IAutoMovieMotionWeaponPath, HumanWeapon.IAxis>
     > = new Map();
     function axis(
       weapon: IAutoMovieMotionWeaponPath,
       limb: string,
       t: number,
-    ): StrikingWeapon.IAxis {
+    ): HumanWeapon.IAxis {
       let known:
-        | Map<IAutoMovieMotionWeaponPath, StrikingWeapon.IAxis>
+        | Map<IAutoMovieMotionWeaponPath, HumanWeapon.IAxis>
         | undefined = axes.get(t);
       if (known === undefined) {
         known = new Map();
         axes.set(t, known);
       }
-      const found: StrikingWeapon.IAxis | undefined = known.get(weapon);
+      const found: HumanWeapon.IAxis | undefined = known.get(weapon);
       if (found !== undefined) return found;
       const live: IAutoMovieMotionWeaponPath[] = limbs
         .get(limb)!
         .filter((w: IAxisLiveW): boolean => t >= w.from && t <= w.to)
         .map((w: IAxisLiveW2): IAutoMovieMotionWeaponPath => w.weapon);
-      for (const [w, a] of StrikingWeapon.sample(live, t)) known.set(w, a);
+      for (const [w, a] of HumanWeapon.sample(live, t)) known.set(w, a);
       return known.get(weapon)!;
     }
     for (const person of self.people.values())
@@ -229,7 +229,7 @@ export namespace HumanPerformanceContacts {
                   position: far,
                   ...(tail === undefined ? {} : { tail: far }),
                 };
-              const [position, end]: StrikingWeapon.IAxis = axis(w, group, t);
+              const [position, end]: HumanWeapon.IAxis = axis(w, group, t);
               return { position, ...(end === undefined ? {} : { tail: end }) };
             },
 
@@ -240,7 +240,7 @@ export namespace HumanPerformanceContacts {
             ): IAutoMovieResolveContactEvents.Speed => {
               apply(stops);
               return HumanPerformanceContactSpeed.weapon(
-                (t: number): StrikingWeapon.IAxis => axis(w, group, t),
+                (t: number): HumanWeapon.IAxis => axis(w, group, t),
                 a,
                 b,
                 grid,

@@ -15,6 +15,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanWeapon } from "../../compose/internal/HumanWeapon";
+import { HumanWeaponRide } from "../../compose/internal/HumanWeaponRide";
+import { HumanWeaponStop } from "../../compose/internal/HumanWeaponStop";
+import { HumanWeaponTable } from "../../compose/internal/HumanWeaponTable";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { KickClear } from "./KickClear";
@@ -22,13 +26,9 @@ import { KickGeometry } from "./KickGeometry";
 import { KickLaunch } from "./KickLaunch";
 import { KickRedirect } from "./KickRedirect";
 import { StrikingQuality } from "./StrikingQuality";
-import { StrikingRide } from "./StrikingRide";
 import { StrikingSkill } from "./StrikingSkill";
 import { StrikingStance } from "./StrikingStance";
-import { StrikingStopRide } from "./StrikingStopRide";
 import { StrikingTarget } from "./StrikingTarget";
-import { StrikingWeapon } from "./StrikingWeapon";
-import { StrikingWeaponTable } from "./StrikingWeaponTable";
 import { strikingReadBack } from "./strikingReadBack";
 
 /*
@@ -155,17 +155,17 @@ export namespace kick {
 
     // The whole leg as three capsules fitted on the kick's free course, which
     // is what the figure shows until the performance commits the stop
-    // (`StrikingWeapon.leg`): the thigh from the hip to the knee, the shank
+    // (`HumanWeapon.leg`): the thigh from the hip to the knee, the shank
     // from the knee to the ankle and the foot from the ankle to the ball,
     // each tapered between the girths at its joints, so whatever part of the
     // leg first meets a body stops it, and the resolution meets the leg the
     // figure shows.
     const limb: PlanLimb = timing.side === "left" ? "leftLeg" : "rightLeg";
-    const course: StrikingWeapon.Course = (
+    const course: HumanWeapon.Course = (
       at: number,
-      channels?: Parameters<StrikingWeapon.Course>[1],
-      resolution?: Parameters<StrikingWeapon.Course>[2],
-      projection?: Parameters<StrikingWeapon.Course>[3],
+      channels?: Parameters<HumanWeapon.Course>[1],
+      resolution?: Parameters<HumanWeapon.Course>[2],
+      projection?: Parameters<HumanWeapon.Course>[3],
     ): IAutoMovieMotionHumanPosture =>
       geometry().posture(
         Math.min(timing.duration, Math.max(0, at - t0)),
@@ -173,16 +173,18 @@ export namespace kick {
         resolution,
         projection?.(),
       );
-    const frames: ReturnType<typeof StrikingWeapon.frames> =
-      StrikingWeapon.frames(context.body, limb);
-    const chain: StrikingWeapon.IChain = {
+    const frames: ReturnType<typeof HumanWeapon.frames> = HumanWeapon.frames(
+      context.body,
+      limb,
+    );
+    const chain: HumanWeapon.IChain = {
       ids: ["thigh", "shin", "foot"],
       limb,
-      radii: StrikingWeapon.legRadii(context.body),
+      radii: HumanWeapon.legRadii(context.body),
       from: Math.max(context.start, t0 + timing.prep),
-      to: t0 + timing.impact + StrikingWeapon.TAIL,
+      to: t0 + timing.impact + HumanWeapon.TAIL,
       ends: (seconds: number): IAutoMovieVector3[] =>
-        StrikingWeapon.leg(
+        HumanWeapon.leg(
           context.body,
           course,
           timing.side,
@@ -191,13 +193,13 @@ export namespace kick {
           undefined,
           frames,
         ),
-      read: StrikingWeaponTable.reader(
+      read: HumanWeaponTable.reader(
         (
           seconds: number,
-          near: Parameters<typeof StrikingWeapon.leg>[4],
-          kept: NonNullable<Parameters<typeof StrikingWeapon.leg>[5]>,
+          near: Parameters<typeof HumanWeapon.leg>[4],
+          kept: NonNullable<Parameters<typeof HumanWeapon.leg>[5]>,
         ): IAutoMovieVector3[] =>
-          StrikingWeapon.leg(
+          HumanWeapon.leg(
             context.body,
             course,
             timing.side,
@@ -211,18 +213,18 @@ export namespace kick {
     };
 
     // The contact the performance committed, and the stopped leg's ride on
-    // the body it met ({@link StrikingRide}), solved when the plan is
+    // the body it met ({@link HumanWeaponRide}), solved when the plan is
     // prepared; none before.
-    const stops: StrikingStopRide.IStop = StrikingStopRide(
-      (event: IAutoMovieMotionWeaponContact): StrikingRide.IRide =>
-        StrikingRide.create({
+    const stops: HumanWeaponStop.IStop = HumanWeaponStop(
+      (event: IAutoMovieMotionWeaponContact): HumanWeaponRide.IRide =>
+        HumanWeaponRide.create({
           other: (): IAutoMovieMotionHumanPerformerReader =>
             context.performer(event.against),
           stop: event.seconds,
           goal: (at: number): IAutoMovieVector3 =>
             geometry().posture(at - t0).limbs[limb]!.point,
           axis: (at: number): readonly [IAutoMovieVector3, IAutoMovieVector3] =>
-            StrikingWeapon.axis(chain, event.weapon, at),
+            HumanWeapon.axis(chain, event.weapon, at),
         }),
     );
     function carried(
@@ -305,7 +307,7 @@ export namespace kick {
       },
       ...(strikes
         ? {
-            weapons: StrikingWeapon.capsules(chain),
+            weapons: HumanWeapon.capsules(chain),
             stop: (found: readonly IAutoMovieMotionWeaponContact[]): void => {
               fixed = stops.stop(found);
 

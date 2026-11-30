@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionWeaponContact,
 } from "@automovie/interface";
 
-import { StrikingRide } from "./StrikingRide";
-import { StrikingWeapon } from "./StrikingWeapon";
+import { HumanWeapon } from "./HumanWeapon";
+import { HumanWeaponRide } from "./HumanWeaponRide";
 
 /*
  * A strike's committed stop and the stopped limb's ride on the body it met
- * (`StrikingRide`): the performance commits the first contact the weapon made
+ * (`HumanWeaponRide`): the performance commits the first contact the weapon made
  * (`IAutoMovieMotionHumanActionPlan.stop`), and the plan's preparation solves
  * the ride on it; before that, and on a strike that met nothing, a posture is
  * shown as the strike's own course gives it.
@@ -17,15 +17,15 @@ import { StrikingWeapon } from "./StrikingWeapon";
  * prepared geometry.
  * Returns: The stop.
  */
-export function StrikingStopRide(
-  ride: (met: IAutoMovieMotionWeaponContact) => StrikingRide.IRide,
-): StrikingStopRide.IStop {
+export function HumanWeaponStop(
+  ride: (met: IAutoMovieMotionWeaponContact) => HumanWeaponRide.IRide,
+): HumanWeaponStop.IStop {
   let met: IAutoMovieMotionWeaponContact | null = null;
-  let rode: StrikingRide.IRide | undefined;
+  let rode: HumanWeaponRide.IRide | undefined;
   return {
     met: (): IAutoMovieMotionWeaponContact | null => met,
     stop: (found: readonly IAutoMovieMotionWeaponContact[]): number | null => {
-      met = StrikingWeapon.first(found);
+      met = HumanWeapon.first(found);
       // The ride is solved on the stop it was given: a stop committed now
       // makes it another, which the next preparation solves.
       rode = undefined;
@@ -44,9 +44,9 @@ export function StrikingStopRide(
 }
 
 /*
- * Companion types of StrikingStopRide.
+ * Companion types of HumanWeaponStop.
  */
-export namespace StrikingStopRide {
+export namespace HumanWeaponStop {
   /*
    * A strike's stop and ride.
    */

@@ -12,12 +12,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanWeapon } from "../../compose/internal/HumanWeapon";
 import { HumanObstacle } from "../../perform/internal/HumanObstacle";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
-import { StrikingWeapon } from "./StrikingWeapon";
 
 /*
  * The room a striker has to close on another person: how far its body may
@@ -30,7 +30,7 @@ import { StrikingWeapon } from "./StrikingWeapon";
  *
  * Each arm is swept as the points of its three capsules (the upper arm, the
  * forearm and the fist, the capsules the performance resolves contacts on,
- * StrikingWeapon.posed): the ends and the middle of each, with that
+ * HumanWeapon.posed): the ends and the middle of each, with that
  * capsule's radius. A point swept a distance `d` along the line covers the
  * segment from it to `d` further on, whose signed distance to the other body's
  * colliders only falls as `d` grows, so the first `d` at which the swept point
@@ -145,12 +145,13 @@ export namespace StrikingRoom {
   export function along(props: IProps): number {
     const geometry: ReturnType<typeof HumanColliders.reading> =
       HumanColliders.reading(props.other, props.others);
-    const radii: ReturnType<typeof StrikingWeapon.armRadii> =
-      StrikingWeapon.armRadii(props.body);
+    const radii: ReturnType<typeof HumanWeapon.armRadii> = HumanWeapon.armRadii(
+      props.body,
+    );
     // Read both arm axes before distance queries so missing frames still fail first.
     const axes: readonly [IAutoMovieVector3[], IAutoMovieVector3[]] = [
-      StrikingWeapon.posed(props.body, props.bones, "left"),
-      StrikingWeapon.posed(props.body, props.bones, "right"),
+      HumanWeapon.posed(props.body, props.bones, "left"),
+      HumanWeapon.posed(props.body, props.bones, "right"),
     ];
     function gap(
       point: IAutoMovieVector3,
@@ -177,7 +178,7 @@ export namespace StrikingRoom {
               ends[segment + 1]!,
               share,
             ),
-            radius: StrikingWeapon.girth(radii[segment]!, share),
+            radius: HumanWeapon.girth(radii[segment]!, share),
           });
     return room(samples, gap, props.limit);
   }

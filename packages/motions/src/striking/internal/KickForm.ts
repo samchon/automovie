@@ -197,12 +197,6 @@ export namespace KickForm {
   export const HINT_SHARE: number = 0.25;
 
   /*
-   * The foot capsule's radius as a share of the ankle height (provisional: half
-   * the foot's depth).
-   */
-  export const FOOT_RADIUS_SHARE: number = 0.5;
-
-  /*
    * Share of the recoil over which the foot returns from its contact rotation
    * to its chamber rotation, the first of the stroke's two return units
    * (StrikingStroke).

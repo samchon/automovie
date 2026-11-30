@@ -24,6 +24,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanWeapon } from "../../compose/internal/HumanWeapon";
+import { HumanWeaponRide } from "../../compose/internal/HumanWeaponRide";
+import { HumanWeaponStop } from "../../compose/internal/HumanWeaponStop";
+import { HumanWeaponTable } from "../../compose/internal/HumanWeaponTable";
 import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
@@ -31,13 +35,9 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingBody } from "./StrikingBody";
 import { StrikingQuality } from "./StrikingQuality";
-import { StrikingRide } from "./StrikingRide";
 import { StrikingSkill } from "./StrikingSkill";
 import { StrikingStance } from "./StrikingStance";
-import { StrikingStopRide } from "./StrikingStopRide";
 import { StrikingTarget } from "./StrikingTarget";
-import { StrikingWeapon } from "./StrikingWeapon";
-import { StrikingWeaponTable } from "./StrikingWeaponTable";
 import { punchGeometry } from "./punchGeometry";
 import { punchLaunch } from "./punchLaunch";
 import { strikingReadBack } from "./strikingReadBack";
@@ -231,34 +231,36 @@ export namespace punch {
 
     // The whole arm as three capsules fitted on the punch's free course,
     // which is what the figure shows until the performance commits the stop
-    // (`StrikingWeapon.arm`): the upper arm from the shoulder to the elbow,
+    // (`HumanWeapon.arm`): the upper arm from the shoulder to the elbow,
     // the forearm from the elbow to the wrist and the fist from the wrist to
     // the knuckles, so a punch stops where its arm first meets a body
     // anywhere along it (as when two crosses cross), and the resolution meets
     // the arm the figure shows, the upper arm tapered from the shoulder's
     // girth to the elbow's.
     const limb: PlanLimb = side === "left" ? "leftArm" : "rightArm";
-    const course: StrikingWeapon.Course = (
+    const course: HumanWeapon.Course = (
       at: number,
-      _channels?: Parameters<StrikingWeapon.Course>[1],
-      resolution?: Parameters<StrikingWeapon.Course>[2],
-      projection?: Parameters<StrikingWeapon.Course>[3],
+      _channels?: Parameters<HumanWeapon.Course>[1],
+      resolution?: Parameters<HumanWeapon.Course>[2],
+      projection?: Parameters<HumanWeapon.Course>[3],
     ): IAutoMovieMotionHumanPosture =>
       geometry().posture(
         Math.min(duration, Math.max(0, at - context.start)),
         resolution,
         projection?.(),
       );
-    const frames: ReturnType<typeof StrikingWeapon.frames> =
-      StrikingWeapon.frames(context.body, limb);
-    const chain: StrikingWeapon.IChain = {
+    const frames: ReturnType<typeof HumanWeapon.frames> = HumanWeapon.frames(
+      context.body,
+      limb,
+    );
+    const chain: HumanWeapon.IChain = {
       ids: ["upperArm", "forearm", "fist"],
       limb,
-      radii: StrikingWeapon.armRadii(context.body),
+      radii: HumanWeapon.armRadii(context.body),
       from: context.start,
-      to: context.start + shown + StrikingWeapon.TAIL,
+      to: context.start + shown + HumanWeapon.TAIL,
       ends: (seconds: number): IAutoMovieVector3[] =>
-        StrikingWeapon.arm(
+        HumanWeapon.arm(
           context.body,
           course,
           side,
@@ -267,13 +269,13 @@ export namespace punch {
           undefined,
           frames,
         ),
-      read: StrikingWeaponTable.reader(
+      read: HumanWeaponTable.reader(
         (
           seconds: number,
-          near: Parameters<typeof StrikingWeapon.arm>[4],
-          kept: NonNullable<Parameters<typeof StrikingWeapon.arm>[5]>,
+          near: Parameters<typeof HumanWeapon.arm>[4],
+          kept: NonNullable<Parameters<typeof HumanWeapon.arm>[5]>,
         ): IAutoMovieVector3[] =>
-          StrikingWeapon.arm(
+          HumanWeapon.arm(
             context.body,
             course,
             side,
@@ -287,18 +289,18 @@ export namespace punch {
     };
 
     // The contact the performance committed, and the stopped arm's ride on
-    // the body it met ({@link StrikingRide}), solved when the plan is
+    // the body it met ({@link HumanWeaponRide}), solved when the plan is
     // prepared; none before.
-    const stops: StrikingStopRide.IStop = StrikingStopRide(
-      (event: IAutoMovieMotionWeaponContact): StrikingRide.IRide =>
-        StrikingRide.create({
+    const stops: HumanWeaponStop.IStop = HumanWeaponStop(
+      (event: IAutoMovieMotionWeaponContact): HumanWeaponRide.IRide =>
+        HumanWeaponRide.create({
           other: (): IAutoMovieMotionHumanPerformerReader =>
             context.performer(event.against),
           stop: event.seconds,
           goal: (at: number): IAutoMovieVector3 =>
             geometry().posture(at - context.start).limbs[limb]!.point,
           axis: (at: number): readonly [IAutoMovieVector3, IAutoMovieVector3] =>
-            StrikingWeapon.axis(chain, event.weapon, at),
+            HumanWeapon.axis(chain, event.weapon, at),
         }),
     );
     function carried(
@@ -387,7 +389,7 @@ export namespace punch {
       },
       ...(strikes
         ? {
-            weapons: StrikingWeapon.capsules(chain),
+            weapons: HumanWeapon.capsules(chain),
             stop: (found: readonly IAutoMovieMotionWeaponContact[]): void => {
               fixed = stops.stop(found);
 

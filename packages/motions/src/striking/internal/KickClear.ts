@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanWeapon } from "../../compose/internal/HumanWeapon";
 import { HumanPerformanceContacts } from "../../perform/internal/HumanPerformanceContacts";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -18,7 +19,6 @@ import { KickForm } from "./KickForm";
 import { KickGeometry } from "./KickGeometry";
 import type { KickLaunch } from "./KickLaunch";
 import { StrikingTarget } from "./StrikingTarget";
-import { StrikingWeapon } from "./StrikingWeapon";
 
 /*
  * A launch whose way to the contact is clear of the person kicked at, the
@@ -49,13 +49,12 @@ export function KickClear(
       other.body,
       other.bones(t0 - StrikingTarget.LOOK, HumanColliders.bones(other.body)),
     );
-  const radii: ReturnType<typeof StrikingWeapon.legRadii> =
-    StrikingWeapon.legRadii(body);
-  const frames: ReturnType<typeof StrikingWeapon.frames> =
-    StrikingWeapon.frames(
-      body,
-      timing.side === "left" ? "leftLeg" : "rightLeg",
-    );
+  const radii: ReturnType<typeof HumanWeapon.legRadii> =
+    HumanWeapon.legRadii(body);
+  const frames: ReturnType<typeof HumanWeapon.frames> = HumanWeapon.frames(
+    body,
+    timing.side === "left" ? "leftLeg" : "rightLeg",
+  );
 
   // Whether a plan's leg meets the partner before its contact, on the
   // plan's own free course with no correction and no stop.
@@ -101,11 +100,11 @@ export function KickClear(
         },
       },
     );
-    const course: StrikingWeapon.Course = (
+    const course: HumanWeapon.Course = (
       at: number,
-      channels?: Parameters<StrikingWeapon.Course>[1],
-      resolution?: Parameters<StrikingWeapon.Course>[2],
-      projection?: Parameters<StrikingWeapon.Course>[3],
+      channels?: Parameters<HumanWeapon.Course>[1],
+      resolution?: Parameters<HumanWeapon.Course>[2],
+      projection?: Parameters<HumanWeapon.Course>[3],
     ): IAutoMovieMotionHumanPosture =>
       geometry.posture(at - t0, channels, resolution, projection?.());
     const step: number = HumanPerformanceContacts.STEP;
@@ -114,7 +113,7 @@ export function KickClear(
       seconds < timing.impact - step;
       seconds += step
     ) {
-      const ends: IAutoMovieVector3[] = StrikingWeapon.leg(
+      const ends: IAutoMovieVector3[] = HumanWeapon.leg(
         body,
         course,
         timing.side,

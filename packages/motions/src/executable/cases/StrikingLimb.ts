@@ -13,10 +13,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanStrikeRecord } from "../../compose/internal/HumanStrikeRecord";
+import { HumanWeapon } from "../../compose/internal/HumanWeapon";
 import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { StrikingRecord } from "../../striking/internal/StrikingRecord";
-import { StrikingWeapon } from "../../striking/internal/StrikingWeapon";
 
 /*
  * A striking limb as the capture audits it, measured on the displayed bones and
@@ -124,7 +124,7 @@ export namespace StrikingLimb {
     segment: IAutoMovieMotionHumanSegment,
     until: number,
   ): End {
-    const declared: End | undefined = StrikingRecord.of(segment.plan)?.limb;
+    const declared: End | undefined = HumanStrikeRecord.of(segment.plan)?.limb;
     if (declared !== undefined) return declared;
     const start: Bones = performance.bones(subject, segment.entryTime);
     const mid: Bones = performance.bones(subject, until);
@@ -209,8 +209,8 @@ export namespace StrikingLimb {
    * the shoulder to the elbow, the forearm from the elbow to the wrist, and the
    * fist from the wrist to one forearm radius behind the knuckles, so the
    * fist's front is the knuckles. Each is tapered between the girths the
-   * strikes' own weapons carry (`StrikingWeapon.legRadii`,
-   * `StrikingWeapon.armRadii`).
+   * strikes' own weapons carry (`HumanWeapon.legRadii`,
+   * `HumanWeapon.armRadii`).
    * Parameter body: The limb's body.
    * Parameter bones: Its posed bones.
    * Parameter limb: The end joint.
@@ -229,7 +229,7 @@ export namespace StrikingLimb {
         readonly [number, number],
         readonly [number, number],
         readonly [number, number],
-      ] = StrikingWeapon.legRadii(body);
+      ] = HumanWeapon.legRadii(body);
       return [
         {
           name: "thigh",
@@ -271,7 +271,7 @@ export namespace StrikingLimb {
       readonly [number, number],
       readonly [number, number],
       readonly [number, number],
-    ] = StrikingWeapon.armRadii(body);
+    ] = HumanWeapon.armRadii(body);
     return [
       {
         name: "upper arm",

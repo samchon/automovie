@@ -43,7 +43,7 @@ import { HumanColliders } from "../../posture/internal/HumanColliders";
  * the other's arm), and the lag makes every such read reach a strictly earlier
  * second, until one falls before its stop and reads nothing back.
  */
-export namespace StrikingRide {
+export namespace HumanWeaponRide {
   /*
    * What a ride is built from.
    */
