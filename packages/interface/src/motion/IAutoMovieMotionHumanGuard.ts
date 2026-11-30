@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -24,6 +25,39 @@ export namespace IAutoMovieMotionHumanGuard {
    * Kickboxing uses the original open glove carriage.
    */
   export type Style = "boxing" | "kickboxing";
+
+  /**
+   * Both gloves held at the fighting guard over a window
+   * (`AutoMovieMotionHumanGuard.hold`), riding the trunk and head as they
+   * move.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IHold<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The instant the gloves take the guard. */
+    from: Instant;
+
+    /** The instant they leave it. */
+    to: Instant;
+
+    /**
+     * Which hand leads; the hand on the side of the foot that stands farther
+     * along the entry's heading when absent.
+     */
+    lead?: "left" | "right";
+
+    /** The glove carriage; the open guard (`kickboxing`) when absent. */
+    style?: Style;
+
+    /**
+     * Only these arms hold the guard (the other striking or holding); both
+     * when absent.
+     */
+    sides?: readonly ("left" | "right")[];
+  }
 
   /** Parameters. */
   export interface IParams {

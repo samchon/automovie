@@ -321,7 +321,7 @@ export namespace AutoMovieMotionHumanBlade {
    * an edge speed of 6 to 10 m/s (`Sword.SPEED`), a path of 0.8 m taking 0.47 s
    * at elite for a thrust. A bind holds the parry for a second (provisional);
    * the footwork rows (`advance`, `retreat`, `traverse`) take one stance step,
-   * 0.35 s at the reference hip (`step.PERIOD`).
+   * 0.35 s (the default `step.period`).
    */
   export import Lexicon = HumanBladeSource;
 

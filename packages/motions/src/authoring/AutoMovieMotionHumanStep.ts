@@ -1,14 +1,24 @@
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanStep,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { motionHumanShuffle } from "../compose/internal/motionHumanShuffle";
+import { motionHumanStepping } from "../compose/internal/motionHumanStepping";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 
 /**
  * Moves the body's support in whole steps: travelling to a root frame,
@@ -22,53 +32,217 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  */
 export namespace AutoMovieMotionHumanStep {
   /**
-   * Travel to a root frame in whole steps over a window, facing its heading
-   * on arrival.
+   * Walks to a root frame in whole steps between two instants of the act and
+   * stands on its arrival, facing the frame's heading.
    *
-   * Refuses with `base` (axis `target`) when the entry has no planted foot.
+   * Use it for a few steps inside an act whose base is otherwise in place: to
+   * a counter before a reach, back from a door, to the stance
+   * {@link stance} chose. For the act's whole base crossing the floor, use
+   * `AutoMovieMotionHumanBase.travel`; for fighting footwork,
+   * {@link shuffle}; for one push's catch, {@link capture}.
+   *
+   * The target is read once, at `from`; its position is where the root
+   * arrives on the floor and its heading (+Z) the facing. The steps are the
+   * walk planner's from the act's entry: a normal step of `step.length` of
+   * stature, the first and last shortened, each foot rolling over its heel,
+   * flat foot and forefoot with its contact fixed on the floor and swinging
+   * clear between footprints, the weight on the landing foot before the
+   * trailing foot lifts. The part claims the root and both legs from `from` to
+   * the act's end and holds the arrival stance after the last step; the arms
+   * stay free for other parts. Its contacts are each foot's plants and its
+   * events the walk's numbered toe-offs and heel strikes, shifted into the
+   * window. Skill and seed vary the step timing as the walk does.
+   *
+   * Source: step length as a share of stature (Grieve and Gear 1966; Murray,
+   * Drought and Kory 1964); the stance rockers (Perry and Burnfield, Gait
+   * Analysis, 2nd ed.); speed by Froude number (Alexander 1984).
    *
    * @param context The occurrence's context.
    * @param props The phases, the target and the window.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `target` when the entry
+   *   has no planted foot (fix: enter standing); `parameter` on `to` when the
+   *   steps outlast the window, with the earliest feasible second (fix:
+   *   lengthen the window or step nearer).
    */
   export function toward<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IToward<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    return pendingAuthoringMember("AutoMovieMotionHumanStep.toward", "M2", [context, props]);
+    return AutoMovieMotionHumanAuthoring.part(
+      motionHumanStepping.toward(context, props),
+    );
   }
 
   /**
-   * A push caught with capture steps: when the extrapolated centre of mass
-   * (Hof 2005) leaves the support, steps land at the capture point (Pratt et
-   * al. 2006); no step when the base absorbs the push.
+   * Catches a push with capture steps: when the impulse carries the
+   * extrapolated centre of mass outside the support, the feet step to where
+   * it can be caught; when the base absorbs it, nothing moves.
+   *
+   * Use it for a shove, a bump in a crowd or a lurch the body recovers from
+   * on its feet. For a push the body cannot recover from, a fall law; to keep
+   * the centre over the feet without stepping, `AutoMovieMotionHumanBalance`.
+   *
+   * The impulse (newton-seconds, world) acts at `at` on the entry stance,
+   * which must stand on both feet. The engine's balance outcome reads it on
+   * the body's own mass, centre and support: the extrapolated centre
+   * `x + v / omega` against the support and the capture point, the step
+   * length `step.length`, the margin `balance.margin` and a reach of the
+   * walk's longest step. Each capture step swings one foot from `at` on, one
+   * per `step.period`, the foot nearer the first landing first and then
+   * alternating, on a minimum-jerk parabola clearing `step.clearance`; the
+   * root follows the mean of the ankles and keeps its height. The events
+   * `capture<k>` mark each landing; the contacts are each foot's plants. The
+   * defaults read are reported. Skill and seed change nothing here: the
+   * outcome is the push's.
+   *
+   * Source: the extrapolated centre of mass and the margin of stability (Hof,
+   * Gazendam and Sinke 2005); the capture point (Pratt et al. 2006).
    *
    * @param context The occurrence's context.
    * @param props The phases, the impulse and its instant.
-   * @returns The part.
+   * @returns The part: no primitive when the base absorbs the push.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `impulse` when the entry
+   *   does not stand on both feet, or when the push is beyond capture
+   *   (feasible: the impulse the steps catch; fix: a fall, or a smaller
+   *   push); `parameter` on `at` when the steps outlast the act.
    */
   export function capture<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ICapture<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    return pendingAuthoringMember("AutoMovieMotionHumanStep.capture", "M2", [context, props]);
+    const read = (
+      key: IAutoMovieMotionHumanDefault.Key,
+    ): IAutoMovieMotionHumanDefault.INumbered =>
+      AutoMovieMotionHumanDefaults.number(context, { key });
+    const step: IAutoMovieMotionHumanDefault.INumbered = read("step.length");
+    const clearance: IAutoMovieMotionHumanDefault.INumbered =
+      read("step.clearance");
+    const period: IAutoMovieMotionHumanDefault.INumbered = read("step.period");
+    const margin: IAutoMovieMotionHumanDefault.INumbered =
+      read("balance.margin");
+    return AutoMovieMotionHumanAuthoring.part({
+      ...motionHumanStepping.capture(context, props, {
+        step: step.value,
+        clearance: clearance.value,
+        period: period.value,
+        margin: margin.value,
+      }),
+      defaults: [step.use, clearance.use, period.use, margin.use],
+    });
   }
 
   /**
-   * The first candidate stance that brings every goal within reach: staying,
-   * or one adjustment step (Vahrenkamp et al. 2013, base pose selection).
+   * Chooses the base pose for a set of goals: the first candidate, in the
+   * order given, whose stance brings every goal within reach.
    *
-   * Refuses with `reach` (axis `goals`) when no candidate does.
+   * Use it before a reach whose goals may lie beyond the standing body (a
+   * shelf, a far handle, a pair of goals apart). Then walk to the chosen root
+   * with {@link toward} when the candidate is `step`. For one goal's reach
+   * with a lean, `AutoMovieMotionHumanReach.measure` alone.
    *
-   * @param context The occurrence's context.
+   * Each goal is measured from the entry at the act's start
+   * (`AutoMovieMotionHumanReach.measure`): a hand, held prop or arm effector
+   * on its arm, a foot or knee on its leg. `stay` holds when no goal needs a
+   * step (a lean may close it); its root is the entry's. `step` is one
+   * adjustment step of at most `step.length`: the root moves along the
+   * goals' needed steps, weighted by each, far enough that every goal's
+   * needed step is covered along its own direction; its heading is the
+   * entry's. Skill and seed change nothing here.
+   *
+   * Source: base pose selection for reaching (Vahrenkamp, Asfour and Dillmann
+   * 2013); step length as a share of stature (Grieve and Gear 1966).
+   *
+   * @param context The occurrence's context, whose entry is measured.
    * @param props The goals and the candidates in order.
-   * @returns The chosen stance.
+   * @returns The chosen candidate and its root frame, world.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` on `goals` when no candidate
+   *   brings every goal within reach (fix: add a candidate, move the goals
+   *   nearer, or plan a travel first).
    */
   export function stance(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IStanceProps,
   ): IAutoMovieMotionHumanStep.IStance {
-    return pendingAuthoringMember("AutoMovieMotionHumanStep.stance", "M2", [context, props]);
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+      { x: 0, y: 1, z: 0 },
+      entry.yaw,
+    );
+    const needs: INeed[] = props.goals.map(
+      (goal: IAutoMovieMotionHumanEffectorGoal): INeed => {
+        const limb: IAutoMovieMotionHumanReach.Limb = limbOf(
+          goal.effector,
+          context.entry.holds,
+        );
+        const measured: IAutoMovieMotionHumanReach.IMeasured =
+          AutoMovieMotionHumanReach.measure(context, {
+            limb,
+            side: limb.startsWith("left") ? "left" : "right",
+            target: goal.target,
+            seconds: 0,
+            effector: goal.effector,
+            ...(goal.margin === undefined ? {} : { margin: goal.margin }),
+          });
+        const at: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+          target: goal.target,
+          seconds: 0,
+        }).position;
+        const dx: number = at.x - entry.root.x;
+        const dz: number = at.z - entry.root.z;
+        const length: number = Math.hypot(dx, dz);
+        return {
+          step: measured.step,
+          direction:
+            length === 0 ? { x: 0, y: 0, z: 0 } : { x: dx / length, y: 0, z: dz / length },
+        };
+      },
+    );
+    const longest: number = AutoMovieMotionHumanDefaults.number(context, {
+      key: "step.length",
+    }).value;
+    for (const candidate of props.candidates) {
+      if (candidate === "stay") {
+        if (needs.every((need: INeed): boolean => need.step === 0))
+          return { candidate, root: { position: entry.root, rotation } };
+        continue;
+      }
+      const sum: IAutoMovieVector3 = needs.reduce(
+        (total: IAutoMovieVector3, need: INeed): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.addScaled(total, need.direction, need.step),
+        { x: 0, y: 0, z: 0 },
+      );
+      const norm: number = Math.hypot(sum.x, sum.z);
+      if (norm === 0)
+        return { candidate, root: { position: entry.root, rotation } };
+      const along: IAutoMovieVector3 = { x: sum.x / norm, y: 0, z: sum.z / norm };
+      let distance: number = 0;
+      let covered: boolean = true;
+      for (const need of needs) {
+        if (need.step === 0) continue;
+        const cosine: number = AutoMovieEngineVector3.dot(along, need.direction);
+        if (cosine <= 0) {
+          covered = false;
+          break;
+        }
+        distance = Math.max(distance, need.step / cosine);
+      }
+      if (covered && distance <= longest)
+        return {
+          candidate,
+          root: {
+            position: AutoMovieEngineVector3.addScaled(entry.root, along, distance),
+            rotation,
+          },
+        };
+    }
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "goals",
+      value: props.goals.length,
+      reason: `no candidate of ${props.candidates.join(", ")} brings every goal within reach`,
+      fix: "add a candidate, move the goals nearer, or plan a travel first",
+    });
   }
 
   /**
@@ -83,20 +257,28 @@ export namespace AutoMovieMotionHumanStep {
    * mid-delivery to mid-return. For travel to a place in walking steps use
    * {@link toward}.
    *
-   * Result: each moving foot goes from where the entry stood it to the same
-   * place moved by `travel`, on the phases' minimum-jerk progress over its
-   * window, and holds there to the end of the act. A stepping foot is lifted
-   * on a parabola peaking at `step.clearance`; a dragged foot slides on the
-   * floor. The root follows the mean of the two feet's travel, so the pelvis
-   * stays over the base. Each foot's plants are contact windows: before it
-   * leaves and after it stands again; a foot that stays bears throughout, and
-   * a dragged foot bears no plant while it slides.
+   * Result: every step moves the stance rigidly: each foot's place turned
+   * about the pivot's ball (or the middle of the ankles) by `turn` and moved
+   * by `travel`; on a last step that changes `lead`, each foot lands on the
+   * mirror, across the facing through the stance's middle, of the other
+   * foot's place. A moving foot goes from place to place on minimum-jerk
+   * progress over its window, repeated `count` times back to back, and holds
+   * its last place to the end of the act. A stepping foot is lifted on a
+   * parabola peaking at `step.clearance`; a dragged foot slides on the floor;
+   * a pivot foot turns about its ball. The root follows the mean of the two
+   * ankles' displacement and turns its heading with the stance, so the pelvis
+   * stays over the base. Each foot's plants are contact windows between its
+   * swings; a foot that stays or pivots bears throughout, and a dragged foot
+   * bears no plant while it slides. The events `step<k>` close each step.
    *
-   * Refusals: `parameter` on a travel with no horizontal length (axis
-   * `travel`), a first foot that does not land after it lifts (axis `to`), a
-   * follow that does not end after it starts (axis `follow.to`), and a
-   * trailing step that lifts before the first foot lands or a drag that starts
-   * before the first foot lifts (axis `follow.from`).
+   * Refusals: `parameter` on a step that neither travels, turns nor changes
+   * lead (axis `travel`); a pivot with travel or a lead change (axis `pivot`);
+   * a first foot that is the pivot (axis `first`); a first foot that does not
+   * land after it lifts (axis `to`); a follow that does not end after it
+   * starts (axis `follow.to`); a trailing step that lifts before the first
+   * foot lands or a drag that starts before the first foot lifts (axis
+   * `follow.from`); a count that is not a whole number of at least 1, or steps
+   * that outlast the phases (axis `count`).
    *
    * Variation: none of its own; the phases time the windows.
    *
@@ -124,7 +306,49 @@ export namespace AutoMovieMotionHumanStep {
     return AutoMovieMotionHumanAuthoring.part({
       primitives: stepped.primitives,
       contacts: stepped.contacts,
+      events: stepped.events,
       defaults: [clearance.use],
     });
   }
+}
+
+/*
+ * A goal's needed step and its horizontal direction from the entry root.
+ */
+interface INeed {
+  step: number;
+  direction: IAutoMovieVector3;
+}
+
+/*
+ * The limb that carries an effector to its goal, for `stance`'s reach reads:
+ * a hand, elbow or forearm on its arm, a foot or knee on its leg, a held
+ * prop on the arm whose hand holds it at the entry.
+ */
+function limbOf(
+  effector: IAutoMovieMotionHumanEffector,
+  holds: IAutoMovieMotionHumanActionContext["entry"]["holds"],
+): IAutoMovieMotionHumanReach.Limb {
+  switch (effector.type) {
+    case "hand":
+    case "elbow":
+    case "forearm":
+      return `${effector.side}Arm`;
+    case "foot":
+    case "knee":
+      return `${effector.side}Leg`;
+    case "held":
+      if (holds.left === effector.prop) return "leftArm";
+      if (holds.right === effector.prop) return "rightArm";
+      break;
+    default:
+      break;
+  }
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis: "goals",
+    value: effector.type,
+    reason: `a ${effector.type} goal is carried by no limb a stance can bring within reach`,
+    fix: "give stance hand, foot, knee, elbow, forearm or held-prop goals",
+  });
 }

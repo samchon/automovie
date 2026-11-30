@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
+
 import { martialArt as martialArtLaw } from "../../sport/internal/martialArt";
 import { closeStrike as closeStrikeLaw } from "../../striking/internal/closeStrike";
 import { footStrike as footStrikeLaw } from "../../striking/internal/footStrike";
@@ -180,21 +185,21 @@ export namespace AutoMovieMotionHumanStrikeLaws {
    * then the rear; back, the rear then the lead; sideways, the near foot then
    * the far).
    *
-   * Each step moves the whole stance by its length along the direction in the
-   * body's line frame: the first foot swings in the first half of the step, the
-   * second follows in the second, each on a minimum-jerk path lifted clear of
-   * the floor, while the root carries the body on its own minimum-jerk profile
-   * and the guard rides on the trunk. The step length defaults to half a stance
-   * length (the kickboxing research's step share) and the step period scales
-   * with the leg by dynamic similarity (`PERIOD`, Alexander 1984): 0.35 s on a
-   * 0.93 m hip, about three steps a second, inside the 2 to 3.5 steps a second
-   * of the ring-movement reading (provisional).
+   * Each step moves the whole stance by its length along its line from the
+   * rear foot to the lead (`AutoMovieMotionHumanStep.shuffle`): the first foot
+   * swings in the first half of the step and the second follows in the second,
+   * once the first has landed, each on a minimum-jerk path lifted clear of the
+   * floor, while the root follows the mean of the two feet and the gloves keep
+   * the guard (`AutoMovieMotionHumanGuard.hold`). The step length defaults to
+   * `step.stanceShare` of the stance the performer stands in and the step
+   * period to `step.period`, about three steps a second, inside the 2 to 3.5
+   * steps a second of the ring-movement reading. A turn in place pivots on the
+   * lead foot's ball, and a changed lead lands the last step mirrored.
    *
-   * An interrupted step hands its bearing foot and airborne placements to the
-   * next one. The inherited swing lands before the bearing foot lifts, using
-   * the next step's own clock.
+   * An interrupted step's airborne foot lands first.
    */
-  export import step = stepLaw;
+  export const step: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStep.IParams> =
+    stepLaw;
 
   /*
    * Martial-art forms other than kickboxing: the karate horse stance

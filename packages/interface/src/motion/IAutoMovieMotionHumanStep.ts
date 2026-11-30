@@ -11,15 +11,15 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
  * crossing (IBA coaching manual pp. 36 to 39: forward, the lead foot then the
  * rear; back, the rear then the lead; sideways, the near foot then the far).
  *
- * Each step moves the whole stance by its length along the direction in the
- * body's line frame: the first foot swings in the first half of the step, the
- * second follows in the second, each on a minimum-jerk path lifted clear of the
- * floor, while the root carries the body on its own minimum-jerk profile and
- * the guard rides on the trunk. The step length defaults to half a stance
- * length (the kickboxing research's step share) and the step period to 0.35 s,
- * about three steps a second, inside the 2 to 3.5 steps a second of the
- * ring-movement reading (provisional). A supplied turn or changed lead plans a
- * different support schedule.
+ * Each step moves the whole stance by its length along its line from the rear
+ * foot to the lead: the first foot swings in the first half of the step, the
+ * second follows in the second once the first has landed, each on a
+ * minimum-jerk path lifted clear of the floor, while the root follows the mean
+ * of the two feet and the gloves keep the guard. The step length defaults to
+ * `step.stanceShare` of the stance and the step period to `step.period`, about
+ * three steps a second, inside the 2 to 3.5 steps a second of the ring-movement
+ * reading. A turn in place pivots on the lead foot's ball; a changed lead lands
+ * the last step mirrored.
  */
 export namespace IAutoMovieMotionHumanStep {
   /**
@@ -66,9 +66,11 @@ export namespace IAutoMovieMotionHumanStep {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /**
-     * How far the stance travels, metres, world; its vertical part is ignored.
-     * Each moving foot ends this far from where it stood, and the root follows
-     * the mean of the two feet's travel, so it stays over the base.
+     * How far the stance travels in each step, metres, world; its vertical
+     * part is ignored. Each moving foot lands this far from where the turned
+     * stance would put it, and the root follows the mean of the two feet's
+     * travel, so it stays over the base. It may be zero only for a step that
+     * turns or changes lead.
      */
     travel: IAutoMovieVector3;
 
@@ -90,6 +92,37 @@ export namespace IAutoMovieMotionHumanStep {
      * step-in that lengthens the stance does.
      */
     follow?: IFollow<Instant>;
+
+    /**
+     * How many times the step repeats, back to back, a whole number of at
+     * least 1; 1 when absent. Each repetition takes the span from `from` to the
+     * later of `to` and the follow's end, and the event `step<k>` names the end
+     * of the k-th; the phases must last them all.
+     */
+    count?: number;
+
+    /**
+     * The stance's turn about world +Y per step, degrees, positive toward the
+     * performer's left; 0 when absent. The stance turns about `pivot`'s ball,
+     * or about the middle of the two ankles when absent, and the root's
+     * heading turns with it.
+     */
+    turn?: number;
+
+    /**
+     * The foot whose ball stays on the floor while the stance turns about it
+     * (a stationary turn on the lead foot); that foot turns in place and does
+     * not swing. None when absent.
+     */
+    pivot?: "left" | "right";
+
+    /**
+     * The lead to finish with, on the last step: when it differs from the
+     * entry's, each foot of the last step lands on the mirror, across the
+     * facing through the stance's middle, of where the other foot stood, so
+     * the stance changes lead. The entry's lead when absent.
+     */
+    lead?: "left" | "right";
   }
 
   /**
@@ -137,17 +170,16 @@ export namespace IAutoMovieMotionHumanStep {
 
     /**
      * How many steps, a whole number of at least 1; 1 when absent. Each step
-     * takes the body's step period, 0.35 s at the reference hip and shorter on
-     * a shorter leg (`step.PERIOD`, about three steps a second, provisional),
-     * so the phrase lasts about `steps` times that.
+     * takes the default `step.period` (0.35 s, about three steps a second), so
+     * the phrase lasts `steps` times that.
      */
     steps?: number;
 
     /**
-     * Each step's length, metres. A turning or lead-changing phrase may be in
-     * place (zero). When absent, turns and lead changes stay in place and
-     * straight steps travel half a stance length (`step.STEP_SHARE`, 1.2
-     * shoulder widths long: {@link IAutoMovieMotionHumanStrikingStance}).
+     * Each step's length, metres, at most the length of the stance the
+     * performer stands in. A turning or lead-changing phrase may be in place
+     * (zero). When absent, turns and lead changes stay in place and straight
+     * steps travel `step.stanceShare` (a half) of that stance's length.
      */
     length?: number;
 

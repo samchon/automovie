@@ -20,10 +20,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { step } from "../../striking/internal/step";
 import { touch } from "./touch";
 
 /*
@@ -31,7 +31,7 @@ import { touch } from "./touch";
  * (`IAutoMovieMotionHumanLungeGrab`), as a shambler breaks from its walk. The
  * grab is the stage-fight grab, both palms squeezing the victim's regions
  * (`touch`), planned from where the lunge leaves the body: the leading foot
- * steps long toward the victim over one step period (`step.period`) while the
+ * steps long toward the victim over one step period (the default `step.period`) while the
  * rear foot stays planted, and the root travels the length the arms lack on one
  * minimum-jerk profile, ending between the feet, so the hands reach as the body
  * arrives. The lunge's length is what the arms lack to reach the regions from
@@ -177,7 +177,10 @@ export namespace lungeGrab {
 
     // The lunge: the leading foot steps the length, the rear foot stays.
     const duration: number = grabbed.duration;
-    const lunge: number = Math.min(step.period(context.body), duration - SHIFT);
+    const lunge: number = Math.min(
+      AutoMovieMotionHumanDefaults.number(context, { key: "step.period" }).value,
+      duration - SHIFT,
+    );
     const from: IAutoMovieVector3 = entry.feet[side].ankle;
     const to: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       from,

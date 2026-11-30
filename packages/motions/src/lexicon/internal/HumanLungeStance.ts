@@ -15,10 +15,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
-import { step } from "../../striking/internal/step";
 import { HumanLungePivot } from "./HumanLungePivot";
 
 /*
@@ -51,7 +51,9 @@ export function HumanLungeStance(
   };
 
   // The horse's bearing from the centre, read on a grid of half swings and unwrapped from the entry's heading.
-  const swing: number = step.period(body);
+  const swing: number = AutoMovieMotionHumanDefaults.number(context, {
+    key: "step.period",
+  }).value;
   const dt: number = swing / 2;
   function raw(time: number): number {
     const frame: IAutoMovieRigidTransform = support.frame(context.start + time);

@@ -1,86 +1,129 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanStep,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AutoMovieMotionHumanLeg } from "./AutoMovieMotionHumanLeg";
 
 /*
- * The primitives of one fighting-stance step (`AutoMovieMotionHumanStep.shuffle`):
- * each moving foot from where the entry stood it to the same place moved by
- * the travel, on its own window, and the root carried by the mean of the two
- * feet's travel so the pelvis stays over the base.
+ * The primitives of fighting-stance steps (`AutoMovieMotionHumanStep.shuffle`).
  *
- * A stepping foot rides `AutoMovieMotionHumanLeg.arc` on the phases'
- * minimum-jerk progress, lifted by the clearance; a dragged foot rides the same
- * progress with no lift. Each foot holds its landed place to the end of the
- * act, so the base never takes it back. The plants are each foot's windows on
- * the floor, as shares of the act's duration; a dragged foot bears no plant
- * while it slides.
+ * Every step moves the stance rigidly, closed form: each foot's place is
+ * turned about the pivot's ball (or the middle of the two ankles) by the turn
+ * and moved by the travel; on a last step that changes lead, each foot lands
+ * on the mirror, across the facing through the stance's middle, of the other
+ * foot's place instead. A swinging foot rides `AutoMovieMotionHumanLeg.arc`
+ * from its place to the next on minimum-jerk progress over its window
+ * (Flash and Hogan 1985), lifted by the clearance when it steps and not at
+ * all when it is dragged; a pivot foot turns about its ball on the floor. The
+ * root follows the mean of the two ankles' displacement and turns its heading
+ * with the stance. Each foot holds its last place to the end of the act, so
+ * the base never takes it back.
  */
 export function motionHumanShuffle<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
   clearance: number,
 ): motionHumanShuffle.IResult {
+  const phases: IAutoMovieMotionHumanPhases<Instant> = props.phases;
   const travel: IAutoMovieVector3 = { x: props.travel.x, y: 0, z: props.travel.z };
-  if (!(AutoMovieEngineVector3.length(travel) > 0))
+  const turn: number = props.turn ?? 0;
+  const count: number = props.count ?? 1;
+  if (!(Number.isInteger(count) && count >= 1))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "count",
+      value: count,
+      feasible: { kind: "range", minimum: 1, maximum: null, unit: "", whole: true },
+      reason: `${count} is not a whole number of steps`,
+      fix: "give a whole number of steps of at least 1",
+    });
+  const entry: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
+    context.entry.feet;
+  const facing: IAutoMovieVector3 = heading(context.entry.posture.yaw);
+  const entryLead: AutoMovieHumanSide =
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(entry.right.ankle, entry.left.ankle),
+      facing,
+    ) > 0
+      ? "right"
+      : "left";
+  const swap: boolean = props.lead !== undefined && props.lead !== entryLead;
+  const moving: boolean = AutoMovieEngineVector3.length(travel) > 0;
+  if (!moving && turn === 0 && !swap)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "travel",
       value: props.travel,
-      reason: "the stance's step travels no horizontal distance",
-      fix: "give a horizontal travel in metres, or leave the feet to the base",
+      reason: "the step neither travels, turns nor changes lead",
+      fix: "give a horizontal travel in metres, a turn or a new lead, or leave the feet to the base",
     });
-  const feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
-    context.entry.feet;
-  const first: AutoMovieHumanSide =
-    props.first ??
-    (AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(feet.right.ankle, feet.left.ankle),
-      travel,
-    ) > 0
-      ? "right"
-      : "left");
-  const other: AutoMovieHumanSide = first === "left" ? "right" : "left";
-  const duration: number = props.phases.duration;
-  const lift: number = props.phases.at(props.from);
-  const land: number = props.phases.at(props.to);
-  if (!(land > lift))
+  if (props.pivot !== undefined && (moving || swap))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
-      axis: "to",
-      value: props.to,
-      feasible: { kind: "range", minimum: lift, maximum: null, unit: "s", open: "minimum" },
-      reason: `the first foot lands at ${land} s, not after it lifts at ${lift} s`,
-      fix: "land the first foot at an instant after the one it lifts at",
+      axis: "pivot",
+      value: props.pivot,
+      reason: "a pivot foot turns in place, so its stance cannot travel or change lead",
+      fix: "drop the pivot, or give no travel and keep the lead",
     });
+  // The foot that moves first: the foot that is not the pivot; an airborne
+  // entry foot, which lands first; the old rear foot of a lead change; else
+  // the foot farther along the travel.
+  const airborne: AutoMovieHumanSide | undefined = (
+    ["left", "right"] as const
+  ).find((side: AutoMovieHumanSide): boolean => !context.entry.feet[side].planted);
+  if (props.first !== undefined && props.first === props.pivot)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "first",
+      value: props.first,
+      reason: "the pivot foot turns in place, so it cannot step first",
+      fix: "step first with the foot that is not the pivot",
+    });
+  const first: AutoMovieHumanSide =
+    props.first ??
+    (props.pivot === undefined ? undefined : other(props.pivot)) ??
+    airborne ??
+    (swap
+      ? other(entryLead)
+      : AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(entry.right.ankle, entry.left.ankle),
+            moving ? travel : facing,
+          ) > 0
+        ? "right"
+        : "left");
+  const second: AutoMovieHumanSide = other(first);
+
+  // The first repetition's windows, in seconds.
+  const lift: number = phases.at(props.from);
+  const land: number = phases.at(props.to);
+  ordered("to", props.to, lift, land);
   const follow: IAutoMovieMotionHumanStep.IFollow<Instant> | undefined =
     props.follow;
-  const window: readonly [number, number] | undefined =
+  const trail: readonly [number, number] | undefined =
     follow === undefined
       ? undefined
-      : [props.phases.at(follow.from), props.phases.at(follow.to)];
-  if (follow !== undefined && window !== undefined) {
-    if (!(window[1] > window[0]))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "follow.to",
-        value: follow.to,
-        feasible: { kind: "range", minimum: window[0], maximum: null, unit: "s", open: "minimum" },
-        reason: `the following foot stands again at ${window[1]} s, not after it starts at ${window[0]} s`,
-        fix: "end the follow at an instant after the one it starts at",
-      });
+      : [phases.at(follow.from), phases.at(follow.to)];
+  if (follow !== undefined && trail !== undefined) {
+    ordered("follow.to", follow.to, trail[0], trail[1]);
     const earliest: number = follow.type === "step" ? land : lift;
-    if (window[0] < earliest - 1e-9)
+    if (trail[0] < earliest - 1e-9)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "follow.from",
@@ -88,100 +131,192 @@ export function motionHumanShuffle<Instant extends string>(
         feasible: { kind: "range", minimum: earliest, maximum: null, unit: "s" },
         reason:
           follow.type === "step"
-            ? `the trailing foot would lift at ${window[0]} s, before the first lands at ${land} s`
-            : `the trailing foot would slide at ${window[0]} s, before the first lifts at ${lift} s`,
+            ? `the trailing foot would lift at ${trail[0]} s, before the first lands at ${land} s`
+            : `the trailing foot would slide at ${trail[0]} s, before the first lifts at ${lift} s`,
         fix:
           follow.type === "step"
             ? "lift the trailing foot once the first has landed, or drag it"
             : "start the drag once the first foot has lifted",
       });
   }
-  // A foot's share of its travel at a second: the phases' minimum-jerk
-  // progress over its window, 0 for a foot that stays.
-  function moved(side: AutoMovieHumanSide, seconds: number): number {
-    if (side === first) return props.phases.share(props.from, props.to, seconds);
-    return follow === undefined
-      ? 0
-      : props.phases.share(follow.from, follow.to, seconds);
-  }
-  function foot(
-    side: AutoMovieHumanSide,
-    span: readonly [number, number],
-    rise: number,
-  ): IAutoMovieMotionHumanPrimitive {
-    const arc: (progress: number) => IAutoMovieMotionHumanFoot.IPlacement =
-      AutoMovieMotionHumanLeg.prepareArc(
-        feet[side],
-        {
-          ankle: AutoMovieEngineVector3.add(feet[side].ankle, travel),
-          rotation: feet[side].rotation,
-        },
-        rise,
+  const span: number = Math.max(land, trail?.[1] ?? land) - lift;
+  const duration: number = phases.duration;
+  if (lift + count * span > duration + 1e-9)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "count",
+      value: count,
+      feasible: {
+        kind: "range",
+        minimum: 1,
+        maximum: Math.max(1, Math.floor((duration - lift) / span + 1e-9)),
+        unit: "",
+        whole: true,
+      },
+      reason: `${count} steps of ${span} s from ${lift} s outlast the ${duration} s phases`,
+      fix: "take fewer steps, or lengthen the phases",
+    });
+
+  // Each foot's places, entry first, and its window in every repetition.
+  const places: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement[]> = {
+    left: [entry.left],
+    right: [entry.right],
+  };
+  for (let k: number = 0; k < count; ++k) {
+    const left: IAutoMovieMotionHumanFoot.IPlacement = places.left[k]!;
+    const right: IAutoMovieMotionHumanFoot.IPlacement = places.right[k]!;
+    const centre: IAutoMovieVector3 =
+      props.pivot === undefined
+        ? AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(left.ankle, right.ankle), 0.5)
+        : HumanFoot.point(context.body, props.pivot, "ball", props.pivot === "left" ? left : right);
+    const mirrored: boolean = swap && k === count - 1;
+    const facingK: IAutoMovieVector3 = heading(context.entry.posture.yaw + turn * k);
+    for (const side of ["left", "right"] as const) {
+      const from: IAutoMovieMotionHumanFoot.IPlacement = mirrored
+        ? mirror(side === "left" ? right : left, centre, facingK)
+        : side === "left"
+          ? left
+          : right;
+      places[side].push(
+        side === props.pivot
+          ? HumanFoot.pivot(
+              context.body,
+              side,
+              { type: "socket", socket: "ball" },
+              centre,
+              HumanFoot.heading(from.rotation) + turn,
+              HumanFoot.pitch(from.rotation),
+            )
+          : turned(from, centre, turn, travel),
       );
+    }
+  }
+  function windowOf(side: AutoMovieHumanSide, k: number): readonly [number, number] | undefined {
+    const shift: number = k * span;
+    if (side === props.pivot) return [lift + shift, lift + shift + span];
+    if (side === first) return [lift + shift, land + shift];
+    return trail === undefined ? undefined : [trail[0] + shift, trail[1] + shift];
+  }
+  // A foot's place at a second: held between windows, on its arc within one.
+  function place(side: AutoMovieHumanSide): (seconds: number) => IAutoMovieMotionHumanFoot.IPlacement {
+    const rise: number =
+      side === props.pivot ||
+      (side === second && follow?.type === "drag")
+        ? 0
+        : clearance;
+    const arcs: ((progress: number) => IAutoMovieMotionHumanFoot.IPlacement)[] =
+      Array.from({ length: count }, (_: unknown, k: number) =>
+        side === props.pivot
+          ? (progress: number): IAutoMovieMotionHumanFoot.IPlacement =>
+              HumanFoot.pivot(
+                context.body,
+                side,
+                { type: "socket", socket: "ball" },
+                HumanFoot.point(context.body, side, "ball", places[side][k]!),
+                HumanFoot.heading(places[side][k]!.rotation) + turn * progress,
+                HumanFoot.pitch(places[side][k]!.rotation),
+              )
+          : AutoMovieMotionHumanLeg.prepareArc(places[side][k]!, places[side][k + 1]!, rise),
+      );
+    return (seconds: number): IAutoMovieMotionHumanFoot.IPlacement => {
+      for (let k: number = 0; k < count; ++k) {
+        const w: readonly [number, number] | undefined = windowOf(side, k);
+        if (w === undefined) return places[side][0]!;
+        if (seconds < w[0]) return places[side][k]!;
+        if (seconds <= w[1]) return arcs[k]!(progress(w, seconds));
+      }
+      return places[side][count]!;
+    };
+  }
+  const placed: Record<AutoMovieHumanSide, (seconds: number) => IAutoMovieMotionHumanFoot.IPlacement> = {
+    left: place("left"),
+    right: place("right"),
+  };
+  // Whether a foot bears on the floor: outside its swings, and through a
+  // pivot.
+  function bearing(side: AutoMovieHumanSide, seconds: number): boolean {
+    if (side === props.pivot) return true;
+    for (let k: number = 0; k < count; ++k) {
+      const w: readonly [number, number] | undefined = windowOf(side, k);
+      if (w === undefined) return true;
+      if (seconds > w[0] && seconds < w[1]) return false;
+    }
+    return true;
+  }
+  function leg(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive[] {
+    if (windowOf(side, 0) === undefined) return [];
     const primitive: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.place({
       body: context.body,
       side,
-      from: span[0],
+      from: lift,
       to: duration,
       placement: (
         _: IAutoMovieMotionHumanPosture,
         seconds: number,
-      ): IAutoMovieMotionHumanFoot.IPlacement => arc(moved(side, seconds)),
-      planted: (seconds: number): boolean =>
-        seconds <= span[0] || seconds >= span[1],
+      ): IAutoMovieMotionHumanFoot.IPlacement => placed[side](seconds),
+      planted: (seconds: number): boolean => bearing(side, seconds),
     });
-    return { ...primitive, reads: ["root", `${side}Leg`] };
+    return [{ ...primitive, reads: ["root", `${side}Leg`] }];
   }
-  const primitives: IAutoMovieMotionHumanPrimitive[] = [
-    foot(first, [lift, land], clearance),
-    ...(follow === undefined || window === undefined
-      ? []
-      : [foot(other, window, follow.type === "step" ? clearance : 0)]),
-    {
-      channels: ["root"],
-      from: lift,
-      to: duration,
-      write: (
-        posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieMotionHumanPosture => ({
+  function displaced(side: AutoMovieHumanSide, seconds: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.subtract(placed[side](seconds).ankle, entry[side].ankle);
+  }
+  // The stance's turn so far: each repetition's share of its whole span.
+  function turnedBy(seconds: number): number {
+    let sum: number = 0;
+    for (let k: number = 0; k < count; ++k)
+      sum += progress([lift + k * span, lift + (k + 1) * span], seconds);
+    return turn * sum;
+  }
+  const root: IAutoMovieMotionHumanPrimitive = {
+    channels: ["root"],
+    from: lift,
+    to: duration,
+    write: (posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieMotionHumanPosture => {
+      const mean: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(displaced("left", seconds), displaced("right", seconds)),
+        0.5,
+      );
+      return {
         ...posture,
-        root: AutoMovieEngineVector3.add(
-          posture.root,
-          AutoMovieEngineVector3.scale(
-            travel,
-            (moved("left", seconds) + moved("right", seconds)) / 2,
-          ),
-        ),
-      }),
+        root: AutoMovieEngineVector3.add(posture.root, { x: mean.x, y: 0, z: mean.z }),
+        yaw: posture.yaw + turnedBy(seconds),
+      };
     },
-  ];
-  // Each foot's plants: before it leaves and after it stands again; a foot
-  // that stays bears throughout.
-  function plants(
-    side: AutoMovieHumanSide,
-    span: readonly [number, number] | undefined,
-  ): IAutoMovieMotionHumanContactWindow[] {
-    const ground = { kind: "ground" } as const;
-    if (span === undefined)
-      return [{ part: `${side}Foot`, kind: "plant", from: 0, to: 1, support: ground }];
-    return [
-      { part: `${side}Foot`, kind: "plant", from: 0, to: span[0] / duration, support: ground },
-      { part: `${side}Foot`, kind: "plant", from: span[1] / duration, to: 1, support: ground },
-    ];
+  };
+  // Each foot's plants, as shares of the act: between its swings, and
+  // through a pivot.
+  const ground = { kind: "ground" } as const;
+  function plants(side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] {
+    const out: IAutoMovieMotionHumanContactWindow[] = [];
+    let open: number = 0;
+    for (let k: number = 0; k < count && side !== props.pivot; ++k) {
+      const w: readonly [number, number] | undefined = windowOf(side, k);
+      if (w === undefined) break;
+      out.push({ part: `${side}Foot`, kind: "plant", from: open / duration, to: w[0] / duration, support: ground });
+      open = w[1];
+    }
+    out.push({ part: `${side}Foot`, kind: "plant", from: open / duration, to: 1, support: ground });
+    return out;
   }
+  const events: IAutoMovieMotionEvent[] = Array.from(
+    { length: count },
+    (_: unknown, k: number): IAutoMovieMotionEvent => ({
+      name: `step${k + 1}`,
+      share: (lift + (k + 1) * span) / duration,
+    }),
+  );
   return {
-    primitives,
-    contacts: [
-      ...plants(first, [lift, land]),
-      ...plants(other, window),
-    ],
+    primitives: [...leg("left"), ...leg("right"), root],
+    contacts: [...plants("left"), ...plants("right")],
+    events,
     first,
   };
 }
 export namespace motionHumanShuffle {
   /*
-   * The step's primitives, its feet's plants and the foot that moved first.
+   * The steps' primitives, their feet's plants, their events and the foot
+   * that moved first.
    */
   export interface IResult {
     /*
@@ -195,8 +330,98 @@ export namespace motionHumanShuffle {
     contacts: IAutoMovieMotionHumanContactWindow[];
 
     /*
+     * `step<k>` at the end of each repetition, as shares of the act.
+     */
+    events: IAutoMovieMotionEvent[];
+
+    /*
      * The foot that moved first.
      */
     first: AutoMovieHumanSide;
   }
+}
+
+/*
+ * Refuses a window that does not close after it opens, on its axis.
+ */
+function ordered(axis: string, value: string, from: number, to: number): void {
+  if (!(to > from))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis,
+      value,
+      feasible: { kind: "range", minimum: from, maximum: null, unit: "s", open: "minimum" },
+      reason: `the window closes at ${to} s, not after it opens at ${from} s`,
+      fix: "close the window at an instant after the one that opens it",
+    });
+}
+
+/*
+ * The minimum-jerk progress over a window at a second, held at both ends.
+ */
+function progress(window: readonly [number, number], seconds: number): number {
+  return AutoMovieEngineMotionSampling.minimumJerkShare(
+    Math.min(1, Math.max(0, (seconds - window[0]) / (window[1] - window[0]))),
+  );
+}
+
+/*
+ * The other side.
+ */
+function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
+  return side === "left" ? "right" : "left";
+}
+
+/*
+ * The horizontal unit forward of a heading, degrees about +Y.
+ */
+function heading(yaw: number): IAutoMovieVector3 {
+  const r: number = (yaw * Math.PI) / 180;
+  return { x: Math.sin(r), y: 0, z: Math.cos(r) };
+}
+
+/*
+ * A foot's place turned about a vertical axis through a centre and moved.
+ */
+function turned(
+  foot: IAutoMovieMotionHumanFoot.IPlacement,
+  centre: IAutoMovieVector3,
+  turn: number,
+  travel: IAutoMovieVector3,
+): IAutoMovieMotionHumanFoot.IPlacement {
+  const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, turn);
+  const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(foot.ankle, centre);
+  return {
+    ankle: AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(centre, AutoMovieEngineQuaternion.rotateVector(yaw, arm)),
+      travel,
+    ),
+    rotation: AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(yaw, foot.rotation)),
+  };
+}
+
+/*
+ * A foot's place reflected across the vertical plane through a centre that
+ * contains the facing: the ankle mirrored, and the rotation reflected, its
+ * axis's part along the plane's normal kept and the rest reversed.
+ */
+function mirror(
+  foot: IAutoMovieMotionHumanFoot.IPlacement,
+  centre: IAutoMovieVector3,
+  facing: IAutoMovieVector3,
+): IAutoMovieMotionHumanFoot.IPlacement {
+  const normal: IAutoMovieVector3 = { x: facing.z, y: 0, z: -facing.x };
+  const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(foot.ankle, centre);
+  const across: number = AutoMovieEngineVector3.dot(arm, normal);
+  const q: IAutoMovieQuaternion = foot.rotation;
+  const along: number = q.x * normal.x + q.y * normal.y + q.z * normal.z;
+  return {
+    ankle: AutoMovieEngineVector3.subtract(foot.ankle, AutoMovieEngineVector3.scale(normal, 2 * across)),
+    rotation: AutoMovieEngineQuaternion.normalize({
+      x: -q.x + 2 * along * normal.x,
+      y: -q.y + 2 * along * normal.y,
+      z: -q.z + 2 * along * normal.z,
+      w: q.w,
+    }),
+  };
 }
