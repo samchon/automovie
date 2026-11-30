@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -59,7 +63,9 @@ export namespace AquaticPosture {
     const joints: ReturnType<typeof prepareHumanShapeBlend> =
       prepareHumanShapeBlend(from.joints, to.joints);
     return (share: number): IAutoMovieMotionHumanPosture => {
-      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, share)));
+      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        Math.min(1, Math.max(0, share)),
+      );
       return {
         ...to,
         root: AutoMovieEngineVector3.lerp(from.root, to.root, u),
@@ -102,13 +108,61 @@ export namespace AquaticPosture {
       body,
       requested,
     );
+    // A bone's place depends only on its ancestors' turns. A limb fit sets
+    // only its own chain's joints, so a limb whose chain holds no ancestor of
+    // a requested bone moves none of them: a hip, a hip joint or a shoulder
+    // joint needs no limb fitted at all. Those goals are dropped before the
+    // resolve, prepared once here; a goal riding a dropped limb's bone keeps
+    // that limb (`IAutoMovieHumanLimbGoal.on`). The same pruning as
+    // ozz-animation's `LocalToModelJob` `from`/`to`, which limits the update
+    // to the part of the hierarchy asked for (744eb9d,
+    // include/ozz/animation/runtime/local_to_model_job.h).
+    const needed: ReadonlySet<Limb> = new Set(
+      LIMBS.filter((limb: Limb): boolean =>
+        DESCENDANTS[limb].some((pattern: RegExp): boolean =>
+          bones.some((bone: AutoMovieHumanoidBone): boolean =>
+            pattern.test(bone),
+          ),
+        ),
+      ),
+    );
+    const digits: boolean = bones.some((bone: AutoMovieHumanoidBone): boolean =>
+      DIGIT.test(bone),
+    );
+    function demanded(
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture {
+      const kept: Set<Limb> = new Set(needed);
+      for (let grown: boolean = true; grown; ) {
+        grown = false;
+        for (const limb of kept) {
+          const on: AutoMovieHumanoidBone | undefined = posture.limbs[limb]?.on;
+          const rider: Limb | undefined =
+            on === undefined
+              ? undefined
+              : LIMBS.find((other: Limb): boolean => CHAIN[other].test(on));
+          if (rider !== undefined && !kept.has(rider)) {
+            kept.add(rider);
+            grown = true;
+          }
+        }
+      }
+      if (kept.size === LIMBS.length && digits) return posture;
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
+      for (const limb of kept)
+        if (posture.limbs[limb] !== undefined)
+          limbs[limb] = posture.limbs[limb];
+      const out: IAutoMovieMotionHumanPosture = { ...posture, limbs };
+      if (!digits) delete out.digits;
+      return out;
+    }
     return (
       posture: IAutoMovieMotionHumanPosture,
     ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
       read(
         resolveHumanPosture.seeded(
           body,
-          posture,
+          demanded(posture),
           undefined,
           {},
           undefined,
@@ -174,3 +228,47 @@ export namespace AquaticPosture {
     );
   }
 }
+
+/*
+ * A limb whose goal a resolve fits.
+ */
+type Limb = "leftArm" | "rightArm" | "leftLeg" | "rightLeg";
+
+/*
+ * The limbs, in a fixed order.
+ */
+const LIMBS: readonly Limb[] = ["leftArm", "rightArm", "leftLeg", "rightLeg"];
+
+/*
+ * The bones each limb's fit moves the place of: those below its chain's first
+ * bone (`HumanLimbFit.chain`), the digits of an arm's hand included.
+ */
+const DESCENDANTS: Readonly<Record<Limb, readonly RegExp[]>> = {
+  leftArm: [
+    /^leftLowerArm$/,
+    /^leftHand$/,
+    /^left(Thumb|Index|Middle|Ring|Little)/,
+  ],
+  rightArm: [
+    /^rightLowerArm$/,
+    /^rightHand$/,
+    /^right(Thumb|Index|Middle|Ring|Little)/,
+  ],
+  leftLeg: [/^leftLowerLeg$/, /^leftFoot$/, /^leftToes$/],
+  rightLeg: [/^rightLowerLeg$/, /^rightFoot$/, /^rightToes$/],
+};
+
+/*
+ * The bones of each limb's own chain, which a goal riding the limb reads.
+ */
+const CHAIN: Readonly<Record<Limb, RegExp>> = {
+  leftArm: /^left(UpperArm|LowerArm|Hand)$/,
+  rightArm: /^right(UpperArm|LowerArm|Hand)$/,
+  leftLeg: /^left(UpperLeg|LowerLeg|Foot)$/,
+  rightLeg: /^right(UpperLeg|LowerLeg|Foot)$/,
+};
+
+/*
+ * A digit bone, whose goals a resolve fits after the hands.
+ */
+const DIGIT: RegExp = /(Thumb|Index|Middle|Ring|Little)/;
