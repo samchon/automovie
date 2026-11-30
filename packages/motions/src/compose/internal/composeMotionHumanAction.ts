@@ -62,19 +62,25 @@ export function composeMotionHumanAction(
   if (Math.abs(props.base.duration - duration) > 1e-6)
     throw new Error("A composed action's base lasts as long as its clock");
   const lean: IAutoMovieMotionHumanModifier | undefined = props.lean;
-  // With a lean, every primitive that writes an arm writes after the lean,
-  // which itself follows every other primitive.
-  function armed(p: IAutoMovieMotionHumanPrimitive): boolean {
-    return p.channels.includes("leftArm") || p.channels.includes("rightArm");
+  // The lean is prepared before the arm writers and the primitives that need
+  // their posed results. Those dependent primitives follow the arm writers.
+  function followsLean(p: IAutoMovieMotionHumanPrimitive): boolean {
+    return (
+      p.afterArms === true ||
+      p.channels.includes("leftArm") ||
+      p.channels.includes("rightArm")
+    );
   }
   function rank(p: IAutoMovieMotionHumanPrimitive): number {
+    const channel: number = Math.min(
+      ...p.channels.map((c: AutoMovieMotionHumanChannel): number =>
+        HumanChannels.ORDER.indexOf(c),
+      ),
+    );
+    if (p.afterArms === true) return 2 * HumanChannels.ORDER.length + channel;
     return (
-      (lean !== undefined && armed(p) ? HumanChannels.ORDER.length : 0) +
-      Math.min(
-        ...p.channels.map((c: AutoMovieMotionHumanChannel): number =>
-          HumanChannels.ORDER.indexOf(c),
-        ),
-      )
+      (lean !== undefined && followsLean(p) ? HumanChannels.ORDER.length : 0) +
+      channel
     );
   }
   const primitives: IAutoMovieMotionHumanPrimitive[] = props.primitives
@@ -95,12 +101,12 @@ export function composeMotionHumanAction(
         pair: [IAutoMovieMotionHumanPrimitive, number, number],
       ): IAutoMovieMotionHumanPrimitive => pair[0],
     );
-  // The lean applies to the prefix of the primitives that write no arm.
+  // The lean applies to the prefix before arm-dependent primitives.
   const boundary: number =
     lean === undefined
       ? primitives.length
       : primitives.filter(
-          (p: IAutoMovieMotionHumanPrimitive): boolean => !armed(p),
+          (p: IAutoMovieMotionHumanPrimitive): boolean => !followsLean(p),
         ).length;
   for (const p of primitives) {
     if (p.channels.length === 0)

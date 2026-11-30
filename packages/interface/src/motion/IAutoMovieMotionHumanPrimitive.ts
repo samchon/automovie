@@ -21,6 +21,14 @@ export interface IAutoMovieMotionHumanPrimitive {
   channels: readonly AutoMovieMotionHumanChannel[];
 
   /**
+   * Compose this primitive after the arms, including when it writes only a
+   * hand. A prepared movement that fits the fingers on the transported wrist
+   * needs the arm writers in its preceding posture. Other primitives use the
+   * usual channel order.
+   */
+  afterArms?: true;
+
+  /**
    * Hand channels whose fingers it plays over its window after the hands' own
    * primitives: a planned arm's finger state, which its plan carries in joint
    * space and the composition plays unchanged, as MoveIt's grasp carries its

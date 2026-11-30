@@ -423,6 +423,7 @@ export namespace AutoMovieMotionHumanHand {
       primitives: [
         {
           channels: [`${props.side}Hand`],
+          afterArms: true,
           from,
           to,
           prepare: solve,
