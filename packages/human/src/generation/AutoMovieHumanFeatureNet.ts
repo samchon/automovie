@@ -50,6 +50,17 @@ export namespace AutoMovieHumanFeatureNet {
      * stand on their frame.
      */
     axis: AutoMovieVector3Tuple;
+
+    /**
+     * The heights stand along the base's own normal instead of `axis` (`IAutoMovieLoftRelief.bearing`): `normal` gives the base's unit
+     * world normal at a chart address, out of the wall, and `turn` a world direction square to `axis`. Each control's turn and tilt are
+     * read off the normal at its Greville point, so the field reproduces the wall's normal at the controls and runs smoothly between them.
+     * A height then stays square to a face that curls away from `axis`, where along `axis` it would run along the face.
+     */
+    stand?: {
+      normal: (station: number, phase: number) => AutoMovieVector3Tuple;
+      turn: AutoMovieVector3Tuple;
+    };
   }
 
   /**
@@ -85,9 +96,34 @@ export namespace AutoMovieHumanFeatureNet {
       stations: { start: stations.start, end: stations.end },
       phases: { start: phases.start, end: phases.end },
       axis: props.axis,
+      ...(props.stand === undefined ? {} : { turn: props.stand.turn, bearing: bearing(props) }),
       rows,
       columns,
       heights,
     };
+  }
+
+  /*
+   * The direction field's angle nets: at every control's Greville point (clamped into the window, where the base is read), the turn
+   * `atan2(n . b, n . a)` and the tilt `asin(n . (a x b))` of the base's normal `n` from `a = axis` toward `b = turn`.
+   */
+  function bearing(props: IProps): IAutoMovieLoftRelief.IBearing {
+    const { rows, columns, stations, phases } = props;
+    const a: AutoMovieVector3Tuple = props.axis;
+    const b: AutoMovieVector3Tuple = props.stand!.turn;
+    const c: AutoMovieVector3Tuple = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const dot = (p: AutoMovieVector3Tuple, q: AutoMovieVector3Tuple): number => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    const turn: number[] = [];
+    const tilt: number[] = [];
+    for (let i: number = 0; i < rows; ++i) {
+      const s: number = Math.min(stations.end, Math.max(stations.start, stations.start + ((i - 1) / (rows - 3)) * (stations.end - stations.start)));
+      for (let j: number = 0; j < columns; ++j) {
+        const t: number = Math.min(phases.end, Math.max(phases.start, phases.start + ((j - 1) / (columns - 3)) * (phases.end - phases.start)));
+        const n: AutoMovieVector3Tuple = props.stand!.normal(s, t);
+        turn.push(Math.atan2(dot(n, b), dot(n, a)));
+        tilt.push(Math.asin(Math.max(-1, Math.min(1, dot(n, c)))));
+      }
+    }
+    return { turn, tilt };
   }
 }
