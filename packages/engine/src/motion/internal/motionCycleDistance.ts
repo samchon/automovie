@@ -33,6 +33,9 @@ export namespace motionCycleDistance {
 
     /* Turns completed at each phase's start, one more entry for the end. */
     before: readonly number[];
+
+    /* Latest phase end reached at each index, for first-arrival lookup. */
+    ends: readonly number[];
   }
 
   /*
@@ -56,7 +59,13 @@ export namespace motionCycleDistance {
     });
     const before: number[] = [0];
     const spans: ISpan[] = [];
+    const ends: number[] = [];
+    let latest: number = -Infinity;
     for (const phase of profile.phases) {
+      // A nominally empty cruise can end just before the preceding phase
+      // by rounding. The earlier phase still owns that exact boundary.
+      if (phase.end > latest) latest = phase.end;
+      ends.push(latest);
       const baked: ISpan = bake(strides, phase);
       spans.push(baked);
       before.push(
@@ -64,7 +73,7 @@ export namespace motionCycleDistance {
           span(strides, baked, phase.end - phase.start),
       );
     }
-    return { profile, strides, spans, before };
+    return { profile, strides, spans, before, ends };
   }
 
   /*
@@ -75,7 +84,7 @@ export namespace motionCycleDistance {
       prepared.profile.phases;
     if (phases.length === 0 || seconds <= prepared.profile.start) return 0;
     if (seconds >= prepared.profile.end) return prepared.before[phases.length]!;
-    const index: number = locate(phases, seconds);
+    const index: number = locate(prepared.ends, seconds);
     const phase: IAutoMovieSpeedProfile.IPhase = phases[index]!;
     return (
       prepared.before[index]! +
@@ -98,15 +107,12 @@ export namespace motionCycleDistance {
    * The index of the phase holding a second inside the profile: the first
    * whose end is at or after it, as the profile's own `at` chooses.
    */
-  export function locate(
-    phases: readonly IAutoMovieSpeedProfile.IPhase[],
-    seconds: number,
-  ): number {
+  function locate(ends: readonly number[], seconds: number): number {
     let low: number = 0;
-    let high: number = phases.length - 1;
+    let high: number = ends.length - 1;
     while (low < high) {
-      const middle: number = (low + high) >>> 1;
-      if (phases[middle]!.end >= seconds) high = middle;
+      const middle: number = low + ((high - low) >>> 1);
+      if (ends[middle]! >= seconds) high = middle;
       else low = middle + 1;
     }
     return low;

@@ -30,8 +30,10 @@ import { nclose } from "../../internal/nclose";
  * 5. A three-row table is continuous at its middle row while accelerating or
  *    braking, the period is `L(v) / v`, and `when` inverts `turns` to 1e-9 s.
  * 6. `fromTurns` publishes a caller's turns with the same phase and count.
- * 7. Turns read in shuffled order give the same bits; an empty or unordered table
+ * 7. Turns read in shuffled order give the same bits. An empty or unordered table
  *    and a nonpositive frequency throw.
+ * 8. A triangular profile's empty cruise can round before its start. The
+ *    accelerating span owns the first arrival at the midpoint distance.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Builds time, distance and caller cycles through the public owner over real speed profiles and reads turns, phase, count, period and `when`; a wrong integral, a cancellation at small slopes, a jump at a table row, a broken inverse or an order-dependent read is caught.
  * @evidence contracts/development/testing.md#independent-expectations Constant strides give distance over stride exactly; the affine case uses the textbook logarithmic antiderivative evaluated directly at well-conditioned slopes, independent of the code's cancellation-free form; continuity and inversion are properties of any correct clock.
@@ -216,6 +218,28 @@ export function test_engine_motion_cycle(): void {
   );
   TestValidator.error("a nonpositive frequency throws", (): unknown =>
     AutoMovieEngineMotionCycle.fromTime({ name: "x", start: 0, frequency: 0 }),
+  );
+
+  const triangle: IAutoMovieSpeedProfile.IProfile =
+    AutoMovieEngineMotionTrajectory.speedProfile({
+      start: 0,
+      speed: 0,
+      acceleration: 2,
+      deceleration: 2,
+      stretches: [{ kind: "distance", length: 1, speed: 0, cap: 2 }],
+    });
+  const peak: number = triangle.phases[0]!.end;
+  const triangleClock: IAutoMovieMotionCycle.IPlanned =
+    AutoMovieEngineMotionCycle.fromDistance({
+      name: "triangle",
+      profile: triangle,
+      strides: [{ speed: 0, length: 1.6 }],
+    });
+  const midpointTurns: number = 0.5 / 1.6;
+  TestValidator.equals(
+    "the accelerating span owns the triangular peak",
+    [triangleClock.turns(peak), triangleClock.when(midpointTurns)],
+    [midpointTurns, peak],
   );
 
   TestValidator.equals("cycles match their closed forms", findings, []);
