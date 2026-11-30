@@ -202,6 +202,23 @@ export namespace EquineHeadCourse {
     };
   }
 
+  /* Prepare the fixed neck and head endpoints for a candidate leg. */
+  function prepareLeg(
+    from: EquineHeadReach.ITurn,
+    to: EquineHeadReach.ITurn,
+  ): (share: number) => EquineHeadReach.ITurn {
+    // Godot's Quaternion::slerp selects a hemisphere from the endpoint dot.
+    // Each candidate checks the same endpoints at every clearance share.
+    const neck: (share: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(from.neck, to.neck);
+    const head: (share: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(from.head, to.head);
+    return (share: number): EquineHeadReach.ITurn => ({
+      neck: neck(share),
+      head: head(share),
+    });
+  }
+
   /*
    * A course's least clearance from every obstacle over its checked shares, its
    * end allowed to touch: negative where it passes into one.
@@ -225,19 +242,35 @@ export namespace EquineHeadCourse {
       along,
       bars.muzzle - radii.head,
     );
+    const neckOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      bars.poll,
+      bars.root,
+    );
+    const muzzleOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      nose,
+      bars.poll,
+    );
+    const first: (share: number) => EquineHeadReach.ITurn = prepareLeg(
+      start,
+      path.direct ? goal : path.via,
+    );
+    const second: ((share: number) => EquineHeadReach.ITurn) | undefined =
+      path.direct ? undefined : prepareLeg(path.via, goal);
+    const turnAt: (share: number) => EquineHeadReach.ITurn =
+      second === undefined
+        ? first
+        : (share: number): EquineHeadReach.ITurn =>
+            share <= 0.5 ? first(2 * share) : second(2 * share - 1);
     for (let k: number = 0; k <= CHECKS; k++) {
       const share: number = k / CHECKS;
-      const turn: EquineHeadReach.ITurn = shown(path, start, goal, share);
+      const turn: EquineHeadReach.ITurn = turnAt(share);
       const poll: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         bars.root,
-        AutoMovieEngineQuaternion.rotateVector(
-          turn.neck,
-          AutoMovieEngineVector3.subtract(bars.poll, bars.root),
-        ),
+        AutoMovieEngineQuaternion.rotateVector(turn.neck, neckOffset),
       );
       const tip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         poll,
-        AutoMovieEngineQuaternion.rotateVector(turn.head, AutoMovieEngineVector3.subtract(nose, bars.poll)),
+        AutoMovieEngineQuaternion.rotateVector(turn.head, muzzleOffset),
       );
       const allowance: number = k === CHECKS ? TOUCH : 0;
       for (const obstacle of obstacles) {

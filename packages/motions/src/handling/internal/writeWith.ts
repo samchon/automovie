@@ -39,10 +39,10 @@ import { pickUpPosture } from "./pickUpPosture";
  * A held tool rides its hand rigidly, so its working point lies at a fixed
  * lever from the wrist for the whole work: the wrist goal is the point less
  * that lever, as `write` aims it, and a point is within reach exactly when that
- * wrist is (`pickUpPosture.reachable`). A drive moves an articulation from where the
- * performance has it at the work's start to its target across the work's span,
- * on the clock's stroke progress. A mount sets its prop on the socket at the
- * instant the work ends, so the prop rides from where it lies then
+ * wrist is (`pickUpPosture.prepareReachable`). A drive moves an articulation
+ * from where the performance has it at the work's start to its target across
+ * the work's span, on the clock's stroke progress. A mount sets its prop on the
+ * socket at the instant the work ends, so the prop rides from where it lies then
  * (`IAutoMovieMotionPropMount`).
  */
 export namespace writeWith {
@@ -84,12 +84,11 @@ export namespace writeWith {
     points: readonly IAutoMovieVector3[],
     lever: IAutoMovieVector3,
   ): void {
+    if (points.length === 0) return;
+    const check: (wrist: IAutoMovieVector3) => void =
+      pickUpPosture.prepareReachable(context, side);
     for (const point of points)
-      pickUpPosture.reachable(
-        context,
-        side,
-        AutoMovieEngineVector3.subtract(point, lever),
-      );
+      check(AutoMovieEngineVector3.subtract(point, lever));
   }
 
   /*

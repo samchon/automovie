@@ -30,10 +30,11 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *    unstable paper and a tip that rides a slider.
  * 2. Display the nib at the endpoints, corner and midpoints of a 30 mm by 10 mm
  *    stroke using the same film seconds in shuffled order.
+ * 3. Refuse the first unreachable vertex of a stroke that begins in reach.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes the admission conditions and the two-edge stroke's landmark checks.
  * @evidence contracts/development/testing.md#behavioral-verification Exercises writing admission and reads the displayed nib through the authored write plan on a stored body.
- * @evidence contracts/development/testing.md#independent-expectations Computes landmark seconds from the 3:1 edge length ratio and their locations from the written world points.
+ * @evidence contracts/development/testing.md#independent-expectations Computes stroke landmarks and bounds the refused vertex's distance using the triangle inequality.
  */
 export async function test_motions_handling_write(): Promise<void> {
   const nib: Pick<IAutoMovieAffordance, "id" | "kind"> = {
@@ -131,13 +132,47 @@ async function checkStroke(): Promise<void> {
       { x: 0.03, z: 0.01 },
     ],
   };
+  const options = { props: [pen, paper], holds: { right: pen.subject } };
   const plan: IAutoMovieMotionHumanActionPlan =
     AutoMovieMotionHumanOperate.write.plan(
-      motionActionContext(body, params, {
-        props: [pen, paper],
-        holds: { right: pen.subject },
-      }),
+      motionActionContext(body, params, options),
     );
+  const arm: number = body.measure.upperArm + body.measure.forearm;
+  const firstBeyond: number = 2;
+  assert.throws(
+    () =>
+      AutoMovieMotionHumanOperate.write.plan(
+        motionActionContext(
+          body,
+          {
+            ...params,
+            stroke: [
+              params.stroke[0]!,
+              { x: firstBeyond, z: 0 },
+              { x: 4, z: 0 },
+            ],
+          },
+          options,
+        ),
+      ),
+    (error: unknown): boolean => {
+      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.equal(error.kind, "reach");
+      assert.equal(error.axis, "prop");
+      assert.deepEqual(error.feasible, {
+        kind: "range",
+        minimum: 0,
+        maximum: arm,
+        unit: "m",
+      });
+      // The reachable opening wrist is at most an arm's length from the shoulder.
+      assert.ok(
+        typeof error.value === "number" &&
+          Math.abs(error.value - firstBeyond) <= arm + 1e-6,
+      );
+      return true;
+    },
+  );
   plan.prepare?.();
   const start: number =
     plan.events.find((event) => event.name === "strokeStart")!.share *

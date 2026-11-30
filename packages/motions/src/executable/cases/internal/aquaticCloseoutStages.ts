@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieComposition,
+  IAutoMovieMotionCourse,
   IAutoMovieMotionHumanAquatic,
   IAutoMovieMotionHumanBikeTransfer,
   IAutoMovieMotionHumanBody,
@@ -92,53 +93,8 @@ export namespace aquaticCloseoutStages {
     ride(course: ICourse): IRide;
   }
 
-  /** A floor course of straight and turning legs, as a vehicle course reads. */
-  export interface ICourse {
-    /** The start on the floor and its heading, degrees. */
-    start: { x: number; z: number; heading: number };
-
-    /** The legs in order. */
-    legs: readonly Leg[];
-
-    /** Cruising speed, metres per second. */
-    cruise: number;
-
-    /** Acceleration, metres per second squared. */
-    acceleration: number;
-
-    /** Braking, metres per second squared. */
-    deceleration: number;
-
-    /** The speed at each leg's end, metres per second; 0 is a stop. */
-    speeds?: readonly number[];
-  }
-
-  /** One leg of a course. */
-  export type Leg = IStraight | ITurn;
-
-  /** A straight leg. */
-  export interface IStraight {
-    /** Discriminator. */
-    kind: "straight";
-
-    /** Its length, metres. */
-    length: number;
-
-    /** Seconds stopped at its end before the next leg. */
-    pause?: number;
-  }
-
-  /** A circular turn. */
-  export interface ITurn {
-    /** Discriminator. */
-    kind: "turn";
-
-    /** Its radius, metres. */
-    radius: number;
-
-    /** The heading change, degrees, positive to the left. */
-    angle: number;
-  }
+  /** The authored course supplied to the vehicle planner. */
+  export type ICourse = IAutoMovieMotionCourse.ICourse;
 
   /** A course's reader on its own clock, held at its ends outside it. */
   export interface IRide {
@@ -486,6 +442,10 @@ export namespace aquaticCloseoutStages {
       cruise: 4,
       acceleration: 1,
       deceleration: 1,
+      // A half-second easement at cruise keeps curvature and lean rate
+      // continuous at each end of the bend.
+      transition: 2,
+      easement: "bloss",
       legs: [
         { kind: "straight", length: 10 },
         { kind: "turn", radius: 10, angle: 20 },

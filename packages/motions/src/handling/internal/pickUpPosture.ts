@@ -271,23 +271,42 @@ export namespace pickUpPosture {
     wrist: IAutoMovieVector3,
     posture: IAutoMovieMotionHumanPosture = context.entry.posture,
   ): void {
-    const distance: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
-        wrist,
-        pickUpPostureShoulder(context, side, posture),
-      ),
+    prepareReachable(context, side, posture)(wrist);
+  }
+
+  /*
+   * Prepare the straight-arm check for several wrist goals in one posture.
+   * Parameter context: The action's context.
+   * Parameter side: The arm.
+   * Parameter posture: The posture the arm reaches from; the entry's when absent.
+   * Returns: The wrist check, which refuses as `reachable` does.
+   */
+  export function prepareReachable(
+    context: IAutoMovieMotionHumanActionContext<object>,
+    side: AutoMovieHumanSide,
+    posture: IAutoMovieMotionHumanPosture = context.entry.posture,
+  ): (wrist: IAutoMovieVector3) => void {
+    const from: IAutoMovieVector3 = pickUpPostureShoulder(
+      context,
+      side,
+      posture,
     );
     const limit: number =
       context.body.measure.upperArm + context.body.measure.forearm;
-    if (distance > limit + 1e-6)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "prop",
-        value: distance,
-        feasible: { kind: "range", minimum: 0, maximum: limit, unit: "m" },
-        reason: `${context.subject}: the grip lies ${distance.toFixed(3)} m from the ${side} shoulder, beyond the arm's ${limit.toFixed(3)} m; bend or step closer first`,
-        fix: "bend or step closer first",
-      });
+    return (wrist: IAutoMovieVector3): void => {
+      const distance: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(wrist, from),
+      );
+      if (distance > limit + 1e-6)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "prop",
+          value: distance,
+          feasible: { kind: "range", minimum: 0, maximum: limit, unit: "m" },
+          reason: `${context.subject}: the grip lies ${distance.toFixed(3)} m from the ${side} shoulder, beyond the arm's ${limit.toFixed(3)} m; bend or step closer first`,
+          fix: "bend or step closer first",
+        });
+    };
   }
 }
 

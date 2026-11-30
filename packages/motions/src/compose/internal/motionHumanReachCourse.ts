@@ -285,6 +285,11 @@ export namespace motionHumanReachCourse {
       effector.point ?? "sole",
     );
     const contact: IAutoMovieVector3 = footLocal(context, props.side, socket);
+    const align: ReturnType<typeof HumanHand.prepareAlignment> =
+      HumanHand.prepareAlignment({
+        normal: socket.normal,
+        forward: socket.forward ?? AHEAD,
+      });
     const frame: (
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
@@ -294,13 +299,10 @@ export namespace motionHumanReachCourse {
       seconds: number,
     ): IAutoMovieHumanLimbGoal => {
       const at: IAutoMovieRigidTransform = frame(posture, seconds);
-      const rotation: IAutoMovieQuaternion = HumanHand.align(
-        { normal: socket.normal, forward: socket.forward ?? AHEAD },
-        {
-          normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
-          forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, AHEAD),
-        },
-      );
+      const rotation: IAutoMovieQuaternion = align({
+        normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
+        forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, AHEAD),
+      });
       return {
         point: AutoMovieEngineVector3.subtract(
           at.position,
@@ -688,6 +690,8 @@ function folded(
     return least.value;
   })();
   const fold: number = (flexion * Math.PI) / 180;
+  const axial: number = Math.cos(fold);
+  const lateral: number = Math.sin(fold);
   return (
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
@@ -732,8 +736,8 @@ function folded(
               ),
             );
       return AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(along, Math.cos(fold)),
-        AutoMovieEngineVector3.scale(away, Math.sin(fold)),
+        AutoMovieEngineVector3.scale(along, axial),
+        AutoMovieEngineVector3.scale(away, lateral),
       );
     }
     let joint: IAutoMovieVector3 = at;
