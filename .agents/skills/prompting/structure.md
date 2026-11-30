@@ -12,7 +12,7 @@ When shortening instructions, keep every rule. Delete a sentence only after its 
 
 ## Entry files
 
-Keep the root `AGENTS.md` under 200 lines. Give each top-level skill a verb-led trigger. Include only the rules a reader needs across sessions or to start. Keep only `@AGENTS.md` in each `CLAUDE.md`.
+Use `AGENTS.md` as the sole entry file for agent instructions. Keep the root file under 200 lines. Give each top-level skill a verb-led trigger. Include only the rules a reader needs across sessions or to start.
 
 Put a rule that holds only inside one folder, such as a package, in that folder's `AGENTS.md`. Keep skills for practice that holds across folders.
 

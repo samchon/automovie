@@ -1,29 +1,15 @@
-# CLI package
+# CLI
 
-The `automovie` package owns the executable and its Node hosts: `create` and `add` install the scaffold, and `capture`, `inspect`, `render`, `review` and `check` run in a production directory. It owns FFmpeg, browser capture, file publication and the production page server. See the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+`automovie` owns the executable, scaffold installation and the Node hosts for FFmpeg, browser capture, file publication and production page serving. Change plans and drawing in `render` before adapting the host. Change inspector components in `viewer`, shipped files in `template/scaffold` and production claims in `evidence`. [Package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
-## Boundaries
+## Change commands
 
-| Not here | Owner |
-| --- | --- |
-| Capture plans, frame schedules, encoding plans and request keys | `render` |
-| The inspector page and its React components | `viewer` |
-| Shipped prompts, contracts and production files | `template/scaffold` |
-| Production checklist claims | `evidence` |
+Keep `AutoMovieCliCommand.readArguments`, its JSDoc and the [CLI reference](../../website/src/content/reference/cli.mdx) in sync. Give each command a topic folder with private code under `internal/`.
 
-`render` launches nothing and reaches files, processes and pages only through hosts; this package implements those hosts. A planning or drawing change goes to `render` first, and the CLI host follows.
+Keep `@automovie/render`, `playwright-core`, `ffmpeg-static` and `vite` as optional peers. `run` returns 0 or 1. The executable sets `process.exitCode`.
 
-## Adding a command or option
+Edit the root `README.md`. The CLI build copies it into this package.
 
-`AutoMovieCliCommand.readArguments` parses tokens and its JSDoc is the command reference; keep the parser, that JSDoc and the site's `website/src/content/reference/cli.mdx` in step. Put each command in its own topic folder, as `capture/`, `render/` and `review/` are, with private code under `internal/`.
+## Verify
 
-## Invariants
-
-- `@automovie/render`, `playwright-core`, `ffmpeg-static` and `vite` are peers.
-- `run` returns 0 or 1 and never calls `process.exit` itself.
-
-`packages/cli/README.md` is copied from the root `README.md` at build and ignored by git; edit the root file instead.
-
-## Checks
-
-CLI tests live in `test/src/features/cli/` and are named `test_cli_<case>`; select them by substring under [validation](../../.agents/skills/development/validation.md#tests), using `pnpm test` for a case that resolves paths from its source file. A scaffold change also needs the generated-project checks under [scaffold distribution](../../.agents/skills/development/validation.md#scaffold-distribution). Run the source executable from the root with `pnpm automovie <command>`.
+Run `pnpm automovie <command>` from the root. Select `test_cli_<case>` under [validation](../../.agents/skills/development/validation.md#tests). Use `pnpm test --include <names...>` for cases that resolve paths from their source files. For installer changes, verify [scaffold distribution](../../.agents/skills/development/validation.md#scaffold-distribution).

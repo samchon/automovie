@@ -32,10 +32,10 @@ const ROOT: string = repositoryRoot();
  * 1. Each kind names its `package.json` as requested, and every dependency
  *    resolves through the generated catalogs: `automovie` at the template's own
  *    version, every other catalog at the repository's range.
- * 2. Only `production` and `workspace` carry the instructions and a
+ * 2. Only `production` and `workspace` carry `AGENTS.md` and a
  *    `pnpm-workspace.yaml`, which lists packages only for `workspace`. Both
  *    omit source notes, preserve heading spacing, and transclude shared
- *    sections.
+ *    sections. Each kind omits the legacy Claude entry file.
  * 3. Only `production` and `workspace-production` carry `evidence.config.ts`,
  *    which names a skills root only inside a workspace.
  * 4. Rejected directory syntax throws. A name that resembles a replacement or
@@ -99,6 +99,10 @@ export function test_template_create_scaffold(): void {
       (files: Record<string, string>): boolean => "AGENTS.md" in files,
     ),
     [true, true, false],
+  );
+  TestValidator.predicate(
+    "all scaffold variants omit the legacy instruction entry",
+    [production, workspace, member].every((files) => !("CLAUDE.md" in files)),
   );
   TestValidator.equals(
     "packages",

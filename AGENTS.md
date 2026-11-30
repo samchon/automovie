@@ -9,6 +9,8 @@ Work from evidence and fix by cause.
 - Research uncertainties that affect the task.
    - Ask the user if evidence leaves the answer unclear or sources conflict.
 - Finish each run, review or inspection before fixing findings by cause.
+- Work in implementation batches. After each batch, run focused checks, research findings and design the next batch. Each worker follows the same cycle.
+- Run full test suites only in CI.
 
 Compute values where and when needed. Prefer closed forms and simulate only physical phases.
 
@@ -53,7 +55,7 @@ Open the applicable skill and only the pages it routes you to for this task. Bef
 | [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, its vocabulary, laws or retargeting |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or supervise authorized subagents |
 | [project](.agents/skills/project/SKILL.md) | Decide scope, package ownership or commands |
-| [prompting](.agents/skills/prompting/SKILL.md) | Change `AGENTS.md`, `CLAUDE.md` or a skill |
+| [prompting](.agents/skills/prompting/SKILL.md) | Change `AGENTS.md` or a skill |
 | [pull-request](.agents/skills/pull-request/SKILL.md) | Push, open, update or merge an authorized PR |
 | [review](.agents/skills/review/SKILL.md) | Review or self-review |
 | [scaffold-prompting](.agents/skills/scaffold-prompting/SKILL.md) | Change instructions shipped to productions |

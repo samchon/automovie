@@ -26,7 +26,7 @@ pnpm automovie create $unusedDirectory --workspace --name automovie-examples
 pnpm automovie create $unusedProduction --name scaffold-comparison
 ```
 
-Merge the generated `AGENTS.md`, `CLAUDE.md` and `.agents/skills/` into `examples/`, preserving local changes. Compare the generated dependency catalogs with examples. Update incompatible shared pins while preserving local catalog choices and the relative links to the target SDK and CLI adapter. Verify [scaffold distribution](../development/validation.md#scaffold-distribution).
+Merge the generated `AGENTS.md` and `.agents/skills/` into `examples/`, preserving local changes. Compare the generated dependency catalogs with examples. Update incompatible shared pins while preserving local catalog choices and the relative links to the target SDK and CLI adapter. Verify [scaffold distribution](../development/validation.md#scaffold-distribution).
 
 Merge relevant changes to `vite.config.ts`, `package.json` scripts and `src/executable/check.ts`. Preserve authored source and settings.
 
@@ -42,7 +42,7 @@ Take `$model` and `$effort` from the commission or [Codex settings](codex-run.js
 $brief | codex exec --sandbox workspace-write --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json -o $result - > $log
 ```
 
-When the user selects Claude Code, use their chosen model and effort. Normal project loading lets `CLAUDE.md` import `AGENTS.md`. Use `acceptEdits` for production files and set `$allowedTools` to the approved tool rules for the commission, including agent dispatch and the verification commands it needs.
+When the user selects Claude Code, use their chosen model and effort. Use `acceptEdits` for production files and set `$allowedTools` to the approved tool rules for the commission, including agent dispatch and the verification commands it needs.
 
 ```powershell
 $sessionId = [guid]::NewGuid().ToString()

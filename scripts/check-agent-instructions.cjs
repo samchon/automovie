@@ -3,13 +3,10 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-// The only content a CLAUDE.md may hold: an import of its sibling AGENTS.md.
-const CLAUDE_IMPORT = "@AGENTS.md";
-
 /**
- * Lists every directory that must carry its own agent instructions: the
- * repository root, each workspace package under `packages/`, `test/` and
- * `website/`. Paths are relative to the root and use `/`.
+ * Lists directories that carry their own agent instructions. The scaffold's
+ * instruction layer supplies the file for generated projects. Paths are
+ * relative to the repository root and use `/`.
  */
 function instructionDirectories(root) {
   const packages = fs
@@ -21,13 +18,18 @@ function instructionDirectories(root) {
     )
     .map((entry) => `packages/${entry.name}`)
     .sort();
-  return [".", ...packages, "test", "website"];
+  return [
+    ".",
+    ...packages,
+    "packages/template/scaffold/instructions",
+    "test",
+    "website",
+  ];
 }
 
 /**
- * Checks that each instruction directory has a non-empty `AGENTS.md` and a
- * `CLAUDE.md` whose only content is `@AGENTS.md`, with at most one final line
- * break. Returns one finding per defect; an empty list passes.
+ * Requires a non-empty `AGENTS.md` as the sole agent instruction entry in each
+ * directory. Returns one finding per defect.
  */
 function checkAgentInstructions(root) {
   const findings = [];
@@ -35,14 +37,8 @@ function checkAgentInstructions(root) {
     const agents = path.join(root, directory, "AGENTS.md");
     if (!fs.existsSync(agents) || fs.readFileSync(agents, "utf8").trim() === "")
       findings.push({ rule: "missing-agents", directory });
-    const claude = path.join(root, directory, "CLAUDE.md");
-    if (!fs.existsSync(claude)) {
-      findings.push({ rule: "missing-claude", directory });
-      continue;
-    }
-    const text = fs.readFileSync(claude, "utf8").replace(/\r?\n$/, "");
-    if (text !== CLAUDE_IMPORT)
-      findings.push({ rule: "claude-content", directory });
+    if (fs.existsSync(path.join(root, directory, "CLAUDE.md")))
+      findings.push({ rule: "legacy-claude", directory });
   }
   return findings;
 }

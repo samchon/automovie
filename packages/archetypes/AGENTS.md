@@ -1,48 +1,17 @@
-# Archetypes package
+# Archetypes
 
-`@automovie/archetypes` owns seeded coarse objects: their geometry, affordances and data tables, for props, furniture, architecture, vehicles, animals, weapons, gym, sport and music equipment, nature and furnished environments. See the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+`@automovie/archetypes` owns seeded coarse geometry, affordances and motion data tables. Depend at runtime only on `engine` and `interface`. Keep new motion laws in `motions` and reusable kernels in `engine`. Fix legacy laws in place while their receiving owners are missing, then move the laws whole and keep their data here. [Package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
-## Boundaries
+## Produce models
 
-| Not here | Owner |
-| --- | --- |
-| Model, entity, affordance and data-table contracts | `interface` |
-| Geometry, math, physics and machinery kernels | `engine` |
-| Every motion law: a person's act, a gait, a ride, a fixture | `motions` |
-| Drawing an archetype | `render`, through the subject module |
+Extend a family's existing producer with a `model` choice when it fits. Use a public `AutoMovieArchetype<Name>` namespace with `create(params?, seed?)`, typed props and a closed affordance ID union. Put `create<Name>` in the family's `internal/` and export the owner through its barrel. Follow [TrafficCone](src/architecture/AutoMovieArchetypeTrafficCone.ts) and build with `AutoMovieArchetypeBuilder` and shared family draws.
 
-An archetype states what a thing is and the measured data its motion needs, such as a species gait table or a vehicle's dimensions. It plans no motion over time. No product package depends on archetypes, so a capability another package needs never lives here.
+Draw free dimensions from the seed and keep identical parameters and seeds identical in serialization. Use metres, kilograms and degrees with `+Y` up and floor-standing origins on the floor. Document affordance frames and grips. Refuse out-of-range overrides with `AutoMovieArchetypeRefusal`. [Evidence](../../.agents/skills/contracts/SKILL.md).
 
-## Motion laws leaving this package
+## Register and verify
 
-Non-human motion laws are moving to `motions` and their kernels to `engine` in campaign #4329, so the tree is partway there. The car, the bicycle, the motorcycle, the wheelchair and the boat have moved: each archetype gives its vehicle sheet (`vehicle`), which `AutoMovieMotionVehicle.drive` plans over the archetype's entity, a boat floating on `AutoMovieArchetypeSea.surface`. A prop's own moves, such as a siege engine's arm swing or a gun's recoil, are tracks (`IAutoMovieMotionProp.ITrack`) that `AutoMovieMotionProp.articulate` plays. These laws still live here: `rideQuadruped`, the quadruped stride plan, ride clock and hoof track, the escalator, moving walkway, swing, seesaw and roundabout rides, and the core `AutoMovieArchetypeCourse` and `AutoMovieArchetypeRide`.
+Add the producer's stable ID to [ArchetypeRegistry](../../website/src/archetypes/ArchetypeRegistry.ts) and run `pnpm --filter @automovie/website generate:archetype-family-exports` to list it on the website.
 
-Add no new motion law, course, clock or pendulum here. Fix a defect in an existing one in place until its owner in `motions` or `engine` lands; then move it whole, keeping its data tables here typed by `interface`. Only `src/executable/subjects.ts`, the checkout's capture module, imports `render` and `three`; it stays out of every barrel.
+Select affected family tests under `test/src/features/archetypes/`. Use `core/` for shared contracts and `catalogue/` for catalogue options. [Validation](../../.agents/skills/development/validation.md).
 
-## Adding a producer
-
-1. Search the family folders for a producer to extend with a `model` choice.
-2. Declare the owner in `src/<family>/AutoMovieArchetype<Name>.ts`.
-3. Implement `create<Name>` in `src/<family>/internal/create<Name>.ts`.
-4. Re-export the owner from `src/<family>/index.ts`.
-5. Write its Evidence document under `predicate/<family>/`.
-6. Add its test under `test/src/features/archetypes/<family>/`.
-
-A producer owner is a namespace with `create(params?, seed?)`, its closed `Affordance` id union and its parameter types, as `AutoMovieArchetypeTrafficCone` shows. Its JSDoc documents each affordance's frame and grip, because motion laws read that contact. Build the model with `AutoMovieArchetypeBuilder` and the family's shared draws.
-
-The website lists a producer only after its stable id is added to `website/src/archetypes/ArchetypeRegistry.ts` and `pnpm --filter @automovie/website generate:archetype-family-exports` regenerates the family table.
-
-## Invariants
-
-- Runtime dependencies are `@automovie/engine` and `@automovie/interface` only.
-- Every free dimension is drawn from the seed; never call `Math.random`.
-- The same parameters and seed serialise to the same text.
-- Lengths are metres, masses kilograms, angles degrees; `+Y` is up.
-- A floor-standing archetype has its origin on the floor.
-- Refuse an out-of-range override with `AutoMovieArchetypeRefusal`.
-
-[3D modeling](../../.agents/skills/3d-modeling/SKILL.md) owns construction, environments and form inspection, and [visual debugging](../../.agents/skills/visual-debugging/SKILL.md) owns capture.
-
-## Checks
-
-Run the family's tests by substring, for example `pnpm test:esbuild --include test_archetypes_architecture`, under [validation](../../.agents/skills/development/validation.md). Core contracts are pinned by `test/src/features/archetypes/core/` and the catalogue options by `catalogue/`. To see a producer, run `pnpm inspect` or `pnpm capture` from `packages/archetypes`; both load `src/executable/subjects.ts`.
+Run `pnpm inspect` or `pnpm capture` from this package when viewing a producer. Keep `render` and `three` imports in the checkout-only [subject module](src/executable/subjects.ts), outside the barrels. [3D modeling](../../.agents/skills/3d-modeling/SKILL.md) · [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md).

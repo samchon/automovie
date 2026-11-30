@@ -22,7 +22,7 @@ The new production holds the instructions, the contracts, the configuration and 
 
 ## A workspace
 
-A workspace keeps several productions under one `AGENTS.md`, `CLAUDE.md` and `.agents/skills`, with packages of its own for code they share:
+A workspace keeps several productions under one `AGENTS.md` and `.agents/skills`, with packages of its own for code they share:
 
 ```bash
 npx automovie create <directory> --workspace
@@ -38,7 +38,7 @@ The workspace layout has these locations:
 
 | Path | Holds |
 | --- | --- |
-| `AGENTS.md`, `CLAUDE.md`, `.agents/skills` | The skills and contracts every production follows |
+| `AGENTS.md`, `.agents/skills` | The skills and contracts every production follows |
 | `movies/shorts/<name>` | A short production |
 | `movies/series/<name>` | A series production |
 | `packages/<name>` | The workspace's own libraries that several productions import |
@@ -75,4 +75,4 @@ pnpm run review:setup
 
 ## Open it in your coding agent
 
-Open the production's directory in any coding agent that reads `AGENTS.md` or `CLAUDE.md`, and tell it what to make. [Your first film](/docs/first-film) describes that conversation and what the agent writes.
+Open the production's directory in a coding agent that reads `AGENTS.md` and tell it what to make. [Your first film](/docs/first-film) describes that conversation and what the agent writes.

@@ -1,21 +1,13 @@
-# Evidence package
+# Evidence
 
-`@automovie/evidence` owns the Evidence configuration a production runs: `AutoMovieEvidenceConfig.create` assembles the engineering, narrative, development and research claims over the production's contracts. See the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+`AutoMovieEvidenceConfig.create` assembles engineering, narrative, development and research claims for productions. Edit repository claims in `config/src/createEvidenceConfig.ts` and shipped contract text in `template/scaffold`. `@wrtnlabs/evidence` runs the checks.
 
-## Boundaries
+## Change contract paths
 
-| Not here | Owner |
-| --- | --- |
-| The contract and skill text a production answers | `template/scaffold` |
-| This repository's own claims | `config/src/createEvidenceConfig.ts` |
-| The checklist runner | `@wrtnlabs/evidence` |
+Resolve shared contracts from `.agents/skills` or the workspace tree named by `skills`. Keep the production's work and language contracts under its `docs/contracts`. `assertProductionContractLayout` refuses those two families under the skills tree's `contracts/story`.
 
-## Coupling to the scaffold
+Change contract paths here and in the scaffold together. Follow [checklist migration](../../.agents/skills/contracts/SKILL.md#editing-the-checklists) for an H2 change.
 
-The claims address files by the layout the scaffold installs: bundled contracts under `.agents/skills` (`SKILLS_ROOT`), or the workspace tree that the `skills` option names, and the production's own `work` and `language` contracts under `docs/contracts`. `assertProductionContractLayout` refuses the retired `contracts/story` location. Change a contract path here and in `packages/template/scaffold` in the same change, because a generated production fails Evidence when they disagree.
+## Verify
 
-Adding, renaming or removing a checklist H2 needs an authorized migration, as [editing the checklists](../../.agents/skills/contracts/SKILL.md#editing-the-checklists) says.
-
-## Checks
-
-Tests live in `test/src/features/evidence/` and are named `test_evidence_<case>`; select them by substring under [validation](../../.agents/skills/development/validation.md). A layout change also needs `pnpm run evidence` in a generated project, under [scaffold distribution](../../.agents/skills/development/validation.md#scaffold-distribution).
+Select `test_evidence_<case>` under [validation](../../.agents/skills/development/validation.md#tests). For a layout change, run `pnpm run evidence` in a [generated project](../../.agents/skills/development/validation.md#scaffold-distribution).

@@ -1,23 +1,11 @@
-# Template package
+# Template
 
-`@automovie/template` owns what a new production or workspace receives: `AutoMovieTemplateScaffold.create` returns a path-to-content map built from `scaffold/`. See the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+`AutoMovieTemplateScaffold.create` returns the file map the CLI writes. Edit the shipped `AGENTS.md` and skills in `scaffold/instructions/`, and starter files in `scaffold/production/` or `scaffold/workspace/`. The scaffold's instructions are for production agents.
 
-## Layout
+## Change shipped files
 
-| Path | Holds |
-| --- | --- |
-| `scaffold/instructions/` | Shipped `AGENTS.md`, `CLAUDE.md` and skills |
-| `scaffold/production/` | A production's starter files |
-| `scaffold/workspace/` | A workspace root's files |
-| `build/prepare.ts` | Writes `generated/` from the root skills and catalog |
-| `generated/` | Build output, ignored by git and published |
+Edit `scaffold/` or the root skills and catalog that `build/prepare.ts` uses to build the published `generated/` directory. Follow [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md) for `$` placeholders and `## ${Continuing}`. The installer writes root `_gitignore` as `.gitignore` and takes each `catalog:` range from `pnpm-workspace.yaml`.
 
-`scaffold/instructions/AGENTS.md` is a production's entry file, not instructions for this repository. `cli` writes the map to disk; this package has no file host.
+## Verify
 
-## Changing shipped files
-
-Edit `scaffold/` and the root skills it reuses, never `generated/`. A `$` placeholder reuses a root skill item and a standalone `## ${Continuing}` marker transcludes the root file's `## Continuing` section, as [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md) defines. A root `_gitignore` ships as `.gitignore`. Each `catalog:` range comes from the root `pnpm-workspace.yaml`.
-
-## Checks
-
-Run `pnpm --filter @automovie/template prepare` after a scaffold or shared-skill change, then the `test_template_` cases under [validation](../../.agents/skills/development/validation.md). Verify a generated project under [scaffold distribution](../../.agents/skills/development/validation.md#scaffold-distribution).
+Run `pnpm --filter @automovie/template prepare` after scaffold or shared-skill changes. Select `test_template_` under [validation](../../.agents/skills/development/validation.md#tests) and verify [scaffold distribution](../../.agents/skills/development/validation.md#scaffold-distribution).
