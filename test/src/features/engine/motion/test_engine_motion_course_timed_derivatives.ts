@@ -30,6 +30,13 @@ export function test_engine_motion_course_timed_derivatives(): void {
     ]);
   if (!result.success) throw new Error(result.reason);
   const plan: IAutoMovieMotionCourse.IPlan = result.plan;
+  // A central difference over ±h errs by h² / 6 times the third derivative,
+  // 1e-10 / 6 · M for M of order one on this smooth cubic, and rounding adds
+  // about 2 ε |f| / (2h), 1e-11 for f of order one; the bound of 1e-7
+  // relative clears both by three decades, while a missing term or a wrong
+  // sign misses it by order one. (The cubic's jerk vector is constant per
+  // interval, but the jerk along the path is the speed's second rate, which
+  // is not, so the difference is the oracle.)
   const h: number = 1e-5;
   for (const seconds of [0.7, 1.3, 2.6, 3.4, 4.5, 5.2]) {
     const before: IAutoMovieMotionCourse.IState = plan.at(seconds - h);
@@ -40,12 +47,12 @@ export function test_engine_motion_course_timed_derivatives(): void {
       (after.distance - before.distance);
     TestValidator.predicate(
       `curvature second rate at ${seconds}`,
-      nclose(now.curvatureSecond, second, 1e-5 * Math.max(1, Math.abs(second))),
+      nclose(now.curvatureSecond, second, 1e-7 * Math.max(1, Math.abs(second))),
     );
     const jerk: number = (after.acceleration - before.acceleration) / (2 * h);
     TestValidator.predicate(
       `jerk at ${seconds}`,
-      nclose(now.jerk, jerk, 1e-5 * Math.max(1, Math.abs(jerk))),
+      nclose(now.jerk, jerk, 1e-7 * Math.max(1, Math.abs(jerk))),
     );
   }
   TestValidator.equals("no jerk before the course", plan.at(-1).jerk, 0);

@@ -385,10 +385,6 @@ export namespace motionCourseLegs {
         (p: { seconds: number }, q: { seconds: number }): number =>
           p.seconds - q.seconds,
       );
-    const motion:
-      | Pick<IAutoMovieSpeedProfile.IProfile, "at" | "when">
-      | motionCourseJerk.ISmoothed = smoothed ?? profile;
-
     return {
       kind: "plan",
       course,
@@ -402,12 +398,18 @@ export namespace motionCourseLegs {
       easements,
       knots,
       profile: smoothed === null ? profile : null,
-      when: motion.when,
+      when: smoothed === null ? profile.when : smoothed.when,
       at: (seconds: number): IAutoMovieMotionCourse.IState => {
         // The trapezoid's acceleration is constant within each phase, so only
         // the averaged profile has a jerk.
-        const sample: IAutoMovieSpeedProfile.IState | motionCourseJerk.IState =
-          motion.at(seconds);
+        let sample: IAutoMovieSpeedProfile.IState;
+        let jerk: number = 0;
+        if (smoothed === null) sample = profile.at(seconds);
+        else {
+          const averaged: motionCourseJerk.IState = smoothed.at(seconds);
+          sample = averaged;
+          jerk = averaged.jerk;
+        }
         const { distance, speed, acceleration } = sample;
         let low: number = 0;
         let high: number = rows.length;
@@ -437,7 +439,7 @@ export namespace motionCourseLegs {
           distance,
           speed,
           acceleration,
-          jerk: "jerk" in sample ? sample.jerk : 0,
+          jerk,
           progress: row.progress + (row.reverse ? -1 : 1) * along,
           grade: row.rise === 0 ? 0 : row.rise / row.run,
           curvature: pose.curvature,

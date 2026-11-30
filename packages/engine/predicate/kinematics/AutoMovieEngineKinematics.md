@@ -10,7 +10,7 @@ Rotating the far segment around the hinge makes the square of the reach a sinuso
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-At most two bend branches reach the swivel search. The coarse cold sweep samples in one-degree increments. A solve owns its evaluated steps and refinements, so a later unpruned pass can reuse them. Certified refusal and lower bounds spare comparisons that cannot win. A continued solve works on one chosen branch and contracts the local bracket to the admitted tolerance or to the floating-point limit. A placed-pole walk has a half-turn limit and a fixed bisection count. Only the result and the caller's synchronous observation leave the solve.
+At most two bend branches reach the swivel search. The coarse cold sweep samples in one-degree increments. A solve owns its evaluated steps and refinements, so a later unpruned pass can reuse them. Certified refusal and lower bounds spare comparisons that cannot win. A score that certifies a lower bound of its overshoot (`floor`) and can tell its legality more cheaply (`positive`) has its overshoot read only where legality cannot decide a comparison or its floor does not already place it behind, and the choice is the one reading every overshoot gives. A continued solve works on one chosen branch and contracts the local bracket to the admitted tolerance or to the floating-point limit. A placed-pole walk has a half-turn limit and a fixed bisection count. Only the result and the caller's synchronous observation leave the solve.
 
 # src/kinematics/AutoMovieEngineKinematics.ts#AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules
 
@@ -20,7 +20,7 @@ Callers supply rest joints in the Human coordinate frame and in metres. The decl
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The internal ring planner frames sections from the rest joints. A qualified chin landmark moves the lower head ring while the crown remains its existing closing point. A heel and same-side hallux tip define the horizontal foot direction, shared by the foot and toe section frames without moving the pivots. The mesh and physical hull call the same planner. The stock landmark test checks observed extents on four population bodies and an asymmetric foot. The joint-based route covers callers that supply no suitable landmarks.
+The internal ring planner frames sections from the rest joints. A qualified chin landmark moves the lower head ring while the crown remains its existing closing point. A heel and same-side hallux tip define the horizontal foot direction, shared by the foot and toe section frames without moving the pivots. The forefoot sections centre on the span of the toe roots and reach its two borders; each keeps its girth's cross-section area, so the narrower forefoot is the deeper, and the measure reads heights above the plane its plantar surface sets rather than holding that surface at the old depth. The mesh and physical hull call the same planner. The stock landmark test checks observed extents on four population bodies and an asymmetric foot. The joint-based route covers callers that supply no suitable landmarks.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

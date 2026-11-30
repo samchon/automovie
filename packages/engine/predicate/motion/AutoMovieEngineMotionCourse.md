@@ -26,7 +26,7 @@ The JSDoc states the interpolation, the treatment of holds and the three defects
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The archetype timed course's arithmetic is moved unchanged: three-point tangents limited by Fritsch and Carlson's monotone region, cubic Hermite pieces, a five-point Gauss-Legendre arc table on sixteen pieces per interval and a safeguarded Newton inverse. It now also reads the cubic's constant jerk for the curvature rate and compares one-sided curvatures at interior knots to publish where a C1 Hermite path steps in curvature.
+The archetype timed course's arithmetic is moved unchanged: three-point tangents limited by Fritsch and Carlson's monotone region, cubic Hermite pieces, a five-point Gauss-Legendre arc table on sixteen pieces per interval and a safeguarded Newton inverse. It now also reads the cubic's constant jerk for the curvature rate, its second rate (the quotient rule on `κ = (a × v)_y / g³` carried one derivative further, every term closed form) and the jerk along the path, `((a · a) + (v · j)) / v − (v · a)² / v³`, which the test holds to central differences of the published states, and compares one-sided curvatures at interior knots to publish where a C1 Hermite path steps in curvature.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

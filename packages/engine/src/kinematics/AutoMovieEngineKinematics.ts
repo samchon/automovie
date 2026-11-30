@@ -2207,7 +2207,12 @@ export namespace AutoMovieEngineKinematics {
     return actionRegionImplementation(action);
   }
 
-  /** Measure a humanoid body from its canonical rest rig and physical profile. */
+  /**
+   * Measure a humanoid body from its canonical rest rig and physical profile.
+   * Heights are read above the plane of the rest soles, so a rig raised or
+   * sunk as a whole measures the same, and the hand breadth is read across
+   * the hand colliders' knuckle line.
+   */
   export function measureAutoMovieHumanoidBody(
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
