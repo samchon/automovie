@@ -3,14 +3,14 @@ import {
   AutoMovieEngineMotionTrajectory,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanForceExchange,
+  IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSustainedForce,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanForceExchange } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanForceExchange";
+import { AutoMovieMotionHumanForce } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanForce";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { nclose } from "../../internal/nclose";
 
@@ -86,19 +86,19 @@ const RK4: number = (Math.sqrt(K) * STEP) ** 4;
  * @evidence contracts/development/testing.md#behavioral-verification Calls each owner member with authored props and reads its result or refusal.
  * @evidence contracts/development/testing.md#independent-expectations Expected values are the cosh and sinh closed forms, the logarithmic inverse, square geometry, static moment balance and the work-energy theorem for a pendulum, each computed here by hand.
  */
-export function test_motions_authoring_force_exchange(): void {
+export function test_motions_authoring_force(): void {
   // 1. The pendulum's closed form.
   const offset: number = 0.1 * (Math.cosh(3) - 1);
   const speed: number = 0.3 * Math.sinh(3);
-  const drawn: IAutoMovieMotionHumanForceExchange.IDrawnResult =
-    AutoMovieMotionHumanForceExchange.drawn({
+  const drawn: IAutoMovieMotionHumanForce.IDrawnResult =
+    AutoMovieMotionHumanForce.drawn({
       mass: 70,
       frequency: 3,
       force: 63,
       seconds: 1,
     });
-  const pendulum: IAutoMovieMotionHumanForceExchange.IPendulum =
-    AutoMovieMotionHumanForceExchange.pendulum({
+  const pendulum: IAutoMovieMotionHumanForce.IPendulum =
+    AutoMovieMotionHumanForce.pendulum({
       mass: 70,
       frequency: 3,
       force: 63,
@@ -124,7 +124,7 @@ export function test_motions_authoring_force_exchange(): void {
   const inverse: boolean[] = [];
   for (const seconds of [0.2, 0.5, 1, 2])
     for (const edge of [0.05, 0.1, 0.15]) {
-      const force: number = AutoMovieMotionHumanForceExchange.breaking({
+      const force: number = AutoMovieMotionHumanForce.breaking({
         mass: 70,
         frequency: 3,
         edge,
@@ -137,7 +137,7 @@ export function test_motions_authoring_force_exchange(): void {
           1e-9 * force,
         ) &&
           nclose(
-            AutoMovieMotionHumanForceExchange.broken({
+            AutoMovieMotionHumanForce.broken({
               mass: 70,
               frequency: 3,
               edge,
@@ -147,7 +147,7 @@ export function test_motions_authoring_force_exchange(): void {
             1e-12,
           ) &&
           nclose(
-            AutoMovieMotionHumanForceExchange.drawn({
+            AutoMovieMotionHumanForce.drawn({
               mass: 70,
               frequency: 3,
               force,
@@ -161,7 +161,7 @@ export function test_motions_authoring_force_exchange(): void {
   TestValidator.predicate(
     "the breaking pull and instant are inverses, and the centre meets the edge",
     inverse.every((ok: boolean): boolean => ok) &&
-      AutoMovieMotionHumanForceExchange.broken({
+      AutoMovieMotionHumanForce.broken({
         mass: 70,
         frequency: 3,
         edge: 0.1,
@@ -170,19 +170,19 @@ export function test_motions_authoring_force_exchange(): void {
   );
 
   // 3. Refusals.
-  const valid: IAutoMovieMotionHumanForceExchange.IBreakingProps = {
+  const valid: IAutoMovieMotionHumanForce.IBreakingProps = {
     mass: 70,
     frequency: 3,
     edge: 0.1,
     seconds: 1,
   };
   const units: Readonly<
-    Record<keyof IAutoMovieMotionHumanForceExchange.IBreakingProps, string>
+    Record<keyof IAutoMovieMotionHumanForce.IBreakingProps, string>
   > = { mass: "kg", frequency: "1/s", edge: "m", seconds: "s" };
   for (const axis of ["mass", "frequency", "edge", "seconds"] as const)
     for (const value of [0, -1]) {
       const found: IAutoMovieMotionHumanRefusal | null = refusal(() =>
-        AutoMovieMotionHumanForceExchange.breaking({ ...valid, [axis]: value }),
+        AutoMovieMotionHumanForce.breaking({ ...valid, [axis]: value }),
       );
       TestValidator.predicate(
         `a breaking pull with ${axis} ${value} is refused on ${axis}`,
@@ -209,7 +209,7 @@ export function test_motions_authoring_force_exchange(): void {
     direction: IAutoMovieVector3,
     support: readonly IAutoMovieVector3[] = SQUARE,
   ): number {
-    return AutoMovieMotionHumanForceExchange.edge({
+    return AutoMovieMotionHumanForce.edge({
       centre,
       direction,
       support,
@@ -230,7 +230,7 @@ export function test_motions_authoring_force_exchange(): void {
 
   // 5. Resistance.
   function resisted(edge: number, gravity?: number): number | null {
-    return AutoMovieMotionHumanForceExchange.resisted({
+    return AutoMovieMotionHumanForce.resisted({
       mass: 70,
       force: 100,
       height: 1,
@@ -253,8 +253,8 @@ export function test_motions_authoring_force_exchange(): void {
   function within(value: number, expected: number, slack: number): boolean {
     return value >= expected - slack && value <= expected + slack;
   }
-  const free: IAutoMovieMotionHumanForceExchange.ISwing | null =
-    AutoMovieMotionHumanForceExchange.swing({
+  const free: IAutoMovieMotionHumanForce.ISwing | null =
+    AutoMovieMotionHumanForce.swing({
       mass: 70,
       inertia: 10,
       radius: 1,
@@ -276,8 +276,8 @@ export function test_motions_authoring_force_exchange(): void {
       free.angle(free.release + 1) === free.angle(free.release) &&
       free.rate(free.release + 1) === free.rate(free.release),
   );
-  const driven: IAutoMovieMotionHumanForceExchange.ISwing | null =
-    AutoMovieMotionHumanForceExchange.swing({
+  const driven: IAutoMovieMotionHumanForce.ISwing | null =
+    AutoMovieMotionHumanForce.swing({
       mass: 70,
       inertia: 10,
       radius: 1,
@@ -302,7 +302,7 @@ export function test_motions_authoring_force_exchange(): void {
   );
   TestValidator.equals(
     "a swing falling back with no drive stalls",
-    AutoMovieMotionHumanForceExchange.swing({
+    AutoMovieMotionHumanForce.swing({
       mass: 70,
       inertia: 10,
       radius: 1,
@@ -314,7 +314,7 @@ export function test_motions_authoring_force_exchange(): void {
   );
 
   // 7. The sustained records.
-  const pull: IAutoMovieMotionHumanForceExchange.ISustainedProps = {
+  const pull: IAutoMovieMotionHumanForce.ISustainedProps = {
     subject: "uke",
     sites: ["sternum", { bone: "leftLowerArm", point: { x: 0, y: 0, z: 0 } }],
     direction: { x: 1, y: 0, z: 0 },
@@ -324,7 +324,7 @@ export function test_motions_authoring_force_exchange(): void {
   };
   TestValidator.equals(
     "an equal share per grip",
-    AutoMovieMotionHumanForceExchange.sustained(pull),
+    AutoMovieMotionHumanForce.sustained(pull),
     [
       {
         kind: "sustained",
@@ -346,7 +346,7 @@ export function test_motions_authoring_force_exchange(): void {
   );
   TestValidator.equals(
     "no site gives no record",
-    AutoMovieMotionHumanForceExchange.sustained({ ...pull, sites: [] }),
+    AutoMovieMotionHumanForce.sustained({ ...pull, sites: [] }),
     [],
   );
 
@@ -354,7 +354,7 @@ export function test_motions_authoring_force_exchange(): void {
   TestValidator.equals(
     "the same props give the same results",
     [
-      AutoMovieMotionHumanForceExchange.swing({
+      AutoMovieMotionHumanForce.swing({
         mass: 70,
         inertia: 10,
         radius: 1,
@@ -362,9 +362,9 @@ export function test_motions_authoring_force_exchange(): void {
         rate: 0.5,
         gravity: 10,
       })!.release,
-      AutoMovieMotionHumanForceExchange.sustained(pull),
+      AutoMovieMotionHumanForce.sustained(pull),
     ],
-    [free!.release, AutoMovieMotionHumanForceExchange.sustained(pull)],
+    [free!.release, AutoMovieMotionHumanForce.sustained(pull)],
   );
 }
 

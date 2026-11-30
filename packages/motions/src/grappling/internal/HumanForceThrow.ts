@@ -14,7 +14,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanForceExchange,
+  IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceResponse,
   IAutoMovieMotionHumanForceThrow,
   IAutoMovieMotionHumanPerformerReader,
@@ -24,7 +24,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanForceExchange } from "../../authoring/AutoMovieMotionHumanForceExchange";
+import { AutoMovieMotionHumanForce } from "../../authoring/AutoMovieMotionHumanForce";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -120,8 +120,8 @@ export namespace HumanForceThrow {
         ),
       0,
     );
-    const swing: IAutoMovieMotionHumanForceExchange.ISwing | null =
-      AutoMovieMotionHumanForceExchange.swing({
+    const swing: IAutoMovieMotionHumanForce.ISwing | null =
+      AutoMovieMotionHumanForce.swing({
         mass: model.mass,
         inertia: about,
         radius,

@@ -1,4 +1,4 @@
-import { HumanForceExchange as HumanForceExchangeLaw } from "../grappling/internal/HumanForceExchange";
+import { AutoMovieMotionHumanForce } from "../authoring/AutoMovieMotionHumanForce";
 import { HumanForceResponse as HumanForceResponseLaw } from "../grappling/internal/HumanForceResponse";
 import { HumanForceThrow as HumanForceThrowLaw } from "../grappling/internal/HumanForceThrow";
 import { HumanForceTrunk as HumanForceTrunkLaw } from "../grappling/internal/HumanForceTrunk";
@@ -174,7 +174,7 @@ export namespace AutoMovieMotionHumanGrapple {
    * within the action is answered from its onset, the body standing until then,
    * as a pull through grips begins only once they close (the grip, kumikata,
    * comes before kuzushi, tsukuri and kake: Kano, Kodokan Judo, Kodansha 1986).
-   * Its mechanics are `HumanForceExchange`'s:
+   * Its mechanics are `AutoMovieMotionHumanForce`'s:
    *
    * - **resist**: the body leans away from the pull about the ankles until its
    *   centre has moved back by the moment balance's shift, over the body's own
@@ -243,7 +243,7 @@ export namespace AutoMovieMotionHumanGrapple {
    * seoi-nage: the instants are the mechanics' own, from the forces and the
    * bodies.
    */
-  export import forceExchange = HumanForceExchangeLaw;
+  export import forceExchange = AutoMovieMotionHumanForce;
 
   /**
    * The judo grip preset: judo's grip (kumikata) for a throw, the right hand on

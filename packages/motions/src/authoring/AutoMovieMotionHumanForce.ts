@@ -7,7 +7,7 @@ import {
 import type {
   AutoMovieHumanForceSite,
   IAutoMovieIntegrateMotionTrajectory,
-  IAutoMovieMotionHumanForceExchange,
+  IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanSustainedForce,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,17 +20,38 @@ import { HumanForce } from "../perform/internal/HumanForce";
  * partner off balance (kuzushi), the counter-lean that resists it, and a
  * throw's rotation about the thrower's fulcrum.
  *
- * The partner is a linear inverted pendulum (Hof, Gazendam and Sinke 2005). Its
- * eigenfrequency is `ω = sqrt(g / l)` for its pendulum length `l`
- * (`AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum`). The pull,
- * the break and the resistance are closed forms of the mass, the frequency, the
- * pull and the base. The swing over the fulcrum is a physical phase, integrated
- * once when it is made and read by time afterwards. The model and its equations
- * are stated on `IAutoMovieMotionHumanForceExchange`.
+ * - **Off-balancing.** The partner is a linear inverted pendulum of its own mass
+ *   `M` and length `l`
+ *   (`AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum`), with
+ *   eigenfrequency `ω = sqrt(g / l)` (Hof, Gazendam and Sinke 2005). A constant
+ *   horizontal pull `F` at rest gives `x'' = ω² x + F / M`, so the centre moves
+ *   `x(t) = (F / M ω²)(cosh ωt - 1)` along the pull and its extrapolated centre
+ *   `x + x' / ω` is `(F / M ω²)(e^{ωt} - 1)`. It leaves the base where the base
+ *   ends along the pull, `e` from the centre, at `T = ln(1 + e M ω² / F) / ω`;
+ *   the pull that breaks the base at a declared `T` is `F = e M ω² / (e^{ωT} -
+ *   1)`.
+ * - **Resistance.** A resisting partner leans against the pull until the moments
+ *   about the base balance: the pull at grip height `h` shifts the centre of
+ *   pressure `F h / (M g)` toward the pull (static moment balance), and the
+ *   resistance holds while that shift stays within the base's extent along the
+ *   pull.
+ * - **Throw.** Once the base is broken, the thrower's fulcrum carries the
+ *   partner, who turns about it as a rigid body: `I φ'' = M g r sin φ + τ`,
+ *   with `φ` the angle of the centre from the vertical through the fulcrum, `r`
+ *   its distance, `I = I_c + M r²` (parallel axes) and `τ` the pull's moment
+ *   about the fulcrum while the pull lasts. It starts from the momentum the
+ *   pull left, `φ'(0) = v_t / r`, and is released where the centre comes level
+ *   with the fulcrum on its far side, `φ = π / 2`. A swing whose rate falls to
+ *   zero before the vertical cannot carry the partner over.
  *
- * Every member is pure: the same props give the same result in any order.
+ * The pull, the break and the resistance are closed forms. The swing is a
+ * physical phase, integrated once when it is made and read by time afterwards.
+ * The phases' timing (kuzushi, tsukuri, kake) is not taken from a study of
+ * seoi-nage: the instants are the mechanics' own, from the forces and the
+ * bodies. Every member is pure: the same props give the same result in any
+ * order.
  */
-export namespace AutoMovieMotionHumanForceExchange {
+export namespace AutoMovieMotionHumanForce {
   /**
    * How far a base extends from a centre along a horizontal direction.
    *
@@ -42,9 +63,7 @@ export namespace AutoMovieMotionHumanForceExchange {
    * @returns Metres. Zero when the centre already lies outside the hull, or
    *   when the hull has fewer than three corners.
    */
-  export function edge(
-    props: IAutoMovieMotionHumanForceExchange.IEdgeProps,
-  ): number {
+  export function edge(props: IAutoMovieMotionHumanForce.IEdgeProps): number {
     const { centre, direction } = props;
     const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
       props.support,
@@ -84,16 +103,14 @@ export namespace AutoMovieMotionHumanForceExchange {
    * @returns The pendulum's readers.
    */
   export function pendulum(
-    props: IAutoMovieMotionHumanForceExchange.IPendulumProps,
-  ): IAutoMovieMotionHumanForceExchange.IPendulum {
+    props: IAutoMovieMotionHumanForce.IPendulumProps,
+  ): IAutoMovieMotionHumanForce.IPendulum {
     const w: number = props.frequency;
     const a: number = props.force / (props.mass * w * w);
     return {
       offset: (seconds: number): number =>
         position(a, w * Math.max(0, seconds)),
-      sample: (
-        seconds: number,
-      ): IAutoMovieMotionHumanForceExchange.IDrawnResult =>
+      sample: (seconds: number): IAutoMovieMotionHumanForce.IDrawnResult =>
         state(w, a, Math.max(0, seconds)),
     };
   }
@@ -108,8 +125,8 @@ export namespace AutoMovieMotionHumanForceExchange {
    *   extrapolated offset in metres, all along the pull.
    */
   export function drawn(
-    props: IAutoMovieMotionHumanForceExchange.IDrawnProps,
-  ): IAutoMovieMotionHumanForceExchange.IDrawnResult {
+    props: IAutoMovieMotionHumanForce.IDrawnProps,
+  ): IAutoMovieMotionHumanForce.IDrawnResult {
     const w: number = props.frequency;
     return state(
       w,
@@ -132,7 +149,7 @@ export namespace AutoMovieMotionHumanForceExchange {
    * @returns Newtons.
    */
   export function breaking(
-    props: IAutoMovieMotionHumanForceExchange.IBreakingProps,
+    props: IAutoMovieMotionHumanForce.IBreakingProps,
   ): number {
     for (const axis of POSITIVE)
       if (props[axis] <= 0)
@@ -167,7 +184,7 @@ export namespace AutoMovieMotionHumanForceExchange {
    *   less, which never breaks the base.
    */
   export function broken(
-    props: IAutoMovieMotionHumanForceExchange.IBrokenProps,
+    props: IAutoMovieMotionHumanForce.IBrokenProps,
   ): number {
     const { mass, frequency, edge, force } = props;
     if (force <= 0) return Number.POSITIVE_INFINITY;
@@ -188,7 +205,7 @@ export namespace AutoMovieMotionHumanForceExchange {
    *   extent, where no counter-lean resists.
    */
   export function resisted(
-    props: IAutoMovieMotionHumanForceExchange.IResistedProps,
+    props: IAutoMovieMotionHumanForce.IResistedProps,
   ): number | null {
     const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
     const shift: number = (props.force * props.height) / (props.mass * gravity);
@@ -214,8 +231,8 @@ export namespace AutoMovieMotionHumanForceExchange {
    *   over.
    */
   export function swing(
-    props: IAutoMovieMotionHumanForceExchange.ISwingProps,
-  ): IAutoMovieMotionHumanForceExchange.ISwing | null {
+    props: IAutoMovieMotionHumanForce.ISwingProps,
+  ): IAutoMovieMotionHumanForce.ISwing | null {
     const { mass, radius } = props;
     const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
     const moment: number = props.inertia + mass * radius * radius;
@@ -274,7 +291,7 @@ export namespace AutoMovieMotionHumanForceExchange {
       rate: (seconds: number): number => at(Math.min(release, seconds))[1]!,
       sample: (
         seconds: number,
-      ): IAutoMovieMotionHumanForceExchange.ISwingSampleResult => {
+      ): IAutoMovieMotionHumanForce.ISwingSampleResult => {
         const read: readonly number[] = at(Math.min(release, seconds));
         return { angle: read[0]!, rate: read[1]! };
       },
@@ -292,7 +309,7 @@ export namespace AutoMovieMotionHumanForceExchange {
    * @returns One record per grip site, none for no site.
    */
   export function sustained(
-    props: IAutoMovieMotionHumanForceExchange.ISustainedProps,
+    props: IAutoMovieMotionHumanForce.ISustainedProps,
   ): IAutoMovieMotionHumanSustainedForce[] {
     const each: number =
       props.sites.length === 0 ? 0 : props.force / props.sites.length;
@@ -330,7 +347,7 @@ function state(
   w: number,
   a: number,
   t: number,
-): IAutoMovieMotionHumanForceExchange.IDrawnResult {
+): IAutoMovieMotionHumanForce.IDrawnResult {
   const phase: number = w * t;
   const offset: number = position(a, phase);
   const speed: number = a * w * Math.sinh(phase);
@@ -361,4 +378,4 @@ const UNITS: Readonly<Record<BreakingAxis, string>> = {
 /*
  * The breaking pull's input names.
  */
-type BreakingAxis = keyof IAutoMovieMotionHumanForceExchange.IBreakingProps;
+type BreakingAxis = keyof IAutoMovieMotionHumanForce.IBreakingProps;

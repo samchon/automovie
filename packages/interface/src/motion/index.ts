@@ -328,7 +328,6 @@ export type * from "./IAutoMovieMotionHumanCrabWalk";
 export type * from "./IAutoMovieMotionHumanLieTogether";
 export type * from "./IAutoMovieMotionHumanPullCover";
 export type * from "./IAutoMovieMotionHumanClinch";
-export type * from "./IAutoMovieMotionHumanForceExchange";
 export type * from "./IAutoMovieMotionHumanForceResponse";
 export type * from "./IAutoMovieMotionHumanForceThrow";
 export type * from "./IAutoMovieMotionHumanKuzushi";

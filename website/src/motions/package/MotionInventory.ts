@@ -70,8 +70,6 @@ import { roll } from "../../../../packages/motions/src/floor/internal/roll";
 import { turnOver } from "../../../../packages/motions/src/floor/internal/turnOver";
 import { run } from "../../../../packages/motions/src/gait/internal/run";
 import { walk } from "../../../../packages/motions/src/gait/internal/walk";
-import { HumanForceDrawn } from "../../../../packages/motions/src/grappling/internal/HumanForceDrawn";
-import { HumanForceExchange } from "../../../../packages/motions/src/grappling/internal/HumanForceExchange";
 import { HumanForceThrow } from "../../../../packages/motions/src/grappling/internal/HumanForceThrow";
 import { HumanForceTrunk } from "../../../../packages/motions/src/grappling/internal/HumanForceTrunk";
 import { clinch } from "../../../../packages/motions/src/grappling/internal/clinch";
@@ -457,10 +455,8 @@ const PRIVATE: Readonly<Record<string, unknown>> = {
   HumanSupportStepPlants,
   HumanSurfaceGlide,
   HumanIceGlide,
-  HumanForceDrawn,
   clinch,
   grapple,
-  HumanForceExchange,
   HumanForceThrow,
   HumanForceTrunk,
   kuzushi,
