@@ -26,13 +26,14 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios:
  *
- * 1. For a stroke in each direction across the panel, the slider's drive starts
- *    at the slider's rest, is half way at the stroke's middle and ends at the
+ * 1. For a stroke in each direction across the panel, the slider's drive starts at
+ *    the slider's rest, is half way at the stroke's middle and ends at the
  *    signed travel, and the index's brace on the rim spans the drive.
- * 2. At the stroke's middle the thumb tip is on the button's trailing face and
- *    the index tip on the rim, within the button's radius: the thumb follows
- *    the slider, which crosses the panel along Z, not the face site's own X.
- * 3. The same stroke planned twice samples identically.
+ * 2. At the stroke's middle the thumb tip is on the button's trailing face and the
+ *    index tip on the rim, within the button's radius: the thumb follows the
+ *    slider, which crosses the panel along Z, not the face site's own X.
+ * 3. Both strokes sample in either order, and a repeated plan of the backward
+ *    stroke reproduces the samples.
  * 4. Each invalid travel, radius, thickness or duration is refused on its own
  *    field, with its value, before the garment is read.
  *
@@ -69,13 +70,23 @@ export async function test_motions_handling_button(): Promise<void> {
       },
     );
     const plan = button.plan(staged);
-    // 3. Determinism: the same stroke planned again samples identically.
-    const again = button.plan(staged);
-    const samples = (p: typeof plan): string =>
+    const shares: readonly number[] = Array.from(
+      { length: 9 },
+      (_, i) => i / 8,
+    );
+    const replay = direction === -1 ? button.plan(staged) : plan;
+    assert.equal(
       JSON.stringify(
-        Array.from({ length: 9 }, (_, i) => p.posture((i / 8) * p.duration)),
-      );
-    assert.equal(samples(again), samples(plan), "the plan is deterministic");
+        [...shares]
+          .reverse()
+          .map((share) => replay.posture(share * replay.duration))
+          .reverse(),
+      ),
+      JSON.stringify(
+        shares.map((share) => plan.posture(share * plan.duration)),
+      ),
+      "the stroke replays independently of sample order",
+    );
     assert.equal(plan.drives?.length, 1);
     const drive = plan.drives![0]!;
     const start = drive.from * plan.duration;

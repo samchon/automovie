@@ -7,7 +7,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * Preparing a capsule fixes the composed world frame before any query.
+ * Preparing a shape fixes its world frame and admits a raw hull once.
  *
  * Scenarios:
  *
@@ -17,6 +17,9 @@ import { TestValidator } from "@nestia/e2e";
  *    sideways from the axis, a 1/8 taper reads 5/8.
  * 3. The center reads -1/4 after either distance branch and reverse queries
  *    recover the same bare-axis result. The axis and all offsets are dyadic.
+ * 4. A tapered segment beside a raw cube reads 1/8 m. A direct search reads its
+ *    input points once, and a prepared reader uses the same hull for each
+ *    query.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Explains that preparing a shape distance reader fixes the composed world frame before queries, including a later parent mutation.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares a capsule reader, mutates its parent, and asks the same reader for point, tapered-segment and reversed reads.
@@ -38,8 +41,9 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
     halfLength: 1,
     radius: 0.25,
   };
-  const read: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance> =
-    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(pose, capsule);
+  const read: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+  > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(pose, capsule);
   pose.position.y = 20;
   const above: IAutoMovieVector3 = { x: 0, y: 4, z: 0 };
   const beside: IAutoMovieVector3 = { x: 1, y: 2.5, z: 0 };
@@ -55,5 +59,51 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
   TestValidator.predicate(
     "future and past reads use the same geometry",
     read(center, center) === -0.25 && read(above, above) === 0.25,
+  );
+
+  const points: IAutoMovieVector3[] = [-0.5, 0.5].flatMap((x) =>
+    [-0.5, 0.5].flatMap((y) => [-0.5, 0.5].map((z) => ({ x, y, z }))),
+  );
+  const identity: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: pose.rotation,
+  };
+  let pointReads: number = 0;
+  const raw: IAutoMoviePhysicalShape.IHull = {
+    kind: "hull",
+    id: "cube",
+    material: "solid",
+    transform: identity,
+    get points(): IAutoMovieVector3[] {
+      ++pointReads;
+      return points;
+    },
+  };
+  const start: IAutoMovieVector3 = { x: -0.25, y: 0.75, z: 0 };
+  const end: IAutoMovieVector3 = { x: 0.25, y: 0.75, z: 0 };
+  const taper: readonly [number, number] = [0, 0.125];
+  const direct: number = AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+    identity,
+    raw,
+    start,
+    end,
+    taper,
+  );
+  TestValidator.predicate(
+    "a tapered search admits the raw cube once",
+    direct === 0.125 && pointReads === 1,
+  );
+
+  pointReads = 0;
+  const cube = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+    identity,
+    raw,
+  );
+  TestValidator.predicate(
+    "prepared queries reuse the same cube",
+    cube(start, end, taper) === direct &&
+      cube(end, start) === 0.25 &&
+      cube(identity.position, identity.position) === -0.5 &&
+      pointReads === 1,
   );
 }

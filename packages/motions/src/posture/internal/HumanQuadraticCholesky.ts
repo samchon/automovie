@@ -9,20 +9,13 @@ import type { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace"
  * principle documented by LAPACK DPBTF2:
  * https://www.netlib.org/lapack/explore-html/d4/d16/group__pbtf2_ga0dfc5e60d7f185bf4723a1d45eb4f153.html
  *
- * The original i/j/t scalar recurrence is preserved: L(i,j) is stored at
- * k[j][i-j]. Its system entry is still untouched when first read, while earlier
- * factor entries are available as exact forward-row copies of k[t][i-t] and
- * k[t][j-t]. Each finalized off-diagonal value is copied in the same operation,
- * so the recurrence and repeated forward solves read contiguous coefficients in
- * the original increasing-t order.
- *
- * Each inner product reads a packed copy of the nonzero entries row i has so
- * far, in the same increasing-t order. The reduced systems of the arm trajectories
- * leave most of their band zero (83% of the terms of a gesture's factors), and
- * subtracting a zero term leaves a nonzero or +0 sum exactly as it is, so the
- * factor is the full recurrence's to the bit. A -0 off-diagonal system entry
- * runs every term because subtracting -0 there can turn the sum into +0.
- * The diagonal can always skip zeros because their squares are +0.
+ * As in DPBTF2, each completed pivot row updates the part of the trailing
+ * matrix within its band. Each coefficient still subtracts its products in
+ * increasing pivot order, then divides by the corresponding pivot. Paired
+ * nonzero entries suffice in the sparse reduced systems: subtracting a zero
+ * product cannot change a nonzero or +0 residual. Off-diagonal inputs of -0
+ * use the inner-product traversal below to preserve their signed-zero sums.
+ * Each finalized off-diagonal value also goes into the packed forward rows.
  *
  * The inherited 1e-300 diagonal-radicand floor is unchanged. It does not
  * validate positive definiteness or certify finite numerical results; the
@@ -47,6 +40,70 @@ import type { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace"
 export function HumanQuadraticCholesky(
   matrices: Work.IFactor,
   dependent?: number,
+): Work.IFactor {
+  const { n, band, system: k, forward, forwardStart }: Work.IFactor = matrices;
+  const initial: Float64Array | undefined =
+    dependent === undefined ? undefined : new Float64Array(n);
+  for (let i: number = 0; i < n; ++i) {
+    const row: Float64Array = k[i]!;
+    if (initial !== undefined) initial[i] = row[0]!;
+    for (let d: number = 1; d < row.length; ++d)
+      if (Object.is(row[d], -0))
+        return factorWithSignedZeros(matrices, dependent);
+  }
+
+  const offsets: Int32Array = new Int32Array(band);
+  const terms: Float64Array = new Float64Array(band);
+  for (let i: number = 0; i < n; ++i) {
+    const row: Float64Array = k[i]!;
+    const diagonal: number = row[0]!;
+    const pivot: number =
+      dependent !== undefined && diagonal <= dependent * initial![i]!
+        ? SKIP
+        : Math.sqrt(Math.max(diagonal, 1e-300));
+    row[0] = pivot;
+
+    let count: number = 0;
+    let nonfinite: boolean = false;
+    for (let d: number = 1; d < row.length; ++d) {
+      const value: number = row[d]! / pivot;
+      row[d] = value;
+      forward[forwardStart[i + d + 1]! - d] = value;
+      if (value === 0) continue;
+      offsets[count] = d;
+      terms[count++] = value;
+      if (!Number.isFinite(value)) nonfinite = true;
+    }
+
+    if (nonfinite) {
+      // Explicit products retain the former propagation when a factor overflows.
+      for (let y: number = 0; y < count; ++y) {
+        const to: number = offsets[y]!;
+        const right: number = terms[y]!;
+        for (let from: number = 1; from <= to; ++from) {
+          const target: Float64Array = k[i + from]!;
+          target[to - from] = target[to - from]! - right * row[from]!;
+        }
+      }
+    } else {
+      for (let x: number = 0; x < count; ++x) {
+        const from: number = offsets[x]!;
+        const target: Float64Array = k[i + from]!;
+        const left: number = terms[x]!;
+        for (let y: number = x; y < count; ++y) {
+          const offset: number = offsets[y]! - from;
+          target[offset] = target[offset]! - terms[y]! * left;
+        }
+      }
+    }
+  }
+  return matrices;
+}
+
+/* Inner products for systems with negative zero in the off-diagonal band. */
+function factorWithSignedZeros(
+  matrices: Work.IFactor,
+  dependent: number | undefined,
 ): Work.IFactor {
   const { n, band, system: k, forward, forwardStart }: Work.IFactor = matrices;
   // A row's nonzero entries, packed in the order it finalizes them.

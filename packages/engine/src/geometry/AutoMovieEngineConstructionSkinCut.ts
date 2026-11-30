@@ -65,10 +65,10 @@ export namespace AutoMovieEngineConstructionSkinCut {
     const round: number | undefined = input.round;
 
     /*
-     * The region's function at a point with each plane's weight in its
-     * gradient.
+     * A residual read needs no gradient weights. Fill them only for Newton's
+     * slope or the derivatives at the final station.
      */
-    function field(p: readonly number[]): ICreateFieldResult {
+    function field(p: readonly number[], weights?: number[]): number {
       const g: number[] = planes.map(
         (plane: IAutoMovieConstructionSkinCut.IPlane): number =>
           plane.normal[0] * (p[0]! - plane.point[0]) +
@@ -77,64 +77,59 @@ export namespace AutoMovieEngineConstructionSkinCut {
       );
       const least: number = Math.min(...g);
       if (round === undefined) {
-        const first: number = g.indexOf(least);
-        return {
-          value: least,
-          weights: g.map((_: number, i: number): number =>
-            i === first ? 1 : 0,
-          ),
-        };
+        if (weights !== undefined) {
+          const first: number = g.indexOf(least);
+          for (let i: number = 0; i < g.length; ++i)
+            weights[i] = i === first ? 1 : 0;
+        }
+        return least;
       }
       const e: number[] = g.map((x: number): number =>
         Math.exp(-(x - least) / round),
       );
       const sum: number = e.reduce((a: number, b: number): number => a + b, 0);
-      return {
-        value: least - round * Math.log(sum),
-        weights: e.map((x: number): number => x / sum),
-      };
+      if (weights !== undefined)
+        for (let i: number = 0; i < e.length; ++i) weights[i] = e[i]! / sum;
+      return least - round * Math.log(sum);
     }
     function residual(u: number, psi: number): number {
-      return field(surface.jet(u, psi).p).value;
+      return field(surface.jet(u, psi).p);
     }
 
     /*
-     * The residual's first and second partial derivatives on the skin at a
-     * chart point.
+     * Newton and the station admission only need the residual and its station
+     * slope. Save the chart's jet for the implicit derivatives at the root.
      */
-    function partials(u: number, psi: number): ICreatePartialsResult {
-      const j: IAutoMovieSolidSurface.IJet = surface.jet(u, psi);
-      const { value, weights }: { value: number; weights: number[] } = field(
-        j.p,
-      );
-      let grad: Vec3 = [0, 0, 0];
+    function sample(u: number, psi: number): ISample {
+      const jet: IAutoMovieSolidSurface.IJet = surface.jet(u, psi);
+      const weights: number[] = [];
+      const F: number = field(jet.p, weights);
+      const gradient: Vec3 = [0, 0, 0];
       planes.forEach(
         (plane: IAutoMovieConstructionSkinCut.IPlane, i: number): void => {
-          grad = [
-            grad[0] + weights[i]! * plane.normal[0],
-            grad[1] + weights[i]! * plane.normal[1],
-            grad[2] + weights[i]! * plane.normal[2],
-          ];
+          gradient[0] += weights[i]! * plane.normal[0];
+          gradient[1] += weights[i]! * plane.normal[1];
+          gradient[2] += weights[i]! * plane.normal[2];
         },
       );
-      function Q(a: Vec3, b: Vec3): number {
-        if (round === undefined) return 0;
-        let sum: number = 0;
-        planes.forEach(
-          (plane: IAutoMovieConstructionSkinCut.IPlane, i: number): void => {
-            sum += weights[i]! * dot(plane.normal, a) * dot(plane.normal, b);
-          },
-        );
-        return -(sum - dot(grad, a) * dot(grad, b)) / round;
-      }
-      return {
-        F: value,
-        Fu: dot(grad, j.u),
-        Fv: dot(grad, j.v),
-        Fuu: Q(j.u, j.u) + dot(grad, j.uu),
-        Fuv: Q(j.u, j.v) + dot(grad, j.uv),
-        Fvv: Q(j.v, j.v) + dot(grad, j.vv),
-      };
+      return { u, jet, weights, gradient, F, Fu: dot(gradient, jet.u) };
+    }
+
+    /* The region's Hessian along two tangent directions. */
+    function quadratic(
+      a: Vec3,
+      b: Vec3,
+      gradient: Vec3,
+      weights: readonly number[],
+    ): number {
+      if (round === undefined) return 0;
+      let sum: number = 0;
+      planes.forEach(
+        (plane: IAutoMovieConstructionSkinCut.IPlane, i: number): void => {
+          sum += weights[i]! * dot(plane.normal, a) * dot(plane.normal, b);
+        },
+      );
+      return -(sum - dot(gradient, a) * dot(gradient, b)) / round;
     }
 
     /*
@@ -174,7 +169,7 @@ export namespace AutoMovieEngineConstructionSkinCut {
       const psi: number = (turn * k) / m;
       const root: IAutoMovieResult<number> = bracketed(psi);
       if (!root.success) return root;
-      if (into * partials(root.value, psi).Fu <= 0)
+      if (into * sample(root.value, psi).Fu <= 0)
         return {
           success: false,
           reason: `at phase ${psi} rad the skin is tangent to the cut`,
@@ -185,18 +180,19 @@ export namespace AutoMovieEngineConstructionSkinCut {
     /*
      * The root at any phase: Newton from the admitted roots, else the bracket.
      */
-    function solve(psi: number): number {
+    function solve(psi: number): ISample {
       const x: number = (((psi % turn) + turn) % turn) * (m / turn);
       const k: number = Math.min(m - 1, Math.floor(x));
       const f: number = x - k;
       let u: number = table[k]! * (1 - f) + table[(k + 1) % m]! * f;
       for (let step: number = 0; step < 24; ++step) {
-        const { F, Fu }: { F: number; Fu: number } = partials(u, psi);
+        const read: ISample = sample(u, psi);
+        const { F, Fu }: ISample = read;
         if (into * Fu <= 0) break;
         const next: number = u - F / Fu;
         if (next < low || next > high) break;
         if (Math.abs(next - u) <= 4 * Number.EPSILON * Math.max(1, Math.abs(u)))
-          return next;
+          return Object.is(next, u) ? read : sample(next, psi);
         u = next;
       }
       const root: IAutoMovieResult<number> = bracketed(psi);
@@ -204,46 +200,36 @@ export namespace AutoMovieEngineConstructionSkinCut {
         throw new AutoMovieEngineLoftAdmissionError(
           `${surface.name}'s cut: ${root.reason}`,
         );
-      return root.value;
+      return sample(root.value, psi);
     }
     const value: IAutoMovieConstructionSkinCut.ICut = {
       reach: [Math.min(...table), Math.max(...table)],
       at: (psi: number): [number, number, number] => {
-        const u: number = solve(psi);
-        const d: {
-          Fu: number;
-          Fv: number;
-          Fuu: number;
-          Fuv: number;
-          Fvv: number;
-        } = partials(u, psi);
-        if (into * d.Fu <= 0)
+        const { u, jet, gradient, weights, Fu }: ISample = solve(psi);
+        if (into * Fu <= 0)
           throw new AutoMovieEngineLoftAdmissionError(
             `${surface.name}'s cut: at phase ${psi} rad the skin is tangent to the cut`,
           );
-        const first: number = -d.Fv / d.Fu;
-        return [
-          u,
-          first,
-          -(d.Fvv + 2 * d.Fuv * first + d.Fuu * first * first) / d.Fu,
-        ];
+        const first: number = -dot(gradient, jet.v) / Fu;
+        const Fuu: number =
+          quadratic(jet.u, jet.u, gradient, weights) + dot(gradient, jet.uu);
+        const Fuv: number =
+          quadratic(jet.u, jet.v, gradient, weights) + dot(gradient, jet.uv);
+        const Fvv: number =
+          quadratic(jet.v, jet.v, gradient, weights) + dot(gradient, jet.vv);
+        return [u, first, -(Fvv + 2 * Fuv * first + Fuu * first * first) / Fu];
       },
     };
     return { success: true, value };
   }
 
-  interface ICreateFieldResult {
-    value: number;
+  interface ISample {
+    u: number;
+    jet: IAutoMovieSolidSurface.IJet;
     weights: number[];
-  }
-
-  interface ICreatePartialsResult {
+    gradient: Vec3;
     F: number;
     Fu: number;
-    Fv: number;
-    Fuu: number;
-    Fuv: number;
-    Fvv: number;
   }
 }
 

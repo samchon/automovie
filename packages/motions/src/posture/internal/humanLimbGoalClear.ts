@@ -1,4 +1,5 @@
 import {
+  AutoMovieEnginePhysicalHullFaces,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -160,18 +161,21 @@ function grown(
         };
       const scale: number = 1 + by / rho;
       const { hull: _faces, ...rest } = shape;
+      const points: IAutoMovieVector3[] = shape.points.map(
+        (p: IAutoMovieVector3): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.add(
+            faces.centre,
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.subtract(p, faces.centre),
+              scale,
+            ),
+          ),
+      );
       return {
         ...rest,
-        points: shape.points.map(
-          (p: IAutoMovieVector3): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(
-              faces.centre,
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.subtract(p, faces.centre),
-                scale,
-              ),
-            ),
-        ),
+        points,
+        // Every posed query of this grown shape can share its local geometry.
+        hull: AutoMovieEnginePhysicalHullFaces.build(points),
       };
     }
   }

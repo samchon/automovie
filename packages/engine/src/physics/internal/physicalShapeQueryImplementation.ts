@@ -1,4 +1,5 @@
 import type {
+  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeNearest,
   IAutoMovieQuaternion,
@@ -121,9 +122,9 @@ function physicalShapeQueryDirect(
 }
 
 /*
- * Prepare the fixed world origin, rotation, inverse and any bare-round axis
- * before reading signed distances to varying world segments. Queries use the
- * same closest/hull search, taper and tie rules as the direct entry.
+ * Prepare the fixed frame, hull and any bare-round axis before reading signed
+ * distances to varying world segments. Queries use the same search, taper and
+ * tie rules as the direct entry.
  * Parameter pose: The parent pose supplying the world transform at preparation.
  * Parameter shape: The fixed admitted shape geometry used by every query.
  * Returns: A distance reader of changing world segments and optional endpoint
@@ -141,6 +142,7 @@ function physicalShapeQueryPrepare(
   const prepared: IFrame = {
     ...fixed,
     inverse: AutoMovieEngineQuaternion.inverse(fixed.rotation),
+    ...(shape.kind === "hull" ? { hull: physicalShapeHull(shape) } : {}),
     ...(shape.kind === "sphere" || shape.kind === "capsule"
       ? {
           round: roundEnds(
@@ -246,9 +248,14 @@ function query(
   const dx: number = lb.x - la.x;
   const dy: number = lb.y - la.y;
   const dz: number = lb.z - la.z;
+  // The segment search, its probes and the final contact share one hull.
+  const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
+    shape.kind === "hull"
+      ? (frame.hull ?? physicalShapeHull(shape))
+      : undefined;
   function local(p: IAutoMovieVector3): ILocal {
     if (shape.kind === "hull")
-      return readPhysicalHullFacesPoint(physicalShapeHull(shape), p, true);
+      return readPhysicalHullFacesPoint(hull!, p, true);
     if (shape.kind === "box") return boxNearest(shape.halfExtents, p);
     if (shape.kind === "sphere" || shape.kind === "capsule")
       return roundNearest(
@@ -283,8 +290,7 @@ function query(
   // point and normal construction belongs to the final contact reading.
   let roundAxis: IAutoMovieVector3 | undefined;
   function distance(p: IAutoMovieVector3): number {
-    if (shape.kind === "hull")
-      return readPhysicalHullFacesPoint(physicalShapeHull(shape), p, false);
+    if (hull !== undefined) return readPhysicalHullFacesPoint(hull, p, false);
     if (shape.kind === "box") return boxNearest(shape.halfExtents, p, false);
     if (shape.kind === "sphere" || shape.kind === "capsule") {
       if (roundAxis === undefined) roundAxis = { x: 0, y: 0, z: 0 };
@@ -300,8 +306,8 @@ function query(
   }
   let parameter: number = 0;
   const point: boolean = la.x === lb.x && la.y === lb.y && la.z === lb.z;
-  if (!point && shape.kind === "hull" && taper === undefined)
-    parameter = physicalHullFacesSegment(physicalShapeHull(shape), la, lb);
+  if (!point && hull !== undefined && taper === undefined)
+    parameter = physicalHullFacesSegment(hull, la, lb);
   else if (!point) {
     // Only the scalar is observed before the next probe overwrites this
     // point; full final contacts use a separate interpolation result.
@@ -512,6 +518,11 @@ interface IFrame {
    * Prepared bare sphere/capsule axis, in world metres.
    */
   round?: readonly [IAutoMovieVector3, IAutoMovieVector3];
+
+  /*
+   * Prepared shape-local hull shared across the reader's queries.
+   */
+  hull?: IAutoMoviePhysicalHullFaces.IHull;
 }
 
 interface IPhysicalShapeQueryImplementation {

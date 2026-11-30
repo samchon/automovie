@@ -39,7 +39,8 @@ const SEGMENT_END: number = 1e-8;
  *    ends within 1e-8 m and never exceeds it by more than 1e-12 m, and the
  *    point reading at the returned segment point equals the distance within
  *    1e-12 m; each segment end reads its brute-force signed distance within
- *    1e-12 m, at a surface point that far from it.
+ *    1e-12 m, at a surface point that far from it. The point-set entry and the
+ *    prepared shape agree at the first segment's endpoints on each hull.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Distinguishes a point's signed distance from the least signed distance along a segment, including surface and interior readings.
  * @evidence contracts/development/testing.md#behavioral-verification Reads points and segments over a known box hull and deterministic seeded hulls, then compares against a separately implemented face and edge search.
@@ -50,7 +51,7 @@ export function test_engine_physics_physical_hull_nearest(): void {
     position: { x: 0, y: 0, z: 0 },
     rotation: AutoMovieEngineQuaternion.identity(),
   };
-  function hullOf(points: IAutoMovieVector3[]): IAutoMoviePhysicalShape {
+  function hullOf(points: IAutoMovieVector3[]): IAutoMoviePhysicalShape.IHull {
     return {
       id: "hull",
       material: "solid",
@@ -199,16 +200,11 @@ export function test_engine_physics_physical_hull_nearest(): void {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ): number {
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
     function gap(t: number): number {
       return brute(
         hull,
-        AutoMovieEngineVector3.add(
-          a,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(b, a),
-            t,
-          ),
-        ),
+        AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(along, t)),
       );
     }
     const ratio: number = (Math.sqrt(5) - 1) / 2;
@@ -248,7 +244,7 @@ export function test_engine_physics_physical_hull_nearest(): void {
     const hull: IAutoMoviePhysicalHullFaces.IHull =
       AutoMovieEnginePhysicalHullFaces.build(points);
     if (!hull.faces.length) continue;
-    const shape: IAutoMoviePhysicalShape = hullOf(points);
+    const shape: IAutoMoviePhysicalShape.IHull = { ...hullOf(points), hull };
     function inner(): IAutoMovieVector3 {
       const vertex: IAutoMovieVector3 =
         hull.vertices[Math.floor(random() * hull.vertices.length)]!;
@@ -309,13 +305,25 @@ export function test_engine_physics_physical_hull_nearest(): void {
       read = Math.max(
         read,
         Math.abs(
-          AutoMovieEnginePhysicalHull.nearest(points, reading.at).distance -
-            reading.distance,
+          segment(shape, reading.at, reading.at).distance - reading.distance,
         ),
       );
       for (const p of [a, b]) {
-        const near: ReturnType<typeof AutoMovieEnginePhysicalHull.nearest> =
-          AutoMovieEnginePhysicalHull.nearest(points, p);
+        const near: IAutoMoviePhysicalShapeNearest.IResult = segment(
+          shape,
+          p,
+          p,
+        );
+        if (k === 0) {
+          const cold: ReturnType<typeof AutoMovieEnginePhysicalHull.nearest> =
+            AutoMovieEnginePhysicalHull.nearest(points, p);
+          off = Math.max(
+            off,
+            Math.abs(near.distance - cold.distance),
+            AutoMovieEngineVector3.distance(near.point, cold.point),
+            AutoMovieEngineVector3.distance(near.normal, cold.normal),
+          );
+        }
         // The point is on the surface and as far from the query as read.
         const surface: number = Math.max(
           ...hull.faces.map(

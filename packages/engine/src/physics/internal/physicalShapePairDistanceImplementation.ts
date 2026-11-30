@@ -10,10 +10,10 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { closestPointsBetweenSegments } from "../../math/internal/closestPointsBetweenSegments";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
 import "../internal/physicalHullEdges";
-import { physicalShapeNearest } from "../internal/physicalShapeNearest";
 import { PhysicalShapePairDistanceImplementationData } from "./PhysicalShapePairDistanceImplementationData";
 import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
 import "./physicalShapeHull";
+import { physicalShapeQueryImplementation } from "./physicalShapeQueryImplementation";
 
 /*
  * Internal implementations shared by the one-function entry modules.
@@ -35,7 +35,7 @@ export const physicalShapePairDistanceImplementation: IPhysicalShapePairDistance
  * capsule its axis, widened by their radius; a box and a hull are their edges,
  * widened by nothing. The distance is the least, over both shapes, of the
  * signed distance from one shape's wires to the other shape
- * (`physicalShapeNearest`) less the wires' radius.
+ * less the wires' radius.
  *
  * Apart, this is the exact distance between the two solids: the nearest pair of
  * points of two convex solids lies on a vertex or an edge of one of them, or on
@@ -90,6 +90,9 @@ function physicalShapePairDistance(
       0.5,
     );
     const around: number = AutoMovieEngineVector3.distance(middle, bounds.max);
+    let distance:
+      | ReturnType<typeof physicalShapeQueryImplementation.prepare>
+      | undefined;
     for (const [a, b] of frame.segments) {
       const from: IAutoMovieVector3 = world(a);
       const to: IAutoMovieVector3 = a === b ? from : world(b);
@@ -100,11 +103,8 @@ function physicalShapePairDistance(
         least
       )
         continue;
-      least = Math.min(
-        least,
-        physicalShapeNearest(otherPose, other, from, to).distance -
-          frame.radius,
-      );
+      distance ??= physicalShapeQueryImplementation.prepare(otherPose, other);
+      least = Math.min(least, distance(from, to) - frame.radius);
     }
   }
   return least;

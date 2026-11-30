@@ -25,7 +25,16 @@ import { vclose } from "../../internal/vclose";
 /**
  * A walker and a cane stop after the first station on a level floor. Both feet
  * stay planted and the supporting hands keep their grips until the next
- * advance. Leaving the hold empty preserves the ordinary route.
+ * advance.
+ *
+ * Scenarios:
+ *
+ * 1. A positive hold parks the aid and both feet through the pause while the hands
+ *    keep their grips. The next station advances again.
+ * 2. A later zero hold and an omitted hold add no cues or time. The aid reaches
+ *    the ordinary route's last mark and the same prop track plays with an
+ *    omitted or explicit zero hold.
+ * 3. Negative and infinite holds are refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Locates the stop between route stations, identifies which contacts remain, and states the omitted-hold behavior.
  * @evidence contracts/development/testing.md#behavioral-verification Plays the same three-station route with and without a hold through each stock aid, compares posed feet and material grips during the hold, and checks that an invalid duration is refused.
@@ -53,21 +62,24 @@ export async function test_motions_lexicon_aid_walk_pause(): Promise<void> {
       AutoMovieArchetypeMobilityAid.create({ kind, height: 0.9 }),
       { at: start, yaw: 0 },
     );
-    function route(pause?: number): IAutoMovieMotionHumanAidWalk {
+    function route(
+      pause?: number,
+      nextPause?: number,
+    ): IAutoMovieMotionHumanAidWalk {
       return {
         kind,
         prop: "aid",
         origin,
         stations: [
           { x: 0, z: 0.12, seconds: 0.84, pause },
-          { x: 0.018, z: 0.24, turn: 8, seconds: 0.9 },
+          { x: 0.018, z: 0.24, turn: 8, seconds: 0.9, pause: nextPause },
           { x: 0.049, z: 0.34, turn: 15, seconds: 1.05 },
         ],
       };
     }
-    function play(pause?: number): AutoMovieMotionHumanPerformance {
-      const params: IAutoMovieMotionHumanAidWalk = route(pause);
-      return new AutoMovieMotionHumanPerformance({
+    const params: IAutoMovieMotionHumanAidWalk = route(paused, 0);
+    const scene: AutoMovieMotionHumanPerformance =
+      new AutoMovieMotionHumanPerformance({
         seed: "stock-aid-pause",
         performers: [
           {
@@ -86,23 +98,22 @@ export async function test_motions_lexicon_aid_walk_pause(): Promise<void> {
           "route",
         ).node,
       });
+    const ordinary = law.track(aid.frame, route());
+    const zero = law.track(aid.frame, route(0));
+    const unpausedDuration: number = 0.21 + 0.84 + 0.9 + 1.05;
+    function at(event: string): number {
+      return scene.instant({ of: "route", event });
     }
-    const scene: AutoMovieMotionHumanPerformance = play(paused);
-    const ordinary: AutoMovieMotionHumanPerformance = play();
-    const zero: AutoMovieMotionHumanPerformance = play(0);
-    function at(film: AutoMovieMotionHumanPerformance, event: string): number {
-      return film.instant({ of: "route", event });
-    }
-    const stop: number = at(scene, "aidPause1");
-    const resume: number = at(scene, "aidResume1");
+    const stop: number = at("aidPause1");
+    const resume: number = at("aidResume1");
     TestValidator.predicate(
       `${kind} completes both steps before stopping and then advances again`,
-      Math.abs(at(scene, "aidReady") - 0.21) < 1e-9 &&
-        Math.abs(at(scene, "aidPlant1") - 0.49) < 1e-9 &&
+      Math.abs(at("aidReady") - 0.21) < 1e-9 &&
+        Math.abs(at("aidPlant1") - 0.49) < 1e-9 &&
         Math.abs(stop - 1.05) < 1e-9 &&
         Math.abs(resume - 1.53) < 1e-9 &&
-        Math.abs(at(scene, "aidPlant2") - 1.83) < 1e-9 &&
-        Math.abs(scene.duration - ordinary.duration - paused) < 1e-9 &&
+        Math.abs(at("aidPlant2") - 1.83) < 1e-9 &&
+        Math.abs(scene.duration - unpausedDuration - paused) < 1e-9 &&
         scene.site("aid", "tip", resume + 0.15).position.y > 0.03,
     );
 
@@ -186,7 +197,7 @@ export async function test_motions_lexicon_aid_walk_pause(): Promise<void> {
     }
 
     const finish = scene.prop("aid", scene.duration);
-    const uninterrupted = ordinary.prop("aid", ordinary.duration);
+    const uninterrupted = ordinary(unpausedDuration);
     TestValidator.predicate(
       `${kind} preserves its unpaused route and ends on the same final mark`,
       vclose(finish.position, uninterrupted.position, 1e-9) &&
@@ -195,13 +206,20 @@ export async function test_motions_lexicon_aid_walk_pause(): Promise<void> {
           uninterrupted.rotation,
         ) < 1e-6 &&
         scene.site("aid", "tip", scene.duration).position.y < 1e-6 &&
-        zero.duration === ordinary.duration &&
-        at(zero, "aidPlant2") === at(ordinary, "aidPlant2") &&
-        vclose(
-          zero.prop("aid", 1.2).position,
-          ordinary.prop("aid", 1.2).position,
-          1e-9,
+        props.events.every(
+          (event) => !/^aid(?:Pause|Resume)[23]$/u.test(event.name),
         ),
+    );
+    TestValidator.predicate(
+      `${kind} keeps its ordinary track when the first hold is zero`,
+      [0.21, 0.49, 1.2, 1.35, unpausedDuration].every((seconds) => {
+        const a = ordinary(seconds);
+        const b = zero(seconds);
+        return (
+          vclose(a.position, b.position, 1e-9) &&
+          AutoMovieEngineQuaternion.angle(a.rotation, b.rotation) < 1e-6
+        );
+      }),
     );
     for (const invalid of [-0.01, Infinity]) {
       let refused: boolean = false;
