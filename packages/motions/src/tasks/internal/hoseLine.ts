@@ -26,7 +26,7 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { workHeldPush } from "../../handling/internal/workHeldPush";

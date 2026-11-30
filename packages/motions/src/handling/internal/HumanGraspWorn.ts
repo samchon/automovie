@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanWorn } from "../../dressing/internal/HumanWorn";
 import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
 import { poseBones } from "../../posture/internal/poseBones";

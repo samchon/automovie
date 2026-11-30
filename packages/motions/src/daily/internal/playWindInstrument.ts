@@ -1,231 +1,46 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlayWindInstrument,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
-import { StrikingHeld } from "../../striking/internal/StrikingHeld";
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 
 /*
  * A held bugle is lifted, held with the mouthpiece at the lips and lowered. The
- * bell faces away along the reverse of the mouthpiece socket's axis. Yamaha's
- * brass playing guide places the mouthpiece at the center of the lips and shows
- * the bell ahead of the player in its side view
- * (https://www.yamaha.com/en/musical_instrument_guide/trumpet/play/). Register
- * this law explicitly to use it. Events are lift, atMouth and playEnd. The last
- * two mark the sustained playing pose.
+ * holding arm brings the instrument's mouthpiece socket onto the mouth, the
+ * socket's outward axis into the lips within `PLAY_CONE`
+ * (`AutoMovieMotionHumanReach.arm` with the held prop's point as the
+ * effector), so the bell faces away along the reverse of the socket's axis;
+ * the hand keeps its grip throughout and after (`AutoMovieMotionHumanCustody.carry`).
+ * Yamaha's brass playing guide places the mouthpiece at the center of the lips
+ * and shows the bell ahead of the player in its side view
+ * (https://www.yamaha.com/en/musical_instrument_guide/trumpet/play/). The lift
+ * is timed by the distance from the mouthpiece to the mouth unless authored,
+ * and the lowering as long as the lift. Register this law explicitly to use
+ * it.
+ *
+ * Events: `lift`, `atMouth`, `playEnd` and `relax` (at `playEnd`); the last
+ * two bound the sustained playing pose.
  */
-export namespace playWindInstrument {
-  /*
-   * Read the first mouthpiece socket in the held prop's local frame.
-   */
-  export function mouthpiece(
-    held: Pick<IAutoMovieMotionHumanHeld.IHeld, "affordances"> | undefined,
-    subject: string,
-  ): IAutoMovieAffordance {
-    const socket: IAutoMovieAffordance | undefined = held?.affordances.find(
-      (a: IAutoMovieAffordance): boolean =>
-        a.id === "mouthpiece" && a.kind === "socket",
-    );
-    if (socket === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "point",
-        value: "mouthpiece",
-        reason: `${subject} needs a mouthpiece socket for this cue`,
-        fix: "use an instrument that declares a mouthpiece socket, such as the bugle",
-      });
-    return socket;
-  }
-  /*
-   * Registered name.
-   */
-  export const name = "playWindInstrument";
-
-  /*
-   * This cue runs through its authored lowering phase.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {};
-
-  /*
-   * Plan a lift, sustained playing pose and return for the held instrument.
-   * Parameter context: The entry state and authored cue.
-   * Returns: A plan that keeps carrying the instrument after its return.
-   * For invalid timing, an absent hold or socket, or an
-   * infeasible arm pose.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlayWindInstrument.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    const { body, entry, params } = context;
-    const side = params.hand ?? "right";
-    const tool = StrikingHeld.of(context, side, params.prop, {
-      tip: "mouthpiece",
-    });
-    const socket: IAutoMovieAffordance = mouthpiece(tool.held, params.prop);
-    const region = body.surfaces.regions.mouth;
-
-    // Every goal read places the mouth only, so the trunk is resolved for
-    // the mouth's bone and its ancestry alone.
-    const lips: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([region.bone]);
-    function mouth(posture: IAutoMovieMotionHumanPosture) {
-      const bone = HumanTrunk.resolve(
-        body,
-        posture,
-        undefined,
-        undefined,
-        lips,
-      ).get(region.bone)!;
-      return {
-        ...AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          region,
-          bone,
-        ),
-        rotation: bone.worldRotation,
-      };
-    }
-    const initial = mouth(entry.posture);
-    const from = context.prop(params.prop).frame(entry.seconds);
-    const distance = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
-        initial.point,
-        AutoMovieEngineVector3.add(
-          from.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            from.rotation,
-            socket.frame.translation,
-          ),
-        ),
-      ),
-    );
-    const delay = HumanBound.least("delay", params.delay ?? 0, 0, "s");
-    const prepare = HumanBound.above(
-      "prepare",
-      params.prepare ?? motionHumanTiming.transport(distance),
-      0,
-      "s",
-    );
-    const seconds = HumanBound.above(
-      "hold",
-      params.hold ?? PLAY_SECONDS,
-      0,
-      "s",
-    );
-    const retract = HumanBound.above(
-      "retract",
-      params.retract ?? prepare,
-      0,
-      "s",
-    );
-    const atMouth = delay + prepare;
-    const playEnd = atMouth + seconds;
-    const clock = motionClock(playEnd + retract, [
-      { name: "lift", seconds: delay },
-      { name: "atMouth", seconds: atMouth },
-      { name: "playEnd", seconds: playEnd },
-      { name: "relax", seconds: playEnd },
-    ]);
-    const base = AutoMovieMotionHumanBase.under(context, clock.duration);
-    const posture = base.posture(atMouth);
-    const site = mouth(posture);
-    const frame = StrikingRoll.hand(
-      context,
-      tool,
-      0,
-      site.point,
-      AutoMovieEngineVector3.scale(site.normal, -1),
-      PLAY_CONE,
-      posture,
-    );
-    const missed = StrikingRoll.miss(context, tool, frame, 0, posture);
-    if (missed > StrikingRoll.MISS)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "grasp",
-        value: missed,
-        feasible: {
-          kind: "range",
-          minimum: 0,
-          maximum: StrikingRoll.MISS,
-          unit: "m",
-        },
-        reason: `the ${side} arm cannot bring ${params.prop} to the lips facing outward in this grip`,
-        fix: "take the instrument by its grip for use at the mouth, or try the other hand",
-      });
-
-    const inverse = AutoMovieEngineQuaternion.inverse(site.rotation);
-    const local = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(frame.point, site.point),
-    );
-    const rotation = AutoMovieEngineQuaternion.multiply(
-      inverse,
-      frame.rotation,
-    );
-    const arm = AutoMovieMotionHumanArm.carried({
-      body,
-      side,
-      from: 0,
-      to: clock.duration,
-      rest: AutoMovieMotionHumanArm.angles(entry.pose, side),
-      span: {
-        start: delay,
-        ready: atMouth,
-        relax: playEnd,
-        end: clock.duration,
-      },
-      weight: (t) => clock.envelope(["lift", "atMouth"], ["playEnd", "end"], t),
-      goal: (posture) => {
-        const at = mouth(posture);
-        return StrikingHeld.goal(
-          context,
-          tool,
-          {
-            point: AutoMovieEngineVector3.add(
-              at.point,
-              AutoMovieEngineQuaternion.rotateVector(at.rotation, local),
-            ),
-            rotation: AutoMovieEngineQuaternion.multiply(at.rotation, rotation),
-          },
-          0,
-          AutoMovieMotionHumanBend.hang(body, posture, side),
-        );
-      },
-    });
-    const plan = composeMotionHumanAction({
-      base,
-      clock,
-      primitives: [arm],
-      contact: "atMouth",
-    });
-    return {
-      ...plan,
-      contacts: [...plan.contacts, ...StrikingHeld.grips(tool)],
-      holds: StrikingHeld.holds(context, tool),
-    };
-  }
-}
+export const playWindInstrument: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPlayWindInstrument.IParams> =
+  AutoMovieMotionHumanAuthoring.law({
+    name: "playWindInstrument",
+    interrupts: {},
+    plan: act,
+  });
 
 /*
  * Default duration of the visible playing pose, an authoring convention in
@@ -234,7 +49,127 @@ export namespace playWindInstrument {
 const PLAY_SECONDS: number = 1;
 
 /*
- * Small provisional angular freedom, in degrees, for the instrument's playing
- * attitude.
+ * The cone the mouthpiece's outward axis keeps about the lips' inward normal,
+ * degrees: provisional, missing the spread of a bugler's playing angle.
  */
 const PLAY_CONE: number = 10;
+
+/*
+ * A wind instrument's act: the arm lifts the held mouthpiece to the lips,
+ * holds it there and lowers it, over the entered base, the grip kept.
+ * Parameter context: The held prop, the hand and the timing.
+ * Returns: The act.
+ * When a time is negative or zero where it must be positive, or the held
+ * prop declares no mouthpiece socket.
+ */
+function act(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlayWindInstrument.IParams>,
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const p: IAutoMovieMotionHumanPlayWindInstrument.IParams = context.params;
+  const side: AutoMovieHumanSide = p.hand ?? "right";
+  mouthpiece(context, p.prop);
+  const delay: number = HumanBound.least("delay", p.delay ?? 0, 0, "s");
+  const hold: number = HumanBound.above("hold", p.hold ?? PLAY_SECONDS, 0, "s");
+  // The lift's length: authored, or timed by how far the mouthpiece travels.
+  const socket: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+    target: { type: "site", entity: p.prop, site: "mouthpiece" },
+    seconds: 0,
+  }).position;
+  const lips: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+    target: { type: "site", site: "mouth" },
+    seconds: 0,
+  }).position;
+  const lift: IAutoMovieMotionHumanPhases.Length =
+    p.prepare === undefined
+      ? {
+          type: "transport",
+          reach: Math.hypot(
+            lips.x - socket.x,
+            lips.y - socket.y,
+            lips.z - socket.z,
+          ),
+        }
+      : HumanBound.above("prepare", p.prepare, 0, "s");
+  const lower: IAutoMovieMotionHumanPhases.Length =
+    p.retract === undefined
+      ? lift
+      : HumanBound.above("retract", p.retract, 0, "s");
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "wait", length: delay, still: true, event: false },
+        { name: "lift", length: lift, fixed: p.prepare !== undefined },
+        { name: "atMouth", length: hold, still: true },
+        {
+          name: "playEnd",
+          length: lower,
+          fixed: p.retract !== undefined || p.prepare !== undefined,
+        },
+      ],
+      names: { playEnd: "relax" },
+    });
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    decisive: "atMouth",
+    parts: [
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
+        side,
+        from: "lift",
+        stages: [
+          {
+            type: "goal",
+            goal: {
+              effector: { type: "held", prop: p.prop, site: "mouthpiece" },
+              target: { type: "site", site: "mouth" },
+              align: "contact",
+              tolerance: {
+                rotation: {
+                  type: "cone",
+                  axis: { x: 0, y: 1, z: 0 },
+                  target: { x: 0, y: -1, z: 0 },
+                  degrees: PLAY_CONE,
+                },
+              },
+            },
+            at: "atMouth",
+            until: "playEnd",
+          },
+        ],
+        back: "end",
+      }),
+      AutoMovieMotionHumanCustody.carry(context, {
+        phases,
+        prop: p.prop,
+        sides: [side],
+        from: "start",
+        to: "end",
+      }),
+    ],
+  };
+}
+
+/*
+ * The held prop's mouthpiece socket, refused when the prop declares none.
+ */
+function mouthpiece(
+  context: IAutoMovieMotionHumanActionContext,
+  subject: string,
+): IAutoMovieAffordance {
+  const socket: IAutoMovieAffordance | undefined = context
+    .prop(subject)
+    .prop.affordances?.find(
+      (a: IAutoMovieAffordance): boolean =>
+        a.id === "mouthpiece" && a.kind === "socket",
+    );
+  if (socket === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "point",
+      value: "mouthpiece",
+      reason: `${subject} needs a mouthpiece socket for this cue`,
+      fix: "use an instrument that declares a mouthpiece socket, such as the bugle",
+    });
+  return socket;
+}

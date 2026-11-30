@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanStrikingSkill,
   IAutoMovieRandom,
-  IAutoMovieReactionTimeDistribution,
 } from "@automovie/interface";
 
 import { HumanSkill } from "../../skill/internal/HumanSkill";
@@ -227,79 +226,6 @@ export namespace StrikingSkill {
    */
   export function lag(skill: IAutoMovieMotionHumanSkill): number {
     return HumanSkill.quantity(skill, "sequencing", 0.03, 0.12);
-  }
-
-  /*
-   * One simple reaction time, seconds, drawn from an ex-Gaussian (a normal plus
-   * an exponential): mu 335, sigma 60, tau 40 ms for a novice to 290, 40, 20 ms
-   * for an elite on the `reaction` axis (Liu et al. 2018, combat athletes'
-   * reaction times). The draw is clamped to its 1 to 99 % band so no
-   * implausible reaction is ever used.
-   * Parameter skill: The skill.
-   * Parameter random: The stream.
-   * Parameter index: The first of the three indices it reads.
-   * Returns: Seconds.
-   */
-  export function reaction(
-    skill: IAutoMovieMotionHumanSkill,
-    random: IAutoMovieRandom,
-    index: number,
-  ): number {
-    const draw: number = HumanSkill.reaction(reactionLaw(skill), random, index);
-    const [low, high] = reactionBand(skill);
-    return Math.min(high, Math.max(low, draw));
-  }
-
-  /*
-   * The ex-Gaussian reaction law of a skill (Liu et al. 2018).
-   * Parameter skill: The skill.
-   * Returns: Its parameters, seconds.
-   */
-  export function reactionLaw(
-    skill: IAutoMovieMotionHumanSkill,
-  ): IAutoMovieReactionTimeDistribution {
-    return {
-      mu: HumanSkill.quantity(skill, "reaction", 0.335, 0.29),
-      sigma: HumanSkill.quantity(skill, "reaction", 0.06, 0.04),
-      tau: HumanSkill.quantity(skill, "reaction", 0.04, 0.02),
-    };
-  }
-
-  /*
-   * The 1 % and 99 % points of a skill's reaction time, seconds: the normal
-   * part's 2.326 sigma below the mean, and above it the normal's 2.326 sigma
-   * plus the exponential's 99 % point (tau ln 100), a conservative bound of the
-   * sum's upper tail.
-   * Parameter skill: The skill.
-   * Returns: The plausible band.
-   */
-  export function reactionBand(
-    skill: IAutoMovieMotionHumanSkill,
-  ): readonly [number, number] {
-    const r: IAutoMovieReactionTimeDistribution = reactionLaw(skill);
-    return [
-      r.mu - 2.326 * r.sigma,
-      r.mu + 2.326 * r.sigma + r.tau * Math.log(100),
-    ];
-  }
-
-  /*
-   * The anticipation lead band, seconds: how much earlier than a pure reaction
-   * a defender can start by reading the attacker's preparation. Provisional 0
-   * to 0.03 s for a novice and 0.08 to 0.15 s for an elite on the
-   * `anticipation` axis, after the expert advantage of occlusion and
-   * video-response studies (Mori, Ohtani and Imanaka 2002, Hum Mov Sci 21:213);
-   * no study located measures the lead in live striking.
-   * Parameter skill: The skill.
-   * Returns: Lower and upper lead, seconds.
-   */
-  export function anticipation(
-    skill: IAutoMovieMotionHumanSkill,
-  ): readonly [number, number] {
-    return [
-      HumanSkill.quantity(skill, "anticipation", 0, 0.08),
-      HumanSkill.quantity(skill, "anticipation", 0.03, 0.15),
-    ];
   }
 
   /*

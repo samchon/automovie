@@ -21,8 +21,8 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * does not hold and a request its own rules exclude, with the kind and axis its
  * documentation names.
  *
- * On an m-average performer holding a cup in the right hand, over a reach's
- * phases (approach 0.6 s, hold 0.5 s, release 0.4 s):
+ * Scenarios, on an m-average performer holding a cup in the right hand, over
+ * a reach's phases (approach 0.6 s, hold 0.5 s, release 0.4 s):
  *
  * 1. `place` by the left hand, which holds nothing, is refused `affordance` on
  *    `prop`.

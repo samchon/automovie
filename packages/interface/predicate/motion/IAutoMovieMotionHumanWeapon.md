@@ -177,3 +177,253 @@ The comment states what it measures and its range [0, 1].
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The comment states the order (low then high), that the band contains 1, and the default (none).
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.Outcome
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the five ways a strike's contact is decided, one line each, so an author picks the outcome without reading the variants.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A closed union of tagged variants: a field that means something for one outcome only (a feint's share, a miss's clearance) lives on that variant, so it can neither be written without its outcome nor omitted with it.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Five variants: a hit as `land` or `stop`, a graze, a miss and a feint; two carry one number each. A stopped weapon's ride on a receding surface is part of `stop`, because the owner's one ride mechanism ends it when the limb's own recoil withdraws.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.ILand
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that the contact is the author's, that no weapon is offered, and when to choose it (a stage slap, a pulled punch, a cut stopped at a placed parry).
+
+## @evidence contracts/development/design.md#principled-representation
+
+A choreographed contact needs nothing but its tag: the strike's own target and instants fix it.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+One discriminant.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.ILand.type
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The literal discriminant of the land variant.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStop
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that the limb is offered through `offer`, that the performance commits the first surface it meets, the ride on a receding surface and when it ends, what happens when it meets nothing, and that only a limb effector can be offered.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The performance resolves the contact jointly, so the variant carries no geometry of its own.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+One discriminant.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStop.type
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The literal discriminant of the stop variant.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IGraze
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states where the effector passes (one effector width beside the aim), that it follows through without stopping, and that no weapon is offered.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The glancing offset follows from the effector's own width, so the variant carries only its tag.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+One discriminant.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IGraze.type
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The literal discriminant of the graze variant.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IMiss
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that it is the stage blow that passes clear, the `passed` event a partner's reaction reads, and that a real exchange's miss is a `stop` that meets nothing instead.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The clearance is the one quantity a stage miss is staged by, so it is the variant's only field.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+One discriminant and one number.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IMiss.type
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The literal discriminant of the miss variant.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IMiss.clearance
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the unit, the sign and where the gap is measured, with the stage practice's published distances and their sources.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IFeintOutcome
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that the delivery is shown in part along the strike's line and withdrawn, that no weapon is offered, and the `shown` event.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The share is the feint's only free quantity: the delivery's timing is the strike's own. It is named apart from `IFeint`, the props that re-time a delivery as a feint's phases.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+One discriminant and one number.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IFeintOutcome.type
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The literal discriminant of the feint variant.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IFeintOutcome.share
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the open range (0, 1) and two examples of what a share shows.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what a strike is, the part it returns (channels, weapon, event, record, defaults), every refusal with its fix, the variation and the sources; the template names the phases' instants.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The limb, the target, the outcome, the cited peak range and three instants fix the strike; the surface, the direction, the impact share, the bend, the wind-up and the aim refine it with stated defaults. The path is `AutoMovieMotionHumanReach.strike`'s and the weapon `offer`'s, so none of their fields is repeated here.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Seven required fields and six optional ones, each read by the owner.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.phases
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the act's phases, whose instants the strike names.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.limb
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the striking limb.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.effector
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment lists the surfaces of a limb an author may name and the default.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.target
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the three kinds of target and that it is read live until `at`.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.outcome
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that it decides the contact.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.peak
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the unit, that it is the law's cited novice-to-elite range on the speed axis, and a cited example.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.from
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that the strike launches at this instant.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.at
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that it is the planned contact and the act's decisive instant, and what it means for a feint.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.to
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that the effector is back at this instant and where.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.through
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the frame, the unit length, the default (straight on) and two examples.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.impact
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the range (0, 1], why a strike lands fast, and the default's two defaults keys by limb with their values and sources.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.bend
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the joint, two cited examples and the default.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.windup
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what the wind-up stages, with examples, and the default.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.aim
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the unit, the plane, the default and that the record reports it.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IAim
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the plane: the target frame's X and Z, square to its outward normal.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A landing offset lies on the surface, so two coordinates fix it and a normal component cannot be written.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Two numbers.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IAim.x
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the axis and the unit.
+
+# src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IAim.z
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the axis and the unit.

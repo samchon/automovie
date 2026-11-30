@@ -147,3 +147,33 @@ The body points a hang bears on are the hands, the feet and the knees, the parts
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 Three variants of the shared effector union.
+
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.IRoute
+
+## @evidence contracts/development/design.md#principled-representation
+
+A route is where the body arrives, the frames it passes, its pace, where its chest faces and the performer's manner, the inputs a gait law steps from. The arrival is a frame target, so its heading is the facing on arrival and a moving or named place is read like any other target; the pace picks walking or running from the gait laws' own pace names; the manner is passed as the phases take it, so a law that slows the walk (a carried load) states it there.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The arrival frame, plus four optional refinements with stated defaults (no via points, `normal`, along the path, the gait's own manner).
+
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.ITravel
+
+## @evidence contracts/development/design.md#principled-representation
+
+A travel is a route laid on the act's clock between two instants. The gait decides how long the steps take, so the window is the phases' and the route's measure sizes it; the body stands still before the first step and rests on the arrival after the last.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The route's fields, plus the phases and two instants.
+
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.IRouted
+
+## @evidence contracts/development/design.md#principled-representation
+
+A route's measure is the seconds it takes, its heel strikes and the second of the last one: what a law needs to size the travel's phase and to time a part to the closing step.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Three numbers, each read from the gait law's own plan.

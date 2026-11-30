@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -20,12 +21,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanBendTrack } from "../../compose/internal/motionHumanBendTrack";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -127,9 +128,9 @@ export function releasePlan(
 
   // The ordinary release solves its elbow track. A push that takes an active
   // grip carries the already displayed elbow with that same grip instead.
-  const elbow: motionHumanBendTrack.ITrack | undefined = continueHeldArm
+  const elbow: IAutoMovieMotionHumanBend.ITrack | undefined = continueHeldArm
     ? undefined
-    : motionHumanBendTrack({
+    : AutoMovieMotionHumanBend.track({
         body,
         side,
         from: 0,

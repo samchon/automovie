@@ -28,6 +28,7 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -36,8 +37,8 @@ import { nclose } from "../../internal/nclose";
  * `AutoMovieMotionHumanHand.close` closes the digits on a prop's site at an
  * instant, holds them, and opens them after its closing instant.
  *
- * On an m-average performer whose posture holds a right-arm goal at a
- * carton's side bar, over a reach's phases (approach 0.6 s, hold 0.5 s,
+ * Scenarios, on an m-average performer whose posture holds a right-arm goal
+ * at a carton's side bar, over a reach's phases (approach 0.6 s, hold 0.5 s,
  * release 0.4 s), closing at `contact` and opening at `release`:
  *
  * 1. The part is one primitive on the right hand's channel from the
@@ -55,7 +56,7 @@ import { nclose } from "../../internal/nclose";
  * 6. The same carton stripped of its shapes refuses with `affordance` on
  *    `target` as the part is built.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the identity with `closed`, the window and the two refusals.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the identity with `closed`, the window, the own-body site and the two refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the part through the owner on a stored body and a stock carton and runs its primitive.
  * @evidence contracts/development/testing.md#independent-expectations At the closing instant the minimum-jerk weight is 1, so the blend gives the closure's own angles; outside its window the weight is 0.
  */
@@ -221,9 +222,9 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
         ),
       ),
   );
-  TestValidator.predicate(
+  TestValidator.equals(
     "a hand with no arm goal refuses on the side",
-    refuses(
+    refusal(
       (): unknown =>
         AutoMovieMotionHumanHand.close(context, {
           phases,
@@ -231,18 +232,17 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
           target: { type: "site", entity: "carton", site: "right" },
           at: "contact",
         }).primitives[0]!.write(armless, closing, () => armless),
-      "parameter",
-      "side",
     ),
+    ["parameter", "side"],
   );
   const hollow: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
     { props: [{ ...carton, shapes: [] }] },
   );
-  TestValidator.predicate(
+  TestValidator.equals(
     "a prop with no solid refuses on the target",
-    refuses(
+    refusal(
       (): unknown =>
         AutoMovieMotionHumanHand.close(hollow, {
           phases: AutoMovieMotionHumanPhases.of(hollow, {
@@ -254,23 +254,18 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
           target: { type: "site", entity: "carton", site: "right" },
           at: "contact",
         }),
-      "affordance",
-      "target",
     ),
+    ["affordance", "target"],
   );
 }
 
-function refuses(run: () => unknown, kind: string, axis: string): boolean {
-  try {
-    run();
-    return false;
-  } catch (error: unknown) {
-    return (
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === kind &&
-      error.axis === axis
-    );
-  }
+/* The kind and axis of the refusal a call throws; null when it returns. */
+function refusal(run: () => unknown): readonly [string, string] | null {
+  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    run,
+  );
+  return refused === null ? null : [refused.kind, refused.axis];
 }
 
 /* Rounding of a second, seconds. */

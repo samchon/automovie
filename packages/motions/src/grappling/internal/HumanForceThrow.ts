@@ -7,14 +7,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanForceSite,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceResponse,
   IAutoMovieMotionHumanForceThrow,
   IAutoMovieMotionHumanPerformerReader,
@@ -24,7 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanForce } from "../../authoring/AutoMovieMotionHumanForce";
+import { HumanForceExchange } from "../../compose/internal/HumanForceExchange";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -81,7 +79,7 @@ export namespace HumanForceThrow {
           "a throw turns the body over the thrower's fulcrum, and no thrower with a placed posture and a fulcrum region is named",
         fix: "name the thrower (by) and the region of theirs the body turns over (fulcrum), and place the thrower first",
       });
-    const point: IAutoMovieVector3 = site(
+    const point: IAutoMovieVector3 = HumanForceExchange.site(
       thrower.body,
       HumanTrunk.resolve(thrower.body, placed),
       { type: "region", region: fulcrum },
@@ -120,8 +118,8 @@ export namespace HumanForceThrow {
         ),
       0,
     );
-    const swing: IAutoMovieMotionHumanForce.ISwing | null =
-      AutoMovieMotionHumanForce.swing({
+    const swing: HumanForceExchange.ISwing | null =
+      HumanForceExchange.swing({
         mass: model.mass,
         inertia: about,
         radius,
@@ -151,10 +149,7 @@ export namespace HumanForceThrow {
       );
     }
     const release: number = broken + swing.release;
-    const state: IPlanState = swing.sample?.(swing.release) ?? {
-      angle: swing.angle(swing.release),
-      rate: swing.rate(swing.release),
-    };
+    const state: HumanForceExchange.ISwingState = swing.sample(swing.release);
     const turned: IAutoMovieQuaternion = turnAt(state.angle);
     const rate: number = state.rate;
     const from: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -303,7 +298,7 @@ export namespace HumanForceThrow {
             ...frozen,
             rotation: {
               about: point,
-              turn: turnAt(swing.angle(seconds - broken)),
+              turn: turnAt(swing.sample(seconds - broken).angle),
             },
           };
         const tau: number = Math.min(land, seconds - release);
@@ -318,33 +313,6 @@ export namespace HumanForceThrow {
         };
       },
     };
-  }
-
-  /*
-   * A force site's world point on resolved bones.
-   * Parameter body: The body.
-   * Parameter bones: Its resolved bones.
-   * Parameter at: The site: a region or a bone's point.
-   * Returns: World metres.
-   */
-  export function site(
-    body: Pick<IAutoMovieMotionHumanBody, "surfaces">,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    at: AutoMovieHumanForceSite,
-  ): IAutoMovieVector3 {
-    if (at.type === "bone") {
-      const bone: IAutoMovieResolvedBone = bones.get(at.bone)!;
-      return AutoMovieEngineVector3.add(
-        bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, at.point),
-      );
-    }
-    const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
-      body.surfaces.regions[at.region];
-    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-      frame,
-      bones.get(frame.bone)!,
-    );
   }
 
   /*
@@ -366,7 +334,3 @@ export namespace HumanForceThrow {
   }
 }
 
-/*
- * The record of `IPlanState`'s site.
- */
-type IPlanState = { angle: number; rate: number };

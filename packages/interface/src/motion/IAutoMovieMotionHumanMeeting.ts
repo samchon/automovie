@@ -3,11 +3,14 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTargetGrid";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
-import type { IAutoMovieMotionMeetingKind } from "./IAutoMovieMotionMeetingKind";
 
 /**
  * The props and records of `AutoMovieMotionHumanMeeting`: what performers of a
@@ -26,9 +29,12 @@ export namespace IAutoMovieMotionHumanMeeting {
 
   /** A meeting to share between its roles (`AutoMovieMotionHumanMeeting.share`). */
   export interface IShare {
-    /** The meeting's kind. */
-    kind: IAutoMovieMotionMeetingKind;
-    /** Its roles. */
+    /** The meeting's kind, an entry of `AutoMovieMotionHumanMeeting.KINDS`. */
+    kind: Kind;
+    /**
+     * Its roles, each a role the kind's entry declares; every role's law gives
+     * the same list.
+     */
     roles: readonly IShareRole[];
     /** The prop the meeting passes or touches; none when absent. */
     prop?: string;
@@ -37,16 +43,146 @@ export namespace IAutoMovieMotionHumanMeeting {
      * reaches when absent.
      */
     at?: number;
+    /**
+     * Seconds the contact is held or lasts before the hands part, given; the
+     * entry's dwell read at the roles' skills when absent.
+     */
+    hold?: number;
   }
 
   /** One shared contact for every role of a meeting. */
   export interface IShared {
     /** The meeting record. */
     meeting: IAutoMovieMotionMeeting;
-    /** Each role's contact frame, world, by role name. */
+    /**
+     * Each role's contact frame, world, by role name: at the contact point,
+     * facing the meeting's heading, its `+Y` turned onto the outward normal of
+     * that role's contacting surface.
+     */
     frames: Readonly<Record<string, IAutoMovieRigidTransform>>;
     /** The contact's second, since the action's start. */
     at: number;
+  }
+
+  /**
+   * The name of a meeting kind in `AutoMovieMotionHumanMeeting.KINDS`, the one
+   * closed table of contacts made together. It grows additively, each entry
+   * with its sources.
+   */
+  export type Kind =
+    | "handshake"
+    | "highFive"
+    | "lowFive"
+    | "fistBump"
+    | "kissHand"
+    | "toast"
+    | "handover";
+
+  /**
+   * A meeting kind as data: its roles, each role's contact, and the timing of
+   * the approach and the contact. Meeting evaluates it
+   * (`AutoMovieMotionHumanMeeting.share`), so a law states only what the entry
+   * leaves open: who plays each role with which hand, the prop, and a given
+   * second or hold.
+   *
+   * The place rule is the entry-independent one Meeting owns: the contact lies
+   * at the mean of the hand contacts' band heights on the line between the
+   * roles, at the same share of each hand role's reach; a role whose contact is
+   * a site of its own body brings that site there by turning about its hips.
+   */
+  export interface IKind {
+    /**
+     * The roles, at least two, each named once; the law names its role among
+     * these.
+     */
+    roles: readonly IKindRole[];
+
+    /** The approach and the contact's dwell. */
+    timing: IKindTiming;
+
+    /** Where the entry's contacts and timing come from. */
+    source: string;
+  }
+
+  /** One role of a meeting kind and the contact it makes. */
+  export interface IKindRole {
+    /** The role's name, unique within the kind (`giver`, `presenter`). */
+    name: string;
+
+    /** The contact the role makes. */
+    contact: IKindContact;
+  }
+
+  /**
+   * A role's contact: a surface of its acting hand at a height band, or a site
+   * of its own body brought to the meeting.
+   */
+  export type IKindContact = IKindHand | IKindSite;
+
+  /** A hand surface held at a height band, with the way it faces. */
+  export interface IKindHand {
+    /** The variant's tag. */
+    type: "hand";
+
+    /** The contacting surface of the role's acting hand. */
+    surface: IAutoMovieMotionHumanHand.Surface;
+
+    /** The hand's shape at the contact. */
+    shape: IAutoMovieMotionHumanHand.Shape;
+
+    /**
+     * The height band the role brings the hand to, on its own body; the
+     * contact lies at the mean of the hand roles' bands.
+     */
+    height: IAutoMovieMotionHumanTargetGrid.Height;
+
+    /** Which way the surface's outward normal faces at the contact. */
+    facing: KindFacing;
+  }
+
+  /**
+   * A site of the role's own body brought to the meeting by turning the trunk
+   * about the hips, as a kiss brings the lips to a presented hand.
+   */
+  export interface IKindSite {
+    /** The variant's tag. */
+    type: "site";
+
+    /** The region of the role's body that makes the contact. */
+    region: AutoMovieHumanoidRegion;
+  }
+
+  /**
+   * Which way a contacting hand surface faces: toward the partner along the
+   * floor, up, down, or across toward the body's midline (a handshake's palm,
+   * turned toward the side opposite the acting hand).
+   */
+  export type KindFacing = "partner" | "up" | "down" | "medial";
+
+  /** The timing of a meeting kind. */
+  export interface IKindTiming {
+    /**
+     * The width of the contact, metres, as an aimed movement's goal: each
+     * role's approach from its hand at rest is a Fitts reach onto it
+     * (`AutoMovieMotionHumanVariation.accuracy`) at the role's own skill.
+     */
+    width: number;
+
+    /** What follows the contact and for how long. */
+    dwell: IKindDwell;
+  }
+
+  /**
+   * The contact's dwell: held (a handshake, a toast) or a rebound that parts
+   * as it lands (a high five), with its cited seconds across skill. The longest
+   * role's reading is the meeting's.
+   */
+  export interface IKindDwell {
+    /** Whether the contact is held or rebounds. */
+    type: "hold" | "rebound";
+
+    /** The dwell's seconds across skill. */
+    seconds: IAutoMovieMotionHumanVariation.IRange;
   }
 
   /** A cue given to an entity (`AutoMovieMotionHumanMeeting.cue`). */

@@ -3,6 +3,7 @@ import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 
 /**
  * A participating performer's named role and resolved body frame for meeting
@@ -40,6 +41,13 @@ export interface IAutoMovieMotionMeetingRole {
    * none.
    */
   entry?: IAutoMovieMotionMeetingRole.IEntry;
+
+  /**
+   * The performer's resolved skill for the meeting's action family, which a
+   * kind's timing reads its approach at (`AutoMovieMotionHumanMeeting.KINDS`);
+   * a timing that reads no skill needs none.
+   */
+  skill?: IAutoMovieMotionHumanSkill;
 }
 
 /** Named shapes of `IAutoMovieMotionMeetingRole`. */

@@ -371,6 +371,7 @@ export namespace HumanPerformancePlace {
         body,
         entry,
         start,
+        family,
       ),
       action: HumanPerformancePlaceAction(
         self,

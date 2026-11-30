@@ -29,3 +29,32 @@ Each gait's clock is built once, on first use, and every stride boundary is one 
 - The stride-shift search tries a fixed set of candidates: two bounds for each of three touchdown copies per foot. A cued change reads its shift from one inverse clock read and searches only the copies.
 - The published clock finds a second's stride by binary search over the strides.
 - The cost is linear in the number of strides, with no stepping in time.
+
+# src/legged/AutoMovieMotionLegged.ts#AutoMovieMotionLegged.move
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The JSDoc covers:
+
+- what is planned: the footfalls as `plan` plans them, and the rig posed over them;
+- how a foot is planted and swung, with Raibert's neutral point, and how high a swing rises;
+- how the body follows the course, is fitted to the ground and bobs, and how the head nods;
+- how each limb reaches its foot under the rig's limits, with the FABRIK source;
+- what is excluded: the carpus's and hock's swing fold beyond the path's, and a sole's tilt to a slope;
+- every refusal, with the field it names.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The law composes engine kernels over interface data:
+
+- **Feet.** `AutoMovieEngineMotionStride.place` plants and swings each foot over the footfall plan's stances, with no lift of its own; the law adds the swing's gait's lift (or elevation) by `sin(pi u)` on the kernel's swing progress.
+- **Body.** The course's placement, fitted by `AutoMovieEngineMotionGroundFit.fit` over the feet's rest positions on uneven ground, then sunk by the gait's bob as many times a stride as it has beats.
+- **Head.** The nod's three timings, `support`, `bob` and `lead`, read the stride in progress's footfalls.
+- **Limbs.** `AutoMovieEngineMotionChain.reach` by FABRIK (Aristidou and Lasenby 2011) under the rig's spherical limits, the tip's attitude the rest attitude turned to the foot's heading.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+Everything that does not depend on the second is prepared once: the admitted entity, its rest frames, each limb's chain, parent, sole and stride plan, and the nod's axis.
+
+- A pose is one course read, one binary search for the stride, at most one ground fit, one entity pose and one fixed-budget FABRIK reach per limb.
+- No state carries between reads, so the pose is the same at any second in any order.

@@ -13,6 +13,7 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
 import { readHumanBone } from "../../../../../packages/motions/src/body/internal/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -153,18 +154,16 @@ export async function test_motions_authoring_trunk_turn(): Promise<void> {
   TestValidator.predicate(
     "a yaw past the summed room is refused on by.degrees with that room",
     (() => {
-      try {
-        turned(yaw(1.05 * total));
-        return false;
-      } catch (error) {
-        return (
-          error instanceof AutoMovieMotionHumanRefusal &&
-          error.kind === "parameter" &&
-          error.axis === "by.degrees" &&
-          error.feasible?.kind === "range" &&
-          nclose(error.feasible.maximum ?? NaN, total)
-        );
-      }
+      const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
+        AutoMovieMotionHumanRefusal,
+        () => turned(yaw(1.05 * total)),
+      );
+      return (
+        error?.kind === "parameter" &&
+        error.axis === "by.degrees" &&
+        error.feasible?.kind === "range" &&
+        nclose(error.feasible.maximum ?? NaN, total)
+      );
     })(),
   );
 }

@@ -2,11 +2,13 @@ import type {
   IAutoMovieGaitTable,
   IAutoMovieMotionCourse,
   IAutoMovieMotionCycle,
+  IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
 import { leggedLead } from "./internal/leggedLead";
+import { leggedPose } from "./internal/leggedPose";
 import { leggedStances } from "./internal/leggedStances";
 import { leggedStrides } from "./internal/leggedStrides";
 import { leggedTable } from "./internal/leggedTable";
@@ -127,6 +129,76 @@ export namespace AutoMovieMotionLegged {
         instants: feet.instants,
       },
     };
+  }
+
+  /**
+   * Move a legged entity along a course: its footfalls planned as `plan` plans
+   * them, and its rig posed over them at every film second.
+   *
+   * Each foot is planted at its stances and swung between them by the stride
+   * kernel (`AutoMovieEngineMotionStride.place`), its plant under the foot's
+   * rest position on the course's carrier at the stance's middle, the
+   * neutral point of Raibert's foot placement (Raibert, Legged Robots That
+   * Balance, 1986). A swinging foot rises by `sin(pi u)` over its swing to its
+   * gait's lift (`IAutoMovieGaitTable.IGait.lift`, a share of the withers
+   * height), or to its elevation, a point on the cannon between the fetlock's
+   * and the carpus's or hock's heights at rest. The body follows the course,
+   * fitted to the ground over its feet's rest positions
+   * (`AutoMovieEngineMotionGroundFit.fit`) and sunk by the gait's bob as many
+   * times a stride as the gait has beats, one for a leaded gait and two
+   * otherwise, lowest at the reference foot's touchdown; the head nods about
+   * `props.neck` within half its gait's nod range, timed to the footfalls as
+   * the table declares. The bob, the nod and the lift take the share of the
+   * speed against the gait's slowest, so the body stands still at a halt. Each
+   * limb's chain is brought to its foot by FABRIK under the rig's joint limits
+   * (`AutoMovieEngineMotionChain.reach`; Aristidou and Lasenby, "FABRIK: A fast,
+   * iterative solver for the Inverse Kinematics problem", Graphical Models
+   * 73:243-260, 2011), the sole held flat at the foot's heading; a foot the
+   * limits or the limb's length keep from its target stops short of it. The
+   * pose is a pure function of film seconds.
+   *
+   * Excluded: the carpus's and hock's fold in the swing
+   * (`IAutoMovieGaitTable.IGait.fold`) beyond what the foot's path and the
+   * limits give, and any tilt of a planted sole to the ground's slope.
+   *
+   * @param props The footfall plan's props, the entity, its neck and the
+   *   ground.
+   * @returns The movement with its footfalls, or the first defect: any `plan`
+   *   refuses, an entity the engine does not admit (`entity`), a limb no
+   *   effector carries (`entity.effectors`), a chain link off a spherical joint
+   *   or a chain with no parent (`entity.rig`), or a neck the rig lacks
+   *   (`neck`).
+   */
+  export function move<
+    Gait extends string,
+    Effector extends string,
+    Link extends string,
+  >(
+    props: IAutoMovieMotionLegged.IMove<Gait, Effector, Link>,
+  ): IAutoMovieMotionLegged.IMoveResult<Gait, Effector, Link> {
+    const planned:
+      | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
+      | IAutoMovieMotionLegged.IFailure = plan(props);
+    if (!planned.success) return planned;
+    const posed:
+      | IAutoMovieMotionEntityPlan<Link>
+      | IAutoMovieMotionLegged.IFailure = leggedPose.plan({
+      reading: {
+        table: props.table,
+        scale: leggedTable.scale(props.table, props.body.withers),
+        tempo: props.body.tempo ?? 0,
+        hip: props.body.hip,
+        mass: props.body.mass,
+      },
+      footfalls: planned.value,
+      course: props.course,
+      entity: props.entity,
+      neck: props.neck,
+      ground: props.ground,
+      withers: props.body.withers,
+    });
+    if ("success" in posed) return posed;
+    return { success: true, footfalls: planned.value, plan: posed };
   }
 }
 

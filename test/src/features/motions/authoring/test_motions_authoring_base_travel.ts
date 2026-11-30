@@ -1,0 +1,440 @@
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import {
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
+import { TestValidator } from "@nestia/e2e";
+
+import { captureRefusal } from "../../internal/captureRefusal";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
+
+/** The sampling step, seconds. */
+const STEP: number = 1 / 30;
+
+/** The still wait before the first step in the reference act, seconds. */
+const WAIT: number = 0.4;
+
+/** The still rest after the arrival in the reference act, seconds. */
+const REST: number = 0.5;
+
+/**
+ * `AutoMovieMotionHumanBase.route` measures a walk or run to a floor frame,
+ * and `travel` performs that same route between two instants of an act,
+ * standing still before and at rest after.
+ *
+ * On a trained m-average performer standing at the origin facing +Z, with a
+ * 2 m route to a frame turned 30° left, laid out as a still wait of 0.4 s, the
+ * travel phase of the route's measured seconds and a still rest of 0.5 s:
+ *
+ * Scenarios:
+ *
+ * 1. Route and travel agree: the travel's `lastFootfall` event falls exactly
+ *    `route.lastFootfall` after `from`, its `arrive` event exactly
+ *    `route.seconds` after `from`, and it has `route.steps` heel strikes.
+ * 2. The body holds still before `from` and after the arrival: every sample in
+ *    `[0, from]` equals the posture at 0 and every sample in `[from +
+ *    seconds, duration]` the posture at the end, exactly; samples before 0
+ *    and after the duration clamp to the ends.
+ * 3. Shifting `from` by a longer wait shifts the whole walk by the same
+ *    seconds: postures at `from + s` and event seconds after `from` are
+ *    identical for two waits (time-shift invariance).
+ * 4. Translating the performer and the target by one floor vector translates
+ *    every root by that vector and keeps every yaw (translation invariance).
+ * 5. The arrival stands on the target: the final yaw is the target's heading
+ *    and the root rests over the target's floor point.
+ * 6. Both feet bear from the act's start until the first toe-off and from the
+ *    last heel strike to the act's end: a window open at the walk's start or
+ *    end stays open to the act's.
+ * 7. Pace orders the measured seconds of a 6 m route: slow > normal > fast and
+ *    jog > run > sprint. A faster manner (`pace` 1.5) takes fewer seconds
+ *    than a slower one (0.75), and the same manner measures identically.
+ * 8. `facing` toward a point keeps the chest on that point while the body
+ *    walks sideways along it.
+ * 9. Refusals: `base` (axis `base`) for a body entered seated; `parameter`
+ *    (axis `from`) for a window 1 µs shorter than the route, with the latest
+ *    opening second `to - seconds` as the feasible maximum, and no feasible
+ *    value when even the act's start is too late; a window exactly the
+ *    route's seconds is accepted.
+ * 10. Determinism: two fresh contexts give identical samples, and samples read
+ *     forward, backward and shuffled are identical.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the agreement, the holds, the invariances, the arrival, the contact windows, the pace order, the facing, the refusals and determinism.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public route and travel owners and reads only the plans' postures, events, contact windows and refusals.
+ * @evidence contracts/development/testing.md#independent-expectations Expectations are the route's own measure, exact time-shift and translation relations, the target frame's heading and position, and the documented pace order, never stored outputs.
+ */
+export async function test_motions_authoring_base_travel(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
+  const target: IAutoMovieMotionFrameTarget = frame({ x: 0.6, y: 0, z: 2 }, 30);
+  const route: IAutoMovieMotionHumanBase.IRoute = { target };
+  const measured: IAutoMovieMotionHumanBase.IRouted =
+    AutoMovieMotionHumanBase.route(context, route);
+  const act: IAct = travel(context, route, measured.seconds, WAIT);
+  const { plan, from } = act;
+
+  // 1: route and travel agree.
+  TestValidator.predicate(
+    "the travel's last footfall falls the route's last footfall after from",
+    nclose(eventAt(plan, "lastFootfall") - from, measured.lastFootfall, 1e-9),
+  );
+  TestValidator.predicate(
+    "the travel arrives the route's seconds after from",
+    nclose(eventAt(plan, "arrive") - from, measured.seconds, 1e-9),
+  );
+  TestValidator.equals(
+    "the travel makes the route's steps",
+    plan.events.filter((e) => /HeelStrike\d+$/.test(e.name)).length,
+    measured.steps,
+  );
+
+  // 2: still before from and after the arrival, clamped outside the act.
+  const first: string = JSON.stringify(plan.posture(0));
+  const last: string = JSON.stringify(plan.posture(plan.duration));
+  const arrival: number = from + measured.seconds;
+  let before: boolean = true;
+  let after: boolean = true;
+  for (let t: number = 0; t <= plan.duration + 1e-12; t += STEP) {
+    if (t <= from) before &&= JSON.stringify(plan.posture(t)) === first;
+    if (t >= arrival) after &&= JSON.stringify(plan.posture(t)) === last;
+  }
+  before &&= JSON.stringify(plan.posture(from)) === first;
+  after &&= JSON.stringify(plan.posture(arrival)) === last;
+  TestValidator.predicate("the body holds the entry until from", before);
+  TestValidator.predicate("the body rests on the arrival after it", after);
+  TestValidator.predicate(
+    "samples outside the act clamp to its ends",
+    JSON.stringify(plan.posture(-0.25)) === first &&
+      JSON.stringify(plan.posture(plan.duration + 0.25)) === last,
+  );
+
+  // 3: time-shift invariance.
+  const later: IAct = travel(context, route, measured.seconds, WAIT + 0.7);
+  let shifted: boolean = true;
+  for (let s: number = 0; s <= measured.seconds; s += STEP)
+    shifted &&=
+      JSON.stringify(plan.posture(from + s)) ===
+      JSON.stringify(later.plan.posture(later.from + s));
+  TestValidator.predicate("a later from shifts the whole walk", shifted);
+  TestValidator.predicate(
+    "a later from shifts every event by the same seconds",
+    plan.events.length === later.plan.events.length &&
+      plan.events.every((e, i) =>
+        nclose(
+          e.share * plan.duration - from,
+          later.plan.events[i]!.share * later.plan.duration - later.from,
+          1e-9,
+        ),
+      ),
+  );
+
+  // 4: translation invariance.
+  const offset: IAutoMovieVector3 = { x: -1.3, y: 0, z: 2.1 };
+  const moved: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { at: offset },
+  );
+  const movedRoute: IAutoMovieMotionHumanBase.IRoute = {
+    target: frame({ x: 0.6 + offset.x, y: 0, z: 2 + offset.z }, 30),
+  };
+  const translated: IAct = travel(
+    moved,
+    movedRoute,
+    AutoMovieMotionHumanBase.route(moved, movedRoute).seconds,
+    WAIT,
+  );
+  let translates: boolean =
+    nclose(translated.plan.duration, plan.duration, 1e-9);
+  for (let t: number = 0; t <= plan.duration; t += STEP) {
+    const a = plan.posture(t);
+    const b = translated.plan.posture(t);
+    // Positions near 2 m carry binary64 rounding of about 1e-15 m per
+    // operation; 1e-7 m bounds the walk solver's accumulated rounding.
+    translates &&=
+      nclose(b.root.x - offset.x, a.root.x, 1e-7) &&
+      nclose(b.root.y, a.root.y, 1e-7) &&
+      nclose(b.root.z - offset.z, a.root.z, 1e-7) &&
+      nclose(b.yaw, a.yaw, 1e-7);
+  }
+  TestValidator.predicate(
+    "translating the performer and the target translates the walk",
+    translates,
+  );
+
+  // 5: the arrival stands on the target.
+  const rest = plan.posture(plan.duration);
+  TestValidator.predicate(
+    "the arrival faces the target's heading",
+    // The walk turns its closing step onto the heading; half a degree bounds
+    // the stance's foot-progression rounding.
+    nclose(rest.yaw, 30, 0.5),
+  );
+  TestValidator.predicate(
+    "the arrival rests over the target's floor point",
+    // The pelvis rests over the feet's midpoint, which the walk places on the
+    // target; 3 cm bounds the standing pelvis's settle over the feet.
+    Math.hypot(rest.root.x - 0.6, rest.root.z - 2) <= 0.03,
+  );
+
+  // 6: both feet bear before the first toe-off and after the last strike.
+  const firstToeOff: number = Math.min(
+    ...plan.events.filter((e) => /ToeOff\d+$/.test(e.name)).map((e) => e.share),
+  );
+  const lastStrike: number = Math.max(
+    ...plan.events
+      .filter((e) => /HeelStrike\d+$/.test(e.name))
+      .map((e) => e.share),
+  );
+  TestValidator.predicate(
+    "both feet bear from the act's start to the first toe-off",
+    (["left", "right"] as const).every(
+      (side) => planted(plan, side, 0) && planted(plan, side, firstToeOff - 1e-6),
+    ),
+  );
+  TestValidator.predicate(
+    "both feet bear from the last heel strike to the act's end",
+    (["left", "right"] as const).every(
+      (side) => planted(plan, side, lastStrike + 1e-6) && planted(plan, side, 1),
+    ),
+  );
+
+  // 7: pace and manner order the measured seconds.
+  const far: IAutoMovieMotionFrameTarget = frame({ x: 0, y: 0, z: 6 }, 0);
+  const seconds = (props: Partial<IAutoMovieMotionHumanBase.IRoute>): number =>
+    AutoMovieMotionHumanBase.route(context, { target: far, ...props }).seconds;
+  TestValidator.predicate(
+    "a faster walking pace takes fewer seconds",
+    seconds({ pace: "slow" }) > seconds({ pace: "normal" }) &&
+      seconds({ pace: "normal" }) > seconds({ pace: "fast" }),
+  );
+  TestValidator.predicate(
+    "a faster running pace takes fewer seconds",
+    seconds({ pace: "jog" }) > seconds({ pace: "run" }) &&
+      seconds({ pace: "run" }) > seconds({ pace: "sprint" }),
+  );
+  TestValidator.predicate(
+    "a faster manner takes fewer seconds",
+    seconds({ manner: { pace: 1.5 } }) < seconds({ manner: { pace: 0.75 } }),
+  );
+  TestValidator.equals(
+    "the same manner measures identically",
+    JSON.stringify(
+      AutoMovieMotionHumanBase.route(context, {
+        target: far,
+        manner: { pace: 1.5 },
+      }),
+    ),
+    JSON.stringify(
+      AutoMovieMotionHumanBase.route(context, {
+        target: far,
+        manner: { pace: 1.5 },
+      }),
+    ),
+  );
+
+  // 8: facing toward a point while sidestepping.
+  const point: IAutoMovieVector3 = { x: 0.6, y: 0, z: 40 };
+  const sidestep: IAutoMovieMotionHumanBase.IRoute = {
+    target: frame({ x: 1.2, y: 0, z: 0 }, 0),
+    facing: frame(point, 0),
+  };
+  const side: IAct = travel(
+    context,
+    sidestep,
+    AutoMovieMotionHumanBase.route(context, sidestep).seconds,
+    WAIT,
+  );
+  let faces: boolean = true;
+  for (let t: number = 0; t <= side.plan.duration; t += STEP) {
+    const p = side.plan.posture(t);
+    const bearing: number =
+      (Math.atan2(point.x - p.root.x, point.z - p.root.z) * 180) / Math.PI;
+    // The facing is read at each footprint and the root turns between them;
+    // 10° bounds that interpolation for a point 40 m away.
+    faces &&= Math.abs(p.yaw - bearing) <= 10;
+  }
+  TestValidator.predicate("the chest keeps facing the point", faces);
+
+  // 9: refusals.
+  const seated: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { base: { kind: "seated" } },
+  );
+  const notStanding: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => travel(seated, route, measured.seconds, WAIT),
+  );
+  TestValidator.predicate(
+    "a seated body is refused by base",
+    notStanding?.kind === "base" && notStanding.axis === "base",
+  );
+  const short: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => travel(context, route, measured.seconds - 1e-6, WAIT),
+  );
+  const shortTo: number = WAIT + measured.seconds - 1e-6;
+  TestValidator.predicate(
+    "a window shorter than the route is refused on from",
+    short?.kind === "parameter" &&
+      short.axis === "from" &&
+      short.feasible?.kind === "range" &&
+      nclose(short.feasible.maximum ?? NaN, shortTo - measured.seconds, 1e-9),
+  );
+  const hopeless: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => travel(context, route, measured.seconds / 2, 0),
+  );
+  TestValidator.predicate(
+    "a window no opening second can fit has no feasible from",
+    hopeless?.kind === "parameter" &&
+      hopeless.axis === "from" &&
+      hopeless.feasible === null,
+  );
+  TestValidator.predicate(
+    "a window exactly the route's seconds is accepted",
+    captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      travel(context, route, measured.seconds, WAIT),
+    ) === null,
+  );
+
+  // 10: determinism.
+  const fresh: IAct = travel(
+    motionActionContext(body, {}),
+    route,
+    measured.seconds,
+    WAIT,
+  );
+  const times: number[] = [];
+  for (let t: number = 0; t <= plan.duration; t += STEP) times.push(t);
+  const forward: string[] = times.map((t) => JSON.stringify(plan.posture(t)));
+  TestValidator.equals(
+    "two fresh contexts plan identical samples",
+    times.map((t) => JSON.stringify(fresh.plan.posture(t))),
+    forward,
+  );
+  const backward: string[] = [];
+  for (let i: number = times.length - 1; i >= 0; --i)
+    backward[i] = JSON.stringify(plan.posture(times[i]!));
+  const shuffled: string[] = [];
+  for (let k: number = 0; k < times.length; ++k) {
+    const i: number = (k * 37) % times.length;
+    shuffled[i] = JSON.stringify(plan.posture(times[i]!));
+  }
+  TestValidator.equals("backward samples match", backward, forward);
+  TestValidator.equals("shuffled samples match", shuffled, forward);
+}
+
+/** A travel act and the second its first step opens. */
+interface IAct {
+  /** The base plan. */
+  plan: IAutoMovieMotionHumanActionPlan;
+
+  /** The second `from` falls at. */
+  from: number;
+}
+
+/**
+ * Lay out a still wait, a travel phase and a still rest, and travel the route
+ * over the travel phase.
+ *
+ * @param context The occurrence's context.
+ * @param route The route.
+ * @param length The travel phase's length, seconds.
+ * @param wait The still wait before it, seconds.
+ * @returns The plan and the opening second.
+ */
+function travel(
+  context: IAutoMovieMotionHumanActionContext,
+  route: IAutoMovieMotionHumanBase.IRoute,
+  length: number,
+  wait: number,
+): IAct {
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "wait", length: wait, still: true, event: false },
+        { name: "walk", length, fixed: true },
+        { name: "rest", length: REST, still: true },
+      ],
+    });
+  return {
+    plan: AutoMovieMotionHumanBase.travel(context, {
+      ...route,
+      phases,
+      from: "walk",
+      to: "rest",
+    }),
+    from: phases.at("walk"),
+  };
+}
+
+/**
+ * A world frame on the floor at a point, turned about +Y.
+ *
+ * @param position The point, metres.
+ * @param heading Degrees about +Y, positive toward the performer's left.
+ * @returns The frame target.
+ */
+function frame(
+  position: IAutoMovieVector3,
+  heading: number,
+): IAutoMovieMotionFrameTarget {
+  const half: number = (heading * Math.PI) / 360;
+  return {
+    type: "world",
+    transform: {
+      position,
+      rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
+    },
+  };
+}
+
+/**
+ * The second a named event falls at.
+ *
+ * @param plan The plan.
+ * @param name The event's name.
+ * @returns Its second, or NaN when the plan has no such event.
+ */
+function eventAt(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
+  const share: number | undefined = plan.events.find(
+    (e) => e.name === name,
+  )?.share;
+  return share === undefined ? NaN : share * plan.duration;
+}
+
+/**
+ * Whether a foot's plant window is open at a share of the plan.
+ *
+ * @param plan The plan.
+ * @param side The foot.
+ * @param share The share of the plan's duration.
+ * @returns Whether a plant window of that foot contains the share.
+ */
+function planted(
+  plan: IAutoMovieMotionHumanActionPlan,
+  side: "left" | "right",
+  share: number,
+): boolean {
+  return plan.contacts.some(
+    (window: IAutoMovieMotionHumanContactWindow): boolean =>
+      window.part === `${side}Foot` &&
+      window.kind === "plant" &&
+      share >= window.from &&
+      share <= window.to,
+  );
+}

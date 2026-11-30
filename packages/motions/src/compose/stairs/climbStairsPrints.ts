@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { AutoMovieMotionHumanLeg } from "../internal/AutoMovieMotionHumanLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { HumanFrame } from "../../posture/internal/HumanFrame";
 

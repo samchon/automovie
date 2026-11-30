@@ -23,7 +23,6 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
@@ -86,7 +85,7 @@ export async function test_motions_authoring_custody_carry(): Promise<void> {
   TestValidator.equals("hand claimed", primitive.channels, ["rightHand"]);
   TestValidator.predicate(
     "window",
-    nclose(primitive.from, from) && nclose(primitive.to, to),
+    primitive.from === from && primitive.to === to,
   );
   const window = primitive.contacts![0]!;
   TestValidator.equals(
@@ -96,8 +95,8 @@ export async function test_motions_authoring_custody_carry(): Promise<void> {
   );
   TestValidator.predicate(
     "grip shares",
-    nclose(window.from, from / phases.duration) &&
-      nclose(window.to, to / phases.duration),
+    window.from === from / phases.duration &&
+      window.to === to / phases.duration,
   );
   TestValidator.equals("one hold", turned.attachments.length, 1);
   const hold = turned.attachments[0]!;
@@ -105,7 +104,7 @@ export async function test_motions_authoring_custody_carry(): Promise<void> {
     "hold from the window",
     hold.type === "hold" &&
       hold.side === "right" &&
-      nclose(hold.from, from / phases.duration),
+      hold.from === from / phases.duration,
   );
   TestValidator.equals("no modifier", turned.modifiers.length, 0);
 
@@ -123,7 +122,7 @@ export async function test_motions_authoring_custody_carry(): Promise<void> {
   );
   TestValidator.predicate(
     "modifier window",
-    nclose(modifier.influence.from, from) && nclose(modifier.influence.to, to),
+    modifier.influence.from === from && modifier.influence.to === to,
   );
 
   const offset: IAutoMovieQuaternion = AutoMovieMotionHumanCustody.held(

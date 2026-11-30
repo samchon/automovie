@@ -13,6 +13,7 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -133,13 +134,7 @@ export async function test_motions_authoring_base(): Promise<void> {
       return { ...context, entry: { ...context.entry, base } };
     }
     function refusal(run: () => unknown): IAutoMovieMotionHumanRefusal | null {
-      try {
-        run();
-      } catch (error: unknown) {
-        if (error instanceof AutoMovieMotionHumanRefusal) return error;
-        throw error;
-      }
-      return null;
+      return captureRefusal(AutoMovieMotionHumanRefusal, run);
     }
     const commands = [
       ["stand", "standing", AutoMovieMotionHumanBase.stand],

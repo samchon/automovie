@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanPostureRaw } from "../../posture/internal/HumanPostureRaw";
 import type { poseBones } from "../../posture/internal/poseBones";

@@ -67,6 +67,10 @@ const FULL: IAutoMovieMotionInfluence = {
  *    gives way where a primitive claims the left leg from 0.5 to 1 s: the
  *    plan reports the plant over shares 0 to 0.25 and 0.5 to 1, the seat
  *    whole; a head primitive leaves both whole.
+ * 9. Four layer modifiers that each read the posture before them at the
+ *    second they write and add 1 give 24 on the plateau, and one read of the
+ *    plan writes each of them exactly once: the posture before a modifier is
+ *    the kept prefix, not the modifiers before it run again.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name stage order, weighting, list order, commutation, channel masking, preparation and the channel claims.
  * @evidence contracts/development/testing.md#behavioral-verification Composes acts from probe primitives and modifiers and reads their plans' postures, preparation calls and channels.
@@ -232,6 +236,34 @@ export async function test_motions_authoring_act_stack(): Promise<void> {
     "a head primitive leaves the base's windows whole",
     lifted(primitive()),
     [PLANT, SEAT],
+  );
+
+  const writes: number[] = [0, 0, 0, 0];
+  const reading: IAutoMovieMotionHumanModifier[] = writes.map(
+    (_: number, k: number): IAutoMovieMotionHumanModifier => ({
+      name: `read${k}`,
+      stage: "layer",
+      channels: ["head"],
+      influence: FULL,
+      write: (
+        props: IAutoMovieMotionHumanModifier.IWrite,
+      ): IAutoMovieMotionHumanPosture => {
+        ++writes[k]!;
+        const before: number = props.before(props.seconds).joints.neck?.[0] ?? 0;
+        return {
+          ...props.posture,
+          joints: { ...props.posture.joints, neck: [before + 1, 0, 0] },
+        };
+      },
+    }),
+  );
+  const chained: IAutoMovieMotionHumanActionPlan = act(...reading);
+  writes.fill(0);
+  const plateau: number = neck(chained, 1);
+  TestValidator.predicate(
+    "one read writes each modifier once on the kept prefixes",
+    nclose(plateau, 24, EXACT) &&
+      writes.every((count: number): boolean => count === 1),
   );
 }
 

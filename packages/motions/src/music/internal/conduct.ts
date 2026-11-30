@@ -19,7 +19,7 @@ import type {
 
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { courseArmAtPace } from "../../compose/internal/courseArmAtPace";

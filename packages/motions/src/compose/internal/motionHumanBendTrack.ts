@@ -1,20 +1,17 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanBend,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieQuaternion,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
-import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanBendWalk } from "./AutoMovieMotionHumanBendWalk";
+import { motionHumanBendPreparation } from "./motionHumanBendPreparation";
 
 /*
- * Make a primitive's elbow track.
+ * Make a primitive's elbow track (`AutoMovieMotionHumanBend.track`).
  *
  * The knots stand every `STEP` from `from`, and at `to`. A knot continued from
  * the one before it refines that one's swivel within one sweep step either way
@@ -28,13 +25,11 @@ import { AutoMovieMotionHumanBendWalk } from "./AutoMovieMotionHumanBendWalk";
  * A read continues from the two knots around its second, their swivels
  * interpolated linearly. Where a knot is missing, the two differ in bend
  * branch, the continued place is not allowed or no preparation was made, the
- * read is `AutoMovieMotionHumanBend.solve` itself, with the fallback.
- * Parameter props: The body, the arm, the span, the goal and the fallback.
- * Returns: The track.
+ * read is the cold solve itself, with the fallback.
  */
 export function motionHumanBendTrack(
-  props: motionHumanBendTrack.IProps,
-): motionHumanBendTrack.ITrack {
+  props: IAutoMovieMotionHumanBend.ITrackProps,
+): IAutoMovieMotionHumanBend.ITrack {
   const times: number[] = [];
   for (let k: number = 0; props.from + k * STEP < props.to; ++k)
     times.push(props.from + k * STEP);
@@ -43,53 +38,42 @@ export function motionHumanBendTrack(
 
   function request(
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    asked: IAutoMovieMotionHumanBend.IWrist,
   ): IAutoMovieMotionHumanBend.ISolve {
     return {
       body: props.body,
       posture,
       side: props.side,
-      ...props.goal(posture, seconds),
+      ...asked,
       fallback: props.fallback,
     };
   }
-
-  // One allowed solve continued from a seed, and a knot's seed from the
-  // knot before it, are the sequence's own steps (`AutoMovieMotionHumanBendWalk`).
-  function continued(
-    solve: IAutoMovieMotionHumanBend.ISolve,
-    seed: IAutoMovieSwivelSeed,
-  ): AutoMovieMotionHumanBendWalk.ISolved | null {
-    return AutoMovieMotionHumanBendWalk.walk(solve, seed);
-  }
-  function knot(
-    solve: IAutoMovieMotionHumanBend.ISolve,
-    last: IAutoMovieSwivelSeed | null,
-  ): IAutoMovieSwivelSeed | null {
-    return AutoMovieMotionHumanBendWalk.next(solve, last)?.seed ?? null;
+  function cold(solve: IAutoMovieMotionHumanBend.ISolve): IAutoMovieVector3 {
+    return motionHumanBendPreparation(solve).solve(solve);
   }
   return {
     prepare: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
+      // A knot's seed continues from the knot before it, the sequence's own
+      // step (`AutoMovieMotionHumanBendWalk`).
       const solved: (IAutoMovieSwivelSeed | null)[] = [];
-      for (const t of times)
+      for (const t of times) {
+        const posture: IAutoMovieMotionHumanPosture = before(t);
         solved.push(
-          knot(request(before(t), t), solved[solved.length - 1] ?? null),
+          AutoMovieMotionHumanBendWalk.next(
+            request(posture, props.goal(posture, t)),
+            solved[solved.length - 1] ?? null,
+          )?.seed ?? null,
         );
+      }
       knots = solved;
     },
     elbow: (
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
-      asked: motionHumanBendTrack.IGoal,
+      asked: IAutoMovieMotionHumanBend.IWrist,
     ): IAutoMovieVector3 => {
-      const solve: IAutoMovieMotionHumanBend.ISolve = {
-        body: props.body,
-        posture,
-        side: props.side,
-        ...asked,
-        fallback: props.fallback,
-      };
-      if (knots === undefined) return AutoMovieMotionHumanBend.solve(solve);
+      const solve: IAutoMovieMotionHumanBend.ISolve = request(posture, asked);
+      if (knots === undefined) return cold(solve);
 
       // The two knots around the second; the last interval ends at `to`,
       // which may be shorter than a step.
@@ -100,117 +84,18 @@ export function motionHumanBendTrack(
       const next: number = Math.min(times.length - 1, k + 1);
       const a: IAutoMovieSwivelSeed | null = knots[k]!;
       const b: IAutoMovieSwivelSeed | null = knots[next]!;
-      if (a === null || b === null || a.branch !== b.branch)
-        return AutoMovieMotionHumanBend.solve(solve);
+      if (a === null || b === null || a.branch !== b.branch) return cold(solve);
       const width: number = times[next]! - times[k]!;
       const share: number =
         width > 0 ? Math.min(1, Math.max(0, (seconds - times[k]!) / width)) : 0;
-      const found: AutoMovieMotionHumanBendWalk.ISolved | null = continued(
-        solve,
-        {
+      const found: AutoMovieMotionHumanBendWalk.ISolved | null =
+        AutoMovieMotionHumanBendWalk.walk(solve, {
           branch: a.branch,
           swivel: a.swivel + (b.swivel - a.swivel) * share,
-        },
-      );
-      return found === null
-        ? AutoMovieMotionHumanBend.solve(solve)
-        : found.candidate.elbow;
+        });
+      return found === null ? cold(solve) : found.candidate.elbow;
     },
   };
-}
-
-/*
- * The elbow of least strain of an arm a primitive writes over its span
- * (`AutoMovieMotionHumanBend.solve`), solved once when the action is planned
- * and continued through the span, in place of one cold search a posture
- * evaluation.
- *
- * The engine's swivel sweep is sized for a solve made once per authored action
- * (`hingedArmSwivel.STEP`). A primitive that asks `solve` in its `write` makes
- * it once per evaluated second instead. The track restores the premise: on the
- * frame grid the planner's holds are sampled on, from the primitive's start, it
- * keeps each knot's swivel and bend branch, the first knot solved cold and each
- * later one continued from the knot before it. A read at any second continues
- * from the seed interpolated between its two knots, so the elbow is a function
- * of the second alone, whatever order the seconds are read in, and at every
- * second it is a continued solve of that second's own goal.
- */
-export namespace motionHumanBendTrack {
-  /*
-   * The wrist a primitive asks at a second.
-   */
-  export interface IGoal {
-    /*
-     * The wrist's place, world metres.
-     */
-    point: IAutoMovieVector3;
-
-    /*
-     * The hand's world rotation from its rest; absent, the hand's turn adds no
-     * strain.
-     */
-    rotation?: IAutoMovieQuaternion;
-  }
-
-  /*
-   * What the track is made of.
-   */
-  export interface IProps {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The arm.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * Seconds since the action's start from which the primitive writes.
-     */
-    from: number;
-
-    /*
-     * Seconds since the action's start until which it writes; not before
-     * `from`.
-     */
-    to: number;
-
-    /*
-     * The wrist asked on the posture so far at a second in [`from`, `to`]; a
-     * pure function of both.
-     */
-    goal: (posture: IAutoMovieMotionHumanPosture, seconds: number) => IGoal;
-
-    /*
-     * The preset `solve` returns where no elbow place is allowed.
-     */
-    fallback: PropsFallback;
-  }
-
-  /*
-   * A track's two readers, a primitive's `prepare` and its elbow.
-   */
-  export interface ITrack {
-    /*
-     * Solve the knots on the posture so far
-     * (`IAutoMovieMotionHumanPrimitive.prepare`'s reader); called once, when
-     * the action is planned.
-     */
-    prepare: (before: IAutoMovieMotionHumanPrimitive.Reader) => void;
-
-    /*
-     * The elbow's place at a second on the posture so far there, world metres,
-     * usable as a bend hint; `asked` is the goal at that posture and second,
-     * which the writer has already read.
-     */
-    elbow: (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      asked: IGoal,
-    ) => IAutoMovieVector3;
-  }
 }
 
 /*
@@ -218,10 +103,3 @@ export namespace motionHumanBendTrack {
  * on (`AutoMovieMotionHumanArmCourse.STEP`).
  */
 const STEP: number = AutoMovieMotionHumanArmCourse.STEP;
-
-/*
- * The alternatives of `PropsFallback`'s site.
- */
-type PropsFallback =
-  | IAutoMovieMotionHumanBend.Arm
-  | IAutoMovieMotionHumanBend.IShares;

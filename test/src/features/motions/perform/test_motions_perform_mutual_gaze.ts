@@ -18,8 +18,9 @@ const MISS: number = 3;
 
 /**
  * Two performers who look at each other's face at once each see the other
- * through the other's modifier stages before their own look: a look reading
- * a partner whose own look reads it back ends, and both gazes land.
+ * through the other's modifier stages before their own look (A3 §2.16d): the
+ * performance evaluates a look that reads a partner whose own look reads it
+ * back, the reads end, and both gazes land.
  *
  * Two standing performers 2 m apart, the second 0.7 m to the first's left so
  * each must turn to the other, look at each other's face from the start.
@@ -29,13 +30,15 @@ const MISS: number = 3;
  * 1. The take plays: both performers' postures and bones are read at every
  *    tenth of a second over the looks.
  * 2. Once both looks have settled, each performer's eyes point at the other's
- *    displayed face within 3 degrees.
+ *    displayed face within 3 degrees. The cap leaves out the partner's own
+ *    head aim, which moves the face by a few millimetres at 2 m, far inside
+ *    3 degrees.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the two looks at each other, the offset that makes each turn, the play and the landing.
  * @evidence contracts/development/testing.md#behavioral-verification Plans two stock looks at each other in one performance and reads the displayed eye bones and the face site.
  * @evidence contracts/development/testing.md#independent-expectations Each eye's line is its bone's forward axis; the face is where the performance displays the other's face, so a landing within 3 degrees is the look's own aim.
  */
-export async function test_motions_authoring_frame_mutual_gaze(): Promise<void> {
+export async function test_motions_perform_mutual_gaze(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const a = AutoMovieMotionHumanChain.subject("a").look(
     { target: { kind: "person", subject: "b", region: "face" }, duration: 1.4 },

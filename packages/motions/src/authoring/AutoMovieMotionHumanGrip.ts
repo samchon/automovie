@@ -35,6 +35,7 @@ import type {
 import { operateDrive } from "../affordance/internal/operateDrive";
 import { AutoMovieMotionHumanArm } from "../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanGripOn } from "../compose/internal/AutoMovieMotionHumanGripOn";
+import { HumanCustody } from "../compose/internal/HumanCustody";
 import { motionHumanReachCourse } from "../compose/internal/motionHumanReachCourse";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -95,6 +96,13 @@ export namespace AutoMovieMotionHumanGrip {
    * - `release`, the instant the hand opens (held past the action when
    *   absent); `back`, the instant the arm is back at its entry angles after
    *   the release (it stays where it let go when absent).
+   * - `place`: where the prop is set down at the release, gripped and placed
+   *   in one act (a hat lifted off and seated again, a garment taken from a
+   *   peg and worn): the hand lays the prop's `via` site (its origin when
+   *   absent) on the destination as its last stage, exactly as
+   *   `AutoMovieMotionHumanCustody.place` does with `place.setback`'s
+   *   straight last stretch, and the prop is worn, mounted or left at rest
+   *   from the release.
    * - `take`: whether the prop travels with the hand past the action. A prop
    *   gripped with no `release` is taken unless `take` is false or the other
    *   hand holds it as the action enters (a supporting second hand; pass
@@ -118,8 +126,10 @@ export namespace AutoMovieMotionHumanGrip {
    * at `at` and `release` at the release, beside the digits' `gripClosed`
    * and `gripOpen`; a `grip` claim of the site for the hand from `at` to the
    * release (past the action without one), carrying the prop for a take; a
-   * grip contact window over the same span; for a take, a hold of the prop
-   * from `at` with the closed fingers; and the defaults read.
+   * grip contact window over the same span, which carries the prop in the
+   * hand; for a take, a hold of the prop from `at` with the closed fingers;
+   * for a placement, the wear or mount record from the release; and the
+   * defaults read.
    *
    * Variation: through the reach (the aimed approach and its endpoint
    * scatter); the grasp itself is a function of the site and the body.
@@ -135,6 +145,10 @@ export namespace AutoMovieMotionHumanGrip {
    *   take with a release or on a body: let the prop go through
    *   `AutoMovieMotionHumanCustody`, or grip without taking; `parameter` on
    *   `back` for a return with no release: release first; `parameter` on
+   *   `place` for a placement with no release or of a body site: name the
+   *   release, or grip a prop; `parameter` on `place.bond` for a tie on a
+   *   prop that is not worn; the refusals of
+   *   `AutoMovieMotionHumanCustody.place` for its destination; `parameter` on
    *   `stages[i].goal.effector` for a held line (`axis`) on the prop just
    *   gripped: lay the prop's point instead, or grip it in an earlier action;
    *   `parameter` on `use` while a grasp chosen for a later use is not
@@ -160,7 +174,6 @@ export namespace AutoMovieMotionHumanGrip {
         kind: "parameter",
         axis: "take",
         value: true,
-        feasible: { kind: "alternatives", values: [false] },
         reason:
           prop === undefined
             ? "a body site cannot be taken into custody"
@@ -174,6 +187,32 @@ export namespace AutoMovieMotionHumanGrip {
         value: props.back,
         reason: "the arm cannot return while the hand still holds the site",
         fix: "name the release before the return",
+      });
+    if (
+      props.place !== undefined &&
+      (release === undefined || prop === undefined)
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "place",
+        value: props.place.target.type,
+        reason:
+          prop === undefined
+            ? "a body site cannot be set down"
+            : "a prop is set down where the hand lets it go, so a placement needs the release",
+        fix:
+          prop === undefined
+            ? "grip a prop's site to place it"
+            : "name the release at which the prop is set down",
+      });
+    if (props.place?.bond !== undefined && props.place.target.type !== "wear")
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "place.bond",
+        value: props.place.target.type,
+        feasible: { kind: "alternatives", values: ["wear"] },
+        reason: "only a worn prop keeps a tie after it is placed",
+        fix: "wear the prop to tie it, or drop the bond",
       });
     if (props.use !== undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -207,18 +246,31 @@ export namespace AutoMovieMotionHumanGrip {
         ? body(props)
         : affordance(context, props, prop, at);
     const start: number = props.from === undefined ? 0 : props.phases.at(props.from);
+    // A placement lays the prop on its destination as the last stage, at the
+    // release, the way a held prop is set down.
+    const later: readonly IAutoMovieMotionHumanReach.Stage<Instant>[] =
+      props.place === undefined
+        ? (props.stages ?? [])
+        : [
+            ...(props.stages ?? []),
+            {
+              type: "goal",
+              goal: laid(context, grasp, prop!, props.place, at, uses),
+              at: props.release!,
+            },
+          ];
     const stages: IAutoMovieMotionHumanReach.Stage<Instant>[] = [
       {
         type: "goal",
         goal: grasp.goal,
         at: props.at,
-        ...(props.stages === undefined || props.stages.length === 0
+        ...(later.length === 0
           ? props.release === undefined
             ? {}
             : { until: props.release }
           : {}),
       },
-      ...(props.stages ?? []).map(
+      ...later.map(
         (
           stage: IAutoMovieMotionHumanReach.Stage<Instant>,
           i: number,
@@ -307,7 +359,15 @@ export namespace AutoMovieMotionHumanGrip {
                 ...(grasp.fingers === undefined ? {} : { fingers: grasp.fingers }),
               },
             ]
-          : [],
+          : props.place === undefined
+            ? []
+            : HumanCustody.placed(
+                context,
+                prop!,
+                props.place.target,
+                props.place.bond,
+                release! / duration,
+              ),
       }),
     ]);
   }
@@ -920,6 +980,7 @@ const IDENTITY: IAutoMovieRigidTransform = {
 interface IGrasp {
   side: AutoMovieHumanSide;
   goal: IAutoMovieMotionHumanEffectorGoal;
+  hand: IAutoMovieQuaternion | undefined;
   socket: IAutoMovieRigidTransform | undefined;
   prop: IAutoMovieRigidTransform | undefined;
   open: IAutoMovieMotionHumanPosture["joints"];
@@ -999,6 +1060,7 @@ function affordance<Instant extends string>(
       align: "frame",
       ...(freedom === undefined ? {} : { freedom }),
     },
+    hand: rotation,
     socket: HumanPropFrame.compose(site, offset),
     prop: AutoMovieMotionHumanFrame.at(context, {
       target: { type: "root", entity: prop },
@@ -1108,6 +1170,7 @@ function body<Instant extends string>(
       align: "contact",
       freedom: props.freedom ?? { type: "fixed" },
     },
+    hand: undefined,
     socket: undefined,
     prop: undefined,
     open: HumanHand.shape(props.side, "flat"),
@@ -1170,6 +1233,60 @@ function rigid(
       inverse,
       goal.approach ?? { x: 0, y: -1, z: 0 },
     ),
+  };
+}
+
+/**
+ * The goal that sets a gripped prop down on its destination, as
+ * `AutoMovieMotionHumanCustody.place` sets a held one down: the prop's `via`
+ * site (its origin when absent) laid on the destination's frame, opposed to a
+ * worn region's surface when no offset is given and free to spin on it, with
+ * the `place.setback` default's straight last stretch and the same retreat.
+ */
+function laid(
+  context: IAutoMovieMotionHumanActionContext,
+  grasp: IGrasp,
+  prop: string,
+  place: IAutoMovieMotionHumanGrip.IPlace,
+  seconds: number,
+  uses: IAutoMovieMotionHumanDefault.IUse[],
+): IAutoMovieMotionHumanEffectorGoal {
+  const setback: number = defaulted(context, "place.setback", uses);
+  const flat: boolean =
+    place.target.type === "wear" && place.target.offset === undefined;
+  // The laid site's +Y, into the surface, in the closed hand's frame.
+  const normal = (): IAutoMovieVector3 => {
+    const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+      context,
+      {
+        target:
+          place.via === undefined
+            ? { type: "root", entity: prop }
+            : { type: "site", entity: prop, site: place.via },
+        seconds,
+      },
+    );
+    return AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(grasp.hand!),
+      AutoMovieEngineQuaternion.rotateVector(point.rotation, UP),
+    );
+  };
+  return {
+    effector: {
+      type: "held",
+      prop,
+      ...(place.via === undefined ? {} : { site: place.via }),
+    },
+    target: HumanCustody.frame(place.target),
+    align: flat ? "contact" : "frame",
+    setback,
+    retreat: setback,
+    track: "frozen",
+    ...(place.freedom !== undefined
+      ? { freedom: place.freedom }
+      : flat
+        ? { freedom: { type: "slab", normal: normal() } }
+        : {}),
   };
 }
 

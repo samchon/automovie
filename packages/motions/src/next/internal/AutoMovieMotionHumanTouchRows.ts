@@ -172,16 +172,12 @@ export namespace AutoMovieMotionHumanTouchRows {
     HumanClaspSource;
 
   /*
-   * A limp body laid across a saddle (`IAutoMovieMotionHumanDrape`): in the
-   * carrier contact's frame the body lies face down across the seat, its trunk
-   * level and pointing to the head's side, the hips resting on the seat a
-   * trunk's half depth above it and folded so the legs hang down the other
-   * side, the arms and head hanging; it comes to lie so from the entry over
-   * `lay` by a minimum-jerk share and is carried by the contact. Register
+   * A limp body laid across a saddle (`IAutoMovieMotionHumanDrape`): face down
+   * over the seat, folded at the hips as far as they go, the trunk, arms and
+   * head hanging down the head's side and the legs down the other, resting
+   * where its centre of mass lies over the seat; it is laid there from the
+   * entry over `lay` and carried for `duration`, ending lying. Register
    * `HumanDrape` to use it.
-   *
-   * The author gives `seconds` of the drape after the laying movement; no
-   * natural value is defined (provisional).
    */
   export const HumanDrape: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDrape> =
     HumanDrapeSource;

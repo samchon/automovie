@@ -25,7 +25,6 @@ import { poseBones } from "../../../../../packages/motions/src/posture/internal/
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
@@ -95,7 +94,7 @@ export async function test_motions_authoring_custody_regrip(): Promise<void> {
   const arm = part.primitives.find((p) => p.channels[0] === "rightArm")!;
   TestValidator.predicate(
     "arm window",
-    nclose(arm.from, from) && nclose(arm.to, phases.duration),
+    arm.from === from && arm.to === phases.duration,
   );
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const hand: IAutoMovieResolvedBone = poseBones(body, context.entry.pose).get(
@@ -157,14 +156,14 @@ export async function test_motions_authoring_custody_regrip(): Promise<void> {
   const digits = part.primitives.find((p) => p.channels[0] === "rightHand")!;
   TestValidator.predicate(
     "digits through the action",
-    nclose(digits.from, 0) &&
-      nclose(digits.to, phases.duration) &&
+    digits.from === 0 &&
+      digits.to === phases.duration &&
       digits.contacts![0]!.kind === "grip",
   );
   const hold = part.attachments[0]!;
   TestValidator.predicate(
     "hold from the end",
-    hold.type === "hold" && nclose(hold.from, 1),
+    hold.type === "hold" && hold.from === 1,
   );
 
   refused("past the arc", "reach", "move.angle", (): void => {

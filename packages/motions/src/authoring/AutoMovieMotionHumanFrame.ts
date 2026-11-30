@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
@@ -623,7 +624,9 @@ function limbPlace(
   // The limb hangs by its joints alone: its goal, if the posture holds one,
   // is dropped.
   const limbs: IAutoMovieMotionHumanPosture.LimbGoals = { ...posture.limbs };
-  delete limbs[limb === "arm" ? `${side}Arm` : `${side}Leg`];
+  const dropped: AutoMovieHumanLimb =
+    limb === "arm" ? `${side}Arm` : `${side}Leg`;
+  delete limbs[dropped];
   const joints: IAutoMovieMotionHumanPosture["joints"] =
     limb === "arm"
       ? {

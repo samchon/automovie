@@ -120,8 +120,9 @@ export async function test_motions_authoring_weapon(): Promise<void> {
     "the weapon is live from the launch until the contact plus the tail",
     weapons.every(
       (w: IAutoMovieMotionWeaponPath): boolean =>
-        nclose(w.from, context.start) &&
-        nclose(w.to, context.start + LAUNCH + TAIL),
+        // The owner forms the same sums in the same order.
+        w.from === context.start + 0 &&
+        w.to === context.start + LAUNCH + TAIL,
     ),
   );
 

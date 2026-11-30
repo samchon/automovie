@@ -4,12 +4,15 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCover,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -75,7 +78,19 @@ export function coverPeek(
         p.side,
         "a foot is already past the wall's end",
       );
-  const exposure: number = p.exposure ?? EXPOSURE;
+  // The exposure and the hold the law states, or the defaults table's.
+  const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+  function given(
+    value: number | undefined,
+    key: IAutoMovieMotionHumanDefault.Key,
+  ): number {
+    if (value !== undefined) return value;
+    const read: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key });
+    uses.push(read.use);
+    return read.value;
+  }
+  const exposure: number = given(p.exposure, "cover.exposure");
   const head: IAutoMovieVector3 = entered("head").position;
   // The tilt turns about the line through the hip joints, the thighs' origins.
   const hips: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
@@ -115,7 +130,7 @@ export function coverPeek(
           length: { type: "transport", reach: shift },
           event: false,
         },
-        { name: "peekOut", length: p.hold ?? HOLD },
+        { name: "peekOut", length: given(p.hold, "cover.hold") },
         { name: "peekBack", length: { type: "transport", reach: shift } },
       ],
     });
@@ -154,6 +169,7 @@ export function coverPeek(
         recruit: "head",
         track: "frozen",
       }),
+      AutoMovieMotionHumanAuthoring.part({ defaults: uses }),
     ],
   };
 }
@@ -172,20 +188,6 @@ function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
     transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
 }
-
-/*
- * How far the head crosses the end's plane by default, metres
- * (`IAutoMovieMotionHumanCover.IPeek.exposure`). Provisional: one eye past
- * the corner; missing a measured head exposure of a trained quick peek.
- */
-const EXPOSURE: number = 0.12;
-
-/*
- * Seconds the head holds out by default (`IAutoMovieMotionHumanCover.IPeek.hold`):
- * one fixation of scene perception, a mean of about 330 ms (Rayner 1998,
- * Psychol Bull 124:372, table 1), so the whole peek stays well under a second.
- */
-const HOLD: number = 0.33;
 
 /*
  * How far behind the face the gaze is aimed, metres: any point on the hidden

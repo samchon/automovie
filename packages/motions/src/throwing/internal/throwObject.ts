@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanInterruptRow,
@@ -27,6 +28,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
@@ -34,7 +36,6 @@ import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotion
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanBendTrack } from "../../compose/internal/motionHumanBendTrack";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -327,7 +328,7 @@ export namespace throwObject {
       const g: GripFrame = grip(posture, seconds);
       return placeHumanHandSurface(gripOffset, g.point, g.rotation);
     }
-    const elbow: motionHumanBendTrack.ITrack = motionHumanBendTrack({
+    const elbow: IAutoMovieMotionHumanBend.ITrack = AutoMovieMotionHumanBend.track({
       body,
       side,
       from: 0,
@@ -348,7 +349,7 @@ export namespace throwObject {
           : throwObjectLaunch.held(implement.prop, side, 1),
 
       // The elbow is solved once over the span, when the action is planned,
-      // and continued through it (`motionHumanBendTrack`).
+      // and continued through it (`AutoMovieMotionHumanBend.track`).
       prepare: (before: IAutoMovieMotionHumanPrimitive.Reader): void =>
         elbow.prepare(before),
       write: (

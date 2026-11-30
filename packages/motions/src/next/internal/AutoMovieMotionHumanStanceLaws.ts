@@ -165,7 +165,7 @@ export namespace AutoMovieMotionHumanStanceLaws {
    * the hold `hold` seconds and the rise as long as the descent. Events:
    * `descend` at the start, `lowest`, `ascend`.
    */
-  export import crouch = crouchLaw;
+  export const crouch: typeof crouchLaw = crouchLaw;
 
   /*
    * Bracing for an expected impact, push or a falling body: the stance widens

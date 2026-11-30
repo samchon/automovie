@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
 /*
  * Leg primitives: a foot kept on the floor, and a foot lifted and set down

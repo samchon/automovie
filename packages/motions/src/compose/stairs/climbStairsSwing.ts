@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditContact } from "../../audit/internal/AutoMovieMotionHumanAuditContact";
-import { AutoMovieMotionHumanClearance } from "../../compose/internal/AutoMovieMotionHumanClearance";
+import { AutoMovieMotionHumanClearance } from "../internal/AutoMovieMotionHumanClearance";
 import type { HumanFrame } from "../../posture/internal/HumanFrame";
 
 /*

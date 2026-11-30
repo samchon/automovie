@@ -699,8 +699,16 @@ export namespace AutoMovieEngineKinematics {
    * unit axes and any declared placement and rotation order; a rig prepares it
    * once and passes the basis to its per-pose readers.
    *
+   * A valid record is remembered with the values it was read from, so a
+   * reader that passes the same unchanged record per probe gets the same
+   * basis back after one comparison; a record changed in place is validated
+   * and normalized again. The returned basis is shared: read it, never modify
+   * it.
+   *
    * @param axes Basis to check; read, never modified.
    * @param path Diagnostic path prefix naming the caller's input.
+   * @returns The unit basis, shared by every caller of the same unchanged
+   *   record.
    */
   export function normalizeJointAxes(
     axes: IAutoMovieJointAxes,

@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkLeg } from "../../compose/locomotion/walkLeg";
+import { walkLeg } from "../locomotion/walkLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 
 /*

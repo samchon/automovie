@@ -22,6 +22,7 @@ import type {
 
 import { AutoMovieMotionHumanForce } from "../../authoring/AutoMovieMotionHumanForce";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { HumanForceExchange } from "../../compose/internal/HumanForceExchange";
 import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanForce } from "../../perform/internal/HumanForce";
@@ -222,7 +223,7 @@ export function humanForceRespond(
   // The grips' mean height, where the pull acts.
   const sites: number[] = open.map(
     (f: IAutoMovieMotionHumanSustainedForce): number =>
-      HumanForceThrow.site(body, bones, f.at).y,
+      HumanForceExchange.site(body, bones, f.at).y,
   );
   const grip: number =
     sites.reduce((s: number, y: number): number => s + y, 0) / sites.length;
@@ -246,11 +247,7 @@ export function humanForceRespond(
         fix: "give a smaller impulse, or let the body fall",
       });
     const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(direction, -1);
-    const behind: number = AutoMovieMotionHumanForce.edge({
-      centre,
-      direction: back,
-      support: base,
-    });
+    const behind: number = HumanForceExchange.edge(centre, back, base);
     const shift: number | null = AutoMovieMotionHumanForce.resisted({
       mass: model.mass,
       force,
@@ -291,11 +288,7 @@ export function humanForceRespond(
   }
 
   // The base breaks where the extrapolated centre leaves it.
-  const edge: number = AutoMovieMotionHumanForce.edge({
-    centre,
-    direction,
-    support: base,
-  });
+  const edge: number = HumanForceExchange.edge(centre, direction, base);
   const broken: number = AutoMovieMotionHumanForce.broken({
     mass: model.mass,
     frequency: w,
@@ -326,12 +319,18 @@ export function humanForceRespond(
     });
   const yielded: IAutoMovieMotionHumanActionPlan =
     AutoMovieMotionHumanBase.under(context, broken);
-  const motion: IAutoMovieMotionHumanForce.IPendulum =
-    AutoMovieMotionHumanForce.pendulum({
+  function sample(seconds: number): IAutoMovieMotionHumanForce.IDrawnResult {
+    return HumanForceExchange.drawn({
       mass: model.mass,
       frequency: w,
       force,
+      seconds,
     });
+  }
+  const motion = {
+    offset: (seconds: number): number => sample(seconds).offset,
+    sample,
+  };
   const drawYield: ReturnType<typeof drawn> = drawn(direction);
   function yieldAt(seconds: number): IAutoMovieMotionHumanPosture {
     return drawYield(

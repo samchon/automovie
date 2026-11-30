@@ -21,7 +21,7 @@ import { stand } from "../compose/locomotion/stand";
 import { standRelaxed } from "../compose/locomotion/standRelaxed";
 import { standUpright } from "../compose/locomotion/standUpright";
 import { AutoMovieMotionHumanAuditTangleModel } from "../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { AutoMovieMotionHumanBend } from "../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../authoring/AutoMovieMotionHumanBend";
 import { bendFloorThumb } from "../everyday/internal/bendFloorThumb";
 import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
 import { humanLimbReads } from "../posture/internal/humanLimbReads";

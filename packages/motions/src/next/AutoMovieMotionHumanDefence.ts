@@ -7,7 +7,6 @@ import { HUMAN_DEFENCE_HIGH_BLOCK } from "../lexicon/presets/HUMAN_DEFENCE_HIGH_
 import { HUMAN_DEFENCE_ROLL_UNDER } from "../lexicon/presets/HUMAN_DEFENCE_ROLL_UNDER";
 import { HUMAN_DEFENCE_SLIP } from "../lexicon/presets/HUMAN_DEFENCE_SLIP";
 import { HUMAN_DEFENCE_SWAY_BACK } from "../lexicon/presets/HUMAN_DEFENCE_SWAY_BACK";
-import { DefenceOutcome as DefenceOutcomeSource } from "../striking/internal/DefenceOutcome";
 import { defend as defendLaw } from "../striking/internal/defend";
 import { guard as guardLaw } from "../striking/internal/guard";
 
@@ -41,9 +40,6 @@ import { guard as guardLaw } from "../striking/internal/guard";
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `DefenceOutcome`: Whether a defence is in time, late or fails against one
- *   strike, decided from the two performers' timing before any geometry, and
- *   how a forced outcome is realised with plausible human timing.
  * - `Lexicon`: The defences as rows on the grammar: each named defence is a row
  *   of `defend`, the law that owns the defender's role and the outcome shared
  *   with the strike it answers, and the brace a row of `brace`, a base
@@ -61,7 +57,7 @@ export namespace AutoMovieMotionHumanDefence {
    * where the incoming weapon will be, or the head moved off its line.
    *
    * When the defence starts comes from the defence outcome law
-   * ({@link DefenceOutcome}): the defender reacts to the strike's launch after a
+   * (`AutoMovieMotionHumanWeapon.defend`): the defender reacts to the strike's launch after a
    * seeded reaction time, earlier by the anticipation lead the strike's
    * preparation allows (its telegraph), and the author may force the outcome
    * (in time, late or fail), which the law realises with plausible timing.
@@ -127,38 +123,6 @@ export namespace AutoMovieMotionHumanDefence {
    * share) with no located measurement.
    */
   export import guard = guardLaw;
-
-  /**
-   * Whether a defence is in time, late or fails against one strike, decided
-   * from the two performers' timing before any geometry, and how a forced
-   * outcome is realised with plausible human timing.
-   *
-   * The law (the campaign): the defender starts at `t_start = launch + RT -
-   * lead x telegraph`, where `RT` is a simple reaction time from the defender's
-   * ex-Gaussian, `lead` the anticipation the defender's skill buys and
-   * `telegraph` in [0, 1] how much of the attack its preparation shows. With
-   * the defence's own movement time `T_def` and the attacker's contact second
-   * `t_hit`, the margin is `m = t_hit - (t_start + T_def)`:
-   *
-   * - `m >= 0`: in time; the defending limb or head is in place at contact.
-   * - `-T_def / 2 < m < 0`: late; the strike lands through the half-made guard.
-   * - Otherwise: fail; the strike lands as if undefended.
-   *
-   * A roundhouse reaches its target in about one simple reaction time (280 to
-   * 300 ms against a 290 ms elite mean), so a purely reactive defence cannot be
-   * in time against a fast kick; anticipation is what makes it possible, which
-   * is the evidence this law encodes.
-   *
-   * Forcing an outcome draws `m` from the forced band intersected with the
-   * plausible band (every reaction time and lead inside its 1 to 99 % range),
-   * solves `t_start`, and splits it into a reaction time and a lead, each in
-   * its range. When the bands do not meet, the attacker's strike duration is
-   * stretched or shortened within its own allowed factor first; if no factor
-   * suffices, the forced outcome is refused with the outcomes plausible timing
-   * does reach, since the outcome is the author's input and must not change
-   * silently. An implausible reaction time is never used.
-   */
-  export import DefenceOutcome = DefenceOutcomeSource;
 
   /**
    * The defences as rows on the grammar: each named defence is a row of

@@ -1,5 +1,6 @@
 import { AutoMovieEngineText } from "@automovie/engine";
 import type {
+  AutoMovieMotionHumanActionKey,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -7,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanSkill,
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
@@ -15,6 +17,7 @@ import type {
 import { motionMeeting } from "../../compose/internal/motionMeeting";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
 
 /*
  * The action context's meeting reader (`IHumanActionContext.meeting`): one
@@ -32,6 +35,7 @@ export namespace HumanPerformanceMeeting {
    * Parameter body: The performer's body.
    * Parameter entry: The state the action is entered from.
    * Parameter start: The film second of the action's time zero.
+   * Parameter family: The action's family, whose skill each role reads.
    * Returns: The reader.
    */
   export function reader(
@@ -40,7 +44,15 @@ export namespace HumanPerformanceMeeting {
     body: IAutoMovieMotionHumanBody,
     entry: IAutoMovieMotionHumanEntryState,
     start: number,
+    family: AutoMovieMotionHumanActionKey,
   ): IAutoMovieMotionHumanActionContext["meeting"] {
+    // Each role's skill for this family, so a kind's timing reads every
+    // role's approach at its own performer's skill whichever role plans.
+    function skill(of: string): IAutoMovieMotionHumanSkill {
+      const person: IAutoMovieMotionHumanSegment.IPerson =
+        HumanPerformanceRead.person(self, of);
+      return HumanPerformanceStyle.skill(person.performer, family, person.skill);
+    }
     return (
       kind: IAutoMovieMotionMeetingKind,
       role: string,
@@ -59,6 +71,7 @@ export namespace HumanPerformanceMeeting {
             s.kind === "seat",
         ),
         entry: { posture: entry.posture, pose: entry.pose },
+        skill: skill(subject),
       };
       const others: readonly IAutoMovieMotionHumanActionContext.IPartner[] =
         partner === undefined ? [] : "subject" in partner ? [partner] : partner;
@@ -109,6 +122,7 @@ export namespace HumanPerformanceMeeting {
                   posture,
                   pose: HumanPerformanceRead.pose(self, other.subject, start),
                 },
+                skill: skill(other.subject),
               };
             },
           ),

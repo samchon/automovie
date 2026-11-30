@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,11 +21,10 @@ import { AutoMovieMotionHumanJoints } from "../compose/internal/AutoMovieMotionH
 import { motionHumanReachCourse } from "../compose/internal/motionHumanReachCourse";
 import { motionHumanStroke } from "../compose/internal/motionHumanStroke";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../posture/internal/poseBones";
-import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
+import { humanFrameScope } from "./internal/humanFrameScope";
 
 /**
  * Repeats a stroke a whole number of times over a window: a wave, a hammer, a
@@ -236,6 +236,8 @@ function arm<Instant extends string>(
   );
   const limb: AutoMovieHumanLimb = `${side}Arm`;
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+  // The draws a goal's reaching reads (a partner's reaction time).
+  const reactions: IAutoMovieMotionHumanVariation.IUse[] = [];
   const stroked: motionHumanStroke.IStroked = motionHumanStroke.arm(context, {
     stroke: props.stroke,
     ...(props.effector === undefined ? {} : { effector: props.effector }),
@@ -256,6 +258,7 @@ function arm<Instant extends string>(
         contact: from,
         back: 0,
         uses,
+        variations: reactions,
       }),
   });
   const modifier: IAutoMovieMotionHumanModifier = {
@@ -284,7 +287,7 @@ function arm<Instant extends string>(
     defaults: uses,
     leans: [],
     attachments: [],
-    variations: stroked.variations,
+    variations: [...stroked.variations, ...reactions],
   };
 }
 
@@ -299,10 +302,12 @@ function held(
 ): IAutoMovieHumanLimbGoal {
   const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[`${side}Arm`];
   if (goal !== undefined) return goal;
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    context.body,
-    resolveHumanPosture(context.body, posture),
-  );
+  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    humanFrameScope.posed(
+      context.body,
+      posture,
+      new Set<AutoMovieHumanoidBone>([`${side}Hand`, `${side}LowerArm`]),
+    );
   return {
     point: bones.get(`${side}Hand`)!.worldPosition,
     rotation: bones.get(`${side}Hand`)!.worldRotation,

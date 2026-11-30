@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionMeeting,
+  IAutoMovieMotionMeetingKind,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -16,16 +17,19 @@ import type {
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
 
 /*
  * `AutoMovieMotionHumanMeeting.share`: the meeting every role reads, with
- * each shared contact's frame and the film second the roles meet at.
+ * each role's contact frame and the film second the roles meet at.
  *
- * The meeting itself is the context's (`IAutoMovieMotionHumanActionContext
- * .meeting`): one pure function of where the roles stand at the action's
- * start, the same whichever role plans first. Each contact's frame stands at
- * the contact's point, faces the meeting's heading and turns its +Y onto the
- * contact's outward normal when the meeting states one (the shortest arc,
+ * The kind's entry is evaluated into the kind the context resolves
+ * (`motionHumanMeetingKind`), and the meeting itself is the context's
+ * (`IAutoMovieMotionHumanActionContext.meeting`): one pure function of where
+ * the roles stand at the action's start, the same whichever role plans
+ * first. Each role's frame stands at its contact's point, faces the
+ * meeting's heading and turns its +Y onto the role's outward normal when the
+ * meeting states one (the shortest arc,
  * after the heading). A given t pins the contact's film second (the
  * meeting's window); the returned t is since this action's start. A role
  * the acting performer does not play, or one the context cannot find, is
@@ -34,6 +38,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function motionHumanMeetingShare(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanMeeting.IShare,
+  entry: IAutoMovieMotionHumanMeeting.IKind,
 ): IAutoMovieMotionHumanMeeting.IShared {
   const own: number = props.roles.findIndex(
     (role: IAutoMovieMotionHumanMeeting.IShareRole): boolean =>
@@ -60,10 +65,15 @@ export function motionHumanMeetingShare(
         subject: role.subject,
       }),
     );
+  const kind: IAutoMovieMotionMeetingKind = motionHumanMeetingKind(
+    context,
+    entry,
+    props,
+  );
   let meeting: IAutoMovieMotionMeeting;
   try {
     meeting = context.meeting(
-      props.kind,
+      kind,
       props.roles[own]!.name,
       partners,
       props.at === undefined ? undefined : { from: props.at, to: props.at },

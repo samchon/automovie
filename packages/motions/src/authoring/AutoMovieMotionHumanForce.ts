@@ -1,24 +1,29 @@
 import {
   AutoMovieEngineGravity,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionTrajectory,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanForceSite,
-  IAutoMovieIntegrateMotionTrajectory,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanForce,
-  IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieMotionHumanModifier,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanForceExchange } from "../compose/internal/HumanForceExchange";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanForce } from "../perform/internal/HumanForce";
+import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBalance } from "./AutoMovieMotionHumanBalance";
 
 /**
- * The mechanics of a force exchanged through grips: the pull that draws a
- * partner off balance (kuzushi), the counter-lean that resists it, and a
- * throw's rotation about the thrower's fulcrum.
+ * A force exchanged through grips: the pull one performer exerts on another,
+ * the pull that breaks the partner's base at a declared instant (kuzushi), the
+ * pulled body's answer (a counter-lean that resists, or a draw along the pull
+ * until its base breaks), and the drawn body's turn over the thrower's fulcrum
+ * and its flight (the throw).
  *
  * - **Off-balancing.** The partner is a linear inverted pendulum of its own mass
  *   `M` and length `l`
@@ -40,84 +45,364 @@ import { HumanForce } from "../perform/internal/HumanForce";
  *   with `φ` the angle of the centre from the vertical through the fulcrum, `r`
  *   its distance, `I = I_c + M r²` (parallel axes) and `τ` the pull's moment
  *   about the fulcrum while the pull lasts. It starts from the momentum the
- *   pull left, `φ'(0) = v_t / r`, and is released where the centre comes level
- *   with the fulcrum on its far side, `φ = π / 2`. A swing whose rate falls to
- *   zero before the vertical cannot carry the partner over.
+ *   pull left and is released where the centre comes level with the fulcrum on
+ *   its far side, `φ = π / 2`, then flies with its angular momentum kept
+ *   (`AutoMovieEngineMotionAirborneRotation`) until its lowest joint reaches
+ *   the floor.
  *
- * The pull, the break and the resistance are closed forms. The swing is a
- * physical phase, integrated once when it is made and read by time afterwards.
+ * The pull, the break and the resistance are closed forms. The swing and the
+ * flight are the physical phases, integrated once per answer and read by time.
  * The phases' timing (kuzushi, tsukuri, kake) is not taken from a study of
  * seoi-nage: the instants are the mechanics' own, from the forces and the
- * bodies. Every member is pure: the same props give the same result in any
- * order.
+ * bodies. The puller plans before the pulled body, which reads the pull in its
+ * own `context.forces` (`IAutoMovieMotionHumanAuthoring.IPart.forces`).
  */
 export namespace AutoMovieMotionHumanForce {
   /**
-   * How far a base extends from a centre along a horizontal direction.
+   * A pull through grips on a partner, with the puller's lean that meets it.
    *
-   * This is the distance the centre's floor point travels along the direction
-   * before it leaves the convex hull of the support points. Heights are
-   * ignored.
+   * The part records the pull on the partner as one constant sustained force
+   * per grip site, the pull spread equally over them, from `from` to `to`
+   * (`IAutoMovieMotionHumanAuthoring.IPart.forces`), which the performance
+   * adds to the partner's `context.forces`. The pull's reaction acts on the
+   * puller at `at`, and the puller leans into it so its moment about the
+   * ankles is met by the weight (`AutoMovieMotionHumanBalance.leanInto`).
    *
-   * @param props The centre, the direction and the support points.
-   * @returns Metres. Zero when the centre already lies outside the hull, or
-   *   when the hull has fewer than three corners.
+   * Refuses with `parameter` (axis `to`) for a window that closes at or before
+   * its opening, (axis `force`) for a pull that is not positive and (axis
+   * `direction`) for a direction with no horizontal part; and as `leanInto`
+   * refuses a lean past its range.
+   *
+   * @param context The puller's context.
+   * @param props The phases, the partner, the grips, the puller's frame, the
+   *   direction, the force and the window.
+   * @returns The part: the pull's records and the puller's lean.
    */
-  export function edge(props: IAutoMovieMotionHumanForce.IEdgeProps): number {
-    const { centre, direction } = props;
-    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
-      props.support,
-    );
-    if (hull.length < 3) return 0;
-    let nearest: number = Number.POSITIVE_INFINITY;
-    let inside: boolean = true;
-    for (let i: number = 0; i < hull.length; i++) {
-      const a: IAutoMovieVector3 = hull[i]!;
-      const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
-      const ex: number = b.x - a.x;
-      const ez: number = b.z - a.z;
-
-      // Counter-clockwise hull: the inside is on each edge's left.
-      const side: number = ex * (centre.z - a.z) - ez * (centre.x - a.x);
-      if (side < 0) inside = false;
-      const denominator: number = direction.x * ez - direction.z * ex;
-      if (Math.abs(denominator) <= Number.EPSILON) continue;
-      const t: number =
-        ((a.x - centre.x) * ez - (a.z - centre.z) * ex) / denominator;
-      const u: number =
-        ((a.x - centre.x) * direction.z - (a.z - centre.z) * direction.x) /
-        denominator;
-      if (t > 0 && u >= 0 && u <= 1) nearest = Math.min(nearest, t);
-    }
-    return inside && nearest < Infinity ? nearest : 0;
+  export function pull<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanForce.IPull<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    const from: number = props.phases.at(props.from);
+    const to: number = props.phases.at(props.to);
+    if (!(to > from))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "to",
+        value: props.to,
+        feasible: {
+          kind: "range",
+          minimum: from,
+          maximum: null,
+          unit: "s",
+          open: "minimum",
+        },
+        reason: `the pull ends at ${to.toFixed(3)} s, not after it starts at ${from.toFixed(3)} s`,
+        fix: "name an end instant after the start",
+      });
+    if (!(props.force > 0))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "force",
+        value: props.force,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: null,
+          unit: "N",
+          open: "minimum",
+        },
+        reason: "a pull draws its partner with a positive force",
+        fix: "give the pull in newtons, above 0",
+      });
+    const direction: IAutoMovieVector3 = horizontal(props.direction);
+    const lean: IAutoMovieMotionHumanAuthoring.IPart =
+      AutoMovieMotionHumanBalance.leanInto(context, {
+        phases: props.phases,
+        force: {
+          type: "force",
+          newtons: AutoMovieEngineVector3.scale(direction, -props.force),
+          at: props.at,
+        },
+        from: props.from,
+        to: props.to,
+      });
+    return AutoMovieMotionHumanAuthoring.part({
+      ...lean,
+      forces: HumanForceExchange.sustained({
+        subject: props.subject,
+        sites: props.sites,
+        direction,
+        force: props.force,
+        from,
+        to,
+      }),
+    });
   }
 
   /**
-   * A partner drawn by a constant horizontal pull from rest, read by time.
+   * The pull that breaks a partner's base at a declared instant (kuzushi):
+   * `pull` with the force `F = e M ω² / (e^{ωT} - 1)`, read from the
+   * partner's mass, pendulum and base where the performance places the
+   * partner at `from`, and `T` the time from `from` to `until`.
    *
-   * The centre moves `x(t) = (F / M ω²)(cosh ωt - 1)` along the pull at the
-   * speed `x'(t) = (F / M ω) sinh ωt`. Its extrapolated centre is `x + x' / ω`.
-   * Negative seconds read the rest state.
+   * Refuses with `parameter` (axis `until`) for a break at or before the
+   * start, (axis `edge`) when the partner's centre already lies outside its
+   * base along the pull, and as `pull` refuses.
    *
-   * @param props The partner's mass, its eigenfrequency and the pull.
-   * @returns The pendulum's readers.
+   * @param context The puller's context.
+   * @param props The phases, the partner, the grips, the puller's frame, the
+   *   direction and the window.
+   * @returns The part: the pull's records and the puller's lean.
    */
-  export function pendulum(
-    props: IAutoMovieMotionHumanForce.IPendulumProps,
-  ): IAutoMovieMotionHumanForce.IPendulum {
-    const w: number = props.frequency;
-    const a: number = props.force / (props.mass * w * w);
+  export function unbalance<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanForce.IUnbalance<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    const from: number = props.phases.at(props.from);
+    const until: number = props.phases.at(props.until);
+    if (!(until > from))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "until",
+        value: props.until,
+        feasible: {
+          kind: "range",
+          minimum: from,
+          maximum: null,
+          unit: "s",
+          open: "minimum",
+        },
+        reason: `the base breaks at ${until.toFixed(3)} s, not after the pull starts at ${from.toFixed(3)} s`,
+        fix: "name a break instant after the start",
+      });
+    const direction: IAutoMovieVector3 = horizontal(props.direction);
+    const partner: HumanForceExchange.IStance = HumanForceExchange.partner(
+      context.performer(props.subject),
+      context.start + from,
+    );
+    return pull(context, {
+      phases: props.phases,
+      subject: props.subject,
+      sites: props.sites,
+      at: props.at,
+      direction,
+      force: breaking({
+        mass: partner.model.mass,
+        frequency: partner.frequency,
+        edge: HumanForceExchange.edge(partner.centre, direction, partner.base),
+        seconds: until - from,
+      }),
+      from: props.from,
+      to: props.until,
+    });
+  }
+
+  /**
+   * A pulled body's answer to the sustained forces on it.
+   *
+   * The pull is the horizontal sum of the sustained forces open at `from`, or
+   * of the first to open after it, answered from its onset, lasting until the
+   * first of them ends. The body resists while the counter-lean's shift `F h /
+   * (M g)` stays inside its base behind: it leans away about its ankles until
+   * its centre has moved back by that shift, over its own time `1 / ω` on a
+   * minimum-jerk profile, and holds. Otherwise it is drawn: it tips along the
+   * pull about its ankles as its centre travels by the pendulum under the
+   * pull, until its extrapolated centre leaves the base (kuzushi), and holds
+   * there. The centre moves along the facing by the whole body's tip and
+   * across it by the pelvis carried sideways over the planted legs (Winter
+   * 1995).
+   *
+   * The part is one `balance`-stage modifier on the root and the trunk from
+   * `from` to `to`, and the event `braced` when the counter-lean is full or
+   * `kuzushi` at the break.
+   *
+   * Refuses with `parameter` (axis `outcome`) when no sustained pull acts on
+   * the body from `from` on, when a stated resist passes the base behind (with
+   * the force range that can be resisted), or when a stated draw's pull ends
+   * before the base breaks (with the force that breaks it in time); and (axis
+   * `to`) when the base breaks after `to`.
+   *
+   * @param context The pulled body's context.
+   * @param props The phases, the window and the stated outcome.
+   * @returns The part.
+   */
+  export function respond<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanForce.IRespond<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    const from: number = props.phases.at(props.from);
+    const to: number = props.phases.at(props.to);
+    const answered: HumanForceExchange.IAnswer = HumanForceExchange.answer(
+      context,
+      from,
+      props.outcome,
+    );
+    const decisive: number =
+      answered.outcome === "resist"
+        ? Math.min(answered.braced, to - from)
+        : answered.broken;
+    if (from + decisive > to)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "to",
+        value: props.to,
+        feasible: {
+          kind: "range",
+          minimum: from + decisive,
+          maximum: null,
+          unit: "s",
+        },
+        reason: `the base breaks at ${(from + decisive).toFixed(3)} s, after the answer ends at ${to.toFixed(3)} s`,
+        fix: "end the answer at or after the break",
+      });
+    const modifier: IAutoMovieMotionHumanModifier = {
+      name: `force.respond ${props.from}-${props.to}`,
+      stage: "balance",
+      channels: ["root", "trunk"],
+      influence: { from, to, rise: 0, fall: 0, peak: 1 },
+      write: (
+        write: IAutoMovieMotionHumanModifier.IWrite,
+      ): IAutoMovieMotionHumanPosture =>
+        answered.move(write.posture, write.seconds - from),
+    };
+    const event: IAutoMovieMotionEvent = {
+      name: answered.outcome === "resist" ? "braced" : "kuzushi",
+      share: (from + decisive) / props.phases.duration,
+    };
+    return AutoMovieMotionHumanAuthoring.part({
+      modifiers: [modifier],
+      events: [event],
+    });
+  }
+
+  /**
+   * A pulled body's answer read before it is planned, so a law sizes its
+   * phases on the mechanics: the outcome, the pull's onset, when the
+   * counter-lean is full, when the base breaks and, with a fulcrum, when the
+   * thrown body leaves it and lands; seconds since `from`.
+   *
+   * Refuses as `respond` refuses the answer, and as `pivot` refuses the throw.
+   *
+   * @param context The pulled body's context.
+   * @param props The answer's start, the stated outcome and the throw.
+   * @returns The answer's instants.
+   */
+  export function response(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanForce.IResponseProps,
+  ): IAutoMovieMotionHumanForce.IResponse {
+    const answered: HumanForceExchange.IAnswer = HumanForceExchange.answer(
+      context,
+      props.from,
+      props.pivot === undefined ? props.outcome : "drawn",
+    );
+    const read: IAutoMovieMotionHumanForce.IResponse = {
+      outcome: answered.outcome,
+      onset: answered.onset,
+      braced: answered.braced,
+      broken: answered.broken,
+    };
+    if (props.pivot === undefined) return read;
+    const thrown: HumanForceExchange.IThrow = HumanForceExchange.thrown(
+      context,
+      answered,
+      props.pivot,
+    );
     return {
-      offset: (seconds: number): number =>
-        position(a, w * Math.max(0, seconds)),
-      sample: (seconds: number): IAutoMovieMotionHumanForce.IDrawnResult =>
-        state(w, a, Math.max(0, seconds)),
+      ...read,
+      release: answered.broken + thrown.release,
+      land: answered.broken + thrown.land,
     };
   }
 
   /**
-   * The centre's state along a constant pull at one second: `pendulum` read
-   * once.
+   * A drawn body turned over the thrower's fulcrum and thrown: from the break
+   * of the answer that began at `from`, the body, rigid in the pose it was
+   * drawn to, turns about the thrower's region placed at the break from the
+   * momentum the pull left, leaves it where its centre comes level with it,
+   * and flies, its centre on the parabola from the release and its orientation
+   * from the kept angular momentum, until its lowest joint reaches the floor.
+   *
+   * The part is one `layer`-stage modifier on every channel from the break to
+   * the end, the events `release` and `land`, and the contact window of `on`
+   * borne on the thrower's fulcrum from the break to the release.
+   *
+   * Refuses as `respond` refuses a drawn answer; with `participant` (axis
+   * `by`) for a thrower the performance has not placed; with `parameter` (axis
+   * `outcome`) when the swing stops before the vertical; and (axis `phases`)
+   * when the landing falls after the phases end.
+   *
+   * @param context The thrown body's context.
+   * @param props The phases, the answer's start, the thrower and the regions.
+   * @returns The part.
+   */
+  export function pivot<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanForce.IPivot<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    const from: number = props.phases.at(props.from);
+    const duration: number = props.phases.duration;
+    const answered: HumanForceExchange.IAnswer = HumanForceExchange.answer(
+      context,
+      from,
+      "drawn",
+    );
+    const thrown: HumanForceExchange.IThrow = HumanForceExchange.thrown(
+      context,
+      answered,
+      props,
+    );
+    const broken: number = from + answered.broken;
+    const land: number = broken + thrown.land;
+    if (land > duration)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "phases",
+        value: duration,
+        feasible: {
+          kind: "range",
+          minimum: land,
+          maximum: null,
+          unit: "s",
+        },
+        reason: `the thrown body lands at ${land.toFixed(3)} s, after the phases end at ${duration.toFixed(3)} s`,
+        fix: "size the phases on `AutoMovieMotionHumanForce.response` with the fulcrum",
+      });
+    const modifier: IAutoMovieMotionHumanModifier = {
+      name: `force.pivot ${props.by}`,
+      stage: "layer",
+      channels: CHANNELS,
+      influence: { from: broken, to: duration, rise: 0, fall: 0, peak: 1 },
+      write: (
+        write: IAutoMovieMotionHumanModifier.IWrite,
+      ): IAutoMovieMotionHumanPosture =>
+        thrown.posture(write.seconds - broken),
+    };
+    return AutoMovieMotionHumanAuthoring.part({
+      modifiers: [modifier],
+      events: [
+        { name: "release", share: (broken + thrown.release) / duration },
+        { name: "land", share: land / duration },
+      ],
+      contacts: [
+        {
+          part: "back",
+          kind: "bear",
+          region: props.on ?? "abdomen",
+          from: broken / duration,
+          to: (broken + thrown.release) / duration,
+          support: { kind: "person", subject: props.by, region: props.fulcrum },
+        },
+      ],
+    });
+  }
+
+  /**
+   * The centre's state along a constant pull at one second.
+   *
+   * The centre moves `x(t) = (F / M ω²)(cosh ωt - 1)` along the pull at the
+   * speed `x'(t) = (F / M ω) sinh ωt`; its extrapolated centre is `x + x' /
+   * ω`. Negative seconds read the rest state.
    *
    * @param props The partner's mass, its eigenfrequency, the pull and the
    *   seconds since the pull started.
@@ -127,12 +412,7 @@ export namespace AutoMovieMotionHumanForce {
   export function drawn(
     props: IAutoMovieMotionHumanForce.IDrawnProps,
   ): IAutoMovieMotionHumanForce.IDrawnResult {
-    const w: number = props.frequency;
-    return state(
-      w,
-      props.force / (props.mass * w * w),
-      Math.max(0, props.seconds),
-    );
+    return HumanForceExchange.drawn(props);
   }
 
   /**
@@ -152,7 +432,7 @@ export namespace AutoMovieMotionHumanForce {
     props: IAutoMovieMotionHumanForce.IBreakingProps,
   ): number {
     for (const axis of POSITIVE)
-      if (props[axis] <= 0)
+      if (!(props[axis] > 0))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis,
@@ -211,148 +491,38 @@ export namespace AutoMovieMotionHumanForce {
     const shift: number = (props.force * props.height) / (props.mass * gravity);
     return shift <= props.edge ? shift : null;
   }
-
-  /**
-   * A throw's swing over the fulcrum, from the momentum the pull left to the
-   * release where the centre comes level with the fulcrum.
-   *
-   * The body turns as a rigid body, `I φ'' = M g r sin φ + τ`, with `I = I_c +
-   * M r²` by parallel axes and `τ` the pull's moment while it lasts. The swing
-   * is integrated once here, by fourth-order Runge-Kutta at the engine's
-   * trajectory step, in spans of the pendulum's time scale `sqrt(I / M g r)`.
-   * The release is the first second at which `φ` reaches `π / 2`, bisected to
-   * the step's square. Readings hold at the release.
-   *
-   * @param props The partner's mass, its inertia about its centre on the
-   *   swing's axis, the centre's distance from the fulcrum, the starting angle
-   *   and rate, the pull's moment and duration, and the gravity.
-   * @returns The swing, or null when the rate falls to zero before the release
-   *   after the pull's drive has ended: a swing that cannot carry the body
-   *   over.
-   */
-  export function swing(
-    props: IAutoMovieMotionHumanForce.ISwingProps,
-  ): IAutoMovieMotionHumanForce.ISwing | null {
-    const { mass, radius } = props;
-    const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
-    const moment: number = props.inertia + mass * radius * radius;
-    const k: number = (mass * gravity * radius) / moment;
-    const span: number = 1 / Math.sqrt(k);
-    const until: number = props.until ?? 0;
-    const drive: number = (props.torque ?? 0) / moment;
-    function rate(
-      t: number,
-      x: readonly number[],
-    ): IAutoMovieIntegrateMotionTrajectory.IRate {
-      return {
-        dx: [x[1]!, k * Math.sin(x[0]!) + (t < until ? drive : 0)],
-      };
-    }
-    const spans: IAutoMovieIntegrateMotionTrajectory.ITrajectory[] = [];
-    let start: readonly number[] = [props.angle, props.rate];
-    let t0: number = 0;
-    for (;;) {
-      const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-        AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-          f: rate,
-          x0: start,
-          t0,
-          t1: t0 + span,
-          h: AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
-        });
-      spans.push(trajectory);
-      const end: readonly number[] = trajectory.at(t0 + span).x;
-      if (end[0]! >= Math.PI / 2) break;
-      // While the pull still drives it, a body carried the other way by the
-      // momentum it broke with is turned back; with the pull gone, a rate
-      // fallen to none is a swing that has stopped.
-      if (end[1]! <= 0 && t0 + span >= until) return null;
-      start = end;
-      t0 += span;
-    }
-    function at(seconds: number): readonly number[] {
-      const index: number = Math.min(
-        spans.length - 1,
-        Math.max(0, Math.floor(seconds / span)),
-      );
-      return spans[index]!.at(seconds).x;
-    }
-    const last: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-      spans[spans.length - 1]!;
-    const release: number = AutoMovieEngineMath.bracketedBisection(
-      (seconds: number): boolean => at(seconds)[0]! < Math.PI / 2,
-      last.t0,
-      last.t1,
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep() ** 2,
-    );
-    return {
-      release,
-      angle: (seconds: number): number => at(Math.min(release, seconds))[0]!,
-      rate: (seconds: number): number => at(Math.min(release, seconds))[1]!,
-      sample: (
-        seconds: number,
-      ): IAutoMovieMotionHumanForce.ISwingSampleResult => {
-        const read: readonly number[] = at(Math.min(release, seconds));
-        return { angle: read[0]!, rate: read[1]! };
-      },
-    };
-  }
-
-  /**
-   * A pull as the force input's sustained records.
-   *
-   * The pull is spread equally over the grip sites and is constant over the
-   * window.
-   *
-   * @param props The pulled person, the grip sites, the horizontal direction,
-   *   the force and the window.
-   * @returns One record per grip site, none for no site.
-   */
-  export function sustained(
-    props: IAutoMovieMotionHumanForce.ISustainedProps,
-  ): IAutoMovieMotionHumanSustainedForce[] {
-    const each: number =
-      props.sites.length === 0 ? 0 : props.force / props.sites.length;
-    return props.sites.map(
-      (
-        site: AutoMovieHumanForceSite.Input,
-      ): IAutoMovieMotionHumanSustainedForce => ({
-        kind: "sustained",
-        subject: props.subject,
-        at: HumanForce.prepareSite(site),
-        from: props.from,
-        to: props.to,
-        force: {
-          type: "constant",
-          value: AutoMovieEngineVector3.scale(props.direction, each),
-        },
-      }),
-    );
-  }
 }
 
 /*
- * The pendulum's offset `a (cosh φ - 1)` at the phase `φ = ω t`, with
- * `a = F / M ω²`. Every reader shares this one expression, so a reading by
- * `offset` and one by `sample` agree to the bit.
+ * A pull's direction on the floor, unit; refused with no horizontal part.
  */
-function position(a: number, phase: number): number {
-  return a * (Math.cosh(phase) - 1);
+function horizontal(direction: IAutoMovieVector3): IAutoMovieVector3 {
+  const length: number = Math.hypot(direction.x, direction.z);
+  if (!(length > 0))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "direction",
+      value: `${direction.x} ${direction.y} ${direction.z}`,
+      reason: "a pull through grips draws its partner along the floor",
+      fix: "give a direction with a horizontal part",
+    });
+  return { x: direction.x / length, y: 0, z: direction.z / length };
 }
 
 /*
- * The pendulum's state at `t` seconds, `t` already clamped to the rest state.
+ * Every channel, which a thrown body's rigid turn and flight write.
  */
-function state(
-  w: number,
-  a: number,
-  t: number,
-): IAutoMovieMotionHumanForce.IDrawnResult {
-  const phase: number = w * t;
-  const offset: number = position(a, phase);
-  const speed: number = a * w * Math.sinh(phase);
-  return { offset, speed, extrapolated: offset + speed / w };
-}
+const CHANNELS: readonly AutoMovieMotionHumanChannel[] = [
+  "root",
+  "trunk",
+  "head",
+  "leftLeg",
+  "rightLeg",
+  "leftHand",
+  "rightHand",
+  "leftArm",
+  "rightArm",
+];
 
 /*
  * The breaking pull's inputs that must be positive, in the order a refusal

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieHumanDigitGoal,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
@@ -15,6 +17,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -24,7 +27,7 @@ import { vclose } from "../../internal/vclose";
  * `AutoMovieMotionHumanHand.press` lowers a fingertip by the key's travel on a
  * minimum-jerk depth, holds it, and lets it back up.
  *
- * On an m-average performer over a reach's phases (approach 0.6 s, hold 0.5
+ * Scenarios, on an m-average performer over a reach's phases (approach 0.6 s, hold 0.5
  * s, release 0.4 s), a key 4 mm deep whose frame is the world at a point
  * ahead of the body, pressed by the right index tip from `start` to
  * `contact`:
@@ -38,6 +41,11 @@ import { vclose } from "../../internal/vclose";
  *    hold, half the travel below midway down, and back on the top at the end.
  * 3. A fully-down instant not after the start refuses on `at`; a travel that
  *    is not positive refuses on `travel`.
+ * 4. With `drive`, a prop's button 3 mm deep pressed at its site is driven
+ *    over the press's window: its rest travel (0) at `start` and back at the
+ *    tip's return, its declared travel at `contact`. A drive on a world frame
+ *    refuses on `target`; a drive of an articulation the prop lacks refuses
+ *    on `drive`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the depth course, the hold default and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Builds press parts through the owner on a stored body and runs their primitive.
@@ -117,9 +125,9 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
     below(primitive.to, 0),
   );
 
-  TestValidator.predicate(
+  TestValidator.equals(
     "a fully-down instant not after the start refuses on `at`",
-    refuses(
+    refusal(
       (): unknown =>
         AutoMovieMotionHumanHand.press(context, {
           phases,
@@ -130,12 +138,12 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
           from: "contact",
           at: "start",
         }),
-      "at",
     ),
+    ["parameter", "at"],
   );
-  TestValidator.predicate(
+  TestValidator.equals(
     "a travel that is not positive refuses on `travel`",
-    refuses(
+    refusal(
       (): unknown =>
         AutoMovieMotionHumanHand.press(context, {
           phases,
@@ -146,22 +154,102 @@ export async function test_motions_authoring_hand_press(): Promise<void> {
           from: "start",
           at: "contact",
         }),
-      "travel",
     ),
+    ["parameter", "travel"],
+  );
+
+  // A prop's button pressed by the same tip drives the button's articulation.
+  const remote: IAutoMovieMotionHumanProp = {
+    subject: "remote",
+    frame: { position: key, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    points: {},
+    shapes: [],
+    affordances: [
+      {
+        id: "button",
+        kind: "button",
+        frame: {
+          translation: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        extent: null,
+        travel: DECLARED,
+      },
+    ],
+  };
+  const holding: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { props: [remote] },
+  );
+  const pressing = (
+    target: IAutoMovieMotionFrameTarget,
+    drive: string,
+  ): IAutoMovieMotionHumanAuthoring.IPart =>
+    AutoMovieMotionHumanHand.press(holding, {
+      phases,
+      side: "right",
+      digit: "indexTip",
+      target,
+      travel,
+      from: "start",
+      at: "contact",
+      drive,
+    });
+  const button: IAutoMovieMotionFrameTarget = {
+    type: "site",
+    entity: "remote",
+    site: "button",
+  };
+  const driving: IAutoMovieMotionHumanAuthoring.IPart = pressing(
+    button,
+    "button",
+  );
+  const driven: IAutoMovieMotionHumanAuthoring.Attachment | undefined =
+    driving.attachments[0];
+  const span: IAutoMovieMotionHumanPrimitive = driving.primitives[0]!;
+  TestValidator.predicate(
+    "the button driven over the press, rest at its ends and its travel when down",
+    driving.attachments.length === 1 &&
+      driven !== undefined &&
+      driven.type === "drive" &&
+      driven.prop === "remote" &&
+      driven.articulation === "button" &&
+      nclose(driven.from * phases.duration, span.from, EPSILON) &&
+      nclose(driven.to * phases.duration, span.to, EPSILON) &&
+      driven.travel(start) === 0 &&
+      nclose(driven.travel(down), DECLARED, EPSILON) &&
+      nclose(driven.travel(span.to), 0, EPSILON),
+  );
+  TestValidator.equals(
+    "a drive on a target that is not a prop's site refuses on `target`",
+    refusal(
+      (): unknown =>
+        pressing(
+          { type: "world", transform: { position: key, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+          "button",
+        ),
+    ),
+    ["parameter", "target"],
+  );
+  TestValidator.equals(
+    "a drive of an articulation the prop lacks refuses on `drive`",
+    refusal((): unknown => pressing(button, "lever")),
+    ["affordance", "drive"],
   );
 }
 
-function refuses(run: () => unknown, axis: string): boolean {
-  try {
-    run();
-    return false;
-  } catch (error: unknown) {
-    return (
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === "parameter" &&
-      error.axis === axis
-    );
-  }
+/* The button's declared travel, metres. */
+const DECLARED: number = 0.003;
+
+/* The kind and axis of the refusal a call throws; null when it returns. */
+function refusal(run: () => unknown): readonly [string, string] | null {
+  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    run,
+  );
+  return refused === null ? null : [refused.kind, refused.axis];
 }
 
 /* The cited keypress duration, seconds (Dhakal et al. 2018, table 3). */

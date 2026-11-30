@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkLeg } from "../../compose/locomotion/walkLeg";
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { walkLeg } from "../locomotion/walkLeg";
+import { AutoMovieMotionHumanArmCourse } from "../internal/AutoMovieMotionHumanArmCourse";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";

@@ -10,6 +10,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanFingering } from "../../../../../packages/motions/src/posture/internal/HumanFingering";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -120,9 +121,9 @@ export async function test_motions_authoring_hand_fingering(): Promise<void> {
     fingers("right", line),
   );
 
-  TestValidator.predicate(
+  TestValidator.equals(
     "a note with no pitch refuses on its pitch",
-    refuses(
+    refusal(
       (): unknown =>
         AutoMovieMotionHumanHand.fingering(context, {
           type: "piano",
@@ -132,12 +133,13 @@ export async function test_motions_authoring_hand_fingering(): Promise<void> {
             { target: { type: "world", transform: IDENTITY }, seconds: 0.25 },
           ],
         }),
-      "notes[1].pitch",
     ),
+    ["parameter", "notes[1].pitch"],
   );
-  TestValidator.predicate(
+  TestValidator.equals(
     "a 30-semitone leap refuses on the notes",
-    refuses((): unknown => fingers("right", [60, 62, 92]), "notes"),
+    refusal((): unknown => fingers("right", [60, 62, 92])),
+    ["parameter", "notes"],
   );
 
   function typed(
@@ -200,7 +202,7 @@ export async function test_motions_authoring_hand_fingering(): Promise<void> {
   TestValidator.equals(
     "a sentence is fingered key by key, in order",
     sentence.map((a: IAutoMovieMotionHumanHand.IAssignment): number => a.note),
-    [...Array(19).keys()],
+    Array.from({ length: 19 }, (_: unknown, i: number): number => i),
   );
   TestValidator.predicate(
     "typing uses both hands",
@@ -212,23 +214,20 @@ export async function test_motions_authoring_hand_fingering(): Promise<void> {
           a.side === "right",
       ),
   );
-  TestValidator.predicate(
+  TestValidator.equals(
     "an upper-case key refuses on its key",
-    refuses((): unknown => typed("aB"), "keystrokes[1].key"),
+    refusal((): unknown => typed("aB")),
+    ["parameter", "keystrokes[1].key"],
   );
 }
 
-function refuses(run: () => unknown, axis: string): boolean {
-  try {
-    run();
-    return false;
-  } catch (error: unknown) {
-    return (
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === "parameter" &&
-      error.axis === axis
-    );
-  }
+/* The kind and axis of the refusal a call throws; null when it returns. */
+function refusal(run: () => unknown): readonly [string, string] | null {
+  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    run,
+  );
+  return refused === null ? null : [refused.kind, refused.axis];
 }
 
 const TIPS: readonly IAutoMovieMotionHumanHand.DigitSurface[] = [

@@ -28,7 +28,10 @@ export namespace AutoMovieEngineSwingTwistBasis {
   export const RAYS: number = 360;
 
   /**
-   * The frame of a joint's axes.
+   * The frame of a joint's axes. The axes are admitted and normalized once per
+   * unchanged record (`normalizeJointAxes`) and the frame is assembled once per
+   * normalized basis, so a reader called per probe pays a lookup; the frame is
+   * shared and must be treated as read-only.
    *
    * @param axes The joint's clinical axes.
    * @returns The unit axes.
@@ -40,7 +43,12 @@ export namespace AutoMovieEngineSwingTwistBasis {
       axes,
       "swingTwistRange axes",
     );
-    return fromNormalized(normal);
+    let frame: IAutoMovieSwingTwistBasis.IBasis | undefined = FRAMES.get(normal);
+    if (frame === undefined) {
+      frame = fromNormalized(normal);
+      FRAMES.set(normal, frame);
+    }
+    return frame;
   }
 
   /**
@@ -157,3 +165,10 @@ function directionOnRay(
     z: basis.u.z * c + (basis.e1.z * f + basis.e2.z * a),
   };
 }
+
+/*
+ * Swing frames by the normalized basis they were assembled on, which
+ * `normalizeJointAxes` keeps as one record per unchanged axes.
+ */
+const FRAMES: WeakMap<IAutoMovieJointAxes, IAutoMovieSwingTwistBasis.IBasis> =
+  new WeakMap();

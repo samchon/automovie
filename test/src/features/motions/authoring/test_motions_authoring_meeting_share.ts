@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionMeeting,
+  IAutoMovieMotionMeetingKind,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -30,8 +31,10 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios:
  *
- * 1. The acting performer's role and the partner's are passed to the context's
- *    meeting. A contact without a normal faces the meeting's 30° heading; one
+ * 1. The `handover` entry's kind, named by the kind and both roles' hands, with
+ *    the acting performer's role and the partner's, is passed to the
+ *    context's meeting. A contact without a normal faces the meeting's 30°
+ *    heading; one
  *    whose normal is +X turns +Y onto +X after the heading. The meeting's
  *    stroke at film 5.5 reads 1.5 s into an action started at 4.
  * 2. A meeting the acting performer plays no role in is refused as `participant`
@@ -75,12 +78,12 @@ export async function test_motions_authoring_meeting_share(): Promise<void> {
     ...motionActionContext(body, {}, { subject: "a", posture: rest }),
     start: 4,
     meeting: ((
-      kind: string,
+      kind: IAutoMovieMotionMeetingKind,
       role: string,
       partners: IAutoMovieMotionHumanActionContext.IPartner[],
     ): IAutoMovieMotionMeeting => {
       asked.push(
-        `${kind}:${role}:${partners.map((p: IAutoMovieMotionHumanActionContext.IPartner): string => `${p.role}=${p.subject}`).join(",")}`,
+        `${kind.name}:${kind.roles.join("+")}:${role}:${partners.map((p: IAutoMovieMotionHumanActionContext.IPartner): string => `${p.role}=${p.subject}`).join(",")}`,
       );
       return meeting;
     }) as IAutoMovieMotionHumanActionContext["meeting"],
@@ -109,7 +112,8 @@ export async function test_motions_authoring_meeting_share(): Promise<void> {
   );
   TestValidator.predicate(
     "shared meeting, frames and second",
-    asked[0] === "handover:giver:receiver=b" &&
+    asked[0] ===
+      "handover:giver=right,receiver=right:giver+receiver:giver:receiver=b" &&
       qclose(shared.frames.giver!.rotation, heading, 1e-12) &&
       vclose(shared.frames.giver!.position, { x: 0, y: 1, z: 0.4 }) &&
       vclose(up, { x: 1, y: 0, z: 0 }, 1e-12) &&

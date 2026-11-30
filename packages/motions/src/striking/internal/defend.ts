@@ -15,10 +15,10 @@ import type {
   IAutoMovieMotionHumanPunch,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { DefenceOutcome } from "./DefenceOutcome";
 import { StrikingSkill } from "./StrikingSkill";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
@@ -31,7 +31,7 @@ import { strikingReadBack } from "./strikingReadBack";
  * where the incoming weapon will be, or the head moved off its line.
  *
  * When the defence starts comes from the defence outcome law
- * (DefenceOutcome): the defender reacts to the strike's launch after a
+ * (`AutoMovieMotionHumanWeapon.defend`): the defender reacts to the strike's launch after a
  * seeded reaction time, earlier by the anticipation lead the strike's
  * preparation allows (its telegraph), and the author may force the outcome (in
  * time, late or fail), which the law realises with plausible timing. Where it
@@ -128,7 +128,7 @@ export namespace defend {
    * Returns: The plan.
    * When the answered strike has no contact or shown
    * peak, does not strike this performer at a region, or the forced outcome
-   * is one plausible timing cannot meet (`DefenceOutcome.decide`).
+   * is one plausible timing cannot meet (`AutoMovieMotionHumanWeapon.defend`).
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDefend.IParams>,
@@ -177,17 +177,11 @@ export namespace defend {
     const hit: number = attack.start + decisive;
     const movement: number = StrikingSkill.defence(context.skill);
     const decided: IAutoMovieMotionHumanDefenceOutcome.IDecision =
-      DefenceOutcome.decide(
-        {
-          launch,
-          hit,
-          telegraph: telegraph(attack),
-          movement,
-          skill: context.skill,
-        },
-        context.random("defence"),
-        p.outcome,
-      );
+      AutoMovieMotionHumanWeapon.defend(context, {
+        attack: { launch, hit, telegraph: telegraph(attack) },
+        movement,
+        ...(p.outcome === undefined ? {} : { forced: p.outcome }),
+      });
     const begin: number = Math.max(0, decided.start - context.start);
     const contact: number = hit - context.start;
     const hold: number = Math.max(begin + movement, contact + 0.05);

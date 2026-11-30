@@ -52,6 +52,9 @@ const INSTANTS = ["start", "walk", "grip", "steady", "release", "end"] as const;
  *    `grip`, `steady`, `braced` and `release` at their instants' shares, with
  *    no `walk` at 0; `braced` reads as `steady` everywhere.
  * 5. The same context lays out the same instants twice.
+ * 6. Under a manner of pace 2 (no variation), the moving grip and release
+ *    take half their neutral seconds, while the fixed walk and the still
+ *    steady hold keep 1.2 s and 2 s.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the running sum, the still, fixed and timed phases, the progress, the events and names, and the repeat.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the phases from a performer's context and reads their instants, progress and events.
@@ -171,4 +174,30 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
       INSTANTS.map(at),
     );
   }
+
+  // A pace of 2 halves every moving phase; fixed and still ones keep theirs.
+  const paced = (pace: number) =>
+    AutoMovieMotionHumanPhases.sequence(trained, {
+      phases: [
+        { name: "walk", length: WALK, fixed: true, event: false },
+        { name: "grip", length: GRIP },
+        { name: "steady", length: STEADY, still: true },
+        { name: "release", length: RELEASE },
+      ],
+      manner: { pace },
+    });
+  const neutral = paced(1);
+  const fast = paced(2);
+  const span = (
+    phases: typeof neutral,
+    from: "walk" | "grip" | "steady" | "release",
+    to: "grip" | "steady" | "release" | "end",
+  ): number => phases.at(to) - phases.at(from);
+  TestValidator.predicate(
+    "a pace of 2 halves the moving phases and keeps the fixed and still ones",
+    nclose(span(fast, "grip", "steady"), span(neutral, "grip", "steady") / 2, 1e-12) &&
+      nclose(span(fast, "release", "end"), span(neutral, "release", "end") / 2, 1e-12) &&
+      nclose(span(fast, "walk", "grip"), WALK, 1e-12) &&
+      nclose(span(fast, "steady", "release"), STEADY, 1e-12),
+  );
 }

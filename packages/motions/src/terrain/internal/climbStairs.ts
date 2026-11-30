@@ -35,19 +35,19 @@ import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { climbStairsBounds } from "../stairs/climbStairsBounds";
-import { climbStairsCarry } from "../stairs/climbStairsCarry";
-import { climbStairsFeet } from "../stairs/climbStairsFeet";
-import { climbStairsFlight } from "../stairs/climbStairsFlight";
-import { climbStairsPelvis } from "../stairs/climbStairsPelvis";
-import { climbStairsPlants } from "../stairs/climbStairsPlants";
-import { climbStairsPrints } from "../stairs/climbStairsPrints";
-import { climbStairsProfile } from "../stairs/climbStairsProfile";
-import { climbStairsRail } from "../stairs/climbStairsRail";
-import { climbStairsRocker } from "../stairs/climbStairsRocker";
-import { climbStairsSwing } from "../stairs/climbStairsSwing";
-import { climbStairsToes } from "../stairs/climbStairsToes";
-import { climbStairsWeight } from "../stairs/climbStairsWeight";
+import { climbStairsBounds } from "../../compose/stairs/climbStairsBounds";
+import { climbStairsCarry } from "../../compose/stairs/climbStairsCarry";
+import { climbStairsFeet } from "../../compose/stairs/climbStairsFeet";
+import { climbStairsFlight } from "../../compose/stairs/climbStairsFlight";
+import { climbStairsPelvis } from "../../compose/stairs/climbStairsPelvis";
+import { climbStairsPlants } from "../../compose/stairs/climbStairsPlants";
+import { climbStairsPrints } from "../../compose/stairs/climbStairsPrints";
+import { climbStairsProfile } from "../../compose/stairs/climbStairsProfile";
+import { climbStairsRail } from "../../compose/stairs/climbStairsRail";
+import { climbStairsRocker } from "../../compose/stairs/climbStairsRocker";
+import { climbStairsSwing } from "../../compose/stairs/climbStairsSwing";
+import { climbStairsToes } from "../../compose/stairs/climbStairsToes";
+import { climbStairsWeight } from "../../compose/stairs/climbStairsWeight";
 
 /*
  * Climbing a flight of stairs up or down from standing before its first nosing,

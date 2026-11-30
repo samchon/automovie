@@ -188,9 +188,9 @@ export namespace AutoMovieMotionHumanRide {
   /**
    * One single-handed or bilateral handrim engagement over a seated ride.
    * Register the law and give the chair a circumferential contact reader, such
-   * as `wheelchairHandrimFrame`. The hands approach, follow the rotating rim
-   * points until release, and recover outward to the carried seated pose. Wheel
-   * travel is supplied by the authored course.
+   * as a rim riding its wheel's spin. The hands approach, follow the rotating
+   * rim points until release, and recover outward to the carried seated pose.
+   * Wheel travel is supplied by the authored course.
    *
    * The contact and recovery phases follow the arcing path documented in Slowik
    * et al. (2015), Figure 1 and Table 1,

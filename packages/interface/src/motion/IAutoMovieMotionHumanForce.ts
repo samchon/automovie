@@ -1,6 +1,9 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { AutoMovieHumanForceSite } from "./AutoMovieHumanForceSite";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanImpulse } from "./IAutoMovieMotionHumanImpulse";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanSustainedForce } from "./IAutoMovieMotionHumanSustainedForce";
 
 /**
@@ -55,63 +58,188 @@ export namespace IAutoMovieMotionHumanForce {
     velocity: IAutoMovieVector3;
   }
 
-  /** A throw's swing about the fulcrum, read by time from the base's break. */
-  export interface ISwing {
-    /** Seconds from the break to the release. */
-    release: number;
+  /**
+   * A pull through grips, exerted by the acting performer on a partner
+   * (`AutoMovieMotionHumanForce.pull`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IPull<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The pulled partner; another performer than the acting one. */
+    subject: string;
+
+    /** The grip sites on the partner; the pull is spread equally over them. */
+    sites: readonly AutoMovieHumanForceSite.Input[];
 
     /**
-     * The centre's angle from the vertical through the fulcrum at a second
-     * since the break, radians; held at its release value after release.
+     * Where the pull's reaction acts on the puller: the gripping hand, or the
+     * point between both hands.
      */
-    angle(seconds: number): number;
+    at: IAutoMovieMotionFrameTarget;
 
-    /**
-     * The angular rate at a second since the break, radians per second; held at
-     * its release value after release.
-     */
-    rate(seconds: number): number;
+    /** The horizontal pull direction on the partner, unit, world. */
+    direction: IAutoMovieVector3;
 
-    /**
-     * Both readings from one trajectory evaluation, radians and radians per
-     * second.
-     *
-     * @param seconds Seconds since the base's break.
-     * @returns A fresh angle and rate record, held at release afterward.
-     */
-    sample?(seconds: number): ISwingSampleResult;
-  }
+    /** Newtons in all, positive. */
+    force: number;
 
-  /** The result of `ISwing.sample`. */
-  export interface ISwingSampleResult {
-    /**
-     * The centre's angle from the vertical through the fulcrum, radians; held
-     * at its release value after release.
-     */
-    angle: number;
+    /** The instant the pull starts. */
+    from: Instant;
 
-    /** The angular rate, radians per second; held at release afterward. */
-    rate: number;
+    /** The instant it ends; after `from`. */
+    to: Instant;
   }
 
   /**
-   * A base's extent along a horizontal direction: the centre, the direction and
-   * the support points (`AutoMovieMotionHumanForce.edge`).
+   * The pull that breaks a partner's base at a declared instant (kuzushi;
+   * `AutoMovieMotionHumanForce.unbalance`).
+   *
+   * @template Instant The instants the phases name.
    */
-  export interface IEdgeProps {
-    /** The centre, world metres; its height is ignored. */
-    centre: IAutoMovieVector3;
+  export interface IUnbalance<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
 
-    /** The horizontal direction, unit, world. */
+    /** The pulled partner; another performer than the acting one. */
+    subject: string;
+
+    /** The grip sites on the partner; the pull is spread equally over them. */
+    sites: readonly AutoMovieHumanForceSite.Input[];
+
+    /** Where the pull's reaction acts on the puller. */
+    at: IAutoMovieMotionFrameTarget;
+
+    /** The horizontal pull direction on the partner, unit, world. */
     direction: IAutoMovieVector3;
 
-    /** The support points, world metres; their heights are ignored. */
-    support: readonly IAutoMovieVector3[];
+    /** The instant the pull starts. */
+    from: Instant;
+
+    /** The instant the partner's base breaks, and the pull ends; after `from`. */
+    until: Instant;
+  }
+
+  /**
+   * How a pulled body answers the pull: it resists by a counter-lean, or is
+   * drawn along the pull until its base breaks.
+   */
+  export type Outcome = "resist" | "drawn";
+
+  /**
+   * A pulled body's answer to the sustained forces on it
+   * (`AutoMovieMotionHumanForce.respond`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IRespond<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /**
+     * The instant the answer begins: the pull is the sustained forces open
+     * then, or the first to open after it, answered from its onset.
+     */
+    from: Instant;
+
+    /** The instant the answer ends; after `from`. */
+    to: Instant;
+
+    /**
+     * The outcome the author states, checked against the forces; decided by
+     * them when absent: resisted while the counter-lean's shift stays inside
+     * the base, else drawn.
+     */
+    outcome?: Outcome;
+  }
+
+  /**
+   * What `AutoMovieMotionHumanForce.response` reads: the answer's start and,
+   * for a throw, the thrower and its fulcrum.
+   */
+  export interface IResponseProps {
+    /** Seconds since the action's start the answer begins. */
+    from: number;
+
+    /** The outcome stated; decided by the forces when absent. */
+    outcome?: Outcome;
+
+    /** The throw, when the drawn body is turned over a fulcrum. */
+    pivot?: IFulcrum;
+  }
+
+  /**
+   * A pulled body's answer read before it is planned, seconds since the
+   * answer's start, so a law sizes its phases on it.
+   */
+  export interface IResponse {
+    /** The outcome. */
+    outcome: Outcome;
+
+    /**
+     * When the pull opens: 0 when it is open at the start, later when it opens
+     * within the action.
+     */
+    onset: number;
+
+    /** When a resisted body's counter-lean is full: one pendulum time `1 / ω` past the onset. */
+    braced: number;
+
+    /** When a drawn body's base breaks; `Infinity` for a resisted one. */
+    broken: number;
+
+    /**
+     * For a throw, when the body leaves the fulcrum, its centre level with it;
+     * absent without a throw.
+     */
+    release?: number;
+
+    /**
+     * For a throw, when the body's lowest point reaches the floor; absent
+     * without a throw.
+     */
+    land?: number;
+  }
+
+  /** A thrower's fulcrum: the region of the thrower's body a drawn body turns over. */
+  export interface IFulcrum {
+    /** The thrower. */
+    by: string;
+
+    /** The thrower's region the body turns over, such as `rightHip`. */
+    fulcrum: AutoMovieHumanoidRegion;
+
+    /** The region of the thrown body that bears on it; `abdomen` when absent. */
+    on?: AutoMovieHumanoidRegion;
+  }
+
+  /**
+   * A drawn body turned over a thrower's fulcrum and thrown
+   * (`AutoMovieMotionHumanForce.pivot`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IPivot<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IFulcrum {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The instant the answer began, `respond`'s `from`. */
+    from: Instant;
   }
 
   /**
    * A partner as an inverted pendulum under a constant horizontal pull from
-   * rest (`AutoMovieMotionHumanForce.pendulum`).
+   * rest.
    */
   export interface IPendulumProps {
     /** Kilograms, positive. */
@@ -122,28 +250,6 @@ export namespace IAutoMovieMotionHumanForce {
 
     /** The pull, newtons, horizontal; zero leaves the centre at rest. */
     force: number;
-  }
-
-  /**
-   * The pendulum's travel along the pull, read by time since the pull began.
-   * Negative seconds read the rest state.
-   */
-  export interface IPendulum {
-    /**
-     * The centre's offset along the pull.
-     *
-     * @param seconds Seconds since the pull began.
-     * @returns Metres.
-     */
-    offset(seconds: number): number;
-
-    /**
-     * The centre's offset, speed and extrapolated offset.
-     *
-     * @param seconds Seconds since the pull began.
-     * @returns A fresh state.
-     */
-    sample(seconds: number): IDrawnResult;
   }
 
   /**
@@ -230,61 +336,4 @@ export namespace IAutoMovieMotionHumanForce {
     gravity?: number;
   }
 
-  /**
-   * A throw's swing about the fulcrum, from the momentum the pull left to the
-   * release where the centre comes level with the fulcrum
-   * (`AutoMovieMotionHumanForce.swing`).
-   */
-  export interface ISwingProps {
-    /** Kilograms, positive. */
-    mass: number;
-
-    /** The moment of inertia about the centre on the swing's axis, kg m². */
-    inertia: number;
-
-    /** The centre's distance from the fulcrum, metres, positive. */
-    radius: number;
-
-    /** The starting angle from the vertical, radians, positive toward the throw. */
-    angle: number;
-
-    /** The starting rate, radians per second. */
-    rate: number;
-
-    /**
-     * The pull's moment about the fulcrum on the swing's axis while it lasts, N
-     * m; none when absent.
-     */
-    torque?: number;
-
-    /** Seconds since the break the pull lasts; none when absent. */
-    until?: number;
-
-    /** Gravitational acceleration, m/s²; standard gravity when absent. */
-    gravity?: number;
-  }
-
-  /**
-   * A pull as the force input's sustained records
-   * (`AutoMovieMotionHumanForce.sustained`).
-   */
-  export interface ISustainedProps {
-    /** The pulled person. */
-    subject: string;
-
-    /** The grip sites on that person; no record when empty. */
-    sites: readonly AutoMovieHumanForceSite.Input[];
-
-    /** The horizontal pull direction, unit, world. */
-    direction: IAutoMovieVector3;
-
-    /** Newtons in all, spread equally over the sites. */
-    force: number;
-
-    /** Film seconds, start. */
-    from: number;
-
-    /** Film seconds, end. */
-    to: number;
-  }
 }

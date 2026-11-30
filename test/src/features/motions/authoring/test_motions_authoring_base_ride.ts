@@ -19,6 +19,7 @@ import { stand } from "../../../../../packages/motions/src/compose/locomotion/st
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -190,25 +191,25 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
       leftSupport.point === "left",
   );
   // 7. Foot sites need a standing body.
-  let refusedFeet: boolean = false;
-  try {
-    AutoMovieMotionHumanBase.ride(apart, {
-      phases,
-      site: TREAD,
-      posture: "seat",
-      share: 0,
-      feet: {
-        left: { type: "site", entity: "deck", site: "left" },
-        right: { type: "site", entity: "deck", site: "right" },
-      },
-    });
-  } catch (error: unknown) {
-    refusedFeet =
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === "parameter" &&
-      error.axis === "feet";
-  }
-  TestValidator.predicate("foot sites under a seat are refused", refusedFeet);
+  const refusedFeet: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () =>
+      AutoMovieMotionHumanBase.ride(apart, {
+        phases,
+        site: TREAD,
+        posture: "seat",
+        share: 0,
+        feet: {
+          left: { type: "site", entity: "deck", site: "left" },
+          right: { type: "site", entity: "deck", site: "right" },
+        },
+      }),
+  );
+  TestValidator.equals(
+    "foot sites under a seat are refused",
+    [refusedFeet?.kind, refusedFeet?.axis],
+    ["parameter", "feet"],
+  );
   // 8. No share stated: the ride.leanShare default, its use reported.
   const defaulted: IAutoMovieMotionHumanActionPlan =
     AutoMovieMotionHumanBase.ride(

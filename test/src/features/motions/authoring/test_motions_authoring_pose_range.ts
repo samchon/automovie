@@ -11,6 +11,7 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { AutoMovieMotionHumanPose } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPose";
 import { readHumanBone } from "../../../../../packages/motions/src/body/internal/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -57,8 +58,8 @@ export async function test_motions_authoring_pose_range(): Promise<void> {
   function keys(
     angles: readonly number[],
     at: readonly IAutoMovieMotionHumanPhases.Instant[],
-  ): unknown {
-    try {
+  ): AutoMovieMotionHumanRefusal | null {
+    return captureRefusal(AutoMovieMotionHumanRefusal, () =>
       AutoMovieMotionHumanPose.keys(context, {
         phases,
         keys: angles.map(
@@ -70,17 +71,17 @@ export async function test_motions_authoring_pose_range(): Promise<void> {
             posture: flexed(degrees),
           }),
         ),
-      });
-      return null;
-    } catch (error) {
-      return error;
-    }
+      }),
+    );
   }
 
-  const held: unknown = keys([0, end - 0.5, end - 0.5], ["start", "contact", "end"]);
+  const held: AutoMovieMotionHumanRefusal | null = keys(
+    [0, end - 0.5, end - 0.5],
+    ["start", "contact", "end"],
+  );
   TestValidator.predicate(
     "a path that passes the range's end between keys is refused with the range",
-    held instanceof AutoMovieMotionHumanRefusal &&
+    held !== null &&
       held.kind === "parameter" &&
       /^keys\[[12]\]\.posture$/.test(held.axis) &&
       held.feasible?.kind === "range" &&

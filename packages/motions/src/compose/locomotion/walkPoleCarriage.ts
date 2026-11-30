@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { HumanFrame } from "../../posture/internal/HumanFrame";

@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanCatchObject,
+  IAutoMovieMotionHumanDunk,
 } from "@automovie/interface";
 
 import { kickBall as kickBallLaw } from "../ballStrike/internal/kickBall";
@@ -22,6 +23,7 @@ import { HUMAN_THROWCATCH_UNDERARM_PITCH } from "../lexicon/presets/HUMAN_THROWC
 import { HumanBallPlay as HumanBallPlaySource } from "../sport/internal/HumanBallPlay";
 import { ballSport as ballSportLaw } from "../sport/internal/ballSport";
 import { dribblePush as dribblePushLaw } from "../sport/internal/dribblePush";
+import { dunk as dunkLaw } from "../sport/internal/dunk";
 import { fieldThrow as fieldThrowLaw } from "../sport/internal/fieldThrow";
 import { stickBall as stickBallLaw } from "../sport/internal/stickBall";
 import { catchObject as catchObjectLaw } from "../throwing/internal/catchObject";
@@ -58,6 +60,8 @@ import { throwObject as throwObjectLaw } from "../throwing/internal/throwObject"
  *   of closing on it.
  * - `dribblePush`: Pushing a court ball down while a walk or run carries the body
  *   on the ground.
+ * - `dunk`: Dunking a held basketball from the take-off plant, hanging from the
+ *   ring and landing.
  *
  * Presets, named parameter values spread into a law's parameters beside the
  * hold; a preset adds no method:
@@ -483,6 +487,20 @@ export namespace AutoMovieMotionHumanThrowCatch {
    */
   export const dribblePush: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBallSport.IDribblePush> =
     dribblePushLaw;
+
+  /**
+   * Dunk a held basketball from the take-off plant: the body loads, leaps on
+   * the arc that brings its hands to the ring, throws the ball down through
+   * the opening, hooks the ring with one hand (`rim`) or two (`rimLeft`,
+   * `rimRight`), hangs, lets go and lands facing the court. Supply this law to
+   * `AutoMovieMotionHumanChain.extend` and to the performance's `laws`, and
+   * place it after the approach and the gather that bring the ball in hand.
+   *
+   * A leap beyond the performer's jump at their skill, a take-off foot without
+   * a stride and a hang shorter than a slap refuse the action.
+   */
+  export const dunk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDunk.IParams> =
+    dunkLaw;
 
   /**
    * Read one ball's play from a placed performance and test it against the

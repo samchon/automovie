@@ -1,16 +1,20 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanWalkParams,
   IAutoMovieResolvedBone,
   AutoMovieHumanoidBone,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanPhases,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { walk as walkLaw } from "../../../../../packages/motions/src/compose/locomotion/walk";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
@@ -25,11 +29,11 @@ const STEP: number = 1 / 60;
 const FLOOR: number = 0.002;
 
 /**
- * A walk of short steps keeps its planted soles on the floor, leaves the floor
- * nearly flat and does not dip the pelvis, while a walk of full steps keeps
- * the inverted pendulum's bob. This is the stepping machinery that
- * `AutoMovieMotionHumanStep` and `AutoMovieMotionHumanBase.travel` delegate
- * to; the case moves onto those owners once they land.
+ * A travel of short steps (`AutoMovieMotionHumanBase.travel`) keeps its
+ * planted soles on the floor, leaves the floor nearly flat and does not dip
+ * the pelvis, while a travel of full steps keeps the inverted pendulum's bob.
+ * Each route is measured by `AutoMovieMotionHumanBase.route` and travelled
+ * over a phase of exactly its seconds.
  *
  * On HEAD f8a0b55fa, a 15 cm walk (three steps of at most 7.5 cm) dipped the
  * root 39 mm below its start, because the pelvis bob kept the full step's
@@ -52,7 +56,7 @@ const FLOOR: number = 0.002;
  *    is `asin(sin 55° x 0.011) = 0.5°`, about 0.6 mm at the toe tip.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the walks, the measured points and the bounds with their derivations.
- * @evidence contracts/development/testing.md#behavioral-verification Plans each walk through the walk law and reads its displayed bones over time.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans each walk through the public travel owner and reads its displayed bones over time.
  * @evidence contracts/development/testing.md#independent-expectations The bounds come from the inverted pendulum's closed-form excursion and Perry and Burnfield's measured excursion, not from the planner.
  */
 export async function test_motions_authoring_step_short(): Promise<void> {
@@ -104,19 +108,40 @@ interface IWalk {
 }
 
 /**
- * Plan a straight walk from a quiet stand and sample it.
+ * Travel straight ahead from a quiet stand, over a phase of the route's own
+ * seconds, and sample it.
  *
  * @param body The body.
- * @param distance How far ahead the walk ends, metres.
+ * @param distance How far ahead the travel ends, metres.
  * @returns The measurements.
  */
 function walk(body: IAutoMovieMotionHumanBody, distance: number): IWalk {
-  const params: IAutoMovieMotionHumanWalkParams = {
-    to: { x: 0, y: 0, z: distance },
-    face: 0,
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
+  const route: IAutoMovieMotionHumanBase.IRoute = {
+    target: {
+      type: "world",
+      transform: {
+        position: { x: 0, y: 0, z: distance },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    },
   };
-  const plan: IAutoMovieMotionHumanActionPlan =
-    walkLaw.plan(motionActionContext(body, params));
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      {
+        name: "walk",
+        length: AutoMovieMotionHumanBase.route(context, route).seconds,
+        fixed: true,
+      },
+    ],
+  });
+  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.travel(
+    context,
+    { ...route, phases, from: "walk", to: "end" },
+  );
   const first: number = plan.posture(0).root.y;
   const out: IWalk = { dip: 0, lowest: Infinity, planted: 0, flatToed: Infinity };
   for (let t: number = 0; t <= plan.duration; t += STEP) {

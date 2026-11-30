@@ -5,7 +5,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { stepVaultSupport } from "../../../../../packages/motions/src/terrain/internal/stepVaultSupport";
-import { climbStairsPrints } from "../../../../../packages/motions/src/terrain/stairs/climbStairsPrints";
+import { climbStairsPrints } from "../../../../../packages/motions/src/compose/stairs/climbStairsPrints";
 
 /**
  * `stepVaultSupport` lays a step vault's four stances: the palm comes down

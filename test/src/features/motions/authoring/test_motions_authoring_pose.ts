@@ -16,6 +16,7 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { AutoMovieMotionHumanPose } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -139,16 +140,11 @@ export async function test_motions_authoring_pose(): Promise<void> {
   );
 
   function refusedOn(axis: string, build: () => unknown): boolean {
-    try {
-      build();
-      return false;
-    } catch (error) {
-      return (
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === "parameter" &&
-        error.axis === axis
-      );
-    }
+    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      build,
+    );
+    return error?.kind === "parameter" && error.axis === axis;
   }
   TestValidator.predicate(
     "keys refuse one key, a falling instant and a moving limb goal",

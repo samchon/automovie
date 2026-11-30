@@ -3,7 +3,10 @@ import {
   AutoMovieArchetypeFrame,
 } from "@automovie/archetypes";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -20,7 +23,17 @@ import { vclose } from "../../internal/vclose";
  * 2. Each frame points `+Y` out from the ring's centre and `+X` along the
  *    tangent, as the front bar's does.
  * 3. The bars are hook-grip rods of the front bar's length, and the hands on
- *    them sit about a shoulder breadth apart on a regulation ring.
+ *    them sit the chord `sqrt(2) r` apart, `r` the front bar's distance from the
+ *    ring's centre: about a shoulder breadth (0.30 to 0.36 m) on a regulation
+ *    ring.
+ *
+ * Positions and axes compare within 1e-9 m, the round-off of the builder's
+ * trigonometry on metre-scale values; the rod lengths are copied, so within
+ * 1e-12.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the ring circle, the mirrored 45 degree places, the radial and tangent axes and the chord.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds a regulation hoop through the public producer and reads its published affordances and site.
+ * @evidence contracts/development/testing.md#independent-expectations Each place is the ring's centre plus the front bar's radius turned 45 degrees about +Y, its +Y that radial direction and +X the tangent `(z, 0, -x)`, and the bars' spacing the chord `sqrt(2) r`, all closed forms of the 0.45 m ring and 0.016 m bar.
  */
 export function test_archetypes_sport_basketball_hoop_rim_arc(): void {
   const hoop: ReturnType<typeof AutoMovieArchetypeBasketballHoop.create> =
@@ -78,7 +91,7 @@ export function test_archetypes_sport_basketball_hoop_rim_arc(): void {
     hoop.affordance("rimRight").frame.translation,
   );
   TestValidator.predicate(
-    "the two bars are about a shoulder breadth apart",
-    apart > 0.3 && apart < 0.36,
+    `the two bars lie the chord sqrt(2) r apart, about a shoulder breadth (${apart.toFixed(3)} m)`,
+    nclose(apart, Math.SQRT2 * radius, 1e-9) && apart > 0.3 && apart < 0.36,
   );
 }

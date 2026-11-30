@@ -1,7 +1,9 @@
+import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieGaitTable } from "./IAutoMovieGaitTable";
 import type { IAutoMovieMotionCourse } from "./IAutoMovieMotionCourse";
 import type { IAutoMovieMotionCycle } from "./IAutoMovieMotionCycle";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
+import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
 
 /**
  * Data contracts of a legged entity's footfall plan: which gait and lead each
@@ -261,6 +263,64 @@ export namespace IAutoMovieMotionLegged {
     instants: IAutoMovieMotionEntityPlan.IInstant[];
   }
 
+  /**
+   * What `AutoMovieMotionLegged.move` reads: the footfall plan's props and the
+   * entity whose rig it poses.
+   */
+  export interface IMove<
+    Gait extends string = string,
+    Effector extends string = string,
+    Link extends string = string,
+  > extends IAutoMovieMotionLegged.IProps<Gait, Effector> {
+    /**
+     * The entity moved, such as `AutoMovieArchetypeQuadrupedEntity.of`'s: an
+     * effector for each of the table's limbs, of the same id, whose chain runs
+     * root to tip down to the link that carries it, every link of the chain on
+     * a spherical joint under the chain's first link's parent.
+     */
+    entity: IAutoMovieEntity<Link>;
+
+    /**
+     * The link whose joint the head's nod (`IAutoMovieGaitTable.IGait.nod`)
+     * pitches, the head and whatever it carries turning with it: a quadruped's
+     * `neck`. Absent, the head does not nod.
+     */
+    neck?: Link;
+
+    /**
+     * The ground the feet are planted on and the body is fitted to over its
+     * feet; level at `y = 0` when absent.
+     */
+    ground?: IAutoMovieMotionGround;
+  }
+
+  /** A moved entity, or the first defect found. */
+  export type IMoveResult<
+    Gait extends string = string,
+    Effector extends string = string,
+    Link extends string = string,
+  > = IAutoMovieMotionLegged.IMoved<Gait, Effector, Link> | IFailure;
+
+  /** A moved entity. */
+  export interface IMoved<
+    Gait extends string = string,
+    Effector extends string = string,
+    Link extends string = string,
+  > {
+    /** The discriminator. */
+    success: true;
+
+    /** The footfall plan the movement keeps, as `plan` gives it. */
+    footfalls: IAutoMovieMotionLegged.IPlan<Gait, Effector>;
+
+    /**
+     * The entity's movement: its pose at every film second, the footfall
+     * plan's `stride` cycle, and the course's instants with the footfalls'.
+     * It runs from the course's start until the last foot in the air lands.
+     */
+    plan: IAutoMovieMotionEntityPlan<Link>;
+  }
+
   /** A planned footfall sequence. */
   export interface ISuccess<
     Gait extends string = string,
@@ -285,7 +345,11 @@ export namespace IAutoMovieMotionLegged {
      * The field at fault: `course`, `course.legs[k].reverse` for a backed leg a
      * table without a backward gait cannot take, `cues[k].gait`,
      * `cues[k].from`, `body.mass`, `body.tempo`, `body.withers`, `body.hip`,
-     * `transition`, or `course.speed` for a speed no gait of the table covers.
+     * `transition`, or `course.speed` for a speed no gait of the table covers;
+     * for `move`, also `entity` for an entity the engine does not admit,
+     * `entity.effectors` for a limb no effector carries, `entity.rig` for a
+     * chain link off a spherical joint or a chain with no parent, and `neck`
+     * for a link the rig lacks.
      */
     axis: string;
 

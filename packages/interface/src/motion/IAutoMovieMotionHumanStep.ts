@@ -1,6 +1,7 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanClimbStairs } from "./IAutoMovieMotionHumanClimbStairs";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanGuard } from "./IAutoMovieMotionHumanGuard";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
@@ -144,6 +145,48 @@ export namespace IAutoMovieMotionHumanStep {
     from: Instant;
 
     /** The instant it stands again. */
+    to: Instant;
+  }
+
+  /**
+   * The stepping a flight of stairs takes (`AutoMovieMotionHumanStep.climbing`):
+   * the flight's tread count and the stepping pattern.
+   */
+  export type IClimbing = Pick<
+    IAutoMovieMotionHumanClimbStairs.IParams,
+    "count" | "pattern"
+  >;
+
+  /** How long a flight's climb takes at the body's stair cadence. */
+  export interface IClimbed {
+    /** The steps, one foot moving per step. */
+    steps: number;
+
+    /** The steps' seconds, from the first lift to the last tread contact. */
+    seconds: number;
+
+    /** The settle on the last tread after arriving, seconds (`stairs.settle`). */
+    settle: number;
+  }
+
+  /**
+   * A flight of stairs climbed up or down from the act's start, one foot per
+   * step (`AutoMovieMotionHumanStep.climb`): the flight, the pattern, the lead
+   * foot, the prop the treads belong to and the handrail, as the climbing law
+   * takes them.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IClimb<Instant extends string = IAutoMovieMotionHumanPhases.Instant>
+    extends Omit<IAutoMovieMotionHumanClimbStairs.IParams, "manner"> {
+    /** The act's phases; the climb starts at their start. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /**
+     * The instant the last foot lands on the last tread. The steps share the
+     * time from the start to it evenly; the feet hold on the last tread from
+     * it to the phases' end.
+     */
     to: Instant;
   }
 

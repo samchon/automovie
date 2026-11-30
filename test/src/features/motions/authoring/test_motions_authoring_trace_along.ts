@@ -16,6 +16,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrace } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrace";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -171,15 +172,16 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
   );
 
   function refused(make: () => unknown): string | undefined {
-    try {
-      // A reach is refused when the part is prepared on the posture so far.
-      const made: IAutoMovieMotionHumanAuthoring.IPart =
-        make() as IAutoMovieMotionHumanAuthoring.IPart;
-      made.primitives[0]?.prepare?.(before);
-    } catch (error: unknown) {
-      if (error instanceof AutoMovieMotionHumanRefusal) return `${error.kind}:${error.axis}`;
-    }
-    return undefined;
+    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      (): void => {
+        // A reach is refused when the part is prepared on the posture so far.
+        const made: IAutoMovieMotionHumanAuthoring.IPart =
+          make() as IAutoMovieMotionHumanAuthoring.IPart;
+        made.primitives[0]?.prepare?.(before);
+      },
+    );
+    return refusal === null ? undefined : `${refusal.kind}:${refusal.axis}`;
   }
   const short: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [

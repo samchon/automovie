@@ -9,7 +9,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
 import { motionHumanBendPreparation } from "../../../../../packages/motions/src/compose/internal/motionHumanBendPreparation";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";

@@ -26,7 +26,7 @@ import { stand } from "../../compose/locomotion/stand";
 import { walkDelayed } from "../../compose/locomotion/walkDelayed";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
 import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";

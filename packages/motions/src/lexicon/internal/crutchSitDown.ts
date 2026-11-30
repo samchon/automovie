@@ -24,7 +24,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { seated } from "../../everyday/internal/seated";
 import { sit } from "../../everyday/internal/sit";

@@ -5,9 +5,13 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionMeetingRole,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -31,25 +35,205 @@ import { HumanHoldMesh } from "../posture/internal/HumanHoldMesh";
  */
 export namespace AutoMovieMotionHumanMeeting {
   /**
+   * The contacts made together, as data: each kind's roles, each role's
+   * contact (a hand surface at a height band, or a site of its own body) and
+   * the timing of the approach and the dwell. `share` evaluates an entry, so
+   * a law names a kind and computes nothing of it.
+   *
+   * The table is closed and grows additively. Each entry names its sources;
+   * a value no study settles yet is provisional and names the measurement
+   * that would settle it.
+   */
+  export const KINDS: Readonly<
+    Record<IAutoMovieMotionHumanMeeting.Kind, IAutoMovieMotionHumanMeeting.IKind>
+  > = {
+    handshake: {
+      roles: [
+        {
+          name: "initiator",
+          contact: hand("palm", "flat", "waist", "medial"),
+        },
+        {
+          name: "responder",
+          contact: hand("palm", "flat", "waist", "medial"),
+        },
+      ],
+      timing: {
+        width: 0.05,
+        dwell: hold("meeting.handshake.hold", 1.5, 2.5, {
+          type: "provisional",
+          missing:
+            "a handshake's clasp duration by greeting experience, from video coding of greetings",
+        }),
+      },
+      source:
+        "palms clasped vertically at waist height between the two bodies, each turned toward the body's midline; equal share of both reaches",
+    },
+    highFive: {
+      roles: [
+        {
+          name: "initiator",
+          contact: hand("palm", "flat", "crown", "partner"),
+        },
+        {
+          name: "responder",
+          contact: hand("palm", "flat", "crown", "partner"),
+        },
+      ],
+      timing: {
+        width: 0.05,
+        dwell: rebound("meeting.highFive.contact", 0.08, 0.05, {
+          type: "provisional",
+          missing:
+            "the palm-to-palm contact time of a high five, from high-speed video",
+        }),
+      },
+      source:
+        "raised open palms struck together above the head along the line between the bodies; the contact rebounds",
+    },
+    lowFive: {
+      roles: [
+        {
+          name: "initiator",
+          contact: hand("palm", "flat", "hip", "up"),
+        },
+        {
+          name: "responder",
+          contact: hand("palm", "flat", "hip", "down"),
+        },
+      ],
+      timing: {
+        width: 0.05,
+        dwell: rebound("meeting.lowFive.contact", 0.08, 0.05, {
+          type: "provisional",
+          missing:
+            "the palm-to-palm contact time of a low five, from high-speed video",
+        }),
+      },
+      source:
+        "the initiator holds a palm up at hip height and the responder slaps down onto it; the contact rebounds",
+    },
+    fistBump: {
+      roles: [
+        {
+          name: "initiator",
+          contact: hand("fist", "fist", "chest", "partner"),
+        },
+        {
+          name: "responder",
+          contact: hand("fist", "fist", "chest", "partner"),
+        },
+      ],
+      timing: {
+        width: 0.05,
+        dwell: rebound("meeting.fistBump.contact", 0.1, 0.06, {
+          type: "provisional",
+          missing:
+            "the knuckle contact time of a fist bump, from high-speed video",
+        }),
+      },
+      source:
+        "closed fists met knuckle to knuckle at chest height along the line between the bodies; the contact rebounds",
+    },
+    kissHand: {
+      roles: [
+        {
+          name: "presenter",
+          contact: hand("handBack", "flat", "chest", "partner"),
+        },
+        { name: "kisser", contact: { type: "site", region: "mouth" } },
+      ],
+      timing: {
+        width: 0.05,
+        dwell: hold("meeting.kissHand.hold", 1.2, 0.8, {
+          type: "provisional",
+          missing:
+            "the lip contact time of a hand kiss, from video coding of formal greetings",
+        }),
+      },
+      source:
+        "the presented hand held back up at chest height; the kisser bows from the hips to bring the lips onto it",
+    },
+    toast: {
+      roles: [
+        {
+          name: "initiator",
+          contact: hand("grip", "relaxed", "chest", "partner"),
+        },
+        {
+          name: "responder",
+          contact: hand("grip", "relaxed", "chest", "partner"),
+        },
+      ],
+      timing: {
+        width: 0.05,
+        dwell: rebound("meeting.toast.contact", 0.15, 0.1, {
+          type: "provisional",
+          missing:
+            "the rim-to-rim contact time of a toast, from high-speed video",
+        }),
+      },
+      source:
+        "held glasses touched together at chest height between the bodies; the clink rebounds",
+    },
+    handover: {
+      roles: [
+        {
+          name: "giver",
+          contact: hand("grip", "relaxed", "waist", "down"),
+        },
+        {
+          name: "receiver",
+          contact: hand("palm", "flat", "waist", "up"),
+        },
+      ],
+      timing: {
+        width: 0.05,
+        dwell: hold("meeting.handover.hold", 0.6, 0.4, {
+          type: "provisional",
+          missing:
+            "the both-hands holding time of a handover, from motion capture of object transfers",
+        }),
+      },
+      source:
+        "the object passed at waist height between the bodies, the receiver's palm up beneath the giver's grip; equal share of both reaches (Basili et al. 2009, handovers meet near the middle)",
+    },
+  };
+
+  /**
    * Give every performer of a contact made together (a hand-over, a handshake,
    * a high five) the same meeting: where each contact is, which way it faces,
    * and when the performers meet.
    *
-   * Use it in each role's law of a two- or more-person contact, so no law
-   * guesses its partner's side. To adapt a whole two-person key pose to both
-   * bodies (an embrace, a lift), use `mesh` on the meeting this returns.
+   * Use it in each role's law of a two-person contact, so no law guesses its
+   * partner's side. To adapt a whole two-person key pose to both bodies (an
+   * embrace, a lift), use `mesh` on the meeting this returns.
    *
-   * Inputs: `kind`, the kind of contact (its roles and default places);
-   * `roles`, each role's name, performer and contacting hand, one of them
-   * played by this performer; `prop`, the prop the contact passes or touches
-   * (absent: none); `at`, the film second the contact falls at (absent: the
-   * meeting's natural second from where the roles stand).
+   * Inputs: `kind`, the kind's entry in `KINDS`; `roles`, each role's name (one
+   * the entry declares), performer and contacting hand, one of them played by
+   * this performer, the same list in every role's law; `prop`, the prop the
+   * contact passes or touches (absent: none); `at`, the film second the
+   * contact falls at (absent: the meeting's natural second from where the
+   * roles stand); `hold`, the dwell's seconds (absent: the entry's dwell read
+   * at the roles' skills).
+   *
+   * The entry is evaluated by one rule for every kind. A hand role's contact
+   * pivots about its acting shoulder within the arm's reach to the palm's
+   * middle; a site role's (the lips of a hand kiss) about its hips, as a bow
+   * brings it down. The contact lies at the mean of the hand roles' band
+   * heights in the vertical plane through the pivots: at the same share of
+   * both arms' reaches, or on the bowing role's sphere. Each role's surface
+   * faces as its entry declares. Each role approaches with an aimed movement
+   * onto the contact at its own skill (`AutoMovieMotionHumanVariation.accuracy`
+   * at the entry's width); the meeting falls when the slower arrives and
+   * parts after the dwell, the longest role's reading.
    *
    * Result: a value, not a part. `meeting` is the shared record; `frames` gives
-   * each contact's world frame, at the contact's point, facing the meeting's
-   * heading, its `+Y` turned onto the contact's outward normal where the
-   * meeting states one; `at` is the contact's second since this action's start.
-   * Every role reads the same record, whichever plans first.
+   * each role's contact frame, at the contact's point, facing the meeting's
+   * heading, its `+Y` turned onto that role's outward normal; `at` is the
+   * contact's second since this action's start. Every role reads the same
+   * record, whichever plans first. With the partner absent, the role's contact
+   * is its own band's place ahead of it.
    *
    * Refusals:
    *
@@ -57,24 +241,30 @@ export namespace AutoMovieMotionHumanMeeting {
    *   the meeting's roles;
    * - `participant` (axis `roles[i].subject`): a role's performer is not in the
    *   performance; name one that is;
-   * - `reach`: no point lies within every role's reach; stand the performers
-   *   closer, by the distance the refusal gives.
+   * - `parameter` (axis `roles[i].name`): a role the entry does not declare;
+   *   name one of its roles;
+   * - `reach` (axis `roles`): the contact lies beyond a hand role's reach, or
+   *   a bowing role stands too close or too far for its band; stand the
+   *   performers within the floor gap the refusal gives.
    *
-   * Variation: none; the meeting is a pure function of where the roles stand.
+   * Variation: none drawn; each role's approach and dwell are read at its
+   * skill, so the meeting is a pure function of the roles.
    *
    * Source: the shared-contact rule of the motion laws (contacts between
-   * performers), computed once for all roles.
+   * performers), computed once for all roles; Fitts's law for the approach
+   * (Fitts 1954); each entry's own sources.
    *
    * @param context The occurrence's context.
-   * @param props The meeting's kind, its roles, the prop and the given second.
-   * @returns The meeting, each contact's world frame and the contact's second.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` or `reach`, as above.
+   * @param props The kind, its roles, the prop, the given second and the hold.
+   * @returns The meeting, each role's contact frame and the contact's second.
+   * @throws {AutoMovieMotionHumanRefusal} `participant`, `parameter` or
+   *   `reach`, as above.
    */
   export function share(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.IShare,
   ): IAutoMovieMotionHumanMeeting.IShared {
-    return motionHumanMeetingShare(context, props);
+    return motionHumanMeetingShare(context, props, KINDS[props.kind]);
   }
 
   /**
@@ -217,6 +407,55 @@ export namespace AutoMovieMotionHumanMeeting {
       },
     };
   }
+}
+
+/*
+ * A hand contact of a meeting kind's entry.
+ */
+function hand(
+  surface: IAutoMovieMotionHumanHand.Surface,
+  shape: IAutoMovieMotionHumanHand.Shape,
+  height: IAutoMovieMotionHumanTargetGrid.Height,
+  facing: IAutoMovieMotionHumanMeeting.KindFacing,
+): IAutoMovieMotionHumanMeeting.IKindHand {
+  return { type: "hand", surface, shape, height, facing };
+}
+
+/*
+ * A held contact's dwell, seconds for a novice and for an elite.
+ */
+function hold(
+  key: string,
+  novice: number,
+  elite: number,
+  source: IAutoMovieMotionHumanDefault.Source,
+): IAutoMovieMotionHumanMeeting.IKindDwell {
+  return { type: "hold", seconds: dwell(key, novice, elite, source) };
+}
+
+/*
+ * A rebounding contact's dwell, seconds for a novice and for an elite.
+ */
+function rebound(
+  key: string,
+  novice: number,
+  elite: number,
+  source: IAutoMovieMotionHumanDefault.Source,
+): IAutoMovieMotionHumanMeeting.IKindDwell {
+  return { type: "rebound", seconds: dwell(key, novice, elite, source) };
+}
+
+/*
+ * A dwell's range on the timing axis, with no scatter, so every role reads
+ * it the same at a skill and the meeting stays one record.
+ */
+function dwell(
+  key: string,
+  novice: number,
+  elite: number,
+  source: IAutoMovieMotionHumanDefault.Source,
+): IAutoMovieMotionHumanVariation.IRange {
+  return { key, novice, elite, unit: "s", source, axis: "timing" };
 }
 
 /*

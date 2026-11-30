@@ -22,6 +22,7 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { HumanTrunk } from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
 import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 import { HumanDuck } from "../../../../../packages/motions/src/posture/internal/HumanDuck";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -30,12 +31,13 @@ import { nclose } from "../../internal/nclose";
  * `AutoMovieMotionHumanDuck` bows the least that clears an edge, drops the
  * hips by the rest, and refuses an edge the deepest duck cannot pass.
  *
- * On two standing bodies (m-average and f-small), with a horizontal edge
- * whose height is set from each body's own upright crown:
+ * Scenarios, on two standing bodies (m-average and f-small), with a
+ * horizontal edge whose height is set from each body's own upright crown:
  *
  * 1. `bowed` at share 0 keeps the posture's bowing angles and at share 1 takes
  *    each to its flexion range's end.
- * 2. An edge above the crown by more than the margin needs no duck.
+ * 2. An edge exactly the margin above the crown needs no duck; an edge 1 mm
+ *    lower needs a bow and no drop.
  * 3. An edge the full bow passes needs the least share: the head clears the
  *    margin at the share, and not at the share less one resolution step.
  * 4. An edge below what the full bow passes needs share 1 and a drop, and the
@@ -97,13 +99,19 @@ export async function test_motions_authoring_duck(): Promise<void> {
       };
     }
 
+    // The boundary pair: an edge at the margin above the crown (plus a
+    // rounding nanometre) needs no duck; one a millimetre lower does.
     const free: IAutoMovieMotionHumanDuck.IDuck = AutoMovieMotionHumanDuck.depth(
       body,
-      { posture: standing, edge: edge(upright + margin + 0.01), margin },
+      { posture: standing, edge: edge(upright + margin + EPSILON), margin },
+    );
+    const short: IAutoMovieMotionHumanDuck.IDuck = AutoMovieMotionHumanDuck.depth(
+      body,
+      { posture: standing, edge: edge(upright + margin - 0.001), margin },
     );
     TestValidator.predicate(
-      `${name}: an edge above the margin needs no duck`,
-      free.share === 0 && free.drop === 0,
+      `${name}: an edge at the margin needs no duck, one a millimetre lower does`,
+      free.share === 0 && free.drop === 0 && short.share > 0 && short.drop === 0,
     );
 
     const mid: number = (upright + bowedCrown) / 2 + margin;
@@ -145,9 +153,9 @@ export async function test_motions_authoring_duck(): Promise<void> {
         nclose(low - crown(body, ducked), margin, HumanDuck.CONTACT),
     );
 
-    TestValidator.predicate(
-      `${name}: an edge 5 cm above the floor refuses on the edge`,
-      refuses(
+    TestValidator.equals(
+      `${name}: an edge 5 cm above the floor refuses on the edge, a passable height above it`,
+      refusal(
         (): unknown =>
           AutoMovieMotionHumanDuck.depth(body, {
             posture: standing,
@@ -156,6 +164,7 @@ export async function test_motions_authoring_duck(): Promise<void> {
           }),
         0.05,
       ),
+      ["reach", "edge", true],
     );
 
     TestValidator.predicate(
@@ -268,21 +277,28 @@ function crown(
   return top;
 }
 
-function refuses(run: () => unknown, height: number): boolean {
-  try {
-    run();
-    return false;
-  } catch (error: unknown) {
-    return (
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === "reach" &&
-      error.axis === "edge" &&
-      error.feasible !== null &&
-      error.feasible.kind === "range" &&
-      error.feasible.minimum !== null &&
-      error.feasible.minimum > height
-    );
-  }
+/*
+ * The kind and axis of the refusal a call throws, and whether its feasible
+ * range's minimum lies above a height; null when it returns.
+ */
+function refusal(
+  run: () => unknown,
+  height: number,
+): readonly [string, string, boolean] | null {
+  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    run,
+  );
+  if (refused === null) return null;
+  const feasible: AutoMovieMotionHumanRefusal["feasible"] = refused.feasible;
+  return [
+    refused.kind,
+    refused.axis,
+    feasible !== null &&
+      feasible.kind === "range" &&
+      feasible.minimum !== null &&
+      feasible.minimum > height,
+  ];
 }
 
 /* Rounding of an angle or a second, in its unit. */

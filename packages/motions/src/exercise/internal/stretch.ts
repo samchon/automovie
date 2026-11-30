@@ -49,9 +49,7 @@ import { stretchQuadriceps } from "./stretchQuadriceps";
  * 11th ed.; the hold of 30 s, Bandy et al. 1997).
  *
  * Each pose is a phrase: `enter` to `reachEnd` over 1.5 s (provisional, a
- * stretch is entered slowly), the hold, and the release over 1.5 s, a trained
- * performer's ways in and out, performed at the performer's skill and the
- * take's seed (`timetable`) while the hold keeps its seconds. The
+ * stretch is entered slowly), the hold, and the release over 1.5 s. The
  * intensity names the share of the joint's own range a stretch uses (`mild`
  * half, `moderate` deep, `AutoMovieMotionHumanRange`), never more than the
  * range table allows.
@@ -119,12 +117,9 @@ export namespace stretch {
    * The stretch's timetable: entered over `ENTER`, held `hold`, left over
    * `ENTER`, the manner's tempo and hold factor applied; the reach ends as the
    * hold begins, the release opens the way out, the weight shifts halfway in
-   * and lowers halfway out. With the modifiers' performer, the way in and the
-   * way out are performed at its skill and seed (`motionManner.time`: a novice
-   * slower, each way varied by its own draw) and the hold keeps its seconds.
+   * and lowers halfway out.
    * Parameter hold: The held seconds.
-   * Parameter modifiers: The manner's timing, with the performer when the
-   * stretch is an action's.
+   * Parameter modifiers: The manner's timing.
    * Returns: The clock.
    */
   export function timetable(

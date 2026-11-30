@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCustody,
@@ -103,6 +104,51 @@ export namespace HumanCustody {
         fix: "wear the prop on one of the wearer's body regions, or on a bone with a link",
       });
     return { wearer, bone: found.bone };
+  }
+
+  /*
+   * The records a placement leaves from the share it lands at: a wear on its
+   * bone (with its tie), a mount on its socket; a rest leaves the prop where it
+   * was laid, so it leaves none.
+   *
+   * Throws the refusals of `worn` and `link`.
+   */
+  export function placed(
+    context: IAutoMovieMotionHumanActionContext,
+    prop: string,
+    destination: IAutoMovieMotionHumanCustody.Destination,
+    bond: IAutoMovieMotionHumanCustody.IBond | undefined,
+    share: number,
+  ): IAutoMovieMotionHumanAuthoring.Attachment[] {
+    switch (destination.type) {
+      case "rest":
+        return [];
+      case "wear": {
+        const wearing: IWorn = worn(context, destination);
+        return [
+          {
+            type: "wear",
+            prop,
+            bone: wearing.bone,
+            from: share,
+            ...(wearing.wearer === context.subject
+              ? {}
+              : { wearer: wearing.wearer }),
+            ...(bond === undefined ? {} : { link: link(bond) }),
+          },
+        ];
+      }
+      case "mount":
+        return [
+          {
+            type: "mount",
+            prop,
+            onto: destination.entity,
+            point: destination.site,
+            from: share,
+          },
+        ];
+    }
   }
 
   /*

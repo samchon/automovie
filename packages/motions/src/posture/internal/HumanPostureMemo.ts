@@ -35,7 +35,7 @@ import type {
  *
  * Each body keeps its own memo, released with the body (a `WeakMap`), holding
  * at most `CAPACITY` results and dropping the least recently used beyond it.
- * Every result is stored as its own structured copy and every hit hands out a
+ * Every result is stored as its own copy (`copy`) and every hit hands out a
  * fresh one, so no caller shares a record with the memo or with another
  * caller. A solve that throws stores nothing.
  */
@@ -85,10 +85,10 @@ export namespace HumanPostureMemo {
       // Most recently used last, so the first key is the one to drop.
       memo.entries.delete(key);
       memo.entries.set(key, known);
-      return structuredClone(known);
+      return copy(known);
     }
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = solve();
-    memo.entries.set(key, structuredClone(solved));
+    memo.entries.set(key, copy(solved));
     if (memo.entries.size > CAPACITY)
       memo.entries.delete(memo.entries.keys().next().value!);
     return solved;
@@ -106,6 +106,34 @@ interface IMemo {
 }
 
 const MEMOS: WeakMap<IAutoMovieMotionHumanBody, IMemo> = new WeakMap();
+
+/*
+ * A copy of a resolve's result no reader shares: every array and plain record
+ * built afresh member by member, in its own key order, an `undefined` member,
+ * an array's hole, -0 and NaN kept as they are, and every other primitive
+ * taken as it is. A result is plain data (a pose's records, the seeds and
+ * values), which `structuredClone` copies through its serialisation at about
+ * five times the cost; a value of any other kind (a class instance, a typed
+ * array, a map) still goes through `structuredClone`. Two members holding one
+ * record come out as two records, which only a reader that writes through one
+ * member and reads through the other could tell.
+ */
+function copy<T>(value: T): T {
+  if (typeof value !== "object" || value === null) return value;
+  if (Array.isArray(value)) {
+    const out: unknown[] = new Array<unknown>(value.length);
+    for (let i: number = 0; i < value.length; ++i)
+      if (i in value) out[i] = copy(value[i]);
+    return out as T;
+  }
+  const prototype: object | null = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null)
+    return structuredClone(value);
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(value))
+    out[key] = copy((value as Record<string, unknown>)[key]);
+  return out as T;
+}
 
 /*
  * The canonical text of a resolve's input. Every number is written exactly

@@ -89,7 +89,9 @@ export namespace AutoMovieMotionHumanTrunk {
    * With `toward` and `angle`, the lean is shared between the pelvis and the
    * spine as `share` says (`rhythm` when absent: the lumbopelvic rhythm of
    * Esola et al. 1996 forward, a pelvic tilt in any other direction), and the
-   * hips travel `shift` metres along it. A direction read from a target is the
+   * hips travel `shift` metres along it. With `toward` and `shift` and no
+   * angle, the hips travel with the trunk upright: a weight shift over planted
+   * feet. A direction read from a target is the
    * horizontal direction from the hips to the target's origin, measured on the
    * posture at the window's opening when `frozen` and at every second when
    * `live`. With `within`, the command lists the goals in its part's `leans`,
@@ -120,7 +122,12 @@ export namespace AutoMovieMotionHumanTrunk {
     props: IAutoMovieMotionHumanTrunk.ILean<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const influence: IAutoMovieMotionInfluence = props.phases.influence(props);
-    if ((props.toward === undefined) !== (props.angle === undefined))
+    // A direction with a shift alone travels the hips with the trunk upright.
+    const travel: boolean =
+      props.toward !== undefined &&
+      props.angle === undefined &&
+      props.shift !== undefined;
+    if (!travel && (props.toward === undefined) !== (props.angle === undefined))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: props.toward === undefined ? "toward" : "angle",
@@ -157,7 +164,7 @@ export namespace AutoMovieMotionHumanTrunk {
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     // The spine's shares are read only when the spine takes part of the lean.
     const weights: HumanTrunkPose.ISpinal =
-      props.toward === undefined || share === "hips"
+      props.toward === undefined || props.angle === undefined || share === "hips"
         ? { lumbar: 0, thoracic: 0, cervical: 0 }
         : {
             lumbar: defaulted(context, "trunk.share.lumbar", uses),
@@ -166,12 +173,12 @@ export namespace AutoMovieMotionHumanTrunk {
           };
     return part({
       primitives:
-        props.toward === undefined || props.angle === undefined
+        props.toward === undefined || (props.angle === undefined && !travel)
           ? []
           : [
               stated(context, {
                 toward: props.toward,
-                angle: props.angle,
+                angle: props.angle ?? 0,
                 share,
                 shift: props.shift ?? 0,
                 weights,

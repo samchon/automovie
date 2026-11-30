@@ -19,10 +19,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
+import { AutoMovieMotionHumanArm } from "../internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmTarget } from "../internal/AutoMovieMotionHumanArmTarget";
+import { AutoMovieMotionHumanBend } from "../internal/AutoMovieMotionHumanBend";
+import { motionHumanArmJointCourse } from "../internal/motionHumanArmJointCourse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
@@ -35,19 +35,20 @@ import { climbStairsRailLine } from "./climbStairsRailLine";
  * Carry a stance hand along a fixed rail on the stair's existing clock. The
  * hand closes on the named finite bar, slides along its axis while bearing and
  * releases before the final landing stance.
- * Parameter context: The actor, its actual stair prop and chosen rail.
+ * Parameter context: The actor and its props.
  * Parameter stairs: The unchanged tread and pelvis plan.
  * Parameter rail: The rail affordance and hand that takes it.
+ * Parameter subject: The stair prop the flight belongs to, if named.
  * Returns: The stair plan with a posed, verified rail support window.
  * If the rail is absent, moves or cannot be reached
  * during the braced part of the flight.
  */
 export function climbStairsRail(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbStairs.IParams>,
+  context: IAutoMovieMotionHumanActionContext,
   stairs: IAutoMovieMotionHumanActionPlan,
   rail: IAutoMovieMotionHumanClimbStairs.IRail,
+  subject: string | undefined,
 ): IAutoMovieMotionHumanActionPlan {
-  const subject: string | undefined = context.params.on;
   function refuse(reason: string): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",

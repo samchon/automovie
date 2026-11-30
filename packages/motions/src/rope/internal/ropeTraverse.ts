@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanRope,
   IAutoMovieVector3,
@@ -11,11 +12,11 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { ropeHolds } from "./ropeHolds";
 import { ropeLine } from "./ropeLine";
-import { ropeSupport } from "./ropeSupport";
 
 /*
  * Traverse a level rope hand over hand, hanging below it, or in a monkey
@@ -24,9 +25,9 @@ import { ropeSupport } from "./ropeSupport";
  * From standing under the rope both hands take it, the feet leave the floor
  * one at a time into the hang, and in a monkey crawl the feet swing up over
  * the rope one at a time. The hand on the side the body travels toward leads;
- * then the rear hand passes the front one by a step (`ropeSupport.STEP` arm
- * lengths) until the front hand reaches the end, the hooked feet following
- * behind the rear hand. A hand hangs over the rope in an overhand grip, its
+ * then the rear hand passes the front one by a step (the defaults key
+ * `rope.step`, arm lengths) until the front hand reaches the end, the hooked
+ * feet following `rope.hooked` hip heights behind the rear hand. A hand hangs over the rope in an overhand grip, its
  * palm on the rope's top, so the wrist keeps one attitude along it. A monkey
  * crawl turns a quarter away from the travel and lies back under the rope,
  * the head toward the travel and the hooked ankles behind (the commando or
@@ -36,7 +37,7 @@ import { ropeSupport } from "./ropeSupport";
  * base's (`AutoMovieMotionHumanBase.hang`): each move's new hold bears before
  * the old one lets go.
  *
- * Each move lasts `ropeSupport.BEAT`, which the performer's manner varies by
+ * Each move lasts `rope.beat`, which the performer's manner varies by
  * skill and seed. Events: `grip`, `leftOff`, `hang`, in a monkey crawl
  * `hookLeft` and `hookRight`, then `move<k>` per hand move.
  * Parameter context: The action's context, standing under the rope.
@@ -51,9 +52,15 @@ export function ropeTraverse(
 ): IAutoMovieMotionHumanActionPlan {
   const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
+  const stepped: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "rope.step" });
+  const beat: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "rope.beat" });
+  const hooked: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "rope.hooked" });
   const line: ropeLine.ILine = ropeLine.read(context, p.rope, p.line);
   const arm: number = measure.upperArm + measure.forearm;
-  const step: number = ropeSupport.STEP * arm;
+  const step: number = stepped.value * arm;
   if (line.low.y - context.entry.posture.root.y > measure.shoulderHeight + arm)
     throw ropeLine.refusal(
       "line",
@@ -135,7 +142,7 @@ export function ropeTraverse(
     return [hand("right", place.right), hand("left", place.left)];
   }
   function feet(): IAutoMovieMotionHumanBase.IHold[] {
-    const s: number = rear() - sign * HOOKED * measure.hipHeight;
+    const s: number = rear() - sign * hooked.value * measure.hipHeight;
     return monkey ? [hook("left", s), hook("right", s)] : [];
   }
   const stances: IAutoMovieMotionHumanBase.IHangStance<string>[] = [
@@ -177,14 +184,18 @@ export function ropeTraverse(
     stances.map(
       (stance: IAutoMovieMotionHumanBase.IHangStance<string>): ropeHolds.IStep => ({
         stance,
-        seconds: ropeSupport.BEAT,
+        seconds: beat.value,
       }),
     ),
   );
   return AutoMovieMotionHumanAuthoring.act(context, {
     phases: clock.phases,
     base: AutoMovieMotionHumanBase.hang(context, clock),
-    parts: [],
+    parts: [
+      AutoMovieMotionHumanAuthoring.part({
+        defaults: [stepped.use, beat.use, hooked.use],
+      }),
+    ],
   });
 }
 
@@ -192,13 +203,6 @@ export function ropeTraverse(
  * Straight up.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/*
- * How far behind the rear hand a monkey crawl hooks its feet over a level
- * rope, hip heights. Provisional: the shoulders to the hooked ankles with the
- * knees bent; missing a measured commando-crawl body length.
- */
-const HOOKED: number = 1.2;
 
 /*
  * The hanging tuck of a traverse: the hips and knees drawn up clear of what

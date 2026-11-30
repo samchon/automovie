@@ -1,3 +1,4 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -291,7 +292,20 @@ export namespace AutoMovieMotionHumanCustody {
       ...(props.freedom !== undefined
         ? { freedom: props.freedom }
         : laid
-          ? { freedom: { type: "slab" } }
+          ? {
+              // The laid site's +Y goes into the surface it is laid on, in
+              // the hand's frame, the axis its turn on the surface frees.
+              freedom: {
+                type: "slab",
+                normal:
+                  props.via === undefined
+                    ? AutoMovieEngineQuaternion.rotateVector(
+                        held.frame.rotation,
+                        { x: 0, y: 1, z: 0 },
+                      )
+                    : motionHumanHeld.point(held, props.via).direction,
+              },
+            }
           : {}),
     };
     const at: number = props.phases.at(props.at);
@@ -320,7 +334,13 @@ export namespace AutoMovieMotionHumanCustody {
           ]),
         ],
         defaults: uses,
-        attachments: placed(context, props, at / duration),
+        attachments: HumanCustody.placed(
+          context,
+          props.prop,
+          props.target,
+          props.bond,
+          at / duration,
+        ),
       }),
     ]);
   }
@@ -1327,47 +1347,6 @@ function passed<Instant extends string>(
 interface IWindow {
   from: number;
   to: number;
-}
-
-/*
- * The records a placement leaves from the share it lands at: a wear on its
- * bone (with its tie), a mount on its socket; a rest leaves the prop where it
- * was laid.
- */
-function placed<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanCustody.IPlace<Instant>,
-  share: number,
-): IAutoMovieMotionHumanAuthoring.Attachment[] {
-  switch (props.target.type) {
-    case "rest":
-      return [];
-    case "wear": {
-      const worn: HumanCustody.IWorn = HumanCustody.worn(context, props.target);
-      return [
-        {
-          type: "wear",
-          prop: props.prop,
-          bone: worn.bone,
-          from: share,
-          ...(worn.wearer === context.subject ? {} : { wearer: worn.wearer }),
-          ...(props.bond === undefined
-            ? {}
-            : { link: HumanCustody.link(props.bond) }),
-        },
-      ];
-    }
-    case "mount":
-      return [
-        {
-          type: "mount",
-          prop: props.prop,
-          onto: props.target.entity,
-          point: props.target.site,
-          from: share,
-        },
-      ];
-  }
 }
 
 /*

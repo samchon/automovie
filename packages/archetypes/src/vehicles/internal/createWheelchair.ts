@@ -22,12 +22,10 @@ import { WheelchairRecipe } from "./WheelchairRecipe";
  * overall width, the small front casters, the seat and its reclined back, the
  * armrests and the push handles rising behind. Each rear wheel spins on a
  * `knob` about its axle, and a self-propelled chair's handrim, the `wheel` a
- * hand turns, rides it, so a hand on the rim goes round with the wheel;
- * `AutoMovieArchetypeWheelchair.ride` turns the wheels by the distance.
- *
- * Stage a seated push and release with `AutoMovieArchetypeWheelchair.handrimFrame` and
- * `HumanHandrimStroke` on a course authored through `AutoMovieArchetypeWheelchair.ride`. A pushing
- * attendant holds the handles with `HumanRide`'s hands or a carry.
+ * hand turns, rides it, so a hand on the rim goes round with the wheel.
+ * `AutoMovieArchetypeWheelchair.vehicle` gives the running gear that a vehicle
+ * law rolls along a course. A pushing attendant holds the handles with
+ * `HumanRide`'s hands or a carry.
  * Parameter params: The kind, its read model and any dimension the author fixes
  * inside its model's ranges.
  * Parameter seed: The seed that picks the model and draws the footrest's reach and

@@ -27,9 +27,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { poseBones } from "../posture/internal/poseBones";
-import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { humanFrameScope } from "./internal/humanFrameScope";
 
 /**
  * Aligns an authored motion to a target that may move, over a window, without
@@ -266,20 +265,7 @@ export namespace AutoMovieMotionHumanWarp {
       posture: IAutoMovieMotionHumanPosture,
       names: readonly AutoMovieHumanoidBone[],
     ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-      const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(names);
-      return poseBones(
-        context.body,
-        resolveHumanPosture.seeded(
-          context.body,
-          posture,
-          undefined,
-          {},
-          undefined,
-          requested,
-        ).pose,
-        undefined,
-        requested,
-      );
+      return humanFrameScope.posed(context.body, posture, new Set(names));
     }
     const socket: AutoMovieHumanoidSocket | undefined =
       props.effector.type === "foot"

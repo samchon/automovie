@@ -374,6 +374,52 @@ export namespace AutoMovieMotionHumanDefaults {
       citation:
         "Killeen et al. 2017, Sci Rep 7:1922: a mean minimum toe clearance of 15.0 mm in level walking",
     }),
+    "stairs.clearance": entry(
+      "stairs.clearance",
+      0.05,
+      "m",
+      provisional(
+        "how far above a stair edge a swinging sole passes it; the 20 mm toe clearance is the bound the capture checks",
+      ),
+    ),
+    "stairs.edge": entry(
+      "stairs.edge",
+      0.025,
+      "m",
+      provisional(
+        "the least distance along the flight a planted sole's heel and toe keep from a stair edge",
+      ),
+    ),
+    "stairs.swingShare": entry(
+      "stairs.swingShare",
+      0.8,
+      "",
+      provisional("the share of a stair step the stepping foot swings"),
+    ),
+    "stairs.lean": entry(
+      "stairs.lean",
+      8,
+      "degrees",
+      provisional(
+        "the trunk's forward inclination ascending stairs, more than a walk's (McFadyen and Winter 1988, J Biomech 21:733, give no single angle)",
+      ),
+    ),
+    "stairs.settle": entry(
+      "stairs.settle",
+      0.3,
+      "",
+      provisional(
+        "the step periods a stair climb holds both feet on the last tread after arriving",
+      ),
+    ),
+    "stairs.start": entry(
+      "stairs.start",
+      0.05,
+      "m",
+      provisional(
+        "the first nosing's distance ahead of the toes when a flight gives none",
+      ),
+    ),
     "balance.margin": entry(
       "balance.margin",
       0.02,

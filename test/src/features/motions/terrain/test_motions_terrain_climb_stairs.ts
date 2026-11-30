@@ -15,9 +15,9 @@ import { crutchStairsFlight } from "../../../../../packages/motions/src/lexicon/
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 import { climbStairs } from "../../../../../packages/motions/src/terrain/internal/climbStairs";
-import { climbStairsPelvis } from "../../../../../packages/motions/src/terrain/stairs/climbStairsPelvis";
-import { climbStairsPlants } from "../../../../../packages/motions/src/terrain/stairs/climbStairsPlants";
-import { climbStairsToes } from "../../../../../packages/motions/src/terrain/stairs/climbStairsToes";
+import { climbStairsPelvis } from "../../../../../packages/motions/src/compose/stairs/climbStairsPelvis";
+import { climbStairsPlants } from "../../../../../packages/motions/src/compose/stairs/climbStairsPlants";
+import { climbStairsToes } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

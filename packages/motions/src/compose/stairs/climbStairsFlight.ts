@@ -21,12 +21,6 @@ import type { humanFootOffset } from "../../posture/internal/humanFootOffset";
  */
 export namespace climbStairsFlight {
   /*
-   * The first nosing's distance ahead of the toes when the author gives none,
-   * metres (provisional).
-   */
-  export const START: number = 0.05;
-
-  /*
    * The flight's surface height under a point, in the performer's floor frame
    * at the start (`z` forward from the toes' middle).
    * Parameter flight: The flight.
@@ -70,6 +64,8 @@ export namespace climbStairsFlight {
    * Parameter body: The body.
    * Parameter posture: The standing posture.
    * Parameter params: The parameters.
+   * Parameter start: The first nosing's distance ahead of the toes when the
+   * parameters give none, metres (`stairs.start`).
    * Returns: The flight.
    * When the rounded count is below one, or when the
    * riser or tread is outside what the body can climb.
@@ -78,6 +74,7 @@ export namespace climbStairsFlight {
     body: FlightBody,
     posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "limbs">,
     params: IAutoMovieMotionHumanClimbStairsFlight.IStairs,
+    start: number,
   ): IAutoMovieMotionHumanClimbStairsFlight.IFlight {
     const m: FlightBody["measure"] = body.measure;
     const riser: number = params.riser ?? 0.17;
@@ -109,7 +106,7 @@ export namespace climbStairsFlight {
     );
     return {
       frame,
-      first: toe + (params.start ?? START),
+      first: toe + (params.start ?? start),
       count,
       riser,
       tread,

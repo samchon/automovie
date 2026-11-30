@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { HumanStrikeRecord } from "../../compose/internal/HumanStrikeRecord";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { DefenceOutcome } from "../../striking/internal/DefenceOutcome";
+import { HumanWeaponDefence } from "../../compose/internal/HumanWeaponDefence";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -418,8 +418,8 @@ function observeCover(
     });
     return undefined;
   }
-  const planned = DefenceOutcome.classify(plannedContact - set, set - read);
-  const observed = DefenceOutcome.classify(stop - set, set - read);
+  const planned = HumanWeaponDefence.classify(plannedContact - set, set - read);
+  const observed = HumanWeaponDefence.classify(stop - set, set - read);
   verdicts.push({
     name,
     passed: stop < read && planned === "fail" && observed === "fail",

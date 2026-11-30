@@ -23,9 +23,9 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanTracePath } from "./HumanTracePath";
 import { motionHumanReachCourse } from "./motionHumanReachCourse";
 import { motionHumanTrace } from "./motionHumanTrace";
@@ -961,14 +961,13 @@ function elbow(
   side: AutoMovieHumanSide,
   goal: IAutoMovieHumanLimbGoal,
 ): IAutoMovieVector3 {
+  // Only the forearm's joint is resolved exactly (`humanFrameScope.posed`).
   const bone: AutoMovieHumanoidBone = `${side}LowerArm`;
-  return poseBones(
-    context.body,
-    resolveHumanPosture(context.body, {
-      ...posture,
-      limbs: { ...posture.limbs, [`${side}Arm`]: goal },
-    }),
-    undefined,
-    new Set([bone]),
-  ).get(bone)!.worldPosition;
+  return humanFrameScope
+    .posed(
+      context.body,
+      { ...posture, limbs: { ...posture.limbs, [`${side}Arm`]: goal } },
+      new Set([bone]),
+    )
+    .get(bone)!.worldPosition;
 }

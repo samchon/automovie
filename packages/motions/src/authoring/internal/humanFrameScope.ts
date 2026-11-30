@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionEntityReader,
@@ -468,9 +469,31 @@ function other(
       throw new Error(`The prop ${entity} has no rig link ${link} to read`);
     },
     site: (site: string, film: number): IAutoMovieRigidTransform => {
-      if (prop.site === undefined)
+      if (prop.site !== undefined) return prop.site(site, film);
+      // A prop placed without a site reader is rigid: its declared
+      // affordance's frame rides its displayed frame.
+      const declared: IAutoMovieAffordance | undefined =
+        prop.prop.affordances?.find(
+          (a: IAutoMovieAffordance): boolean => a.id === site,
+        );
+      if (declared === undefined)
         throw new Error(`The prop ${entity} reads no site ${site}`);
-      return prop.site(site, film);
+      const frame: IAutoMovieRigidTransform = prop.frame(film);
+      return {
+        position: AutoMovieEngineVector3.add(
+          frame.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            declared.frame.translation,
+          ),
+        ),
+        rotation: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            frame.rotation,
+            declared.frame.rotation,
+          ),
+        ),
+      };
     },
     segment: (link: string): never => {
       throw new Error(`The prop ${entity} has no rig link ${link} to read`);

@@ -1,0 +1,285 @@
+import {
+  AutoMovieArchetypeEquineGait,
+  AutoMovieArchetypeHorse,
+  AutoMovieArchetypeQuadrupedEntity,
+  type AutoMovieArchetypeQuadrupedGait,
+} from "@automovie/archetypes";
+import {
+  AutoMovieEngineEntity,
+  AutoMovieEngineMotionChain,
+  AutoMovieEngineMotionCourse,
+} from "@automovie/engine";
+import type {
+  AutoMovieQuadrupedLink,
+  IAutoMovieArticulatedRig,
+  IAutoMovieEffector,
+  IAutoMovieEntity,
+  IAutoMovieMotionCourse,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionLegged,
+  IAutoMovieMotionPose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { AutoMovieMotionLegged } from "@automovie/motions";
+import { TestValidator } from "@nestia/e2e";
+
+import { qclose } from "../../internal/qclose";
+import { vclose } from "../../internal/vclose";
+
+/**
+ * A horse moved along a course keeps each planted hoof still on the ground,
+ * bobs its trunk by the gait's closed form, stands still at a halt and holds
+ * its first and last poses outside its window.
+ *
+ * Scenarios:
+ *
+ * 1. Trotting a 30 m straight from a stand to a stand, every hoof stays at one
+ *    world point from its touchdown to its lift-off, on the ground.
+ * 2. At the trot's cruise the root lies `bob * withers / 2 * (1 - cos(4 pi
+ *    phase))` below the course's placement, `phase` the published stride
+ *    clock's share.
+ * 3. Standing at the start, the root is the course's placement and the neck at
+ *    rest.
+ * 4. A swinging hoof rises above the ground.
+ * 5. Before the plan's start it holds its first pose, and after its end its last.
+ * 6. The same props give the same poses twice, and reads forward, backward and
+ *    shuffled agree.
+ * 7. An entity without a limb's effector refuses on `entity.effectors`, a neck
+ *    the rig lacks on `neck`, and a chain link off a spherical joint on
+ *    `entity.rig`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the hoof locking, the bob's closed form, the halt, the swing, the held ends, the determinism and the three refusals checked.
+ * @evidence contracts/development/testing.md#behavioral-verification Moves a real horse's entity on its measured table along a planned course and poses the returned plan through the engine's entity reader.
+ * @evidence contracts/development/testing.md#independent-expectations A planted foot does not slide (foot locking); the trunk's sink is the table's bob read by its documented closed form on the published clock; a stand has zero speed, so no share of the gait's motion; an entity plan holds its first and last poses outside its window.
+ */
+export function test_motions_legged_move(): void {
+  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
+    AutoMovieArchetypeHorse.create({}, 1);
+  const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> =
+    AutoMovieArchetypeQuadrupedEntity.of(horse);
+  const prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =
+    AutoMovieEngineEntity.prepare(entity);
+  const rest: IAutoMovieEntity.IPosed<AutoMovieQuadrupedLink, string> =
+    prepared.pose({
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      links: {},
+      travels: {},
+    });
+  const withers: number = horse.dimensions.withersHeight!;
+  const planned: IAutoMovieMotionCourse.IResult =
+    AutoMovieEngineMotionCourse.plan({
+      start: { x: 0, z: 0, heading: 0 },
+      legs: [{ kind: "straight", length: 30 }],
+      cruise: 3.6,
+      acceleration: 1,
+      deceleration: 1,
+    });
+  if (!planned.success) throw new Error(planned.reason);
+  const course: IAutoMovieMotionCourse.IPlan = planned.plan;
+  const props: IAutoMovieMotionLegged.IMove<
+    AutoMovieArchetypeQuadrupedGait.Gait,
+    string,
+    AutoMovieQuadrupedLink
+  > = {
+    table: AutoMovieArchetypeEquineGait.TABLE,
+    body: { withers, hip: rest.links.leftHindFemur.position.y, mass: 500 },
+    course,
+    cues: [{ from: -1, to: 1_000, gait: "trot" }],
+    entity,
+    neck: "neck",
+  };
+  const moved: IAutoMovieMotionLegged.IMoved<
+    AutoMovieArchetypeQuadrupedGait.Gait,
+    string,
+    AutoMovieQuadrupedLink
+  > = move(props);
+  const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = moved.plan;
+  const sole: (seconds: number, effector: string) => IAutoMovieVector3 = (
+    seconds: number,
+    effector: string,
+  ): IAutoMovieVector3 =>
+    prepared.pose(plan.pose(seconds)).effectors[effector]!.position;
+  // The reach stops within its own tolerance of the target; ten of them bound
+  // what the attitude kept and the plant's ground read add.
+  const reach: number = 10 * AutoMovieEngineMotionChain.REACH_TOLERANCE;
+
+  // 1. Hoof locking on the ground.
+  let locked: boolean = true;
+  let grounded: boolean = true;
+  for (const stance of moved.footfalls.stances) {
+    if (stance.start <= plan.from || !(stance.end < plan.to)) continue;
+    const middle: IAutoMovieVector3 = sole(
+      (stance.start + stance.end) / 2,
+      stance.effector,
+    );
+    for (const second of [stance.start, stance.end])
+      if (!vclose(sole(second, stance.effector), middle, reach)) locked = false;
+    if (Math.abs(middle.y) > reach) grounded = false;
+  }
+  TestValidator.predicate("every planted hoof stays at one point", locked);
+  TestValidator.predicate("every planted hoof stands on the ground", grounded);
+
+  // 2. The bob's closed form at the cruise.
+  const bob: number = AutoMovieArchetypeEquineGait.TABLE.gaits.trot!.bob;
+  const cruising: number[] = [];
+  for (let t: number = plan.from; t < plan.to; t += 1 / 30)
+    if (course.at(t).speed === 3.6) cruising.push(t);
+  TestValidator.predicate("the course cruises", cruising.length > 0);
+  TestValidator.predicate(
+    "the trunk sinks by the trot's bob on the stride clock",
+    cruising.every((t: number): boolean => {
+      const turns: number = moved.footfalls.cycle.turns(t);
+      const phase: number = turns - Math.floor(turns);
+      const sink: number =
+        ((bob * withers) / 2) * (1 - Math.cos(4 * Math.PI * phase));
+      return (
+        Math.abs(
+          plan.pose(t).root.position.y -
+            (course.at(t).placement.translation.y - sink),
+        ) <= 1e-12
+      );
+    }),
+  );
+
+  // 3. A stand is still.
+  const standing: IAutoMovieMotionPose<AutoMovieQuadrupedLink> = plan.pose(
+    plan.from,
+  );
+  TestValidator.equals(
+    "standing, the root is the course's placement",
+    standing.root.position,
+    course.at(plan.from).placement.translation,
+  );
+  TestValidator.predicate(
+    "standing, the neck is at rest",
+    qclose(standing.links.neck!, { x: 0, y: 0, z: 0, w: 1 }, 1e-12),
+  );
+
+  // 4. A swing rises.
+  const swing: IAutoMovieMotionLegged.IStance = moved.footfalls.stances.find(
+    (s: IAutoMovieMotionLegged.IStance): boolean =>
+      s.effector === "leftFore" && s.start > plan.from + 2,
+  )!;
+  const before: IAutoMovieMotionLegged.IStance = moved.footfalls.stances.filter(
+    (s: IAutoMovieMotionLegged.IStance): boolean =>
+      s.effector === "leftFore" && s.end <= swing.start,
+  ).at(-1)!;
+  TestValidator.predicate(
+    "a swinging hoof rises above the ground",
+    sole((before.end + swing.start) / 2, "leftFore").y > reach,
+  );
+
+  // 5. Held ends.
+  TestValidator.equals(
+    "before the start, the first pose",
+    JSON.stringify(plan.pose(plan.from - 1)),
+    JSON.stringify(plan.pose(plan.from)),
+  );
+  TestValidator.equals(
+    "after the end, the last pose",
+    JSON.stringify(plan.pose(plan.to + 1)),
+    JSON.stringify(plan.pose(plan.to)),
+  );
+
+  // 6. Determinism.
+  const seconds: number[] = Array.from(
+    { length: 24 },
+    (_: unknown, k: number): number => plan.from + (k * (plan.to - plan.from)) / 23,
+  );
+  const again: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> =
+    move(props).plan;
+  const forward: string[] = seconds.map((t: number): string =>
+    JSON.stringify(plan.pose(t)),
+  );
+  TestValidator.equals(
+    "the same props give the same poses",
+    seconds.map((t: number): string => JSON.stringify(again.pose(t))),
+    forward,
+  );
+  const reversed: string[] = [...seconds]
+    .reverse()
+    .map((t: number): string => JSON.stringify(plan.pose(t)))
+    .reverse();
+  const shuffled: string[] = new Array<string>(seconds.length);
+  for (let i: number = 0; i < seconds.length; ++i) {
+    const k: number = (i * 37) % seconds.length;
+    shuffled[k] = JSON.stringify(plan.pose(seconds[k]!));
+  }
+  TestValidator.equals("reads backward agree", reversed, forward);
+  TestValidator.equals("reads shuffled agree", shuffled, forward);
+
+  // 7. Refusals.
+  type Move = IAutoMovieMotionLegged.IMove<
+    AutoMovieArchetypeQuadrupedGait.Gait,
+    string,
+    AutoMovieQuadrupedLink
+  >;
+  const axis: (changed: Partial<Move>) => string | null = (
+    changed: Partial<Move>,
+  ): string | null => {
+    const result: IAutoMovieMotionLegged.IMoveResult<
+      AutoMovieArchetypeQuadrupedGait.Gait,
+      string,
+      AutoMovieQuadrupedLink
+    > = AutoMovieMotionLegged.move({ ...props, ...changed });
+    return result.success ? null : result.axis;
+  };
+  TestValidator.equals(
+    "a missing limb effector",
+    axis({
+      entity: {
+        ...entity,
+        effectors: entity.effectors.filter(
+          (e: IAutoMovieEffector<AutoMovieQuadrupedLink>): boolean =>
+            e.id !== "leftFore",
+        ),
+      },
+    }),
+    "entity.effectors",
+  );
+  TestValidator.equals(
+    "a neck the rig lacks",
+    axis({ neck: "nose" as AutoMovieQuadrupedLink }),
+    "neck",
+  );
+  TestValidator.equals(
+    "a chain link off a spherical joint",
+    axis({
+      entity: {
+        ...entity,
+        rig: {
+          ...entity.rig,
+          bones: entity.rig.bones.map(
+            (
+              bone: IAutoMovieArticulatedRig.IBone<AutoMovieQuadrupedLink>,
+            ): IAutoMovieArticulatedRig.IBone<AutoMovieQuadrupedLink> =>
+              bone.bone === "leftForeCannon"
+                ? { ...bone, joint: { type: "fixed" } }
+                : bone,
+          ),
+        },
+      },
+    }),
+    "entity.rig",
+  );
+}
+
+function move(
+  props: IAutoMovieMotionLegged.IMove<
+    AutoMovieArchetypeQuadrupedGait.Gait,
+    string,
+    AutoMovieQuadrupedLink
+  >,
+): IAutoMovieMotionLegged.IMoved<
+  AutoMovieArchetypeQuadrupedGait.Gait,
+  string,
+  AutoMovieQuadrupedLink
+> {
+  const result: IAutoMovieMotionLegged.IMoveResult<
+    AutoMovieArchetypeQuadrupedGait.Gait,
+    string,
+    AutoMovieQuadrupedLink
+  > = AutoMovieMotionLegged.move(props);
+  if (!result.success) throw new Error(`${result.axis}: ${result.reason}`);
+  return result;
+}

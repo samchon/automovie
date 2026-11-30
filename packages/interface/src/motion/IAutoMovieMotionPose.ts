@@ -20,9 +20,12 @@ export interface IAutoMovieMotionPose<Link extends string = string> {
    */
   root: IAutoMovieRigidTransform;
 
-  /** Spherical joints' rotations from rest, by link. */
-  links: Readonly<Partial<Record<Link, IAutoMovieQuaternion>>>;
+  /**
+   * Spherical joints' rotations from rest, by link. `Partial` is outermost so
+   * an empty record is a pose of any rig, a generic one included.
+   */
+  links: Partial<Readonly<Record<Link, IAutoMovieQuaternion>>>;
 
   /** One-degree-of-freedom joints' values, by link. */
-  travels: Readonly<Partial<Record<Link, number>>>;
+  travels: Partial<Readonly<Record<Link, number>>>;
 }

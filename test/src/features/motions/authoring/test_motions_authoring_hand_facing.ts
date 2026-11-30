@@ -1,6 +1,5 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -9,6 +8,7 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanHand";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { vclose } from "../../internal/vclose";
 
 /**
@@ -64,9 +64,18 @@ export function test_motions_authoring_hand_facing(): void {
         EPSILON,
       ),
     );
-    TestValidator.predicate(
+    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      (): unknown =>
+        AutoMovieMotionHumanHand.facing({
+          side,
+          facing: { fingers: "up", palm: "down" },
+        }),
+    );
+    TestValidator.equals(
       `${side}: fingers and palm along one line refuse on the facing`,
-      refuses(side),
+      refused === null ? null : [refused.kind, refused.axis],
+      ["parameter", "facing"],
     );
   }
 }
@@ -76,22 +85,6 @@ function turn(
   v: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   return AutoMovieEngineQuaternion.rotateVector(rotation, v);
-}
-
-function refuses(side: AutoMovieHumanSide): boolean {
-  try {
-    AutoMovieMotionHumanHand.facing({
-      side,
-      facing: { fingers: "up", palm: "down" },
-    });
-    return false;
-  } catch (error: unknown) {
-    return (
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === "parameter" &&
-      error.axis === "facing"
-    );
-  }
 }
 
 /* Rounding of a unit rotation, unitless. */

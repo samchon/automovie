@@ -63,7 +63,8 @@ export namespace AutoMovieMotionHumanInstrument {
    * Register this law explicitly to use it. Events are lift, atMouth and
    * playEnd. The last two mark the sustained playing pose.
    */
-  export import playWindInstrument = playWindInstrumentLaw;
+  export const playWindInstrument: typeof playWindInstrumentLaw =
+    playWindInstrumentLaw;
 
   /**
    * Beat time with a held baton. Register as `conduct`.

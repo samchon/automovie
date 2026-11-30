@@ -37,9 +37,11 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * and Reynolds 1996, "Load carriage using packs", Applied Ergonomics 27, a
  * review). The sizes are provisional: no study of carrying a whole person was
  * read for them. A piggyback leans 20 degrees forward, a load over the shoulder
- * 10; a cradle and the drags lean back 10. The dance lifts have no table angle:
- * their lean is the coupled load's moment balance alone
- * (`HumanCarriedCouplingLoad.load`), and none without it.
+ * 10; a cradle and the drags lean back 10. The dance lifts and the two
+ * bearers' hand seats have no table angle: their lean is the coupled load's
+ * moment balance alone (`HumanCarriedCouplingLoad.load`), and none without it;
+ * a hand seat's load hangs between its bearers, beside each rather than
+ * before or behind, so a table pitch would misstate it.
  *
  * `bearing` performed as its own action tips the carrier by the coupled pair's
  * own balance through `tipped` (`AutoMovieMotionHumanBearing.couple`, a lone
@@ -69,6 +71,10 @@ export namespace HumanCarriedLean {
     // A shoulder ride keeps the load over the spine's axis, as head loads do
     // (Maloiy et al. 1986, Nature 319:668), so the carrier does not pitch.
     shoulders: 0,
+    twoHandSeat: 0,
+    twoHandSeatRight: 0,
+    fourHandSeat: 0,
+    fourHandSeatRight: 0,
     armpitDrag: -10,
     collarDrag: -10,
     ankleDrag: -10,

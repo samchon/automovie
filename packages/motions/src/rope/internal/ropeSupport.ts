@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanRope,
   IAutoMovieVector3,
@@ -11,8 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { getUp } from "../../floor/internal/getUp";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { ropeHolds } from "./ropeHolds";
@@ -24,23 +25,14 @@ import { ropeLine } from "./ropeLine";
  * foot after the other; a descent lets the hands and the lock down the same
  * way from where the hands hold, each move no faster than the speed bound,
  * and lands on the floor one foot at a time. A hand closes round the rope
- * from the body's side; a locked foot presses on the rope from above. The
- * cadence it states, STEP and BEAT, is the level traverse's too
- * (`ropeTraverse`).
+ * from the body's side; a locked foot presses on the rope from above. A hand
+ * moves `rope.step` arm lengths in `rope.beat` seconds, which the performer's
+ * manner varies; the lock holds `rope.lock` hip heights below the lower hand,
+ * each foot `rope.split` off the rope; a descent moves no faster than
+ * `rope.descent` and lands `rope.standOff` behind the rope, the feet
+ * `rope.stance` apart each side (defaults keys).
  */
 export namespace ropeSupport {
-  /*
-   * One hand's move along the rope, arm lengths. Provisional: a
-   * hand-over-hand pull; missing a measured rope-climb reach per pull.
-   */
-  export const STEP: number = 0.45;
-
-  /*
-   * Seconds per hand or foot move on the rope, which the performer's manner
-   * varies. Provisional: missing a measured rope-climb cadence.
-   */
-  export const BEAT: number = 0.6;
-
   /*
    * Climb or descend an upright rope.
    * Parameter context: The action's context, standing at the rope's foot or
@@ -57,9 +49,21 @@ export namespace ropeSupport {
   ): IAutoMovieMotionHumanActionPlan {
     const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
       context.body.measure;
+    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+    function read(key: IAutoMovieMotionHumanDefault.Key): number {
+      const numbered: IAutoMovieMotionHumanDefault.INumbered =
+        AutoMovieMotionHumanDefaults.number(context, { key });
+      uses.push(numbered.use);
+      return numbered.value;
+    }
+    const beat: number = read("rope.beat");
+    const depth: number = read("rope.lock");
+    const split: number = read("rope.split");
+    const standOff: number = read("rope.standOff");
+    const spread: number = read("rope.stance");
     const line: ropeLine.ILine = ropeLine.read(context, p.rope, p.line);
     const arm: number = measure.upperArm + measure.forearm;
-    const step: number = STEP * arm;
+    const step: number = read("rope.step") * arm;
     const floor: number = line.floor;
     const start: number = floor + measure.shoulderHeight + 0.5 * arm;
     function entered(link: string): IAutoMovieVector3 {
@@ -110,7 +114,7 @@ export namespace ropeSupport {
             ropeLine.atHeight(line, height),
             AutoMovieEngineVector3.scale(
               lateral,
-              side === "left" ? SPLIT : -SPLIT,
+              side === "left" ? split : -split,
             ),
           ),
           UP,
@@ -118,7 +122,7 @@ export namespace ropeSupport {
       };
     }
     function locked(right: number, left: number): IAutoMovieMotionHumanBase.IHold[] {
-      const height: number = Math.min(right, left) - LOCK * measure.hipHeight;
+      const height: number = Math.min(right, left) - depth * measure.hipHeight;
       return [lock("left", height), lock("right", height)];
     }
     // The floor: where the climb stood, or behind the rope for a descent's
@@ -134,10 +138,10 @@ export namespace ropeSupport {
               : AutoMovieEngineVector3.add(
                   { ...ropeLine.atHeight(line, floor), y: floor },
                   AutoMovieEngineVector3.add(
-                    AutoMovieEngineVector3.scale(forward, -STAND_OFF),
+                    AutoMovieEngineVector3.scale(forward, -standOff),
                     AutoMovieEngineVector3.scale(
                       lateral,
-                      side === "left" ? STANCE : -STANCE,
+                      side === "left" ? spread : -spread,
                     ),
                   ),
                 ),
@@ -148,7 +152,7 @@ export namespace ropeSupport {
       at: string,
       held: readonly IAutoMovieMotionHumanBase.IHold[],
       prefer: IAutoMovieMotionHumanLieDown.IPose | undefined,
-      seconds: number = BEAT,
+      seconds: number = beat,
       fixed?: boolean,
     ): ropeHolds.IStep {
       return {
@@ -169,7 +173,7 @@ export namespace ropeSupport {
       let right: number = start;
       let left: number = start - step;
       steps.push(
-        stance("floor", [ground("left"), ground("right")], getUp.POSES.stood),
+        stance("floor", [ground("left"), ground("right")], UPRIGHT),
         stance(
           "grip",
           [ground("left"), ground("right"), hand("right", right), hand("left", left)],
@@ -205,14 +209,14 @@ export namespace ropeSupport {
       // upper hand passes the lower by a step downward and the lock is let
       // down below it, each move no faster than the bound, until the feet
       // reach the floor and the hands let go.
-      const speed: number = p.speed ?? SPEED;
+      const speed: number = p.speed ?? read("rope.descent");
       if (speed <= 0)
         throw ropeLine.refusal(
           "speed",
           speed,
           "a descent needs a positive speed bound",
         );
-      const seconds: number = Math.max(BEAT, (2 * step) / speed);
+      const seconds: number = Math.max(beat, (2 * step) / speed);
       let right: number = entered("rightHand").y;
       let left: number = entered("leftHand").y;
       steps.push(
@@ -275,7 +279,7 @@ export namespace ropeSupport {
           seconds,
           true,
         ),
-        stance("release", [ground("left"), ground("right")], getUp.POSES.stood),
+        stance("release", [ground("left"), ground("right")], UPRIGHT),
       );
     }
     const clock: ropeHolds.IClock = ropeHolds.clock(
@@ -286,7 +290,7 @@ export namespace ropeSupport {
       ...AutoMovieMotionHumanAuthoring.act(context, {
         phases: clock.phases,
         base: AutoMovieMotionHumanBase.hang(context, clock),
-        parts: [],
+        parts: [AutoMovieMotionHumanAuthoring.part({ defaults: uses })],
       }),
       base: { kind: "standing" },
     };
@@ -306,29 +310,13 @@ type UprightP =
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
- * The locked feet below the lower hand, hip heights. Provisional: the hands
- * overhead and the knees drawn up to the lock, the hips well below the hands;
- * missing a measured J-hook or S-wrap lock height.
+ * Standing upright on the floor: level, with no joint the solve keeps near.
  */
-const LOCK: number = 1.5;
-
-/*
- * The fastest descent when none is asked, metres per second. Provisional:
- * missing a measured controlled rope-descent speed.
- */
-const SPEED: number = 1;
-
-/*
- * How far behind the rope a descent's feet land, metres. Provisional: a
- * forearm's length.
- */
-const STAND_OFF: number = 0.3;
-
-/*
- * The landing feet's half spacing, metres. Provisional: missing a measured
- * landing stance.
- */
-const STANCE: number = 0.12;
+const UPRIGHT: IAutoMovieMotionHumanLieDown.IPose = {
+  pitch: 0,
+  roll: 0,
+  joints: {},
+};
 
 /*
  * The climbing pose: the hands up the rope in front with the elbows bent, the
@@ -350,9 +338,3 @@ const CLIMB: IAutoMovieMotionHumanLieDown.IPose = {
     rightLowerArm: [50, 0, 0],
   },
 };
-
-/*
- * A foot's offset from the rope in a lock, metres. Provisional: the rope
- * between the feet.
- */
-const SPLIT: number = 0.04;

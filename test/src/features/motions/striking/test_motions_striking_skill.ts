@@ -48,19 +48,16 @@ function table(floats: readonly number[]): IAutoMovieRandom {
  *
  * 1. A novice (every axis 0) takes the novice values: a punch peaking at 0.45 ·
  *    7.16 m/s, strikes slowed by 1.06, a same-hand interval of 1.35 / 3 · 1.06
- *    s, recovery 1.4, amplitude 0.6, lag 0.03 s, defence 0.3, anticipation 0 to
- *    0.03 s, and a reaction law of 0.335, 0.06 and 0.04 s banded at `mu ∓ 2.326
- *    sigma` with `tau ln 100` above.
+ *    s, recovery 1.4, amplitude 0.6, lag 0.03 s and defence 0.3.
  * 2. An elite takes the elite values, and an axis at a half the middle.
  * 3. A lone strike delivers its path's share of the cross's delivery, and the
  *    whole of it with no cross.
- * 4. A reaction drawn far past the band is held at its top.
- * 5. A novice drops the guard on a draw under 0.6, the depth and the seconds read
+ * 4. A novice drops the guard on a draw under 0.6, the depth and the seconds read
  *    from the next two draws; an elite, on a draw at 0.5, does not.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Defines animation parameter interpolation, bounded reaction draws and deterministic guard choices by skill profile.
+ * @evidence contracts/development/common.md#meaningful-documentation Defines animation parameter interpolation and deterministic guard choices by skill profile.
  * @evidence contracts/development/testing.md#behavioral-verification Reads novice, midpoint and elite presets, drives explicit draw sequences and compares lone and shared motion delivery.
- * @evidence contracts/development/testing.md#independent-expectations The smoothstep fixes endpoint values and the arithmetic midpoint. The specified reaction law bounds an extreme draw, and the authored random thresholds distinguish the two guard choices.
+ * @evidence contracts/development/testing.md#independent-expectations The smoothstep fixes endpoint values and the arithmetic midpoint, and the authored random thresholds distinguish the two guard choices.
  */
 export function test_motions_striking_skill(): void {
   const novice: IAutoMovieMotionHumanSkill = at(0);
@@ -76,28 +73,6 @@ export function test_motions_striking_skill(): void {
       StrikingSkill.lag(novice) === 0.03 &&
       StrikingSkill.defence(novice) === 0.3,
   );
-  TestValidator.equals(
-    "the novice's anticipation",
-    StrikingSkill.anticipation(novice),
-    [0, 0.03],
-  );
-  TestValidator.equals(
-    "the novice's reaction law",
-    StrikingSkill.reactionLaw(novice),
-    {
-      mu: 0.335,
-      sigma: 0.06,
-      tau: 0.04,
-    },
-  );
-  const [low, high]: readonly [number, number] =
-    StrikingSkill.reactionBand(novice);
-  TestValidator.predicate(
-    "the novice's reaction band",
-    nclose(low, 0.335 - 2.326 * 0.06, 1e-12) &&
-      nclose(high, 0.335 + 2.326 * 0.06 + 0.04 * Math.log(100), 1e-12),
-  );
-
   TestValidator.predicate(
     "the elite and the middle",
     StrikingSkill.punchPeak(elite) === 7.16 &&
@@ -111,15 +86,6 @@ export function test_motions_striking_skill(): void {
     "a lone strike's delivery",
     nclose(StrikingSkill.lone(0.2, 0.4, novice), 0.31 * 0.5 * 1.06, 1e-12) &&
       nclose(StrikingSkill.lone(0.2, 0, novice), 0.31 * 1.06, 1e-12),
-  );
-
-  TestValidator.predicate(
-    "a reaction past the band is held at its top",
-    nclose(
-      StrikingSkill.reaction(novice, table([0.5, 0.5, 1 - 1e-12]), 0),
-      high,
-      1e-12,
-    ),
   );
 
   const drop: IAutoMovieMotionHumanStrikingSkill.IGuardDrop =

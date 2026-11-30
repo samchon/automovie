@@ -15,8 +15,9 @@ import { nclose } from "../../internal/nclose";
  *    it, match `atan(L / (R ∓ w/2))` worked from the rear axle's radius
  *    `sqrt(ρ² − rear²)`, and the outer and inner wheels keep the Ackermann
  *    identity `cot δ_out − cot δ_in = w / L` over a curvature grid.
- * 2. A straight gives exact zeros and an infinite radius; a mirrored curve
- *    swaps and negates the wheels; reversing negates them; scaling every
+ * 2. A straight gives exact zeros and an infinite radius; a curve whose radius
+ *    squared overflows binary64 steers by `L κ` to 1e-12 relative; a mirrored
+ *    curve swaps and negates the wheels; reversing negates them; scaling every
  *    length by `c` and the curvature by `1 / c` keeps every angle; repeated
  *    calls agree bitwise.
  * 3. A course radius shorter than the course point's distance to the rear
@@ -140,6 +141,26 @@ export function test_engine_motion_vehicle_steering(): void {
       straight.right === 0 &&
       straight.mean === 0 &&
       straight.radius === Infinity,
+  );
+  // A curve so gentle that its radius squared overflows binary64 still steers
+  // by its small-angle limit, the bicycle model's `L κ` radians, with a finite
+  // radius `1 / κ`.
+  const gentle: number = 1e-200;
+  const faint: IAutoMovieMotionVehicle.ISteer = steered({
+    wheelbase,
+    track,
+    rear: wheelbase / 2,
+    curvature: gentle,
+  });
+  // Relative to the expected value, since every angle is near 1e-198 degrees.
+  const limit: number = wheelbase * gentle * DEG;
+  TestValidator.predicate(
+    "a curve whose radius squared overflows keeps its digits",
+    (1 / gentle) ** 2 === Infinity &&
+      nclose(faint.mean / limit, 1, 1e-12) &&
+      nclose(faint.left / limit, 1, 1e-12) &&
+      nclose(faint.right / limit, 1, 1e-12) &&
+      nclose(faint.radius * gentle, 1, 1e-12),
   );
 
   // 3. A radius shorter than the rear offset.

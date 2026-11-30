@@ -33,7 +33,11 @@ import { nclose } from "../../internal/nclose";
  * 4. After `CAPACITY` further distinct postures the first one solves again, while
  *    the earliest of them is still answered.
  * 5. A solve that throws is solved again on the next call.
- * 6. On a second body, the owned resolve of a reaching posture, asked twice,
+ * 6. A hit on a result holding -0, a null seed, an `undefined` value and a
+ *    nested arc equals `structuredClone` of it member for member (`Object.is`,
+ *    the same keys in the same order), and no record of it is the stored
+ *    result's.
+ * 7. On a second body, the owned resolve of a reaching posture, asked twice,
  *    equals the public resolve's pose joint for joint, to zero tolerance. The
  *    key holds no solve, so the stamped solves above stay on the first body.
  *
@@ -172,7 +176,75 @@ export async function test_motions_posture_human_posture_memo(): Promise<void> {
   resolve(thrown);
   TestValidator.equals("solved after the throw", solves, counted + 1);
 
-  // 6. The owned resolve equals the public one.
+  // 6. A hit is the stored result value for value, as `structuredClone`
+  // copies it: -0, a null seed, an `undefined` value and a nested arc kept,
+  // and none of its records the stored one's.
+  const rich: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = {
+    pose: {
+      skeleton: "rich",
+      root: {
+        translation: { x: -0, y: 1, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      joints: [{ bone: "leftUpperArm", flexion: -0, abduction: null, twist: 3 }],
+    },
+    seeds: {
+      leftArm: {
+        swivel: 12.5,
+        branch: 1,
+        admitted: { from: -0, to: 40 },
+      },
+      rightArm: null,
+    },
+    values: { leftArm: undefined },
+  };
+  const richPosture: IAutoMovieMotionHumanPosture = posture(-2);
+  HumanPostureMemo.resolve(
+    body,
+    richPosture,
+    {},
+    undefined,
+    undefined,
+    () => rich,
+  );
+  const hit: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+    HumanPostureMemo.resolve(body, richPosture, {}, undefined, undefined, () => {
+      throw new Error("a hit solves nothing");
+    });
+  function walk(
+    path: string,
+    a: unknown,
+    b: unknown,
+    seen: (path: string, a: unknown, b: unknown) => void,
+  ): void {
+    seen(path, a, b);
+    if (typeof a !== "object" || a === null) return;
+    for (const key of Object.keys(a))
+      walk(
+        `${path}.${key}`,
+        (a as Record<string, unknown>)[key],
+        (b as Record<string, unknown>)[key],
+        seen,
+      );
+  }
+  walk("hit", hit, structuredClone(rich), (path, a, b): void => {
+    TestValidator.predicate(
+      `${path} as structuredClone copies it`,
+      typeof a === "object" && a !== null
+        ? typeof b === "object" &&
+            b !== null &&
+            Array.isArray(a) === Array.isArray(b) &&
+            Object.keys(a).join() === Object.keys(b).join()
+        : Object.is(a, b),
+    );
+  });
+  walk("hit", hit, rich, (path, a, b): void => {
+    if (typeof a === "object" && a !== null)
+      TestValidator.predicate(`${path} is a record of its own`, a !== b);
+  });
+
+  // 7. The owned resolve equals the public one.
   const other: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const reaching: IAutoMovieMotionHumanPosture = posture(0);
   const owned: IAutoMoviePose[] = [0, 1].map(

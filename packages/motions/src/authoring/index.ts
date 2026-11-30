@@ -2,6 +2,7 @@ export * from "./AutoMovieMotionHumanAuthoring";
 export * from "./AutoMovieMotionHumanBalance";
 export * from "./AutoMovieMotionHumanBase";
 export * from "./AutoMovieMotionHumanBearing";
+export * from "./AutoMovieMotionHumanBend";
 export * from "./AutoMovieMotionHumanClearance";
 export * from "./AutoMovieMotionHumanCustody";
 export * from "./AutoMovieMotionHumanCut";

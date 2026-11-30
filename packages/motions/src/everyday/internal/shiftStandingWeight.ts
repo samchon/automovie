@@ -1,163 +1,140 @@
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionClock,
-  IAutoMovieMotionClockInstant,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanShiftStandingWeight,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanBalance } from "./HumanBalance";
-import { shiftStandingWeightSteps } from "./shiftStandingWeightSteps";
+import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
- * An intentional lateral pelvis shift with both feet planted on the ground.
- * Time to shift, time to hold, and optional time to return are authored
- * independently. The respective transition events are shifted, release and
- * returned, with the last two present only on a return.
+ * An intentional lateral weight shift with both feet planted: the hips travel
+ * `by` metres toward the performer's left (negative, the right) with the trunk
+ * upright (`AutoMovieMotionHumanTrunk.lean` with a shift alone), hold, and
+ * return when a return time is given. The transfer, the hold and the return
+ * are authored independently.
  *
- * A force-plate study of prolonged standing observed spontaneous lateral shifts
- * with both feet on the ground (https://stacks.cdc.gov/view/cdc/224979).
- * Center-of-pressure shifts (https://pubmed.ncbi.nlm.nih.gov/9924098/) reflect
- * force distribution. The law takes an authored pelvis distance and checks the
- * fitted body's static center-of-mass margin at entry, midway and at the held
- * displacement. The default transfer time of 0.8 s is provisional. This law
- * models kinematic staging and leaves individual foot loads and dynamics
- * unspecified.
+ * A force-plate study of prolonged standing observed spontaneous lateral
+ * shifts with both feet on the ground (https://stacks.cdc.gov/view/cdc/224979);
+ * centre-of-pressure shifts (https://pubmed.ncbi.nlm.nih.gov/9924098/) reflect
+ * the force distribution. A shift that would carry the centre of mass off the
+ * feet (`AutoMovieMotionHumanBalance.measure` on the fully shifted posture) is
+ * refused. The default transfer of 0.8 s is provisional (missing: the
+ * duration of a deliberate lateral weight transfer in quiet standing). The
+ * law stages the kinematics and leaves each foot's load unstated.
+ *
+ * Events: `shifted` when the hips arrive, and on a return `release` when they
+ * leave and `returned` at the end.
  */
 export const shiftStandingWeight: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanShiftStandingWeight> =
-  {
+  AutoMovieMotionHumanAuthoring.law({
     name: "shiftStandingWeight",
     interrupts: {
-      any: [{ window: { start: "shifted", end: 1 }, kind: "inertialize", entry: 0 }],
+      any: [
+        { window: { start: "shifted", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
     },
-    yields: [
-      "head",
-      "leftHand",
-      "rightHand",
-      "leftArm",
-      "rightArm",
-      "trunkTurn",
-    ],
-    plan,
-  };
+    // The planted legs carry the shift, leaving the arms, hands and head to
+    // overlays.
+    yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm", "trunkTurn"],
+    plan: act,
+  });
 
 /*
- * Plan the authored shift from a standing entry, checking both plants and
- * static balance at its endpoints and one interior witness.
- * Parameter context: Body, action parameters and entry state.
- * Returns: The fixed-foot plan.
- * For invalid parameters, an unsupported entry or
- * failure to fit the path witnesses.
+ * The transfer's seconds when none is given (provisional).
  */
-function plan(
+const TRANSFER: number = 0.8;
+
+/*
+ * The shift's act: the transfer, the hold and the optional return over a
+ * stand, the hips carried by the trunk owner's upright travel.
+ * Parameter context: The authored distance and timing.
+ * Returns: The act.
+ * When a time or the distance is out of range, the entry is not standing, or
+ * the shifted centre of mass leaves the feet.
+ */
+function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanShiftStandingWeight>,
-): IAutoMovieMotionHumanActionPlan {
-  const {
-    by,
-    duration: seconds = 0.8,
-    hold = 0,
-    returnSeconds,
-  }: IAutoMovieMotionHumanShiftStandingWeight = context.params;
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const { by, duration = TRANSFER, hold = 0, returnSeconds } = context.params;
   HumanBound.above("by", Math.abs(by), 0, "m");
-  HumanBound.above("duration", seconds, 0, "s");
+  HumanBound.above("duration", duration, 0, "s");
   HumanBound.least("hold", hold, 0, "s");
   if (returnSeconds !== undefined)
     HumanBound.above("returnSeconds", returnSeconds, 0, "s");
-  const duration: number = seconds + hold + (returnSeconds ?? 0);
-  HumanBound.above("duration", duration, 0, "s");
-
-  const entry: IAutoMovieMotionHumanEntryState = context.entry;
-  if (
-    entry.base.kind !== "standing" ||
-    !(["left", "right"] as const).every((side: AutoMovieHumanSide): boolean => {
-      const leg: IAutoMovieHumanLimbGoal | undefined =
-        entry.posture.limbs[side === "left" ? "leftLeg" : "rightLeg"];
-      return (
-        entry.feet[side].planted &&
-        leg?.planted === true &&
-        leg.on === undefined &&
-        HumanSupportFrame.contact(
-          context,
-          side === "left" ? "leftFoot" : "rightFoot",
-        ).kind === "ground"
-      );
-    })
-  )
+  if (context.entry.base.kind !== "standing")
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: "base",
-      value: entry.base.kind,
+      value: context.entry.base.kind,
       feasible: { kind: "alternatives", values: ["standing on both feet"] },
-      reason:
-        "a planted weight shift requires both feet to be planted on the ground",
+      reason: "a planted weight shift requires both feet planted on the ground",
       fix: "establish a standing pose on both feet before shifting",
     });
-
-  const shifted: IAutoMovieVector3 = { x: by, y: 0, z: 0 };
-  // The entry pose is already solved. The return retraces the outward path.
-  for (const share of [0, 0.5, 1]) {
-    const posture: IAutoMovieMotionHumanPosture =
-      AutoMovieMotionHumanRoot.place(
-        entry.posture,
-        AutoMovieMotionHumanRoot.scale({ point: shifted, yaw: 0 }, share),
-      );
-    const bones: ReturnType<typeof poseBones> = poseBones(
-      context.body,
-      share === 0 ? entry.pose : resolveHumanPosture(context.body, posture),
-    );
-    if (
-      HumanBalance.margin(context.body, posture) >= 0 &&
-      shiftStandingWeightSteps.plants(
-        bones.get("leftFoot")!,
-        entry.feet.left,
-      ) &&
-      shiftStandingWeightSteps.plants(bones.get("rightFoot")!, entry.feet.right)
-    )
-      continue;
+  // The support is convex and the hips travel straight, so a centre over the
+  // feet at the full shift is over them all the way.
+  const margin: number = AutoMovieMotionHumanBalance.measure(context, {
+    posture: AutoMovieMotionHumanRoot.place(context.entry.posture, {
+      point: { x: by, y: 0, z: 0 },
+      yaw: 0,
+    }),
+  }).margin;
+  if (margin < 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "by",
       value: by,
-      reason:
-        "the lateral shift exceeds the entry stance's planted reach or static support",
-      fix: "reduce the lateral distance or establish a stance that admits it",
+      reason: `the shifted centre of mass lies ${(-margin).toFixed(3)} m outside the feet`,
+      fix: "reduce the lateral distance or widen the stance",
     });
-  }
-
-  const instants: IAutoMovieMotionClockInstant[] =
-    shiftStandingWeightSteps.instants(seconds, hold, returnSeconds);
-  const clock: IAutoMovieMotionClock = motionClock(duration, instants);
-  return composeMotionHumanAction({
-    clock,
-    base: AutoMovieMotionHumanBase.still(
-      duration,
-      entry.posture,
-      AutoMovieMotionHumanBase.plants(),
-    ),
-    primitives: [
-      returnSeconds === undefined
-        ? AutoMovieMotionHumanRoot.shift(clock, ["start", "shifted"], shifted)
-        : AutoMovieMotionHumanRoot.excursion(
-            clock,
-            ["start", "shifted"],
-            ["release", "returned"],
-            { point: shifted, yaw: 0 },
-          ),
+  const phases: IAutoMovieMotionHumanPhases<ShiftInstant> =
+    AutoMovieMotionHumanPhases.sequence<ShiftPhase, "returned">(context, {
+      ...(returnSeconds === undefined ? {} : { names: { end: "returned" } }),
+      phases:
+        returnSeconds === undefined
+          ? [
+              { name: "transfer", length: duration, fixed: true, event: false },
+              { name: "shifted", length: hold, still: true },
+            ]
+          : [
+              { name: "transfer", length: duration, fixed: true, event: false },
+              { name: "shifted", length: hold, still: true },
+              { name: "release", length: returnSeconds, fixed: true },
+            ],
+    });
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.stand(context, { phases }),
+    decisive: "shifted",
+    parts: [
+      AutoMovieMotionHumanTrunk.lean(context, {
+        phases,
+        from: "start",
+        to: "end",
+        rise: duration,
+        fall: returnSeconds ?? 0,
+        // The performer's left is a quarter turn from the facing.
+        toward: { type: "heading", azimuth: by > 0 ? 90 : -90 },
+        shift: Math.abs(by),
+      }),
     ],
-  });
+  };
 }
+
+/*
+ * The shift's phases.
+ */
+type ShiftPhase = "transfer" | "shifted" | "release";
+
+/*
+ * The shift's instants.
+ */
+type ShiftInstant = ShiftPhase | "start" | "end" | "returned";

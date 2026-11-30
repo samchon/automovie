@@ -122,14 +122,21 @@ export namespace hangBraced {
       AutoMovieMotionHumanDefaults.number(context, { key: "hang.back" });
     const clear: number = clearance.value;
 
-    // The grip plane: the mean hand hold and the mean outward normal, level.
+    // The grip plane: the mean hand hold, faced from the body's side. The
+    // holds' mean outward normal gives that side where it lies nearer level
+    // than upright (a rung's front); a bar held from above (its normal up)
+    // is faced from where the body enters.
     const hands: IHold[] = stances.flatMap(
       (stance: IStance): IHold[] => [stance.holds.leftHand, stance.holds.rightHand],
     );
     const centre: IAutoMovieVector3 = mean(hands.map((h: IHold): IAutoMovieVector3 => h.point));
-    const out: IAutoMovieVector3 = level(
-      mean(hands.map((h: IHold): IAutoMovieVector3 => h.normal)),
+    const normal: IAutoMovieVector3 = mean(
+      hands.map((h: IHold): IAutoMovieVector3 => h.normal),
     );
+    const out: IAutoMovieVector3 =
+      Math.hypot(normal.x, normal.z) >= Math.abs(normal.y)
+        ? level(normal)
+        : level(AutoMovieEngineVector3.subtract(entry.root, centre));
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       { x: centre.x, y: 0, z: centre.z },
       AutoMovieEngineVector3.scale(out, back.value * leg),

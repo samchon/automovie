@@ -24,7 +24,7 @@ import type {
 } from "@automovie/interface";
 
 import { support } from "../../compose/locomotion/support";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { getUp } from "../../floor/internal/getUp";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";

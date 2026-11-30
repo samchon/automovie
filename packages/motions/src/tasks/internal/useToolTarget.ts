@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanMinimumJerkSpline } from "../../posture/internal/HumanMinimumJerkSpline";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { useTool } from "./useTool";

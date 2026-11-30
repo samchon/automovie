@@ -5,6 +5,7 @@ import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanCustody } from "./IAutoMovieMotionHumanCustody";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
@@ -78,6 +79,14 @@ export namespace IAutoMovieMotionHumanGrip {
     /** The instant the hand opens; the hold continues past the action when absent. */
     release?: Instant;
     /**
+     * Where the prop is set down at `release`, gripped and placed in one act
+     * (a hat lifted and seated again): the hand lays the prop there as its
+     * last stage and the prop stays from the release. Only with `release`
+     * and a prop site; none when absent, and the prop stays where the hand
+     * let it go.
+     */
+    place?: IPlace;
+    /**
      * The instant the arm is back at its entry angles after the release; it
      * stays where the hand let go when absent. Only with `release`.
      */
@@ -101,6 +110,26 @@ export namespace IAutoMovieMotionHumanGrip {
      * at every second the hand's goal is written.
      */
     freedom?: IAutoMovieMotionContactFreedom;
+  }
+
+  /**
+   * Where a grip sets its prop down at its release
+   * (`IAutoMovieMotionHumanGrip.IOn.place`), as
+   * `AutoMovieMotionHumanCustody.place` sets a held one down.
+   */
+  export interface IPlace {
+    /** The destination: a rest, a wear on a body or a mount on a socket. */
+    target: IAutoMovieMotionHumanCustody.Destination;
+    /** The prop's own site laid on the destination; its origin when absent. */
+    via?: string;
+    /**
+     * What the destination leaves free (a hat round about the crown); a worn
+     * prop laid with no offset spins on the surface, anything else is held
+     * whole, when absent.
+     */
+    freedom?: IAutoMovieMotionContactFreedom;
+    /** For a worn prop, a slack tie to another bone; none when absent. */
+    bond?: IAutoMovieMotionHumanCustody.IBond;
   }
 
   /** A grip resolved at a second. */

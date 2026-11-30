@@ -147,12 +147,11 @@ import { AutoMovieMotionHumanTouchRows } from "./internal/AutoMovieMotionHumanTo
  *   posture carried by its own carrier's contact, or standing where it is,
  *   while each named hand reaches its hold over `REACH` and follows it: a
  *   partner's displayed bone or another prop's moving contact.
- * - `drape`: A limp body laid across a saddle (`IAutoMovieMotionHumanDrape`): in
- *   the carrier contact's frame the body lies face down across the seat, its
- *   trunk level and pointing to the head's side, the hips resting on the seat a
- *   trunk's half depth above it and folded so the legs hang down the other
- *   side, the arms and head hanging; it comes to lie so from the entry over
- *   `lay` by a minimum-jerk share and is carried by the contact.
+ * - `drape`: A limp body laid across a saddle (`IAutoMovieMotionHumanDrape`):
+ *   face down over the seat, folded at the hips as far as they go, the trunk,
+ *   arms and head hanging down one side and the legs down the other, resting
+ *   where its centre of mass lies over the seat; laid there from the entry over
+ *   `lay` and carried by the contact.
  * - `Social`: Things two people do together or to each other in company, as rows
  *   of shipped actions and as mutual records over them
  *   (`AutoMovieMotionHumanChain.mutual`).
@@ -388,10 +387,10 @@ export namespace AutoMovieMotionHumanTouch {
 
   /**
    * A limp body laid face down across a saddle (`IAutoMovieMotionHumanDrape`):
-   * the trunk level, the hips on the seat and the legs, arms and head hanging,
-   * reached from the entry over `lay` and then carried by the saddle. Register
-   * it in the performance's `laws` to use it; the author gives the `seconds`
-   * after the laying.
+   * folded at the hips over the seat, the trunk, arms and head hanging down
+   * one side and the legs down the other, poised with its centre of mass over
+   * the seat, reached from the entry over `lay` and then carried by the saddle
+   * for `duration`. Register it in the performance's `laws` to use it.
    */
   export import drape = AutoMovieMotionHumanTouchRows.HumanDrape;
 

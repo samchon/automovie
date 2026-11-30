@@ -19,6 +19,7 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -238,13 +239,11 @@ export async function test_motions_authoring_base_hang(): Promise<void> {
     stances: readonly IAutoMovieMotionHumanBase.IHangStance<string>[],
     axis: string,
   ): boolean {
-    try {
-      AutoMovieMotionHumanBase.hang(context, { phases, stances });
-    } catch (error: unknown) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-      return error.kind === "parameter" && error.axis === axis;
-    }
-    return false;
+    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => AutoMovieMotionHumanBase.hang(context, { phases, stances }),
+    );
+    return error?.kind === "parameter" && error.axis === axis;
   }
   TestValidator.predicate("no stance is refused", refused([], "stances"));
   TestValidator.predicate(

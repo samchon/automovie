@@ -10,7 +10,7 @@ The props carry only what decides footfalls: the species table, the body it is r
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The contracts reuse `IAutoMovieGaitTable`, `IAutoMovieMotionCourse.IPlan`, `IAutoMovieMotionCycle` and `IAutoMovieMotionEntityPlan.IInstant` instead of restating them. Planting and swinging a foot belong to the stride kernel, and posing the body belongs to the entity plan.
+The contracts reuse `IAutoMovieGaitTable`, `IAutoMovieMotionCourse.IPlan`, `IAutoMovieMotionCycle`, `IAutoMovieEntity`, `IAutoMovieMotionGround` and `IAutoMovieMotionEntityPlan` instead of restating them. Planting and swinging a foot belong to the stride kernel, and the pose a movement returns is an entity plan.
 
 # src/motion/IAutoMovieMotionLegged.ts#IAutoMovieMotionLegged.IProps
 
@@ -353,6 +353,76 @@ States their order and tie rule.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Lists every cue name and when it falls.
+
+# src/motion/IAutoMovieMotionLegged.ts#IAutoMovieMotionLegged.IMove
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Names the reader, `AutoMovieMotionLegged.move`, and states that it adds the entity whose rig is posed to the footfall plan's props.
+
+## @evidence contracts/development/design.md#principled-representation
+
+It extends `IProps`, so the footfalls a movement keeps are planned from exactly the props `plan` reads; the entity, the nodding link and the ground are the only additions.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Only `entity` is required; `neck` and `ground` have documented defaults.
+
+# src/motion/IAutoMovieMotionLegged.ts#IAutoMovieMotionLegged.IMove.entity
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+States what the entity must carry: an effector per table limb of the same id, its chain root to tip on spherical joints under a parent link, and names the quadruped producer's entity as one.
+
+# src/motion/IAutoMovieMotionLegged.ts#IAutoMovieMotionLegged.IMove.neck
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Names the link the gait's nod pitches, what turns with it, a quadruped's neck as the example, and that the head does not nod when absent.
+
+# src/motion/IAutoMovieMotionLegged.ts#IAutoMovieMotionLegged.IMove.ground
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+States that the feet are planted on it and the body fitted to it, and the level default.
+
+# src/motion/IAutoMovieMotionLegged.ts#IAutoMovieMotionLegged.IMoveResult
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Describes the result: the moved entity or the first defect.
+
+# src/motion/IAutoMovieMotionLegged.ts#IAutoMovieMotionLegged.IMoved
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Describes a moved entity.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The success variant, discriminated by `success`, returning both the footfall plan and the entity plan, so a rider's cues and the pose read the same strides.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The discriminant, the footfalls and the entity plan.
+
+# src/motion/IAutoMovieMotionLegged.ts#IAutoMovieMotionLegged.IMoved.success
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The literal discriminant of success.
+
+# src/motion/IAutoMovieMotionLegged.ts#IAutoMovieMotionLegged.IMoved.footfalls
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Names the footfall plan the movement keeps, as `plan` gives it.
+
+# src/motion/IAutoMovieMotionLegged.ts#IAutoMovieMotionLegged.IMoved.plan
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+States what the entity plan holds (the pose, the `stride` cycle, the course's and the footfalls' instants) and the window it runs over.
 
 # src/motion/IAutoMovieMotionLegged.ts#IAutoMovieMotionLegged.ISuccess
 

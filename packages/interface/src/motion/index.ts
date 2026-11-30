@@ -199,6 +199,7 @@ export type * from "./IAutoMovieMotionHumanEffectorGoal";
 export type * from "./IAutoMovieMotionHumanCustody";
 export type * from "./IAutoMovieMotionHumanCut";
 export type * from "./IAutoMovieMotionHumanDuck";
+export type * from "./IAutoMovieMotionHumanDunk";
 export type * from "./IAutoMovieMotionHumanIntercept";
 export type * from "./IAutoMovieMotionHumanLimits";
 export type * from "./IAutoMovieMotionHumanRepeat";

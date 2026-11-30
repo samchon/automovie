@@ -1,6 +1,6 @@
 import {
   climbStairsPrints
-} from "../../../../../packages/motions/src/terrain/stairs/climbStairsPrints";
+} from "../../../../../packages/motions/src/compose/stairs/climbStairsPrints";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";

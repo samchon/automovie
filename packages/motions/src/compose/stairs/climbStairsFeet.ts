@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
+import { motionClock } from "../internal/motionClock";
 
 /*
  * Prepare each stair foot's timed swings and select its active interval.

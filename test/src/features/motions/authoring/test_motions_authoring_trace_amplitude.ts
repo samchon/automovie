@@ -17,6 +17,7 @@ import { AutoMovieMotionHumanTrace } from "../../../../../packages/motions/src/a
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -99,15 +100,10 @@ export async function test_motions_authoring_trace_amplitude(): Promise<void> {
     });
   const size = (part: IAutoMovieMotionHumanAuthoring.IPart): number =>
     part.variations!.find((u) => u.key === "trace.amplitude")!.value;
-  const refusal = (make: () => IAutoMovieMotionHumanAuthoring.IPart): AutoMovieMotionHumanRefusal | undefined => {
-    try {
-      make().primitives[0]!.prepare?.(before);
-    } catch (error: unknown) {
-      if (error instanceof AutoMovieMotionHumanRefusal) return error;
-      throw error;
-    }
-    return undefined;
-  };
+  const refusal = (make: () => IAutoMovieMotionHumanAuthoring.IPart): AutoMovieMotionHumanRefusal | undefined =>
+    captureRefusal(AutoMovieMotionHumanRefusal, (): void =>
+      make().primitives[0]!.prepare?.(before),
+    ) ?? undefined;
 
   const near: IAutoMovieVector3[] = [
     { x: 0, y: 0, z: 0.2 },

@@ -24,6 +24,7 @@ import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/au
 import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";
 import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -180,21 +181,20 @@ export async function test_motions_authoring_hand_pinch(): Promise<void> {
       );
     }
 
-    TestValidator.predicate(
+    TestValidator.equals(
       `${name}: a 70 mm width refuses on the item`,
-      refuses(
+      refusal(
         (): unknown =>
           AutoMovieMotionHumanHand.pinch(body, {
             side: "right",
             item: { type: "box", box: cube(0.07) },
           }),
-        "affordance",
-        "item",
       ),
+      ["affordance", "item"],
     );
-    TestValidator.predicate(
+    TestValidator.equals(
       `${name}: a support on a pinched face refuses on the support`,
-      refuses(
+      refusal(
         (): unknown =>
           AutoMovieMotionHumanHand.pinch(body, {
             side: "right",
@@ -207,9 +207,8 @@ export async function test_motions_authoring_hand_pinch(): Promise<void> {
               },
             },
           }),
-        "parameter",
-        "support",
       ),
+      ["parameter", "support"],
     );
   }
 }
@@ -340,21 +339,13 @@ function mirror(v: IAutoMovieVector3): IAutoMovieVector3 {
   return { x: -v.x, y: v.y, z: v.z };
 }
 
-function refuses(
-  run: () => unknown,
-  kind: string,
-  axis: string,
-): boolean {
-  try {
-    run();
-    return false;
-  } catch (error: unknown) {
-    return (
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === kind &&
-      error.axis === axis
-    );
-  }
+/* The kind and axis of the refusal a call throws; null when it returns. */
+function refusal(run: () => unknown): readonly [string, string] | null {
+  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    run,
+  );
+  return refused === null ? null : [refused.kind, refused.axis];
 }
 
 function cube(width: number): IAutoMoviePhysicalShape.IBox {

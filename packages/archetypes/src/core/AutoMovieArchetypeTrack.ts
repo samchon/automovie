@@ -224,7 +224,6 @@ export namespace AutoMovieArchetypeTrack {
           "this rest-centred pendulum requires a release strictly within 180 degrees of rest",
         fix: "declare the appropriate stable rest travel and keep the release inside its oscillatory well",
       });
-    const amplitude: number = release - rest;
     const target: number | undefined =
       requested === undefined ? undefined : requested - rest;
     if (target !== undefined && Math.abs(target) > reach)

@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanClimbLadder,
   IAutoMovieMotionHumanLadder,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";

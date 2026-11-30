@@ -106,7 +106,11 @@ export namespace IAutoMovieMotionHumanTrunk {
     /** Where the stated lean points; with `angle`, or neither when `within` is given. */
     toward?: IAutoMovieMotionHumanTrunk.Toward;
 
-    /** The stated lean at the influence's full weight, degrees; positive; with `toward`. */
+    /**
+     * The stated lean at the influence's full weight, degrees; positive; with
+     * `toward`. Absent with `toward` and `shift`, the hips travel along
+     * `toward` with the trunk upright, a weight shift over planted feet.
+     */
     angle?: number;
 
     /**
@@ -160,9 +164,10 @@ export namespace IAutoMovieMotionHumanTrunk {
   /**
    * A turn of the trunk about the vertical, over a window.
    *
-   * The yaw is a twist shared by the lumbar and thoracic joints, 0.4 and 0.6
-   * (provisional; missing: a measured split of axial rotation), each within its
-   * range. Where a joint reaches its range, the rest goes to the other. A
+   * The yaw is a twist shared by the lumbar and thoracic joints in the
+   * defaults' `trunk.twist.lumbar` and `trunk.twist.thoracic` shares (0.4 and
+   * 0.6, provisional), each within its range. Where a joint reaches its range,
+   * the rest goes to the other. A
    * target's yaw is the azimuth of its origin from the hips' facing, and its
    * `away` is ignored.
    *
@@ -234,10 +239,12 @@ export namespace IAutoMovieMotionHumanTrunk {
    * (`AutoMovieMotionHumanTrunk.head`): a kiss, a chin on a partner's
    * shoulder, the back of the head or a temple against a partner.
    *
-   * The goal's effector is a head point (`IAutoMovieMotionHumanEffector.IHead`);
-   * a site on another performer is read `live`. The window follows the reach's
-   * stages: the head leaves the posture before it at `from`, holds the goal from
-   * `at` to `until`, and is back at `to`.
+   * The goal's effector is a head point (`IAutoMovieMotionHumanEffector.IHead`,
+   * the body's own surface region of that name); a target on another entity
+   * is read `live` and any other `frozen` unless the goal's `track` says
+   * otherwise. The window follows the reach's stages: the head leaves the
+   * posture before it at `from`, holds the goal from `at` to `until`, and is
+   * back at `to`.
    *
    * @template Instant The instants the phases name.
    */
@@ -269,9 +276,10 @@ export namespace IAutoMovieMotionHumanTrunk {
   /**
    * A crouch's depth as the knee's flexion at its lowest pose.
    *
-   * The shank tilts forward by the crouching ankle's dorsiflexion (28 degrees,
-   * the most measured while crouching; Hyodo et al. 2017, Braz J Phys Ther
-   * 21:159), no more than the ankle's range, plus the heel lift when the heels
+   * The shank tilts forward by the crouching ankle's dorsiflexion (the
+   * defaults' `crouch.ankle`, 28 degrees, the most measured while crouching;
+   * Hyodo et al. 2017, Braz J Phys Ther 21:159), no more than the ankle's
+   * range, plus the heel lift when the heels
    * are up, and the thigh takes the rest of the knee flexion, so the hip
    * joints' place over the ankles follows from the leg's two lengths. On the
    * way down the shank and the thigh tilt together by the descent's share, so
@@ -286,9 +294,9 @@ export namespace IAutoMovieMotionHumanTrunk {
     degrees: number;
 
     /**
-     * `flat` keeps the heels down; `up` lifts them about the toes' joint by 30
-     * degrees at the lowest pose (provisional, missing: the heel lift of a
-     * deep heels-up squat). `flat` when absent.
+     * `flat` keeps the heels down; `up` lifts them about the toes' joint by
+     * the defaults' `crouch.heel` at the lowest pose (30 degrees,
+     * provisional). `flat` when absent.
      */
     heels?: "flat" | "up";
   }

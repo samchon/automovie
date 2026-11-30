@@ -98,15 +98,15 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
   TestValidator.predicate(
     "hand to the release",
     primitive.channels[0] === "rightHand" &&
-      nclose(primitive.from, 0) &&
-      nclose(primitive.to, release),
+      primitive.from === 0 &&
+      primitive.to === release,
   );
   TestValidator.predicate(
     "grip ends at the release",
-    nclose(primitive.contacts![0]!.to, release / phases.duration),
+    primitive.contacts![0]!.to === release / phases.duration,
   );
   const record: IAutoMovieMotionPropLaunch = launched(aimed).resolve(reader);
-  TestValidator.predicate("release second", nclose(record.seconds, release));
+  TestValidator.predicate("release second", record.seconds === release);
   TestValidator.predicate(
     "release point",
     vclose(
@@ -258,7 +258,9 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
   );
   TestValidator.predicate(
     "held again at the end",
-    hold?.type === "hold" && hold.side === "right" && nclose(hold.from, 1),
+    hold?.type === "hold" &&
+      hold.side === "right" &&
+      hold.from === phases.at("end") / phases.duration,
   );
   const pushed: IAutoMovieMotionPropLaunch = launched(dribble).resolve(reader);
   const T: number = phases.at("end") - release;
