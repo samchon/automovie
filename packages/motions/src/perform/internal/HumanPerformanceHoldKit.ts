@@ -206,6 +206,7 @@ export function HumanPerformanceHoldKit(
     const d: IAutoMovieRigidTransform = w.inHand(
       span > 0 ? Math.min(1, Math.max(0, (at - w.from) / span)) : 1,
       displayed,
+      w.hand,
     );
     return {
       position: AutoMovieEngineVector3.add(

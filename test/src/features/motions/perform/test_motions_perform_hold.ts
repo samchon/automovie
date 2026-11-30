@@ -158,6 +158,28 @@ export async function test_motions_perform_hold(): Promise<void> {
     "the in-hand motion composed before the offset",
     near(at(sliding, 1.5).position, P(1.5, 1.1, 0.1)),
   );
+  const stopped = holding({
+    ...right,
+    inHand: (
+      share: number,
+      grip?: IAutoMovieRigidTransform,
+      readGrip?: (seconds: number) => IAutoMovieRigidTransform,
+    ): IAutoMovieRigidTransform => {
+      const settled = readGrip?.(1.5);
+      return {
+        position:
+          share <= 0.5 || grip === undefined || settled === undefined
+            ? P(0, 0, 0)
+            : P(settled.position.x - grip.position.x, 0, 0),
+        rotation: IDENTITY,
+      };
+    },
+  });
+  TestValidator.predicate(
+    "an in-hand correction can use an earlier frame of the prepared grip",
+    near(at(stopped, 1.25).position, P(1.25, 1.1, 0)) &&
+      near(at(stopped, 1.75).position, P(1.5, 1.1, 0)),
+  );
 
   // 4. Two hands.
   function pair(from: number): IAutoMovieMotionHumanPerformanceState {

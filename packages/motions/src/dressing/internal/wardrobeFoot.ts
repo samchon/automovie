@@ -196,15 +196,19 @@ export function wardrobeFoot(
     );
 
     // A worn foot determines the approach frame without asking the hand that will take over.
-    const worn: IAutoMovieRigidTransform = remove
-      ? HumanPropFrame.compose(
-          wardrobeHands.bone(body, atWork, foot),
-          HumanPropFrame.relative(
-            wardrobeHands.bone(body, entry.posture, foot),
-            reader.frame(context.start - 1e-6),
-          ),
+    const wornOffset: IAutoMovieRigidTransform | undefined = remove
+      ? HumanPropFrame.relative(
+          wardrobeHands.bone(body, entry.posture, foot),
+          reader.frame(context.start - 1e-6),
         )
-      : seated;
+      : undefined;
+    const worn: IAutoMovieRigidTransform =
+      wornOffset === undefined
+        ? seated
+        : HumanPropFrame.compose(
+            wardrobeHands.bone(body, atWork, foot),
+            wornOffset,
+          );
     if (
       remove &&
       (AutoMovieEngineVector3.distance(worn.position, seated.position) >
@@ -303,6 +307,9 @@ export function wardrobeFoot(
     // shell's custody reads that hand, so the shown shell lands on its target
     // whatever branch or swivel the course took. Set once the course is laid.
     const course: ICourse = {};
+    const shell: ReturnType<typeof wardrobeHands.preparePath> | undefined =
+      remove ? wardrobeHands.preparePath(worn, passage.beside) : undefined;
+    let closureOffset: IAutoMovieRigidTransform = offset;
     function held(seconds: number): IAutoMovieMotionHumanPosture {
       return course.shown === undefined
         ? posture(seconds)
@@ -323,6 +330,7 @@ export function wardrobeFoot(
       inHand: (
         share: number,
         grip?: IAutoMovieRigidTransform,
+        readGrip?: (seconds: number) => IAutoMovieRigidTransform,
       ): IAutoMovieRigidTransform => {
         const time: number = from + share * (to - from);
         const at: number = Math.min(time, finish);
@@ -337,11 +345,25 @@ export function wardrobeFoot(
             target(at),
             fraction,
           );
-        const full: IAutoMovieRigidTransform = HumanPropFrame.relative(
-          (at === time ? grip : undefined) ??
-            wardrobeHands.grip(body, held(at), hand),
-          target(at),
-        );
+        const prepared: IAutoMovieRigidTransform | undefined =
+          at === time
+            ? grip
+            : shell === undefined
+              ? undefined
+              : readGrip?.(context.start + at);
+        const displayed: IAutoMovieRigidTransform =
+          prepared ?? wardrobeHands.grip(body, held(at), hand);
+        // Custody composes this displacement before its stored closure offset.
+        const full: IAutoMovieRigidTransform =
+          shell === undefined
+            ? HumanPropFrame.relative(displayed, target(at))
+            : HumanPropFrame.parent(
+                HumanPropFrame.relative(
+                  displayed,
+                  shell((at - passTime) / (finish - passTime)),
+                ),
+                closureOffset,
+              );
         const u: number =
           AutoMovieEngineMotionSampling.minimumJerkShare(fraction);
         return {
@@ -401,6 +423,17 @@ export function wardrobeFoot(
       },
     });
     course.shown = shown;
+    if (wornOffset !== undefined) {
+      // The admitted wrist may turn differently from the preliminary grip fit.
+      const closure: IAutoMovieMotionHumanPosture = shown.posture(gripTime);
+      closureOffset = HumanPropFrame.relative(
+        wardrobeHands.grip(body, closure, hand),
+        HumanPropFrame.compose(
+          wardrobeHands.bone(body, closure, foot),
+          wornOffset,
+        ),
+      );
+    }
     return shown;
   }
 }
