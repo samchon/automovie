@@ -32,4 +32,21 @@ export interface IAutoMovieEffector<Link extends string = string> {
 
   /** Its side, for mirrored laws; absent on the midline. */
   side?: "left" | "right";
+
+  /** The joint a gait folds at mid-swing, such as a carpus or hock. */
+  swingFold?: IAutoMovieEffector.ISwingFold<Link>;
+}
+
+export namespace IAutoMovieEffector {
+  /** A fold in a chain of four or five freely turning spherical joints. */
+  export interface ISwingFold<Link extends string = string> {
+    /**
+     * The next-to-last link, such as the cannon below a carpus or hock, whose
+     * joint folds about its flexion axis.
+     */
+    link: Link;
+
+    /** Multiply the gait's fold in degrees by this sign along local flexion. */
+    direction: 1 | -1;
+  }
 }

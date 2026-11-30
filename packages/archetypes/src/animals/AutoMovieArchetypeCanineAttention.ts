@@ -25,8 +25,9 @@ import { EquineHeadReach } from "./equine/EquineHeadReach";
 
 /**
  * A dog's cued attention over any of its rides: the neck and head turn to face
- * a scripted target and return, while the base ride keeps its stride, paws,
- * trunk, collar and lead contacts exactly.
+ * a scripted target and return while keeping the base ride's stride, paws and
+ * trunk. A fitted collar and lead turn with the neck, carrying the lead's grasp
+ * on its displayed rod.
  *
  * Each cue is a film window. The head blends in and out over its `ease` on a
  * minimum-jerk share and the neck shares the head's yaw, keeping both bars'

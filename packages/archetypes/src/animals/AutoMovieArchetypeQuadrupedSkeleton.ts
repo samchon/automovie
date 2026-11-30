@@ -33,6 +33,10 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
   export function of(
     animal: Pick<AutoMovieArchetype, "id" | "archetype" | "record" | "parts">,
   ): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> {
+    const frames: Map<
+      AutoMovieArchetypeQuadrupedBody.Bone,
+      IAutoMovieTransform
+    > = new Map();
     const parts: Map<string, IAutoMovieModelPart> = new Map(
       animal.parts.map(
         (part: IAutoMovieModelPart): [string, IAutoMovieModelPart] => [
@@ -129,10 +133,25 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
     };
 
     /*
+     * A bar can be read as a link and as several links' parent. Derive its
+     * model-space frame once for this input pose.
+     */
+    function frameOf(
+      bone: AutoMovieArchetypeQuadrupedBody.Bone,
+    ): IAutoMovieTransform {
+      let frame: IAutoMovieTransform | undefined = frames.get(bone);
+      if (frame === undefined) {
+        frame = readFrame(bone);
+        frames.set(bone, frame);
+      }
+      return frame;
+    }
+
+    /*
      * The part owns its link frame; missing geometry is not rebuilt from
      * defaults.
      */
-    function frameOf(
+    function readFrame(
       bone: AutoMovieArchetypeQuadrupedBody.Bone,
     ): IAutoMovieTransform {
       const barrel: QuadrupedBarrel.IBar | undefined = QuadrupedBarrel.find(

@@ -99,23 +99,32 @@ export namespace AutoMovieMotionLegged {
    * the table declares. The bob, the nod and the lift take the share of the
    * speed against the gait's slowest, so the body stands still at a halt. The
    * legs cap the body's height: it sinks further, in closed form, as far as the
-   * farthest foot's tip joint needs to lie within its leg's straight reach of
-   * the leg's first joint, so a planted foot is never dragged. Each limb's
-   * chain is brought to its foot by FABRIK under the rig's joint limits
-   * (`AutoMovieEngineMotionChain.reach`; Aristidou and Lasenby, "FABRIK: A
-   * fast, iterative solver for the Inverse Kinematics problem", Graphical
-   * Models 73:243-260, 2011). The sole holds its heading at the plant and
-   * aligns to the terrain when `props.ground.normal` supplies a normal. The
-   * sole turns between plant attitudes during the swing. Where a plant has no
-   * terrain normal, it carries its rest attitude at the stance's heading. A
-   * foot the limits or the limb's length keep from its target stops short of
-   * it. The pose is a pure function of film seconds and holds its endpoints
-   * outside its plan. A tail named by `props.tail` trails its parent through
-   * the engine's damped secondary motion. It moves independently of planted
-   * limbs.
+   * farthest foot's tip joint needs to lie within 0.97 of its leg's straight
+   * reach of the leg's first joint, so no leg is laid flat and a planted foot
+   * is never dragged. Each limb's chain is brought to its foot by FABRIK under
+   * the rig's joint limits (`AutoMovieEngineMotionChain.reach`; Aristidou and
+   * Lasenby, "FABRIK: A fast, iterative solver for the Inverse Kinematics
+   * problem", Graphical Models 73:243-260, 2011). On a chain of three or more
+   * freely turning links, the two-link closed form then closes FABRIK's
+   * remaining miss exactly, and the plan runs FABRIK only at the leg's key
+   * times: each touchdown, lift-off and swing apex. Between them each link's
+   * articulation follows a prepared cubic Hermite polynomial, and the two links
+   * above the bent joint reach the foot in closed form, so a planted sole holds
+   * its point and attitude to rounding and no sample solves iteratively. A
+   * chain with joint limits keeps FABRIK at every sample. The sole holds its
+   * heading at the plant and aligns to the terrain when `props.ground.normal`
+   * supplies a normal. The sole turns between plant attitudes during the swing.
+   * Where a plant has no terrain normal, it carries its rest attitude at the
+   * stance's heading. A foot the limits or the limb's length keep from its
+   * target stops short of it. The pose is a pure function of film seconds and
+   * holds its endpoints outside its plan. A tail named by `props.tail` trails
+   * its parent through the engine's damped secondary motion. It moves
+   * independently of planted limbs.
    *
-   * The foot's path and the joint limits determine how the carpus and hock fold
-   * in the swing. The gait table's independent `fold` angle remains unused.
+   * An effector with `swingFold` folds its next-to-last joint to the gait's
+   * `fold` at the swing's apex, reached and left on a minimum-jerk share of the
+   * swing, so it adds nothing at lift-off or touchdown; the closed form still
+   * lands the sole on its path.
    *
    * To draw the result, pose a model with `AutoMovieEngineEntity.draw`; to let
    * a person ride or lead the animal, give `plan` to the performance as an
@@ -152,10 +161,13 @@ export namespace AutoMovieMotionLegged {
    * @returns The movement with its footfalls, or the first defect: any `plan`
    *   refuses, an entity the engine does not admit (`entity`), a limb no
    *   effector carries (`entity.effectors`), a chain link off a spherical joint
-   *   or a chain with no parent (`entity.rig`). Use a spherical neck joint
-   *   outside the limb chains (`neck`), a separate free spherical tail branch
-   *   with a body centre away from its joint (`tail`) and upward directions for
-   *   every supplied terrain normal (`ground.normal`).
+   *   or a chain with no parent (`entity.rig`), or a swing fold whose link is
+   *   not the next-to-last, with a flexion axis, of a chain of four or five
+   *   unlocked, freely turning spherical joints (`entity.effectors.swingFold`).
+   *   Use a spherical neck joint outside the limb chains (`neck`), a separate
+   *   free spherical tail branch with a body centre away from its joint
+   *   (`tail`) and upward directions for every supplied terrain normal
+   *   (`ground.normal`).
    */
   export function move<
     Gait extends string,

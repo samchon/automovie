@@ -3,6 +3,7 @@ import {
   AutoMovieEngineGravity,
   AutoMovieEngineMotionChain,
   AutoMovieEngineMotionGroundFit,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineMotionSecondary,
   AutoMovieEngineMotionStride,
   AutoMovieEngineMotionVehicle,
@@ -30,7 +31,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { leggedArticulation } from "./leggedArticulation";
 import { leggedGround } from "./leggedGround";
+import { leggedSwingFold } from "./leggedSwingFold";
 import { leggedTable } from "./leggedTable";
 
 /*
@@ -38,9 +41,13 @@ import { leggedTable } from "./leggedTable";
  * stride kernel (`AutoMovieEngineMotionStride.place`) over the plan's stances,
  * the body fitted to the ground over its feet
  * (`AutoMovieEngineMotionGroundFit.fit`) and sunk by the gait's bob, the head
- * nodded about its neck, and each limb's chain brought to its foot by FABRIK
- * under the rig's joint limits (`AutoMovieEngineMotionChain.reach`), the sole
- * held at its planted heading and aligned to a supplied surface normal.
+ * nodded about its neck, and each limb's chain brought to its foot, the sole
+ * held at its planted heading and aligned to a supplied surface normal. A free
+ * chain of three links or more is reached by FABRIK under the rig's joint
+ * limits (`AutoMovieEngineMotionChain.reach`) only at its key times, every
+ * touchdown and lift-off and the eighths of each swing, and is closed onto its
+ * foot in closed form between them (`leggedArticulation`); any other chain is
+ * reached at every sample.
  *
  * The trunk sinks `going * bob * withers / 2 * (1 - cos(2 pi beats phase))`
  * below its course height, as many times a stride as the gait has beats (one
@@ -81,6 +88,23 @@ export namespace leggedPose {
     iterations: 8 * AutoMovieEngineMotionChain.AIM_ITERATIONS,
     tolerance: AutoMovieEngineMotionChain.REACH_TOLERANCE,
   };
+
+  /*
+   * The share of a leg's straight reach a foot's joint may lie from the leg's
+   * first joint. A leg laid flat has no bend for FABRIK to converge on, so its
+   * reach misses and drops the sole's attitude; the body sinks instead. Ozz
+   * Animation's two-bone sample softens its chains from the same 0.97
+   * (ozz-animation 744eb9d, `IKTwoBoneJob::soften`,
+   * samples/two_bone_ik/sample_two_bone_ik.cc).
+   */
+  export const SOFTEN: number = 0.97;
+
+  /*
+   * The sine below which the pair before a tip reads as straight along its
+   * target, so its middle joint names no bend plane; a thousand times the
+   * two-bone closed form's own refusal.
+   */
+  const STRAIGHT: number = 1e-6;
 
   export function plan<
     Gait extends string,
@@ -233,14 +257,43 @@ export namespace leggedPose {
             sum + AutoMovieEngineVector3.length(link.rest.position),
           0,
         );
+      let fold: leggedSwingFold.IBound | null = null;
+      if (effector.swingFold !== undefined) {
+        fold = leggedSwingFold.bind(chain, effector.swingFold);
+        if (
+          fold === null ||
+          effector.chain.some((link: Link): boolean => {
+            const joint = bones.get(link)!.joint;
+            return (
+              joint.type === "spherical" && (joint.locked?.length ?? 0) > 0
+            );
+          })
+        )
+          return refuse(
+            "entity.effectors.swingFold",
+            effector.id,
+            "the fold needs the next-to-last link, with a flexion axis, of a chain of four or five unlocked, freely turning spherical joints",
+            "name a fold on such a chain, or leave it to the sole's path",
+          );
+      }
+      const exact: boolean =
+        chain.length >= 3 &&
+        chain.every(
+          (link: IAutoMovieMotionChain.ILink): boolean =>
+            link.limit.type === "free",
+        );
       limbs.push({
         length,
+        reach: SOFTEN * length,
+        exact,
+        side: exact ? leggedArticulation.side(chain) : null,
         effector,
         pair: limb.pair,
         chain,
         parent,
         point: effector.contact.position,
         orientation,
+        fold,
         sole: { x: sole.x, y: sole.y, z: sole.z },
         stride: placed.value,
         strides: own.map(
@@ -377,6 +430,7 @@ export namespace leggedPose {
         nodHalf: gait.nod.range / 2,
         nodTiming: gait.nod.timing,
         rises: limbs.map((limb: ILimb<Link>): number => rise(limb, gait)),
+        fold: gait.fold,
       });
     }
     const fore: Record<IAutoMovieMotionLegged.Lead, number> = {
@@ -417,6 +471,16 @@ export namespace leggedPose {
       return elevation === undefined
         ? gait.lift[limb.pair] * props.withers
         : limb.fetlock + elevation * (limb.carpus - limb.fetlock) - limb.sole.y;
+    }
+
+    // A swing keeps the gait of the stance the foot left.
+    function swingOf(limb: ILimb<Link>, stance: number): IGait {
+      const left: number = limb.stride.stances[stance]?.index ?? 0;
+      const index: number = Math.min(
+        limb.strides[left] ?? 0,
+        footfalls.strides.length - 1,
+      );
+      return gaits.get(footfalls.strides[index]!.gait)!;
     }
 
     // The body at a second without its limbs and tail posed: its root, its
@@ -479,13 +543,7 @@ export namespace leggedPose {
             limb.stride.sample(seconds);
           let target: IAutoMovieVector3 = foot.position;
           if (!foot.planted) {
-            // The swing's own stride gives its lift: the stance it left.
-            const left: number = limb.stride.stances[foot.stance]?.index ?? 0;
-            const swung: Gait =
-              footfalls.strides[
-                Math.min(limb.strides[left] ?? 0, footfalls.strides.length - 1)
-              ]!.gait;
-            const swing: IGait = gaits.get(swung)!;
+            const swing: IGait = swingOf(limb, foot.stance);
             target = {
               x: target.x,
               y:
@@ -498,6 +556,7 @@ export namespace leggedPose {
           }
           const rotation: IAutoMovieQuaternion = limb.orientation(foot);
           return {
+            foot,
             target,
             rotation,
             // The tip's joint, where the sole held at its attitude puts it.
@@ -514,7 +573,8 @@ export namespace leggedPose {
         travels: {},
       });
       // The legs cap the body's height: it sinks as far as the farthest tip
-      // needs to lie within its leg's straight reach of the leg's first joint.
+      // needs to lie within its leg's soft reach of the leg's first joint, so
+      // no leg is laid flat and every reach keeps its sole's attitude.
       let drop: number = 0;
       limbs.forEach((limb: ILimb<Link>, k: number): void => {
         const joint: IAutoMovieVector3 =
@@ -523,17 +583,260 @@ export namespace leggedPose {
         const across: number = Math.hypot(joint.x - tip.x, joint.z - tip.z);
         const above: number = joint.y - tip.y;
         const needed: number =
-          across >= limb.length
+          across >= limb.reach
             ? above
-            : above - Math.sqrt(limb.length * limb.length - across * across);
+            : above - Math.sqrt(limb.reach * limb.reach - across * across);
         if (needed > drop) drop = needed;
       });
       if (drop > 0) {
         root.position = { ...root.position, y: root.position.y - drop };
         body = prepared.pose({ root, links: { ...links }, travels: {} });
       }
-      return { root, links, body, goals };
+      return { root, links, body, goals, speed: state.speed };
     }
+
+    function reach(
+      context: ICarried<Link>,
+      k: number,
+    ): readonly IAutoMovieQuaternion[] {
+      const limb: ILimb<Link> = limbs[k]!;
+      const goal: IGoal = context.goals[k]!;
+      const parent: IAutoMovieRigidTransform = context.body.links[limb.parent];
+      const reached: IAutoMovieMotionChain.IReachResult =
+        AutoMovieEngineMotionChain.reach({
+          chain: limb.chain,
+          base: base[k]!,
+          parent,
+          point: limb.point,
+          target: goal.target,
+          rotation: goal.rotation,
+          solver: SOLVER,
+        });
+      return finish(limb, parent, reached, goal);
+    }
+
+    // FABRIK stops within its tolerance of the foot. On a free chain of three
+    // links or more, close that miss by the two-link closed form (Ozz
+    // Animation's IKTwoBoneJob), bent toward the joint FABRIK placed between
+    // the two links, then turn the tip back onto the sole's attitude. The pair
+    // is the hip and stifle or the shoulder and elbow, carrying FABRIK's hock
+    // or carpus rigidly, else the two links before the tip. A pair with no bend
+    // plane, or a target beyond its span, leaves FABRIK's posture.
+    function finish(
+      limb: ILimb<Link>,
+      parent: IAutoMovieRigidTransform,
+      reached: IAutoMovieMotionChain.IReachResult,
+      goal: IGoal,
+    ): readonly IAutoMovieQuaternion[] {
+      if (!limb.exact) return reached.rotations;
+      const chain: readonly IAutoMovieMotionChain.ILink[] = limb.chain;
+      const turned: readonly IAutoMovieQuaternion[] = reached.rotations;
+      const n: number = chain.length;
+      // Each link's world frame up to the one before the tip.
+      const frames: IAutoMovieRigidTransform[] = [];
+      let frame: IAutoMovieRigidTransform = parent;
+      for (let j: number = 0; j < n - 1; ++j) {
+        frame = advance(frame, chain[j]!.rest, turned[j]!);
+        frames.push(frame);
+      }
+      for (const i of n >= 4 ? [n - 4, n - 3] : [n - 3]) {
+        const root: IAutoMovieVector3 = frames[i]!.position;
+        const middle: IAutoMovieVector3 = frames[i + 1]!.position;
+        const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          goal.tip,
+          root,
+        );
+        const side: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          middle,
+          root,
+        );
+        const squared: number = AutoMovieEngineVector3.dot(line, line);
+        if (
+          !(squared > 0) ||
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(
+              side,
+              AutoMovieEngineVector3.scale(
+                line,
+                AutoMovieEngineVector3.dot(side, line) / squared,
+              ),
+            ),
+          ) <=
+            STRAIGHT * AutoMovieEngineVector3.length(side)
+        )
+          continue;
+        // The tip's joint in the second link's frame, carried by the links
+        // after it as FABRIK turned them.
+        let point: IAutoMovieVector3 = chain[n - 1]!.rest.position;
+        for (let j: number = n - 2; j > i + 1; --j)
+          point = AutoMovieEngineVector3.add(
+            chain[j]!.rest.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieEngineQuaternion.multiply(
+                chain[j]!.rest.rotation,
+                turned[j]!,
+              ),
+              point,
+            ),
+          );
+        const base: IAutoMovieRigidTransform =
+          i === 0 ? parent : frames[i - 1]!;
+        const pair: IAutoMovieMotionChain.IReachResult =
+          AutoMovieEngineMotionChain.reach({
+            chain: [chain[i]!, chain[i + 1]!],
+            base: [turned[i]!, turned[i + 1]!],
+            parent: base,
+            point,
+            target: goal.tip,
+            pole: middle,
+            solver: { type: "twoBone" },
+          });
+        // Out of the pair's span the closed form leaves the posture as it was.
+        const distance: number = Math.sqrt(squared);
+        if (
+          pair.span === undefined ||
+          !(distance <= pair.span.far && distance >= pair.span.near)
+        )
+          continue;
+        const rotations: IAutoMovieQuaternion[] = [...turned];
+        rotations[i] = pair.rotations[0]!;
+        rotations[i + 1] = pair.rotations[1]!;
+        let bent: IAutoMovieRigidTransform = base;
+        for (let j: number = i; j < n - 1; ++j)
+          bent = advance(bent, chain[j]!.rest, rotations[j]!);
+        rotations[n - 1] = AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.inverse(
+              AutoMovieEngineQuaternion.multiply(
+                bent.rotation,
+                chain[n - 1]!.rest.rotation,
+              ),
+            ),
+            goal.rotation,
+          ),
+        );
+        return rotations;
+      }
+      return turned;
+    }
+
+    // Each leg's articulation by key time, after towr's phase nodes: the reach
+    // solves the leg only at its touchdowns, lift-offs and swing quarters, and a
+    // sample reads the prepared polynomials between them and closes the foot
+    // in closed form (`leggedArticulation`). Shared times carry the body once;
+    // on supplied ground each key time fits the body there, as a sample at
+    // that second does. A chain that is not free, or shorter than three links,
+    // keeps the reach at every sample.
+    function prepareArticulations(): (leggedArticulation.IPrepared | null)[] {
+      const anchors: Map<number, ICarried<Link>> = new Map();
+      function clamp(seconds: number): number {
+        return Math.min(last, Math.max(from, seconds));
+      }
+      function anchor(seconds: number): ICarried<Link> {
+        const known: ICarried<Link> | undefined = anchors.get(seconds);
+        if (known !== undefined) return known;
+        const context: ICarried<Link> = carried(seconds);
+        anchors.set(seconds, context);
+        return context;
+      }
+      return limbs.map(
+        (limb: ILimb<Link>, k: number): leggedArticulation.IPrepared | null => {
+          const side: IAutoMovieVector3 | null = limb.side;
+          if (side === null) return null;
+          const stances: readonly IAutoMovieMotionStride.IStance[] =
+            limb.stride.stances;
+          // Each swing's interior keys, at its eighths, with the share of the
+          // gait's fold each carries: a minimum-jerk rise to the apex and back.
+          const swings: ISwingKey[][] = stances.map(
+            (stance: IAutoMovieMotionStride.IStance, index: number) => {
+              const land: number = stances[index + 1]?.start ?? Infinity;
+              if (
+                !Number.isFinite(stance.end) ||
+                !Number.isFinite(land) ||
+                !(land > stance.end)
+              )
+                return [];
+              return SWING_KEYS.map(
+                (progress: number): ISwingKey => ({
+                  seconds: clamp(stance.end + (land - stance.end) * progress),
+                  share: AutoMovieEngineMotionSampling.minimumJerkShare(
+                    2 * Math.min(progress, 1 - progress),
+                  ),
+                }),
+              );
+            },
+          );
+          // Each key's rate side: a touchdown starts a stance, a lift-off ends
+          // one, and the plan's ends and the swing keys take both chords.
+          const sides: Map<number, leggedArticulation.IKey["rate"]> = new Map([
+            [from, "both"],
+            [last, "both"],
+          ]);
+          for (const swing of swings)
+            for (const key of swing) sides.set(key.seconds, "both");
+          stances.forEach((stance: IAutoMovieMotionStride.IStance): void => {
+            if (Number.isFinite(stance.end))
+              sides.set(clamp(stance.end), "before");
+            if (Number.isFinite(stance.start))
+              sides.set(clamp(stance.start), "after");
+          });
+          const keys: number[] = [...sides.keys()].sort(
+            (a: number, b: number): number => a - b,
+          );
+          const solved: Map<number, readonly IAutoMovieQuaternion[]> = new Map(
+            keys.map(
+              (seconds: number): [number, readonly IAutoMovieQuaternion[]] => [
+                seconds,
+                reach(anchor(seconds), k),
+              ],
+            ),
+          );
+          // The fold shapes each swing key, so a stance's keys and rates never
+          // see it.
+          const fold: leggedSwingFold.IBound | null = limb.fold;
+          if (fold !== null)
+            swings.forEach(
+              (swing: readonly ISwingKey[], index: number): void => {
+                if (swing.length === 0) return;
+                const gait: IGait = swingOf(limb, index);
+                const peak: number =
+                  going(gait.minimum, anchor(swing[3]!.seconds).speed) *
+                  gait.fold[limb.pair];
+                if (peak === 0) return;
+                for (const key of swing) {
+                  if (sides.get(key.seconds) !== "both") continue;
+                  const context: ICarried<Link> = anchor(key.seconds);
+                  const goal: IGoal = context.goals[k]!;
+                  solved.set(
+                    key.seconds,
+                    leggedSwingFold.folded(
+                      fold,
+                      limb.chain,
+                      context.body.links[limb.parent],
+                      solved.get(key.seconds)!,
+                      goal.tip,
+                      goal.rotation,
+                      peak * key.share,
+                      side,
+                    ),
+                  );
+                }
+              },
+            );
+          return leggedArticulation.prepare(
+            keys.map(
+              (seconds: number): leggedArticulation.IKey => ({
+                seconds,
+                rotations: solved.get(seconds)!,
+                rate: sides.get(seconds)!,
+              }),
+            ),
+          );
+        },
+      );
+    }
+    const articulations: (leggedArticulation.IPrepared | null)[] =
+      prepareArticulations();
 
     // Prepare the tail's whole response before a caller samples the plan.
     // The same carriage supplies its knot frames and the frame at a sample.
@@ -571,21 +874,26 @@ export namespace leggedPose {
 
     function pose(requested: number): IAutoMovieMotionPose<Link> {
       const seconds: number = Math.min(last, Math.max(from, requested));
-      const { root, links, body, goals }: ICarried<Link> = carried(seconds);
+      const context: ICarried<Link> = carried(seconds);
+      const { root, links, body, goals }: ICarried<Link> = context;
       limbs.forEach((limb: ILimb<Link>, k: number): void => {
-        const reached: IAutoMovieMotionChain.IReachResult =
-          AutoMovieEngineMotionChain.reach({
-            chain: limb.chain,
-            base: base[k]!,
-            parent: body.links[limb.parent],
-            point: limb.point,
-            target: goals[k]!.target,
-            rotation: goals[k]!.rotation,
-            solver: SOLVER,
-          });
+        const articulated: leggedArticulation.IPrepared | null =
+          articulations[k]!;
+        const goal: IGoal = goals[k]!;
+        const rotations: readonly IAutoMovieQuaternion[] =
+          articulated === null
+            ? reach(context, k)
+            : leggedArticulation.close(
+                limb.chain,
+                body.links[limb.parent],
+                articulated.at(seconds),
+                goal.tip,
+                goal.rotation,
+                limb.side!,
+              );
         limb.chain.forEach(
           (link: IAutoMovieMotionChain.ILink, j: number): void => {
-            links[link.link as Link] = reached.rotations[j]!;
+            links[link.link as Link] = rotations[j]!;
           },
         );
       });
@@ -651,6 +959,26 @@ export namespace leggedPose {
     );
   }
 
+  /* A link's world frame from its parent's, its rest placement and its turn. */
+  function advance(
+    parent: IAutoMovieRigidTransform,
+    rest: IAutoMovieRigidTransform,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieRigidTransform {
+    return {
+      position: AutoMovieEngineVector3.add(
+        parent.position,
+        AutoMovieEngineQuaternion.rotateVector(parent.rotation, rest.position),
+      ),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.multiply(parent.rotation, rest.rotation),
+          rotation,
+        ),
+      ),
+    };
+  }
+
   function refuse(
     axis: string,
     value: unknown,
@@ -688,7 +1016,25 @@ export namespace leggedPose {
     nodHalf: number;
     nodTiming: IAutoMovieGaitTable.INod["timing"];
     rises: readonly number[];
+    fold: IAutoMovieGaitTable.IPair;
   }
+
+  /* A swing's interior key: its second and its share of the fold. */
+  interface ISwingKey {
+    seconds: number;
+    share: number;
+  }
+
+  /*
+   * Each swing's interior keys as shares of its progress: towr's polynomials
+   * per swing phase (`ee_polynomials_per_swing_phase_`, towr/src/parameters.cc),
+   * eight here. With four, the fold's fast rise and return left the guided bent
+   * link's attitude out of the closing pair's span in a quarter of the swing
+   * samples of a trotting horse; with eight, in about one in fifty.
+   */
+  const SWING_KEYS: readonly number[] = [
+    0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875,
+  ];
 
   /* The body at a second before its limbs and tail are posed. */
   interface ICarried<Link extends string> {
@@ -696,10 +1042,12 @@ export namespace leggedPose {
     links: Partial<Record<Link, IAutoMovieQuaternion>>;
     body: IAutoMovieEntity.IPosed<Link, string>;
     goals: IGoal[];
+    speed: number;
   }
 
   /* A foot's goal at one second. */
   interface IGoal {
+    foot: IAutoMovieMotionStride.IFoot;
     /* The sole's target, world metres. */
     target: IAutoMovieVector3;
     /* The tip link's world attitude for the sole's heading and ground. */
@@ -710,8 +1058,20 @@ export namespace leggedPose {
 
   /* One limb, prepared once. */
   interface ILimb<Link extends string> {
-    /* The leg's straight reach from its first joint to the sole, metres. */
+    /* The leg's straight reach from its first joint to its tip's joint, metres. */
     length: number;
+    /* The share `SOFTEN` of that reach the body's height cap allows, metres. */
+    reach: number;
+    /*
+     * Whether the chain is free and has three links or more, so its foot is
+     * closed exactly: after FABRIK at a key, and by its articulation between.
+     */
+    exact: boolean;
+    /*
+     * The rest side the pair above the bent link bends to, in the frame that
+     * carries it; none where the articulation keeps FABRIK at every sample.
+     */
+    side: IAutoMovieVector3 | null;
     effector: IAutoMovieEffector<Link>;
     pair: "fore" | "hind";
     chain: IAutoMovieMotionChain.ILink[];
@@ -719,6 +1079,7 @@ export namespace leggedPose {
     point: IAutoMovieVector3;
     /* The tip link's world rotation for the sampled foot. */
     orientation: (foot: IAutoMovieMotionStride.IFoot) => IAutoMovieQuaternion;
+    fold: leggedSwingFold.IBound | null;
     /* The sole's position at rest, in the model's frame. */
     sole: IAutoMovieVector3;
     stride: IAutoMovieMotionStride.IPlan;

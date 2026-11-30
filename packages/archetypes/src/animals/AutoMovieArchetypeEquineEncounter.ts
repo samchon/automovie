@@ -100,8 +100,14 @@ export namespace AutoMovieArchetypeEquineEncounter {
       stanceOf(0),
       stanceOf(1),
     ];
+    // Both the aimed point and the obstacles read the other's visible base.
+    // Keep the expression layers outside this pair so their reads stay acyclic.
+    const placed: Pair<AutoMovieArchetypeRide.IRide<Id, D>> = [
+      retreated(stances[0], horses[0].retreat),
+      retreated(stances[1], horses[1].retreat),
+    ];
     function stagedOf(horse: number): AutoMovieArchetypeRide.IRide<Id, D> {
-      const other: AutoMovieArchetypeRide.IRide<Id, D> = stances[1 - horse]!;
+      const other: AutoMovieArchetypeRide.IRide<Id, D> = placed[1 - horse]!;
       function head(seconds: number): IAutoMovieVector3 {
         return center(other.at(seconds), "head");
       }
@@ -151,8 +157,6 @@ export namespace AutoMovieArchetypeEquineEncounter {
             act.kind === "bite"
               ? act.to
               : act.from + act.entry + act.hold + act.exit;
-          const attacker: AutoMovieArchetypeRide.IRide<Id, D> =
-            stances[1 - horse]!;
           const window: AutoMovieArchetypeEquineExpressionCue.IWindow = {
             from: contact,
             to: contact + RESPONSE.seconds,
@@ -172,11 +176,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
           });
           cues.push({
             kind: "attend",
-            target: {
-              kind: "track",
-              at: (seconds: number): IAutoMovieVector3 =>
-                center(attacker.at(seconds), "head"),
-            },
+            target: { kind: "track", at: head },
             ...window,
           });
         }

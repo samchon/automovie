@@ -19,6 +19,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBo
 import { EquineBodyPose } from "./equine/EquineBodyPose";
 import { EquineStanceRows } from "./equine/EquineStanceRows";
 import { EquineStanceSupport } from "./equine/EquineStanceSupport";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 
 /**
  * An equid's standing performance after its ride halts: authored whole-body
@@ -63,7 +64,18 @@ export namespace AutoMovieArchetypeEquineStance {
         ],
       ),
     );
-    const trunk: IAutoMovieTransform = frameOf(parts.get("trunk")!);
+    const trunkPart: IAutoMovieModelPart = parts.get("trunk")!;
+    // The rig's origin is at the barrel's rear centre, while its drawn frame
+    // is centred on the axis. The producer records the oval mesh's bar ends.
+    const barrel: QuadrupedBarrel.IBar | undefined =
+      trunkPart.geometry.type !== "primitive" &&
+      halt.archetype.record?.kind === "quadruped"
+        ? QuadrupedBarrel.find(halt.archetype, "trunk")
+        : undefined;
+    const trunk: IAutoMovieTransform =
+      barrel === undefined
+        ? frameOf(trunkPart)
+        : { ...barrel.frame, translation: barrel.from };
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       trunk.rotation,
       AutoMovieEngineQuaternion.inverse(body.trunk.rotation),

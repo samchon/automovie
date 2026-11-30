@@ -53,15 +53,17 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
    *   animal stands on (a tilted cylinder's rim, a capsule's cap), with `+Y`
    *   the sole's outward normal, down at rest, and `+Z` forward. Its chain runs
    *   from the shoulder blade (fore) or the femur (hind) down to the pastern.
+   *   The cannon folds along positive flexion at the carpus and negative
+   *   flexion at the hock in the gait's swing.
    * - **Sites and slots:** the animal's contacts as the engine lowers a model's
    *   affordances (`AutoMovieEngineEntity.fromModel`), each carried by the link
    *   it rides: a contact the species nods with the head
    *   (`ISpecies.noddingContacts`) rides the head, every other contact the
    *   trunk, at the frame it has at rest.
-   * - **Bodies:** one per link that draws a part. Each bar's link carries its
-   *   own bar and the accessories that ride it, the nodding tack on the head
-   *   and the rest on the trunk, so `AutoMovieEngineEntity.draw` moves every
-   *   part with its link. A link's mass is the sum of its parts' masses as the
+   * - **Bodies:** one per link that draws a part. Each bar's link carries its own
+   *   bar and the accessories that ride it, the nodding tack on the head and
+   *   the rest on the trunk, so `AutoMovieEngineEntity.draw` moves every part
+   *   with its link. A link's mass is the sum of its parts' masses as the
    *   producer distributed the animal's (`AutoMovieArchetype.masses`, the
    *   species' cited segment shares where it has them, else by volume), so the
    *   links weigh the whole animal; its centre is its parts', in its frame.
@@ -102,6 +104,10 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
           const bones: readonly AutoMovieQuadrupedLink[] =
             AutoMovieArchetypeQuadrupedBody.BONES[limb];
           const pastern: AutoMovieQuadrupedLink = bones[bones.length - 1]!;
+          const scapula: AutoMovieQuadrupedLink | null =
+            limb === "leftFore" || limb === "rightFore"
+              ? QuadrupedScapula.BONES[limb]
+              : null;
           const sole: IAutoMovieVector3 = lowest(
             animal.parts.find(
               (part: IAutoMovieModelPart): boolean => part.id === pastern,
@@ -113,11 +119,12 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
             kind: species.foot,
             link: pastern,
             contact: local(rest[pastern], { position: sole, rotation: SOLE }),
-            chain:
-              limb === "leftFore" || limb === "rightFore"
-                ? [QuadrupedScapula.BONES[limb], ...bones]
-                : [...bones],
+            chain: scapula === null ? [...bones] : [scapula, ...bones],
             side: limb.startsWith("left") ? "left" : "right",
+            swingFold: {
+              link: bones[bones.length - 2]!,
+              direction: scapula === null ? -1 : 1,
+            },
           };
         },
       );
@@ -218,7 +225,10 @@ function bodies<Affordance extends string, Dimension extends string>(
             mass,
             {},
             Object.fromEntries(
-              parts.map((id: string): [string, number] => [id, masses[id] ?? 0]),
+              parts.map((id: string): [string, number] => [
+                id,
+                masses[id] ?? 0,
+              ]),
             ),
             new Map(
               [...animal.convexCells].filter(
@@ -235,8 +245,10 @@ function bodies<Affordance extends string, Dimension extends string>(
         centerOfMass:
           centre === null
             ? null
-            : local(rest[link], { position: centre, rotation: IDENTITY.rotation })
-                .position,
+            : local(rest[link], {
+                position: centre,
+                rotation: IDENTITY.rotation,
+              }).position,
       },
       shapes: [],
       parts,
