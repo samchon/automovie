@@ -35,8 +35,8 @@ import { humanTravelLeafWalk } from "./humanTravelLeafWalk";
  * clear of the body). The reach is an aimed movement onto the handle, timed at
  * the performer's skill by its distance and the handle's width
  * (`IAutoMovieMotionHumanPhases.IAimed`); a handle below the standing reach,
- * such as a car door's, is met by the reach's own recourse (a lower, a lean or
- * a step). The body stands on its entry feet (`AutoMovieMotionHumanBase.stand`)
+ * such as a car door's, is taken leaning toward it (the reach's lean`n * recourse, solved on the base beneath), the shoulder carried forward over the
+ * handle. The body stands on its entry feet (`AutoMovieMotionHumanBase.stand`)
  * while the arm's own fit keeps the hand on the handle from there through the
  * leaf's swing (`humanTravelLeafHolds`). Otherwise it keeps the place relative
  * to the leaf it took the handle from, walking backward and round with it,
@@ -160,6 +160,11 @@ export namespace HumanTravelLeaf {
                 from: "start",
                 at: "held",
                 take: false,
+                // A handle below or beyond the standing reach, such as a
+                // car door's, is taken leaning toward it, the shoulder carried
+                // forward over the handle, as master's door law took it; the
+                // act's lean leans none where the handle is within reach.
+                recourse: ["lean"],
                 // The reach's recourse judges the handle on this base, as
                 // the reach check at prepare does.
                 beneath: (seconds: number): IAutoMovieMotionHumanPosture =>

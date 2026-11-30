@@ -125,13 +125,13 @@ export namespace AutoMovieMotionHumanRide {
    * within it, and the hand follows the handle at every second through
    * `AutoMovieMotionHumanGrip.on`, one planned arm clear of the body. The reach
    * is an aimed movement onto the handle, timed at the performer's skill; a
-   * handle below the standing reach, such as a car door's, is met by the
-   * reach's own recourse (a lower, a lean or a step). Once the leaf turns
-   * farther than the standing arm can follow, the body keeps the place relative
-   * to the leaf it took the handle from, walking backward and round with it,
-   * facing it, at the handle's pace; a leaf swung faster than the walk's
-   * fastest cadence follows is refused on `handle` with the largest swing
-   * followed. Parameters: `IAutoMovieMotionHumanTravelLeaf.IParams`.
+   * handle below the standing reach, such as a car door's, is taken leaning
+   * toward it, the shoulder carried forward over the handle. Once the leaf
+   * turns farther than the standing arm can follow, the body keeps the place
+   * relative to the leaf it took the handle from, walking backward and round
+   * with it, facing it, at the handle's pace; a leaf swung faster than the
+   * walk's fastest cadence follows is refused on `handle` with the largest
+   * swing followed. Parameters: `IAutoMovieMotionHumanTravelLeaf.IParams`.
    */
   export import travelLeaf = HumanTravelLeafLaw;
 

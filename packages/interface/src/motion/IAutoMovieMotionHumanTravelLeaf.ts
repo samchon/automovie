@@ -10,14 +10,15 @@
  * `AutoMovieMotionHumanGrip.on`, one planned arm clear of the body. The reach
  * is an aimed movement onto the handle, timed at the performer's skill by its
  * distance and the handle's width; a handle below the standing reach, such as a
- * car door's, is met by the reach's own recourse (a lower, a lean or a step).
- * While the arm's own fit keeps the hand on the handle from the standing feet,
- * the person stands. Once the leaf turns farther than that, the body keeps the
- * place relative to the leaf it took the handle from, walking backward and
- * round with it, facing it, at the handle's pace and never faster than the
- * walk's fastest cadence. A leaf swung faster than that walk follows is refused
- * on `handle` (`reach`) with the largest swing followed; a swing the arm still
- * cannot keep the handle through is refused by the grip.
+ * car door's, is taken leaning toward it, the shoulder carried forward over the
+ * handle (the reach's lean recourse). While the arm's own fit keeps the hand on
+ * the handle from the standing feet, the person stands. Once the leaf turns
+ * farther than that, the body keeps the place relative to the leaf it took the
+ * handle from, walking backward and round with it, facing it, at the handle's
+ * pace and never faster than the walk's fastest cadence. A leaf swung faster
+ * than that walk follows is refused on `handle` (`reach`) with the largest
+ * swing followed; a swing the arm still cannot keep the handle through is
+ * refused by the grip.
  *
  * @example
  *   chain.act("openDoor", {
