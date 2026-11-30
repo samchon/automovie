@@ -332,7 +332,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
           { to: to(0, -5.5) },
           {
             anchor: "carry",
-            over: [act("bearing", { carry: "overShoulder", hold: 6.5 })],
+            over: [
+              act("bearing", { carry: "overShoulder", of: "gst", hold: 6.5 }),
+            ],
           },
         ),
       ]),

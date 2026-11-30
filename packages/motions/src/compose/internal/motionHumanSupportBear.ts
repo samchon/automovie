@@ -41,7 +41,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
  */
 export function motionHumanSupportBear(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBearing.IBear,
+  props: IAutoMovieMotionHumanBearing.IBear<string>,
 ): IAutoMovieMotionHumanAuthoring.IPart {
   const duration: number = props.phases.duration;
   const from: number = props.phases.at(props.from);

@@ -15,7 +15,9 @@ export namespace IAutoMovieMotionHumanBearing {
    * (`AutoMovieMotionHumanBearing.bear`): the seat bones on a chair, the back
    * on a wall, a forearm on a table, a knee on the floor.
    */
-  export interface IBear {
+  export interface IBear<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The body part that bears. */
     effector: IAutoMovieMotionHumanEffector;
 
@@ -23,13 +25,13 @@ export namespace IAutoMovieMotionHumanBearing {
     target: IAutoMovieMotionFrameTarget;
 
     /** The phases the window is named on. */
-    phases: IAutoMovieMotionHumanPhases<string>;
+    phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The instant it bears from. */
-    from: string;
+    from: Instant;
 
     /** The instant it lets go at; it bears past the action when absent. */
-    to?: string;
+    to?: Instant;
 
     /** The supports it replaces, released only once it bears; none when absent. */
     replaces?: readonly IAutoMovieMotionHumanEffector[];
@@ -45,7 +47,9 @@ export namespace IAutoMovieMotionHumanBearing {
    * One role of a body borne on others (`AutoMovieMotionHumanBearing.couple`):
    * a person carried, dragged or walked between two helpers.
    */
-  export interface ICouple<Instant extends string = string> {
+  export interface ICouple<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The role this law performs. */
     role: CoupleRole;
 
@@ -83,6 +87,33 @@ export namespace IAutoMovieMotionHumanBearing {
      * absent, the hands then holding to the end and the body not set down.
      */
     back?: Instant;
+
+    /**
+     * How the borne body is set down over `[to, back]`: on its feet in its own
+     * entry posture, or lying on the floor; on its feet when absent.
+     */
+    down?: ICoupleDown;
+  }
+
+  /**
+   * How a borne body is set down: standing, or lying (an assisted lowering of a
+   * person who faints or falls, Clinical Skills 3.7 and UCSF catch-and-glide).
+   */
+  export type ICoupleDown = IDownStand | IDownLie;
+
+  /** Set down on the feet, in the borne person's own entry posture. */
+  export interface IDownStand {
+    /** The variant's tag. */
+    type: "stand";
+  }
+
+  /** Laid down on the floor. */
+  export interface IDownLie {
+    /** The variant's tag. */
+    type: "lie";
+
+    /** The side the body lies on; on its back (`supine`) when absent. */
+    side?: "supine" | "prone" | "left" | "right";
   }
 
   /** The performers of a coupling's roles, by role. */

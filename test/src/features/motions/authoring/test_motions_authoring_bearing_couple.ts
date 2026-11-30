@@ -9,9 +9,6 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRefusal,
-  IAutoMovieMotionMeeting,
-  IAutoMovieMotionMeetingKind,
-  IAutoMovieMotionMeetingRole,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -22,10 +19,9 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import { motionActionContext } from "../../internal/motionActionContext";
+import { motionCoupleContext } from "../../internal/motionCoupleContext";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
-import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 import { vclose } from "../../internal/vclose";
 
 /**
@@ -131,61 +127,23 @@ const STANDS: Readonly<Record<Subject, IAutoMovieVector3>> = {
 };
 
 /**
- * A context of one performer of the cast, the others partners standing still,
- * whose meeting solves the coupling kind as the performance would, counting
- * each solve.
+ * A context of one performer of the cast, the meeting solving as the
+ * performance would.
  */
 function context(
   subject: Subject,
   bodies: Readonly<Record<Subject, IAutoMovieMotionHumanBody>>,
   solves: IAutoMovieMotionCoupling[],
 ): IAutoMovieMotionHumanActionContext {
-  const standing = (who: Subject): IAutoMovieMotionHumanPosture =>
-    stand.posture(bodies[who], STANDS[who], 0);
-  const cast: Readonly<Record<string, Subject>> = {
-    bearer: "a",
-    borne: "b",
-    second: "c",
-  };
-  return motionActionContext(
-    bodies[subject],
-    {},
+  return motionCoupleContext(
+    subject,
     {
-      subject,
-      posture: standing(subject),
-      partners: (["a", "b", "c"] as const)
-        .filter((who: Subject): boolean => who !== subject)
-        .map((who: Subject) => ({
-          subject: who,
-          body: bodies[who],
-          plan: syntheticHumanPlan({ duration: 4, posture: standing(who) }),
-        })),
-      meeting: (kind: IAutoMovieMotionMeetingKind): IAutoMovieMotionMeeting => {
-        const roles: IAutoMovieMotionMeetingRole[] = kind.roles.map(
-          (name: string) =>
-            ({
-              name,
-              subject: cast[name]!,
-              body: bodies[cast[name]!],
-            }) as IAutoMovieMotionMeetingRole,
-        );
-        const coupling: IAutoMovieMotionCoupling = kind.couple!(roles, {
-          ready: 0,
-          stroke: 0,
-          relax: 0,
-        });
-        solves.push(coupling);
-        return {
-          kind: kind.name,
-          frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
-          contacts: {},
-          instants: { ready: 0, stroke: 0, relax: 0 },
-          roles,
-          solid: true,
-          coupling,
-        };
-      },
+      a: { body: bodies.a, at: STANDS.a },
+      b: { body: bodies.b, at: STANDS.b },
+      c: { body: bodies.c, at: STANDS.c },
     },
+    { bearer: "a", borne: "b", second: "c" },
+    solves,
   );
 }
 /** The act's phases: a 0.4 s reach, a 2 s hold and a 0.4 s release. */
@@ -246,7 +204,10 @@ function region(
  *    hold, rising above where the body will ride on the way, and reports the
  *    `lift.height` default it used.
  * 4. The set-down leaves the ride at the release and stands the body in its entry
- *    posture on the floor straight below where it rode.
+ *    posture on the floor straight below where it rode. Lowered with `down: {
+ *    type: "lie" }`, it lies on its back on the floor straight below, its root
+ *    a half chest depth up and its chest above its back; on its left side, a
+ *    half shoulder width up, its left shoulder down.
  * 5. The bearer's law and the borne law solve the same coupling.
  * 6. The bearer's part holds both thighs from the reach to the release, with one
  *    grip window per palm over the hold, and its stance modifier rises over the
@@ -404,13 +365,51 @@ export function test_motions_authoring_bearing_couple(): void {
       JSON.stringify(stood.joints) === JSON.stringify(entry.joints),
   );
 
+  // 4b. A lowering lays the body on the floor.
+  const lowered = (side: "supine" | "left"): IAutoMovieMotionHumanPosture =>
+    AutoMovieMotionHumanBearing.couple(b, {
+      role: "borne",
+      partners: PARTNERS,
+      key: PIGGYBACK,
+      phases: bp,
+      from: "hold",
+      to: "release",
+      back: "end",
+      down: { type: "lie", side },
+    }).primitives[1]!.write(entry, bp.at("end"));
+  const supine: IAutoMovieMotionHumanPosture = lowered("supine");
+  const onLeft: IAutoMovieMotionHumanPosture = lowered("left");
+  TestValidator.predicate(
+    "a lowering lays the body on its back on the floor below where it rode",
+    nclose(
+      supine.root.y,
+      entry.root.y + bodies.b.measure.chestDepth / 2,
+      1e-6,
+    ) &&
+      nclose(supine.root.x, left.root.x, 1e-6) &&
+      nclose(supine.root.z, left.root.z, 1e-6) &&
+      region(bodies.b, supine, "sternum").y >
+        region(bodies.b, supine, "upperBack").y,
+  );
+  TestValidator.predicate(
+    "a lowering onto the left side puts the left shoulder down",
+    nclose(
+      onLeft.root.y,
+      entry.root.y + bodies.b.measure.shoulderHalfWidth,
+      1e-6,
+    ) &&
+      region(bodies.b, onLeft, "shoulderLeft").y <
+        region(bodies.b, onLeft, "shoulderRight").y,
+  );
+
   // 5. One coupling for every role.
+  const solved: number = solves.length;
   const carrying: IAutoMovieMotionHumanAuthoring.IPart =
     AutoMovieMotionHumanBearing.couple(a, props("bearer", a));
   TestValidator.predicate(
     "the bearer's law solves the borne law's coupling",
-    solves.length === 2 &&
-      JSON.stringify(solves[1]) === JSON.stringify(solves[0]),
+    solves.length === solved + 1 &&
+      JSON.stringify(solves[solved]) === JSON.stringify(solves[0]),
   );
 
   // 6. The bearer's hands and stance follow the window.

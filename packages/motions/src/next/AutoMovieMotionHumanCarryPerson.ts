@@ -1,45 +1,23 @@
-import { HumanCarriedCouplingFit as HumanCarriedCouplingFitSource } from "../compose/internal/HumanCarriedCouplingFit";
-import { HumanCarriedCouplingLoad as HumanCarriedCouplingLoadSource } from "../compose/internal/HumanCarriedCouplingLoad";
-import { HumanCarriedCouplingPose as HumanCarriedCouplingPoseSource } from "../compose/internal/HumanCarriedCouplingPose";
 import { HumanCarriedLean as HumanCarriedLeanSource } from "../compose/internal/HumanCarriedLean";
 import { HumanAssistedTransfer as HumanAssistedTransferSource } from "../lexicon/internal/HumanAssistedTransfer";
 import { HumanCarried as HumanCarriedLaw } from "../lexicon/internal/HumanCarried";
 import { HumanCarriedCoupling as HumanCarriedCouplingSource } from "../lexicon/internal/HumanCarriedCoupling";
-import { HumanCarriedLift as HumanCarriedLiftLaw } from "../lexicon/internal/HumanCarriedLift";
 import { HumanCoupled as HumanCoupledSource } from "../lexicon/internal/HumanCoupled";
 
 /**
- * Carrying a person: the carry and its lift. An infant held is
+ * Carrying a person: the carry, its lift and its set-down. An infant held is
  * `IAutoMovieMotionHumanCare.holdInfant`.
  *
  * Laws and helpers, each the shipped function under the family name:
  *
  * - `carryPerson`: Being carried by another person: on the back, in the arms or
- *   over a shoulder.
- * - `carriedLift`: The lift into a carry and the set-down out of it: the carried
- *   body leaves the posture it was entered in for the carry's over the first
- *   `lift` seconds, and over the last `setDown` seconds comes down to stand
- *   where the carrier has brought it.
+ *   over a shoulder, lifted onto the bearer and set down again.
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `CarriedCoupling`: The coupling of a named carry: the meeting kind whose
- *   borne role rests on the bearer by several contacts with load shares, whose
- *   borne mass and centre enter the bearer's balance, and the per-instant solve
- *   that puts the borne body on the bearer's displayed regions.
- * - `CarriedCouplingFit`: The key pose of a coupled carry placed on its bearer:
- *   the bearer's stance and the borne legs changed least from the upright
- *   bearer and the carry's own legs so every hold's wrist goal lies within its
- *   arm, the borne resting region exactly on the bearer's, its turn about that
- *   point fitted to the row's hold places.
- * - `CarriedCouplingLoad`: The weight a coupled carry puts on its bearers: the
- *   bearing contacts' shares of the borne weight, each bearer's load for a
- *   layer's lean (`HumanLoad.lean`), the tip that balances a bearer the borne
- *   body rides, and the capacity a bearer's moment balance bounds.
- * - `CarriedCouplingPose`: The borne body of a coupled carry placed on its
- *   bearer: the carry's key posture, the region places both bodies are read at,
- *   the anchor bone the borne body rides, its posture carried by that bone at
- *   each instant and the bearer's hold places.
+ * - `CarriedCoupling`: The named carries as keys of a body borne on others: the
+ *   borne regions each bearer hand grips, the nearer grips, the drags and the
+ *   paired sides.
  * - `CarriedLean`: The carrier's lean against the load of a carried person: a
  *   load on the back brings the trunk forward, a load before the chest or
  *   pulled from ahead brings it back, so the carrier's and the load's common
@@ -55,132 +33,31 @@ import { HumanCoupled as HumanCoupledSource } from "../lexicon/internal/HumanCou
  */
 export namespace AutoMovieMotionHumanCarryPerson {
   /**
-   * Being carried by another person: on the back, in the arms or over a
-   * shoulder. The carried person keeps the posture they are in and goes rigidly
-   * with one bone of the carrier (the upper chest when none is named), so
-   * whatever the carrier does (walk, turn, stoop) takes them along. The carrier
-   * performs their own action, such as a carry of the load in both hands.
-   * Register `HumanCarried.carried` to use it.
+   * Being carried by another person. `carried` is a rigid ride on one bone of
+   * the carrier: the carried person keeps the posture they are in and goes with
+   * that bone (the upper chest when none is named), so whatever the carrier
+   * does takes them along.
    *
    * The named carries (`CARRIES`: piggyback, cradle, over the shoulder,
-   * supported) are two laws for the two people: `borne` puts the carried body
-   * in the carry's posture with its resting region on the carrier's, and
-   * `bearing`, performed over the carrier's own action, puts the carrier's
-   * hands where the carry holds.
-   *
-   * First pass: the lift into the carry and the set-down are not planned, the
-   * carried body does not sag or cling, and its weight does not lean the
-   * carrier.
+   * supported, the dance lifts, the shoulder ride and the drags) are two laws
+   * for the two people, both on `AutoMovieMotionHumanBearing.couple`: `borne`
+   * lifts the carried body onto its bearer, rests it there by every contact of
+   * the carry with its load share, and sets it down on its feet; `bearing`,
+   * performed over the carrier's own action or alone, lays the carrier's hands
+   * on the carry's holds of the person named by `of`. Both roles take the same
+   * parameters, so their lift, hold and set-down agree.
    */
   export import carryPerson = HumanCarriedLaw;
 
   /**
-   * The lift into a carry and the set-down out of it: the carried body leaves
-   * the posture it was entered in for the carry's over the first `lift`
-   * seconds, and over the last `setDown` seconds comes down to stand where the
-   * carrier has brought it.
-   *
-   * Both are a blend on minimum-jerk progress between two whole postures: the
-   * displayed root rises before it crosses and crosses before it comes down,
-   * each on a minimum-jerk half of the phase, so the body goes over the carrier
-   * rather than through it; its quaternion follows the shortest rotation and
-   * the joints go with it, and the carry's own posture keeps following the
-   * carrier meanwhile, so the body arrives on a carrier who walks. The carried
-   * body's contact with the carrier is declared only between the two, while it
-   * rests there; the feet leave the floor as the lift begins and come back to
-   * it as the set-down ends, so no floor window lies inside either phase.
-   *
-   * First pass: the body is carried through the blend by nothing that is shown
-   * (the carrier's hands arrive by `bearing`'s own take-up, and no hand is
-   * placed under the body while it rises); the arms that cling are blended from
-   * where they hung to where their hold's goal puts them, as joint angles, and
-   * take the goal itself once the lift is done; the body is set down standing,
-   * whatever the carry, on the floor under where its root is carried.
-   */
-  export import carriedLift = HumanCarriedLiftLaw;
-
-  /**
-   * The coupling of a named carry: the meeting kind whose borne role rests on
-   * the bearer by several contacts with load shares, whose borne mass and
-   * centre enter the bearer's balance, and the per-instant solve that puts the
-   * borne body on the bearer's displayed regions.
-   *
-   * - **Key pose.** The carry's posture of the borne body (its heading, tip and
-   *   leg angles, `HumanCarried.CARRIES`) placed with its resting region on the
-   *   bearer's region, and turned about that point so its held regions come
-   *   nearest the places the row's holds put the bearer's hands; the borne legs
-   *   and a lone bearer's stance (trunk inclination and knee lowering) are the
-   *   carry's own and upright changed least so every hold lies within its arm,
-   *   a hold beyond it refused (`CarriedCouplingFit.fit`); it is a pure
-   *   function of the two bodies and the carry, so the record is the same
-   *   whichever role plans first and wherever the pair stands.
-   * - **Floor.** A drag (`HumanCarriedDrag`) also rests the dragged body's lowest
-   *   region on the floor (role `ground`), which takes its share of the weight,
-   *   so a dragger carries only what its contacts bear.
-   * - **Contacts.** The resting region on the bearer's region, unless a lift
-   *   holds it at the arms' reach above (`IRow.rise`), where it touches
-   *   nothing; each bearer hand's palm under the borne region it holds
-   *   (`HOLDS`), both bearing; and each clinging hand on the bearer's region it
-   *   clings to, a grip.
-   * - **Load shares.** The bearing contacts' and the clinging hands' shares of
-   *   the borne weight, each a point support at its region (a clinging hand at
-   *   its palm), are the least-norm shares whose weighted centre lies under the
-   *   borne centre of mass, the vertical reactions of a body at rest on point
-   *   supports (static equilibrium of forces and of the moments about the
-   *   vertical's two horizontal axes), none of them a pull.
-   * - **Borne body per instant.** The borne key pose rides the bone its resting
-   *   region lies on (the anchor), a parent constraint at the key offset, as a
-   *   held object keeps its offset in the hand: the resting region stays on its
-   *   region however the bearer's trunk turns and bends. The bearer's hands
-   *   reach the held regions in the same anchor frame
-   *   (`CarriedCouplingPose.holds`). It is per instant, with no state, so it
-   *   cannot lag a turning bearer.
-   * - **Capacity.** The borne mass is refused above the mass whose moment about
-   *   the bearer's base exceeds the bearer's own at a right angle, `m d <= M
-   *   h`, the bound beyond which no lean balances the pair (`HumanLoad.lean`).
-   *   No study of person-carrying capacity was found (a search on
-   *   casualty-carry capacity relative to the rescuer's mass returned none), so
-   *   no tighter per-carry bound is set.
-   * - **Two helpers.** A carry with another side (`PAIRED`: a supported walk)
-   *   takes a second helper as the role `second`, standing where its side's
-   *   region meets the borne body's on that side; the borne body rests on both,
-   *   each helper bearing its contacts' share.
-   *
-   * First pass: the key pose is the carry's table posture with its legs and the
-   * bearer's stance fitted, not a whole-body fit of both bodies
-   * (`HumanBodyFit`); the borne centre is read with the arms at their clinical
-   * zero. The bearer tips by the pair's balance forward and sideways
-   * (`CarriedCouplingLoad.lean`); the capacity reads the moment along the
-   * facing alone (`HumanLoad.lean`).
+   * The named carries as keys of a body borne on others
+   * (`AutoMovieMotionHumanBearing.couple`): the borne regions each bearer hand
+   * grips (`HOLDS`), the nearer grips a short helper takes instead (`NEARER`),
+   * the carries that rest the borne body on the floor (`DRAGS`), the carry a
+   * second helper takes on the other side (`PAIRED`), and a carry's key built
+   * from its row (`key`).
    */
   export import CarriedCoupling = HumanCarriedCouplingSource;
-
-  /**
-   * The key pose of a coupled carry placed on its bearer: the bearer's stance
-   * and the borne legs changed least from the upright bearer and the carry's
-   * own legs so every hold's wrist goal lies within its arm, the borne resting
-   * region exactly on the bearer's, its turn about that point fitted to the
-   * row's hold places. `CarriedCoupling` builds the coupling on it.
-   */
-  export import CarriedCouplingFit = HumanCarriedCouplingFitSource;
-
-  /**
-   * The weight a coupled carry puts on its bearers: the bearing contacts'
-   * shares of the borne weight, each bearer's load for a layer's lean
-   * (`HumanLoad.lean`), the tip that balances a bearer the borne body rides,
-   * and the capacity a bearer's moment balance bounds. `CarriedCoupling` states
-   * the coupling these read.
-   */
-  export import CarriedCouplingLoad = HumanCarriedCouplingLoadSource;
-
-  /**
-   * The borne body of a coupled carry placed on its bearer: the carry's key
-   * posture, the region places both bodies are read at, the anchor bone the
-   * borne body rides, its posture carried by that bone at each instant and the
-   * bearer's hold places. `CarriedCoupling` states the coupling these read.
-   */
-  export import CarriedCouplingPose = HumanCarriedCouplingPoseSource;
-
   /**
    * The carrier's lean against the load of a carried person: a load on the back
    * brings the trunk forward, a load before the chest or pulled from ahead

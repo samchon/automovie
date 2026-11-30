@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarryHumanPosture,
   IAutoMovieMotionHumanPerformerReader,
@@ -10,10 +11,11 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
-import { HumanCarriedBearing } from "./HumanCarriedBearing";
-import { HumanCarriedBorne } from "./HumanCarriedBorne";
+import { HumanCarriedAct } from "./HumanCarriedAct";
 import { HumanCarriedData } from "./HumanCarriedData";
 import { HumanCarriedDrag } from "./HumanCarriedDrag";
 
@@ -53,7 +55,7 @@ export namespace HumanCarried {
       ): IAutoMovieMotionHumanActionPlan => {
         const { partner: by, hold: seconds } = context.params;
         const bone: AutoMovieHumanoidBone = context.params.on ?? "upperChest";
-        HumanCarriedBorne.lasting(seconds);
+        HumanBound.above("hold", seconds, 0, "s");
         if (by === context.subject)
           throw new AutoMovieMotionHumanRefusal({
             kind: "participant",
@@ -254,25 +256,24 @@ export namespace HumanCarried {
   };
 
   /*
-   * Be carried in a named carry: the body takes the carry's posture and rests
-   * on the carrier by every contact of the carry's coupled meeting
-   * (`HumanCarriedCoupling`): its resting region on the carrier's region and
-   * its held regions on the carrier's palms, each window with its load share,
-   * its clinging hands on the carrier's regions. The carrier performs `bearing`
-   * over their own action. The lift into the carry and the set-down are the
-   * `lift` and `setDown` seconds (`HumanCarriedLift`): the lift `TAKE` and no
-   * set-down when absent, the body rising before it crosses onto the carrier. A
-   * second helper named by `with` takes the other side of a carry that has one
-   * (`HumanCarriedCoupling.PAIRED`), and the body rests on both. A person named
-   * as their own carrier is refused on `by`, a second helper on a carry with no
-   * other side on `with`, and a borne mass no lean of a carrier balances on
-   * `mass` with the feasible mass.
+   * Be carried in a named carry: the body takes the carry's key and rests on
+   * its bearer by every contact the carry's solve gives it, each with its load
+   * share (`AutoMovieMotionHumanBearing.couple`). The bearer performs `bearing`
+   * with the same parameters. Over the first `lift` seconds (`TAKE` when
+   * absent) the body is lifted from where it stands onto the bearer, going up
+   * before it crosses; over the last `setDown` seconds (none when absent) it is
+   * set down on its feet below where it rode. A second helper named by `with`
+   * takes the other side of a carry that has one (`HumanCarriedCoupling.PAIRED`),
+   * and the body rests on both.
    *
-   * It lasts 2 s when `seconds` is absent, the lift and set-down inside it
-   * (`HumanCarriedBorne`, provisional).
+   * It lasts `hold` seconds, 2 when absent, the lift and the set-down inside
+   * them. Refused: no bearer, or the person named as their own (`partner`); a
+   * second helper on a carry with no other side (`with`); a lift and set-down
+   * that leave nothing to hold (`lift`); and the couple's refusals, such as a
+   * borne mass no lean of the bearer balances (`extra`).
    */
   export const borne: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCarried.IBorne> =
-    {
+    AutoMovieMotionHumanAuthoring.law({
       name: "borne",
       interrupts: {
         any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
@@ -280,26 +281,25 @@ export namespace HumanCarried {
       yields: ["head"],
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBorne>,
-      ): IAutoMovieMotionHumanActionPlan => HumanCarriedBorne.plan(context),
-    };
+      ): IAutoMovieMotionHumanAuthoring.IAct =>
+        HumanCarriedAct.borne(context, CARRIES, TAKE),
+    });
 
   /*
-   * Hold a person in a named carry: the carrier's hands where the carry takes
-   * the carried body. Performed over the carrier's own action
-   * (`carrier.walk(...).over((o) => o.registered("bearing", ...))`), it claims
-   * only the arms that hold. With two helpers each names the other by `beside`,
-   * the one whose carry is the other side's being the second. With the carried
-   * person named and the hold performed as an action of its own, the carrier
-   * tips about its feet by the pair's own balance as its hands take the body
-   * (`HumanCarriedCouplingLoad.lean`); over a walk, which keeps its trunk, the
-   * composition schedules that tip as a layer (`HumanCarriedLean.coupled`), and
-   * with no person named the table's lean (`HumanCarriedLean.layer`).
+   * Hold a person in a named carry: the bearer's hands reach the carry's holds
+   * on the person named by `of` over the lift, hold them, and let go over the
+   * set-down, with the same parameters as that person's `borne`. Performed over
+   * the bearer's own action (`carrier.walk(...).over((o) => o.registered(
+   * "bearing", ...))`), it claims only the arms that hold; performed alone, a
+   * lone bearer also takes the carry's stance and tips about its feet by the
+   * pair's balance. With two helpers each names the other by `beside`, the one
+   * whose carry is the other side's being the second.
    *
-   * It lasts 2 s when `seconds` is absent; the carrier's hands take their hold
-   * in 0.4 s (`HumanCarried.TAKE`, provisional).
+   * It lasts `hold` seconds, 2 when absent. Refused: no person carried named
+   * (`of`), and as `borne` refuses.
    */
   export const bearing: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCarried.IBearing> =
-    {
+    AutoMovieMotionHumanAuthoring.law({
       name: "bearing",
       interrupts: {
         any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
@@ -307,15 +307,17 @@ export namespace HumanCarried {
       overlay: true,
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBearing>,
-      ): IAutoMovieMotionHumanActionPlan => HumanCarriedBearing.plan(context),
-    };
+      ): IAutoMovieMotionHumanAuthoring.IAct =>
+        HumanCarriedAct.bearing(context, CARRIES, TAKE),
+    });
 
   /*
-   * Seconds the carrier's hands take to reach their hold (provisional).
+   * Seconds the body takes to be lifted onto its bearer, and the bearer's hands
+   * to reach their holds, when the carry states none (provisional, missing: the
+   * duration of a carrier's pick-up into each named carry).
    */
   export const TAKE: number = 0.4;
 }
-
 /*
  * Where a straddling rider's shins hang from its seat, an arm's length from the
  * carrier's resting region, toward the hand's side: the leg drawn in its own

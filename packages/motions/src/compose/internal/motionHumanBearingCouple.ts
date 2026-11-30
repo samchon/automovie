@@ -155,7 +155,7 @@ export function motionHumanBearingCouple<Instant extends string>(
  */
 function borne(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBearing.ICouple,
+  props: IAutoMovieMotionHumanBearing.ICouple<string>,
   coupling: IAutoMovieMotionCoupling,
   at: Record<"reach" | "from" | "to" | "back", number>,
   duration: number,
@@ -252,27 +252,79 @@ function borne(
       ),
     );
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const stood: IAutoMovieMotionHumanPosture = {
-      root: {
-        x: below.x,
-        y: entry.root.y - enteredRoot.position.y,
-        z: below.z,
-      },
-      ...humanPostureHeading.angles(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(HumanFrame.turn(enteredRoot.yaw)),
-          turnHumanPosture(entry).rotation,
-        ),
-      ),
-      joints: entry.joints,
-      limbs: {},
-      ...(entry.digits === undefined ? {} : { digits: entry.digits }),
+    // The floor the person entered on, in the bearer's root frame at `to`.
+    const floor: number = entry.root.y - bearerRoot.position.y;
+    const way: IAutoMovieMotionHumanBearing.ICoupleDown = props.down ?? {
+      type: "stand",
     };
+    const ground: IAutoMovieMotionFrameTarget = {
+      type: "root",
+      entity: props.partners.bearer,
+    };
+    // Standing: the person's own entry posture, as entered beside the
+    // bearer. Lying: the body at rest laid on the floor along the heading it
+    // rode, its root a half chest depth up on its back or front and a half
+    // shoulder width up on a side.
+    const lying: boolean = way.type === "lie";
+    const side: IAutoMovieMotionHumanBearing.IDownLie["side"] =
+      way.type === "lie" ? (way.side ?? "supine") : undefined;
+    const target: IAutoMovieMotionHumanPosture = lying
+      ? {
+          root: {
+            x: below.x,
+            y:
+              floor +
+              (side === "left" || side === "right"
+                ? context.body.measure.shoulderHalfWidth
+                : context.body.measure.chestDepth / 2),
+            z: below.z,
+          },
+          yaw:
+            HumanFrame.heading(turnHumanPosture(leaving).rotation) -
+            bearerRoot.yaw,
+          pitch: side === "prone" ? 90 : side === "supine" ? -90 : 0,
+          roll: side === "left" ? -90 : side === "right" ? 90 : 0,
+          joints: {},
+          limbs: {},
+        }
+      : {
+          root: {
+            x: below.x,
+            y: floor,
+            z: below.z,
+          },
+          ...humanPostureHeading.angles(
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineQuaternion.inverse(
+                HumanFrame.turn(enteredRoot.yaw),
+              ),
+              turnHumanPosture(entry).rotation,
+            ),
+          ),
+          joints: entry.joints,
+          limbs: {},
+          ...(entry.digits === undefined ? {} : { digits: entry.digits }),
+        };
     const down: ReturnType<typeof AutoMovieMotionHumanBase.settle> =
       AutoMovieMotionHumanBase.settle(context, {
         phases: props.phases,
-        posture: stood,
-        frame: { type: "root", entity: props.partners.bearer },
+        posture: target,
+        frame: ground,
+        // A lowering brings the hips down to the floor's height at the
+        // window's middle, while the trunk is still half upright, so the
+        // body slides down the bearer's thigh and the head reaches the floor
+        // last (Clinical Skills 3.7; UCSF catch-and-glide).
+        ...(lying
+          ? {
+              via: [
+                {
+                  type: "offset",
+                  of: ground,
+                  transform: { position: target.root, rotation: IDENTITY },
+                } satisfies IAutoMovieMotionFrameTarget,
+              ],
+            }
+          : {}),
         before: ridden,
         from: props.to,
         to: props.back ?? props.to,
@@ -365,7 +417,7 @@ function borne(
  */
 function bearer(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanBearing.ICouple,
+  props: IAutoMovieMotionHumanBearing.ICouple<string>,
   coupling: IAutoMovieMotionCoupling,
   at: Record<"reach" | "from" | "to" | "back", number>,
   duration: number,
@@ -660,7 +712,7 @@ function bearer(
  * the key so two couplings of one cast never share a record.
  */
 function kind(
-  props: IAutoMovieMotionHumanBearing.ICouple,
+  props: IAutoMovieMotionHumanBearing.ICouple<string>,
   cast: readonly CastRole[],
 ): IAutoMovieMotionMeetingKind {
   return {

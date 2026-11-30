@@ -76,9 +76,9 @@ export namespace AutoMovieMotionHumanBearing {
    * @throws {AutoMovieMotionHumanRefusal} `base`, `reach`, `affordance`,
    *   `participant` or `parameter`, as above.
    */
-  export function bear(
+  export function bear<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanBearing.IBear,
+    props: IAutoMovieMotionHumanBearing.IBear<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     return motionHumanSupportBear(context, props);
   }
@@ -105,7 +105,8 @@ export namespace AutoMovieMotionHumanBearing {
    * instants the body rests on its bearers; `reach` and `back`, the instants a
    * bearer's hands leave for their holds and are back at rest, and the borne
    * body's lift begins and its set-down ends (absent: `from` and `to`, no lift
-   * or set-down).
+   * or set-down); `down`, how the body is set down, on its feet or lying on a
+   * side (absent: on its feet).
    *
    * The group is solved once, as a pure function of the bodies and the keys:
    * the borne key pose placed with its resting region on the bearer's region
@@ -129,18 +130,23 @@ export namespace AutoMovieMotionHumanBearing {
    * its bearer or the floor. The set-down, `[to, back]`, settles the body from
    * the ride into its own entry posture, standing on the floor straight below
    * where it rode, in the first bearer's root frame and with no via point; the
-   * ride's movement fades out as the stand fades in. With `reach` or `back`
-   * absent, that span is left out and the body only rides. A bearer's part lays
-   * each holding palm on its held region in that bone's frame from `reach` to
-   * `back`, shapes the hand as the hold asks, and adds the palm's grip window.
-   * A hand clasped on the other bearer holds the place that bearer's region has
-   * at the key, fixed in the frames both bearers keep, so neither reads the
-   * other live; each clasp adds a grip window on the other bearer over the
-   * hold, so both bearers declare the clasp from their sides (the two-hand and
-   * four-hand seats, US Army MD0001 §2-21 and §2-22). A lone first bearer also
-   * takes the key stance and tips about its feet by the pair's balance, as a
-   * `balance`-stage modifier that rises over the reach and falls after the
-   * release. Two helpers keep their own stances.
+   * ride's movement fades out as the stand fades in. With `down` lying, the
+   * set-down lays the body at rest on the floor along the heading it rode, its
+   * root a half chest depth up on its back or front and a half shoulder width
+   * up on a side, through one via point that brings the hips to the floor's
+   * height at mid-window while the trunk is still half upright, so the body
+   * slides down the bearer's thigh and the head reaches the floor last. With
+   * `reach` or `back` absent, that span is left out and the body only rides. A
+   * bearer's part lays each holding palm on its held region in that bone's
+   * frame from `reach` to `back`, shapes the hand as the hold asks, and adds
+   * the palm's grip window. A hand clasped on the other bearer holds the place
+   * that bearer's region has at the key, fixed in the frames both bearers keep,
+   * so neither reads the other live; each clasp adds a grip window on the other
+   * bearer over the hold, so both bearers declare the clasp from their sides
+   * (the two-hand and four-hand seats, US Army MD0001 §2-21 and §2-22). A lone
+   * first bearer also takes the key stance and tips about its feet by the
+   * pair's balance, as a `balance`-stage modifier that rises over the reach and
+   * falls after the release. Two helpers keep their own stances.
    *
    * Refusals:
    *
@@ -164,7 +170,10 @@ export namespace AutoMovieMotionHumanBearing {
    * shares; the parent constraint at a key offset for the riding body, as a
    * held object keeps its offset in the hand; the two-hand and four-hand seat
    * carries of US Army MD0001 (Emergency Medical Care, §2-21 and §2-22) for the
-   * clasped seat.
+   * clasped seat; the controlled lowering of a falling person (never caught or
+   * held up: the helper behind, the body slid down the helper's thigh, the head
+   * protected first) of Clinical Skills for Health Professionals §3.7 and the
+   * UCSF catch-and-glide guide for the lying set-down.
    *
    * @param context The occurrence's context.
    * @param props The role, the performers, the keys, the extra load and the

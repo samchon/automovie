@@ -235,7 +235,7 @@ export namespace HumanCarriedCouplingLoad {
 
     // The first bearer stands in the stance the key pose was placed on; a
     // further one stands upright. Both are read on the same fitted stance
-    // `HumanCarriedCoupling.couple` stated the coupling's frames on, so the
+    // `HumanCarriedCouplingCouple.couple` stated the coupling's frames on, so the
     // anchor, the centre and the feet are one posture's.
     const bones: Bones =
       key ??
