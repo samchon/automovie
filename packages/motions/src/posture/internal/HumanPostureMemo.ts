@@ -332,6 +332,7 @@ const DIGIT: Write<IAutoMovieHumanDigitGoal> = fields<IAutoMovieHumanDigitGoal>(
     point: VECTOR,
     normal: VECTOR,
     surface: TEXT,
+    slide: FLAG,
     on: TEXT,
     contact: FLAG,
   },
