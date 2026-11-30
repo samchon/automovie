@@ -125,14 +125,18 @@ export namespace HumanTravelLeaf {
           phases,
           base: AutoMovieMotionHumanBase.stand(context, { phases }),
           parts: [
-            AutoMovieMotionHumanGrip.on(context, {
-              phases,
-              target: handle,
-              side,
-              from: "start",
-              at: "held",
-              take: false,
-            }),
+            AutoMovieMotionHumanGrip.on(
+              context,
+              {
+                phases,
+                target: handle,
+                side,
+                from: "start",
+                at: "held",
+                take: false,
+              },
+              { fitDigits: true },
+            ),
           ],
         };
       },

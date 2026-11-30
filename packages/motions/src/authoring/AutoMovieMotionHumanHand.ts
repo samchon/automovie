@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineMotionStack,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -48,6 +49,105 @@ import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { humanFrameScope } from "./internal/humanFrameScope";
+
+interface IClosingApproach {
+  from: number;
+  peak: number;
+  joints: IAutoMovieMotionHumanPosture["joints"];
+}
+
+type DigitAngles = NonNullable<IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone]>;
+
+/*
+ * Bind both ends of each digit segment and fit their shared aperture instant.
+ * A clinical angle moves by its displacement times the minimum-jerk share.
+ * Its peak speed is that displacement times the profile's midpoint rate over
+ * the segment duration. The registered performance gate caps it at 900°/s.
+ */
+function prepareClosingApproach(
+  approach: IClosingApproach,
+  initial: IAutoMovieMotionHumanPosture["joints"],
+  target: IAutoMovieMotionHumanPosture["joints"],
+  digits: ReadonlySet<AutoMovieHumanoidBone>,
+  closed: number,
+  closure: number,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  seconds: number,
+) => IAutoMovieMotionHumanPosture {
+  const zero: DigitAngles = [0, 0, 0];
+  const tracks = [];
+  let openingTravel: number = 0;
+  let closingTravel: number = 0;
+  for (const bone of digits) {
+    const held: DigitAngles | undefined = target[bone];
+    if (held === undefined) continue;
+    const entry: DigitAngles = initial[bone] ?? zero;
+    const open: DigitAngles = approach.joints[bone] ?? entry;
+    tracks.push({ bone, entry, open, held });
+    openingTravel = Math.max(openingTravel, digitTravel(entry, open));
+    closingTravel = Math.max(closingTravel, digitTravel(open, held));
+  }
+  const rate: number = AutoMovieEngineMotionSampling.minimumJerkRate(0.5) / 900;
+  const earliest: number = approach.from + openingTravel * rate;
+  const latest: number = closed - closingTravel * rate;
+  if (earliest > latest)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "at",
+      value: closed,
+      feasible: {
+        kind: "range",
+        minimum: earliest + closingTravel * rate,
+        maximum: null,
+        unit: "s",
+      },
+      reason: "the fingers cannot open and close by the grip instant within 900°/s",
+      fix: "allow more time before closing the grip",
+    });
+  const peak: number = Math.max(
+    earliest,
+    Math.min(
+      latest,
+      closed - closure,
+      approach.from + approach.peak * (closed - approach.from),
+    ),
+  );
+  return (posture, seconds) => {
+    if (seconds <= approach.from) return posture;
+    const opening: boolean = seconds < peak;
+    const share: number =
+      seconds >= closed
+        ? 1
+        : AutoMovieEngineMotionSampling.minimumJerkShare(
+            opening
+              ? (seconds - approach.from) / (peak - approach.from)
+              : (seconds - peak) / (closed - peak),
+          );
+    const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
+    for (const { bone, entry, open, held } of tracks) {
+      const from: DigitAngles = opening ? entry : open;
+      const to: DigitAngles = opening ? open : held;
+      joints[bone] =
+        share === 1
+          ? to
+          : [
+              from[0] + (to[0] - from[0]) * share,
+              from[1] + (to[1] - from[1]) * share,
+              from[2] + (to[2] - from[2]) * share,
+            ];
+    }
+    return { ...posture, joints };
+  };
+}
+
+function digitTravel(from: DigitAngles, to: DigitAngles): number {
+  return Math.max(
+    Math.abs(to[0] - from[0]),
+    Math.abs(to[1] - from[1]),
+    Math.abs(to[2] - from[2]),
+  );
+}
 
 /**
  * The hand's shapes and its digits: a named shape held over a window, the
@@ -346,6 +446,7 @@ export namespace AutoMovieMotionHumanHand {
    *
    * @param context The occurrence's context.
    * @param props The phases, the hand, the site, the grip kind and the window.
+   * @param approach Fit the aperture and closure to one speed-bounded reach.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` on `target` for a prop
    *   with no solid: give the prop its shapes, or hold a hand shape with
@@ -356,6 +457,7 @@ export namespace AutoMovieMotionHumanHand {
   export function close<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IClose<Instant>,
+    approach?: IClosingApproach,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const solid: ISolids = solidsOf(context, props.target, props.side);
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
@@ -367,15 +469,16 @@ export namespace AutoMovieMotionHumanHand {
       props.until === undefined
         ? props.phases.duration
         : props.phases.at(props.until);
-    const from: number = Math.max(0, closed - closure);
+    const closingFrom: number = Math.max(0, closed - closure);
+    const from: number = approach?.from ?? closingFrom;
     const to: number =
       props.until === undefined
         ? props.phases.duration
         : Math.min(props.phases.duration, opened + opening);
     const influence: IAutoMovieMotionInfluence = {
-      from,
+      from: closingFrom,
       to,
-      rise: closed - from,
+      rise: closed - closingFrom,
       fall: to - Math.min(opened, to),
       peak: 1,
     };
@@ -398,6 +501,7 @@ export namespace AutoMovieMotionHumanHand {
     const reads: ReadonlySet<AutoMovieHumanoidBone> =
       new Set<AutoMovieHumanoidBone>([wrist]);
     let target: IAutoMovieMotionHumanPosture["joints"] | undefined;
+    let fitted: ReturnType<typeof prepareClosingApproach> | undefined;
     function solve(before: IAutoMovieMotionHumanPrimitive.Reader): void {
       const placed: IAutoMovieResolvedBone = humanFrameScope
         .posed(context.body, before(closed), reads)
@@ -407,7 +511,7 @@ export namespace AutoMovieMotionHumanHand {
         rotation: placed.worldRotation,
       };
       const start: IAutoMovieMotionHumanPosture["joints"] = {};
-      const begun: IAutoMovieMotionHumanPosture = before(from);
+      const begun: IAutoMovieMotionHumanPosture = before(closingFrom);
       for (const bone of digits)
         if (begun.joints[bone] !== undefined) start[bone] = begun.joints[bone]!;
       target = HumanGrip.close(
@@ -418,6 +522,15 @@ export namespace AutoMovieMotionHumanHand {
         solid.colliders(closed, before),
         start,
       ).joints;
+      if (approach !== undefined)
+        fitted = prepareClosingApproach(
+          approach,
+          before(from).joints,
+          target,
+          digits,
+          closed,
+          closure,
+        );
     }
     return AutoMovieMotionHumanAuthoring.part({
       primitives: [
@@ -432,6 +545,10 @@ export namespace AutoMovieMotionHumanHand {
             seconds: number,
             before?: IAutoMovieMotionHumanPrimitive.Reader,
           ): IAutoMovieMotionHumanPosture => {
+            if (approach !== undefined && seconds <= closed) {
+              if (fitted === undefined && before !== undefined) solve(before);
+              return fitted?.(posture, seconds) ?? posture;
+            }
             const share: number = AutoMovieEngineMotionStack.weight(
               influence,
               seconds,

@@ -239,6 +239,7 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * @param context The occurrence's context.
    * @param props The site, the hand, the instants, the stages and the options.
+   * @param options Fit the aperture and closure to the given reach when requested.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `reach` on `affordance` as `at`
    *   refuses a prop site (an affordance the prop does not declare, a prop with
@@ -260,6 +261,7 @@ export namespace AutoMovieMotionHumanGrip {
   export function on<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+    options?: { fitDigits?: true },
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const duration: number = props.phases.duration;
     const at: number = props.phases.at(props.at);
@@ -411,14 +413,18 @@ export namespace AutoMovieMotionHumanGrip {
         ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
       });
     const close: IAutoMovieMotionHumanAuthoring.IPart =
-      AutoMovieMotionHumanHand.close(context, {
-        phases: props.phases,
-        side: props.side,
-        target: props.target,
-        ...(props.grip === undefined ? {} : { grip: props.grip }),
-        at: props.at,
-        ...(props.release === undefined ? {} : { until: props.release }),
-      });
+      AutoMovieMotionHumanHand.close(
+        context,
+        {
+          phases: props.phases,
+          side: props.side,
+          target: props.target,
+          ...(props.grip === undefined ? {} : { grip: props.grip }),
+          at: props.at,
+          ...(props.release === undefined ? {} : { until: props.release }),
+        },
+        options?.fitDigits ? { from: start, peak, joints: grasp.open } : undefined,
+      );
     const site: string = props.target.site;
     const entity: string = props.target.entity ?? context.subject;
     const claim: IAutoMovieMotionHumanAuthoring.IPart =
@@ -450,7 +456,9 @@ export namespace AutoMovieMotionHumanGrip {
       reach,
       close,
       AutoMovieMotionHumanAuthoring.part({
-        modifiers: [preshape(props.side, grasp.open, start, at, peak)],
+        modifiers: options?.fitDigits
+          ? []
+          : [preshape(props.side, grasp.open, start, at, peak)],
         events: [
           { name: "grip", share: at / duration },
           ...(release === undefined
