@@ -24,16 +24,16 @@ import { restCrossedArms } from "./restCrossedArms";
  *   half the hip-to-waist height, midway to the waist, fingers forward along
  *   the iliac crest (the region's +X), elbow out (akimbo).
  * - `crossed`: each palm on the front of the other upper arm, fingers round
- *   its outside, the right forearm over the left, at the place
- *   `restCrossedArms` sets with both upper arms: the left palm's on the
- *   chest, the right palm's on the left upper arm, so only the right hand
- *   waits on the other arm.
+ *   its outside, the right forearm over and in front of the left, at the
+ *   place `restCrossedArms` sets with both upper arms, stated on the chest so
+ *   neither hand waits on the other arm.
  * - `claspedFront`: the named `clasp` place, the right palm on the back of the
  *   left hand.
  * - `claspedBehind`: parade rest; the back of the left hand on the lower back,
  *   fingers across toward the right, and the back of the right hand in the
  *   left palm, its fingers across toward the left.
- * - `behindHead`: the named `behindHead` place, fingers toward the midline.
+ * - `behindHead`: the named `behindHead` place, fingers along its +Z, toward
+ *   the midline and up, the fingertips meeting there.
  * - `chinRest`: the top of the fist under the chin; with both hands, the
  *   named `chinOnFists` place, the fists stacked.
  * - `elbowSupport`: the palm under the point of the other elbow, while that
@@ -56,10 +56,6 @@ export function restGoal(
     side,
     surface: "palm",
   };
-  // A turn toward +X points the right hand's fingers inward, across the
-  // body, and the left's outward.
-  const inward: IAutoMovieQuaternion =
-    side === "right" ? TOWARD_X : TOWARD_MINUS_X;
   switch (places[side]) {
     case "side":
       return undefined;
@@ -116,7 +112,6 @@ export function restGoal(
         effector: palm,
         target: { type: "place", name: "behindHead", side },
         align: "contact",
-        offset: { position: ORIGIN, rotation: inward },
       };
     case "chinRest":
       return {

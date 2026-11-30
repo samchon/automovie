@@ -19,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { stand } from "../../compose/locomotion/stand";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -36,35 +35,36 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * migration onto `Reach` (`restCrossedArms.ts` at 17f76734a^).
  *
  * Each palm lies on the front of the other upper arm, fingers round its
- * outside. The right forearm lies over the left: the right palm lies higher
- * on the left upper arm and the left palm lower on the right one, each moved
- * from `ALONG` of the way to the elbow by one shift, the least that leaves
- * the two forearms' axes a forearm's diameter apart, so they cross in touch
- * (the pre-migration law moved each by a forearm's diameter over the upper
- * arm's fall, the same separation for level elbows), but no farther than
- * brings the lower palm to the elbow. Where the elbows bend to their wrists
- * that cap binds: on an average man the axes stay about 60 mm apart, and the
- * forearms rest on each other (the law's declared forearm rest). Each elbow
- * is bent down and forward of its shoulder by the least forward hang of at
- * least `FLEXION` whose forearms both clear the trunk's colliders by the
- * forearm's radius and the skin the tangle audit allows
+ * outside, moved from `ALONG` of the way to the elbow: the right palm down to
+ * the left elbow and the left palm as far up the right upper arm, as the
+ * pre-migration law moved them apart to part the forearms. The palm lower on
+ * its arm lies nearer that arm's forward elbow, so its own forearm lies in
+ * front: the right forearm lies over the left, in front of it, as folded arms
+ * stack them. No study or pose library within reach measures folded arms, so
+ * the stacking is a design: two forearms whose wrists lie on each other's
+ * arm, both hung alike, cross no more than about 61 mm apart on an average
+ * man, short of the 82 mm two forearms take, and only hanging the right arm
+ * farther forward than the left carries its forearm farther in front. The
+ * left arm hangs forward of its shoulder by the least hang of at least
+ * `FLEXION` whose forearms both clear the trunk's colliders by the forearm's
+ * radius and the skin the tangle audit allows
  * (`AutoMovieMotionHumanAuditSkin.BUILT`), so the planner never lifts a
- * forearm off the chest (the pre-migration law cleared the sternum at the
- * elbow alone), at most `AHEAD`. Every arm is placed in closed form: its
- * elbow is the point of
- * its two-bone circle for its wrist nearest the elbow so bent, by the law of
- * cosines and the turn toward a pole, as ozz-animation's two-bone job places
- * a limb (`src/animation/runtime/ik_two_bone_job.cc`, MIT, 744eb9d99f60;
+ * forearm off the chest; the right arm hangs farther forward by the least
+ * more that leaves the forearms' axes a diameter apart less that skin, so the
+ * right forearm rests on the left within it; neither more than `AHEAD`.
+ * Every arm is placed in closed form: its elbow is the point of its two-bone
+ * circle for its wrist nearest the elbow so hung, by the law of cosines and
+ * the turn toward a pole, as ozz-animation's two-bone job places a limb
+ * (`src/animation/runtime/ik_two_bone_job.cc`, MIT, 744eb9d99f60;
  * `AutoMovieEngineKinematics.solveTwoBoneIK`). Since each wrist lies on the
- * other arm, both are placed in turn until neither elbow moves by more than
- * a micrometre. The shift and the hang are each found by bisection to 10 um.
+ * other arm, both are placed in turn until neither elbow moves by more than a
+ * micrometre. Both hangs are found by bisection to 10 um.
  *
- * The left palm's place is stated on the `chest` link, the bone both
- * shoulders hang from, so it rides the trunk as the arms do. The right palm's
- * place is stated on the left upper arm, read with the left arm resolved to
- * its place once, so the right hand rides the left arm and the left arm is
- * fitted first. Each elbow's pole is its placed elbow on the chest; it lies on
- * the arm's solution circle, so the arm solves to the place set here.
+ * Both palms' places are stated on the `chest` link, the bone both shoulders
+ * hang from, so they ride the trunk as the arms do and neither waits on the
+ * other arm: a place on the other arm would let the planner carry it off with
+ * that arm. Each elbow's pole is its placed elbow on the chest; it lies on the
+ * arm's solution circle, so each arm solves to the place set here.
  * Parameter body: The body.
  * Returns: Both arms' palm places and elbow poles, prepared once per body.
  */
@@ -144,12 +144,19 @@ function prepare(
     right: arm(body, bones, "right"),
   };
 
-  // Both arms at one forward hang and one shift, each elbow placed in closed
-  // form for the wrist its palm sets on the other arm.
-  function placed(forward: number, shift: number): IPlacedArms {
+  // The palms' move along the upper arms from `ALONG`: the right palm down
+  // to the left elbow, the left palm up the right arm as far.
+  const shift: number =
+    (1 - restCrossedArms.ALONG) * Math.min(arms.left.upper, arms.right.upper);
+
+  // Both arms at their forward hangs, each elbow placed in closed form for
+  // the wrist its palm sets on the other arm.
+  function placed(
+    forward: Readonly<Record<AutoMovieHumanSide, number>>,
+  ): IPlacedArms {
     const poles: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: pole(arms.left, forward),
-      right: pole(arms.right, forward),
+      left: pole(arms.left, forward.left),
+      right: pole(arms.right, forward.right),
     };
     const elbows: Record<AutoMovieHumanSide, IAutoMovieVector3> = { ...poles };
     let places: Record<AutoMovieHumanSide, IPlace> = laid(elbows);
@@ -184,45 +191,41 @@ function prepare(
           arms.right,
           arms.right.shoulder,
           at.right,
-          shift,
-        ),
-        right: place(
-          arms.right,
-          arms.left,
-          arms.left.shoulder,
-          at.left,
           -shift,
         ),
+        right: place(arms.right, arms.left, arms.left.shoulder, at.left, shift),
       };
     }
   }
-  // The forearms' axes at a hang and a shift, elbow to wrist.
+  // The forearms' axes, elbow to wrist.
   function forearms(at: IPlacedArms): Record<AutoMovieHumanSide, IAxis> {
     return {
       left: [at.elbows.left, wrist(arms.left, at.places.left)],
       right: [at.elbows.right, wrist(arms.right, at.places.right)],
     };
   }
-  // The least shift at a hang whose forearm axes lie a diameter apart, or,
-  // where none does, the shift that brings the lower palm to the elbow.
-  function separated(forward: number): ISeparated {
-    const most: number =
-      (1 - restCrossedArms.ALONG) * Math.min(arms.left.upper, arms.right.upper);
-    const shift: number = halve(0, most, (value: number): boolean => {
-      const axes: Record<AutoMovieHumanSide, IAxis> = forearms(
-        placed(forward, value),
-      );
-      return (
-        AutoMovieEngineMath.segmentSegmentDistance(
-          axes.left[0],
-          axes.left[1],
-          axes.right[0],
-          axes.right[1],
-        ) <
-        2 * radius
-      );
-    });
-    return { shift, at: placed(forward, shift) };
+  // The left arm at a forward hang and the right arm hung forward by the
+  // least more that leaves the forearms' axes a diameter apart less the
+  // skin, the right forearm in front, or as far forward as an arm may hang.
+  function stacked(forward: number): IPlacedArms {
+    const most: number = restCrossedArms.AHEAD * arms.right.upper;
+    function at(extra: number): IPlacedArms {
+      return placed({ left: forward, right: Math.min(most, forward + extra) });
+    }
+    return at(
+      halve(0, Math.max(0, most - forward), (extra: number): boolean => {
+        const axes: Record<AutoMovieHumanSide, IAxis> = forearms(at(extra));
+        return (
+          AutoMovieEngineMath.segmentSegmentDistance(
+            axes.left[0],
+            axes.left[1],
+            axes.right[0],
+            axes.right[1],
+          ) <
+          2 * radius - AutoMovieMotionHumanAuditSkin.BUILT
+        );
+      }),
+    );
   }
   // How far the nearer forearm's axis passes outside the trunk's colliders
   // by more than the forearm's radius.
@@ -243,52 +246,35 @@ function prepare(
           );
     return least;
   }
-  const upper: number = Math.min(arms.left.upper, arms.right.upper);
   const forward: number = halve(
-    upper * Math.sin((restCrossedArms.FLEXION * Math.PI) / 180),
-    restCrossedArms.AHEAD * upper,
+    arms.left.upper * Math.sin((restCrossedArms.FLEXION * Math.PI) / 180),
+    restCrossedArms.AHEAD * arms.left.upper,
     (value: number): boolean =>
-      clearance(separated(value).at) < AutoMovieMotionHumanAuditSkin.BUILT,
+      clearance(stacked(value)) < AutoMovieMotionHumanAuditSkin.BUILT,
   );
-  const { shift, at: crossed }: ISeparated = separated(forward);
+  const crossed: IPlacedArms = stacked(forward);
 
-  // The left arm resolved to its place, and the right palm laid on that
-  // upper arm as it stands, stated on the upper arm itself, so the right hand
-  // rides the left arm; the left palm is stated on the chest.
-  const left: IPlace = crossed.places.left;
-  const solved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, {
-      ...posture,
-      limbs: {
-        ...posture.limbs,
-        leftArm: AutoMovieMotionHumanArmTarget.goal(body, "left", {
-          surface: "palm",
-          shape: "relaxed",
-          point: left.point,
-          rotation: left.hand,
-          bend: crossed.elbows.left,
-          offset: arms.left.palm.point,
-        }),
-      },
-    }),
-  );
-  const carrier: IAutoMovieResolvedBone = solved.get("leftUpperArm")!;
-  const right: IPlace = place(
-    arms.right,
-    arms.left,
-    carrier.worldPosition,
-    solved.get("leftLowerArm")!.worldPosition,
-    -shift,
-  );
+  // Both palms' places are stated on the chest, the bone both shoulders hang
+  // from, so each rides the trunk as the arms do and neither waits on the
+  // other arm.
   const chest: IAutoMovieResolvedBone = bones.get("chest")!;
   return {
     left: {
-      palm: on("chest", chest, left.point, left.frame),
+      palm: on(
+        "chest",
+        chest,
+        crossed.places.left.point,
+        crossed.places.left.frame,
+      ),
       elbow: on("chest", chest, crossed.elbows.left, IDENTITY),
     },
     right: {
-      palm: on("leftUpperArm", carrier, right.point, right.frame),
+      palm: on(
+        "chest",
+        chest,
+        crossed.places.right.point,
+        crossed.places.right.frame,
+      ),
       elbow: on("chest", chest, crossed.elbows.right, IDENTITY),
     },
   };
@@ -642,23 +628,7 @@ interface IPlace {
 type IAxis = readonly [IAutoMovieVector3, IAutoMovieVector3];
 
 /*
- * Both arms placed at one forward hang and the least shift that separates
- * their forearms there.
- */
-interface ISeparated {
-  /*
-   * The shift, metres along the upper arm.
-   */
-  shift: number;
-
-  /*
-   * The arms placed.
-   */
-  at: IPlacedArms;
-}
-
-/*
- * Both arms placed at one forward hang and one shift.
+ * Both arms placed at their forward hangs.
  */
 interface IPlacedArms {
   /*

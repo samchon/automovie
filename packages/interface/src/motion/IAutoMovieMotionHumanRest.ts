@@ -12,13 +12,13 @@
  *   fingers down, as a hand slipped into a front pocket shows from outside.
  * - `hip`: the palm on the side of the pelvis midway between the hip region and
  *   the waist, fingers forward, elbow out (akimbo).
- * - `crossed`: arms folded, the right forearm over the left. Each palm lies on
- *   the front of the other upper arm, fingers round its outside: the right palm
- *   higher and the left palm lower than three quarters of the way to the elbow,
- *   by as much as parts the forearms, the lower palm at most at the elbow, so
- *   the forearms cross in front of the lower chest, one resting on the other,
- *   as the rest law placed them before its migration (`restCrossedArms`,
- *   17f76734a^).
+ * - `crossed`: arms folded, the right forearm over and in front of the left. Each
+ *   palm lies on the front of the other upper arm, fingers round its outside:
+ *   the right palm down at the left elbow and the left palm as far up the right
+ *   upper arm from three quarters of the way to its elbow, as the rest law
+ *   moved them apart before its migration (`restCrossedArms`, 17f76734a^), and
+ *   the right arm hangs farther forward, so the forearms cross in front of the
+ *   lower chest, the right resting on the left.
  * - `claspedFront`: the hands folded before the body, the right palm on the back
  *   of the left hand.
  * - `claspedBehind`: parade rest; the back of the left hand on the lower back,

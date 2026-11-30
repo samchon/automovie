@@ -35,8 +35,8 @@ import { restGoal } from "./restGoal";
  * `hold` seconds. Two moving hands are fitted together (`Reach.both`), which
  * orders goals that lie on the other arm or hand; one moving hand reaches alone
  * (`Reach.arm`). Crossed arms, each palm on the other arm, are set together
- * before either moves (`restCrossedArms`), so only the right hand's place
- * waits on the other arm. A hand at `side` is not moved. Over a carrier the
+ * before either moves (`restCrossedArms`), so neither place waits on the
+ * other arm. A hand at `side` is not moved. Over a carrier the
  * rest is an overlay on the carried body.
  *
  * Events: `reach` at the start, `placed` once both hands arrive.
