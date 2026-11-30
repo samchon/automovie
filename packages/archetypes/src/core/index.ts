@@ -23,7 +23,6 @@ export * from "./AutoMovieArchetypeRide";
 export * from "./AutoMovieArchetypeSea";
 export * from "./AutoMovieArchetypeSite";
 export * from "./AutoMovieArchetypeSpan";
-export * from "./AutoMovieArchetypeTrack";
 export * from "./AutoMovieArchetypeUnits";
 export * from "./IAutoMovieArchetypeBand";
 export * from "./IAutoMovieArchetypeProps";

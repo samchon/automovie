@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { getUp } from "../../floor/internal/getUp";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { treeClimbRouteForms } from "./treeClimbRouteForms";
 import { treeLimbs } from "./treeLimbs";
 
@@ -303,16 +303,16 @@ export namespace treeClimbRoute {
         };
       }
       return [
-        { holds: [from, to], event: "floor", prefer: getUp.POSES.stood },
+        { holds: [from, to], event: "floor", prefer: getUpPoses.POSES.stood },
         {
           holds: [leftFloor, to],
           event: "stepLeft",
-          prefer: getUp.POSES.stood,
+          prefer: getUpPoses.POSES.stood,
         },
         {
           holds: [leftFloor, rightFloor],
           event: "stepRight",
-          prefer: getUp.POSES.stood,
+          prefer: getUpPoses.POSES.stood,
         },
         { holds: [leftFloor, rightFloor, ...grips], event: "grip" },
         {
@@ -341,7 +341,7 @@ export namespace treeClimbRoute {
         {
           holds: [stand(lowest, "left"), stand(lowest, "right"), ...hands(0)],
           event: "stand0",
-          prefer: getUp.POSES.stood,
+          prefer: getUpPoses.POSES.stood,
         },
       ];
     }
@@ -351,7 +351,7 @@ export namespace treeClimbRoute {
           {
             holds: [left, rightFoot],
             event: "floor",
-            prefer: getUp.POSES.stood,
+            prefer: getUpPoses.POSES.stood,
           },
           {
             holds: [
@@ -384,7 +384,7 @@ export namespace treeClimbRoute {
           {
             holds: [stand(lowest, "left"), stand(lowest, "right"), ...hands(0)],
             event: "stand0",
-            prefer: getUp.POSES.stood,
+            prefer: getUpPoses.POSES.stood,
           },
         ];
     for (let k: number = 1; k <= top; k++) {
@@ -397,7 +397,7 @@ export namespace treeClimbRoute {
       stances.push({
         holds: [stand(branch, "left"), stand(branch, "right"), ...hands(k)],
         event: `stand${k}`,
-        prefer: getUp.POSES.stood,
+        prefer: getUpPoses.POSES.stood,
       });
     }
     return stances;

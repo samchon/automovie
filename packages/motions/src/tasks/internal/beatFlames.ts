@@ -26,7 +26,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { HumanTrunkLean } from "../../handling/internal/HumanTrunkLean";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { BeatFlamesData } from "./BeatFlamesData";
 import { beatFlamesBeats } from "./beatFlamesBeats";
@@ -46,7 +46,7 @@ import { beatFlamesBeats } from "./beatFlamesBeats";
  * start. Events: `strokeStart` at the first beat, `strokeEnd` after the last.
  *
  * The trunk leans in over the partner as far as the beats need
- * (`HumanTrunkLean`). Refusals: a hand that does not hold the cloth, a cloth
+ * (`HumanTrunkPose`). Refusals: a hand that does not hold the cloth, a cloth
  * without a `face`, a non-positive whole count, and a region beyond the arm at
  * every hinge the hips' range allows.
  */
@@ -120,11 +120,11 @@ function plan(
   const down: IAutoMovieVector3 = beats.down;
   const up: IAutoMovieVector3 = beats.up;
   // Kneeling over a lying partner, the trunk leans in as far as the beats
-  // need (`HumanTrunkLean`).
-  const forward: number = HumanTrunkLean.least(
+  // need (`HumanTrunkPose`).
+  const forward: number = HumanTrunkPose.least(
     context,
     [down, up].map(
-      (point: IAutoMovieVector3): HumanTrunkLean.IWrist => ({
+      (point: IAutoMovieVector3): HumanTrunkPose.IWrist => ({
         side,
         point: AutoMovieEngineVector3.subtract(point, lever),
         rotation,
@@ -161,16 +161,16 @@ function plan(
     context,
     clock.duration,
   );
-  const free: HumanTrunkLean.IHanging = HumanTrunkLean.hang(
+  const free: HumanTrunkPose.IHanging = HumanTrunkPose.hang(
     context.body,
     context.entry.pose,
     side === "left" ? "right" : "left",
   );
   const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base: {
-      ...HumanTrunkLean.moving(base, forward),
+      ...HumanTrunkPose.moving(base, forward),
       posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const posture: IAutoMovieMotionHumanPosture = HumanTrunkLean.lean(
+        const posture: IAutoMovieMotionHumanPosture = HumanTrunkPose.lean(
           context.body,
           base.posture(seconds),
           forward *

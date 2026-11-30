@@ -123,7 +123,7 @@ export namespace AutoMovieMotionHumanFloor {
    * Not yet: a partial rotation (one hand pushing from the side) and the half
    * kneel out of the symmetric squat, VanSant's other adult variants.
    */
-  export import getUp = getUpLaw;
+  export const getUp: typeof getUpLaw = getUpLaw;
 
   /**
    * A forward or backward roll on the floor: the body crouches into a tuck over

@@ -18,20 +18,24 @@ import { nclose } from "../../internal/nclose";
  *
  * Scenarios, on a standing performer:
  *
- * 1. A give peaks at 0.12 s, relaxes at 0.27 s and ends at 0.72 s, for the
- *    head and for the trunk alike.
+ * 1. A give rises about 0.12 s, holds about 0.15 s and returns over about
+ *    0.45 s, within the drawn scatter, for the head and for the trunk alike;
+ *    the same seed replays and another seed differs.
  * 2. A slap from the performer's left turns the head to the right at the
  *    peak, and one from the right turns it to the left (mirror relation).
  * 3. Intensities 0 and 1.5 are refused on `intensity`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the timetable cues, the turn's side and the rejected intensities.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the give law through its public plan and reads its events, duration, head yaw and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The rise, hold and return of 0.12, 0.15 and 0.45 s give the cumulative times; a turn away from a contact on one side has the opposite yaw of the contact's side.
+ * @evidence contracts/development/testing.md#independent-expectations The rise, hold and return are the law's nominal 0.12, 0.15 and 0.45 s within three spreads of its 20 % scatter; a turn away from a contact on one side has the opposite yaw of the contact's side.
  */
 export async function test_motions_reaction_give(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  function plan(params: IAutoMovieMotionHumanGive.IParams): IAutoMovieMotionHumanActionPlan {
-    return give.plan(motionActionContext(body, params, { seed: "give" }));
+  function plan(
+    params: IAutoMovieMotionHumanGive.IParams,
+    seed: string = "give",
+  ): IAutoMovieMotionHumanActionPlan {
+    return give.plan(motionActionContext(body, params, { seed }));
   }
   function seconds(planned: IAutoMovieMotionHumanActionPlan, name: string): number {
     const event: IAutoMovieMotionEvent | undefined = planned.events.find(
@@ -39,15 +43,25 @@ export async function test_motions_reaction_give(): Promise<void> {
     );
     return event === undefined ? NaN : event.share * planned.duration;
   }
+  // Each time scatters up to 20 % about its nominal; a truncated draw stays
+  // within three spreads, 60 %.
+  function near(value: number, nominal: number): boolean {
+    return Math.abs(value - nominal) <= 0.6 * nominal;
+  }
   for (const part of ["head", "trunk"] as const) {
     const planned: IAutoMovieMotionHumanActionPlan = plan({ part });
     TestValidator.predicate(
       `the ${part}'s give and its return`,
-      nclose(seconds(planned, "stroke"), 0.12) &&
-        nclose(seconds(planned, "relax"), 0.27) &&
-        nclose(planned.duration, 0.72),
+      near(seconds(planned, "stroke"), 0.12) &&
+        near(seconds(planned, "relax") - seconds(planned, "stroke"), 0.15) &&
+        near(planned.duration - seconds(planned, "relax"), 0.45),
     );
   }
+  TestValidator.predicate(
+    "the same seed replays and another seed differs",
+    nclose(plan({}).duration, plan({}).duration) &&
+      plan({}, "other").duration !== plan({}).duration,
+  );
   // The head's twist at the peak, from a slap on each side at head height.
   function twist(x: number): number {
     const planned: IAutoMovieMotionHumanActionPlan = plan({

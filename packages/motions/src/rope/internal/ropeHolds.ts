@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionManner,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -117,11 +118,13 @@ export namespace ropeHolds {
    * reached at the end (its name kept as an alias).
    * Parameter context: The crossing's context.
    * Parameter steps: The stances in order, each named by its `at`.
+   * Parameter manner: The performer's manner, which varies each move.
    * Returns: The phases and the stances, the last at `end`.
    */
   export function clock(
     context: IAutoMovieMotionHumanActionContext,
     steps: readonly IStep[],
+    manner: IAutoMovieMotionManner | undefined,
   ): IClock {
     const names: string[] = steps.map((step: IStep): string => step.stance.at);
     const phases: IAutoMovieMotionHumanPhases<string> =
@@ -135,6 +138,7 @@ export namespace ropeHolds {
           }),
         ),
         names: { end: names.at(-1)! },
+        ...(manner === undefined ? {} : { manner }),
       });
     return {
       phases,

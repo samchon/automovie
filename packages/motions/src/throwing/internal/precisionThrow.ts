@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 
 /*
@@ -68,10 +68,10 @@ export namespace precisionThrow {
     if (style !== "bowling" || context.carrier !== undefined) return undefined;
     const { body, entry } = context;
     const depth: number = 0.2 * (body.measure.thigh + body.measure.shank);
-    const planted: ReturnType<typeof AutoMovieMotionHumanTrunk.preparePlanted> =
-      AutoMovieMotionHumanTrunk.preparePlanted(
+    const planted: ReturnType<typeof HumanTrunkPose.preparePlanted> =
+      HumanTrunkPose.preparePlanted(
         body,
-        AutoMovieMotionHumanTrunk.footing(body, entry.posture),
+        HumanTrunkPose.footing(body, entry.posture),
       );
     return (
       posture: IAutoMovieMotionHumanPosture,

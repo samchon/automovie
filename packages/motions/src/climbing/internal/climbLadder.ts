@@ -37,8 +37,10 @@ import { planLadderAccess } from "./planLadderAccess";
  * the rigid ladder so the pelvis stays centred between the rails, and the new
  * hold bears before the old one lets go (`AutoMovieMotionHumanBase.hang`).
  *
- * A beat lasts a quarter of a rung at `CADENCE` rungs a minute, which the
- * performer's manner varies by skill and seed. Events: `handsOn`, then per
+ * A beat lasts a quarter of a rung at the climber's cadence, read at their
+ * skill between the slowest and the fastest measured on short fixed ladders
+ * (17 and 34.5 rungs a minute, Barron et al. 2017), and the performer's
+ * manner varies it further by seed. Events: `handsOn`, then per
  * beat `<limb>Release<n>` as the limb leaves and `<limb>Contact<n>` as it
  * holds again.
  *
@@ -116,7 +118,23 @@ export namespace climbLadder {
       "handsOn",
       ...moves.map((move: IMove): string => `${move.limb}Contact${move.n}`),
     ];
-    const beat: number = 60 / (CADENCE * ORDER.length);
+    // A beat is a quarter of a rung at the climber's cadence, read at their
+    // skill between the slowest and the fastest measured.
+    const beat: IAutoMovieMotionHumanPhases.IRanged = {
+      type: "range",
+      range: {
+        key: "ladder.beat",
+        novice: 60 / (SLOWEST * ORDER.length),
+        elite: 60 / (FASTEST * ORDER.length),
+        unit: "s",
+        axis: "timing",
+        source: {
+          type: "cited",
+          citation:
+            "Barron et al. 2017, the climb-assist study: 17 to 34.5 rungs a minute on short fixed ladders, four beats a rung",
+        },
+      },
+    };
     const reach: number = Math.max(
       ...(["left", "right"] as const).map(
         (side: AutoMovieHumanSide): number =>
@@ -242,8 +260,8 @@ interface IMove {
 }
 
 /*
- * Rungs a minute: the minimum acceptable climbing speed on a 30 m fixed
- * ladder (Barron et al. 2017, the climb-assist study's 24 rungs/min), inside
- * the 17 to 34.5 rungs/min measured on short fixed ladders.
+ * The slowest and the fastest climbing cadences measured on short fixed
+ * ladders, rungs a minute (Barron et al. 2017, the climb-assist study).
  */
-const CADENCE: number = 24;
+const SLOWEST: number = 17;
+const FASTEST: number = 34.5;

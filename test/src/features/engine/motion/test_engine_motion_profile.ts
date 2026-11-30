@@ -270,9 +270,24 @@ export function test_engine_motion_profile(): void {
   close(braked.end, 3.6, 1e-12, "braked end");
   close(braked.at(3 + 1e-12).rate, 2, 1e-9, "braked launch speed");
   for (const tau of [0.1, 0.3, 0.5]) {
-    close(braked.at(3 + tau).value, 2 * tau - (10 / 3) * (tau * tau) / 2, 1e-12, `braked value at ${tau}`);
-    close(braked.at(3 + tau).rate, 2 - (10 / 3) * tau, 1e-12, `braked rate at ${tau}`);
-    close(braked.at(3 + tau).acceleration, -10 / 3, 1e-12, `braked deceleration at ${tau}`);
+    close(
+      braked.at(3 + tau).value,
+      2 * tau - ((10 / 3) * (tau * tau)) / 2,
+      1e-12,
+      `braked value at ${tau}`,
+    );
+    close(
+      braked.at(3 + tau).rate,
+      2 - (10 / 3) * tau,
+      1e-12,
+      `braked rate at ${tau}`,
+    );
+    close(
+      braked.at(3 + tau).acceleration,
+      -10 / 3,
+      1e-12,
+      `braked deceleration at ${tau}`,
+    );
   }
   if (braked.at(3.6).value !== 0.6 || braked.at(4).rate !== 0)
     findings.push("the braked run does not stop at its end");
@@ -284,7 +299,12 @@ export function test_engine_motion_profile(): void {
       start: 3,
       rate: 2,
     });
-  close(recoil.at(3.2).value, 0.6 - braked.at(3.2).value, 1e-12, "braked mirror");
+  close(
+    recoil.at(3.2).value,
+    0.6 - braked.at(3.2).value,
+    1e-12,
+    "braked mirror",
+  );
 
   // 7. Determinism under order and repetition.
   const again: IAutoMovieMotionProfile.IPlan =

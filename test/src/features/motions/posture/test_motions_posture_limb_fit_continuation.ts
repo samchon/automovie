@@ -309,7 +309,6 @@ function unreachable(
     if (!(error instanceof HumanLimbVanishedRefusal)) throw error;
     jumped = error.reason;
   }
-  console.log("K10DEBUG", other.miss, JSON.stringify(jumped));
   TestValidator.predicate(
     "a turn on another elbow path refuses",
     other.miss <= 1e-6 &&

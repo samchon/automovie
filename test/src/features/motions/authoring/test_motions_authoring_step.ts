@@ -38,7 +38,8 @@ import { vclose } from "../../internal/vclose";
  *
  * 1. `toward` a frame 1.5 m ahead, over a window of `Base.route`'s seconds
  *    after a 0.4 s wait, steps exactly as `Base.travel` over the same route
- *    and window: the root and both leg goals agree at every sample; the arms
+ *    and window: the root and both leg goals agree at every sample up to the
+ *    arrival (after it toward holds the arrival stance, travel stands); the arms
  *    stay the base's; the last footfall falls `route.lastFootfall` after
  *    `from`.
  * 2. `toward` refuses a window 1 µs shorter than the steps with `parameter`
@@ -292,10 +293,11 @@ export async function test_motions_authoring_step(): Promise<void> {
     samples.map((t) => JSON.stringify(stepped.posture(t))),
   );
 
-  // 1, continued: toward and Base.travel step alike at every sample.
+  // 1, continued: toward and Base.travel step alike up to the arrival; after
+  // it toward holds the arrival stance and travel stands quietly on it.
   TestValidator.predicate(
     "toward steps as Base.travel does",
-    samples.every((t) => {
+    samples.filter((t) => t <= from + routed.seconds).every((t) => {
       const a = stepped.posture(t);
       const b = travelled.posture(t);
       return (

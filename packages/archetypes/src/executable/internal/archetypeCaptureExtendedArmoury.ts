@@ -1,9 +1,12 @@
 import {
   AutoMovieEngineAir,
   AutoMovieEngineGravity,
+  AutoMovieEngineMotionProfile,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionProfile,
+  IAutoMovieMotionProp,
   IAutoMovieProjectile,
   IAutoMovieProjectileState,
 } from "@automovie/interface";
@@ -11,7 +14,6 @@ import type {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeTrack } from "../../core/AutoMovieArchetypeTrack";
 import { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
@@ -20,7 +22,7 @@ import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 
 /*
- * Museum armour pieces, both siege engines/arm throws and a field-gun launch.
+ * Museum armour pieces, both siege engines/arm swings and a field-gun launch.
  * Armour remains an unworn static model; there is no Human or Motion consumer.
  * The siege's arm/release is shown without substituting a hand-thrown stone for
  * its differently sized projectile. Cannon flight is explicitly drag-free.
@@ -53,29 +55,38 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
       AutoMovieArchetypeSiegeEngine.create({
         kind,
       });
-    const thrown: AutoMovieArchetypeSiegeEngine.IThrow =
-      AutoMovieArchetypeSiegeEngine.throwAt(engine, 0.5);
-    const pin: AutoMovieArchetypeTrack.ITrack<AutoMovieArchetypeSiegeEngine.Affordance> =
-      AutoMovieArchetypeTrack.ease(engine, "pin", {
-        start: 0,
-        seconds: thrown.track.start,
+    // The pin is drawn over half a second on the minimum-jerk profile, then
+    // the arm swings for one exact period of its pendulum.
+    const release: number = 0.5;
+    const swing: IAutoMovieMotionProp.ITrack<AutoMovieArchetypeSiegeEngine.Affordance> =
+      AutoMovieArchetypeSiegeEngine.swing(engine, release);
+    const arm: IAutoMovieMotionProfile.IPlan =
+      AutoMovieEngineMotionProfile.prepare(swing.profile);
+    const pin: IAutoMovieMotionProfile.IPlan =
+      AutoMovieEngineMotionProfile.prepare({
+        type: "minimum-jerk",
         from: 0,
         to: engine.affordance("pin").travel!,
+        start: 0,
+        end: release,
       });
+    if (swing.profile.type !== "pendulum")
+      throw new RangeError("A siege engine's arm swings as a pendulum.");
+    const end: number =
+      release + AutoMovieEngineMotionProfile.period(swing.profile);
     subjects[`siege-${kind}-throw`] = {
-      duration: thrown.track.end,
+      duration: end,
       instants: [
-        { seconds: thrown.track.start, label: "pin-release" },
-        { seconds: thrown.second, label: "projectile-release" },
-        { seconds: thrown.track.end, label: "arm-track-end" },
+        { seconds: release, label: "pin-release" },
+        { seconds: end, label: "swing-period-end" },
       ],
       members: [
         {
           name: `${kind}-arm`,
           at: (seconds: number): IArchetypeCaptureExtendedArmouryAtResult => ({
             archetype: engine.articulate({
-              arm: thrown.track.travel(seconds),
-              pin: pin.travel(seconds),
+              arm: arm.at(seconds).value,
+              pin: pin.at(seconds).value,
             }),
           }),
         },

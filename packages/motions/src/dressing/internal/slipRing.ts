@@ -61,7 +61,7 @@ import { slipRingSteady } from "./slipRingSteady";
  * one course (`courseArmGoal` with `with`), pairing the ring's grip with
  * the supporting palm on the forearm.
  * A presented hand beyond the standing arms is reached by the least hinge at
- * the hips that brings both wrists within their arms (`HumanTrunkLean`), as
+ * the hips that brings both wrists within their arms (`HumanTrunkPose`), as
  * `dressPartner` reaches a region, so the dresser keeps its standoff.
  */
 export const slipRing: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSlipRing> =
@@ -90,7 +90,7 @@ export const slipRing: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSlipR
  * one course (`courseArmGoal` with `with`), pairing the ring's grip with
  * the supporting palm on the forearm.
  * A presented hand beyond the standing arms is reached by the least hinge at
- * the hips that brings both wrists within their arms (`HumanTrunkLean`), as
+ * the hips that brings both wrists within their arms (`HumanTrunkPose`), as
  * `dressPartner` reaches a region, so the dresser keeps its standoff.
  */
 function planSlipRing(

@@ -15,9 +15,6 @@ import {
 import {
   HumanWorn
 } from "../../../../../packages/motions/src/dressing/internal/HumanWorn";
-import {
-  dress
-} from "../../../../../packages/motions/src/dressing/internal/dress";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -117,8 +114,7 @@ export async function test_motions_dressing_worn_site(): Promise<void> {
       );
       TestValidator.predicate(
         `${name} ${item} socket on its region`,
-        dress.WORN[item] === region &&
-          vclose(socketPoint, at.point, ROUNDING) &&
+        vclose(socketPoint, at.point, ROUNDING) &&
           vclose(socketAxis, AutoMovieEngineVector3.scale(at.normal, -1), ROUNDING) &&
           vclose(
             AutoMovieEngineQuaternion.rotateVector(worn.rotation, heading),

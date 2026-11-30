@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
@@ -9,6 +10,7 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { stand } from "../../compose/locomotion/stand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -49,6 +51,13 @@ export function createHumanPerformancePerson(
     performer.at,
     performer.yaw,
   );
+  // A holding arm starts in the carrying posture (the upper arm hanging, the
+  // elbow flexed by the `carry.elbow` default, the forearm ahead of the thigh)
+  // so the prop rides ahead of the body instead of inside the thigh; no
+  // occurrence overrides a default before the first action.
+  const carry: IAutoMovieMotionHumanDefault.Value =
+    AutoMovieMotionHumanDefaults.ENTRIES["carry.elbow"].value;
+  const elbow: number = typeof carry === "number" ? carry : 0;
   const initial: IAutoMovieMotionHumanPosture =
     held.length === 0
       ? standing
@@ -57,10 +66,22 @@ export function createHumanPerformancePerson(
           joints: Object.assign(
             { ...standing.joints },
             ...held.map(
-              (h: prepareInitialPropHolds.IHeld): IAutoMovieMotionHumanPosture["joints"] =>
-                h.fingers,
+              (h: prepareInitialPropHolds.IHeld): IAutoMovieMotionHumanPosture["joints"] => ({
+                [`${h.side}UpperArm`]: [0, 0, 0],
+                [`${h.side}LowerArm`]: [elbow, 0, 0],
+                [`${h.side}Hand`]: [0, 0, 0],
+                ...h.fingers,
+              }),
             ),
           ),
+          limbs: ((): IAutoMovieMotionHumanPosture["limbs"] => {
+            // The holding arm is written by its joints, not by a goal.
+            const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+              ...standing.limbs,
+            };
+            for (const h of held) delete limbs[`${h.side}Arm`];
+            return limbs;
+          })(),
         };
   const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
     performer.proficiency,

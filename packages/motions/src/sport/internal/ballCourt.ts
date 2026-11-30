@@ -21,7 +21,7 @@ import type {
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { lookPrimitive } from "../../compose/internal/lookPrimitive";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -117,7 +117,7 @@ export function ballCourt(
     context.entry.holds.left === prop &&
     context.entry.holds.right === prop;
   const primitives: IAutoMovieMotionHumanPrimitive[] = [
-    AutoMovieMotionHumanTrunk.crouch({
+    HumanTrunkPose.crouch({
       body,
       standing: entry,
       clock,

@@ -156,10 +156,15 @@ export namespace AutoMovieMotionHumanReach {
   /**
    * Both arms moved through their stages, in the order their goals depend on
    * each other: an arm whose goal lies on the other arm (a hand on the other
-   * elbow) is fitted after that arm and rides it (`ICarry.on`); with no such
-   * goal, each arm is planned as `arm` plans it. Where each arm's goal lies on
-   * the other (crossed arms), the left is fitted first, reading the right arm
-   * as the posture so far holds it, and the right rides the left.
+   * elbow) is fitted after that arm and rides it (`ICarry.on`). Where each
+   * arm's goal lies on the other (crossed arms), the left is fitted first,
+   * reading the right arm as the posture so far holds it, and the right rides
+   * the left. Hands that meet (a goal on the other arm, or both goals on one
+   * place of the body, such as clasped hands) are planned as one problem, so
+   * each arm's path is traded off against the other's and they pass each
+   * other clear; any other pair is planned beside, the arm whose hand arrives
+   * first planned first and the other kept clear of where it is at each
+   * instant.
    *
    * Refuses as `arm` does for each arm (axes under `left.` and `right.`), and
    * with `parameter` (axis `left.side` or `right.side`) for an arm named on
@@ -193,6 +198,19 @@ export namespace AutoMovieMotionHumanReach {
       props.right,
       "left",
     );
+    // Hands that meet (a goal on the other arm, or both on one place of the
+    // body) trade their paths off against each other, so both are one
+    // problem; any other pair is planned beside, the arm arriving first
+    // planned first and the other clear of where it is at each instant.
+    const group: IGroup = {
+      kind:
+        leftRides !== undefined ||
+        rightRides !== undefined ||
+        sharedPlace(props.left, props.right)
+          ? "together"
+          : "beside",
+      plan: AutoMovieMotionHumanArm.together(),
+    };
     // The arm riding the other is fitted after it; on a cycle the left goes
     // first, reading the right as the posture so far holds it.
     const left: IAutoMovieMotionHumanAuthoring.IPart = prefixed(
@@ -202,12 +220,13 @@ export namespace AutoMovieMotionHumanReach {
           context,
           props.left,
           rightRides !== undefined ? undefined : leftRides,
+          group,
         ),
     );
     const right: IAutoMovieMotionHumanAuthoring.IPart = prefixed(
       "right.",
       (): IAutoMovieMotionHumanAuthoring.IPart =>
-        planArm(context, props.right, rightRides),
+        planArm(context, props.right, rightRides, group),
     );
     return merge([left, right]);
   }
@@ -1174,6 +1193,7 @@ function planArm(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IArm<string>,
   on: AutoMovieHumanoidBone | undefined,
+  group?: IGroup,
 ): IAutoMovieMotionHumanAuthoring.IPart {
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
   const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
@@ -1224,6 +1244,11 @@ function planArm(
       end: course.end ?? props.phases.duration,
     },
     ...(rides === undefined ? {} : { on: rides }),
+    ...(group === undefined
+      ? {}
+      : group.kind === "together"
+        ? { together: group.plan }
+        : { beside: group.plan }),
   });
   // The reach refusal judged at prepare on the posture beneath each goal
   // stage's arrival (the act's primitives and earlier stages applied), for

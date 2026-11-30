@@ -16,7 +16,7 @@ import type {
 import { AutoMovieMotionHumanVerdicts } from "../../audit/AutoMovieMotionHumanVerdicts";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { exercise } from "../../exercise/internal/exercise";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
@@ -89,10 +89,10 @@ export function baseballGroundBall(
     // The hips fall to the squat's depth. Find the trunk's remaining
     // inclination in the same planted geometry the display will use.
     const depth: number = exercise.drop(m, "parallel");
-    const plants: ReturnType<typeof AutoMovieMotionHumanTrunk.preparePlanted> =
-      AutoMovieMotionHumanTrunk.preparePlanted(
+    const plants: ReturnType<typeof HumanTrunkPose.preparePlanted> =
+      HumanTrunkPose.preparePlanted(
         body,
-        AutoMovieMotionHumanTrunk.footing(body, entry),
+        HumanTrunkPose.footing(body, entry),
       );
     const planted: IAutoMovieMotionHumanPosture = plants(entry);
     const read: ReturnType<typeof HumanTrunk.prepareResolve> =
@@ -108,7 +108,7 @@ export function baseballGroundBall(
     );
     function outside(pitch: number): boolean {
       const bones: ReturnType<typeof read> = read(
-        AutoMovieMotionHumanTrunk.sunk(
+        HumanTrunkPose.sunk(
           body,
           planted,
           depth * modifiers.extent,

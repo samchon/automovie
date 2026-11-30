@@ -140,6 +140,15 @@ export namespace IAutoMovieMotionHumanTrunk {
      * absent.
      */
     shift?: number;
+
+    /**
+     * The instant the movement this lean prepares opens (a reach, a throw, a
+     * step). The lean then starts the performer's anticipatory postural lead
+     * before it (`AutoMovieMotionHumanVariation.anticipation`, longer for an
+     * elite), never before the act's start nor after `from`, and still reaches
+     * full weight where it would. The window as given when absent.
+     */
+    prepares?: Instant;
   }
 
   /**
@@ -238,6 +247,15 @@ export namespace IAutoMovieMotionHumanTrunk {
      * other parts' to place. A knee depth plants both.
      */
     legs?: readonly AutoMovieHumanSide[];
+
+    /**
+     * The instant the movement this crouch prepares opens (a jump's push, a
+     * lift). The crouch then starts the performer's anticipatory postural lead
+     * before it (`AutoMovieMotionHumanVariation.anticipation`), never before
+     * the act's start nor after `from`, and still reaches full weight where it
+     * would. The window as given when absent.
+     */
+    prepares?: Instant;
   }
 
   /**
@@ -346,6 +364,15 @@ export namespace IAutoMovieMotionHumanTrunk {
 
     /** The instant of the limb's fullest extension, whose posture is balanced. */
     at: Instant;
+
+    /**
+     * The instant the limb's movement opens (a kick's chamber). The hips then
+     * start moving back by the performer's anticipatory postural lead before
+     * it (`AutoMovieMotionHumanVariation.anticipation`), never before the act's
+     * start nor after `from`, and still reach full weight where they would.
+     * The window as given when absent.
+     */
+    prepares?: Instant;
   }
 
   /**

@@ -198,6 +198,7 @@ export function ropeTraverse(
         }),
       ),
     ),
+    p.manner,
   );
   return AutoMovieMotionHumanAuthoring.act(context, {
     phases: clock.phases,

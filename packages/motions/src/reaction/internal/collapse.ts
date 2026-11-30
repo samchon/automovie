@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -18,6 +19,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
@@ -27,8 +29,10 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * An optional sag softens the knees and slumps the trunk first
  * (`AutoMovieMotionHumanTrunk.crouch`). The legs then give way: the knees, or
  * for `backward` the seat, meet the floor `LANDED` after the sag, about the
- * pelvis's free fall slowed by the buckling legs, and the body is down
- * `DOWN` after it; both are physical times the manner never stretches. The
+ * pelvis's free fall slowed by the buckling legs, a protective body's hands
+ * reach it `HANDS` later and the body is down `SETTLE` after that; these are
+ * physical times the manner never stretches, and they, the sag, the fold's
+ * and the brace's sizes scatter from one fall to the next (`SIZE`). The
  * way down is a floor transition (`AutoMovieMotionHumanBase.lieDown`): onto
  * the seat and the back for `backward` (the knockdown's buckle), onto the
  * knees and face down for `forward`, onto the knees and the side the body
@@ -65,20 +69,72 @@ export const collapse: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanColla
   });
 
 /*
- * Seconds from the legs' giving way to the first landing (provisional;
- * missing: a measured collapse knee- or seat-contact time).
+ * A time of the fall, the same at every skill, scattered from one fall to the
+ * next.
  */
-const LANDED: number = 0.45;
+function timed(
+  key: string,
+  seconds: number,
+  missing: string,
+): IAutoMovieMotionHumanVariation.IRange {
+  return {
+    key: `collapse.${key}`,
+    novice: seconds,
+    elite: seconds,
+    unit: "s",
+    axis: "timing",
+    scatter: [0.12, 0.1],
+    source: { type: "provisional", missing },
+  };
+}
 
 /*
- * Seconds from the legs' giving way to the body's being down (provisional;
- * missing: a measured time from the first landing to lying).
+ * Seconds from the legs' giving way to the first landing.
  */
-const DOWN: number = 1.1;
+const LANDED: IAutoMovieMotionHumanVariation.IRange = timed(
+  "landed",
+  0.45,
+  "a measured collapse knee- or seat-contact time",
+);
+
+/*
+ * Seconds from the first landing to a protective body's hands on the floor,
+ * before its trunk: 0.6 of the time to lying.
+ */
+const HANDS: IAutoMovieMotionHumanVariation.IRange = timed(
+  "hands",
+  0.39,
+  "a measured time from a collapse's knee contact to its hands' contact",
+);
+
+/*
+ * Seconds from the hands' contact to the body's being down.
+ */
+const SETTLE: IAutoMovieMotionHumanVariation.IRange = timed(
+  "settle",
+  0.26,
+  "a measured time from a collapse's hands' contact to lying",
+);
+
+/*
+ * How far this fall's sag, fold and brace go as a share of their stage
+ * readings, scattered from one fall to the next.
+ */
+const SIZE: IAutoMovieMotionHumanVariation.IRange = {
+  key: "collapse.size",
+  novice: 1,
+  elite: 1,
+  unit: "",
+  scatter: [0.15, 0.08],
+  source: {
+    type: "provisional",
+    missing: "the trial-to-trial scatter of a staged collapse's angles",
+  },
+};
 
 /*
  * The sag at full weight: the knees' flexion and the trunk's forward
- * inclination, degrees (provisional).
+ * inclination, degrees (provisional stage readings).
  */
 const SAG: { knee: number; pitch: number } = { knee: 15, pitch: 4 };
 
@@ -105,13 +161,6 @@ const BRACE: { ahead: number; aside: number; elbow: number } = {
 };
 
 /*
- * The share of the time from the first landing to the body's being down at
- * which a protective body's hands reach the floor, before its trunk
- * (provisional).
- */
-const HANDS: number = 0.6;
-
-/*
  * A collapse's act: the sag, the fall onto the floor along the direction's
  * route, the protective arms, then the body held down.
  * Parameter context: The authored direction, tone, side, target, sag and
@@ -132,15 +181,19 @@ function act(
       names: { knees: "stroke" },
       phases: [
         { name: "sagging", length: sag, event: false },
-        { name: "sag", length: LANDED, fixed: true },
+        {
+          name: "sag",
+          length: { type: "range", range: LANDED },
+          fixed: true,
+        },
         {
           name: "knees",
-          length: HANDS * (DOWN - LANDED),
+          length: { type: "range", range: HANDS },
           fixed: true,
         },
         {
           name: "hands",
-          length: (1 - HANDS) * (DOWN - LANDED),
+          length: { type: "range", range: SETTLE },
           fixed: true,
           event: false,
         },
@@ -148,6 +201,8 @@ function act(
       ],
     });
   const side: AutoMovieHumanSide = p.side ?? away(context);
+  const size: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: SIZE });
   return {
     phases,
     base:
@@ -161,6 +216,7 @@ function act(
     decisive: "knees",
     physical: { from: 0, to: phases.at("down") },
     parts: [
+      AutoMovieMotionHumanAuthoring.part({ variations: [size.use] }),
       ...(sag > 0
         ? [
             AutoMovieMotionHumanTrunk.crouch(context, {
@@ -169,14 +225,18 @@ function act(
               to: "knees",
               rise: phases.at("sag"),
               fall: phases.at("knees") - phases.at("sag"),
-              depth: { type: "knee", degrees: SAG.knee, heels: "flat" },
-              pitch: SAG.pitch,
+              depth: {
+                type: "knee",
+                degrees: SAG.knee * size.value,
+                heels: "flat",
+              },
+              pitch: SAG.pitch * size.value,
             }),
           ]
         : []),
       ...(direction === "inPlace" ? [folded(context, phases)] : []),
       ...((p.tone ?? "limp") === "protective" && direction !== "inPlace"
-        ? [braced(context, phases, direction, side)]
+        ? [braced(context, phases, direction, side, size.value)]
         : []),
     ],
   };
@@ -280,13 +340,16 @@ function braced(
   phases: IAutoMovieMotionHumanPhases<CollapseInstant>,
   direction: Exclude<IAutoMovieMotionHumanCollapse.Direction, "inPlace">,
   side: AutoMovieHumanSide,
+  size: number,
 ): IAutoMovieMotionHumanAuthoring.IPart {
   const angles: IAutoMovieMotionHumanJoints.Angles = {};
   for (const arm of ["left", "right"] as const) {
     if (direction === "sideways" && arm !== side) continue;
     angles[`${arm}UpperArm` as const] =
-      direction === "sideways" ? [0, BRACE.aside, 0] : [BRACE.ahead, 0, 0];
-    angles[`${arm}LowerArm` as const] = [BRACE.elbow, 0, 0];
+      direction === "sideways"
+        ? [0, BRACE.aside * size, 0]
+        : [BRACE.ahead * size, 0, 0];
+    angles[`${arm}LowerArm` as const] = [BRACE.elbow * size, 0, 0];
   }
   return AutoMovieMotionHumanPose.add(context, {
     phases,

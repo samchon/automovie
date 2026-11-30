@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanKnockdown,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -21,8 +22,8 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * failures of Maki and McIlroy 1997, where a push too large for one step ends
  * in a fall). The seat meets the floor `SEATED` after the blow, about the
  * free-fall time of the pelvis from its height slowed by the buckling legs,
- * and the back rests on the floor by `DOWN`; both are physical times the
- * manner never stretches. The way down is the floor transition from sitting
+ * and the back rests on the floor `ROLL` later; both are physical times the
+ * manner never stretches, each scattered from one fall to the next. The way down is the floor transition from sitting
  * onto the back (`AutoMovieMotionHumanBase.lieDown`, route `sit` then
  * `supine`): the feet keep their place until the seat lands, every pose rests
  * its lowest collider on the floor, and the plan ends lying, so the next
@@ -46,16 +47,37 @@ export const knockdown: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanKnoc
 
 /*
  * Seconds from the blow to the seat's contact: the pelvis's free fall from
- * its standing height slowed by the buckling legs (provisional; missing: a
- * measured knockdown seat-contact time).
+ * its standing height slowed by the buckling legs, the same at every skill,
+ * scattered from one fall to the next.
  */
-const SEATED: number = 0.45;
+const SEATED: IAutoMovieMotionHumanVariation.IRange = {
+  key: "knockdown.seated",
+  novice: 0.45,
+  elite: 0.45,
+  unit: "s",
+  axis: "timing",
+  scatter: [0.1, 0.1],
+  source: {
+    type: "provisional",
+    missing: "a measured knockdown seat-contact time",
+  },
+};
 
 /*
- * Seconds from the blow to the back's contact (provisional; missing: a
- * measured time from a seated landing to lying).
+ * Seconds from the seat's contact to the back's.
  */
-const DOWN: number = 1.1;
+const ROLL: IAutoMovieMotionHumanVariation.IRange = {
+  key: "knockdown.roll",
+  novice: 0.65,
+  elite: 0.65,
+  unit: "s",
+  axis: "timing",
+  scatter: [0.15, 0.1],
+  source: {
+    type: "provisional",
+    missing: "a measured time from a seated landing to lying",
+  },
+};
 
 /*
  * A knockdown's act: down to sitting and onto the back over the physical
@@ -77,8 +99,17 @@ function act(
     AutoMovieMotionHumanPhases.sequence(context, {
       names: { seated: "stroke", down: "relax" },
       phases: [
-        { name: "falling", length: SEATED, fixed: true, event: false },
-        { name: "seated", length: DOWN - SEATED, fixed: true },
+        {
+          name: "falling",
+          length: { type: "range", range: SEATED },
+          fixed: true,
+          event: false,
+        },
+        {
+          name: "seated",
+          length: { type: "range", range: ROLL },
+          fixed: true,
+        },
         { name: "down", length: hold, still: true },
       ],
     });

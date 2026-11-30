@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 
@@ -154,7 +154,7 @@ export namespace HumanSeatedReach {
   /*
    * A posture leaned forward by a share of each joint's room: the whole body
    * pitched about the hips for the hip joints, which keeps the hips on the seat
-   * (`AutoMovieMotionHumanLean.pivot`), and each spine joint's flexion added.
+   * (`HumanTrunkPose.pivot`), and each spine joint's flexion added.
    * Parameter body: The body.
    * Parameter posture: The posture.
    * Parameter joints: The joints and their rooms (`rooms`).
@@ -176,7 +176,7 @@ export namespace HumanSeatedReach {
     const pitched: IAutoMovieMotionHumanPosture =
       hips === undefined
         ? posture
-        : AutoMovieMotionHumanLean.pivot(body, posture, {
+        : HumanTrunkPose.pivot(body, posture, {
             pitch: share * hips.room,
             roll: 0,
           });

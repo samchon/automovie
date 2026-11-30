@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { supportAssist } from "../../compose/locomotion/supportAssist";
-import { getUp } from "../../floor/internal/getUp";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 
 /*
  * The two-body compositions: carries with their lift and set-down, a supported
@@ -162,7 +162,7 @@ export namespace HumanCoupled {
               role === "helped"
                 ? [{ part: "back", kind: "bear" }, grip]
                 : [...feet, grip],
-            ...(role === "helped" ? {} : { prefer: getUp.POSES.squat }),
+            ...(role === "helped" ? {} : { prefer: getUpPoses.POSES.squat }),
             seconds,
             event: "take",
           },
@@ -171,19 +171,19 @@ export namespace HumanCoupled {
               role === "helped"
                 ? [{ part: "seat", kind: "bear" }, ...feet, grip]
                 : [...feet, grip],
-            prefer: role === "helped" ? getUp.POSES.sit : getUp.POSES.squat,
+            prefer: role === "helped" ? getUpPoses.POSES.sit : getUpPoses.POSES.squat,
             seconds,
             event: "seat",
           },
           {
             contacts: [...feet, grip],
-            prefer: getUp.POSES.squat,
+            prefer: getUpPoses.POSES.squat,
             seconds,
             event: "lift",
           },
           {
             contacts: feet,
-            prefer: getUp.POSES.stood,
+            prefer: getUpPoses.POSES.stood,
             seconds,
             event: "standing",
           },

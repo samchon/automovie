@@ -39,7 +39,9 @@ export function prepareHumanGripHand(
   self: IAutoMovieMotionHumanPerformanceState,
   grip: IAutoMovieMotionHumanPerformanceState.IGrip,
 ): (seconds: number) => IAutoMovieRigidTransform {
-  const from: number = grip.from;
+  // A hand that holds its prop from before the film (`IAutoMovieMotionHumanProp
+  // .held`) is shown from the film's first second.
+  const from: number = Math.max(0, grip.from);
   const to: number = Math.min(grip.to, self.duration);
   const person: ReturnType<typeof HumanPerformanceRead.person> =
     HumanPerformanceRead.person(self, grip.subject);

@@ -285,6 +285,7 @@ export namespace ropeSupport {
     const clock: ropeHolds.IClock = ropeHolds.clock(
       context,
       ropeHolds.oneFootAtATime(steps),
+      p.manner,
     );
     return {
       ...AutoMovieMotionHumanAuthoring.act(context, {

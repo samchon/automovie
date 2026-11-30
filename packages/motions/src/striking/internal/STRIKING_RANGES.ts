@@ -20,6 +20,12 @@ import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
  *   launch to contact (Pieter and Pieter 1995), a round kick's preparation,
  *   chamber and extension, its recoil and its peak foot speed (Gavagan and
  *   Sayers 2017).
+ *
+ * Every time scatters between repeats by a coefficient of variation of 7 % at
+ * novice to 2.5 % at elite, the spread of repeated movement times that
+ * narrows with practice (Schmidt et al. 1979, the impulse-variability model;
+ * the striking values provisional, missing: a measured repeat-to-repeat
+ * variability of punch and kick times by skill).
  */
 export const STRIKING_RANGES = {
   punchDelivery: {
@@ -27,6 +33,7 @@ export const STRIKING_RANGES = {
     novice: 0.31 * 1.06,
     elite: 0.31,
     unit: "s",
+    scatter: [0.07, 0.025],
     axis: "speed",
     source: {
       type: "cited",
@@ -39,6 +46,7 @@ export const STRIKING_RANGES = {
     novice: 0.35 * 1.06,
     elite: 0.35,
     unit: "s",
+    scatter: [0.07, 0.025],
     axis: "speed",
     source: {
       type: "cited",
@@ -50,6 +58,7 @@ export const STRIKING_RANGES = {
     novice: 0.45 * 1.06,
     elite: 0.45,
     unit: "s",
+    scatter: [0.07, 0.025],
     axis: "speed",
     source: {
       type: "cited",
@@ -61,6 +70,7 @@ export const STRIKING_RANGES = {
     novice: 0.35 * 1.4,
     elite: 0.35,
     unit: "s",
+    scatter: [0.07, 0.025],
     axis: "recovery",
     source: {
       type: "cited",
@@ -84,6 +94,7 @@ export const STRIKING_RANGES = {
     novice: 0.77 * 1.06,
     elite: 0.77,
     unit: "s",
+    scatter: [0.07, 0.025],
     axis: "speed",
     source: {
       type: "cited",
@@ -96,6 +107,7 @@ export const STRIKING_RANGES = {
     novice: (0.074 + 0.25 * 1.02) * 1.06,
     elite: 0.074 + 0.25 * 1.02,
     unit: "s",
+    scatter: [0.07, 0.025],
     axis: "speed",
     source: {
       type: "cited",
@@ -108,6 +120,7 @@ export const STRIKING_RANGES = {
     novice: 0.65 * 1.4,
     elite: 0.65,
     unit: "s",
+    scatter: [0.07, 0.025],
     axis: "recovery",
     source: {
       type: "cited",

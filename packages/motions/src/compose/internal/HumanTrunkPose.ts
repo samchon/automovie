@@ -49,16 +49,13 @@ import { AutoMovieMotionHumanRoot } from "./AutoMovieMotionHumanRoot";
  * or counterbalances the body above the legs, behind the public owner
  * `AutoMovieMotionHumanTrunk`.
  *
- * It merges what four owners held before: the lumbopelvic rhythm and the hip
- * room (`everyday/internal/HumanTrunk`), the tilts and pivots about the hips
- * (`compose/internal/AutoMovieMotionHumanLean`), the crouch, the turn pulse
- * and the counterbalance (`compose/internal/AutoMovieMotionHumanTrunk`), the
- * range-share turn with the head righted (`posture/internal/HumanTrunkTurn`)
- * and the least hip hinge that brings work within the arms
- * (`handling/internal/HumanTrunkLean`). Those paths re-export this namespace
- * until their readers move to the public owner. Its new members share a lean
- * or a twist over the spinal joints within their ranges (`distribute`,
- * `bend`, `twist`), which the public owner's `spine` share and turn use.
+ * It holds every trunk operation the laws once kept in their own owners: the
+ * lumbopelvic rhythm and the hip room, the tilts and pivots about the hips,
+ * the crouch, the turn pulse and the counterbalance, the range-share turn
+ * with the head righted, and the least hip hinge that brings work within the
+ * arms. Its spinal members share a lean or a twist over the spinal joints
+ * within their ranges (`distribute`, `bend`, `twist`), which the public
+ * owner's `spine` share and turn use.
  *
  * Every operation is a pure function of its inputs: no state is kept between
  * reads, so any second reads alone.

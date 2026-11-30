@@ -25,7 +25,8 @@ import type {
 
 import { support } from "../../compose/locomotion/support";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { getUp } from "../../floor/internal/getUp";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanAssistedTransferSeat } from "./humanAssistedTransferSeat";
@@ -99,12 +100,12 @@ export const HumanAssistedTransfer: IAutoMovieMotionHumanAssistedTransfer.ILaw =
           target: to.target,
         };
         // The standing stances state the body's quiet stance in full.
-        // `getUp.POSES.stood` states no joints, so the support preference
+        // `getUpPoses.POSES.stood` states no joints, so the support preference
         // would fill its legs from the seated entry: the steps then swing
         // from seated hips and set a foot down 39 degrees out, which the
         // seated destination stance cannot hold without twisting that
         // planted foot.
-        const stood: IAutoMovieMotionHumanLieDown.IPose = getUp.quiet(
+        const stood: IAutoMovieMotionHumanLieDown.IPose = standQuietKey(
           context.body,
         );
         phase("sourceSupported", [sourcePose, ...FEET]);
@@ -116,11 +117,11 @@ export const HumanAssistedTransfer: IAutoMovieMotionHumanAssistedTransfer.ILaw =
           "destinationSupported",
           [destination, ...to.feet],
           to.turn,
-          getUp.POSES.sit,
+          getUpPoses.POSES.sit,
         );
-        phase("released", [destination, ...to.feet], to.turn, getUp.POSES.sit);
+        phase("released", [destination, ...to.feet], to.turn, getUpPoses.POSES.sit);
       } else {
-        const stance: IAutoMovieMotionHumanLieDown.IPose = getUp.quiet(
+        const stance: IAutoMovieMotionHumanLieDown.IPose = standQuietKey(
           context.body,
         );
         phase("sourceSupported", FEET, 0, stance);

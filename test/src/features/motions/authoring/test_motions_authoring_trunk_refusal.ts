@@ -27,6 +27,9 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * 4. A spine-share lean of 120 degrees forward, past the lumbar and thoracic
  *    joints' flexion, is refused on `angle` with a positive feasible maximum
  *    below 120.
+ * 4b. An `ankles`-share tip of 80 degrees forward, past the planted ankles'
+ *    dorsiflexion, is refused on `angle` with that room as the feasible
+ *    maximum.
  * 5. A crouch with a negative depth is refused on `depth`, and one with a
  *    negative pitch on `pitch`. A knee crouch of 175 degrees with flat heels,
  *    whose thigh passes the hip's flexion range, is refused on
@@ -133,6 +136,19 @@ export async function test_motions_authoring_trunk_refusal(): Promise<void> {
     "parameter",
     "angle",
     120,
+  );
+  refused(
+    "a tip about the ankles past their dorsiflexion is refused on angle with its room",
+    () =>
+      AutoMovieMotionHumanTrunk.lean(context, {
+        ...window,
+        toward: forward,
+        angle: 80,
+        share: "ankles",
+      }),
+    "parameter",
+    "angle",
+    80,
   );
   refused(
     "a negative crouch depth is refused on depth",

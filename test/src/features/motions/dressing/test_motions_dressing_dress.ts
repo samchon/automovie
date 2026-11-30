@@ -1,148 +1,166 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDress,
-  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionPropWear,
 } from "@automovie/interface";
-import {
-  HumanHand
-} from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  HumanWornItem
-} from "../../../../../packages/motions/src/dressing/internal/HumanWornItem";
-import {
-  dress
-} from "../../../../../packages/motions/src/dressing/internal/dress";
-import {
-  dressTurn
-} from "../../../../../packages/motions/src/dressing/internal/dressTurn";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { strict as assert } from "node:assert";
 
+import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
+import { dress } from "../../../../../packages/motions/src/dressing/internal/dress";
+import { dressCaseWearable } from "../../../../../packages/motions/src/executable/cases/internal/dressCaseWearable";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { qclose } from "../../internal/qclose";
-import { vclose } from "../../internal/vclose";
 
-/** Rounding of a quaternion product, metres. */
-const ROUNDING: number = 1e-12;
+/** How far the steadying hand's surface may sit from its place on the head,
+ * metres: the arm planner's fit on a live own-body target, under 2 cm. */
+const STEADY: number = 0.02;
 
 /**
- * Check rigid wearable placement, carry and required hand custody.
+ * Putting on a hat or glasses held in the right hand (`dress`): the hand lays
+ * the item on the head, where it is worn from the stroke, while the left hand
+ * steadies it on the head.
  *
- * Scenarios:
+ * On an m-average performer holding the item in the right hand:
  *
- * 1. Place an item-local point in an unrotated frame and after a 90 degree
- *    yaw about its authored origin.
- * 2. For a hat held 0.1 m up, read the arrival grip socket 0.1 m below the
- *    worn frame. Compare the carried grip when its initial rotation is
- *    identity or already matches the wearable.
- * 3. Refuse an empty right hand and a right hand holding another prop for the
- *    hat request.
+ * 1. For each item the plan names `ready` with `strokeStart`, then `stroke`,
+ *    then `relax`, and `stroke` is decisive.
+ * 2. The item is worn on the head region's bone from `stroke` (the crown's for
+ *    a hat, the nose bridge's for glasses), and the right hand's grip on it
+ *    ends there, so custody passes without a gap or an overlap.
+ * 3. At `stroke` the left hand's surface lies on its place on the head, read
+ *    on the planned posture: a hat's palm on the left temple, glasses' index
+ *    fingertip at the left ear, within 2 cm.
+ * 4. The same seed replays the same plan; another seed plans validly too, its
+ *    wear starting at its own stroke.
+ * 5. An empty right hand is refused on `prop` with `affordance`, whatever the
+ *    seed.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The cases name the offsets and frames used by placement and the two missing-custody conditions.
- * @evidence contracts/development/testing.md#behavioral-verification The fixture exercises forward point conversion, solved grip geometry and the dress law's entry gate.
- * @evidence contracts/development/testing.md#independent-expectations The given local offsets and inverse held rotation determine expected world grip positions by rigid composition.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the events, the custody handoff, the steadying hand, determinism and the refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans the law on a stored body holding a staged wearable and reads the plan's events, wears, grip windows and postures.
+ * @evidence contracts/development/testing.md#independent-expectations The worn bone is the region's own bone in the body's surface table, the handoff is the equality of the grip's end and the wear's start, and the steadying place is the body's own region read by the frame owner.
  */
 export async function test_motions_dressing_dress(): Promise<void> {
-  // 1. Points.
-  const quarter = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90);
-  TestValidator.predicate(
-    "the points",
-    vclose(
-      HumanWornItem.point(
-        { position: { x: 0, y: 1, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
-        { x: 0.1, y: 0, z: 0.2 },
-      ),
-      { x: 0.1, y: 1, z: 0.2 },
-      ROUNDING,
-    ) &&
-      vclose(
-        HumanWornItem.point(
-          { position: { x: 0, y: 1, z: 0 }, rotation: quarter },
-          { x: 1, y: 0, z: 0 },
-        ),
-        { x: 0, y: 1, z: -1 },
-        ROUNDING,
-      ),
-  );
-
-  // 2. The holding hand.
-  // Reads the hand's grip socket (`HumanHand.offset`); the parameter is the whole body record.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const held: IAutoMovieMotionHumanHeld.IHeld = {
-    prop: "hat",
-    side: "right",
-    frame: {
-      position: { x: 0, y: 0.1, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
-    },
-    affordances: [],
-  };
-  const frame = { position: { x: 0, y: 1.7, z: 0 }, rotation: quarter };
-  const bend = { x: -0.3, y: 1.2, z: 0 };
-  const target = HumanWornItem.holding(body, "right", held, frame, bend);
-  TestValidator.predicate(
-    "the holding hand",
-    target.surface === "grip" &&
-      target.shape === "relaxed" &&
-      target.bend === bend &&
-      qclose(target.rotation, frame.rotation, ROUNDING) &&
-      vclose(target.point, { x: 0, y: 1.6, z: 0 }, ROUNDING) &&
-      vclose(
-        target.offset!,
-        HumanHand.offset(body, "right", "grip").point,
-        ROUNDING,
-      ),
-  );
-
-  // 3. The carrying hand.
-  const worn = { position: { x: 0, y: 1, z: 0.5 }, rotation: quarter };
-  const offset = { x: 0, y: 0, z: 0.1 };
-  const straight = dressTurn.carried(worn, AutoMovieEngineQuaternion.identity(), offset);
-  const turned = dressTurn.carried(
-    worn,
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, -90),
-    offset,
-  );
-  TestValidator.predicate(
-    "the carrying hand",
-    qclose(straight.rotation, worn.rotation, ROUNDING) &&
-      vclose(straight.grip, { x: -0.1, y: 1, z: 0.5 }, ROUNDING) &&
-      qclose(turned.rotation, AutoMovieEngineQuaternion.identity(), ROUNDING) &&
-      vclose(turned.grip, { x: 0, y: 1, z: 0.4 }, ROUNDING),
-  );
-
-  // 4. Missing possession refuses before any dressing geometry is read.
-  const params: IAutoMovieMotionHumanDress.IParams = {
-    item: "hat",
-    prop: "hat",
-    hand: "right",
-  };
-  const bare: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams> =
-    motionActionContext(body, params);
-  for (const heldProp of [undefined, "cup"] as const) {
-    assert.throws(
-      () =>
-        dress.plan({
-          ...bare,
-          entry: {
-            ...bare.entry,
-            holds: heldProp === undefined ? {} : { right: heldProp },
+  function contextFor(
+    item: IAutoMovieMotionHumanDress.Item,
+    seed: string,
+    holds: Partial<Record<"left" | "right", string>> = { right: "item" },
+  ): IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams> {
+    return motionActionContext<IAutoMovieMotionHumanDress.IParams>(
+      body,
+      { item, prop: "item", hand: "right" },
+      {
+        seed,
+        props: [
+          dressCaseWearable(item, { x: 0.15, y: body.measure.hipHeight, z: 0.3 }),
+        ],
+        holds,
+        carried: {
+          right: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: AutoMovieEngineQuaternion.identity(),
           },
-        }),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === "affordance" &&
-        error.axis === "prop" &&
-        error.value === "hat" &&
-        error.reason.includes(
-          heldProp === undefined ? "holds nothing" : "holds cup",
-        ),
+        },
+      },
     );
   }
+
+  for (const item of ["hat", "glasses"] as const) {
+    const context = contextFor(item, "unit");
+    const plan: IAutoMovieMotionHumanActionPlan = dress.plan(context);
+
+    // 1. Events.
+    const stroke: number = share(plan, "stroke");
+    TestValidator.predicate(
+      `${item}: ready with strokeStart, then stroke, then relax`,
+      share(plan, "ready") === share(plan, "strokeStart") &&
+        share(plan, "strokeStart") < stroke &&
+        stroke < share(plan, "relax"),
+    );
+
+    // 2. Custody.
+    const region = body.surfaces.regions[item === "hat" ? "crown" : "noseBridge"];
+    const wear: IAutoMovieMotionPropWear | undefined = (plan.wears ?? []).find(
+      (w: IAutoMovieMotionPropWear): boolean => w.prop === "item",
+    );
+    const grip: IAutoMovieMotionHumanContactWindow | undefined =
+      plan.contacts.find(
+        (c: IAutoMovieMotionHumanContactWindow): boolean =>
+          c.kind === "grip" &&
+          c.support.kind === "prop" &&
+          c.support.subject === "item",
+      );
+    TestValidator.predicate(
+      `${item}: worn on its region's bone from the stroke, the grip ending there`,
+      wear !== undefined &&
+        wear.bone === region.bone &&
+        wear.from === stroke &&
+        grip !== undefined &&
+        grip.to === stroke,
+    );
+
+    // 3. The steadying hand.
+    const seconds: number = stroke * plan.duration;
+    const read = (site: string) =>
+      AutoMovieMotionHumanFrame.at(context, {
+        target: { type: "site", site },
+        seconds,
+        before: (s: number) => plan.posture(s),
+      }).position;
+    const hand: string = item === "hat" ? "palmLeft" : "indexTipLeft";
+    const place: string = item === "hat" ? "templeLeft" : "earLeft";
+    TestValidator.predicate(
+      `${item}: the left hand steadies it on the head`,
+      AutoMovieEngineVector3.distance(read(hand), read(place)) < STEADY,
+    );
+
+    // 4. Determinism.
+    const again: IAutoMovieMotionHumanActionPlan = dress.plan(
+      contextFor(item, "unit"),
+    );
+    const other: IAutoMovieMotionHumanActionPlan = dress.plan(
+      contextFor(item, "other"),
+    );
+    TestValidator.equals(
+      `${item}: the same seed replays`,
+      JSON.stringify({ d: again.duration, e: again.events }),
+      JSON.stringify({ d: plan.duration, e: plan.events }),
+    );
+    TestValidator.predicate(
+      `${item}: another seed plans, worn from its own stroke`,
+      (other.wears ?? []).some(
+        (w: IAutoMovieMotionPropWear): boolean =>
+          w.prop === "item" && w.from === share(other, "stroke"),
+      ),
+    );
+
+    // 5. Refusal, seed-independent.
+    for (const seed of ["unit", "other"]) {
+      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        dress.plan(contextFor(item, seed, {})),
+      );
+      TestValidator.predicate(
+        `${item}: an empty hand refuses (${seed})`,
+        refusal?.kind === "affordance" && refusal.axis === "prop",
+      );
+    }
+  }
+}
+
+/*
+ * A plan event's share.
+ */
+function share(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
+  const event: IAutoMovieMotionEvent | undefined = plan.events.find(
+    (e: IAutoMovieMotionEvent): boolean => e.name === name,
+  );
+  if (event === undefined) throw new Error(`The plan names no ${name}`);
+  return event.share;
 }

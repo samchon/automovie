@@ -66,7 +66,7 @@ import { placeOverHeadStance } from "./placeOverHeadStance";
  * with the measure, so the partner bows or kneels. Down past the crown to a
  * seated partner's nape and chest the dresser hinges at the hips by the least
  * angle that keeps both wrists within their arms along the path
- * (`HumanTrunkLean`), as `dressPartner` reaches a kneeling crown.
+ * (`HumanTrunkPose`), as `dressPartner` reaches a kneeling crown.
  */
 export const placeOverHead: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPlaceOverHead> =
   {
@@ -98,7 +98,7 @@ export const placeOverHead: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuman
  * with the measure, so the partner bows or kneels. Down past the crown to a
  * seated partner's nape and chest the dresser hinges at the hips by the least
  * angle that keeps both wrists within their arms along the path
- * (`HumanTrunkLean`), as `dressPartner` reaches a kneeling crown.
+ * (`HumanTrunkPose`), as `dressPartner` reaches a kneeling crown.
  */
 function planPlaceOverHead(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlaceOverHead>,

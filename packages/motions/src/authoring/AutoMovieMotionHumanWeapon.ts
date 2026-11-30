@@ -18,6 +18,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanStrikingRecord,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
@@ -469,14 +470,18 @@ export namespace AutoMovieMotionHumanWeapon {
     // The run toward the contact, on the nominal target: one minimum-jerk
     // unit whose speed has fallen to the impact share at the contact share
     // `u_c` of its time, so its time `T` and length `1.875 D / T = peak` fix
-    // the follow-through as the unit's rest past the contact.
-    const travel: number = AutoMovieMotionHumanReach.measure(context, {
-      limb,
-      side,
-      target: props.target,
-      seconds: at,
-      effector,
-    }).travel;
+    // the follow-through as the unit's rest past the contact. The
+    // follow-through stays within the limb's reach past the contact (its
+    // slack there), so a target near full reach lands with a shorter one.
+    const measured: IAutoMovieMotionHumanReach.IMeasured =
+      AutoMovieMotionHumanReach.measure(context, {
+        limb,
+        side,
+        target: props.target,
+        seconds: at,
+        effector,
+      });
+    const travel: number = measured.travel;
     // The follow-through is judged on the peak read at the skill with no
     // draw, so the refusal never depends on the seed.
     const nominal: number = AutoMovieMotionHumanVariation.quantity(context, {
@@ -492,8 +497,20 @@ export namespace AutoMovieMotionHumanWeapon {
     const contact: number = (1 + Math.sqrt(1 - Math.sqrt(impact))) / 2;
     const covered: number =
       AutoMovieEngineMotionSampling.minimumJerkShare(contact);
+    // The follow-through at a peak speed, metres, and the unit's time from it.
+    const follow = (peak: number): number =>
+      Math.min(
+        (Math.min(
+          (at - from) / (2 * contact),
+          (1.875 * travel) / (peak * covered),
+        ) *
+          peak *
+          (1 - covered)) /
+          1.875,
+        Math.max(measured.slack, 0),
+      );
     const unit = (peak: number): number =>
-      Math.min((at - from) / (2 * contact), (1.875 * travel) / (peak * covered));
+      (1.875 * follow(peak)) / (peak * (1 - covered));
     if (!(at + (1 - contact) * unit(nominal) < to))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -595,8 +612,7 @@ export namespace AutoMovieMotionHumanWeapon {
         drive: { type: "speed", speed: peak.value * impact },
         impact,
         through,
-        follow:
-          (unit(peak.value) * peak.value * (1 - covered)) / 1.875,
+        follow: follow(peak.value),
         from: props.from,
         at: props.at,
         to: props.to,

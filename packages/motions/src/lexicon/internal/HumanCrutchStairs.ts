@@ -22,7 +22,7 @@ import { support } from "../../compose/locomotion/support";
 import { supportContact } from "../../compose/locomotion/supportContact";
 import type { supportCourse } from "../../compose/locomotion/supportCourse";
 import { crawl } from "../../floor/internal/crawl";
-import { getUp } from "../../floor/internal/getUp";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanCrutchStairsRefuse } from "./HumanCrutchStairsRefuse";
@@ -179,7 +179,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       };
     }
     const prefer: IAutoMovieMotionHumanSupport.IStance["prefer"] =
-      getUp.quiet(body);
+      standQuietKey(body);
     const stances: IAutoMovieMotionHumanSupport.IStance[] = [
       {
         contacts: [

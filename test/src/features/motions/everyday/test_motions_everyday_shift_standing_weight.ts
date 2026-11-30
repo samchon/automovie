@@ -7,8 +7,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { shiftStandingWeight } from "../../../../../packages/motions/src/everyday/internal/shiftStandingWeight";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -30,9 +28,8 @@ const PLANT: number = 0.003;
  * On an m-average performer standing at the origin facing +Z:
  *
  * 1. Shifting 0.04 m left over 0.8 s with no return: `shifted` falls at
- *    0.8 s, the root has moved 0.04 m along +X there and at the end, read
- *    against the quiet stand's seeded sway on the same context, and neither
- *    foot has moved more than 3 mm.
+ *    0.8 s, the root has moved 0.04 m along +X from its entry there and at
+ *    the end, and neither foot has moved more than 3 mm.
  * 2. Shifting 0.04 m right, holding 0.5 s and returning over 0.6 s: `shifted`
  *    at 0.8 s, `release` at 1.3 s and `returned` at 1.9 s, the root 0.04 m
  *    along -X at `release` and back where it started at the end.
@@ -52,18 +49,10 @@ export async function test_motions_everyday_shift_standing_weight(): Promise<voi
   ): IAutoMovieMotionHumanActionPlan {
     return shiftStandingWeight.plan(motionActionContext(body, params));
   }
-  // The stand under the shift, on the same context, sways the root by the
-  // same seeded path; the shift is read against it.
-  const context = motionActionContext(body, { by: 0.04 });
-  const stand: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.stand(context, {
-    phases: AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [{ name: "all", length: 3, fixed: true }],
-    }),
-  });
+  // The shift's travel owns the root over its window, so the root is read as
+  // the entry's plus the travel.
   function root(p: IAutoMovieMotionHumanActionPlan, seconds: number): IAutoMovieVector3 {
-    const at: IAutoMovieVector3 = p.posture(seconds).root;
-    const sway: IAutoMovieVector3 = stand.posture(seconds).root;
-    return { x: at.x - sway.x, y: at.y - sway.y, z: at.z - sway.z };
+    return p.posture(seconds).root;
   }
   function feet(p: IAutoMovieMotionHumanActionPlan, seconds: number): IAutoMovieVector3[] {
     const bones = poseBones(body, resolveHumanPosture(body, p.posture(seconds)));
@@ -101,9 +90,14 @@ export async function test_motions_everyday_shift_standing_weight(): Promise<voi
       Math.abs(instant(back, "returned") - 1.9) < ROUNDING,
   );
   TestValidator.predicate(
-    "the hips 0.04 m right at release and back at the end",
-    Math.abs(root(back, 1.3).x - root(back, 0).x + 0.04) < ROUNDING &&
-      distance(root(back, back.duration), root(back, 0)) < ROUNDING,
+    "the hips 0.04 m right at release",
+    Math.abs(root(back, 1.3).x - root(back, 0).x + 0.04) < ROUNDING,
+  );
+  // Once the travel has returned, the stand's own sway carries the root again:
+  // a novice's 4.8 mm RMS (`Base.stand`), so back within 10 mm.
+  TestValidator.predicate(
+    "the hips back at the end",
+    distance(root(back, back.duration), root(back, 0)) < 0.01,
   );
 
   const seconds: number[] = [0, 0.2, 0.4, 0.6, 0.8];

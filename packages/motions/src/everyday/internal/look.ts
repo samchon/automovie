@@ -6,6 +6,7 @@
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -37,8 +38,8 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * `seen` by sight, `signal` by hearing), and the head and the trunk follow the
  * eyes toward a target the performer could not foresee (`Look.at`'s cue). The
  * turn phase lasts as long as the slowest part takes (`Look.measure`, with the
- * cue), and the look then holds `HOLD` seconds unless the author states the
- * duration.
+ * cue), and the look then holds the performer's draw of `HOLD` unless the
+ * author states the duration.
  *
  * Events: `gazeOn`, when the eyes reach the target, and `settled`, when the
  * head and trunk end their turn (both `AutoMovieMotionHumanLook.at`'s).
@@ -75,11 +76,23 @@ const FIELD: number = 60;
 
 /*
  * How long a look holds after it settles when the author states no duration,
- * seconds (provisional, missing: how long a bystander's orienting gaze dwells
- * on what drew it; 0.6 s is about two fixations of scene viewing, whose mean
- * is near 0.3 s, Henderson 2003, Trends Cogn Sci 7:498).
+ * seconds: about two fixations of scene viewing, whose mean is near 0.3 s
+ * (Henderson 2003, Trends Cogn Sci 7:498), scattered as fixation durations
+ * are.
  */
-const HOLD: number = 0.6;
+const HOLD: IAutoMovieMotionHumanVariation.IRange = {
+  key: "look.hold",
+  novice: 0.6,
+  elite: 0.6,
+  unit: "s",
+  axis: "timing",
+  scatter: [0.3, 0.3],
+  source: {
+    type: "provisional",
+    missing:
+      "how long a bystander's orienting gaze dwells on what drew it, from eye tracking",
+  },
+};
 
 /*
  * The look's act: a still wait for the cued reaction, the turn timed by the
@@ -118,15 +131,26 @@ function act(
       reason: `the target lies ${shift.yaw.toFixed(1)} degrees off the heading, outside the attended ${FIELD} degrees; declare the cue that draws the look`,
       fix: 'declare the cue that draws the look (cue: "seen" or "signal"), or turn toward the target first',
     });
-  const delay: number =
-    cue === undefined
-      ? 0
-      : AutoMovieMotionHumanVariation.reaction(context, {
-          sense: cue === "signal" ? "heard" : "seen",
-          stimulus: "look.cue",
-        }).seconds;
+  const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
+  let delay: number = 0;
+  if (cue !== undefined) {
+    const reacted: IAutoMovieMotionHumanVariation.IReacted =
+      AutoMovieMotionHumanVariation.reaction(context, {
+        sense: cue === "signal" ? "heard" : "seen",
+        stimulus: "look.cue",
+      });
+    delay = reacted.seconds;
+    variations.push(...reacted.uses);
+  }
   const settle: number = Math.max(shift.eyes, shift.head, shift.trunk);
-  const duration: number = context.params.duration ?? delay + settle + HOLD;
+  let duration: number;
+  if (context.params.duration !== undefined) duration = context.params.duration;
+  else {
+    const held: IAutoMovieMotionHumanVariation.IQuantified =
+      AutoMovieMotionHumanVariation.quantity(context, { range: HOLD });
+    duration = delay + settle + held.value;
+    variations.push(held.use);
+  }
   HumanBound.above("duration", duration, 0, "s");
   const react: number = Math.min(delay, duration);
   const turn: number = Math.min(settle, duration - react);
@@ -164,7 +188,10 @@ function act(
       context.carrier === undefined
         ? AutoMovieMotionHumanBase.stand(context, { phases })
         : AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [AutoMovieMotionHumanLook.at(context, at)],
+    parts: [
+      AutoMovieMotionHumanLook.at(context, at),
+      AutoMovieMotionHumanAuthoring.part({ variations }),
+    ],
   };
 }
 

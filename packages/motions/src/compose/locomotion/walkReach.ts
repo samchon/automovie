@@ -113,7 +113,7 @@ export namespace walkReach {
     /*
      * The pelvis's world rotation, where the caller tilts it from upright under
      * its heading (a trunk tipped about the hips,
-     * `AutoMovieMotionHumanLean.pivot`), the hip joints then the tilted ones;
+     * `HumanTrunkPose.pivot`), the hip joints then the tilted ones;
      * upright when absent.
      */
     pelvis?: IAutoMovieQuaternion;

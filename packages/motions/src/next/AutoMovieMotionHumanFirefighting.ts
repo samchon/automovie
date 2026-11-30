@@ -110,7 +110,7 @@ export namespace AutoMovieMotionHumanFirefighting {
    * last.
    *
    * The trunk leans in over the partner as far as the beats need
-   * (`HumanTrunkLean`). Refusals: a hand that does not hold the cloth, a cloth
+   * (`HumanTrunkPose`). Refusals: a hand that does not hold the cloth, a cloth
    * without a `face`, a non-positive whole count, and a region beyond the arm
    * at every hinge the hips' range allows.
    */

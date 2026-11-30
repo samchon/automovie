@@ -240,11 +240,13 @@ export function reactionCases(
 }
 
 /*
- * The flinch's full-intensity size its law documents: the trunk's tilt away
- * from the threat, degrees, and the hips' travel, a share of the stature.
+ * The flinch's largest full-intensity size: its law's nominal trunk tilt away
+ * from the threat, degrees, and hips' travel, a share of the stature, each
+ * times the farthest a truncated draw of a novice's 20 % scatter reaches,
+ * three spreads.
  */
-const FLINCH_LEAN: number = 11.25;
-const FLINCH_SHIFT: number = 0.018;
+const FLINCH_LEAN: number = 11.25 * 1.6;
+const FLINCH_SHIFT: number = 0.018 * 1.6;
 
 /*
  * A planted foot stays on the floor: within 5 mm in its plant windows.

@@ -1,4 +1,7 @@
-import { type AutoMovieArchetype, AutoMovieArchetypeSiegeEngine } from "@automovie/archetypes";
+import {
+  type AutoMovieArchetype,
+  AutoMovieArchetypeSiegeEngine,
+} from "@automovie/archetypes";
 import { AutoMovieEngineAir } from "@automovie/engine";
 import type { IAutoMovieProjectileState } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -9,12 +12,18 @@ import { siegeThrow } from "../../internal/siegeThrow";
 const G: number = 9.80665;
 
 /**
- * A throw is deterministic from its pin's second, and a drag-free flight from its launch lands where the closed form puts it.
+ * A throw is deterministic from its pin's second, and a drag-free flight from
+ * its launch lands where the closed form puts it.
  *
  * Scenarios, for each kind at three seeds:
- * 1. The same pin second gives the same throw: the same release second, place and velocity, bit for bit.
- * 2. A later pin second shifts the throw whole: the release second by the same delay, the place unchanged and the velocity within 1e-9 m/s.
- * 3. The stone's drag-free flight from the launch by the engine's `projectileAt` is on the ground, and at the closed form's landing, `z0 + vz t` at the root of `y0 + vy t - g t^2 / 2 = 0`, within 1 mm.
+ *
+ * 1. The same pin second gives the same throw: the same release second, place and
+ *    velocity, bit for bit.
+ * 2. A later pin second shifts the throw whole: the release second by the same
+ *    delay, the place unchanged and the velocity within 1e-9 m/s.
+ * 3. The stone's drag-free flight from the launch by the engine's `projectileAt`
+ *    is on the ground, and at the closed form's landing, `z0 + vz t` at the
+ *    root of `y0 + vy t - g t^2 / 2 = 0`, within 1 mm.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names repeated and delayed simulated events and their expected flight endpoint.
  * @evidence contracts/development/testing.md#behavioral-verification Repeats the same simulated object event, shifts its authored time and samples the engine's trajectory output at the resulting ground intersection.

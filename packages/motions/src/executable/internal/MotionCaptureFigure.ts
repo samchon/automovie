@@ -63,9 +63,8 @@ export class MotionCaptureFigure {
   public place(
     pose: IAutoMoviePose,
   ): IAutoMovieHumanCanonicalBody.IPlacement[] {
-    this.drawing.setPose({
-      posed: AutoMovieHumanCanonicalBody.display(this.body, pose).posed,
-    });
+    // The display carries the pose's chest compression to the drawing.
+    this.drawing.setPose(AutoMovieHumanCanonicalBody.display(this.body, pose));
     this.object.updateMatrixWorld(true);
     return AutoMovieHumanCanonicalBody.place(this.body, pose);
   }

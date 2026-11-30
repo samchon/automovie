@@ -156,9 +156,9 @@ export namespace IAutoMovieMotionProfile {
 
   /**
    * A run launched at a speed and braked evenly to rest, such as a gun's recoil
-   * after its shot: `from + (to - from) u (2 - u)` with `u` the share of its
-   * `2 |to - from| / rate` seconds elapsed, so it leaves `from` at `rate`
-   * toward `to` and stops there.
+   * after its shot: `from + (to - from) u (2 - u)` with `u` the share of its `2
+   * |to - from| / rate` seconds elapsed, so it leaves `from` at `rate` toward
+   * `to` and stops there.
    */
   export interface IBraked {
     /** The discriminator. */

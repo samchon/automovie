@@ -134,80 +134,42 @@ export function planSnowGlide(
     "minimum",
   );
   const pole: IAutoMovieMotionHumanPropReader = context.prop(stroke.on);
-  const named: IAutoMovieMotionTarget = {
-    kind: "prop",
-    subject: stroke.on,
-    point: stroke.grip,
-  };
-  const affordance: IAutoMovieAffordance | undefined =
-    pole.prop.affordances?.find(
-      (item: IAutoMovieAffordance): boolean => item.id === stroke.grip,
-    );
-  const radius: number = (affordance?.aperture ?? 0) / 2;
-
-  // A pole whose grip moves within it says where; a rigid pole carries its
-  // rest point and handle frame on its displayed frame, as a rider's hands
-  // read a carried handle (`HumanRideHands`).
-  function read(at: number): IAutoMovieMotionHumanMountRider.IHoldGrip {
-    const film: number = context.start + at;
-    const moving: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-      pole.prop.point?.(stroke.grip, film, pole.state?.(film) ?? {});
-    if (moving === undefined && !Object.hasOwn(pole.prop.points, stroke.grip))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "nordic.grip",
-        value: stroke.grip,
-        feasible: {
-          kind: "alternatives",
-          values: Object.keys(pole.prop.points),
-        },
-        reason: `${stroke.on} has no point named ${stroke.grip}`,
-        fix: "name one of the pole's grip points",
-      });
-    const contact: IAutoMovieMotionHumanProp.IPlacedPoint =
-      moving ?? context.aim(named, film);
-    const rotation: IAutoMovieQuaternion | undefined =
-      moving?.rotation ??
-      (affordance === undefined
-        ? undefined
-        : AutoMovieEngineQuaternion.multiply(
-            pole.frame(film).rotation,
-            affordance.frame.rotation,
-          ));
-    return {
-      point: contact.point,
-      normal: contact.normal,
-      radius,
-      ...(rotation === undefined
-        ? {}
-        : { axis: AutoMovieEngineQuaternion.rotateVector(rotation, HANDLE) }),
-    };
-  }
-  read(catchAt);
-  read(release);
+  if (!Object.hasOwn(pole.prop.points, stroke.grip) && pole.prop.point === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "nordic.grip",
+      value: stroke.grip,
+      feasible: {
+        kind: "alternatives",
+        values: Object.keys(pole.prop.points),
+      },
+      reason: `${stroke.on} has no point named ${stroke.grip}`,
+      fix: "name one of the pole's grip points",
+    });
   const leg: AutoMovieHumanLimb =
     stroke.hand === "left" ? "rightLeg" : "leftLeg";
   const duration: number = base.duration;
-  const events: IAutoMovieMotionEvent[] = [
-    ...base.events,
-    { name: "poleCatch", share: catchAt / duration },
-    { name: "poleRelease", share: release / duration },
-  ].sort(byShare);
+
+  // The glide's clock with the pole's catch and release as instants: the
+  // glide to the catch, the pole phase to the release, the recovery to the
+  // end. A catch at the start or a release at the end names that end.
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        ...(catchAt > 0
+          ? [{ name: "glide", length: catchAt, fixed: true, event: false }]
+          : []),
+        { name: "poleCatch", length: release - catchAt, fixed: true },
+        ...(release < duration
+          ? [{ name: "poleRelease", length: duration - release, fixed: true }]
+          : []),
+      ],
+      ...(release < duration ? {} : { names: { end: "poleRelease" } }),
+    });
 
   // The glide with the opposite ski's kick through the pole phase.
   const kicked: IAutoMovieMotionHumanActionPlan = {
     ...base,
-    events,
-    contacts: [
-      ...base.contacts,
-      {
-        part: `${stroke.hand}Hand`,
-        kind: "grip",
-        support: { kind: "prop", subject: stroke.on },
-        from: catchAt / duration,
-        to: release / duration,
-      },
-    ],
     posture: (
       at: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
@@ -252,55 +214,34 @@ export function planSnowGlide(
     },
   };
 
-  // The pole hand's whole stroke is one planned arm (the planner's
-  // trajectory over the action, `AutoMovieMotionHumanArm.carried`): it
-  // leaves its rest at the start, takes the grip by the catch, rides the
-  // moving grip to the release and returns by the end. A grip goal solved
-  // afresh at each second chose its elbow anew at each, and turned it over
-  // between two of them.
-  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried({
-    body: context.body,
-    side: stroke.hand,
-    from: 0,
-    to: duration,
-    rest: AutoMovieMotionHumanArm.angles(context.entry.pose, stroke.hand),
-    weight: (at: number): number =>
-      (catchAt > 0
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(at / catchAt)
-        : 1) *
-      (release < duration
-        ? 1 -
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (at - release) / (duration - release),
-          )
-        : 1),
-    span: { start: 0, ready: catchAt, relax: release, end: duration },
-    goal: (
-      posture: IAutoMovieMotionHumanPosture,
-      at: number,
-    ): IAutoMovieHumanLimbGoal =>
-      HumanMountRider.hold(context.body, stroke.hand, posture, read(at), 1, {})
-        .arm,
-  });
-  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base: kicked,
-    clock: motionClock(
-      duration,
-      events.map(
-        (event: IAutoMovieMotionEvent): IAutoMovieMotionClockInstant => ({
-          name: event.name,
-          seconds: event.share * duration,
+  // The pole hand leaves its rest at the start, takes the pole's grip by the
+  // catch and rides it as the pole moves (`AutoMovieMotionHumanGrip.on`, one
+  // planned arm over the stroke), lets go at the release and is back by the
+  // end; the grip's contact window is the grip owner's.
+  const acted: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.act(
+    context,
+    {
+      phases,
+      base: kicked,
+      parts: [
+        AutoMovieMotionHumanGrip.on(context, {
+          phases,
+          target: { type: "site", entity: stroke.on, site: stroke.grip },
+          side: stroke.hand,
+          from: "start",
+          at: "poleCatch",
+          ...(release < duration
+            ? { release: "poleRelease", back: "end" }
+            : {}),
         }),
-      ),
-    ),
-    primitives: [arm],
-  });
-  // The glide writes the whole body: the composed arm is its own, not a
-  // channel it leaves to a carrier.
-  const { channels: _arm, ...written }: IAutoMovieMotionHumanActionPlan =
-    composed;
+      ],
+    },
+  );
+  // The glide writes the whole body: the pole arm is its own, not a channel
+  // it leaves to a carrier.
+  const { channels: _arm, ...written }: IAutoMovieMotionHumanActionPlan = acted;
   void _arm;
-  return { ...kicked, ...written };
+  return written;
 }
 /*
  * The ski's local forward axis.

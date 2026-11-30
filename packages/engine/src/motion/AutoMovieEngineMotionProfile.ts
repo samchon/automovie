@@ -14,22 +14,22 @@ import { motionProfileRest } from "./internal/motionProfileRest";
  * `prepare` admits a profile and plans it once; its `at` is a pure function of
  * film seconds, so any sampling rate and any order of reads gives the same
  * values bit for bit. No profile integrates: the minimum-jerk quintic, the
- * trapezoid, the double-S S-curve and the braked run are piecewise
- * polynomials, the closer an exponential, and the pendulum the Jacobi elliptic
- * solution of the rigid pendulum, exact at any amplitude below the inverted
- * balance. Values are in the joint's unit, rates per second and accelerations
- * per second squared.
+ * trapezoid, the double-S S-curve and the braked run are piecewise polynomials,
+ * the closer an exponential, and the pendulum the Jacobi elliptic solution of
+ * the rigid pendulum, exact at any amplitude below the inverted balance. Values
+ * are in the joint's unit, rates per second and accelerations per second
+ * squared.
  */
 export namespace AutoMovieEngineMotionProfile {
   /**
    * Admit a profile and plan it.
    *
    * A `trapezoid` or `jerk-limited` move ends when its caps let it arrive, a
-   * `braked` run when it stops; a move of no distance ends at its start. A `damped` or `pendulum` profile
-   * never settles exactly and ends at infinity. A pendulum's values are degrees
-   * about its rest, `pendulum.rest`, at the frequency {@link frequency}. The
-   * plan copies the profile's numbers, so changing the caller's record
-   * afterwards changes nothing it returns.
+   * `braked` run when it stops; a move of no distance ends at its start. A
+   * `damped` or `pendulum` profile never settles exactly and ends at infinity.
+   * A pendulum's values are degrees about its rest, `pendulum.rest`, at the
+   * frequency {@link frequency}. The plan copies the profile's numbers, so
+   * changing the caller's record afterwards changes nothing it returns.
    *
    * @param profile The profile.
    * @returns The plan, sampled at any film second.

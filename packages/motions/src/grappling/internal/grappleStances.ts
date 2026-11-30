@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-import { getUp } from "../../floor/internal/getUp";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { clinch } from "./clinch";
 import { grappleSumo } from "./grappleSumo";
@@ -182,7 +182,7 @@ export namespace grappleStances {
             event:
               result === "mmaReset" && complete ? "separated" : "recovered",
             contacts: feet(other(step)),
-            prefer: getUp.POSES.stood,
+            prefer: getUpPoses.POSES.stood,
           },
     ];
     return timed(stances, shares, duration);
@@ -384,7 +384,7 @@ export namespace grappleStances {
             prefer: stance(entry, direction, 0.15),
             turn: turn * 0.3,
           },
-          { ...ready, event: "recovered", prefer: getUp.POSES.stood },
+          { ...ready, event: "recovered", prefer: getUpPoses.POSES.stood },
         ],
         [0.12, SHOULDER_ENTRY, 0.61, 0.79, 1],
         duration,

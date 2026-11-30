@@ -1,6 +1,7 @@
 import * as archetypes from "@automovie/archetypes";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
+import { playgroundLeggedMove } from "../playground/package/playgroundLeggedMove";
 import { playgroundVehicleDrive } from "../playground/package/playgroundVehicleDrive";
 import { ARCHETYPE_FAMILY_EXPORTS } from "./ArchetypeFamilyExports.generated";
 
@@ -592,9 +593,9 @@ export namespace ArchetypeRegistry {
     state: Partial<Record<string, number>>;
 
     /**
-     * The moved archetype an archetype ride poses beyond its articulations,
-     * such as a ridden animal's stride; absent for a vehicle law's ride, whose
-     * state alone moves the archetype at rest.
+     * The moved archetype a ride poses beyond its articulations, such as an
+     * animal's stride drawn at its legged plan's pose; absent for a vehicle
+     * law's ride, whose state alone moves the archetype at rest.
      */
     archetype?: archetypes.AutoMovieArchetype<string, string>;
   }
@@ -650,27 +651,19 @@ export namespace ArchetypeRegistry {
       },
     },
     createHorse: {
-      expression: "AutoMovieArchetypeHorseRide.ride",
+      expression: "AutoMovieMotionLegged.move",
       build: (model, course) =>
-        archetypeRide(
-          archetypes.AutoMovieArchetypeHorseRide.ride(
-            model as Parameters<
-              typeof archetypes.AutoMovieArchetypeHorseRide.ride
-            >[0],
-            course,
-          ),
+        playgroundLeggedMove(
+          model as archetypes.AutoMovieArchetype<string, string>,
+          course,
         ),
     },
     createPony: {
-      expression: "AutoMovieArchetypeQuadruped.ride",
+      expression: "AutoMovieMotionLegged.move",
       build: (model, course) =>
-        archetypeRide(
-          archetypes.AutoMovieArchetypeQuadruped.ride(
-            model as Parameters<
-              typeof archetypes.AutoMovieArchetypeQuadruped.ride
-            >[0],
-            course,
-          ),
+        playgroundLeggedMove(
+          model as archetypes.AutoMovieArchetype<string, string>,
+          course,
         ),
     },
     createCart: {

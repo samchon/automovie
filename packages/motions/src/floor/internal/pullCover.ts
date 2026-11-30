@@ -21,8 +21,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 
 /*
  * Pull a cover up while lying, or push it off. Each hand's way runs over its
- * own side of the lying body, from the thigh's front over the upper abdomen to
- * the chest (`WAY`), each region `OVER` out along its normal, read on the
+ * own side of the lying body, from the front of the hip, where a lying arm's
+ * reach ends, over the upper abdomen to the chest (`WAY`), each region `OVER` out along its normal, read on the
  * posture the body lies in at the start. Pulling, both hands go palm down to
  * the thigh end by `ready`, gather the soft cover there
  * (`AutoMovieMotionHumanGrip.soft`: the prop binds its particle nearest each
@@ -63,12 +63,12 @@ const BEAT: number = 0.25;
 const DRAW: number = 0.6;
 
 /*
- * Each hand's way up the body, its own side's regions from the thigh to the
- * chest.
+ * Each hand's way up the body, its own side's regions from the front of the
+ * hip to the chest.
  */
 const WAY: Readonly<Record<AutoMovieHumanSide, readonly AutoMovieHumanoidRegion[]>> = {
-  left: ["thighFrontLeft", "spleen", "chestLeft"],
-  right: ["thighFrontRight", "liver", "chestRight"],
+  left: ["pocketFrontLeft", "spleen", "chestLeft"],
+  right: ["pocketFrontRight", "liver", "chestRight"],
 };
 
 /*

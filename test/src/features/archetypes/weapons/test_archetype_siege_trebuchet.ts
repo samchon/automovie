@@ -27,8 +27,8 @@ import { siegeThrow } from "../../internal/siegeThrow";
  * 4. Played by the prop law, after the pin's second the arm rises monotonically
  *    from its cocked travel to the release, which it reaches at `launch:arm`.
  * 5. The stone leaves at the pouch's velocity: the arm's rate there, read off the
- *    played swing by a central difference, times the long arm, square to the arm,
- *    within the difference's 1e-3 m/s; and from the pouch's place at that
+ *    played swing by a central difference, times the long arm, square to the
+ *    arm, within the difference's 1e-3 m/s; and from the pouch's place at that
  *    travel.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the two scenic mechanism layouts, articulated geometry, suspended body orientation and simulated event frame.
@@ -131,11 +131,13 @@ export function test_archetype_siege_trebuchet(): void {
         z: -rate * d.armLength! * Math.sin(a),
       };
       if (
-        Math.hypot(shot.velocity.y - expected.y, shot.velocity.z - expected.z) >
-        1e-3
+        Math.hypot(
+          shot.launch.velocity.y - expected.y,
+          shot.launch.velocity.z - expected.z,
+        ) > 1e-3
       )
         findings.push(
-          `${label}: the stone leaves at ${JSON.stringify(shot.velocity)}, not the pouch's ${JSON.stringify(expected)}`,
+          `${label}: the stone leaves at ${JSON.stringify(shot.launch.velocity)}, not the pouch's ${JSON.stringify(expected)}`,
         );
       const pouch: IAutoMovieVector3 = engine
         .articulate({ arm: d.release! })

@@ -19,11 +19,13 @@ import { nclose } from "../../internal/nclose";
  *
  * Scenarios, on a standing performer:
  *
- * 1. A neutral flinch starts its stroke at 0, peaks at 0.2 s (Brown et al.
- *    1991) and ends 0.4 s after the peak.
- * 2. At half pace the peak stays at 0.2 s and the return lasts twice as long.
- * 3. Two plans of one seed give the same posture at the peak.
- * 4. Intensities 0 and 1.5 are refused on `intensity`.
+ * 1. A neutral flinch starts its stroke at 0, peaks near 0.2 s (Brown et al.
+ *    1991) and ends near 0.4 s after the peak, within the drawn scatter.
+ * 2. Another seed gives another valid flinch.
+ * 3. At half pace the peak stays where it was and the return lasts twice as
+ *    long.
+ * 4. Two plans of one seed give the same posture at the peak.
+ * 5. Intensities 0 and 1.5 are refused on `intensity` on every seed.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the reflex rise, the paced return, the determinism and the refused intensities.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the flinch law through its public plan and reads the events, the duration, the posture and the refusals.
@@ -31,8 +33,11 @@ import { nclose } from "../../internal/nclose";
  */
 export async function test_motions_reaction_flinch(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  function plan(params: IAutoMovieMotionHumanFlinch.IParams): IAutoMovieMotionHumanActionPlan {
-    return flinch.plan(motionActionContext(body, params, { seed: "flinch" }));
+  function plan(
+    params: IAutoMovieMotionHumanFlinch.IParams,
+    seed: string = "flinch",
+  ): IAutoMovieMotionHumanActionPlan {
+    return flinch.plan(motionActionContext(body, params, { seed }));
   }
   function seconds(planned: IAutoMovieMotionHumanActionPlan, name: string): number {
     const event: IAutoMovieMotionEvent | undefined = planned.events.find(
@@ -42,11 +47,19 @@ export async function test_motions_reaction_flinch(): Promise<void> {
   }
   const neutral: IAutoMovieMotionHumanActionPlan = plan({});
   const slow: IAutoMovieMotionHumanActionPlan = plan({ manner: { pace: 0.5 } });
+  // The rise scatters 10 % and the return up to 15 % about their nominal
+  // 0.2 s and 0.4 s; a truncated draw stays within three spreads.
   TestValidator.predicate(
     "the reflex rise and the return",
     nclose(seconds(neutral, "strokeStart"), 0) &&
-      nclose(seconds(neutral, "stroke"), 0.2) &&
-      nclose(neutral.duration - seconds(neutral, "stroke"), 0.4),
+      Math.abs(seconds(neutral, "stroke") - 0.2) <= 0.2 * 0.3 &&
+      Math.abs(neutral.duration - seconds(neutral, "stroke") - 0.4) <=
+        0.4 * 0.45,
+  );
+  TestValidator.predicate(
+    "two seeds give two valid flinches",
+    plan({}, "other").posture(0.15).root.x !== neutral.posture(0.15).root.x ||
+      plan({}, "other").duration !== neutral.duration,
   );
   TestValidator.predicate(
     "half pace keeps the rise and doubles the return",
@@ -69,6 +82,16 @@ export async function test_motions_reaction_flinch(): Promise<void> {
     }
     return undefined;
   }
-  TestValidator.equals("intensity 0", refusal(() => plan({ intensity: 0 }))?.axis, "intensity");
-  TestValidator.equals("intensity 1.5", refusal(() => plan({ intensity: 1.5 }))?.axis, "intensity");
+  for (const seed of ["flinch", "other"]) {
+    TestValidator.equals(
+      `intensity 0 (${seed})`,
+      refusal(() => plan({ intensity: 0 }, seed))?.axis,
+      "intensity",
+    );
+    TestValidator.equals(
+      `intensity 1.5 (${seed})`,
+      refusal(() => plan({ intensity: 1.5 }, seed))?.axis,
+      "intensity",
+    );
+  }
 }

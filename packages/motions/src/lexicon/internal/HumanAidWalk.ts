@@ -21,7 +21,7 @@ import type {
 
 import { support } from "../../compose/locomotion/support";
 import { supportContact } from "../../compose/locomotion/supportContact";
-import { getUp } from "../../floor/internal/getUp";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanMountRider } from "./HumanMountRider";
@@ -110,7 +110,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       params.origin ??
       AutoMovieEngineVector3.lerp(initial[0]!, initial[1]!, 0.5);
     const prefer: IAutoMovieMotionHumanSupport.IStance["prefer"] =
-      getUp.quiet(body);
+      standQuietKey(body);
     let leadAt: IAutoMovieVector3 = initial[0]!;
     let trailAt: IAutoMovieVector3 = initial[1]!;
     let leading: IAutoMovieMotionHumanSupport.IContact = foot(lead, leadAt);

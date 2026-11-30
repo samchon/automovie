@@ -18,7 +18,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 export namespace walkReachHeld {
   /*
    * A pelvis tilted with the trunk about the hips, as
-   * `AutoMovieMotionHumanLean.pivot` tilts a posture: the hips bone stays and
+   * `HumanTrunkPose.pivot` tilts a posture: the hips bone stays and
    * the hip joints turn about it.
    * Parameter body: The body.
    * Parameter root: The upright root, world metres.

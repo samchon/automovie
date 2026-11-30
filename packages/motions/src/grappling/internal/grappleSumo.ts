@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-import { getUp } from "../../floor/internal/getUp";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { grappleFront } from "./grappleFront";
 
@@ -328,7 +328,7 @@ export namespace grappleSumo {
               { part: "leftFoot", kind: "bear" },
               { part: "rightFoot", kind: "bear" },
             ],
-            prefer: getUp.POSES.stood,
+            prefer: getUpPoses.POSES.stood,
           },
     );
     shares.push(1);

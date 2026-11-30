@@ -112,8 +112,8 @@ export async function test_motions_dressing_dress_partner(): Promise<void> {
     contextFor<IAutoMovieMotionHumanBindPartner>({
       prop: "medal",
       partner: "b",
-      region: "rightWrist",
-      link: { type: "region", region: "leftWrist", slack: 0.05 },
+      region: "wristRight",
+      link: { type: "region", region: "wristLeft", slack: 0.05 },
     }),
   );
   const tied: IAutoMovieMotionPropWear | undefined = (bound.wears ?? []).find(
@@ -122,10 +122,10 @@ export async function test_motions_dressing_dress_partner(): Promise<void> {
   TestValidator.predicate(
     "tied to the other wrist with the slack",
     tied !== undefined &&
-      tied.bone === body.surfaces.regions.rightWrist.bone &&
+      tied.bone === body.surfaces.regions.wristRight.bone &&
       tied.link !== undefined &&
       tied.link.type === "bone" &&
-      tied.link.bone === body.surfaces.regions.leftWrist.bone &&
+      tied.link.bone === body.surfaces.regions.wristLeft.bone &&
       tied.link.slack === 0.05,
   );
 
@@ -149,8 +149,8 @@ export async function test_motions_dressing_dress_partner(): Promise<void> {
         contextFor<IAutoMovieMotionHumanBindPartner>({
           prop: "medal",
           partner: "b",
-          region: "rightWrist",
-          link: { type: "region", region: "leftWrist", slack: -0.01 },
+          region: "wristRight",
+          link: { type: "region", region: "wristLeft", slack: -0.01 },
         }),
       ),
     ),
@@ -163,8 +163,8 @@ export async function test_motions_dressing_dress_partner(): Promise<void> {
         contextFor<IAutoMovieMotionHumanBindPartner>({
           prop: "medal",
           partner: "b",
-          region: "rightWrist",
-          link: { type: "region", region: "rightWrist", slack: 0.05 },
+          region: "wristRight",
+          link: { type: "region", region: "wristRight", slack: 0.05 },
         }),
       ),
     ),

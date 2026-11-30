@@ -75,7 +75,7 @@ export namespace AutoMovieMotionHumanGetDressed {
    * start, so a partner who presents a hand, bows or kneels first is met where
    * they stand. A region beyond the standing arm, such as a kneeling partner's
    * crown, is reached by the least hinge at the hips that brings the wrist
-   * within the arm (`HumanTrunkLean`), so the dresser keeps its standoff; no
+   * within the arm (`HumanTrunkPose`), so the dresser keeps its standoff; no
    * hinge within the hip's range is refused as a reach.
    */
   export const dressPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDressPartner> =
@@ -111,7 +111,7 @@ export namespace AutoMovieMotionHumanGetDressed {
    * one course (`courseArmGoal` with `with`), the hands excused from each
    * other. A presented hand beyond the standing arms is reached by the least
    * hinge at the hips that brings both wrists within their arms
-   * (`HumanTrunkLean`), as `dressPartner` reaches a region, so the dresser
+   * (`HumanTrunkPose`), as `dressPartner` reaches a region, so the dresser
    * keeps its standoff.
    */
   export const slipRing: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSlipRing> =
@@ -146,7 +146,7 @@ export namespace AutoMovieMotionHumanGetDressed {
    * or a crown the arms cannot clear (a standing tall partner), is refused with
    * the measure, so the partner bows or kneels. Down past the crown to a seated
    * partner's nape and chest the dresser hinges at the hips by the least angle
-   * that keeps both wrists within their arms along the path (`HumanTrunkLean`),
+   * that keeps both wrists within their arms along the path (`HumanTrunkPose`),
    * as `dressPartner` reaches a kneeling crown.
    */
   export const placeOverHead: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPlaceOverHead> =

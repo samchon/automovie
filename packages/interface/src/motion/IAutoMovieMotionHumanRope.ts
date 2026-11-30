@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+
 /**
  * Crossing on an anchored rope: climbing it hand over hand with a foot lock,
  * descending it in a rappel or a fast-rope slide, traversing a horizontal rope
@@ -36,6 +38,9 @@ export namespace IAutoMovieMotionHumanRope {
 
     /** How far the hands rise, metres. */
     rise: number;
+
+    /** The performer's manner, which varies each move's beat. */
+    manner?: IAutoMovieMotionManner;
   }
 
   /** Descend an upright rope to the floor. */
@@ -61,6 +66,9 @@ export namespace IAutoMovieMotionHumanRope {
      * stretches the descent. A controlled descent, not a slide.
      */
     speed?: number;
+
+    /** The performer's manner, which varies each move's beat. */
+    manner?: IAutoMovieMotionManner;
   }
 
   /** Cross a level rope hand over hand. */
@@ -82,6 +90,9 @@ export namespace IAutoMovieMotionHumanRope {
 
     /** The hang; `hang` when absent. */
     style?: Traverse;
+
+    /** The performer's manner, which varies each move's beat. */
+    manner?: IAutoMovieMotionManner;
   }
 
   /** Swing on an upright rope from its anchor and let go onto a landing. */

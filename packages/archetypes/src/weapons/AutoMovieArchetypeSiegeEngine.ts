@@ -142,10 +142,10 @@ export namespace AutoMovieArchetypeSiegeEngine {
 
   /**
    * The arm's swing from a pin pulled at a second, as the track a prop law
-   * plays (`AutoMovieMotionProp.articulate`): the arm, released at rest from its
-   * cocked travel, swings under gravity as the exact pendulum `SiegeArm.pendulum`
-   * gives it, and the track's launch is the `release` travel, where the prop
-   * law publishes `launch:arm`.
+   * plays (`AutoMovieMotionProp.articulate`): the arm, released at rest from
+   * its cocked travel, swings under gravity as the exact pendulum
+   * `SiegeArm.pendulum` gives it, and the track's launch is the `release`
+   * travel, where the prop law publishes `launch:arm`.
    *
    * @param engine A siege engine.
    * @param start The film second the pin is pulled.

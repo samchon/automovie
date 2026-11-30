@@ -16,6 +16,7 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 
@@ -62,11 +63,87 @@ const FLIGHT: IAutoMovieMotionHumanVariation.IRange = {
 };
 
 /*
+ * A provisional place range, a share of the arm or metres, scattered per
+ * bounce by `scatter` (coefficient of variation, novice to elite).
+ */
+function place(
+  key: string,
+  novice: number,
+  elite: number,
+  unit: "" | "m",
+  missing: string,
+): IAutoMovieMotionHumanVariation.IRange {
+  return {
+    key,
+    novice,
+    elite,
+    unit,
+    source: { type: "provisional", missing },
+    scatter: [0.08, 0.03],
+  };
+}
+
+/*
+ * Where the hand takes the ball, at about the hip's height (0.55 of the arm
+ * below the shoulder joint), and where it lets go, lower with the elbow
+ * opening (0.8, which with 0.3 ahead is 0.85 of the arm from the shoulder,
+ * inside the reach a 30 degree elbow bend leaves); a novice dribbles higher
+ * and nearer the body.
+ */
+const TAKE: IAutoMovieMotionHumanVariation.IRange = place(
+  "dribble.take",
+  0.5,
+  0.55,
+  "",
+  "the hand's height at the take of a running basketball dribble",
+);
+const LET_GO: IAutoMovieMotionHumanVariation.IRange = place(
+  "dribble.letGo",
+  0.75,
+  0.8,
+  "",
+  "the hand's height at the release of a running basketball dribble",
+);
+const AHEAD: IAutoMovieMotionHumanVariation.IRange = place(
+  "dribble.ahead",
+  0.25,
+  0.3,
+  "",
+  "how far ahead of the shoulder a running dribble's hand pushes",
+);
+
+/*
+ * How far out beside the shoulder joint the hand dribbles, metres, keeping
+ * the ball outside the stride.
+ */
+const OUT: IAutoMovieMotionHumanVariation.IRange = place(
+  "dribble.out",
+  0.03,
+  0.06,
+  "m",
+  "the lateral offset of a running dribble's hand from the shoulder",
+);
+
+/*
+ * Seconds the hand settles on the ball after the last bounce.
+ */
+const HOLD: IAutoMovieMotionHumanVariation.IRange = {
+  key: "dribble.hold",
+  novice: 0.25,
+  elite: 0.2,
+  unit: "s",
+  source: {
+    type: "provisional",
+    missing: "the settle time of a hand gathering a dribbled ball",
+  },
+};
+
+/*
  * A basketball dribble over a ground walk or run
  * (`IAutoMovieMotionHumanBallSport.IDribble`).
  *
- * The hand that holds the ball rides it down from beside the hip (`TOP`) to
- * below it (`LOW`) and lets it go; the floor bounces it back and the same hand
+ * The hand that holds the ball rides it down from beside the hip (`TAKE`) to
+ * below it (`LET_GO`) and lets it go; the floor bounces it back and the same hand
  * takes it at the top of its rise beside the hip, where the next push begins.
  * Each push is `AutoMovieMotionHumanCustody.launch` with a rebound aim, which
  * solves the push's velocity from where the hand takes the ball back and the
@@ -74,8 +151,9 @@ const FLIGHT: IAutoMovieMotionHumanVariation.IRange = {
  * is one `AutoMovieMotionHumanReach.arm` through the places, which move with
  * the body the carrier carries. After the last bounce the hand holds the ball.
  *
- * Its timings are the discipline's ranges (`PERIOD`, `PUSH`), reported in the
- * plan's variations. Events: `push<n>` as the hand takes the ball, `release<n>`
+ * Its timings and the hand's places are the discipline's ranges, read at the
+ * performer's skill, scattered per bounce and reported in the plan's
+ * variations. Events: `push<n>` as the hand takes the ball, `release<n>`
  * as it leaves, `held` after the last bounce.
  */
 export const dribble: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBallSport.IDribble> =
@@ -84,7 +162,10 @@ export const dribble: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBallSp
     overlay: true,
     // A dribble keeps its pushes until the ball is held again.
     interrupts: {},
-    discipline: { name: "dribble", ranges: [PERIOD, PUSH, FLIGHT] },
+    discipline: {
+      name: "dribble",
+      ranges: [PERIOD, PUSH, FLIGHT, TAKE, LET_GO, AHEAD, OUT, HOLD],
+    },
     plan: act,
   });
 
@@ -129,7 +210,7 @@ function act(
             length: { type: "range" as const, range: FLIGHT },
           },
         ]).flat(),
-        { name: "held", length: HOLD },
+        { name: "held", length: { type: "range" as const, range: HOLD } },
       ],
     });
   const take = (i: number): string => (i > count ? "held" : `push${i}`);
@@ -148,9 +229,19 @@ function act(
   ).position;
   const arm: number = context.body.measure.upperArm + context.body.measure.forearm;
   const outward: number = side === "left" ? 1 : -1;
+  // Each bounce's places, read at the performer's skill and scattered per
+  // bounce (`repeat`), so no two pushes land the same.
+  const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
+  const read = (range: IAutoMovieMotionHumanVariation.IRange, repeat: number): number => {
+    const quantified: IAutoMovieMotionHumanVariation.IQuantified =
+      AutoMovieMotionHumanVariation.quantity(context, { range, repeat });
+    uses.push(quantified.use);
+    return quantified.value;
+  };
   const reach = (
-    place: IPlace,
+    down: IAutoMovieMotionHumanVariation.IRange,
     at: string,
+    repeat: number,
   ): IAutoMovieMotionHumanReach.IGoalStage<string> => ({
     type: "goal",
     goal: {
@@ -160,9 +251,9 @@ function act(
         of: { type: "root" },
         transform: {
           position: {
-            x: shoulder.x + outward * OUT,
-            y: shoulder.y - place.down * arm,
-            z: shoulder.z + place.ahead * arm,
+            x: shoulder.x + outward * read(OUT, repeat),
+            y: shoulder.y - read(down, repeat) * arm,
+            z: shoulder.z + read(AHEAD, repeat) * arm,
           },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
@@ -173,12 +264,25 @@ function act(
   });
   const stages: IAutoMovieMotionHumanReach.Stage<string>[] = [];
   for (let i: number = 1; i <= count; ++i)
-    stages.push(reach(LOW, `release${i}`), reach(TOP, take(i + 1)));
+    stages.push(
+      reach(LET_GO, `release${i}`, 2 * i - 1),
+      reach(TAKE, take(i + 1), 2 * i),
+    );
   return {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
       AutoMovieMotionHumanReach.arm(context, { phases, side, stages }),
+      {
+        primitives: [],
+        modifiers: [],
+        events: [],
+        claims: [],
+        defaults: [],
+        leans: [],
+        attachments: [],
+        variations: uses,
+      },
       ...Array.from(
         { length: count },
         (_: unknown, i: number): IAutoMovieMotionHumanAuthoring.IPart =>
@@ -195,32 +299,3 @@ function act(
   };
 }
 
-/*
- * Seconds the hand settles on the ball after the last bounce (provisional).
- */
-const HOLD: number = 0.2;
-
-/*
- * A hand place: how far below and ahead of the shoulder joint, in shares of
- * the arm's length (upper arm and forearm).
- */
-interface IPlace {
-  down: number;
-  ahead: number;
-}
-
-/*
- * Where the hand takes the ball, at about the hip's height and ahead of it
- * (0.55 and 0.3 of the arm), and where it lets go, lower with the elbow
- * opening (0.8 and 0.3, 0.85 of the arm from the shoulder, inside the reach
- * a 30 degree elbow bend leaves) (provisional, missing: hand positions of a
- * running dribble).
- */
-const TOP: IPlace = { down: 0.55, ahead: 0.3 };
-const LOW: IPlace = { down: 0.8, ahead: 0.3 };
-
-/*
- * How far out beside the shoulder joint the hand dribbles, metres, keeping
- * the ball outside the stride (provisional).
- */
-const OUT: number = 0.05;

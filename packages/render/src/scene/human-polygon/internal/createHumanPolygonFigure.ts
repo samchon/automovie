@@ -36,10 +36,7 @@ export function createHumanPolygonFigure(
     drawing,
     unsupported: [],
     place: (
-      output: Pick<
-        Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
-        "posed"
-      >,
+      output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
       head?: AutoMovieRenderHumanCartoon.IHeadPose,
       expression?: AutoMovieRenderHumanCartoon.IExpression,
     ): void => {

@@ -1,6 +1,7 @@
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 
 /**
  * Clearance between body parts and what they must not pass through
@@ -93,10 +94,13 @@ export namespace IAutoMovieMotionHumanClearance {
     /** What they are kept clear of. */
     subjects: readonly Subject[];
     /**
-     * The margin, metres; the defaults key `clearance.margin`, or
-     * `clearance.partner` for another performer, when absent.
+     * The margin, metres: a number, or the law's skill range read once for the
+     * occurrence (`AutoMovieMotionHumanVariation.quantity`; a novice keeps
+     * more), whose nominal value alone decides a refusal; the defaults key
+     * `clearance.margin`, or `clearance.partner` for another performer, when
+     * absent.
      */
-    margin?: number;
+    margin?: number | IAutoMovieMotionHumanVariation.IRange;
     /** The instant the margin is first kept. */
     from: Instant;
     /** The instant it is last kept. */

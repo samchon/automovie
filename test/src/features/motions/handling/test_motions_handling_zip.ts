@@ -54,6 +54,9 @@ export async function test_motions_handling_zip(): Promise<void> {
     brace: "brace",
     travel: 0.12,
     duration: 0.9,
+    // The unturned pouch's tab travels along world +X, the performer's left:
+    // the left hand pulls it away from the brace the right index holds.
+    hand: "left",
   };
   const context = motionActionContext(body, motion, { props: [pouch] });
   const plan = zip.plan(context);
@@ -74,12 +77,12 @@ export async function test_motions_handling_zip(): Promise<void> {
 
   // 2. The brace spans the drive.
   TestValidator.predicate(
-    "the left index bears on the pouch over the drive",
+    "the right index bears on the pouch over the drive",
     plan.contacts.some(
       (contact) =>
         contact.kind === "bear" &&
-        contact.part === "leftHand" &&
-        contact.region === "indexTipLeft" &&
+        contact.part === "rightHand" &&
+        contact.region === "indexTipRight" &&
         contact.load === 0 &&
         contact.support.kind === "prop" &&
         contact.support.subject === "pouch" &&
@@ -104,7 +107,7 @@ export async function test_motions_handling_zip(): Promise<void> {
     body,
     resolveHumanPosture(body, plan.posture(middle)),
   );
-  const at = (region: "thumbPadRight" | "indexTipLeft"): IAutoMovieVector3 => {
+  const at = (region: "thumbPadLeft" | "indexTipRight"): IAutoMovieVector3 => {
     const surface = body.surfaces.regions[region];
     return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
       surface,
@@ -116,14 +119,14 @@ export async function test_motions_handling_zip(): Promise<void> {
   TestValidator.predicate(
     "the thumb pad is on the tab half way along the zipper",
     vclose(
-      at("thumbPadRight"),
+      at("thumbPadLeft"),
       { ...thumb, x: thumb.x + motion.travel / 2 },
       0.005,
     ),
   );
   TestValidator.predicate(
     "the bracing index tip is on the brace",
-    vclose(at("indexTipLeft"), site("brace"), 0.005),
+    vclose(at("indexTipRight"), site("brace"), 0.005),
   );
 
   // 4. Determinism.

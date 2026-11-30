@@ -22,7 +22,7 @@ import type {
 import { stand } from "../../compose/locomotion/stand";
 import { support } from "../../compose/locomotion/support";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { getUp } from "../../floor/internal/getUp";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -153,7 +153,7 @@ export function environmentRailCatch(
           contacts: [anchor, recovered],
           seconds: LET_GO,
           event: "railReleased",
-          prefer: getUp.POSES.stood,
+          prefer: getUpPoses.POSES.stood,
         },
       ],
     },

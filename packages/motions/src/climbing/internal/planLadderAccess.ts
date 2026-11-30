@@ -23,7 +23,7 @@ import type {
 
 import { stand } from "../../compose/locomotion/stand";
 import { support } from "../../compose/locomotion/support";
-import { getUp } from "../../floor/internal/getUp";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -296,7 +296,7 @@ export function planLadderAccess(
       contacts: [...current.values()],
       event,
       seconds,
-      ...(stood ? { prefer: getUp.POSES.stood } : {}),
+      ...(stood ? { prefer: getUpPoses.POSES.stood } : {}),
     });
   }
   function put(contact: IAutoMovieMotionHumanSupport.IContact): void {
@@ -410,13 +410,13 @@ export function planLadderAccess(
           contacts: [entryFoot("left"), entryFoot("right")],
           event: "landingEntry",
           seconds: planLadderAccessBounds.SETTLE,
-          prefer: getUp.POSES.stood,
+          prefer: getUpPoses.POSES.stood,
         },
         {
           contacts: [feet("left", true), entryFoot("right")],
           event: "leftEdge",
           seconds: planLadderAccessBounds.BEAT,
-          prefer: getUp.POSES.stood,
+          prefer: getUpPoses.POSES.stood,
         },
         // Each key is solved from the one before; a descent that starts on
         // the landing would carry its lean onto the rungs, so every descending
@@ -426,7 +426,7 @@ export function planLadderAccess(
             stance: IAutoMovieMotionHumanSupport.IStance,
           ): IAutoMovieMotionHumanSupport.IStance => ({
             ...stance,
-            prefer: getUp.POSES.stood,
+            prefer: getUpPoses.POSES.stood,
           }),
         ),
       ]

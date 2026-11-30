@@ -1,5 +1,12 @@
-import { AutoMovieArchetypeRefusal, AutoMovieArchetypeSiegeEngine } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieArchetypeRefusal,
+  AutoMovieArchetypeSiegeEngine,
+} from "@automovie/archetypes";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineValidation,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -56,7 +63,10 @@ export function test_archetype_siege_structure(): void {
     for (const seed of [0, 3, 7, 12]) {
       const label: string = `${kind}/${seed}`;
       try {
-        const engine: Engine = AutoMovieArchetypeSiegeEngine.create({ kind }, seed);
+        const engine: Engine = AutoMovieArchetypeSiegeEngine.create(
+          { kind },
+          seed,
+        );
         const original: string = JSON.stringify(engine);
         const d: Engine["dimensions"] = engine.dimensions;
         const long: number =
@@ -133,7 +143,10 @@ export function test_archetype_siege_structure(): void {
           );
           point(
             `${label}/${angle} actual shaft pivot`,
-            AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(shaft[0], shaft[1]), 0.5),
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.add(shaft[0], shaft[1]),
+              0.5,
+            ),
             pivot,
           );
           near(
@@ -247,13 +260,18 @@ export function test_archetype_siege_structure(): void {
               z: 0,
             }),
           );
-          const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-            floor.transform!.rotation,
-            { x: 0, y: 1, z: 0 },
-          );
+          const normal: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(floor.transform!.rotation, {
+              x: 0,
+              y: 1,
+              z: 0,
+            });
           near(
             `${label}/${angle} actual back joins floor plane`,
-            AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(backBottom, socket), normal),
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.subtract(backBottom, socket),
+              normal,
+            ),
             0,
           );
           truth(
@@ -266,14 +284,20 @@ export function test_archetype_siege_structure(): void {
             point(
               `${label}/${angle} real counterweight pin follows short endpoint`,
               AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.add(...ends(posed, "counterweight-axle")),
+                AutoMovieEngineVector3.add(
+                  ...ends(posed, "counterweight-axle"),
+                ),
                 0.5,
               ),
               butt,
             );
             point(
               `${label}/${angle} plumb box remains on actual pin`,
-              AutoMovieEngineVector3.add(box.transform!.translation, { x: 0, y: 0.5, z: 0 }),
+              AutoMovieEngineVector3.add(box.transform!.translation, {
+                x: 0,
+                y: 0.5,
+                z: 0,
+              }),
               butt,
             );
             point(
@@ -302,12 +326,11 @@ export function test_archetype_siege_structure(): void {
             JSON.stringify(engine.articulate({ arm: angle })) ===
               snapshots.get(angle),
           );
-        const shot: AutoMovieArchetypeSiegeEngine.IThrow = AutoMovieArchetypeSiegeEngine.throwAt(
-          engine,
-          0.5,
-        );
+        // The launch at an arm turning 120 degrees per second through its release.
+        const shot: AutoMovieArchetypeSiegeEngine.ILaunch =
+          AutoMovieArchetypeSiegeEngine.launch(engine, 120);
         const launchAngle: number = (d.release! * Math.PI) / 180;
-        const rate: number = ((shot.track.launch!.rate * Math.PI) / 180) * long;
+        const rate: number = ((120 * Math.PI) / 180) * long;
         point(`${label} unchanged launch velocity`, shot.velocity, {
           x: 0,
           y: rate * Math.cos(launchAngle),

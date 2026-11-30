@@ -148,7 +148,12 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.IProps<string>,
   ): IAutoMovieMotionHumanActionPlan {
     expect(context, "standing");
-    return standLaw.prepare({ ...context, params: {} })(props.phases.duration);
+    // The stand law's own instants (its settle) are not the act's: a base
+    // names no events, so the act's parts own every event name.
+    return {
+      ...standLaw.prepare({ ...context, params: {} })(props.phases.duration),
+      events: [],
+    };
   }
 
   /**

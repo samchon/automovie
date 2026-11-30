@@ -1,38 +1,16 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  AutoMovieMotionHumanActionName,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGetUp,
-  IAutoMovieMotionHumanJoints,
-  IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSupport,
-  IAutoMovieMotionManner,
-  IAutoMovieMotionTarget,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { standQuietKey } from "../../compose/locomotion/standQuietKey";
-import { support } from "../../compose/locomotion/support";
-import { motionManner } from "../../compose/internal/motionManner";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { floorEntry } from "../../compose/floor/floorEntry";
-import { getUpPoses } from "../../compose/floor/getUpPoses";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 
 /*
  * Getting up from the floor to standing: from lying on the back or the front,
@@ -40,391 +18,136 @@ import { lieDownPoses } from "../../compose/floor/lieDownPoses";
  *
  * Rising from the floor is described by the movement of three body regions
  * (VanSant 1988, Phys Ther 68:185, "Rising from a supine position to erect
- * stance"): the arms, the head and trunk (the axial region) and the legs. The
- * one combination VanSant found most often among adults, though in only a
- * quarter of them, is symmetrical throughout: the trunk flexes forward out of
- * supine with both hands pushing, the body comes through sitting to a squat and
- * stands. That is the `symmetric` pattern, the default from the back. The other
- * end of VanSant's axial scale is a full rotation: the body rolls over to face
- * the floor, comes up onto the hands and knees, through a half kneel to
- * standing; that is the `rotation` pattern, the only way up from the front and
- * from the hands and knees, whose first postures it has already passed.
- *
- * The rise is a support sequence (`support`): each posture of the route is a
- * stance resting on what that posture bears on (`BEARS`), its key solved by the
- * whole-body fit nearest the route's posture (`POSES`, provisional angles, with
- * `lieDown`'s own floor postures where they are the same) with those parts on
- * the floor and the centre of mass over them, a new support placed before an
- * old one lets go, the body carried between keys about a support both hold and
- * resting on the floor by its colliders at every instant. The first stance
- * leaves from the posture the entry displays, so the rise continues from where
- * the body lies.
+ * stance"): the arms, the head and trunk and the legs. The one combination
+ * VanSant found most often among adults, though in only a quarter of them, is
+ * symmetrical throughout: the trunk flexes forward out of supine with both
+ * hands pushing, the body comes through sitting to a squat and stands. That is
+ * the `symmetric` pattern, the default from the back. The other end of
+ * VanSant's axial scale is a full rotation: the body rolls over to face the
+ * floor, presses its palms beside the chest, comes up onto the hands and knees
+ * and through a half kneel to standing; that is the `rotation` pattern, the
+ * only way up from the front and from the hands and knees, whose first stances
+ * it has already passed. The rise is `AutoMovieMotionHumanBase.getUp`'s.
  *
  * Young adults rise from supine to standing in 2.6 s on average at their own
- * pace (Ulbrich et al. 2000, J Am Geriatr Soc 48:1626); the route's phases
- * share that time equally (provisional split), scaled by the manner's tempo.
- * Events: one per posture reached, then `standing`.
+ * pace (Ulbrich et al. 2000, J Am Geriatr Soc 48:1626); the pattern's stances
+ * share that time equally (provisional split), the palms' press taking half of
+ * the hands-and-knees share, and the manner times them.
+ *
+ * Events: one per stance reached (`seated`, `squatting`, `prone`,
+ * `palmsDown`, `handsAndKnees`, `halfKneeling`), then `standing`.
  *
  * Not yet: a partial rotation (one hand pushing from the side) and the half
  * kneel out of the symmetric squat, VanSant's other adult variants.
  */
-export namespace getUp {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "getUp";
+export const getUp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGetUp.IParams> =
+  AutoMovieMotionHumanAuthoring.law({
+    name: "getUp",
+    // Once standing, into anything a stand can become.
+    interrupts: {
+      any: [
+        { window: { start: "standing", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
+    },
+    plan: act,
+  });
 
-  /*
-   * Cancel table: once standing, into anything a stand can become.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    any: [
-      { window: { start: "standing", end: 1 }, kind: "inertialize", entry: 0 },
-    ],
-  };
-  /*
-   * The patterns of Pattern, as data.
-   */
-  export const PATTERNS: readonly ["symmetric", "rotation"] = [
-    "symmetric",
-    "rotation",
-  ] as const satisfies readonly NonNullable<IAutoMovieMotionHumanGetUp.Pattern>[];
-  /*
-   * The share of the trained young adult's supine-to-stand time a body takes,
-   * seconds (`getUpPoses.SECONDS`).
-   */
-  export const SECONDS: number = getUpPoses.SECONDS;
+/*
+ * The supine-to-stand time of a trained young adult, seconds (Ulbrich et al.
+ * 2000).
+ */
+const SECONDS: number = 2.6;
 
-  /*
-   * The postures of the routes (`getUpPoses.POSES`), owned below this law so
-   * the support planner's assist can read them without importing the rise.
-   */
-  export const POSES: typeof getUpPoses.POSES = getUpPoses.POSES;
+/*
+ * The patterns' stances, each with the event of its arrival and its share of
+ * a whole rise's stances.
+ */
+const ROUTES: Readonly<
+  Record<IAutoMovieMotionHumanGetUp.Pattern, readonly IStage[]>
+> = {
+  symmetric: [
+    { stage: "sit", event: "seated", share: 1 },
+    { stage: "squat", event: "squatting", share: 1 },
+    { stage: "stood", event: "standing", share: 1 },
+  ],
+  rotation: [
+    { stage: "prone", event: "prone", share: 1 },
+    { stage: "palmsDown", event: "palmsDown", share: 0.5 },
+    { stage: "quadruped", event: "handsAndKnees", share: 0.5 },
+    { stage: "halfKneel", event: "halfKneeling", share: 1 },
+    { stage: "stood", event: "standing", share: 1 },
+  ],
+};
 
-  /*
-   * What each posture of the routes bears on (VanSant 1988's regions): the
-   * seat, the heels and both hands pushing while sitting up, the feet in the
-   * squat and standing, the front lying prone, the hands, knees and toes on the
-   * hands and knees, and the trailing knee with both feet in the half kneel
-   * (`lead`, the leading foot; `trail`, the trailing knee).
-   */
-  export const BEARS: Readonly<
-    Record<IAutoMovieMotionHumanGetUp.Stage, readonly ItemEntryItem[]>
-  > = {
-    sit: ["seat", "leftFoot", "rightFoot", "leftHand", "rightHand"],
-    squat: ["leftFoot", "rightFoot"],
-    prone: ["front"],
-    quadruped: [
-      "leftHand",
-      "rightHand",
-      "leftKnee",
-      "rightKnee",
-      "leftFoot",
-      "rightFoot",
-    ],
-    halfKneel: ["trail", "leftFoot", "rightFoot"],
-    stood: ["leftFoot", "rightFoot"],
-  };
-  /*
-   * The routes, each a list of postures with the event of its arrival.
-   */
-  export const ROUTES: Readonly<
-    Record<
-      IAutoMovieMotionHumanGetUp.Pattern,
-      readonly (readonly [IAutoMovieMotionHumanGetUp.Stage, string])[]
-    >
-  > = {
-    symmetric: [
-      ["sit", "seated"],
-      ["squat", "squatting"],
-      ["stood", "standing"],
-    ],
-    rotation: [
-      ["prone", "prone"],
-      ["quadruped", "handsAndKnees"],
-      ["halfKneel", "halfKneeling"],
-      ["stood", "standing"],
-    ],
-  };
-
-  /*
-   * Plan a rise from the floor: the route's postures as stances of the support
-   * planner (`support`), each resting on the parts its posture bears on
-   * (`BEARS`), keyed by its posture (`POSES`) and lasting its share of the
-   * rise.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * `base` when the body already stands, sits on a seat
-   * or hangs, and what the support planner refuses.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGetUp.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
-    if (
-      kind === "standing" ||
-      kind === "seated" ||
-      kind === "hanging" ||
-      kind === "leaning"
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "base",
-        axis: "base",
-        value: kind,
-        feasible: {
-          kind: "alternatives",
-          values: ["lying", "kneeling", "crouched"],
-        },
-        reason: `getUp rises from the floor, and the body is ${kind} where it starts`,
-        fix:
-          kind === "seated"
-            ? "rise from a seat with rise"
-            : "lie down, kneel or crawl before it, or leave it out",
-      });
-    const entered: IAutoMovieMotionHumanPosture = floorEntry.displayed(context);
-    const heading: IAutoMovieQuaternion = humanPostureHeading(entered);
-
-    // On the back the chest faces up; anything else rises by the rotation.
-    const up: number = AutoMovieEngineQuaternion.rotateVector(heading, {
-      x: 0,
-      y: 0,
-      z: 1,
-    }).y;
-    const supine: boolean = kind === "lying" && up > 0;
-    const pattern: IAutoMovieMotionHumanGetUp.Pattern = supine
-      ? (context.params.pattern ?? "symmetric")
-      : "rotation";
-
-    // From the back the whole route; from the front it starts past the roll,
-    // and from the hands and knees past the hands and knees as well.
-    const route: readonly (readonly [
-      IAutoMovieMotionHumanGetUp.Stage,
-      string,
-    ])[] =
-      kind !== "lying"
-        ? ROUTES.rotation.slice(2)
-        : supine
-          ? ROUTES[pattern]
-          : ROUTES.rotation.slice(1);
-    const lead: AutoMovieHumanSide = context.params.lead ?? "right";
-    const trail: AutoMovieHumanSide = lead === "right" ? "left" : "right";
-
-    // Each phase takes its share of a whole rise from lying.
-    const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-      context,
-      context.params.manner,
-    );
-    const phase: number =
-      (SECONDS / ROUTES[supine ? pattern : "rotation"].length) *
-      modifiers.tempo;
-
-    // Standing is the stand law's quiet stance (`quiet`).
-    const stood: IAutoMovieMotionHumanLieDown.IPose = quiet(context.body);
-
-    // The stances: each posture of the route on what it bears on, turned half
-    // about the vertical after a roll from the back, so the head stays where
-    // it lay.
-    // The leading foot steps ahead into the half kneel, and the trailing foot
-    // steps up beside it to stand.
-    const floorFeet: FootTargets =
-      pattern === "symmetric"
-        ? symmetricFeet(context.body, entered, stood)
-        : {};
-    const stances: IAutoMovieMotionHumanSupport.IStance[] = route.map(
-      (
-        [key, event]: (typeof route)[number],
-        i: number,
-      ): IAutoMovieMotionHumanSupport.IStance => ({
-        contacts: BEARS[key].map(
-          (part: PlanStancesPart): IAutoMovieMotionHumanSupport.IContact => ({
-            part:
-              part === "lead"
-                ? `${lead}Foot`
-                : part === "trail"
-                  ? `${trail}Knee`
-                  : part,
-            kind: "bear",
-            ...(part === "leftFoot"
-              ? floorFeet.left
-              : part === "rightFoot"
-                ? floorFeet.right
-                : {}),
-            ...((key === "halfKneel" && part === `${lead}Foot`) ||
-            (key === "stood" &&
-              route[i - 1]?.[0] === "halfKneel" &&
-              part === `${trail}Foot`)
-              ? { step: true }
-              : {}),
+/*
+ * A rise's act: the pattern's remaining stances over the rise transition.
+ * Parameter context: The authored pattern, leading foot and manner.
+ * Returns: The act.
+ * As the transition refuses the entry.
+ */
+function act(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGetUp.IParams>,
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
+  // On the back the body may rise either way; anything else rises by the
+  // rotation, from the front past the roll, from the knees or a crouch past
+  // the hands and knees as well.
+  const supine: boolean =
+    kind === "lying" &&
+    Math.abs(AutoMovieMotionHumanPose.lain(context.entry.posture).turn) < 90;
+  const pattern: IAutoMovieMotionHumanGetUp.Pattern = supine
+    ? (context.params.pattern ?? "symmetric")
+    : "rotation";
+  const whole: readonly IStage[] = ROUTES[pattern];
+  const route: readonly IStage[] =
+    kind !== "lying"
+      ? whole.slice(3)
+      : supine
+        ? whole
+        : whole.slice(1);
+  const share: number =
+    SECONDS /
+    whole.reduce((sum: number, s: IStage): number => sum + s.share, 0);
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      ...(context.params.manner === undefined
+        ? {}
+        : { manner: context.params.manner }),
+      phases: [
+        { name: "rising", length: share * route[0]!.share, event: false },
+        ...route.slice(1).map(
+          (s: IStage, i: number): IAutoMovieMotionHumanPhases.IPhase<string> => ({
+            name: route[i]!.event,
+            length: share * s.share,
           }),
         ),
-        seconds: phase,
-        prefer:
-          key === "stood"
-            ? stood
-            : key === "halfKneel"
-              ? halfKneeling(lead)
-              : POSES[key],
-        turn: supine && pattern === "rotation" ? 180 : 0,
-        event,
-      }),
-    );
-    if (kind === "lying" && pattern === "rotation") {
-      // The palms take the upper body's weight before the trunk leaves the
-      // floor for the hand-and-knee stance (VanSant 1988).
-      // Introduce their contact within the original quadruped phase.
-      const index: number = supine ? 1 : 0;
-      const handsAndKnees: IAutoMovieMotionHumanSupport.IStance =
-        stances[index]!;
-      const placement: IAutoMovieMotionHumanSupport.IStance = {
-        ...handsAndKnees,
-        prefer: PUSH,
-        contacts: [
-          { part: "front", kind: "bear" },
-          ...handsAndKnees.contacts.filter(
-            (contact: IAutoMovieMotionHumanSupport.IContact): boolean =>
-              contact.part.endsWith("Hand"),
-          ),
-        ],
-        seconds: phase / 2,
-        event: "palmsDown",
-      };
-      stances.splice(index, 1, placement, {
-        ...handsAndKnees,
-        seconds: phase / 2,
-      });
-    }
-    const planned: IAutoMovieMotionHumanActionPlan = support.plan({
-      ...context,
-      params: { stances },
+        { name: route.at(-1)!.event, length: 0 },
+      ],
     });
-    planned.base = { kind: "standing" };
-    return planned;
-  }
-  /*
-   * Standing as the stand law's quiet stance, the posture every performer
-   * starts from, by its resolved joints: the stated posture a support sequence
-   * ends standing in.
-   * Parameter body: The body.
-   * Returns: The tilt, none, and the joints.
-   */
-  export function quiet(
-    body: IAutoMovieMotionHumanBody,
-  ): IAutoMovieMotionHumanLieDown.IPose {
-    return standQuietKey(body);
-  }
-  /*
-   * The half-kneeling key with the specified leading foot. The other knee is
-   * the bearing knee. The same key seeds transfers onto a raised knee.
-   */
-  export function halfKneeling(
-    lead: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanLieDown.IPose {
-    return lead === "left" ? mirrored(POSES.halfKneel) : POSES.halfKneel;
-  }
-
-  /*
-   * A posture with its left and right sides exchanged.
-   */
-  function mirrored(
-    pose: IAutoMovieMotionHumanLieDown.IPose,
-  ): IAutoMovieMotionHumanLieDown.IPose {
-    const joints: IAutoMovieMotionHumanJoints.Angles = {};
-    for (const [bone, angles] of Object.entries(pose.joints) as [
-      AutoMovieHumanoidBone,
-      readonly [number, number, number],
-    ][])
-      joints[
-        (bone.startsWith("left")
-          ? bone.replace(/^left/, "right")
-          : bone.replace(/^right/, "left")) as AutoMovieHumanoidBone
-      ] = angles;
-    return { ...pose, joints };
-  }
-}
-
-/*
- * The alternatives of `PlanStancesPart`'s site.
- */
-type PlanStancesPart = IAutoMovieMotionHumanSupport.Part | "lead" | "trail";
-
-/*
- * The alternatives of `ItemEntryItem`'s site.
- */
-type ItemEntryItem = IAutoMovieMotionHumanSupport.Part | "lead" | "trail";
-
-/*
- * The new supports established before the symmetric crouch.
- */
-type FootTargets = Partial<Record<AutoMovieHumanSide, IFootTarget>>;
-
-/*
- * A newly placed foot's fixed world target.
- */
-interface IFootTarget {
-  target: IAutoMovieMotionTarget;
-}
-
-/*
- * Place the unplanted feet at the sit key's preferred centre with their
- * eventual quiet stance's separation. Only the new placement is set here; the
- * same two contacts persist through squat and stand.
- */
-function symmetricFeet(
-  body: IAutoMovieMotionHumanBody,
-  entry: IAutoMovieMotionHumanPosture,
-  stood: IAutoMovieMotionHumanLieDown.IPose,
-): FootTargets {
-  const seated = getUp.POSES.sit;
-  function feet(
-    key: IAutoMovieMotionHumanLieDown.IPose,
-  ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
-    const read = poseBones(
-      body,
-      resolveHumanPosture(body, { ...entry, ...key, limbs: {} }),
-      undefined,
-      HumanBoneGroups.TOES,
-    );
-    return {
-      left: read.get("leftToes")!.worldPosition,
-      right: read.get("rightToes")!.worldPosition,
-    };
-  }
-  const sitting = feet(seated);
-  const standing = feet(stood);
-  const centre = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(sitting.left, sitting.right),
-    0.5,
-  );
-  const across = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(standing.left, standing.right),
-    0.5,
-  );
   return {
-    left: {
-      target: {
-        kind: "point",
-        at: { ...AutoMovieEngineVector3.add(centre, across), y: 0 },
-        frame: "world",
-      },
-    },
-    right: {
-      target: {
-        kind: "point",
-        at: { ...AutoMovieEngineVector3.subtract(centre, across), y: 0 },
-        frame: "world",
-      },
-    },
+    phases,
+    base: AutoMovieMotionHumanBase.getUp(context, {
+      phases,
+      from: "rising",
+      route: route.map(
+        (s: IStage): IAutoMovieMotionHumanBase.IRiseStage<string> => ({
+          stage: s.stage,
+          at: s.event,
+        }),
+      ),
+      ...(context.params.lead === undefined ? {} : { lead: context.params.lead }),
+    }),
+    decisive: "standing",
+    parts: [],
   };
 }
 
 /*
- * Prone key with both elbows near right angles as the palms take the press.
+ * One stance of a pattern: the stance, its arrival's event and its share of
+ * the rise's time.
  */
-const PUSH: IAutoMovieMotionHumanLieDown.IPose = {
-  ...lieDownPoses.POSES.prone,
-  joints: {
-    ...lieDownPoses.POSES.prone.joints,
-    leftLowerArm: [90, 0, 0],
-    rightLowerArm: [90, 0, 0],
-  },
-};
+interface IStage {
+  stage: IAutoMovieMotionHumanBase.RiseStage;
+  event: string;
+  share: number;
+}

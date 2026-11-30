@@ -21,6 +21,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -36,6 +37,7 @@ import { HumanGaze } from "../compose/internal/HumanGaze";
 import { HumanArmSwing } from "../posture/internal/HumanArmSwing";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
  * Turns the gaze: the eyes' lines brought onto a target, with the eyes, the
@@ -142,6 +144,13 @@ export namespace AutoMovieMotionHumanLook {
    * With `hanging`, the named arms are let out as a swinging arm is when the
    * shift turns the trunk, so the turn does not carry them across the thighs.
    *
+   * With `quiet`, the look is an aimed movement's quiet eye: the window opens
+   * early enough that the eyes rest on the target the performer's quiet-eye
+   * duration before the movement opens (`AutoMovieMotionHumanVariation.
+   * anticipation`, longer for an elite; Vickers 1996), and closes no sooner
+   * than its fall after the decisive instant, within the act; the reading is
+   * the part's `variations`. Skill reaches the look only there.
+   *
    * The part is one `aim`-stage modifier on the head, on the trunk when the
    * trunk may join (`auto` or `trunk`), and on the hanging arms, named
    * `look.at` with its window's instants and its target. Its influence is the
@@ -165,17 +174,29 @@ export namespace AutoMovieMotionHumanLook {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLook.IAt<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    const window: IAutoMovieMotionInfluence = props.phases.influence(props);
+    const given: IAutoMovieMotionInfluence = props.phases.influence(props);
     const recruit: IAutoMovieMotionHumanGaze.Recruit = props.recruit ?? "auto";
     const live: boolean = (props.track ?? "live") === "live";
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     // Only the shares the recruited parts use are read and reported.
     const read: IGaze = gaze(context, uses, recruit, props.cue !== undefined);
-    const opening: IShift = shift(
+    const first: IShift = shift(
       context,
-      { target: props.target, recruit, seconds: window.from },
+      { target: props.target, recruit, seconds: given.from },
       read,
     );
+    // A quiet eye moves the window to hold the gaze before and through the
+    // aimed movement; the shift is measured again where the window opens.
+    const quiet: IQuieted = quieted(context, props, given, first.measured.eyes);
+    const window: IAutoMovieMotionInfluence = quiet.window;
+    const opening: IShift =
+      window.from === given.from
+        ? first
+        : shift(
+            context,
+            { target: props.target, recruit, seconds: window.from },
+            read,
+          );
     const turns: IAutoMovieMotionHumanLook.IMeasured = opening.measured;
     // The head and the trunk wait after the eyes for a target the performer
     // could not foresee, never past the window's close.
@@ -305,6 +326,9 @@ export namespace AutoMovieMotionHumanLook {
       defaults: uses,
       leans: [],
       attachments: [],
+      ...(quiet.variations.length === 0
+        ? {}
+        : { variations: quiet.variations }),
     };
   }
 
@@ -725,6 +749,45 @@ const TRUNK_RECRUITS: readonly IAutoMovieMotionHumanGaze.Recruit[] = [
 interface IShift {
   measured: IAutoMovieMotionHumanLook.IMeasured;
   split: IAutoMovieMotionHumanGaze.ISplit;
+}
+
+/*
+ * A look's window after its quiet eye, with the reading that set it.
+ */
+interface IQuieted {
+  window: IAutoMovieMotionInfluence;
+  variations: readonly IAutoMovieMotionHumanVariation.IUse[];
+}
+
+/*
+ * The window of a look with a quiet eye: opened early enough that the eyes,
+ * turning for `eyes` seconds, rest on the target the performer's quiet-eye
+ * duration (`AutoMovieMotionHumanVariation.anticipation`) before the aimed
+ * movement opens, and closed no sooner than its fall after the decisive
+ * instant; never before the act's start nor past its end, and never later or
+ * shorter than the window as given. Without a quiet eye the window is as
+ * given and nothing is read.
+ */
+function quieted<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanLook.IAt<Instant>,
+  window: IAutoMovieMotionInfluence,
+  eyes: number,
+): IQuieted {
+  if (props.quiet === undefined) return { window, variations: [] };
+  const lead: IAutoMovieMotionHumanVariation.IAnticipated =
+    AutoMovieMotionHumanVariation.anticipation(context, {});
+  const on: number = props.phases.at(props.quiet.opens) - lead.gaze;
+  const from: number = Math.max(0, Math.min(window.from, on - eyes));
+  const to: number = Math.min(
+    props.phases.duration,
+    Math.max(window.to, props.phases.at(props.quiet.decisive) + window.fall),
+  );
+  return {
+    window: { ...window, from, to },
+    // The quiet eye's reading, which `anticipation` lists after the posture's.
+    variations: lead.uses.slice(1, 2),
+  };
 }
 
 /*

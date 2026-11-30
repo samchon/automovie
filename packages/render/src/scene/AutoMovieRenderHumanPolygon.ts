@@ -74,9 +74,12 @@ export namespace AutoMovieRenderHumanPolygon {
 
   /**
      * Apply an admitted complete pose to existing polygon groups and refresh
-     * world matrices.
+     * world matrices; a chest compression flattens the chest front to back,
+     * and its absence restores it.
      */
-    setPose: (output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed">) => void;
+    setPose: (
+      output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
+    ) => void;
 
   /**
      * Draw the source pose with authored polygon cues at the given shot-local
@@ -157,7 +160,7 @@ export namespace AutoMovieRenderHumanPolygon {
     unsupported: readonly string[];
   /** Apply an evaluated pose and the face for a head pose and expression. */
     place(
-      output: Pick<Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">, "posed">,
+      output: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
       head?: AutoMovieRenderHumanCartoon.IHeadPose,
       expression?: AutoMovieRenderHumanCartoon.IExpression,
     ): void;

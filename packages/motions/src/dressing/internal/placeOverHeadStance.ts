@@ -60,7 +60,7 @@ export function placeOverHeadStance(
   }: placeOverHeadStance.IScope = scope;
   // A stance from which both hands clear the crown: each shoulder within
   // its arm of the hand's place at the path's apex, or brought within it
-  // by the hip hinge the descent takes (`HumanTrunkLean`). A crown no
+  // by the hip hinge the descent takes (`HumanTrunkPose`). A crown no
   // hinge brings within the arm is refused, naming the partner.
   function crowned(
     stance: IAutoMovieMotionHumanPosture,

@@ -13,6 +13,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -47,6 +49,14 @@ import { nclose } from "../../internal/nclose";
  *    `trunk.share.lumbar`, `trunk.share.thoracic` and `trunk.share.cervical`;
  *    a `hips` lean reports none.
  * 9. Reading the seconds in another order gives the same postures.
+ * 10. The `ankles` share, 5 degrees forward, adds 5 to the pitch about the
+ *     planted ankles' midpoint: the root keeps its distance from it and moves
+ *     forward, and the legs keep their goals.
+ * 11. After a 0.8 s wait, a lean from `approach` that prepares the approach
+ *     opens at the approach less the performer's anticipatory lead
+ *     (`Variation.anticipation`), an elite's earlier than a novice's, and
+ *     reports that one reading; without `prepares` it opens at the approach
+ *     and reports none.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each share, the mirror, the weight, the shift, the target and the read order.
  * @evidence contracts/development/testing.md#behavioral-verification Builds lean parts through the owner and reads their primitives' postures.
@@ -246,4 +256,94 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
     .map((s: number): string => JSON.stringify(ordered(s)))
     .reverse();
   TestValidator.equals("the postures do not depend on the read order", first, second);
+
+  // 10. A tip about the planted ankles: the pitch takes the whole angle, the
+  // root keeps its distance from the ankles' midpoint, and the feet stay.
+  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.add(
+      entry.limbs.leftLeg?.point ?? context.entry.feet.left.ankle,
+      entry.limbs.rightLeg?.point ?? context.entry.feet.right.ankle,
+    ),
+    0.5,
+  );
+  const tipped: IAutoMovieMotionHumanPosture = lean({
+    toward: heading(0),
+    angle: 5,
+    share: "ankles",
+  })(contact);
+  TestValidator.equals(
+    "a tip about the ankles adds its angle to the pitch",
+    Math.round((tipped.pitch - entry.pitch) * 1e9) / 1e9,
+    5,
+  );
+  TestValidator.equals(
+    "a tip about the ankles keeps the root's distance from their midpoint",
+    Math.round(
+      (AutoMovieEngineVector3.distance(tipped.root, pivot) -
+        AutoMovieEngineVector3.distance(entry.root, pivot)) *
+        1e9,
+    ) / 1e9,
+    0,
+  );
+  TestValidator.predicate(
+    "a forward tip carries the root forward",
+    tipped.root.z > entry.root.z,
+  );
+  TestValidator.equals(
+    "a tip about the ankles leaves the legs' goals",
+    [tipped.limbs.leftLeg, tipped.limbs.rightLeg],
+    [entry.limbs.leftLeg, entry.limbs.rightLeg],
+  );
+
+  // A lean that prepares the approach opens by the performer's anticipatory
+  // lead before it and still peaks where the window says.
+  const waiting: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
+    context,
+    { wait: 0.8, approach: 0.6, hold: 0.5, release: 0.4 },
+  );
+  const window = (level: "novice" | "elite") => {
+    const skilled: IAutoMovieMotionHumanActionContext = {
+      ...context,
+      skill: HumanSkill.resolve({ level }, "unit"),
+    };
+    const part: IAutoMovieMotionHumanAuthoring.IPart =
+      AutoMovieMotionHumanTrunk.lean(skilled, {
+        phases: waiting,
+        from: "approach",
+        to: "end",
+        toward: heading(0),
+        angle: 10,
+        share: "hips",
+        prepares: "approach",
+      });
+    return {
+      lead: AutoMovieMotionHumanVariation.anticipation(skilled, {}).posture,
+      from: part.primitives[0]!.from,
+      variations: part.variations ?? [],
+    };
+  };
+  const novice = window("novice");
+  const elite = window("elite");
+  const approach: number = waiting.at("approach");
+  const plain: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanTrunk.lean(
+    context,
+    {
+      phases: waiting,
+      from: "approach",
+      to: "end",
+      toward: heading(0),
+      angle: 10,
+      share: "hips",
+    },
+  );
+  TestValidator.predicate(
+    "a lean that prepares a movement opens by the anticipatory lead, an elite's earlier",
+    nclose(novice.from, approach - novice.lead, 1e-12) &&
+      nclose(elite.from, approach - elite.lead, 1e-12) &&
+      elite.from < novice.from &&
+      novice.variations.length === 1 &&
+      novice.variations[0]!.value === novice.lead &&
+      plain.primitives[0]!.from === approach &&
+      plain.variations === undefined,
+  );
 }

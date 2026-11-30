@@ -26,7 +26,8 @@ import { support } from "../../compose/locomotion/support";
 import { supportKey } from "../../compose/locomotion/supportKey";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
-import { getUp } from "../../floor/internal/getUp";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -38,7 +39,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
  *
  * The support phase is the support planner's (`support`): from standing the
  * palms are laid on the top at its near edge, then the body tucks over the
- * hands alone in the floor laws' squat (`getUp.POSES`). The flight is ballistic
+ * hands alone in the floor laws' squat (`getUpPoses.POSES`). The flight is ballistic
  * in the root from the push-off under standard gravity
  * (`AutoMovieEngineGravity.STANDARD`), on the least-speed arc from the tucked root to
  * the landing's (the push that reaches it with the least effort), the joints
@@ -209,7 +210,7 @@ export namespace squatVault {
           },
           {
             contacts: [palm("left"), palm("right")],
-            prefer: getUp.POSES.squat,
+            prefer: getUpPoses.POSES.squat,
             event: "tucked",
           },
         ],
@@ -234,7 +235,7 @@ export namespace squatVault {
     // flight's blend reaches (`getUp.quiet`).
     const landed: IAutoMovieMotionHumanPosture = {
       ...landing,
-      joints: { ...landing.joints, ...getUp.quiet(body).joints },
+      joints: { ...landing.joints, ...standQuietKey(body).joints },
       limbs: {},
     };
     const flyingShape: ReturnType<typeof supportKey.prepareBlended> =

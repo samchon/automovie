@@ -19,10 +19,9 @@ import type {
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -240,7 +239,7 @@ export namespace ballSport {
       depth: number,
       pitch: number,
     ): IAutoMovieMotionHumanPrimitive {
-      return AutoMovieMotionHumanTrunk.crouch({
+      return HumanTrunkPose.crouch({
         body,
         standing: entry,
         clock,
@@ -402,7 +401,7 @@ export namespace ballSport {
         break;
       case "throwIn": {
         primitives.push(
-          AutoMovieMotionHumanLean.sway({
+          HumanTrunkPose.sway({
             body,
             from: 0,
             to: clock.duration,
@@ -414,7 +413,7 @@ export namespace ballSport {
         );
         const heading: IAutoMovieVector3 = local(entry, { x: 0, y: 0, z: 1 });
         function tilted(pitch: number): IAutoMovieMotionHumanPosture {
-          return AutoMovieMotionHumanLean.pivot(body, entry, {
+          return HumanTrunkPose.pivot(body, entry, {
             pitch,
             roll: 0,
           });

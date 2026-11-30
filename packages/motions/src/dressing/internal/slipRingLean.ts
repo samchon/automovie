@@ -47,7 +47,7 @@ export function slipRingLean(
   // A presented hand beyond the standing arms (a small partner's hand
   // before a tall dresser, or the forearm the steadying palm takes) is
   // reached by the least hinge at the hips that brings both wrists the
-  // plan asks at the stroke's end within their arms (`HumanTrunkLean`),
+  // plan asks at the stroke's end within their arms (`HumanTrunkPose`),
   // as `dressPartner` reaches a region, eased in over the reach and out
   // over the return on the minimum-jerk profile (Flash and Hogan 1985):
   // the dresser keeps its standoff instead of an arm held past its reach.

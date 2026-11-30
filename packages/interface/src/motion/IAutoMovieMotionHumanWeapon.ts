@@ -217,7 +217,8 @@ export namespace IAutoMovieMotionHumanWeapon {
    *   striking surface. The path is `AutoMovieMotionHumanReach.strike`'s: its
    *   run toward the contact takes half the time from `from` to `at`, or less
    *   when the effector's travel to the target is shorter, and the
-   *   follow-through is the rest of that run's minimum-jerk unit.
+   *   follow-through is the rest of that run's minimum-jerk unit, shortened
+   *   to the limb's reach left past the contact (its slack there).
    * - Weapon: with a `stop` outcome, the striking limb from `from` until `at`
    *   plus the defaults key `weapon.tail` (`AutoMovieMotionHumanWeapon.offer`).
    *   With any other outcome, none.

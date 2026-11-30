@@ -60,8 +60,9 @@ export namespace HumanTracePath {
    * Returns: The points, consecutive points distinct.
    * Refuses with `parameter` (axis `path.points`) for a polyline of fewer
    * than two points, (axis `path.points[k]`) for a point repeating the one
-   * before it, and `affordance` (axis `path.radius.site`) for a circle whose
-   * site states no aperture.
+   * before it, (axis `path.turns`) for a circle's turns that are not a whole
+   * number from 1, and `affordance` (axis `path.radius.site`) for a circle
+   * whose site states no aperture.
    */
   export function layout(
     context: IAutoMovieMotionHumanActionContext,
@@ -75,6 +76,18 @@ export namespace HumanTracePath {
         value: path.points.length,
         reason: `a path needs at least two points, and this one has ${path.points.length}`,
         fix: "give the path its start and its end",
+      });
+    if (
+      path.type === "circle" &&
+      path.turns !== undefined &&
+      !(Number.isInteger(path.turns) && path.turns >= 1)
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "path.turns",
+        value: path.turns,
+        reason: `a circle is gone round a whole number of times, at least once, not ${path.turns}`,
+        fix: "give the turns as a whole number from 1",
       });
     const radius: number =
       path.type === "circle"
@@ -116,7 +129,8 @@ export namespace HumanTracePath {
   ): IAutoMovieVector3[] {
     if (path.type === "polyline") return path.points.map((p) => ({ ...p }));
     const out: IAutoMovieVector3[] = [];
-    for (let k: number = 0; k <= CIRCLE; ++k) {
+    const turns: number = path.turns ?? 1;
+    for (let k: number = 0; k <= CIRCLE * turns; ++k) {
       const angle: number = start + (2 * Math.PI * k) / CIRCLE;
       out.push({
         x: radius * Math.cos(angle),

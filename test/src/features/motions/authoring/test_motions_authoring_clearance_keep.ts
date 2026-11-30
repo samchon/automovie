@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -14,6 +15,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/s
 import { AutoMovieMotionHumanClearance } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { captureRefusal } from "../../internal/captureRefusal";
@@ -49,6 +51,9 @@ const SHORTFALL: number = 1e-4;
  *    `parts` (`reach`) when the second is read.
  * 5. The same act composed twice reads the same posture at every sampled
  *    second, read forward and backward.
+ * 6. A margin given as a skill range (8 cm for a novice, 2 cm for an elite)
+ *    draws more for a novice than an elite, reports the reading under its
+ *    key in the part's variations, and the same seed replays it.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the kept margin, the window's identity outside, the untouched clear posture, each refusal and determinism.
  * @evidence contracts/development/testing.md#behavioral-verification Composes the owner's part into an act on a stored body with a scene obstacle and reads the plan's posture and the owner's query.
@@ -133,8 +138,9 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
       inside.every(
         (s: number): boolean => gap(plan.posture(s), s) >= margin - SHORTFALL,
       ) &&
-      JSON.stringify([...part.modifiers[0]!.channels].sort()) ===
-        JSON.stringify(["head", "trunk"]),
+      part.modifiers[0]!.channels.length === 2 &&
+      part.modifiers[0]!.channels.includes("head") &&
+      part.modifiers[0]!.channels.includes("trunk"),
   );
 
   // 2. Outside the window, the base's own posture.
@@ -172,6 +178,32 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
   TestValidator.predicate(
     "a margin beyond the spine's reach is refused on parts when read",
     unreachable?.kind === "reach" && unreachable.axis === "parts",
+  );
+
+  // 6. A skill range: a novice keeps more than an elite, the reading is
+  // reported, and the same seed replays it.
+  const range: IAutoMovieMotionHumanVariation.IRange = {
+    key: "clearance.test",
+    novice: 0.08,
+    elite: 0.02,
+    unit: "m",
+    source: { type: "provisional", missing: "a test's own range" },
+    scatter: [0.2, 0.05],
+  };
+  const at = (level: "novice" | "elite"): IAutoMovieMotionHumanAuthoring.IPart =>
+    AutoMovieMotionHumanClearance.keep(
+      { ...context, skill: HumanSkill.resolve({ level }, "unit") },
+      { phases, parts: ["head"], subjects, from: "b", to: "c", margin: range },
+    );
+  const novice: number | undefined = at("novice").variations?.[0]?.value;
+  const elite: number | undefined = at("elite").variations?.[0]?.value;
+  TestValidator.predicate(
+    "a novice's drawn margin exceeds an elite's, reported and replayed",
+    novice !== undefined &&
+      elite !== undefined &&
+      novice > elite &&
+      at("novice").variations?.[0]?.key === "clearance.test" &&
+      at("novice").variations?.[0]?.value === novice,
   );
 
   // 5. Determinism and sample order.

@@ -18,8 +18,8 @@ import {
   AutoMovieMotionHumanAuditPartner
 } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
 import {
-  AutoMovieMotionHumanLean
-} from "../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLean";
+  HumanTrunkPose
+} from "../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import {
   HumanPerception
 } from "../../../../packages/motions/src/law/internal/HumanPerception";
@@ -301,7 +301,7 @@ function standingSite(
     person.body,
     resolveHumanPosture(
       person.body,
-      AutoMovieMotionHumanLean.pivot(person.body, posture, { pitch, roll: 0 }),
+      HumanTrunkPose.pivot(person.body, posture, { pitch, roll: 0 }),
     ),
   );
   const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"]["mouth"] =

@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGive,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -14,6 +15,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
@@ -31,8 +33,10 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * `TILT` the same way (`AutoMovieMotionHumanLook.tilt`); or the body above the
  * hips tilts about the hip joints by `LEAN` and the hips travel `SHIFT` of the
  * stature away from it (`AutoMovieMotionHumanTrunk.lean`). Each size is times
- * the intensity. The movement peaks after `RISE`, holds the first part of
- * `RETURN` and recovers over its second. It rides whatever base the body is on
+ * the intensity. The movement peaks after `RISE`, holds `HOLD` and recovers
+ * over `RETURN`, each size and time read at the performer's skill with their
+ * style and this give's scatter (`AutoMovieMotionHumanVariation`). It rides
+ * whatever base the body is on
  * (`Base.entered`); the feet and the arms stay as they were.
  *
  * Every size and time is provisional: the research located no study of a
@@ -68,36 +72,98 @@ export const give: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGive.IPar
   });
 
 /*
- * The head's turn off the facing at full intensity, degrees (provisional),
- * inside the neck's rotation of about 80 degrees each way.
+ * A size or a time of the give, the same at every skill, scattered from one
+ * give to the next. Every one is provisional: the research located no study
+ * of a slapped head's rotation.
  */
-const TURN: number = 45;
+function provisional(
+  key: string,
+  value: number,
+  unit: IAutoMovieMotionHumanVariation.IRange["unit"],
+  missing: string,
+): IAutoMovieMotionHumanVariation.IRange {
+  return {
+    key: `give.${key}`,
+    novice: value,
+    elite: value,
+    unit,
+    ...(unit === "s" ? { axis: "timing" as const } : {}),
+    scatter: [0.2, 0.12],
+    source: { type: "provisional", missing },
+  };
+}
 
 /*
- * The head's roll with the turn at full intensity, degrees (provisional).
+ * The head's turn off the facing at full intensity, degrees, inside the
+ * neck's rotation of about 80 degrees each way.
  */
-const TILT: number = 8;
+const TURN: IAutoMovieMotionHumanVariation.IRange = provisional(
+  "turn",
+  45,
+  "degrees",
+  "a measured head rotation under a stage slap",
+);
 
 /*
- * Seconds to the peak (provisional).
+ * The head's roll with the turn at full intensity, degrees.
  */
-const RISE: number = 0.12;
+const TILT: IAutoMovieMotionHumanVariation.IRange = provisional(
+  "tilt",
+  8,
+  "degrees",
+  "a measured head roll under a stage slap",
+);
 
 /*
- * Seconds held at the peak and seconds of the return (provisional).
+ * Seconds to the peak.
  */
-const RETURN: readonly [number, number] = [0.15, 0.45];
+const RISE: IAutoMovieMotionHumanVariation.IRange = provisional(
+  "rise",
+  0.12,
+  "s",
+  "a measured time to the peak of a contact give",
+);
+
+/*
+ * Seconds held at the peak.
+ */
+const HOLD: IAutoMovieMotionHumanVariation.IRange = provisional(
+  "hold",
+  0.15,
+  "s",
+  "a measured hold at the peak of a contact give",
+);
+
+/*
+ * Seconds of the return.
+ */
+const RETURN: IAutoMovieMotionHumanVariation.IRange = provisional(
+  "return",
+  0.45,
+  "s",
+  "a measured recovery time after a contact give",
+);
 
 /*
  * The trunk's tilt at full intensity, degrees: a quarter of the 45 degree
- * forward pitch at which a reacher steps instead (provisional).
+ * forward pitch at which a reacher steps instead.
  */
-const LEAN: number = 11.25;
+const LEAN: IAutoMovieMotionHumanVariation.IRange = provisional(
+  "lean",
+  11.25,
+  "degrees",
+  "a measured trunk excursion under a push the feet hold",
+);
 
 /*
- * The hips' travel at full intensity, a share of the stature (provisional).
+ * The hips' travel at full intensity, a share of the stature.
  */
-const SHIFT: number = 0.03;
+const SHIFT: IAutoMovieMotionHumanVariation.IRange = provisional(
+  "shift",
+  0.03,
+  "",
+  "a measured pelvis displacement under a push the feet hold",
+);
 
 /*
  * Metres to the point the turned head looks at: far enough that the eyes'
@@ -127,9 +193,13 @@ function act(
   const phases: IAutoMovieMotionHumanPhases<GiveInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "strokeStart", length: RISE },
-        { name: "stroke", length: RETURN[0], still: true },
-        { name: "relax", length: RETURN[1] },
+        { name: "strokeStart", length: { type: "range", range: RISE } },
+        {
+          name: "stroke",
+          length: { type: "range", range: HOLD },
+          still: true,
+        },
+        { name: "relax", length: { type: "range", range: RETURN } },
       ],
     });
   const window = {
@@ -146,19 +216,7 @@ function act(
   const parts: IAutoMovieMotionHumanAuthoring.IPart[] =
     (p.part ?? "head") === "head"
       ? head(context, phases, window, contact, pull, intensity)
-      : [
-          AutoMovieMotionHumanTrunk.lean(context, {
-            phases,
-            ...window,
-            toward:
-              contact === undefined
-                ? { type: "heading", azimuth: pull ? 0 : 180 }
-                : { type: "target", target: contact, away: !pull },
-            angle: LEAN * intensity,
-            share: "hips",
-            shift: SHIFT * context.body.measure.stature * intensity,
-          }),
-        ];
+      : trunk(context, phases, window, contact, pull, intensity);
   return {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -195,8 +253,15 @@ function head(
       in: { type: "root" },
       seconds: 0,
     }).position.y;
-  const turn: number = (TURN * intensity * Math.PI) / 180;
+  const turned: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: TURN });
+  const tilted: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: TILT });
+  const turn: number = (turned.value * intensity * Math.PI) / 180;
   return [
+    AutoMovieMotionHumanAuthoring.part({
+      variations: [turned.use, tilted.use],
+    }),
     AutoMovieMotionHumanLook.at(context, {
       phases,
       ...window,
@@ -218,7 +283,42 @@ function head(
     AutoMovieMotionHumanLook.tilt(context, {
       phases,
       ...window,
-      roll: side * TILT * intensity,
+      roll: side * tilted.value * intensity,
+    }),
+  ];
+}
+
+/*
+ * The trunk's give: the body above the hips tilted about the hip joints and
+ * the hips carried away from the contact (toward it for a pull), or back
+ * from a contact ahead when none is named.
+ */
+function trunk(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
+  phases: IAutoMovieMotionHumanPhases<GiveInstant>,
+  window: { from: "start"; to: "end"; rise: number; fall: number },
+  contact: IAutoMovieMotionFrameTarget | undefined,
+  pull: boolean,
+  intensity: number,
+): IAutoMovieMotionHumanAuthoring.IPart[] {
+  const lean: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: LEAN });
+  const shift: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: SHIFT });
+  return [
+    AutoMovieMotionHumanAuthoring.part({
+      variations: [lean.use, shift.use],
+    }),
+    AutoMovieMotionHumanTrunk.lean(context, {
+      phases,
+      ...window,
+      toward:
+        contact === undefined
+          ? { type: "heading", azimuth: pull ? 0 : 180 }
+          : { type: "target", target: contact, away: !pull },
+      angle: lean.value * intensity,
+      share: "hips",
+      shift: shift.value * context.body.measure.stature * intensity,
     }),
   ];
 }

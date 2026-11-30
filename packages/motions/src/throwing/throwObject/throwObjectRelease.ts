@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -50,8 +50,8 @@ export namespace throwObjectRelease {
     return HumanTrunk.incline(
       {
         ...joints,
-        chest: [0, 0, AutoMovieMotionHumanTrunk.CHEST * twist],
-        spine: [0, 0, (1 - AutoMovieMotionHumanTrunk.CHEST) * twist],
+        chest: [0, 0, HumanTrunkPose.CHEST * twist],
+        spine: [0, 0, (1 - HumanTrunkPose.CHEST) * twist],
       },
       tilt,
       0,

@@ -83,7 +83,9 @@ export function test_archetype_cannon_recoil(): void {
     const later: IAutoMovieMotionEntityPlan<string> = played(gun, 5);
     for (const t of [2, 2.5, 3, 2 + duration])
       if (
-        !(Math.abs((later.pose(t + 3).travels.recoil ?? 0) - travel(t)) <= 1e-12)
+        !(
+          Math.abs((later.pose(t + 3).travels.recoil ?? 0) - travel(t)) <= 1e-12
+        )
       )
         findings.push(`@${seed}: the recoil is not the shot second's alone`);
     const back: AutoMovieArchetype<

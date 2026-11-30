@@ -661,7 +661,7 @@
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanLean.tilt",
+      "symbol": "HumanTrunkPose.tilt",
       "tests": [
         "test_human_motion_compose_lean_m_average",
         "test_motion_compose_goal"
@@ -669,7 +669,7 @@
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanLean.pivot",
+      "symbol": "HumanTrunkPose.pivot",
       "tests": [
         "test_human_motion_compose_lean_m_average",
         "test_human_motion_compose_reach_fit_m_average"
@@ -677,14 +677,14 @@
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanLean.sway",
+      "symbol": "HumanTrunkPose.sway",
       "tests": [
         "test_human_motion_compose_lean_m_average"
       ]
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanLean.tip",
+      "symbol": "HumanTrunkPose.tip",
       "tests": [
         "test_human_motion_compose_lean_m_average",
         "test_human_motion_compose_reach_fit_m_average"
@@ -692,7 +692,7 @@
     },
     {
       "layer": "compose",
-      "symbol": "AutoMovieMotionHumanLean.bow",
+      "symbol": "HumanTrunkPose.bow",
       "tests": [
         "test_human_motion_compose_lean_m_average"
       ]
@@ -2194,7 +2194,7 @@
     { "layer": "compose", "symbol": "AutoMovieMotionHumanDrinkingSwivel.ranged", "tests": [] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanHand.prepareFingers", "tests": [] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanHand.prepareFingerWriter", "tests": [] },
-    { "layer": "compose", "symbol": "AutoMovieMotionHumanLean.about", "tests": [] },
+    { "layer": "compose", "symbol": "HumanTrunkPose.about", "tests": [] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanLeg.prepareArc", "tests": [] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanLeg.prepareGoal", "tests": [] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanLeg.preparePlacement", "tests": [] },

@@ -6,6 +6,8 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -14,7 +16,6 @@ import type {
 
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { dress } from "../../dressing/internal/dress";
 import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -28,8 +29,8 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * Capture cases of the dressing family, from quiet standing, the item first
  * taken up by its `hold` in the right hand from before the body, for its use:
  * worn on its region (`HumanGraspUse.IUse`, line `worn`): `dress-hat` (the hat
- * carried onto the crown, the left palm on the head's surface at the brim's
- * front quarter) and `dress-glasses` (the glasses carried onto the nose's
+ * carried onto the crown, the left palm on the temple beside the brim) and
+ * `dress-glasses` (the glasses carried onto the nose's
  * bridge, the left index fingertip at the ear).
  *
  * Every case reports foot slip at most 5 mm and no range-of-motion overshoot.
@@ -54,7 +55,6 @@ export function dressCases(
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    const r: number = who.body.measure.headRadius;
     for (const item of ["hat", "glasses"] as const) {
       const performance: AutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
@@ -68,7 +68,7 @@ export function dressCases(
               use: {
                 tip: "wear",
                 line: "worn",
-                at: { region: dress.WORN[item] },
+                at: { region: WORN[item] },
                 round: item === "hat",
               },
             })
@@ -107,34 +107,18 @@ export function dressCases(
         bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
         side: AutoMovieHumanSide,
       ): IAutoMovieVector3 {
-        const region =
-          item === "hat" ? "crown" : side === "left" ? "earLeft" : "earRight";
-        const frame = who.body.surfaces.regions[region];
-        const at: IAutoMovieVector3 =
-          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-            frame,
-            bones.get(frame.bone)!,
-          ).point;
-        if (item !== "hat") return at;
-        // The head's displayed surface along the brim's direction.
-        const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-          x: (side === "left" ? 1 : -1) * dress.HAT.out,
-          y: 0,
-          z: dress.HAT.ahead,
-        });
-        return HumanColliders.cast(
-          who.body,
-          new Map([...bones].filter(([b]) => b === "head" || b === "neck")),
-          AutoMovieEngineVector3.add(
-            { ...at, y: at.y - dress.HAT.down * r },
-            AutoMovieEngineVector3.scale(direction, 4 * r),
-          ),
-          AutoMovieEngineVector3.scale(direction, -1),
-          8 * r,
-        )!.point;
+        const Side: "Left" | "Right" = side === "left" ? "Left" : "Right";
+        const frame =
+          who.body.surfaces.regions[
+            item === "hat" ? `temple${Side}` : `ear${Side}`
+          ];
+        return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          frame,
+          bones.get(frame.bone)!,
+        ).point;
       }
       const bones = performance.bones("a", stroke);
-      const region = who.body.surfaces.regions[dress.WORN[item]];
+      const region = who.body.surfaces.regions[WORN[item]];
       const frame: IAutoMovieRigidTransform = performance.prop("item", stroke);
       const steadied: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
@@ -229,3 +213,13 @@ export function dressCases(
   }
   return out;
 }
+
+/*
+ * The head region each item is worn on, as the dress law lays it.
+ */
+const WORN: Readonly<
+  Record<IAutoMovieMotionHumanDress.Item, AutoMovieHumanoidRegion>
+> = {
+  hat: "crown",
+  glasses: "noseBridge",
+};

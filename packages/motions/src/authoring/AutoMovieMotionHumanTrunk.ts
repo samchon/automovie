@@ -23,6 +23,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTrunk,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -42,6 +43,7 @@ import { minimizeHumanBrent } from "../posture/internal/minimizeHumanBrent";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
  * Moves the body above the legs: a lean, a turn about the vertical, a crouch
@@ -51,8 +53,14 @@ import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
  * Use it whenever the trunk moves over planted feet. A body leaving its feet (a
  * fall, a tip, a carry) is `AutoMovieMotionHumanPose.root`'s; the gaze and a
  * head roll are `AutoMovieMotionHumanLook`'s; angles added to a few joints with
- * no trunk geometry are `AutoMovieMotionHumanPose.add`'s. Skill and seed change
- * nothing here: every value is stated or read from the defaults.
+ * no trunk geometry are `AutoMovieMotionHumanPose.add`'s. Every value is stated
+ * or read from the defaults; skill reaches the trunk only through `prepares`:
+ * a lean, crouch or counterbalance that prepares a later movement opens by the
+ * performer's anticipatory postural lead before it (Aruin and Latash 1995;
+ * `AutoMovieMotionHumanVariation.anticipation`, longer for an elite), still
+ * reaching full weight where it would, and reports that reading in its part's
+ * `variations`. Every refusal is judged on the posture and angle as stated,
+ * so none depends on the lead.
  *
  * Every command takes the act's phases and an influence over two of their
  * instants. Its angle, depth or shift at a second is the stated value times the
@@ -127,7 +135,11 @@ export namespace AutoMovieMotionHumanTrunk {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.ILean<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    const influence: IAutoMovieMotionInfluence = props.phases.influence(props);
+    const { influence, variations } = led(
+      context,
+      props,
+      props.phases.influence(props),
+    );
     // A direction with a shift alone travels the hips with the trunk upright.
     const travel: boolean =
       props.toward !== undefined &&
@@ -204,6 +216,7 @@ export namespace AutoMovieMotionHumanTrunk {
               }),
             ],
       defaults: uses,
+      variations,
       leans: goals.map(
         (
           goal: IAutoMovieMotionHumanEffectorGoal,
@@ -554,7 +567,11 @@ export namespace AutoMovieMotionHumanTrunk {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.ICrouch<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    const influence: IAutoMovieMotionInfluence = props.phases.influence(props);
+    const { influence, variations } = led(
+      context,
+      props,
+      props.phases.influence(props),
+    );
     const knee: IAutoMovieMotionHumanTrunk.IKnee | undefined =
       typeof props.depth === "number" ? undefined : props.depth;
     for (const [axis, value] of [
@@ -689,6 +706,7 @@ export namespace AutoMovieMotionHumanTrunk {
         },
       ],
       defaults: uses,
+      variations,
     });
   }
 
@@ -978,7 +996,8 @@ export namespace AutoMovieMotionHumanTrunk {
    * Use it when a limb held out ahead would tip a standing body: a kick, a load
    * at arm's length, a long reach. For a lean the law states use `lean`; for a
    * general centre-of-mass hold over the feet use
-   * `AutoMovieMotionHumanBalance.keep`. Skill and seed change nothing here.
+   * `AutoMovieMotionHumanBalance.keep`. Skill reaches it only through
+   * `prepares`, the anticipatory lead before the limb moves.
    *
    * The shift is solved once, on the posture so far at `at`: every primitive of
    * the act, so the limb another part holds out is counted. The part is a
@@ -998,7 +1017,11 @@ export namespace AutoMovieMotionHumanTrunk {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.ICounterbalance<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    const influence: IAutoMovieMotionInfluence = props.phases.influence(props);
+    const { influence, variations } = led(
+      context,
+      props,
+      props.phases.influence(props),
+    );
     const at: number = props.phases.at(props.at);
     let back: number = 0;
     return part({
@@ -1020,6 +1043,7 @@ export namespace AutoMovieMotionHumanTrunk {
             }),
         },
       ],
+      variations,
     });
   }
 }
@@ -1079,6 +1103,7 @@ interface IPartFields {
   modifiers?: readonly IAutoMovieMotionHumanModifier[];
   leans?: readonly IAutoMovieMotionHumanAuthoring.ILean[];
   defaults?: readonly IAutoMovieMotionHumanDefault.IUse[];
+  variations?: readonly IAutoMovieMotionHumanVariation.IUse[];
 }
 
 /*
@@ -1185,6 +1210,44 @@ function part(fields: IPartFields): IAutoMovieMotionHumanAuthoring.IPart {
     defaults: fields.defaults ?? [],
     leans: fields.leans ?? [],
     attachments: [],
+    ...(fields.variations === undefined || fields.variations.length === 0
+      ? {}
+      : { variations: fields.variations }),
+  };
+}
+
+/*
+ * The influence of a command that prepares a later movement, opened earlier by
+ * the performer's anticipatory postural lead (`AutoMovieMotionHumanVariation.
+ * anticipation`, longer for an elite): the rise opens at the served
+ * movement's opening less the lead, never before the act's start nor after
+ * the influence's own opening, and still reaches full weight where it did, so
+ * the lead lengthens the ramp. Without `prepares` the influence is as given
+ * and nothing is read.
+ */
+function led(
+  context: IAutoMovieMotionHumanActionContext,
+  props: {
+    phases: { at(instant: string): number };
+    prepares?: string;
+  },
+  influence: IAutoMovieMotionInfluence,
+): { influence: IAutoMovieMotionInfluence; variations: readonly IAutoMovieMotionHumanVariation.IUse[] } {
+  if (props.prepares === undefined) return { influence, variations: [] };
+  const lead: IAutoMovieMotionHumanVariation.IAnticipated =
+    AutoMovieMotionHumanVariation.anticipation(context, {});
+  const opens: number = Math.max(
+    0,
+    Math.min(influence.from, props.phases.at(props.prepares) - lead.posture),
+  );
+  return {
+    influence: {
+      ...influence,
+      from: opens,
+      rise: influence.from + influence.rise - opens,
+    },
+    // The posture lead's reading, which `anticipation` lists before the gaze's.
+    variations: lead.uses.slice(0, 1),
   };
 }
 

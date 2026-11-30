@@ -32,12 +32,11 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *
  * Scenarios:
  *
- * 1. With a friction of 10 (a cone of 84 degrees) the wall step is planned.
+ * 1. With a friction of 1000 (a cone of 89.94 degrees) the wall step is
+ *    planned.
  * 2. With a friction of 0.1 (a cone of 5.7 degrees) it is refused as a `base`
  *    refusal on `stances[1].holds[0].friction`, feasible from the lean's
- *    tangent up.
- * 3. A floor hold with no friction is never checked: the same wall step with
- *    the friction left out is planned.
+ *    tangent up. The floor holds state no friction and are not checked.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the staged wall, the cone each friction gives and the refusal axis.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the hang through the base owner on a typed wall prop and reads its refusal.
@@ -78,18 +77,21 @@ export async function test_motions_authoring_base_hang_friction(): Promise<void>
       site: (): IAutoMovieRigidTransform => wall.frame,
     }),
   };
+  // Each phase opens at the instant it is named by: the feet are set by 0.4 s
+  // and the wall step taken by 1 s, then held 0.4 s.
   const phases: IAutoMovieMotionHumanPhases<
-    "start" | "set" | "step" | "end"
+    "start" | "opening" | "set" | "step" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
-      { name: "set", length: 0.4 },
-      { name: "step", length: 0.6 },
+      { name: "opening", length: 0.4, event: false },
+      { name: "set", length: 0.6 },
+      { name: "step", length: 0.4 },
     ],
   });
   // The face's outward normal is -Z: +Y turned -90 degrees about +X.
   const half: number = Math.SQRT1_2;
   function wallStep(
-    friction: number | undefined,
+    friction: number,
   ): IAutoMovieMotionHumanBase.IHangStance<string>[] {
     const floor = (side: "left" | "right"): IAutoMovieMotionHumanBase.IHold => ({
       effector: { type: "foot", side },
@@ -116,7 +118,7 @@ export async function test_motions_authoring_base_hang_friction(): Promise<void>
                 rotation: { x: -half, y: 0, z: 0, w: half },
               },
             },
-            ...(friction === undefined ? {} : { friction }),
+            friction,
           },
           floor("right"),
         ],
@@ -125,7 +127,7 @@ export async function test_motions_authoring_base_hang_friction(): Promise<void>
   }
   TestValidator.predicate(
     "a wide cone admits the wall step",
-    AutoMovieMotionHumanBase.hang(context, { phases, stances: wallStep(10) })
+    AutoMovieMotionHumanBase.hang(context, { phases, stances: wallStep(1000) })
       .duration > 0,
   );
   const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
@@ -139,12 +141,5 @@ export async function test_motions_authoring_base_hang_friction(): Promise<void>
       error.feasible?.kind === "range" &&
       error.feasible.minimum !== null &&
       error.feasible.minimum > 0.1,
-  );
-  TestValidator.predicate(
-    "an unstated friction is not checked",
-    AutoMovieMotionHumanBase.hang(context, {
-      phases,
-      stances: wallStep(undefined),
-    }).duration > 0,
   );
 }

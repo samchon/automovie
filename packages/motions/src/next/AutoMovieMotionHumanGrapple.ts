@@ -34,7 +34,7 @@ import { lungeGrab as lungeGrabLaw } from "../touch/internal/lungeGrab";
  *   it, and a throw's rotation about the thrower's fulcrum.
  * - `forceTrunk`: How far a torque through the arm bends a trunk that resists it:
  *   the share of the trunk's side-bending range at which its stiffness holds
- *   the torque, the share `HumanTrunkTurn.turned` takes.
+ *   the torque, the share `HumanTrunkPose.turned` takes.
  *
  * Presets, named parameter values spread into a law's parameters beside the
  * hold; a preset adds no method:
@@ -254,7 +254,7 @@ export namespace AutoMovieMotionHumanGrapple {
   /**
    * How far a torque through the arm bends a trunk that resists it: the share
    * of the trunk's side-bending range at which its stiffness holds the torque,
-   * the share `HumanTrunkTurn.turned` takes.
+   * the share `HumanTrunkPose.turned` takes.
    *
    * The trunk's lateral bending stiffness rises through its range; the pooled
    * values by quarter of the range are Watt, Callaway and Williams 2022 (Med

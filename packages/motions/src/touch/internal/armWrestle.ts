@@ -23,7 +23,7 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -31,7 +31,6 @@ import { HumanForceTrunk } from "../../grappling/internal/HumanForceTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
-import { HumanTrunkTurn } from "../../posture/internal/HumanTrunkTurn";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
@@ -221,7 +220,7 @@ export namespace armWrestle {
       pitch: number,
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture {
-      return AutoMovieMotionHumanLean.tip(body, posture, pitch, 0);
+      return HumanTrunkPose.tip(body, posture, pitch, 0);
     }
 
     // A posture with the arm asked onto the wrist's place at a turn, the
@@ -428,7 +427,7 @@ export namespace armWrestle {
         Math.abs(
           AutoMovieEngineVector3.distance(
             shoulders(
-              HumanTrunkTurn.turned(
+              HumanTrunkPose.turned(
                 body,
                 set(entry, asked, 1),
                 resisted * share,
@@ -509,7 +508,7 @@ export namespace armWrestle {
         return carrier.carry(t, {
           posture:
             bend > 0
-              ? HumanTrunkTurn.turned(
+              ? HumanTrunkPose.turned(
                   body,
                   posed,
                   bend * pinned * envelope,

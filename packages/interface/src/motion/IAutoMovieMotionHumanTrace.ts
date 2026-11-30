@@ -32,6 +32,11 @@ export namespace IAutoMovieMotionHumanTrace {
      * degrees from the frame's +X toward +Z; `near` when absent.
      */
     start?: "near" | number;
+    /**
+     * How many times the circle is gone round, a whole number of at least 1
+     * (circles wiped on a table, a pot stirred); once when absent.
+     */
+    turns?: number;
   }
 
   /** A radius read from a site: half its affordance's aperture. */

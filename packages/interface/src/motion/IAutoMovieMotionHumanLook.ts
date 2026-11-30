@@ -117,6 +117,31 @@ export namespace IAutoMovieMotionHumanLook {
      * none when absent.
      */
     hanging?: readonly AutoMovieHumanSide[];
+
+    /**
+     * The quiet eye of an aimed movement (a throw, a putt, a shot): the gaze
+     * is on the target the performer's quiet-eye duration
+     * (`AutoMovieMotionHumanVariation.anticipation`, longer for an elite,
+     * Vickers 1996) before the movement opens, and held until its decisive
+     * instant. The window then opens early enough and closes late enough for
+     * both, within the act; as given when absent.
+     */
+    quiet?: IAutoMovieMotionHumanLook.IQuietEye<Instant>;
+  }
+
+  /**
+   * The movement a look's quiet eye serves.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IQuietEye<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The instant the aimed movement opens. */
+    opens: Instant;
+
+    /** The movement's decisive instant (the release, the impact). */
+    decisive: Instant;
   }
 
   /**

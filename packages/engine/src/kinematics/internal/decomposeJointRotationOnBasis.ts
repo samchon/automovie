@@ -199,7 +199,7 @@ function extract(
   // The three rotated axes in nine cells: every dot below reads them before
   // `lift` runs, so one module buffer serves every call, a nested one from
   // `lift` included, without a per-call allocation.
-  const columns: Float64Array = new Float64Array(9) ?? COLUMNS;
+  const columns: Float64Array = COLUMNS;
   rotateInto(q, basis.flexion, columns, 0);
   rotateInto(q, basis.abduction, columns, 3);
   rotateInto(q, twistAxis, columns, 6);

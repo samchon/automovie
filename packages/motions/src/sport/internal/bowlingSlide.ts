@@ -15,7 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { hipJoints } from "../../posture/internal/hipJoints";
@@ -74,7 +74,7 @@ function plan(
   const { lead, trail, settle } = schedule;
 
   const feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
-    AutoMovieMotionHumanTrunk.footing(body, entry);
+    HumanTrunkPose.footing(body, entry);
   const direction: IAutoMovieVector3 = HumanFrame.point(
     { yaw: entry.yaw, origin: { x: 0, y: 0, z: 0 } },
     { x: 0, y: 0, z: 1 },

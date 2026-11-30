@@ -32,7 +32,7 @@ import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotio
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
-import { getUp } from "../../floor/internal/getUp";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -327,7 +327,7 @@ export namespace HumanTravelCar {
             );
         }
         const standing: IAutoMovieMotionHumanSupport.IStance["prefer"] =
-          getUp.quiet(body);
+          standQuietKey(body);
         // Seated on the car's seat as on a chair (`sit`): the trunk upright,
         // the arms hanging relaxed, the thighs level and the knees at a right
         // angle, the seated reference posture of ISO 7250-1 (the subject

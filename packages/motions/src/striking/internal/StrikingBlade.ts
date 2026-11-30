@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
@@ -85,7 +85,7 @@ export namespace StrikingBlade {
 
   /*
    * A posture with the trunk twisted about its own axis, the chest taking the
-   * larger share, as `AutoMovieMotionHumanTrunk.turn` splits it.
+   * larger share, as `HumanTrunkPose.turn` splits it.
    * Parameter posture: The posture.
    * Parameter degrees: The twist added, positive toward the performer's left.
    * Returns: The posture with the chest's and the spine's twist added.
@@ -108,8 +108,8 @@ export namespace StrikingBlade {
       ...posture,
       joints: {
         ...posture.joints,
-        chest: add("chest", AutoMovieMotionHumanTrunk.CHEST),
-        spine: add("spine", 1 - AutoMovieMotionHumanTrunk.CHEST),
+        chest: add("chest", HumanTrunkPose.CHEST),
+        spine: add("spine", 1 - HumanTrunkPose.CHEST),
       },
     };
   }

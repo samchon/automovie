@@ -19,6 +19,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanLook } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { HumanTrunk } from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -63,6 +65,10 @@ import { nclose } from "../../internal/nclose";
  *     `gaze.turnRate`); the eyes alone report their share and the timing.
  * 11. The part is one `aim`-stage modifier on the head and the trunk, its influence
  *     the window at the asked peak.
+ * 12. After a 1 s wait, an eyes look with a quiet eye serving the approach
+ *     has its `gazeOn` at the approach less the performer's quiet-eye
+ *     duration (`Variation.anticipation`), an elite's window opening earlier
+ *     than a novice's, and reports that one reading.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the split, the mirror, each recruit, the ramps and the part's shape.
  * @evidence contracts/development/testing.md#behavioral-verification Builds look parts through the owner and reads their modifiers' postures.
@@ -286,5 +292,47 @@ export async function test_motions_authoring_look_at(): Promise<void> {
       modifier.influence.peak === 0.5 &&
       modifier.influence.from === 0 &&
       nclose(modifier.influence.to, phases.duration),
+  );
+
+  // A quiet eye rests the gaze on the target its duration before the aimed
+  // movement opens, an elite's longer, and reports that one reading.
+  const aimed: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
+    context,
+    { wait: 1, approach: 0.6, hold: 0.5, release: 0.4 },
+  );
+  const quiet = (level: "novice" | "elite") => {
+    const skilled: IAutoMovieMotionHumanActionContext = {
+      ...context,
+      skill: HumanSkill.resolve({ level }, "unit"),
+    };
+    const part: IAutoMovieMotionHumanAuthoring.IPart =
+      AutoMovieMotionHumanLook.at(skilled, {
+        phases: aimed,
+        from: "approach",
+        to: "end",
+        target: world(side(1)),
+        recruit: "eyes",
+        quiet: { opens: "approach", decisive: "contact" },
+      });
+    return {
+      gaze: AutoMovieMotionHumanVariation.anticipation(skilled, {}).gaze,
+      from: part.modifiers[0]!.influence.from,
+      on:
+        part.events.find((event: IAutoMovieMotionEvent) => event.name === "gazeOn")!
+          .share * aimed.duration,
+      variations: part.variations ?? [],
+    };
+  };
+  const novice = quiet("novice");
+  const elite = quiet("elite");
+  const opens: number = aimed.at("approach");
+  TestValidator.predicate(
+    "a quiet eye is on the target its duration before the movement opens, an elite's longer",
+    nclose(novice.on, opens - novice.gaze, 1e-9) &&
+      nclose(elite.on, opens - elite.gaze, 1e-9) &&
+      elite.from < novice.from &&
+      novice.from < opens &&
+      novice.variations.length === 1 &&
+      novice.variations[0]!.value === novice.gaze,
   );
 }

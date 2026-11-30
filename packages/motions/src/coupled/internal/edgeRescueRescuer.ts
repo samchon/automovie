@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { support } from "../../compose/locomotion/support";
-import { getUp } from "../../floor/internal/getUp";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -191,7 +191,7 @@ export function edgeRescueRescuer(
     grip("catch", scene.grip),
   ];
   const stances: IAutoMovieMotionHumanSupport.IStance[] = [
-    { contacts: feet, seconds: 0.3, event: "stand", prefer: getUp.POSES.stood },
+    { contacts: feet, seconds: 0.3, event: "stand", prefer: getUpPoses.POSES.stood },
     {
       contacts: [
         ...knees(kneelAt),
@@ -244,7 +244,7 @@ export function edgeRescueRescuer(
         contacts: knees(kneelAt),
         seconds: scene.end - scene.kneel,
         event: "kneel",
-        prefer: getUp.POSES.halfKneel,
+        prefer: getUpPoses.POSES.halfKneel,
       },
     );
   }

@@ -1,6 +1,6 @@
 ﻿import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
-import { getUp } from "../../floor/internal/getUp";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { HumanSupportSlideOffData } from "./HumanSupportSlideOffData";
 
 /*
@@ -29,6 +29,6 @@ export const HUMAN_SUPPORT_SLIDE_OFF: IAutoMovieMotionHumanSupport.IPreset = {
       ],
       prefer: HumanSupportSlideOffData.SEATED,
     },
-    { contacts: HumanSupportSlideOffData.FEET, prefer: getUp.POSES.stood },
+    { contacts: HumanSupportSlideOffData.FEET, prefer: getUpPoses.POSES.stood },
   ],
 };

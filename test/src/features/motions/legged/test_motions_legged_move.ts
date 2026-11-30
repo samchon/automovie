@@ -24,7 +24,6 @@ import { AutoMovieMotionLegged } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { qclose } from "../../internal/qclose";
-import { vclose } from "../../internal/vclose";
 
 /**
  * A horse moved along a course keeps each planted hoof still on the ground,

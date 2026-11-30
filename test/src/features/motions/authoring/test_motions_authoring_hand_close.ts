@@ -5,10 +5,12 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -18,6 +20,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanGrip,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
@@ -56,8 +61,8 @@ import { nclose } from "../../internal/nclose";
  *    the arm's joint angles) closes the digits where its posed hand lies.
  * 6. The same carton stripped of its shapes refuses with `affordance` on
  *    `target` as the part is built.
- * 7. An act of `Grip.on` on the carton's left handle, composed and sampled at
- *    the closing instant, closes the left hand's digits: the reach's planner
+ * 7. An act of `Grip.on` on the carton's right handle, composed and sampled at
+ *    the closing instant, closes the right hand's digits: the reach's planner
  *    removes the arm's goal, and the closure still reads the hand.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the identity with `closed`, the window, the own-body site, the goal-less arm, the refusal and the composed grip.
@@ -305,8 +310,8 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
       parts: [
         AutoMovieMotionHumanGrip.on(context, {
           phases: gripped,
-          target: { type: "site", entity: "carton", site: "left" },
-          side: "left",
+          target: { type: "site", entity: "carton", site: "right" },
+          side: "right",
           at: "contact",
           release: "release",
         }),
@@ -322,9 +327,9 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
     null,
   );
   TestValidator.predicate(
-    "the composed grip closes the left hand's digits at the closing instant",
+    "the composed grip closes the right hand's digits at the closing instant",
     sampled !== undefined &&
-      (["leftIndexProximal", "leftMiddleProximal"] as const).every(
+      (["rightIndexProximal", "rightMiddleProximal"] as const).every(
         (bone: AutoMovieHumanoidBone): boolean =>
           (sampled!.joints[bone]?.[0] ?? 0) >
           (entry.joints[bone]?.[0] ?? 0) + 1,

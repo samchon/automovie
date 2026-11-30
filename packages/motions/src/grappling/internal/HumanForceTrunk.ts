@@ -9,7 +9,7 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 /*
  * How far a torque through the arm bends a trunk that resists it: the share of
  * the trunk's side-bending range at which its stiffness holds the torque, the
- * share `HumanTrunkTurn.turned` takes.
+ * share `HumanTrunkPose.turned` takes.
  *
  * The trunk's lateral bending stiffness rises through its range; the pooled
  * values by quarter of the range are Watt, Callaway and Williams 2022 (Med Biol

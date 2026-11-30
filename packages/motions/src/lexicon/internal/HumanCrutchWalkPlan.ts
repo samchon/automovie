@@ -23,7 +23,7 @@ import type {
 
 import { support } from "../../compose/locomotion/support";
 import { supportContact } from "../../compose/locomotion/supportContact";
-import { getUp } from "../../floor/internal/getUp";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -214,7 +214,7 @@ export function HumanCrutchWalkPlan(
     };
   }
   const prefer: IAutoMovieMotionHumanSupport.IStance["prefer"] =
-    getUp.quiet(body);
+    standQuietKey(body);
   // The body swings on its pushing arms, the axillae kept PAD above the
   // higher crutch pad, which a crutch on the floor holds at its entry
   // height (the pad is never hung on).

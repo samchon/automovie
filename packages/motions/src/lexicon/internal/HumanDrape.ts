@@ -68,7 +68,9 @@ function act(
   const phases: IAutoMovieMotionHumanPhases<DrapeInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "lay", length: lay, fixed: true },
+        // An authored lay keeps its length; the contract's own varies with
+        // the performer's manner.
+        { name: "lay", length: lay, fixed: params.lay !== undefined },
         { name: "laid", length: duration, still: true },
       ],
     });
