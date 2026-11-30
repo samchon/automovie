@@ -53,14 +53,22 @@ interface ICarRider {
 
   /** The heading at the door before getting in, degrees. */
   enter: number;
+
+  /** The hand that opens the door. */
+  hand: "left" | "right";
 }
 
 /**
  * Film seconds by which the passenger's door stands open: the swing starts as
- * the passenger's hand closes on the handle and reaches 45° by 1.6 s (an
- * authored pace for a door opened in passing).
+ * the passenger's hand closes on the handle and reaches 45° by 4.6 s. She walks
+ * round with the leaf, and her stance must keep within the walk's fastest pace
+ * with about 10% to spare, as the driver's does. The novice take binds: her
+ * grip closes at 0.886 s, and over a swing to 3.6 s her stance was asked 1.219
+ * times that pace; the stance's speed scales with the swing's length, so the
+ * swing needs 1.1 × 1.219 × 2.714 = 3.64 s, open by 4.53 s (door-environment's
+ * walk probe, as for the driver).
  */
-const DOOR_OPEN: number = 1.6;
+const DOOR_OPEN: number = 4.6;
 
 /**
  * Film seconds by which the driver's door stands open: the swing starts as the
@@ -161,16 +169,22 @@ function carRide(): IScene {
       approach: 270,
       enter: 90,
       open: DRIVER_DOOR_OPEN,
+      hand: "right",
     },
     {
       subject: "pas",
       body: "f1",
       role: "passenger",
       side: -1,
-      start: { x: -1.15, z: -0.2 },
+      // The mirror of the driver: her handle lies to her left, so her left
+      // hand opens it (the right forearm would cross her hips), and she
+      // stands 0.38 m from the handle as the driver stands 0.45 m (at 0.23 m
+      // either forearm folds into her body; door-environment's measurement).
+      start: { x: -1.3, z: -0.2 },
       approach: 90,
       enter: 270,
       open: DOOR_OPEN,
+      hand: "left",
     },
   ];
   return scene(
@@ -194,6 +208,7 @@ function carRide(): IScene {
         approach,
         enter,
         open,
+        hand,
       }: ICarRider): SceneBuild.Performer => {
         const ride = (duration: number) =>
           ({
@@ -220,6 +235,7 @@ function carRide(): IScene {
               door: "car",
               handle: role + "DoorHandle",
               duration: open,
+              hand,
             },
             { anchor: `${subject}:openDoor` },
           ),
