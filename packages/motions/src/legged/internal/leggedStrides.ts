@@ -83,6 +83,9 @@ export namespace leggedStrides {
   ): IStride<Gait>[] | IAutoMovieMotionLegged.IFailure {
     const { reading, course, profile } = props;
     const order: readonly Gait[] = reading.table.order;
+    const cueStarts: number[] = props.cues.map(
+      (cue: IAutoMovieMotionLegged.ICue<Gait>): number => cue.from,
+    );
     const cycles: Map<Gait, IAutoMovieMotionCycle.IPlanned> = new Map();
     function clock(gait: Gait): IAutoMovieMotionCycle.IPlanned {
       let found: IAutoMovieMotionCycle.IPlanned | undefined = cycles.get(gait);
@@ -116,10 +119,11 @@ export namespace leggedStrides {
     let t: number = profile.start;
     for (let n: number = 0; n < LIMIT; ++n) {
       const state: IAutoMovieMotionCourse.IState = course.at(t);
-      const cue: number = props.cues.findIndex(
-        (entry: IAutoMovieMotionLegged.ICue<Gait>): boolean =>
-          entry.from <= t && t < entry.to,
-      );
+      let nextCue: number = firstAfter(cueStarts, t);
+      const window: IAutoMovieMotionLegged.ICue<Gait> | undefined =
+        props.cues[nextCue - 1];
+      const cue: number =
+        window !== undefined && t < window.to ? nextCue - 1 : -1;
       // A backed stretch takes the table's backward gait; the law admits a
       // reversed leg only for a table that names one.
       const backward: Gait | undefined = state.reverse
@@ -194,6 +198,7 @@ export namespace leggedStrides {
           // The course ends inside the lengthened stride: the change never comes.
           if (previous.end === Infinity) return strides;
           t = previous.end;
+          nextCue = firstAfter(cueStarts, t);
           speed = course.at(t).speed;
           target = leggedTable.row(reading, gait, lead, speed);
         }
@@ -261,9 +266,7 @@ export namespace leggedStrides {
       // whose end lies within half a stride of the cue's start ends there, so
       // animals of any size given the same cue change gait together.
       const command: IAutoMovieMotionLegged.ICue<Gait> | undefined =
-        props.cues.find(
-          (entry: IAutoMovieMotionLegged.ICue<Gait>): boolean => entry.from > t,
-        );
+        props.cues[nextCue];
       cued = false;
       if (
         command !== undefined &&
@@ -279,9 +282,12 @@ export namespace leggedStrides {
         }
       }
       // A stride the course halts in ends where the course departs again.
-      const pause: number | undefined = departures.find(
-        (second: number): boolean => t < second && second <= end,
-      );
+      const nextDeparture: number | undefined =
+        departures[firstAfter(departures, t)];
+      const pause: number | undefined =
+        nextDeparture !== undefined && nextDeparture <= end
+          ? nextDeparture
+          : undefined;
       departing = pause !== undefined;
       if (pause !== undefined) {
         end = pause;
@@ -313,6 +319,22 @@ export namespace leggedStrides {
       reason: `the course takes more than ${LIMIT} strides`,
       fix: "plan a shorter course or a faster one",
     };
+  }
+
+  /*
+   * Search ordered times as Godot's Animation::_find does
+   * (scene/resources/animation.cpp). Use a strict upper bound so touching
+   * cue windows and departures match their authored seconds exactly.
+   */
+  function firstAfter(times: readonly number[], second: number): number {
+    let low: number = 0;
+    let high: number = times.length;
+    while (low < high) {
+      const middle: number = low + Math.floor((high - low) / 2);
+      if (times[middle]! <= second) low = middle + 1;
+      else high = middle;
+    }
+    return low;
   }
 
   /*
@@ -431,7 +453,10 @@ export namespace leggedStrides {
     }
     // Each gait's steady swing, seconds: its stride less its stance.
     function steady(e: number): [number, number] {
-      return [(1 - from[e]!.duty) * periods.from, (1 - to[e]!.duty) * periods.to];
+      return [
+        (1 - from[e]!.duty) * periods.from,
+        (1 - to[e]!.duty) * periods.to,
+      ];
     }
     function stray(e: number, sigma: number, touchdown: number): number {
       const [a, b]: [number, number] = steady(e);

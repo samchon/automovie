@@ -68,6 +68,30 @@ export namespace HumanHandoverUpright {
   }
 
   /*
+   * Reuse the transport, digit shape and posture at each search time. Only the
+   * acting wrist's turn changes between yaw candidates at that same time.
+   */
+  export function prepared(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    at: (seconds: number) => IFrame,
+    from: number,
+    to: number,
+    ends: readonly [number, number | undefined],
+  ): (seconds: number) => number {
+    return chosen(
+      (seconds: number): ((yaw: number) => number) => {
+        const frame: IFrame = at(seconds);
+        return (yaw: number): number =>
+          HumanHandover.tipped(body, side, posed(frame, side, yaw));
+      },
+      from,
+      to,
+      ends,
+    );
+  }
+
+  /*
    * The posture of an instant at a yaw: the acting arm's goal with its rotation
    * there, every other goal as the frame holds it.
    * Parameter frame: The instant.

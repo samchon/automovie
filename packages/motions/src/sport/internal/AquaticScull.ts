@@ -357,20 +357,11 @@ export namespace AquaticScull {
     // linear share of the sweep: the stroke's share of that way is turned
     // back into the sweep on the shell's own handle, read on a table of it.
     const origin: IAutoMovieVector3 = grips(0);
-    const along: number[] = Array.from(
-      { length: ARC + 1 },
-      (_: unknown, i: number): number => carried(origin, grips(i / ARC)),
+    const sweepOf: (share: number) => number = prepareSweep(
+      Array.from({ length: ARC + 1 }, (_: unknown, i: number): number =>
+        carried(origin, grips(i / ARC)),
+      ),
     );
-    function sweepOf(share: number): number {
-      if (share <= 0) return 0;
-      for (let i: number = 1; i <= ARC; ++i)
-        if (along[i]! >= share) {
-          const low: number = along[i - 1]!;
-          const span: number = along[i]! - low;
-          return (i - 1 + (span > 0 ? (share - low) / span : 1)) / ARC;
-        }
-      return 1;
-    }
     function phaseAt(t: number): IStroke {
       const phase: IStroke = stroke(t / PERIOD + offset, shares);
       return { ...phase, drive: sweepOf(phase.drive) };
@@ -470,6 +461,41 @@ const PERIOD: number = 60 / 26;
  * The samples of the handle's way over its sweep.
  */
 const ARC: number = 64;
+
+/*
+ * Find the first crossing of a positive share on the projected arc. Only a new
+ * maximum can be that crossing, so search the increasing maxima and interpolate
+ * from the previous sample on the original arc, even when it doubles back.
+ */
+function prepareSweep(along: readonly number[]): (share: number) => number {
+  const segments: number = along.length - 1;
+  const maxima: number[] = [];
+  const indices: number[] = [];
+  let highest: number = 0;
+  for (let i: number = 1; i <= segments; ++i) {
+    const value: number = along[i]!;
+    if (value > highest) {
+      highest = value;
+      maxima.push(value);
+      indices.push(i);
+    }
+  }
+  return (share: number): number => {
+    if (share <= 0) return 0;
+    if (!(share <= highest)) return 1;
+    let first: number = 0;
+    let last: number = maxima.length - 1;
+    while (first < last) {
+      const middle: number = (first + last) >>> 1;
+      if (maxima[middle]! >= share) last = middle;
+      else first = middle + 1;
+    }
+    const i: number = indices[first]!;
+    const low: number = along[i - 1]!;
+    const span: number = along[i]! - low;
+    return (i - 1 + (span > 0 ? (share - low) / span : 1)) / segments;
+  };
+}
 
 /*
  * The share of the stroke the left handle keeps back where the handles cross,

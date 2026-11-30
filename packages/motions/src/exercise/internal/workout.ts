@@ -23,14 +23,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../compose/locomotion/stand";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { floorEntry } from "../../compose/floor/floorEntry";
+import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { motionManner } from "../../compose/internal/motionManner";
-import { floorEntry } from "../../compose/floor/floorEntry";
+import { stand } from "../../compose/locomotion/stand";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
@@ -221,14 +221,18 @@ export namespace workout {
     );
     const blends: ReturnType<typeof prepareWorkoutBlends> =
       prepareWorkoutBlends(spans);
-    const floorBones: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-      [...HumanColliders.bones(body)].filter(
-        (bone: AutoMovieHumanoidBone): boolean =>
-          !(kind.hands === true && ARM.test(bone)),
-      ),
-    );
-    const floorClearance: ReturnType<typeof workoutFloorClearance> =
-      workoutFloorClearance(body, floorBones);
+    const floorClearance: ReturnType<typeof workoutFloorClearance> | null =
+      kind.anchor === "stance" || kind.base === "hanging"
+        ? null
+        : workoutFloorClearance(
+            body,
+            new Set(
+              [...HumanColliders.bones(body)].filter(
+                (bone: AutoMovieHumanoidBone): boolean =>
+                  !(kind.hands === true && ARM.test(bone)),
+              ),
+            ),
+          );
 
     // How far the supported posture at the far end of each way down or up
     // sinks itself, by span, read once.
@@ -249,13 +253,32 @@ export namespace workout {
       );
     }
     const far: Map<IAutoMovieMotionHumanExerciseKey.IKey, number> = new Map();
-    if (kind.anchor !== "stance" && kind.base !== "hanging") {
+    const emptyBar =
+      p.load === undefined && (p.kind === "snatch" || p.kind === "cleanAndJerk")
+        ? WorkoutGym.prepareEmptyBar(body, p.kind)
+        : undefined;
+    // A fixed key on this action's fixed anchor needs one pin observation.
+    // Godot similarly reads one-key tracks directly (animation.cpp, _interpolate).
+    const heldRoots: Map<
+      IAutoMovieMotionHumanExerciseKey.IKey,
+      IAutoMovieVector3
+    > = new Map();
+    {
       const read: ReturnType<typeof prepareHumanPoseResolution> =
         prepareHumanPoseResolution();
       const project: ReturnType<typeof prepareHumanPostureProjection> =
         prepareHumanPostureProjection(body);
-      for (const span of spans) {
-        if (span.a !== stood && span.b !== stood) continue;
+      spans.forEach((span: workoutSpans.ISpan, index: number): void => {
+        const length: number = (starts[index + 1] ?? duration) - starts[index]!;
+        if (span.a === span.b && length > 1e-9 && !heldRoots.has(span.a)) {
+          const key: IAutoMovieMotionHumanExerciseKey.IKey = blends[index]!(1);
+          heldRoots.set(
+            span.a,
+            pin(emptyBar?.(key) ?? key, read, project).root,
+          );
+        }
+        if (floorClearance === null || (span.a !== stood && span.b !== stood))
+          return;
         const endpoint: IAutoMovieMotionHumanExerciseKey.IKey =
           span.a === stood ? span.b : span.a;
         if (!far.has(endpoint))
@@ -263,12 +286,8 @@ export namespace workout {
             endpoint,
             floorClearance(pin(endpoint, read, project), read, project),
           );
-      }
+      });
     }
-    const emptyBar =
-      p.load === undefined && (p.kind === "snatch" || p.kind === "cleanAndJerk")
-        ? WorkoutGym.prepareEmptyBar(body, p.kind)
-        : undefined;
     function posture(
       seconds: number,
       resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
@@ -288,19 +307,21 @@ export namespace workout {
       const index: number = Math.max(0, lo - 1);
       const s: workoutSpans.ISpan = spans[index]!;
       const opened: number = starts[index]!;
-      const length: number =
-        (index + 1 < spans.length ? starts[index + 1]! : duration) - opened;
+      const length: number = (starts[index + 1] ?? duration) - opened;
       const x: number =
         length > 1e-9
           ? Math.min(1, Math.max(0, (seconds - opened) / length))
           : 1;
       const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(x);
-      const key: IAutoMovieMotionHumanExerciseKey.IKey = blends[index]!(u);
-      const placed: IAutoMovieMotionHumanPosture = pin(
-        emptyBar === undefined ? key : emptyBar(key),
-        read,
-        project,
-      );
+      const blended: IAutoMovieMotionHumanExerciseKey.IKey = blends[index]!(u);
+      const key: IAutoMovieMotionHumanExerciseKey.IKey =
+        emptyBar?.(blended) ?? blended;
+      const heldRoot: IAutoMovieVector3 | undefined =
+        s.a === s.b ? heldRoots.get(s.a) : undefined;
+      const placed: IAutoMovieMotionHumanPosture =
+        heldRoot === undefined
+          ? pin(key, read, project)
+          : { ...ExerciseKey.posed(key, yaw), root: { ...heldRoot } };
       // A stance is where the body already stands.
       if (kind.anchor === "stance") return footed(placed);
       // How far the body is on its support: carried there from standing.
@@ -317,7 +338,7 @@ export namespace workout {
           down,
         ),
       };
-      if (kind.base === "hanging") return carried;
+      if (floorClearance === null) return carried;
 
       // The floor is a constraint on the way down and up, read on the body's
       // colliders as the floor audit reads them: the carried root is raised

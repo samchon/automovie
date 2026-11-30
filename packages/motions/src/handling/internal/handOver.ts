@@ -29,6 +29,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { courseArmAtPace } from "../../compose/internal/courseArmAtPace";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
@@ -320,8 +321,8 @@ export namespace handOver {
     // about the world's up. The offer's rotation is shared with the
     // receiver's grip, so the way out keeps it at both ends and chooses the
     // turn between them its arm meets with the prop upright
-    // (`HumanHandoverUpright`). Every original yaw callback re-reads its raw
-    // transport, digits, direct body and all complete other goals.
+    // (`HumanHandoverUpright`). The search shares the transport and pose at
+    // each time across its wrist rotations.
     function frameAt(seconds: number): HumanHandoverUpright.IFrame {
       const t: number = Math.min(duration, Math.max(0, seconds));
       let wrist: IAutoMovieVector3;
@@ -378,18 +379,17 @@ export namespace handOver {
             : rotation,
       };
     }
-    const turn: (seconds: number) => number = HumanHandover.upright(
+    const turn: (seconds: number) => number = HumanHandoverUpright.prepared(
       body,
       side,
-      (seconds: number, yaw: number): IAutoMovieMotionHumanPosture =>
-        HumanHandoverUpright.posed(frameAt(seconds), side, yaw),
+      frameAt,
       0,
       shared.offer,
       [0, 0],
     );
     const part: IAutoMovieMotionHumanContactWindow["part"] =
       side === "left" ? "leftHand" : "rightHand";
-    return {
+    const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
       events: [
         { name: "offered", share: shared.offer / duration },
@@ -422,6 +422,16 @@ export namespace handOver {
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
         HumanHandoverUpright.posed(frameAt(seconds), side, turn(seconds)),
     };
+    // Keep the fitted offer and the shared custody window. Once the fingers
+    // open, lay the empty return on a continuous arm branch clear of the body.
+    return opens
+      ? courseArmAtPace({ body, entry: context.entry }, plan, side, {
+          start: pullback + OPEN,
+          ready: duration,
+          relax: duration,
+          end: duration,
+        })
+      : plan;
   }
 }
 

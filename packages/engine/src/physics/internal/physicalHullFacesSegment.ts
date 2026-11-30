@@ -31,9 +31,31 @@ export function physicalHullFacesSegment(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
 ): number {
+  return solve(hull, a, b, workspace());
+}
+
+export namespace physicalHullFacesSegment {
+  /*
+   * A fixed hull's synchronous queries reuse their own numeric workspace.
+   */
+  export function prepare(
+    hull: IAutoMoviePhysicalHullFaces.IHull,
+  ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number {
+    const work: IWorkspace = workspace();
+    return (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
+      solve(hull, a, b, work);
+  }
+}
+
+function solve(
+  hull: IAutoMoviePhysicalHullFaces.IHull,
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+  work: IWorkspace,
+): number {
   if (!hull.faces.length) throw new Error("A hull must span a volume");
   const vertices: readonly IAutoMovieVector3[] = hull.vertices;
-  function support(d: IAutoMovieVector3): IVertex {
+  function support(d: IAutoMovieVector3, out: IVertex): void {
     let vertex: number = 0;
     let most: number = -Infinity;
     for (let i: number = 0; i < vertices.length; ++i) {
@@ -44,40 +66,69 @@ export function physicalHullFacesSegment(
         vertex = i;
       }
     }
-    const end: number = dot(d, a) <= dot(d, b) ? 0 : 1;
-    return { w: minus(hull.vertices[vertex]!, end === 0 ? a : b), vertex, end };
+    out.vertex = vertex;
+    out.end = dot(d, a) <= dot(d, b) ? 0 : 1;
+    const point: IAutoMovieVector3 = hull.vertices[vertex]!;
+    const end: IAutoMovieVector3 = out.end === 0 ? a : b;
+    out.w.x = point.x - end.x;
+    out.w.y = point.y - end.y;
+    out.w.z = point.z - end.z;
   }
-  const first: IVertex = support(minus(a, hull.centre));
-  let simplex: IWeighted[] = alone(first);
+  const direction: IAutoMovieVector3 = work.direction;
+  const centre: IAutoMovieVector3 = hull.centre;
+  direction.x = a.x - centre.x;
+  direction.y = a.y - centre.y;
+  direction.z = a.z - centre.z;
+  const first: IVertex = (work.supports[0] ??= supportSlot(0));
+  support(direction, first);
+  let simplex: ISimplex = work.first;
+  let reduced: ISimplex = work.second;
+  alone(simplex, first);
+  let used: number = 1;
   let v: IAutoMovieVector3 = first.w;
   let parameter: number = first.end;
   const limit: number = 2 * hull.vertices.length + 1;
   for (let step: number = 0; step < limit; step++) {
     const vv: number = dot(v, v);
     if (vv <= hull.tolerance * hull.tolerance)
-      return deepest(hull, a, b) ?? parameter;
-    const next: IVertex = support({ x: -v.x, y: -v.y, z: -v.z });
+      return deepest(hull, a, b, work) ?? parameter;
+    // Keep active support records intact while adding the fourth possible one.
+    let free: number = 0;
+    while ((used & (1 << free)) !== 0) ++free;
+    const next: IVertex = (work.supports[free] ??= supportSlot(free));
+    direction.x = -v.x;
+    direction.y = -v.y;
+    direction.z = -v.z;
+    support(direction, next);
     // The difference lies where v.x >= v.w, so |v| - v.w/|v| bounds the gap.
     if (vv - dot(v, next.w) <= hull.tolerance * Math.sqrt(vv)) break;
-    if (
-      simplex.some(
-        (s: IWeighted): boolean =>
-          s.vertex === next.vertex && s.end === next.end,
-      )
-    )
-      break;
-    const grown: IVertex[] = [...simplex, next];
-    const reduced: IWeighted[] | null = nearest(grown);
-    if (reduced === null)
-      return deepest(hull, a, b) ?? enclosing(grown) ?? parameter;
-    const u: IAutoMovieVector3 = combined(reduced);
+    let duplicate: boolean = false;
+    for (let i: number = 0; i < simplex.size; ++i) {
+      const prior: IVertex = simplex.vertices[i]!;
+      if (prior.vertex === next.vertex && prior.end === next.end) {
+        duplicate = true;
+        break;
+      }
+    }
+    if (duplicate) break;
+    simplex.vertices[simplex.size++] = next;
+    if (!nearest(simplex, reduced, work))
+      return (
+        deepest(hull, a, b, work) ?? enclosing(simplex.vertices) ?? parameter
+      );
+    const u: IAutoMovieVector3 = combined(reduced, work.ray);
     if (dot(u, u) >= vv) break;
+    const previous: ISimplex = simplex;
     simplex = reduced;
+    reduced = previous;
     v = u;
-    parameter = reduced.reduce(
-      (sum: number, s: IWeighted): number => sum + s.weight * s.end,
-      0,
-    );
+    used = 0;
+    parameter = 0;
+    for (let i: number = 0; i < simplex.size; ++i) {
+      const point: IVertex = simplex.vertices[i]!;
+      used |= 1 << point.slot;
+      parameter += simplex.weights[i]! * point.end;
+    }
   }
   return Math.min(1, Math.max(0, parameter));
 }
@@ -96,15 +147,58 @@ interface IVertex {
   /*
    * The segment end's parameter, 0 or 1.
    */ end: number;
+  /* The support record's slot in this workspace. */
+  slot: number;
 }
 
 /*
- * A simplex vertex with its barycentric weight in the nearest point.
+ * Fixed support references and barycentric weights, in projection order.
  */
-interface IWeighted extends IVertex {
-  /*
-   * The weight, in [0, 1].
-   */ weight: number;
+interface ISimplex {
+  size: number;
+  vertices: IVertex[];
+  weights: number[];
+}
+
+/*
+ * Godot's GJK keeps four support records and two alternating simplices in
+ * its workspace (modules/godot_physics_3d/gjk_epa.cpp, struct GJK). Use the
+ * same bounded arrangement for our ordered Ericson projections.
+ */
+interface IWorkspace {
+  supports: IVertex[];
+  first: ISimplex;
+  second: ISimplex;
+  face?: ISimplex;
+  edge?: ISimplex;
+  direction: IAutoMovieVector3;
+  ray: IAutoMovieVector3;
+  measure: IAutoMovieVector3;
+  level?: Float64Array;
+  slope?: Float64Array;
+}
+
+function vector(): IAutoMovieVector3 {
+  return { x: 0, y: 0, z: 0 };
+}
+
+function simplexSlots(): ISimplex {
+  return { size: 0, vertices: new Array<IVertex>(4), weights: [0, 0, 0, 0] };
+}
+
+function supportSlot(slot: number): IVertex {
+  return { w: vector(), slot, vertex: 0, end: 0 };
+}
+
+function workspace(): IWorkspace {
+  return {
+    supports: new Array<IVertex>(4),
+    first: simplexSlots(),
+    second: simplexSlots(),
+    direction: vector(),
+    ray: vector(),
+    measure: vector(),
+  };
 }
 
 function dot(p: IAutoMovieVector3, q: IAutoMovieVector3): number {
@@ -123,68 +217,95 @@ function cross(p: IAutoMovieVector3, q: IAutoMovieVector3): IAutoMovieVector3 {
   };
 }
 
-function combined(simplex: readonly IWeighted[]): IAutoMovieVector3 {
-  return simplex.reduce(
-    (sum: IAutoMovieVector3, s: IWeighted): IAutoMovieVector3 => ({
-      x: sum.x + s.weight * s.w.x,
-      y: sum.y + s.weight * s.w.y,
-      z: sum.z + s.weight * s.w.z,
-    }),
-    { x: 0, y: 0, z: 0 },
-  );
+function combined(
+  simplex: ISimplex,
+  out: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  out.x = 0;
+  out.y = 0;
+  out.z = 0;
+  for (let i: number = 0; i < simplex.size; ++i) {
+    const w: IAutoMovieVector3 = simplex.vertices[i]!.w;
+    const weight: number = simplex.weights[i]!;
+    out.x += weight * w.x;
+    out.y += weight * w.y;
+    out.z += weight * w.z;
+  }
+  return out;
 }
 
-function weighted(pairs: readonly (readonly [IVertex, number])[]): IWeighted[] {
-  return pairs
-    .filter(([, weight]: readonly [IVertex, number]): boolean => weight > 0)
-    .map(
-      ([s, weight]: readonly [IVertex, number]): IWeighted => ({
-        w: s.w,
-        vertex: s.vertex,
-        end: s.end,
-        weight,
-      }),
-    );
+function keep(out: ISimplex, point: IVertex, weight: number): void {
+  if (weight > 0) {
+    const i: number = out.size++;
+    out.vertices[i] = point;
+    out.weights[i] = weight;
+  }
 }
 
-function alone(s: IVertex): IWeighted[] {
-  return [{ w: s.w, vertex: s.vertex, end: s.end, weight: 1 }];
+function alone(out: ISimplex, point: IVertex): void {
+  out.size = 0;
+  keep(out, point, 1);
 }
+
+function copy(from: ISimplex, to: ISimplex): void {
+  to.size = 0;
+  for (let i: number = 0; i < from.size; ++i)
+    keep(to, from.vertices[i]!, from.weights[i]!);
+}
+
+const TETRAHEDRON_FACES: readonly (readonly [
+  number,
+  number,
+  number,
+  number,
+])[] = [
+  [0, 1, 2, 3],
+  [0, 2, 3, 1],
+  [0, 3, 1, 2],
+  [1, 3, 2, 0],
+];
 
 /*
  * The smallest face of a simplex holding its point nearest the origin, with
- * that point's weights; null when the origin lies inside a tetrahedron.
+ * that point's weights. False when the origin lies inside a tetrahedron.
  */
-function nearest(simplex: readonly IVertex[]): IWeighted[] | null {
-  if (simplex.length === 1) return alone(simplex[0]!);
-  if (simplex.length === 2) return edge(simplex[0]!, simplex[1]!);
-  if (simplex.length === 3)
-    return triangle(simplex[0]!, simplex[1]!, simplex[2]!);
-  const p: IVertex = simplex[0]!;
-  const q: IVertex = simplex[1]!;
-  const r: IVertex = simplex[2]!;
-  const s: IVertex = simplex[3]!;
-  let best: IWeighted[] | null = null;
+function nearest(simplex: ISimplex, out: ISimplex, work: IWorkspace): boolean {
+  const vertices: readonly IVertex[] = simplex.vertices;
+  if (simplex.size === 1) {
+    alone(out, vertices[0]!);
+    return true;
+  }
+  if (simplex.size === 2) {
+    edge(vertices[0]!, vertices[1]!, out);
+    return true;
+  }
+  if (simplex.size === 3) {
+    triangle(vertices[0]!, vertices[1]!, vertices[2]!, out, work);
+    return true;
+  }
+  let found: boolean = false;
   let least: number = Infinity;
+  const face: ISimplex = (work.face ??= simplexSlots());
   // A face is a candidate when the origin lies beyond it from the fourth
   // vertex; a flat tetrahedron offers every face.
-  for (const [i, j, k, opposite] of [
-    [p, q, r, s],
-    [p, r, s, q],
-    [p, s, q, r],
-    [q, s, r, p],
-  ] as const) {
-    const n: IAutoMovieVector3 = cross(minus(j.w, i.w), minus(k.w, i.w));
-    const side: number = dot(minus(opposite.w, i.w), n);
-    if (-dot(i.w, n) * side >= 0 && side !== 0) continue;
-    const face: IWeighted[] = triangle(i, j, k);
-    const u: IAutoMovieVector3 = combined(face);
-    if (dot(u, u) < least) {
-      least = dot(u, u);
-      best = face;
+  for (const [i, j, k, other] of TETRAHEDRON_FACES) {
+    const p: IVertex = vertices[i]!;
+    const q: IVertex = vertices[j]!;
+    const r: IVertex = vertices[k]!;
+    const opposite: IVertex = vertices[other]!;
+    const n: IAutoMovieVector3 = cross(minus(q.w, p.w), minus(r.w, p.w));
+    const side: number = dot(minus(opposite.w, p.w), n);
+    if (-dot(p.w, n) * side >= 0 && side !== 0) continue;
+    triangle(p, q, r, face, work);
+    const u: IAutoMovieVector3 = combined(face, work.measure);
+    const distance: number = dot(u, u);
+    if (distance < least) {
+      least = distance;
+      found = true;
+      copy(face, out);
     }
   }
-  return best;
+  return found;
 }
 
 /*
@@ -230,73 +351,81 @@ function enclosing(simplex: readonly IVertex[]): number | null {
 /*
  * The point of a segment of the difference nearest the origin.
  */
-function edge(p: IVertex, q: IVertex): IWeighted[] {
+function edge(p: IVertex, q: IVertex, out: ISimplex): void {
   const e: IAutoMovieVector3 = minus(q.w, p.w);
   const ee: number = dot(e, e);
   const t: number = ee > 0 ? -dot(p.w, e) / ee : 0;
-  if (t <= 0) return alone(p);
-  if (t >= 1) return alone(q);
-  return weighted([
-    [p, 1 - t],
-    [q, t],
-  ]);
+  if (t <= 0) return alone(out, p);
+  if (t >= 1) return alone(out, q);
+  out.size = 0;
+  keep(out, p, 1 - t);
+  keep(out, q, t);
 }
 
 /*
  * The point of a triangle of the difference nearest the origin (Ericson 5.1.5).
  */
-function triangle(p: IVertex, q: IVertex, r: IVertex): IWeighted[] {
+function triangle(
+  p: IVertex,
+  q: IVertex,
+  r: IVertex,
+  out: ISimplex,
+  work: IWorkspace,
+): void {
   const ab: IAutoMovieVector3 = minus(q.w, p.w);
   const ac: IAutoMovieVector3 = minus(r.w, p.w);
   const d1: number = -dot(ab, p.w);
   const d2: number = -dot(ac, p.w);
-  if (d1 <= 0 && d2 <= 0) return alone(p);
+  if (d1 <= 0 && d2 <= 0) return alone(out, p);
   const d3: number = -dot(ab, q.w);
   const d4: number = -dot(ac, q.w);
-  if (d3 >= 0 && d4 <= d3) return alone(q);
+  if (d3 >= 0 && d4 <= d3) return alone(out, q);
+  out.size = 0;
   const vc: number = d1 * d4 - d3 * d2;
   if (vc <= 0 && d1 >= 0 && d3 <= 0) {
     const t: number = d1 / (d1 - d3);
-    return weighted([
-      [p, 1 - t],
-      [q, t],
-    ]);
+    keep(out, p, 1 - t);
+    keep(out, q, t);
+    return;
   }
   const d5: number = -dot(ab, r.w);
   const d6: number = -dot(ac, r.w);
-  if (d6 >= 0 && d5 <= d6) return alone(r);
+  if (d6 >= 0 && d5 <= d6) return alone(out, r);
   const vb: number = d5 * d2 - d1 * d6;
   if (vb <= 0 && d2 >= 0 && d6 <= 0) {
     const t: number = d2 / (d2 - d6);
-    return weighted([
-      [p, 1 - t],
-      [r, t],
-    ]);
+    keep(out, p, 1 - t);
+    keep(out, r, t);
+    return;
   }
   const va: number = d3 * d6 - d5 * d4;
   if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
     const t: number = (d4 - d3) / (d4 - d3 + (d5 - d6));
-    return weighted([
-      [q, 1 - t],
-      [r, t],
-    ]);
+    keep(out, q, 1 - t);
+    keep(out, r, t);
+    return;
   }
   const total: number = va + vb + vc;
   // A triangle of no area: the nearest of its edges.
   if (total <= 0) {
-    let best: IWeighted[] = edge(p, q);
-    for (const candidate of [edge(q, r), edge(p, r)]) {
-      const u: IAutoMovieVector3 = combined(candidate);
-      const w: IAutoMovieVector3 = combined(best);
-      if (dot(u, u) < dot(w, w)) best = candidate;
+    edge(p, q, out);
+    const first: IAutoMovieVector3 = combined(out, work.measure);
+    let least: number = dot(first, first);
+    const candidate: ISimplex = (work.edge ??= simplexSlots());
+    for (const start of [q, p]) {
+      edge(start, r, candidate);
+      const u: IAutoMovieVector3 = combined(candidate, work.measure);
+      const distance: number = dot(u, u);
+      if (distance < least) {
+        least = distance;
+        copy(candidate, out);
+      }
     }
-    return best;
+    return;
   }
-  return weighted([
-    [p, va / total],
-    [q, vb / total],
-    [r, vc / total],
-  ]);
+  keep(out, p, va / total);
+  keep(out, q, vb / total);
+  keep(out, r, vc / total);
 }
 
 /*
@@ -308,11 +437,12 @@ function deepest(
   hull: IAutoMoviePhysicalHullFaces.IHull,
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
+  work: IWorkspace,
 ): number | null {
   const e: IAutoMovieVector3 = minus(b, a);
   const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
-  const level: Float64Array = new Float64Array(faces.length);
-  const slope: Float64Array = new Float64Array(faces.length);
+  const level: Float64Array = (work.level ??= new Float64Array(faces.length));
+  const slope: Float64Array = (work.slope ??= new Float64Array(faces.length));
   for (let f: number = 0; f < faces.length; f++) {
     level[f] = dot(faces[f]!.normal, a) - faces[f]!.offset;
     slope[f] = dot(faces[f]!.normal, e);

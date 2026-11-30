@@ -24,10 +24,11 @@ import { TestValidator } from "@nestia/e2e";
  *    input points once, and a prepared reader uses the same hull for each
  *    query.
  * 5. A hull saved without packed planes prepares them once per tapered search or
- *    once across repeated scalar queries of the prepared reader.
+ *    once across repeated scalar queries of the prepared reader. A segment
+ *    through its centre reads a depth of 1/2 m in either direction.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Explains that preparing a shape distance reader fixes the composed world frame before queries, including a later parent mutation.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares a capsule reader, mutates its parent, and asks the same reader for point, tapered-segment and reversed reads. It counts packed-plane lookups on an unpacked cube during a direct search and across prepared queries.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares a capsule reader, mutates its parent, and asks the same reader for point, tapered-segment and reversed reads. It counts packed-plane lookups on an unpacked cube during a direct search and across shuffled exterior, crossing and point queries.
  * @evidence contracts/development/testing.md#independent-expectations The initial composed center is y = 2.5, the cap axis reaches y = 3.5 and the radius is 1/4. Those lengths give 1/4 for the bare query, 5/8 for the tapered query and -1/4 at center.
  */
 export function test_engine_physics_physical_shape_distance_preparation(): void {
@@ -140,11 +141,15 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
     identity,
     unpacked,
   );
+  const left: IAutoMovieVector3 = { x: -0.75, y: 0, z: 0 };
+  const right: IAutoMovieVector3 = { x: 0.75, y: 0, z: 0 };
   TestValidator.predicate(
     "shuffled prepared queries share the packed cube",
     unpackedRead(start, end, taper) === 0.125 &&
+      unpackedRead(left, right) === -0.5 &&
       unpackedRead(identity.position, identity.position) === -0.5 &&
       unpackedRead(end, start) === 0.25 &&
+      unpackedRead(right, left) === -0.5 &&
       unpackedRead(start, end, taper) === 0.125 &&
       planeReads === 1,
   );

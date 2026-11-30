@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanGaze } from "./HumanGaze";
 
@@ -44,6 +45,7 @@ export function HumanGazeLayer(
     ),
     HumanGaze.turn(HumanGaze.TRUNK),
   );
+  const fromAt = (index: number): number => requests[index]!.from;
   return {
     name,
 
@@ -60,14 +62,8 @@ export function HumanGazeLayer(
       seconds: number,
       context: IAutoMovieMotionHumanLayer.IContext,
     ): IAutoMovieMotionHumanPosture => {
-      let low: number = 0;
-      let high: number = requests.length;
-      while (low < high) {
-        const middle: number = (low + high) >>> 1;
-        if (requests[middle]!.from <= seconds) low = middle + 1;
-        else high = middle;
-      }
-      const last: number = low - 1;
+      const last: number =
+        PreparedHumanIntervals.upperBound(requests.length, fromAt, seconds) - 1;
       if (last < 0) return posture;
 
       // The requests still showing: the latest, and each earlier one while
@@ -75,8 +71,17 @@ export function HumanGazeLayer(
       // target, so a new gaze starts from where the last one has the eyes,
       // head and trunk instead of from rest. A request whose return is
       // over shows nothing.
-      let first: number = last;
-      while (first > 0 && seconds - requests[first]!.from < longest) first--;
+      const first: number =
+        last > 0 && seconds - fromAt(last) < longest
+          ? Math.max(
+              0,
+              PreparedHumanIntervals.upperBound(
+                last,
+                (index: number): number => fromAt(index) - seconds,
+                -longest,
+              ) - 1,
+            )
+          : last;
       const resolution: ReturnType<typeof prepareHumanPoseResolution> =
         prepareHumanPoseResolution(context.resolution);
       const stages: IStage[] = [];
@@ -109,35 +114,45 @@ export function HumanGazeLayer(
       }
       if (stages.length === 0) return posture;
 
-      // Each stage is aimed over the one before, its weights faded by every
-      // later stage's onset, so the later gaze takes over part by part on
-      // its own timing.
+      // Each stage is faded by every later onset. Accumulate that product
+      // once per part from the end, then apply the aims in authored order.
+      const remaining: IAutoMovieMotionHumanGaze.IAimWeights = {
+        eyes: 1,
+        head: 1,
+        trunk: 1,
+      };
+      const weights: IAutoMovieMotionHumanGaze.IAimWeights[] = [];
+      for (let i: number = stages.length - 1; i >= 0; --i) {
+        const stage: IStage = stages[i]!;
+        const weight: IAutoMovieMotionHumanGaze.IAimWeights = {
+          eyes: 0,
+          head: 0,
+          trunk: 0,
+        };
+        for (const part of PARTS) {
+          const duration: number = stage.durations[part];
+          const onset: number = transition(
+            seconds,
+            stage.request.from,
+            duration,
+          );
+          const release: number =
+            stage.request.to === undefined
+              ? 0
+              : transition(seconds, stage.request.to, duration);
+          weight[part] = onset * (1 - release) * remaining[part];
+          remaining[part] *= 1 - onset;
+        }
+        weights[i] = weight;
+      }
       let out: IAutoMovieMotionHumanPosture = posture;
       stages.forEach((stage: IStage, index: number): void => {
-        function weight(part: GazePart): number {
-          let w: number = gazeWeight(
-            seconds,
-            stage.request,
-            stage.durations[part],
-          );
-          for (const later of stages.slice(index + 1))
-            w *=
-              1 -
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (seconds - later.request.from) / later.durations[part],
-              );
-          return w;
-        }
         out = HumanGaze.aim(
           context.body,
           out,
           stage.point,
           stage.request.with ?? "auto",
-          {
-            eyes: weight("eyes"),
-            head: weight("head"),
-            trunk: weight("trunk"),
-          },
+          weights[index]!,
           resolution,
           index === 0 ? stage.towards : undefined,
         );
@@ -151,6 +166,8 @@ export function HumanGazeLayer(
  * A part of the body a gaze recruits on its own timing.
  */
 type GazePart = "eyes" | "head" | "trunk";
+
+const PARTS: readonly GazePart[] = ["eyes", "head", "trunk"];
 
 /*
  * A target's direction from the eyes, degrees.
@@ -185,24 +202,9 @@ interface IStage {
   durations: Record<GazePart, number>;
 }
 
-/*
- * A request's weight for one part at a second: its minimum-jerk onset over the
- * part's duration from `from`, less its return over the same duration from
- * `to`.
- */
-function gazeWeight(
-  seconds: number,
-  active: IAutoMovieMotionHumanGaze.ILayer,
-  duration: number,
-): number {
-  const on: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-    (seconds - active.from) / duration,
+/* A part's minimum-jerk onset or return progress. */
+function transition(seconds: number, from: number, duration: number): number {
+  return AutoMovieEngineMotionSampling.minimumJerkShare(
+    (seconds - from) / duration,
   );
-  const off: number =
-    active.to === undefined
-      ? 0
-      : AutoMovieEngineMotionSampling.minimumJerkShare(
-          (seconds - active.to) / duration,
-        );
-  return on * (1 - off);
 }

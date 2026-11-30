@@ -318,9 +318,14 @@ function query(
     return local(p).distance;
   }
   let parameter: number = 0;
-  if (!point && hull !== undefined && taper === undefined)
-    parameter = physicalHullFacesSegment(hull, la, lb);
-  else if (!point) {
+  if (!point && hull !== undefined && taper === undefined) {
+    if (frame.hull === undefined)
+      parameter = physicalHullFacesSegment(hull, la, lb);
+    else {
+      frame.hullSegment ??= physicalHullFacesSegment.prepare(hull);
+      parameter = frame.hullSegment(la, lb);
+    }
+  } else if (!point) {
     // Only the scalar is observed before the next probe overwrites this
     // point; full final contacts use a separate interpolation result.
     const probe: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -540,6 +545,11 @@ interface IFrame {
    * Scalar reads for the fixed hull, bound only when a query needs them.
    */
   hullDistance?: ReturnType<typeof readPhysicalHullFacesPoint.prepare>;
+
+  /*
+   * Unwidened segment queries reuse the fixed hull's simplex workspace.
+   */
+  hullSegment?: ReturnType<typeof physicalHullFacesSegment.prepare>;
 }
 
 interface IPhysicalShapeQueryImplementation {

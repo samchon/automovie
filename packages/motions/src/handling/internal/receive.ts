@@ -28,6 +28,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { courseArmAtPace } from "../../compose/internal/courseArmAtPace";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -342,8 +343,8 @@ export namespace receive {
     // showed at the grip, not the one it was asked there, since the prop sits
     // in the hand as the hand was shown, and its upright carry leaves only
     // the turn about the vertical, which the take-away chooses
-    // (`HumanHandoverUpright`). Each original yaw callback re-reads its raw
-    // transport, digits, direct body and complete other goals.
+    // (`HumanHandoverUpright`). The search shares the transport and pose at
+    // each time across its wrist rotations.
     function frameAt(seconds: number): HumanHandoverUpright.IFrame {
       const t: number = Math.min(duration, Math.max(0, seconds));
       let wrist: IAutoMovieVector3;
@@ -430,20 +431,15 @@ export namespace receive {
       };
     }
     const turn: (seconds: number) => number = takes
-      ? HumanHandover.upright(
-          body,
-          side,
-          (seconds: number, yaw: number): IAutoMovieMotionHumanPosture =>
-            HumanHandoverUpright.posed(frameAt(seconds), side, yaw),
-          leave,
-          duration,
-          [0, undefined],
-        )
+      ? HumanHandoverUpright.prepared(body, side, frameAt, leave, duration, [
+          0,
+          undefined,
+        ])
       : (): number => 0;
 
     const part: IAutoMovieMotionHumanContactWindow["part"] =
       side === "left" ? "leftHand" : "rightHand";
-    return {
+    const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
       events: [
         {
@@ -499,6 +495,17 @@ export namespace receive {
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
         HumanHandoverUpright.posed(frameAt(seconds), side, turn(seconds)),
     };
+    // Prepare the arm once from the displayed entry through the shared grip
+    // and carry. Independent fits could change elbow branches during the reach
+    // and give custody preparation a different hand at the same instant.
+    return takes
+      ? courseArmAtPace({ body, entry: context.entry }, plan, side, {
+          start: shared.reachStart,
+          ready: shared.gripClosed,
+          relax: leave,
+          end: duration,
+        })
+      : plan;
   }
 }
 

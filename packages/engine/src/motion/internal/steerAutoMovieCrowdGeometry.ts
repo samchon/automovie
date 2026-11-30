@@ -63,18 +63,11 @@ export namespace steerAutoMovieCrowdGeometry {
   }
 
   /*
-   * An agent's goal polyline: its corners and their arc distances.
+   * An agent's goal polyline baked into ordered segments.
    */
   export interface IPath {
-    /*
-     * The corners, the start first.
-     */
-    points: readonly IAutoMovieVector3[];
-
-    /*
-     * The arc distance at each corner.
-     */
-    arcs: readonly number[];
+    segments: readonly IPathSegment[];
+    length: number;
   }
 
   /*
@@ -104,21 +97,32 @@ export namespace steerAutoMovieCrowdGeometry {
   }
 
   /*
-   * The polyline from an agent's start through its goals, with the arc distance
-   * at each corner.
+   * Prepare the arc and directions from an agent's start through its goals.
    */
   export function pathOf(agent: IAgent): IPath {
-    const points: IAutoMovieVector3[] = [agent.at, ...agent.goal];
-    const arcs: number[] = [0];
-    for (let i: number = 1; i < points.length; ++i)
-      arcs.push(
-        arcs[i - 1]! +
-          Math.hypot(
-            points[i]!.x - points[i - 1]!.x,
-            points[i]!.z - points[i - 1]!.z,
-          ),
-      );
-    return { points, arcs };
+    const segments: IPathSegment[] = [];
+    let a: IAutoMovieVector3 = agent.at;
+    let arc: number = 0;
+    for (const b of agent.goal) {
+      const deltaX: number = b.x - a.x;
+      const deltaZ: number = b.z - a.z;
+      const next: number = arc + Math.hypot(deltaX, deltaZ);
+      // Keep the arc subtraction's rounding for short segments late in a path.
+      const length: number = next - arc;
+      segments.push({
+        x: a.x,
+        z: a.z,
+        deltaX,
+        deltaZ,
+        dx: length < 1e-12 ? 0 : deltaX / length,
+        dz: length < 1e-12 ? 0 : deltaZ / length,
+        start: arc,
+        length,
+      });
+      a = b;
+      arc = next;
+    }
+    return { segments, length: arc };
   }
 
   /*
@@ -136,42 +140,43 @@ export namespace steerAutoMovieCrowdGeometry {
     lookahead: number,
     arrival: number,
   ): IFollowResult {
-    const { points, arcs }: IPath = path;
-    const total: number = arcs[arcs.length - 1]!;
+    const { segments, length: total }: IPath = path;
 
     // The nearest point of the polyline, the earliest stretch on a tie.
     let best: number = Infinity;
     let along: number = 0;
     let offset: number = 0;
-    for (let i: number = 0; i + 1 < points.length; ++i) {
-      const a: IAutoMovieVector3 = points[i]!;
-      const length: number = arcs[i + 1]! - arcs[i]!;
+    for (const { x, z, dx, dz, start, length } of segments) {
       if (length < 1e-12) continue;
-      const dx: number = (points[i + 1]!.x - a.x) / length;
-      const dz: number = (points[i + 1]!.z - a.z) / length;
       const u: number = Math.max(
         0,
-        Math.min(length, (px - a.x) * dx + (pz - a.z) * dz),
+        Math.min(length, (px - x) * dx + (pz - z) * dz),
       );
-      const d: number = Math.hypot(a.x + dx * u - px, a.z + dz * u - pz);
+      const d: number = Math.hypot(x + dx * u - px, z + dz * u - pz);
       if (d < best - 1e-12) {
         best = d;
-        along = arcs[i]! + u;
+        along = start + u;
         offset = d;
       }
     }
     const remaining: number = total - along + offset;
-    const end: IAutoMovieVector3 = points[points.length - 1]!;
     const s: number = Math.min(total, along + speed * lookahead);
-    let k: number = 0;
-    while (k + 2 < points.length && arcs[k + 1]! < s) ++k;
-    const a: IAutoMovieVector3 = points[k]!;
-    const b: IAutoMovieVector3 = points[k + 1] ?? end;
-    const span: number = arcs[k + 1]! - arcs[k]!;
+    // As in Godot's Curve3D::_find_interval (scene/resources/curve.cpp),
+    // bisect the baked distances. An exact arc uses the preceding segment,
+    // including the first occurrence of a repeated corner's arc.
+    let low: number = 0;
+    let high: number = segments.length;
+    while (high - low > 1) {
+      const middle: number = Math.floor((low + high) / 2);
+      if (segments[middle]!.start < s) low = middle;
+      else high = middle;
+    }
+    const segment: IPathSegment = segments[low]!;
+    const span: number = segment.length;
     const w: number =
-      span < 1e-12 ? 1 : Math.min(1, Math.max(0, (s - arcs[k]!) / span));
-    const tx: number = a.x + (b.x - a.x) * w - px;
-    const tz: number = a.z + (b.z - a.z) * w - pz;
+      span < 1e-12 ? 1 : Math.min(1, Math.max(0, (s - segment.start) / span));
+    const tx: number = segment.x + segment.deltaX * w - px;
+    const tz: number = segment.z + segment.deltaZ * w - pz;
     const length: number = Math.hypot(tx, tz);
     if (length < 1e-9 || remaining < 1e-9) return { x: 0, z: 0, speed: 0 };
     return {
@@ -749,6 +754,17 @@ export namespace steerAutoMovieCrowdGeometry {
     x: number;
     z: number;
     speed: number;
+  }
+
+  interface IPathSegment {
+    x: number;
+    z: number;
+    deltaX: number;
+    deltaZ: number;
+    dx: number;
+    dz: number;
+    start: number;
+    length: number;
   }
 
   interface IObstacleRingItem {

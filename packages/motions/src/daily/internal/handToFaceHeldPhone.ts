@@ -65,6 +65,10 @@ export function handToFaceHeldPhone(
     side,
     subject,
   );
+  // The screen's rigid placement in the acquired grip is fixed. Bind it with
+  // the neutral collider selection and read only the displayed frames below.
+  const attached: IAutoMovieMotionHumanHeld.IPointResult =
+    motionHumanHeld.point(held, screen.id);
   const ear: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.regions[side === "left" ? "earLeft" : "earRight"];
   const arm: RegExp = new RegExp(
@@ -75,9 +79,10 @@ export function handToFaceHeldPhone(
     context.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"]
       .bone;
   const requested: Set<AutoMovieHumanoidBone> = new Set([ear.bone, socket]);
-  for (const segment of context.body.profile.segments)
-    if (arm.test(segment.bone))
-      requested.add(segment.bone as AutoMovieHumanoidBone);
+  for (const bone of HumanColliders.bones(context.body))
+    if (arm.test(bone)) requested.add(bone);
+  const place: ReturnType<typeof HumanColliders.preparePlaced> =
+    HumanColliders.preparePlaced(context.body, requested);
 
   const start: number = context.start + clock.at("ready");
   const stroke: number = context.start + clock.at("strokeEnd");
@@ -91,8 +96,7 @@ export function handToFaceHeldPhone(
     for (const seconds of [...witnesses].sort((a, b) => a - b)) {
       const shown: ReturnType<typeof bones> = bones(seconds, requested);
       const head: IAutoMovieResolvedBone | undefined = shown.get(ear.bone);
-      const skin: IAutoMovieMotionHumanColliders.IPlaced[] =
-        HumanColliders.placed(context.body, shown);
+      const skin: IAutoMovieMotionHumanColliders.IPlaced[] = place(shown);
       const skull: IAutoMovieMotionHumanColliders.IPlaced | undefined =
         skin.find((part): boolean => part.bone === ear.bone);
       if (
@@ -117,29 +121,13 @@ export function handToFaceHeldPhone(
         shown,
         { side },
       );
-      const frame: IAutoMovieRigidTransform = {
-        position: AutoMovieEngineVector3.add(
-          grip.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            grip.rotation,
-            held.frame.position,
-          ),
-        ),
-        rotation: AutoMovieEngineQuaternion.multiply(
-          grip.rotation,
-          held.frame.rotation,
-        ),
-      };
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        frame.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          frame.rotation,
-          screen.frame.translation,
-        ),
+        grip.position,
+        AutoMovieEngineQuaternion.rotateVector(grip.rotation, attached.point),
       );
       const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        normal,
+        grip.rotation,
+        attached.direction,
       );
       const earPlace: ReturnType<
         typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace

@@ -7,6 +7,7 @@ import type {
 import { coverFace as coverFaceLaw } from "../daily/internal/coverFace";
 import { handToFace as handToFaceLaw } from "../daily/internal/handToFace";
 import { handToFaceArm as handToFaceArmLaw } from "../daily/internal/handToFaceArm";
+import { handToFaceHeldPhone } from "../daily/internal/handToFaceHeldPhone";
 import { handToFaceSheet as handToFaceSheetLaw } from "../daily/internal/handToFaceSheet";
 import { wipeTears as wipeTearsLaw } from "../daily/internal/wipeTears";
 import { HUMAN_HAND_TO_BODY_COVER_FACE } from "../daily/presets/HUMAN_HAND_TO_BODY_COVER_FACE";
@@ -117,6 +118,20 @@ export namespace AutoMovieMotionHumanHandToBody {
    * handle where the first carries it, as a camera is held in both hands.
    */
   export import handToFace = handToFaceLaw;
+
+  /**
+   * Prepare displayed verification for a held phone's rigid screen contact.
+   *
+   * Use this when composing a custom contact with a phone already in the
+   * specified hand. The prop must have one box collider and a normal-facing
+   * `screen` affordance on its face. Other prop configurations return
+   * undefined. The action clock names `ready`, `strokeEnd` and `relax` in local
+   * seconds. The returned verifier reads displayed bones only in the live
+   * contact interval, in film seconds. It refuses when the screen misses or
+   * faces away from the ear, or when the case or arm crosses the head.
+   */
+  export const prepareHeldPhone: typeof handToFaceHeldPhone =
+    handToFaceHeldPhone;
 
   /**
    * A whole-body self action while standing: the yawn-and-stretch with both

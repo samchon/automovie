@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanWorkout,
   IAutoMovieVector3,
@@ -19,6 +20,7 @@ import { HumanColliders } from "../../../../../packages/motions/src/posture/inte
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
 
 /**
  * A frictionless wall can bear a horizontal normal while the floor carries the
@@ -31,11 +33,12 @@ import { nclose } from "../../internal/nclose";
  * 2. Friction 0.249 cannot admit that demand, while 0.25 suffices.
  * 3. With a stocked body and a finite wall just behind the unloaded posture, the
  *    actual pose reaches the named panel during the hold.
- * 4. A reversed normal refuses that same wall.
+ * 4. Reordered readings within the held key reuse its placement and keep both feet
+ *    at their entry sites. A reversed normal refuses the same wall.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Wall sits use a horizontal wall reaction and respect the floor-friction boundary and panel orientation.
  * @evidence contracts/development/testing.md#behavioral-verification Calls static wall equilibrium at adjacent friction values, then plans one action with a stored body and a finite panel, including the panel's reversed normal.
- * @evidence contracts/development/testing.md#independent-expectations The stated moment arms give wall reaction and floor tangent equal to a quarter of body weight. That fixes the 0.25 friction boundary independently of the pose solve.
+ * @evidence contracts/development/testing.md#independent-expectations The stated moment arms give wall reaction and floor tangent equal to a quarter of body weight. The planted feet retain their displayed entry sites during reordered hold reads.
  */
 export async function test_motions_exercise_wall_sit(): Promise<void> {
   const reaction: number = workoutWallSit.reaction(0.5, 0.25, 1);
@@ -69,6 +72,25 @@ export async function test_motions_exercise_wall_sit(): Promise<void> {
   }
   const unloaded: IAutoMovieMotionHumanActionPlan = plan();
   const sample: number = 1.6;
+  const late: IAutoMovieMotionHumanPosture = unloaded.posture(sample + 0.6);
+  const early: IAutoMovieMotionHumanPosture = unloaded.posture(sample);
+  const { bones: held } = motionActionContext.display(body, early);
+  const { bones: entry } = motionActionContext.display(
+    body,
+    unloaded.posture(0),
+  );
+  TestValidator.predicate(
+    "the fixed hold keeps both planted feet and gives each read its own root",
+    vclose(late.root, early.root, 1e-9) &&
+      late.root !== early.root &&
+      (["leftFoot", "rightFoot"] as const).every((foot) =>
+        vclose(
+          held.get(foot)!.worldPosition,
+          entry.get(foot)!.worldPosition,
+          1e-6,
+        ),
+      ),
+  );
   const rear: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
   const torso: ReadonlySet<AutoMovieHumanoidBone> = new Set([
     "hips",

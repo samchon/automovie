@@ -437,31 +437,45 @@ function planWrite(
 }
 
 /*
- * The edge at an arc-length interval, eased between its two vertices.
+ * Prepare the fixed edge geometry of the arc-length track. A read selects
+ * the current edge and eases between its two vertices.
  */
 function strokePoint(
   path: readonly IVertex[],
 ): (distance: number) => IAutoMovieVector3 {
   const first: IVertex = path[0]!;
   const last: IVertex = path.at(-1)!;
+  const lengths: number[] = path.map(
+    (vertex: IVertex): number => vertex.length,
+  );
+  const edges: ((distance: number) => IAutoMovieVector3)[] = path
+    .slice(1)
+    .map(
+      (
+        end: IVertex,
+        index: number,
+      ): ((distance: number) => IAutoMovieVector3) => {
+        const start: IVertex = path[index]!;
+        const from: number = start.length;
+        const to: number = end.length;
+        const blend: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+          AutoMovieEngineVector3.prepareLerp(start.point, end.point);
+        return (distance: number): IAutoMovieVector3 =>
+          blend(AutoMovieMotionInterval.progress(from, to, distance));
+      },
+    );
   function length(index: number): number {
-    return path[index]!.length;
+    return lengths[index]!;
   }
   return (distance: number): IAutoMovieVector3 => {
     if (distance <= 0) return first.point;
     if (distance >= last.length) return last.point;
     const index: number = AutoMovieEngineKeyframeSearch.segment(
-      path.length,
+      lengths.length,
       length,
       distance,
       "next",
     );
-    const a: IVertex = path[index]!;
-    const b: IVertex = path[index + 1]!;
-    return AutoMovieEngineVector3.lerp(
-      a.point,
-      b.point,
-      AutoMovieMotionInterval.progress(a.length, b.length, distance),
-    );
+    return edges[index]!(distance);
   };
 }

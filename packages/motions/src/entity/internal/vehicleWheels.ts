@@ -70,13 +70,15 @@ export namespace vehicleWheels {
         ): [Link, IAutoMovieJoint] => [bone.bone, bone.joint],
       ),
     );
+    let grid: vehicleRoll.IPreparedGrid | undefined;
     for (const wheel of wheels) {
+      grid ??= vehicleRoll.prepareGrid(course);
       const centre: IAutoMovieVector3 = frames.get(wheel.spin)!.translation;
-      const along: (state: IAutoMovieMotionCourse.IState) => number = (
-        state: IAutoMovieMotionCourse.IState,
+      const along: (state: vehicleRoll.ISample) => number = (
+        state: vehicleRoll.ISample,
       ): number => factor(state, rear, centre);
-      rolls.set(wheel.spin, vehicleRoll.prepare(course, along, true));
-      covered.set(wheel.spin, vehicleRoll.prepare(course, along, false));
+      rolls.set(wheel.spin, vehicleRoll.prepare(grid, along, true));
+      covered.set(wheel.spin, vehicleRoll.prepare(grid, along, false));
     }
     return {
       frames,
@@ -142,7 +144,7 @@ export namespace vehicleWheels {
    * A body point's path length per metre of the course point's.
    */
   export function factor(
-    state: IAutoMovieMotionCourse.IState,
+    state: vehicleRoll.ISample,
     rear: number,
     point: IAutoMovieVector3,
   ): number {

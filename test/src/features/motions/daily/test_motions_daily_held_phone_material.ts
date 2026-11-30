@@ -7,11 +7,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -19,15 +19,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanHandToBody,
+  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
-import { handToFaceHeldPhone } from "../../../../../packages/motions/src/daily/internal/handToFaceHeldPhone";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -45,13 +42,12 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * 2. The same screen tilted 4.76 degrees about the ear's farthest supporting hull
  *    vertex crosses the head's supporting plane and is refused on the `region`
  *    axis; a cut before contact reads no held contact pose.
- * 3. A phone picked up from in front of the shoulder and brought to the ear by
- *    `handToFace` rests on that supporting plane, so the performance admits
- *    it.
+ * 3. Translate and turn the displayed grip and skull together. The same prepared
+ *    verifier admits contact in both frames and on a repeated read.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the admitted placement, the tilted refusal, the early cut and the performed admission.
- * @evidence contracts/development/testing.md#behavioral-verification The verifier is the law's own displayed check on a stored body's posed bones, and the performed case runs the public chain and performance.
- * @evidence contracts/development/testing.md#independent-expectations The tilt is derived from the stored head hull's own vertex in the ear plane, not from the verifier's support mapping.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the admitted placement, the tilted refusal, the early cut and the rigidly transformed contact.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares the public displayed verifier from a stock phone and a stored body, then passes the retained poses straight to it, including a yaw and translation of all displayed bones.
+ * @evidence contracts/development/testing.md#independent-expectations The supporting face comes from the head hull's face planes and the tilt from one of its own vertices. A common rigid transform preserves the contact, and an early cut excludes its entire interval.
  */
 export async function test_motions_daily_held_phone_material(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
@@ -80,7 +76,8 @@ export async function test_motions_daily_held_phone_material(): Promise<void> {
     body,
     {},
   );
-  const posed: ReturnType<typeof poseBones> = poseBones(body, entry.entry.pose);
+  const posed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    body.poseResolution.resolveMap(entry.entry.pose);
   const head: IAutoMovieResolvedBone = posed.get("head")!;
   const ear: ReturnType<
     typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
@@ -94,29 +91,21 @@ export async function test_motions_daily_held_phone_material(): Promise<void> {
   // A flat screen rests on the head's supporting plane at the ear: the faces
   // of the stored hull that contain the ear point, here the two of a ridge,
   // whose normals' bisector the plane is square to.
-  function world(local: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
+  const skullRotation: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.multiply(
       head.worldRotation,
-      AutoMovieEngineQuaternion.rotateVector(skull.transform.rotation, local),
+      skull.transform.rotation,
     );
-  }
+  const skullPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    head.worldPosition,
+    AutoMovieEngineQuaternion.rotateVector(
+      head.worldRotation,
+      skull.transform.position,
+    ),
+  );
   const earLocal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(
-      AutoMovieEngineQuaternion.multiply(
-        head.worldRotation,
-        skull.transform.rotation,
-      ),
-    ),
-    AutoMovieEngineVector3.subtract(
-      ear.point,
-      AutoMovieEngineVector3.add(
-        head.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
-          head.worldRotation,
-          skull.transform.position,
-        ),
-      ),
-    ),
+    AutoMovieEngineQuaternion.inverse(skullRotation),
+    AutoMovieEngineVector3.subtract(ear.point, skullPosition),
   );
   const hull = AutoMovieEnginePhysicalHullFaces.build(skull.points);
   const touching = hull.faces.filter(
@@ -132,7 +121,10 @@ export async function test_motions_daily_held_phone_material(): Promise<void> {
   const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.normalize(
       touching
-        .map((face): IAutoMovieVector3 => world(face.normal))
+        .map(
+          (face): IAutoMovieVector3 =>
+            AutoMovieEngineQuaternion.rotateVector(skullRotation, face.normal),
+        )
         .reduce(
           (sum: IAutoMovieVector3, n: IAutoMovieVector3): IAutoMovieVector3 =>
             AutoMovieEngineVector3.add(sum, n),
@@ -145,17 +137,8 @@ export async function test_motions_daily_held_phone_material(): Promise<void> {
       (vertex): IAutoMovieVector3 =>
         AutoMovieEngineVector3.subtract(
           AutoMovieEngineVector3.add(
-            head.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(
-              head.worldRotation,
-              AutoMovieEngineVector3.add(
-                skull.transform.position,
-                AutoMovieEngineQuaternion.rotateVector(
-                  skull.transform.rotation,
-                  vertex,
-                ),
-              ),
-            ),
+            skullPosition,
+            AutoMovieEngineQuaternion.rotateVector(skullRotation, vertex),
           ),
           ear.point,
         ),
@@ -181,11 +164,17 @@ export async function test_motions_daily_held_phone_material(): Promise<void> {
       AutoMovieEngineVector3.scale(tangent, Math.tan((4.76 * Math.PI) / 180)),
     ),
   );
-  const clock: IAutoMovieMotionClock = motionClock(1, [
-    { name: "ready", seconds: 0.3 },
-    { name: "strokeEnd", seconds: 0.4 },
-    { name: "relax", seconds: 0.7 },
-  ]);
+  const clock: IAutoMovieMotionClock = AutoMovieMotionHumanPhases.sequence(
+    entry,
+    {
+      phases: [
+        { name: "approach", length: 0.3, fixed: true, event: false },
+        { name: "ready", length: 0.1, fixed: true },
+        { name: "strokeEnd", length: 0.3, fixed: true },
+        { name: "relax", length: 0.3, fixed: true },
+      ],
+    },
+  ).clock;
   function verifier(
     facing: IAutoMovieVector3,
   ): NonNullable<IAutoMovieMotionHumanActionPlan["verifyDisplayed"]> {
@@ -211,14 +200,42 @@ export async function test_motions_daily_held_phone_material(): Promise<void> {
       },
     );
     const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] =
-      handToFaceHeldPhone(context, "right", "device", clock);
+      AutoMovieMotionHumanHandToBody.prepareHeldPhone(
+        context,
+        "right",
+        "device",
+        clock,
+      );
     TestValidator.predicate(
       "the stock box supplies a material screen",
       verify !== undefined,
     );
     return verify!;
   }
-  verifier(inward)(() => posed);
+  const flat: NonNullable<IAutoMovieMotionHumanActionPlan["verifyDisplayed"]> =
+    verifier(inward);
+  flat(() => posed);
+  const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    { x: 0, y: 1, z: 0 },
+    90,
+  );
+  const translation: IAutoMovieVector3 = { x: 2, y: 0.7, z: -3 };
+  const moved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map();
+  for (const [bone, frame] of posed)
+    moved.set(bone, {
+      ...frame,
+      worldPosition: AutoMovieEngineVector3.add(
+        translation,
+        AutoMovieEngineQuaternion.rotateVector(yaw, frame.worldPosition),
+      ),
+      worldRotation: AutoMovieEngineQuaternion.multiply(
+        yaw,
+        frame.worldRotation,
+      ),
+    });
+  flat(() => moved, { entryTime: 0.6, end: 0.65 });
+  flat(() => posed, { entryTime: 0.3, end: 0.4 });
+  flat(() => moved, { entryTime: 0.6, end: 0.65 });
   const crossing: NonNullable<
     IAutoMovieMotionHumanActionPlan["verifyDisplayed"]
   > = verifier(tilted);
@@ -228,57 +245,6 @@ export async function test_motions_daily_held_phone_material(): Promise<void> {
       throw new Error("A cut before contact does not read a held contact pose");
     },
     { entryTime: 0, end: 0.2 },
-  );
-
-  const actor: AutoMovieMotionHumanChain =
-    AutoMovieMotionHumanChain.subject("a");
-  const performer: IAutoMovieMotionHumanPerformer = {
-    subject: "a",
-    body,
-    at: { x: 0, y: 0, z: 0 },
-    yaw: 0,
-    proficiency: { level: "trained" },
-  };
-  const seed: string = "true-material-phone";
-  const stand: AutoMovieMotionHumanPerformance =
-    new AutoMovieMotionHumanPerformance({
-      seed,
-      performers: [performer],
-      composition: actor.stand({ hold: 0.4 }).node,
-    });
-  const shoulder: IAutoMovieVector3 = stand
-    .bones("a", 0)
-    .get("rightUpperArm")!.worldPosition;
-  const device: IAutoMovieMotionHumanProp = prop({
-    position: {
-      x: shoulder.x,
-      y: shoulder.y - 0.84 * body.measure.upperArm,
-      z: shoulder.z + 0.76 * (body.measure.upperArm + body.measure.forearm),
-    },
-    rotation: AutoMovieEngineQuaternion.identity(),
-  });
-  // The performance runs the law's displayed check on every held instant, so
-  // building it admits the screen on the ear and the skull behind it.
-  const performed: AutoMovieMotionHumanPerformance =
-    new AutoMovieMotionHumanPerformance({
-      seed,
-      performers: [performer],
-      props: [device],
-      composition: actor
-        .pickUp({
-          prop: "device",
-          handle: "grip",
-          hand: "right",
-          use: { tip: "screen", at: { region: "earRight" }, line: "square" },
-        })
-        .handToFace({ kind: "phone", hand: "right", prop: "device", hold: 0.6 })
-        .node,
-    });
-  TestValidator.predicate(
-    "the performed phone rests on the ear's supporting plane",
-    performed
-      .segments("a")
-      .some((segment): boolean => segment.name === "handToFace"),
   );
 }
 

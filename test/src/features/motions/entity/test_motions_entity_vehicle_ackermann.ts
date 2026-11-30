@@ -26,7 +26,8 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  *    and the outer `atan(L / (R_r + w/2))`.
  * 3. After the arc each wheel has rolled the course's distance times its own
  *    radius about the turn centre `(R_r, −rear)` over `R`: `hypot(R_r − x, z +
- *    rear) / R`.
+ *    rear) / R`. Both roll tracks of all four wheels share each course
+ *    quadrature sample.
  * 4. Backing along the same arc turns the column the other way.
  * 5. An arc tighter than the lock allows is refused at its radius field, the least
  *    radius `hypot(L / tan(lock / ratio), rear)` as the feasible minimum.
@@ -90,11 +91,23 @@ export function test_motions_entity_vehicle_ackermann(): void {
     acceleration: 2,
     deceleration: 2,
   });
+  const from: number = arcCourse.knots[0]!;
+  const to: number = from + (arcCourse.knots[1]! - from) / 4;
+  const abscissa: number = -Math.sqrt(5 - 2 * Math.sqrt(10 / 7)) / 3;
+  const sample: number = (from + to) / 2 + ((to - from) / 2) * abscissa;
+  let reads: number = 0;
   const arc: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle,
-    course: arcCourse,
+    course: {
+      ...arcCourse,
+      at: (seconds: number): IAutoMovieMotionCourse.IState => {
+        if (seconds === sample) ++reads;
+        return arcCourse.at(seconds);
+      },
+    },
   });
+  TestValidator.equals("one course sample across wheel rolls", reads, 1);
   const Rr: number = Math.sqrt(R * R - rear * rear);
   const middle: number = arcCourse.duration / 2;
   const turning: IAutoMovieMotionPose = arc.pose(middle);

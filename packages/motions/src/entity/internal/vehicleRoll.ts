@@ -21,6 +21,20 @@ import { monotoneInverse } from "./monotoneInverse";
  * with no quadrature error.
  */
 export namespace vehicleRoll {
+  /* The course fields that determine a wheel's quadrature integrand. */
+  export interface ISample {
+    readonly curvature: number;
+    readonly grade: number;
+    readonly reverse: boolean;
+    readonly speed: number;
+  }
+
+  export interface IPreparedGrid {
+    readonly course: IAutoMovieMotionCourse.IPlan;
+    readonly edges: readonly number[];
+    readonly samples: readonly (readonly ISample[])[];
+  }
+
   /* A prepared roll. */
   export interface IPrepared {
     /* The roll at a film second, metres; held before the start and after the end. */
@@ -36,41 +50,79 @@ export namespace vehicleRoll {
     when(length: number): number;
   }
 
+  /* Prepare the fixed quadrature points before deriving any wheel tracks. */
+  export function prepareGrid(
+    course: IAutoMovieMotionCourse.IPlan,
+  ): IPreparedGrid {
+    const edges: number[] = cut(course.knots);
+    const samples: ISample[][] = [];
+    // Like Godot Curve3D::_bake, bind the common curve reads to the sample
+    // grid. Every wheel and both its roll tracks reuse these exact states.
+    for (let i: number = 1; i < edges.length; ++i) {
+      const from: number = edges[i - 1]!;
+      const to: number = edges[i]!;
+      const half: number = (to - from) / 2;
+      const middle: number = (from + to) / 2;
+      samples.push(
+        to > from
+          ? GAUSS.map(([node]: readonly [number, number]): ISample => {
+              const { curvature, grade, reverse, speed } = course.at(
+                middle + half * node,
+              );
+              return { curvature, grade, reverse, speed };
+            })
+          : [],
+      );
+    }
+    return { course, edges, samples };
+  }
+
   /*
    * Prepare a point's roll.
    *
-   * @param course The planned course.
+   * @param grid The course and its prepared quadrature samples.
    * @param factor The point's path length per metre of the course point's at
    *   a state, positive.
    * @param signed Whether reversed stretches roll backward.
    */
   export function prepare(
-    course: IAutoMovieMotionCourse.IPlan,
-    factor: (state: IAutoMovieMotionCourse.IState) => number,
+    grid: IPreparedGrid,
+    factor: (state: ISample) => number,
     signed: boolean,
   ): IPrepared {
-    const edges: number[] = cut(course.knots);
-    function sign(state: IAutoMovieMotionCourse.IState): number {
+    const { course, edges, samples } = grid;
+    function sign(state: ISample): number {
       return signed && state.reverse ? -1 : 1;
     }
-    function excess(seconds: number): number {
-      const state: IAutoMovieMotionCourse.IState = course.at(seconds);
+    function excess(state: ISample): number {
       const k: number = factor(state);
       // Formed from k − 1, so a factor of exactly 1 adds exactly nothing.
       return k === 1 ? 0 : sign(state) * state.speed * (k - 1);
     }
-    function integrate(from: number, to: number): number {
+    function integrate(
+      from: number,
+      to: number,
+      prepared?: readonly ISample[],
+    ): number {
       if (to <= from) return 0;
       const half: number = (to - from) / 2;
       const middle: number = (from + to) / 2;
       let total: number = 0;
-      for (const [node, weight] of GAUSS)
-        total += weight * excess(middle + half * node);
+      for (let i: number = 0; i < GAUSS.length; ++i) {
+        const [node, weight] = GAUSS[i]!;
+        const state: ISample =
+          prepared === undefined
+            ? course.at(middle + half * node)
+            : prepared[i]!;
+        total += weight * excess(state);
+      }
       return total * half;
     }
     const before: number[] = [0];
     for (let i: number = 1; i < edges.length; ++i)
-      before.push(before[i - 1]! + integrate(edges[i - 1]!, edges[i]!));
+      before.push(
+        before[i - 1]! + integrate(edges[i - 1]!, edges[i]!, samples[i - 1]),
+      );
     const first: number = edges[0]!;
     const last: number = edges.at(-1)!;
     function at(seconds: number): number {
