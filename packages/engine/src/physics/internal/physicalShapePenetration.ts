@@ -15,17 +15,15 @@ import { physicalShapeSupport } from "./physicalShapeSupport";
  * section 4.3.8) on the Minkowski difference `A - B`, seeded by GJK's
  * intersection simplex (Gilbert, Johnson and Keerthi 1988).
  *
- * GJK walks simplices of `A - B` toward the origin until a tetrahedron encloses
- * it; EPA then grows that polytope by the support point beyond its face nearest
- * the origin until the support no longer passes the face by more than the
- * tolerance, within fixed bounds on its points, faces and horizon and never
- * past a face that turns toward the origin, so every pair stops. The shapes
- * are polytopes, where the tolerance is reached; a round shape comes as its
- * core (`physicalShapePairContact`). The nearest face's distance is the depth,
- * its outward normal the direction, and the origin's barycentric coordinates
- * on it weight the two shapes' support points into their witnesses. Null when
- * GJK finds the shapes
- * apart or merely touching, where no tetrahedron encloses the origin.
+ * GJK walks simplices of `A - B` toward the origin. EPA winds the resulting
+ * tetrahedron consistently and grows the hull around the origin. It then adds
+ * support points beyond the nearest face until the support gap meets the
+ * tolerance, a bounded resource fills, or a new face turns toward the origin.
+ * EPA reads polytopes. The pair contact hands it a round shape's core
+ * (`physicalShapePairContact`). The nearest face's distance is the depth,
+ * its outward normal the direction, and the barycentric coordinates of the
+ * projection on its facet weight the two shapes' support points into their
+ * witnesses. Null when no positive-depth overlap is found.
  * Parameter poseA: The first shape's parent pose, world metres.
  * Parameter shapeA: The first shape.
  * Parameter poseB: The second shape's parent pose, world metres.
@@ -50,38 +48,42 @@ export function physicalShapePenetration(
   const simplex: IVertex[] | null = enclose(support);
   if (simplex === null) return null;
   const scale: number = Math.max(
-    1,
     ...simplex.map((v: IVertex): number => AutoMovieEngineVector3.length(v.p)),
   );
   const tolerance: number = 1e-10 * scale;
+  const roundoff: number = PLANE_ROUNDOFF * scale;
 
-  // The tetrahedron's faces, each wound outward from the origin.
+  // Bullet3 d3afe76132fc (`btGjkEpa2.cpp`, zlib) winds the entire tetrahedron
+  // from its signed volume. A face through the origin cannot orient itself by
+  // its plane distance, but the opposite vertex still determines its winding.
   const vertices: IVertex[] = [...simplex];
-  let faces: IFace[] = [
-    [0, 1, 2],
-    [0, 3, 1],
-    [0, 2, 3],
-    [1, 3, 2],
-  ]
-    .map((t: number[]): IFace | null => face(vertices, t[0]!, t[1]!, t[2]!))
-    .flatMap((f: IFace | null): IFace[] =>
-      f === null ? [] : [f.distance >= 0 ? f : flip(f)],
-    );
+  const base: IFace | null = face(vertices, 0, 1, 2);
+  const reverse: boolean =
+    base !== null &&
+    AutoMovieEngineVector3.dot(
+      base.normal,
+      AutoMovieEngineVector3.subtract(vertices[3]!.p, vertices[0]!.p),
+    ) > 0;
+  let faces: IFace[] = [];
+  for (const f of [
+    base,
+    face(vertices, 0, 3, 1),
+    face(vertices, 0, 2, 3),
+    face(vertices, 1, 3, 2),
+  ])
+    if (f !== null) faces.push(reverse ? flip(f) : f);
 
   // The expansion stops as Jolt's does (`EPAPenetrationDepth.h`,
   // `GetPenetrationDepthStepEPA`, and `EPAConvexHullBuilder.h`, Jolt Physics
   // in Godot 7c97c2977, MIT): when the support no longer passes the nearest
   // face by the tolerance; when the hull holds `MAXIMUM_POINTS` points, would
   // hold more than `MAXIMUM_FACES` faces or meets a horizon longer than
-  // `MAXIMUM_EDGES`; or when a new face, wound outward from its horizon
-  // edge, faces the origin, a defect of rounding after which the polytope is
-  // no longer convex and every later face could be wrong. Each case keeps
-  // the last nearest face. Every pair therefore stops after a bounded,
-  // input-determined amount of work. The tolerance is reachable because only
-  // polytopes come here (`physicalShapePairContact` hands EPA a round shape's
-  // core): their support along a face's normal is one of finitely many
-  // vertices, and once those beyond the nearest face are in the hull the gap
-  // is rounding, far below `1e-10` times the difference's scale.
+  // `MAXIMUM_EDGES`; or when a new face faces the origin after enclosure.
+  // An origin-facing face before enclosure is instead the next face to grow.
+  // Each stop keeps the last nearest face, so the work remains bounded.
+  // Only polytopes come here, including the cores of round shapes. Support
+  // along a face's normal is one of finitely many vertices. Once all vertices
+  // beyond the face are in the hull, only roundoff remains in the support gap.
   // Jolt's EPAConvexHullBuilder keeps reusable horizon and triangle storage.
   // Alternate the face lists while keeping this solver's existing order.
   let next: IFace[] = [];
@@ -111,13 +113,17 @@ export function physicalShapePenetration(
         f.normal.x * (v.p.x - from.x) +
         f.normal.y * (v.p.y - from.y) +
         f.normal.z * (v.p.z - from.z);
-      if (facing > 0) {
+      // MuJoCo da8449a12f4c (`horizonRec`, Apache-2.0) keeps faces whose
+      // visibility is within roundoff. Cancelling their edges would open the
+      // horizon on a coplanar face and create a spurious triangle.
+      if (facing > roundoff) {
         edgeCount = edge(horizon, edgeCount, f.a, f.b);
         edgeCount = edge(horizon, edgeCount, f.b, f.c);
         edgeCount = edge(horizon, edgeCount, f.c, f.a);
       } else next[faceCount++] = f;
     }
     if (edgeCount > MAXIMUM_EDGES) break;
+    const enclosesOrigin: boolean = nearest.distance > roundoff;
     let defect: boolean = false;
     for (let i: number = 0; i < edgeCount; ++i) {
       const f: IFace | null = face(
@@ -127,7 +133,7 @@ export function physicalShapePenetration(
         index,
       );
       if (f === null) continue;
-      if (f.distance < 0) {
+      if (enclosesOrigin && f.distance < 0) {
         defect = true;
         break;
       }
@@ -139,29 +145,64 @@ export function physicalShapePenetration(
     faces = next;
     next = previous;
   }
-  if (nearest === null) return null;
+  if (nearest === null || nearest.distance <= 0) return null;
 
   // The origin's projection on the nearest face, in barycentric weights.
   const p: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     nearest.normal,
     nearest.distance,
   );
-  const [u, v, w]: [number, number, number] = barycentric(
+  let witness: IFace = nearest;
+  let weights: [number, number, number] = barycentric(
     p,
     vertices[nearest.a]!.p,
     vertices[nearest.b]!.p,
     vertices[nearest.c]!.p,
   );
-  const [first, second, third]: IVertex[] = [
-    vertices[nearest.a]!,
-    vertices[nearest.b]!,
-    vertices[nearest.c]!,
-  ];
+  // Jolt Physics 7f019b736a52 (`EPAConvexHullBuilder.h`, MIT) uses the
+  // coplanar triangle that contains the projection of the origin. Retain the
+  // closest plane for depth and use the containing triangle for its witnesses.
+  if (
+    weights[0] < -BARYCENTRIC_ROUNDOFF ||
+    weights[1] < -BARYCENTRIC_ROUNDOFF ||
+    weights[2] < -BARYCENTRIC_ROUNDOFF
+  ) {
+    const coplanarDistance: number = 4 * roundoff;
+    for (const candidate of faces) {
+      if (
+        candidate === nearest ||
+        Math.abs(candidate.distance - nearest.distance) > coplanarDistance ||
+        Math.abs(candidate.normal.x - nearest.normal.x) > COPLANAR_ROUNDOFF ||
+        Math.abs(candidate.normal.y - nearest.normal.y) > COPLANAR_ROUNDOFF ||
+        Math.abs(candidate.normal.z - nearest.normal.z) > COPLANAR_ROUNDOFF
+      )
+        continue;
+      const projected: [number, number, number] = barycentric(
+        p,
+        vertices[candidate.a]!.p,
+        vertices[candidate.b]!.p,
+        vertices[candidate.c]!.p,
+      );
+      if (
+        projected[0] >= -BARYCENTRIC_ROUNDOFF &&
+        projected[1] >= -BARYCENTRIC_ROUNDOFF &&
+        projected[2] >= -BARYCENTRIC_ROUNDOFF
+      ) {
+        witness = candidate;
+        weights = projected;
+        break;
+      }
+    }
+  }
+  const [u, v, w]: [number, number, number] = weights;
+  const first: IVertex = vertices[witness.a]!;
+  const second: IVertex = vertices[witness.b]!;
+  const third: IVertex = vertices[witness.c]!;
   return {
     depth: nearest.distance,
     normal: nearest.normal,
-    pointA: weigh(first!.a, second!.a, third!.a, u, v, w),
-    pointB: weigh(first!.b, second!.b, third!.b, u, v, w),
+    pointA: weigh(first.a, second.a, third.a, u, v, w),
+    pointB: weigh(first.b, second.b, third.b, u, v, w),
   };
 }
 
@@ -261,6 +302,15 @@ const MAXIMUM_FACES: number = 256;
  */
 const MAXIMUM_EDGES: number = 128;
 
+/* Binary64 roundoff in a signed plane distance, relative to its scale. */
+const PLANE_ROUNDOFF: number = 8 * Number.EPSILON;
+
+/* Roundoff when comparing unit normals on the same supporting plane. */
+const COPLANAR_ROUNDOFF: number = 4 * PLANE_ROUNDOFF;
+
+/* Dimensionless guard for the products and division in a barycentric solve. */
+const BARYCENTRIC_ROUNDOFF: number = 1e-10;
+
 /*
  * Add one directed edge or remove its opposite while preserving boundary order.
  */
@@ -315,8 +365,8 @@ function flip(f: IFace): IFace {
 }
 
 /*
- * GJK's intersection test: a tetrahedron of the difference enclosing the
- * origin, or null.
+ * GJK's intersection test: a tetrahedron of the difference reaching or
+ * enclosing the origin, or null.
  */
 function enclose(support: (d: IAutoMovieVector3) => IVertex): IVertex[] | null {
   let d: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
@@ -422,26 +472,24 @@ function step(simplex: IVertex[]): IStep {
       ? AutoMovieEngineVector3.scale(n, -1)
       : n;
   }
-  if (
-    AutoMovieEngineVector3.dot(
-      outward(AutoMovieEngineVector3.cross(ab, ac), ad),
-      ao,
-    ) > 0
-  )
+  // FCL ae86ecde7880 (`simplexToPolytope4`, BSD-3-Clause) treats a starter
+  // face through the origin separately. Let EPA enclose that boundary instead
+  // of repeatedly reducing GJK to a face because of cancellation.
+  function originOutside(normal: IAutoMovieVector3): boolean {
+    const x: number = normal.x * ao.x;
+    const y: number = normal.y * ao.y;
+    const z: number = normal.z * ao.z;
+    const side: number = x + y + z;
+    return (
+      side > 0 &&
+      side > PLANE_ROUNDOFF * (Math.abs(x) + Math.abs(y) + Math.abs(z))
+    );
+  }
+  if (originOutside(outward(AutoMovieEngineVector3.cross(ab, ac), ad)))
     return triangle(c!, b!, a!);
-  if (
-    AutoMovieEngineVector3.dot(
-      outward(AutoMovieEngineVector3.cross(ac, ad), ab),
-      ao,
-    ) > 0
-  )
+  if (originOutside(outward(AutoMovieEngineVector3.cross(ac, ad), ab)))
     return triangle(d!, c!, a!);
-  if (
-    AutoMovieEngineVector3.dot(
-      outward(AutoMovieEngineVector3.cross(ad, ab), ac),
-      ao,
-    ) > 0
-  )
+  if (originOutside(outward(AutoMovieEngineVector3.cross(ad, ab), ac)))
     return triangle(b!, d!, a!);
   return { enclosed: true, simplex, direction: { x: 0, y: 0, z: 0 } };
 }
