@@ -63,10 +63,14 @@ export namespace leggedPose {
     withers: number;
   }
 
-  /* The FABRIK budget of a limb's reach. */
+  /*
+   * The FABRIK budget of a limb's reach: a leg of four or five links holding
+   * its sole's attitude converges more slowly than an aim, so it takes eight
+   * times the aim's passes, to the reach's own tolerance.
+   */
   export const SOLVER: IAutoMovieMotionChain.IFabrik = {
     type: "fabrik",
-    iterations: 256,
+    iterations: 8 * AutoMovieEngineMotionChain.AIM_ITERATIONS,
     tolerance: AutoMovieEngineMotionChain.REACH_TOLERANCE,
   };
 

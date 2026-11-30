@@ -8,13 +8,13 @@ import type {
   IAutoMovieMotionHumanHighFive,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
@@ -134,29 +134,20 @@ function act(
         { name: "rebound", length: { type: "transport", reach: back } },
       ],
     });
-  const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
-    AutoMovieMotionHumanReach.arm(context, {
-      phases,
-      side,
-      stages: [{ type: "goal", goal, at: "meet", until: "rebound" }],
-      back: "end",
-    }),
-  ];
-  if (params.prop === undefined)
-    parts.push(
-      AutoMovieMotionHumanHand.shape(context, {
-        phases,
-        side,
-        shape: kind === "fist" ? "fist" : "flat",
-        from: "start",
-        to: "end",
-      }),
-    );
+  const arm: IAutoMovieMotionHumanReach.IArm<HighFiveInstant> = {
+    phases,
+    side,
+    stages: [{ type: "goal", goal, at: "meet", until: "rebound" }],
+    back: "end",
+  };
+  // A bare hand opens flat for a five and closes for a fist bump; a hand
+  // holding a glass keeps its grip.
+  if (params.prop === undefined) arm.shape = kind === "fist" ? "fist" : "flat";
   return {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "meet",
-    parts,
+    parts: [AutoMovieMotionHumanReach.arm(context, arm)],
   };
 }
 

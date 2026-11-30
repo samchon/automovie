@@ -14,6 +14,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -135,7 +136,18 @@ function act(
   const take = (i: number): string => (i > count ? "held" : `push${i}`);
 
   // The hand's places beside the hip, on the body the carrier carries: let go
-  // low at each release, take the ball back at the hip at the next take.
+  // low at each release, take the ball back at the hip at the next take. The
+  // root is the rig's origin on the floor, so the places stand on the hip's
+  // height above it as the dribble enters.
+  const hip: number =
+    AutoMovieMotionHumanFrame.at(context, {
+      target: { type: "link", link: "hips" },
+      seconds: 0,
+    }).position.y -
+    AutoMovieMotionHumanFrame.at(context, {
+      target: { type: "root" },
+      seconds: 0,
+    }).position.y;
   const reach = (
     offset: IAutoMovieVector3,
     at: string,
@@ -143,7 +155,7 @@ function act(
     type: "goal",
     goal: {
       effector: { type: "hand", side },
-      target: beside(offset, side),
+      target: beside({ ...offset, y: hip + offset.y }, side),
       track: "live",
     },
     at,
@@ -178,11 +190,11 @@ function act(
 const HOLD: number = 0.2;
 
 /*
- * The hand's places in the root's frame (+X to the body's left, +Y up, +Z
- * forward), for a right hand: where it takes the ball, at the hip's height
- * beside and ahead of it, and where it lets go, 0.12 m lower and farther
- * ahead, the ball kept outside the stride (provisional, missing: hand
- * positions of a running dribble).
+ * The hand's places in the root's frame (+X to the body's left, +Z forward),
+ * their heights above the hip joint's, for a right hand: where it takes the
+ * ball, just above the hip's height beside and ahead of it, and where it lets
+ * go, 0.12 m below it and farther ahead, the ball kept outside the stride
+ * (provisional, missing: hand positions of a running dribble).
  */
 const TOP: IAutoMovieVector3 = { x: -0.25, y: 0.05, z: 0.3 };
 const LOW: IAutoMovieVector3 = { x: -0.25, y: -0.12, z: 0.35 };

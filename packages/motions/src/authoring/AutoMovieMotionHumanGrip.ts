@@ -133,7 +133,8 @@ export namespace AutoMovieMotionHumanGrip {
    * the site's velocity included, so the retraction starts continuously.
    *
    * Result: the arm's primitive from `from` to `back` (or the action's end),
-   * the hand's digit primitive and its preshape modifier; the events `grip`
+   * the hand's digit primitive and its preshape modifier
+   * (`grip.preshape.<side>`, so both hands may grip in one act); the events `grip`
    * at `at` and `release` at the release, beside the digits' `gripClosed`
    * and `gripOpen`; a `grip` claim of the site for the hand from `at` to the
    * release (past the action without one), carrying the prop for a take; a

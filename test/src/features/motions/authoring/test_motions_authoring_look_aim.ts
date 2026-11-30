@@ -41,8 +41,9 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * 3. Writing seconds forward or shuffled gives the same postures.
  * 4. A root the carrying bone does not descend from is refused with
  *    `parameter` on `root`; a held prop no hand holds with `affordance` on
- *    `effector.prop`; a target straight behind, beyond the cervical range, with
- *    `reach` on `target` when the part prepares.
+ *    `effector.prop`; a target straight behind, aimed by the head joint alone
+ *    (70 degrees of twist, 50 of extension), with `reach` on `target` when the
+ *    part prepares.
  * 5. The part is one `aim`-stage modifier named `look.aim` on the head
  *    channel, reporting `contact.turn`.
  *
@@ -189,6 +190,7 @@ export async function test_motions_authoring_look_aim(): Promise<void> {
     AutoMovieMotionHumanRefusal,
     () =>
       build({
+        root: "head",
         target: {
           type: "world",
           transform: {
@@ -199,7 +201,7 @@ export async function test_motions_authoring_look_aim(): Promise<void> {
       }).modifiers[0]!.prepare?.({ before }),
   );
   TestValidator.equals(
-    "a target behind the head is refused as out of reach",
+    "a target behind the head joint alone is refused as out of reach",
     [behind?.kind, behind?.axis],
     ["reach", "target"],
   );

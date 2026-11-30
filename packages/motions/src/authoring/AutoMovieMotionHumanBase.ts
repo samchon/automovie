@@ -7,6 +7,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
@@ -40,6 +41,8 @@ import { HumanMinimumJerkSpline } from "../posture/internal/HumanMinimumJerkSpli
 import { HumanQuinticSegment } from "../posture/internal/HumanQuinticSegment";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { mixHumanPosture } from "../posture/internal/mixHumanPosture";
+import { poseBones } from "../posture/internal/poseBones";
+import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { humanFrameScope } from "./internal/humanFrameScope";
@@ -1180,6 +1183,123 @@ const HELD: string = "held";
  * A site frame's outward axis.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
+/*
+ * A hang plan checked against its holds' friction cones: every window of a
+ * hold that states a friction, while it bears before any grip takes the body,
+ * is read at its middle, and the line from the effector to the hips there must
+ * lean off the hold's outward normal by no more than `atan(friction)`.
+ * Parameter context: The act's context.
+ * Parameter props: The hang.
+ * Parameter plan: The planned hang.
+ * Returns: The same plan.
+ * When a hold leans outside its friction cone.
+ */
+function frictional(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.IHang<string>,
+  plan: IAutoMovieMotionHumanActionPlan,
+): IAutoMovieMotionHumanActionPlan {
+  const rubbing: {
+    at: number;
+    hold: IAutoMovieMotionHumanBase.IHold;
+    axis: string;
+  }[] = props.stances.flatMap(
+    (stance: IAutoMovieMotionHumanBase.IHangStance<string>, i: number) =>
+      stance.holds.flatMap(
+        (hold: IAutoMovieMotionHumanBase.IHold, j: number) =>
+          hold.friction === undefined
+            ? []
+            : [
+                {
+                  at: props.phases.at(stance.at),
+                  hold,
+                  axis: `stances[${i}].holds[${j}].friction`,
+                },
+              ],
+      ),
+  );
+  if (rubbing.length === 0) return plan;
+  // Once a grip holds the body, the line to the hips is no longer the bearing
+  // effector's force.
+  const gripped: number = Math.min(
+    1,
+    ...plan.contacts
+      .filter((w: IAutoMovieMotionHumanContactWindow): boolean => w.kind === "grip")
+      .map((w: IAutoMovieMotionHumanContactWindow): number => w.from),
+  );
+  for (const window of plan.contacts) {
+    if (window.kind === "grip" || window.from >= gripped) continue;
+    const middle: number =
+      ((window.from + Math.min(window.to, gripped)) / 2) * plan.duration;
+    // The rubbing hold this window bears: its part's, stanced nearest.
+    const own: (typeof rubbing)[number] | undefined = rubbing
+      .filter(
+        (r: (typeof rubbing)[number]): boolean =>
+          holdPart(r.hold.effector) === window.part,
+      )
+      .sort(
+        (a: (typeof rubbing)[number], b: (typeof rubbing)[number]): number =>
+          Math.abs(a.at - middle) - Math.abs(b.at - middle),
+      )[0];
+    if (own === undefined) continue;
+    const effector: IAutoMovieMotionHumanBase.IHoldEffector = own.hold.effector;
+    const bones: ReturnType<typeof poseBones> = poseBones(
+      context.body,
+      resolveHumanPosture.seeded(context.body, plan.posture(middle)).pose,
+    );
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      bones.get("hips")!.worldPosition,
+      bones.get(FRICTION_BONES[effector.type][effector.side])!.worldPosition,
+    );
+    const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+      context,
+      { target: own.hold.target, seconds: middle },
+    );
+    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      UP,
+    );
+    const along: number = AutoMovieEngineVector3.dot(line, normal);
+    const across: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(
+        line,
+        AutoMovieEngineVector3.scale(normal, along),
+      ),
+    );
+    const lean: number = (Math.atan2(across, along) * 180) / Math.PI;
+    if (along <= 0 || across / along > own.hold.friction!)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: own.axis,
+        value: own.hold.friction!,
+        feasible: {
+          kind: "range",
+          minimum: across / Math.max(along, Number.MIN_VALUE),
+          maximum: null,
+          unit: "",
+        },
+        reason: `the ${window.part} leans ${lean.toFixed(1)} degrees off its hold's normal, outside its friction cone of ${((Math.atan(own.hold.friction!) * 180) / Math.PI).toFixed(1)} degrees`,
+        fix: "set the hold nearer under the hips, or bear on a rougher surface",
+      });
+  }
+  return plan;
+}
+
+/*
+ * The bone each hold effector bears through for its friction cone: the toes'
+ * joint of a foot, the shin of a knee, the hand.
+ */
+const FRICTION_BONES: Readonly<
+  Record<
+    IAutoMovieMotionHumanBase.IHoldEffector["type"],
+    Readonly<Record<AutoMovieHumanSide, AutoMovieHumanoidBone>>
+  >
+> = {
+  foot: { left: "leftToes", right: "rightToes" },
+  knee: { left: "leftLowerLeg", right: "rightLowerLeg" },
+  hand: { left: "leftHand", right: "rightHand" },
+};
 
 /*
  * A posture given in a frame, placed in the world: its root carried by the

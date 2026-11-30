@@ -124,8 +124,9 @@ function materialContact(): void {
  *    the rails (within the rung's 0.21 m half length) on the same grid.
  * 4. The left foot plants on the floor until its first move and on the
  *    ladder after; the right hand grips the ladder.
- * 5. At the end the left toes stand on rung 2's crown in the foot's lateral
- *    place, within 2 cm, and the right wrist lies within 12 cm of its rung.
+ * 5. At the end the left foot's ball socket stands on rung 2's crown in the
+ *    foot's lateral place, within the `contact.point` default, and the right
+ *    wrist lies within 12 cm, a palm's length, of its rung.
  */
 async function plannedClimb(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -262,7 +263,8 @@ async function plannedClimb(): Promise<void> {
   // The ball of the foot, the sole's contact under the toes' joint, as the
   // body's own socket places it on the posed foot.
   function ball(s: number): IAutoMovieVector3 {
-    const socket = body.surfaces.sockets.ballLeft;
+    const socket: typeof body.surfaces.sockets.ballLeft =
+      body.surfaces.sockets.ballLeft;
     return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
       socket,
       poseBones(body, resolveHumanPosture(body, plan.posture(s))).get(
@@ -303,3 +305,7 @@ async function plannedClimb(): Promise<void> {
  * @evidence contracts/development/testing.md#behavioral-verification Exercises posed rung geometry and a whole climb plan on a typed fixture ladder.
  * @evidence contracts/development/testing.md#independent-expectations A 0.92 m rung center plus 0.02 m radius puts the crown at 0.94 m; rung 2 at 0.6 m plus its 0.015 m radius is the crown; three limbs of four hold between beats.
  */
+export async function test_motions_climbing_climb_ladder(): Promise<void> {
+  materialContact();
+  await plannedClimb();
+}

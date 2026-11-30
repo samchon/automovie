@@ -450,6 +450,64 @@ export namespace AutoMovieMotionHumanDefaults {
         "the first nosing's distance ahead of the toes when a flight gives none",
       ),
     ),
+    "wallRun.stepIn": entry(
+      "wallRun.stepIn",
+      0.45,
+      "",
+      provisional(
+        "how far from a wall's face a wall run's take-off foot plants, in hip heights: a step in, under half a leg",
+      ),
+    ),
+    "wallRun.first": entry(
+      "wallRun.first",
+      0.55,
+      "",
+      provisional(
+        "the first wall step's toe height in hip heights: a running step planted about knee high",
+      ),
+    ),
+    "wallRun.second": entry(
+      "wallRun.second",
+      1.05,
+      "",
+      provisional("the lowest a cat hang's toes stand on the face, in hip heights"),
+    ),
+    "wallRun.sole": entry(
+      "wallRun.sole",
+      0.03,
+      "m",
+      provisional(
+        "the toe joint's distance off a wall's face: the sole's thickness ahead of the joint",
+      ),
+    ),
+    "wallRun.hang": entry(
+      "wallRun.hang",
+      0.95,
+      "",
+      provisional(
+        "the toes' depth below the hands gripping a wall's top in a cat hang, in statures: the body near straight along the wall, its arms bent",
+      ),
+    ),
+    "wallRun.friction": entry(
+      "wallRun.friction",
+      0.8,
+      "",
+      provisional("the static friction of a shoe sole on a wall: rubber on concrete"),
+    ),
+    "wallRun.beat": entry(
+      "wallRun.beat",
+      0.35,
+      "s",
+      provisional("the seconds of one support change of a running wall step"),
+    ),
+    "wallRun.set": entry(
+      "wallRun.set",
+      0.3,
+      "s",
+      provisional(
+        "the seconds a wall run's opening stance holds both feet where they stand",
+      ),
+    ),
     "balance.margin": entry(
       "balance.margin",
       0.02,

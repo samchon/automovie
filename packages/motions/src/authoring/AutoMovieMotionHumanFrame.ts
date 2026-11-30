@@ -627,11 +627,27 @@ function limbPlace(
   const dropped: AutoMovieHumanLimb =
     limb === "arm" ? `${side}Arm` : `${side}Leg`;
   delete limbs[dropped];
+  // A straight hanging arm is abducted just enough that its wrist clears the
+  // thigh: the wrist's line, a forearm's radius in from its outer side, lies
+  // beside the thigh's outer surface (the hip joint's half width plus the
+  // thigh's radius), reached from the shoulder's half width over the arm's
+  // length; shoulders wider than that hang it plumb. A carrying arm's
+  // forearm is ahead of the thigh and needs none.
+  const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
+    context.body.measure;
+  const out: number =
+    m.hipHalfWidth + m.thighRadius + m.forearmRadius - m.shoulderHalfWidth;
+  const abduction: number =
+    name === "hang"
+      ? (Math.asin(Math.min(1, Math.max(0, out) / (m.upperArm + m.forearm))) *
+          180) /
+        Math.PI
+      : 0;
   const joints: IAutoMovieMotionHumanPosture["joints"] =
     limb === "arm"
       ? {
           ...posture.joints,
-          [`${side}UpperArm`]: [0, 0, 0],
+          [`${side}UpperArm`]: [0, abduction, 0],
           [`${side}LowerArm`]: [flexion, 0, 0],
           [`${side}Hand`]: [0, 0, 0],
         }

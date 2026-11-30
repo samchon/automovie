@@ -44,7 +44,8 @@ const LENGTH: number = 1e-6;
  *    height than `solve`'s place.
  * 5. A wrist 2 m ahead is refused with `reach` on `elbow` by `level`; `solve`
  *    with a fallback returns the fallback's hint, exactly `arm`'s.
- * 6. An unprepared track reads `solve` itself; a prepared track reads the same
+ * 6. A track whose wrist rises from half the asked offset to all of it over
+ *    1 s: unprepared, it reads `solve` itself; prepared, it reads the same
  *    elbows whether the seconds are read forward or backward, each keeping both
  *    lengths.
  * 7. The same request twice gives the same elbow to the bit.
@@ -144,10 +145,14 @@ export async function test_motions_authoring_bend_solve(): Promise<void> {
     ),
   );
 
-  // 6. The track.
-  const goal = (_p: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieMotionHumanBend.IWrist => ({
-    point: { x: wrist.x, y: wrist.y + 0.15 * seconds, z: wrist.z + 0.2 * seconds },
-  });
+  // 6. The track: the wrist rises from half the asked offset to all of it, so
+  // at every second it stands clear of the thigh the hanging hand rests by.
+  const goal = (_p: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieMotionHumanBend.IWrist => {
+    const share: number = 0.5 + 0.5 * seconds;
+    return {
+      point: { x: wrist.x, y: wrist.y + 0.15 * share, z: wrist.z + 0.2 * share },
+    };
+  };
   const props: IAutoMovieMotionHumanBend.ITrackProps = {
     body,
     side: "left",

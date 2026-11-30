@@ -49,6 +49,9 @@ export namespace IAutoMovieMotionHumanDefault {
    *   sole's margin from an edge, a step's swing share, the ascending trunk's
    *   inclination, the settle on the last tread and the first nosing's
    *   distance.
+   * - `wallRun.*`: a wall run's take-off step in, its wall steps' toe heights,
+   *   the sole's distance off the face, the cat hang's depth, the sole's
+   *   friction on the wall and the seconds of its stances.
    * - `trunk.*`, `crouch.*`, `gaze.*`: how a trunk inclination and twist are
    *   shared along the spine; a crouch's ankle, heel lift and the shares of
    *   its descent at which the ankle and the pelvis peak; and how a gaze is
@@ -128,6 +131,14 @@ export namespace IAutoMovieMotionHumanDefault {
     | "stairs.lean"
     | "stairs.settle"
     | "stairs.start"
+    | "wallRun.stepIn"
+    | "wallRun.first"
+    | "wallRun.second"
+    | "wallRun.sole"
+    | "wallRun.hang"
+    | "wallRun.friction"
+    | "wallRun.beat"
+    | "wallRun.set"
     | "balance.margin"
     | "trunk.share.lumbar"
     | "trunk.share.thoracic"

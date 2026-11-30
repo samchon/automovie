@@ -116,7 +116,9 @@ function act(
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "approach", length: { type: "transport", reach }, event: false },
-        { name: "ready", length: { type: "transport", reach: stroke } },
+        // The fingers close in the cloth before the draw.
+        { name: "ready", length: BEAT, still: true },
+        { name: "gathered", length: { type: "transport", reach: stroke } },
         { name: "strokeEnd", length: BEAT, still: true },
         { name: "relax", length: { type: "transport", reach } },
       ],
@@ -139,12 +141,13 @@ function act(
               freedom: { type: "slab", normal: { x: 0, y: -1, z: 0 } },
             },
             at: "ready",
+            until: "ready",
           },
           {
             type: "trace",
             path: { type: "polyline", points: ways[side] },
             frame: ROOT,
-            at: "ready",
+            at: "gathered",
             until: "strokeEnd",
           },
         ],

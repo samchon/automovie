@@ -164,7 +164,10 @@ export namespace AutoMovieMotionHumanTrunk {
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     // The spine's shares are read only when the spine takes part of the lean.
     const weights: HumanTrunkPose.ISpinal =
-      props.toward === undefined || props.angle === undefined || share === "hips"
+      props.toward === undefined ||
+      props.angle === undefined ||
+      share === "hips" ||
+      share === "ankles"
         ? { lumbar: 0, thoracic: 0, cervical: 0 }
         : {
             lumbar: defaulted(context, "trunk.share.lumbar", uses),
@@ -183,6 +186,13 @@ export namespace AutoMovieMotionHumanTrunk {
                 shift: props.shift ?? 0,
                 weights,
                 influence,
+                ankles: AutoMovieEngineVector3.scale(
+                  AutoMovieEngineVector3.add(
+                    context.entry.feet.left.ankle,
+                    context.entry.feet.right.ankle,
+                  ),
+                  0.5,
+                ),
               }),
             ],
       defaults: uses,
@@ -1073,6 +1083,9 @@ interface IStated {
   shift: number;
   weights: HumanTrunkPose.ISpinal;
   influence: IAutoMovieMotionInfluence;
+
+  /* The planted ankles' midpoint as the act was entered, world metres. */
+  ankles: IAutoMovieVector3;
 }
 
 /*
@@ -1197,7 +1210,9 @@ function stated(
   );
   return {
     channels:
-      props.share !== "hips" && props.weights.cervical > 0
+      props.share !== "hips" &&
+      props.share !== "ankles" &&
+      props.weights.cervical > 0
         ? ["root", "trunk", "head"]
         : ["root", "trunk"],
     from: influence.from,
@@ -1260,6 +1275,11 @@ function shared(
 ): IAutoMovieMotionHumanPosture {
   if (props.share === "hips")
     return HumanTrunkPose.pivot(body, posture, { pitch: forward, roll: -side });
+  if (props.share === "ankles")
+    return HumanTrunkPose.about(posture, props.ankles, {
+      pitch: forward,
+      roll: -side,
+    });
   if (props.share === "spine")
     return HumanTrunkPose.bend(body, posture, forward, side, props.weights);
   const pelvis: number = HumanTrunkPose.pelvisPitch(
@@ -1288,8 +1308,10 @@ function admit(
   const cosine: number = Math.cos(radians);
   const sine: number = Math.sin(radians);
   const asked: number = props.angle * props.influence.peak;
-  // The largest angle along this direction each axis allows.
+  // The largest angle along this direction each axis allows; a tip about the
+  // ankles turns no joint.
   let largest: number = Infinity;
+  if (props.share === "ankles") return;
   if (props.share === "spine") {
     if (Math.abs(cosine) > 0)
       largest = Math.min(

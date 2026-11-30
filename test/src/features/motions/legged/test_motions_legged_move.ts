@@ -148,20 +148,39 @@ export function test_motions_legged_move(): void {
         ).at(-1)!.gait === "trot",
     ),
   );
+  // The bob's sink below the course's placement at a second of the cruise.
+  const bobbed: (t: number) => number = (t: number): number => {
+    const turns: number = moved.footfalls.cycle.turns(t);
+    const phase: number = turns - Math.floor(turns);
+    return (
+      course.at(t).placement.translation.y -
+      ((bob * withers) / 2) * (1 - Math.cos(4 * Math.PI * phase))
+    );
+  };
   TestValidator.predicate(
-    "the trunk sinks by the trot's bob on the stride clock",
-    cruising.every((t: number): boolean => {
-      const turns: number = moved.footfalls.cycle.turns(t);
-      const phase: number = turns - Math.floor(turns);
-      const sink: number =
-        ((bob * withers) / 2) * (1 - Math.cos(4 * Math.PI * phase));
-      return (
-        Math.abs(
-          plan.pose(t).root.position.y -
-            (course.at(t).placement.translation.y - sink),
-        ) <= 1e-12
-      );
-    }),
+    "the trunk never rises above the trot's bob",
+    cruising.every(
+      (t: number): boolean => plan.pose(t).root.position.y <= bobbed(t) + 1e-12,
+    ),
+  );
+  // At the reference fore's mid-stance the planted feet stand under their
+  // joints, so no leg caps the body and the bob alone sets its height.
+  const middles: number[] = moved.footfalls.stances
+    .filter(
+      (s: IAutoMovieMotionLegged.IStance): boolean =>
+        s.effector === "leftFore" &&
+        cruising.length > 0 &&
+        s.start >= cruising[0]! &&
+        s.end <= cruising[cruising.length - 1]!,
+    )
+    .map((s: IAutoMovieMotionLegged.IStance): number => (s.start + s.end) / 2);
+  TestValidator.predicate(
+    "at mid-stance the trunk sinks by the trot's bob alone",
+    middles.length > 0 &&
+      middles.every(
+        (t: number): boolean =>
+          Math.abs(plan.pose(t).root.position.y - bobbed(t)) <= 1e-12,
+      ),
   );
 
   // 3. A stand is still.

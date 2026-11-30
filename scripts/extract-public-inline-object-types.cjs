@@ -12,7 +12,6 @@ const inventory = [];
 const plans = [];
 const plannedEdits = new Map();
 const excluded = /focus.?pull/iu;
-const predicateText = new Map();
 
 function modifier(node, kind) {
   return ts.canHaveModifiers(node) &&
@@ -50,29 +49,6 @@ function containsThis(node) {
 function isNullish(node) {
   return node.kind === ts.SyntaxKind.UndefinedKeyword ||
     (ts.isLiteralTypeNode(node) && node.literal.kind === ts.SyntaxKind.NullKeyword);
-}
-
-function hasEvidenceAddress(relative, qualifiedProperty) {
-  const [, packageName, ...sourceParts] = relative.split("/");
-  const address = sourceParts.join("/") + "#" + qualifiedProperty;
-  if (!predicateText.has(packageName)) {
-    const directory = path.join(root, "packages", packageName, "predicate");
-    const documents = [];
-    function read(directoryPath) {
-      for (const entry of fs.readdirSync(directoryPath, { withFileTypes: true })) {
-        const file = path.join(directoryPath, entry.name);
-        if (entry.isDirectory()) read(file);
-        else if (entry.isFile() && entry.name.endsWith(".md")) {
-          documents.push(fs.readFileSync(file, "utf8"));
-        }
-      }
-    }
-    if (fs.existsSync(directory)) read(directory);
-    predicateText.set(packageName, documents);
-  }
-  const escaped = address.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-  const references = new RegExp(escaped + "(?![\\w$])", "u");
-  return predicateText.get(packageName).some((document) => references.test(document));
 }
 
 function reindentObjectType(node, source, indent) {
@@ -147,9 +123,7 @@ function eligibility(node, file, relative) {
     return { reason: "no-one-level-public-owner" };
   }
   const field = property.name.text;
-  const qualifiedProperty = owner.name.text + "." + host.name.text + "." + field;
-  if (/@evidence\w*\b/u.test(node.getText(file)) ||
-      hasEvidenceAddress(relative, qualifiedProperty)) {
+  if (/@evidence\w*\b/u.test(node.getText(file))) {
     return { reason: "existing-evidence-address" };
   }
   if (!/^[a-z][a-zA-Z0-9]+$/u.test(field) ||

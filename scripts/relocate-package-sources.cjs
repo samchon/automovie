@@ -239,19 +239,6 @@ function plan(moves) {
   const blockers = [];
   const jsonFiles = allTrackedPaths.filter((relative) => /\.jsonc?$/u.test(relative));
   const inputSnapshots = [];
-  for (const move of moves) {
-    const packageRoot = move.from.slice(0, move.from.indexOf("/src/"));
-    if (packageRoot !== move.from && packageRoot.startsWith("packages/")) {
-      const sourceRelative = move.from.slice(packageRoot.length + "/src/".length);
-      const destinationRelative = move.to.slice(packageRoot.length + "/src/".length);
-      const predicateFrom = path.join(root, packageRoot, "predicate", sourceRelative.replace(/\.[cm]?tsx?$/u, ".md"));
-      const predicateTo = path.join(root, packageRoot, "predicate", destinationRelative.replace(/\.[cm]?tsx?$/u, ".md"));
-      const predicateFromRelative = path.relative(root, predicateFrom).replaceAll(path.sep, "/");
-      const predicateToRelative = path.relative(root, predicateTo).replaceAll(path.sep, "/");
-      if (fs.existsSync(predicateFrom) || tracked.has(key(predicateFromRelative))) blockers.push({ path: predicateFromRelative, reason: "Associated predicate file and declaration address need a coordinated move." });
-      if (fs.existsSync(predicateTo) || tracked.has(key(predicateToRelative))) blockers.push({ path: predicateToRelative, reason: "Predicate destination already exists." });
-    }
-  }
   for (const jsonPath of jsonFiles) {
     const contents = readTrackedBytes(jsonPath).bytes.toString("utf8");
     if (!containsMovedPath(contents)) continue;

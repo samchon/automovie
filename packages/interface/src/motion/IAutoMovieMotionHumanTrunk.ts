@@ -80,8 +80,12 @@ export namespace IAutoMovieMotionHumanTrunk {
    *   shares it. Any other direction is a pelvic tilt alone.
    * - `hips`: the whole body above the hip joints tilts rigidly about them,
    *   and the spine keeps its angles.
+   * - `ankles`: the whole body tilts rigidly about the midpoint of the
+   *   planted ankles, the legs keeping their goals: the tip of a body drawn
+   *   off its base (kuzushi), its centre of mass carried past the toes. No
+   *   joint range bounds it.
    */
-  export type Share = "spine" | "rhythm" | "hips";
+  export type Share = "spine" | "rhythm" | "hips" | "ankles";
 
   /**
    * A lean of the trunk over a window: along a direction by an angle, or by
