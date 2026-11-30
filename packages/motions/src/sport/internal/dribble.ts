@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
@@ -135,27 +134,39 @@ function act(
     });
   const take = (i: number): string => (i > count ? "held" : `push${i}`);
 
-  // The hand's places beside the hip, on the body the carrier carries: let go
-  // low at each release, take the ball back at the hip at the next take. The
-  // root is the rig's origin on the floor, so the places stand on the hip's
-  // height above it as the dribble enters.
-  const hip: number =
-    AutoMovieMotionHumanFrame.at(context, {
-      target: { type: "link", link: "hips" },
+  // The hand's places on the body the carrier carries, in the root's frame
+  // (the rig's origin on the floor): below and ahead of the shoulder as the
+  // dribble enters, by shares of the arm's length, and out beside the hip, so
+  // they scale with the body and keep the elbow bent.
+  const shoulder: IAutoMovieVector3 = AutoMovieMotionHumanFrame.relative(
+    context,
+    {
+      target: { type: "link", link: `${side}UpperArm` },
+      in: { type: "root" },
       seconds: 0,
-    }).position.y -
-    AutoMovieMotionHumanFrame.at(context, {
-      target: { type: "root" },
-      seconds: 0,
-    }).position.y;
+    },
+  ).position;
+  const arm: number = context.body.measure.upperArm + context.body.measure.forearm;
+  const outward: number = side === "left" ? 1 : -1;
   const reach = (
-    offset: IAutoMovieVector3,
+    place: IPlace,
     at: string,
   ): IAutoMovieMotionHumanReach.IGoalStage<string> => ({
     type: "goal",
     goal: {
       effector: { type: "hand", side },
-      target: beside({ ...offset, y: hip + offset.y }, side),
+      target: {
+        type: "offset",
+        of: { type: "root" },
+        transform: {
+          position: {
+            x: shoulder.x + outward * OUT,
+            y: shoulder.y - place.down * arm,
+            z: shoulder.z + place.ahead * arm,
+          },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
       track: "live",
     },
     at,
@@ -190,28 +201,26 @@ function act(
 const HOLD: number = 0.2;
 
 /*
- * The hand's places in the root's frame (+X to the body's left, +Z forward),
- * their heights above the hip joint's, for a right hand: where it takes the
- * ball, just above the hip's height beside and ahead of it, and where it lets
- * go, 0.12 m below it and farther ahead, the ball kept outside the stride
- * (provisional, missing: hand positions of a running dribble).
+ * A hand place: how far below and ahead of the shoulder joint, in shares of
+ * the arm's length (upper arm and forearm).
  */
-const TOP: IAutoMovieVector3 = { x: -0.25, y: 0.05, z: 0.3 };
-const LOW: IAutoMovieVector3 = { x: -0.25, y: -0.12, z: 0.35 };
+interface IPlace {
+  down: number;
+  ahead: number;
+}
 
 /*
- * A place beside the hip on the dribbling side, mirrored for the left hand.
+ * Where the hand takes the ball, at about the hip's height and ahead of it
+ * (0.55 and 0.3 of the arm), and where it lets go, lower with the elbow
+ * opening (0.8 and 0.3, 0.85 of the arm from the shoulder, inside the reach
+ * a 30 degree elbow bend leaves) (provisional, missing: hand positions of a
+ * running dribble).
  */
-function beside(
-  offset: IAutoMovieVector3,
-  side: AutoMovieHumanSide,
-): IAutoMovieMotionFrameTarget {
-  return {
-    type: "offset",
-    of: { type: "root" },
-    transform: {
-      position: { ...offset, x: side === "left" ? -offset.x : offset.x },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
-  };
-}
+const TOP: IPlace = { down: 0.55, ahead: 0.3 };
+const LOW: IPlace = { down: 0.8, ahead: 0.3 };
+
+/*
+ * How far out beside the shoulder joint the hand dribbles, metres, keeping
+ * the ball outside the stride (provisional).
+ */
+const OUT: number = 0.05;

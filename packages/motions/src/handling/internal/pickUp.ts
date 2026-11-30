@@ -1,166 +1,224 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieMotionHumanActionName,
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPickUp,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { pickUpPosture } from "./pickUpPosture";
-import { planPickUpGrasp } from "./planPickUpGrasp";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
- * Reaching for a prop's grip, grasping it and lifting it clear.
+ * Reaching for a prop's grip, grasping it, lifting it clear and bringing it in
+ * to carry.
  *
- * The goal is the grip, not the arm: the hand's grip socket is brought onto the
- * prop's grip affordance along its approach axis (`HumanGrasp`), taken as the
- * archetype declares it: untilted, and from the side about the grip's axis the
- * arm reaches with the least wrist error among the sides its declared symmetry
- * allows (any side of a round grip, either of a half-symmetric one, the
- * declared one otherwise; `pickUpSearch.TURNS`); a use's grasp is searched over
- * its own turns and tilts. Then the fingers open to the peak aperture on the
- * way and close on the prop's colliders until contact (`HumanGrip`), and
- * inverse kinematics solves the arm. Where the arm reaches the grip from the
- * posture the action is entered in, the rest of the body holds that posture, so
- * a pick up continues a stand or the deepest point of a bend with its feet
- * planted, and only the reaching arm and its fingers move. Where it does not, a
- * standing body is lowered toward the grip over the reach, as the bend law
- * lowers it (`pickUpPosture`): a slight lean at a counter, a stoop or a squat
- * for a low one, the feet planted; a seated one leans from its seat; and where
- * the arm still misses, the trunk turns toward the grip first and a standing
- * body then takes one adjustment step (`pickUpAdjust`). The lift is the whole
- * body's: the trunk or the stance carries what the arm cannot, and where
- * neither does, the step is taken for the grip and the lifted place together
- * (`pickUpStance`). A body that moved for the grip or the lift straightens
- * after it over as long as the reach, the hand riding with the shoulder, and
- * the event `upright` closes the action.
+ * The hand takes the prop's grip affordance (`AutoMovieMotionHumanGrip.on`):
+ * the reach-to-grasp transport aimed at the grip's width, the digits closing
+ * on its solids, and custody of the prop from the closure, so the hand keeps
+ * it through later actions until a put down or a hand over takes it. A grip
+ * beyond the standing arm is reached by the reach's recourse: the body lowers
+ * (a lean at a counter, a stoop or a squat for a low grip), turns, and takes a
+ * step, and straightens again with the prop. After the load phase that
+ * precedes lift-off (Johansson and Westling 1984, Exp. Brain Res. 56:550) the
+ * prop rises `lift` metres straight up clear of its support, and is then
+ * brought in to the carrying place at the side, the elbow flexed and the
+ * forearm ahead (the `carry` place), where a walk or a run carries it.
  *
- * Phases:
+ * A second hand steadies a prop the other already carries: it takes the grip
+ * without a lift and leaves the prop where the carrying hand holds it.
  *
- * 1. Reach: the reach-to-grasp transport (`HumanPrehension`): the two-factor
- *    movement time of McIntosh et al. (2018) for the wrist's travel and the
- *    grasped width, with the performer's timing variability; the hand comes in
- *    the last stretch along the approach axis from a setback equal to the peak
- *    aperture, so the open hand clears the object, and the aperture peaks
- *    inside Jeannerod's 60 to 70 % band.
- * 2. Load: the hand holds for 0.15 s with the fingers closed, the preload and load
- *    phases that precede lift-off in a precision lift (Johansson and Westling
- *    1984, Exp. Brain Res. 56:550); the duration is provisional, as the phase
- *    durations themselves were not reached.
- * 3. Lift: the wrist rises `lift` metres (0.1 m when absent, provisional: about a
- *    hand's breadth clear of the support, or 0 when the other hand already
- *    holds it) on a minimum-jerk profile timed by the same movement-time law.
- *    Where the arm alone cannot bring the wrist to its lifted place, the trunk
- *    inclines toward it, or a lowered body straightens part of the way, over
- *    the lift (`pickUpLift.raise`); a lift the planned hand still falls short
- *    of by more than the arm solver's place tolerance is refused on `lift`
- *    (`pickUpLift.judged`).
+ * Events: `gripClosed`, `liftOff`, `lifted`, `upright` as the prop is carried.
+ * A pick up cut into a stand before `gripClosed` abandons the reach; after
+ * `lifted` it continues into a stand, a walk, a put down or a hand over.
  *
- * The hand grips the prop from `gripClosed` to the end, which attaches the prop
- * to the hand (`AutoMovieMotionHumanPerformance.prop`), so the prop rides the lift, and the
- * plan declares a hold from `gripClosed`, so the hand keeps the prop with its
- * closed fingers through later actions (carried with the trunk while a walk or
- * a turn drives the body) until a put down or a hand over takes it. A second
- * hand steadies a prop the other already carries; it takes the grip without a
- * lift, and an independently requested lift is refused on `lift`.
- *
- * Events: `gripClosed`, `liftOff`, `lifted`, and `upright` after a body lowered
- * for the grip or inclined for the lift straightens. A pick up cut into a stand
- * before `gripClosed` abandons the reach; after `lifted` it continues into a
- * stand, a walk, a put down or a hand over. A grip no lowering brings within
- * the arm, or one beyond the arm of a body that is not standing, is refused
- * with the step named.
+ * Refusals: `parameter` on `lift` for a negative lift, and for a lift asked of
+ * a second hand on a prop the other carries; the grip's refusals of a missing
+ * affordance, a prop without solids, a grasp no use serves and a grip out of
+ * reach.
  */
-export namespace pickUp {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "pickUp";
+export const pickUp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPickUp.IParams> =
+  AutoMovieMotionHumanAuthoring.law({
+    name: "pickUp",
+    // Over a carrier, as a seated rider takes a revolver from its holster,
+    // it claims only the reaching arm and its hand.
+    overlay: true,
+    interrupts: {
+      stand: [
+        {
+          window: { start: 0, end: "gripClosed" },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
+        },
+        {
+          window: { start: "lifted", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
+          keep: ["grip"],
+        },
+      ],
+      walk: [
+        {
+          window: { start: "lifted", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
+          keep: ["grip"],
+        },
+      ],
+    },
+    plan: planPickUp,
+  });
 
-  /*
-   * May be performed over a carrier, as a seated rider takes a revolver from
-   * its holster: it then claims only the reaching arm and its hand
-   * (`pickUpOver`).
-   */
-  export const overlay: boolean = true;
-
-  /*
-   * Cancel table.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    stand: [
-      {
-        window: { start: 0, end: "gripClosed" },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanCut.blend("deliberate"),
-      },
-      {
-        window: { start: "lifted", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        keep: ["grip"],
-      },
-    ],
-    walk: [
-      {
-        window: { start: "lifted", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        keep: ["grip"],
-      },
-    ],
+function planPickUp(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const params: IAutoMovieMotionHumanPickUp.IParams = context.params;
+  const side: AutoMovieHumanSide = params.hand ?? "right";
+  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  // A second hand on a prop the other carries steadies it: no lift of its own.
+  const steadying: boolean = context.entry.holds[other] === params.prop;
+  if (steadying && params.lift !== undefined && params.lift !== 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "lift",
+      value: params.lift,
+      feasible: { kind: "range", minimum: 0, maximum: 0, unit: "m" },
+      reason: `the ${other} hand already carries ${params.prop}, so the ${side} hand only steadies it`,
+      fix: "leave the lift out, or let the carrying hand lift it",
+    });
+  const lift: number = steadying
+    ? 0
+    : (params.lift ??
+      AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" })
+        .value);
+  HumanBound.above("lift", lift, -Number.EPSILON, "m");
+  const grip: IAutoMovieMotionFrameTarget.ISite = {
+    type: "site",
+    entity: params.prop,
+    site: params.handle,
   };
-
-  /*
-   * The share of the reach over which the arm leaves its entry pose by a blend
-   * of its joints, before the transport's goal alone leads it to the grip
-   * (provisional: 0.6, ahead of the last stretch the hand makes along the
-   * approach).
-   */
-  export const LEAVE: number = 0.6;
-
-  /*
-   * The load phase between contact and lift-off, seconds; provisional.
-   */
-  export const LOAD: number = 0.15;
-
-  /*
-   * Plan a pick up.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When no lowering brings the grip within reach, no
-   * grasp serves the use, the hand cannot rise as far as the lift asks, or a
-   * second hand asks to lift independently of the hand already carrying the
-   * prop.
-   * When the lift is negative, or the prop has no such
-   * affordance or no colliders.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return planPickUpGrasp(context);
-  }
-
-  /*
-   * The grasp plan with an optional resolved interception (`planPickUpGrasp`),
-   * kept on the law for the moving pick-up that supplies one.
-   */
-  export const planGrasp: typeof planPickUpGrasp = planPickUpGrasp;
-
-  /*
-   * Whether a wrist goal lies within the straight arm's reach from its shoulder
-   * (`pickUpPosture.reaches`), which the put down reads too.
-   */
-  export const reaches: typeof pickUpPosture.reaches = pickUpPosture.reaches;
-
-  /*
-   * Refuse a wrist goal beyond the straight arm's reach from its shoulder
-   * (`pickUpPosture.reachable`), which the put down reads too.
-   */
-  export const reachable: typeof pickUpPosture.reachable =
-    pickUpPosture.reachable;
+  const reach: number = AutoMovieMotionHumanReach.measure(context, {
+    limb: side === "left" ? "leftArm" : "rightArm",
+    side,
+    target: grip,
+    seconds: 0,
+  }).travel;
+  const width: number = AutoMovieMotionHumanGrip.width(context, {
+    target: grip,
+    side,
+  });
+  // Where the grip lies as the action enters, the lifted place straight above
+  // it, and how far the carrying place lies from there.
+  const taken: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    context,
+    { target: grip, seconds: 0 },
+  );
+  const raised: IAutoMovieVector3 = AutoMovieEngineVector3.add(taken.position, {
+    x: 0,
+    y: lift,
+    z: 0,
+  });
+  const carry: IAutoMovieMotionFrameTarget = {
+    type: "place",
+    name: "carry",
+    side,
+  };
+  const carried: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(
+      AutoMovieMotionHumanFrame.at(context, { target: carry, seconds: 0 })
+        .position,
+      raised,
+    ),
+  );
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        {
+          name: "reach",
+          length: { type: "aimed", reach, target: width },
+          event: false,
+        },
+        {
+          name: "gripClosed",
+          length: AutoMovieMotionHumanDefaults.number(context, {
+            key: "grip.load",
+          }).value,
+          still: true,
+        },
+        ...(steadying
+          ? []
+          : [
+              {
+                name: "liftOff",
+                length: { type: "transport" as const, reach: lift },
+              },
+              {
+                name: "lifted",
+                length: { type: "transport" as const, reach: carried },
+              },
+            ]),
+      ],
+      names: steadying
+        ? { gripClosed: "lifted", end: "upright" }
+        : { end: "upright" },
+    });
+  const stages: IAutoMovieMotionHumanReach.Stage<string>[] = steadying
+    ? []
+    : [
+        {
+          type: "goal",
+          goal: {
+            effector: { type: "held", prop: params.prop, site: params.handle },
+            // Straight up, the grip's attitude kept.
+            target: {
+              type: "world",
+              transform: { position: raised, rotation: taken.rotation },
+            },
+            align: "frame",
+          },
+          at: "lifted",
+        },
+        {
+          type: "goal",
+          goal: {
+            effector: { type: "held", prop: params.prop, site: params.handle },
+            target: carry,
+            // The carrying hand holds the prop as the hand turns, its own
+            // attitude the hand's.
+            align: "contact",
+          },
+          at: "end",
+        },
+      ];
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanGrip.on(context, {
+        phases,
+        target: grip,
+        side,
+        at: "gripClosed",
+        ...(params.along === undefined ? {} : { along: params.along }),
+        ...(params.use === undefined ? {} : { use: params.use }),
+        stages,
+      }),
+    ],
+    decisive: "gripClosed",
+  };
 }

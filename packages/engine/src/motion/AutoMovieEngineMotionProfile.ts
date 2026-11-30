@@ -14,17 +14,18 @@ import { motionProfileRest } from "./internal/motionProfileRest";
  * `prepare` admits a profile and plans it once; its `at` is a pure function of
  * film seconds, so any sampling rate and any order of reads gives the same
  * values bit for bit. No profile integrates: the minimum-jerk quintic, the
- * trapezoid and the double-S S-curve are piecewise polynomials, the closer an
- * exponential, and the pendulum the Jacobi elliptic solution of the rigid
- * pendulum, exact at any amplitude below the inverted balance. Values are in
- * the joint's unit, rates per second and accelerations per second squared.
+ * trapezoid, the double-S S-curve and the braked run are piecewise
+ * polynomials, the closer an exponential, and the pendulum the Jacobi elliptic
+ * solution of the rigid pendulum, exact at any amplitude below the inverted
+ * balance. Values are in the joint's unit, rates per second and accelerations
+ * per second squared.
  */
 export namespace AutoMovieEngineMotionProfile {
   /**
    * Admit a profile and plan it.
    *
-   * A `trapezoid` or `jerk-limited` move ends when its caps let it arrive; a
-   * move of no distance ends at its start. A `damped` or `pendulum` profile
+   * A `trapezoid` or `jerk-limited` move ends when its caps let it arrive, a
+   * `braked` run when it stops; a move of no distance ends at its start. A `damped` or `pendulum` profile
    * never settles exactly and ends at infinity. A pendulum's values are degrees
    * about its rest, `pendulum.rest`, at the frequency {@link frequency}. The
    * plan copies the profile's numbers, so changing the caller's record
@@ -53,6 +54,8 @@ export namespace AutoMovieEngineMotionProfile {
           ...profile,
           pendulum: { ...profile.pendulum },
         });
+      case "braked":
+        return prepareBraked({ ...profile });
     }
   }
 
@@ -185,6 +188,32 @@ function prepareDamped(
         value: to + gap * (1 + omega * tau) * decay,
         rate: -gap * omega * omega * tau * decay,
         acceleration: gap * omega * omega * (omega * tau - 1) * decay,
+      };
+    },
+  };
+}
+
+function prepareBraked(
+  profile: IAutoMovieMotionProfile.IBraked,
+): IAutoMovieMotionProfile.IPlan {
+  const { from, to, start }: IAutoMovieMotionProfile.IBraked = profile;
+  const rate: number = positive("rate", profile.rate);
+  const travel: number = to - from;
+  const duration: number = (2 * Math.abs(travel)) / rate;
+  const end: number = start + duration;
+  return {
+    profile,
+    start,
+    end,
+    at: (seconds: number): IAutoMovieMotionProfile.IState => {
+      if (travel === 0 || seconds <= start) return rest(from);
+      if (seconds >= end) return rest(to);
+      // x = from + D u (2 - u), so x' = 2 D (1 - u) / T and x'' = -2 D / T^2.
+      const u: number = (seconds - start) / duration;
+      return {
+        value: from + travel * (u * (2 - u)),
+        rate: (2 * travel * (1 - u)) / duration,
+        acceleration: (-2 * travel) / (duration * duration),
       };
     },
   };

@@ -38,6 +38,7 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
@@ -371,6 +372,20 @@ export namespace AutoMovieMotionHumanWeapon {
         reason: `a strike needs its launch, contact and return in that order (${from}, ${at}, ${to} s)`,
         fix: "name instants with from before at and at before to",
       });
+    if (props.effector?.type === "head")
+      return headed(context, props, props.effector, from, at, to);
+    if (props.limb === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "limb",
+        value: null,
+        feasible: {
+          kind: "alternatives",
+          values: ["leftArm", "rightArm", "leftLeg", "rightLeg"],
+        },
+        reason: "a strike with a limb's surface names the limb",
+        fix: "name the striking limb, or strike with the head",
+      });
     const limb: AutoMovieHumanLimb = props.limb;
     const side: AutoMovieHumanSide = SIDES[limb];
     const leg: boolean = LEGS[limb];
@@ -515,12 +530,16 @@ export namespace AutoMovieMotionHumanWeapon {
       });
     variations.push(drawn.use);
     const aim: IAutoMovieMotionHumanWeapon.IAim = props.aim ?? { x: 0, z: 0 };
+    // A graze passes one effector width beside the aim: the end segment's
+    // girth across, twice its capsule's radius.
+    const radii: ReturnType<typeof HumanWeapon.armRadii> = leg
+      ? HumanWeapon.legRadii(context.body)
+      : HumanWeapon.armRadii(context.body);
     const place: IAutoMovieVector3 = landing(
-      context,
       outcome,
       through,
       travel,
-      leg,
+      2 * Math.max(...radii[2]),
       {
         x: aim.x + (outcome.type === "feint" ? 0 : drawn.offset[0]!),
         y: 0,
@@ -653,17 +672,112 @@ export namespace AutoMovieMotionHumanWeapon {
 }
 
 /*
+ * A head strike (`AutoMovieMotionHumanWeapon.strike` with a head effector): the
+ * head point carried onto its goal by the trunk's hinge about the hips
+ * (`AutoMovieMotionHumanTrunk.lean`'s `within`), full from `at`, released by
+ * `to`; `contact`, `passed` or `shown` at `at`. A stop and a graze are refused:
+ * a head offers no limb capsules, and a graze needs an effector width.
+ */
+function headed<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanWeapon.IStrike<Instant>,
+  effector: IAutoMovieMotionHumanEffector.IHead,
+  from: number,
+  at: number,
+  to: number,
+): IAutoMovieMotionHumanAuthoring.IPart {
+  const outcome: IAutoMovieMotionHumanWeapon.Outcome = props.outcome;
+  if (outcome.type === "stop" || outcome.type === "graze")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "outcome",
+      value: outcome.type,
+      feasible: { kind: "alternatives", values: ["land", "miss", "feint"] },
+      reason: `a head strike cannot ${outcome.type}: the head offers no limb capsules to the contact resolution and no width to glance by`,
+      fix: "use land, whose contact is authored, for a head butt",
+    });
+  if (outcome.type === "feint" && !(outcome.share > 0 && outcome.share < 1))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "outcome.share",
+      value: outcome.share,
+      feasible: { kind: "range", minimum: 0, maximum: 1, unit: "", open: "both" },
+      reason: "a feint shows part of a delivery, neither none nor all of it",
+      fix: "show part of the delivery, such as 0.4",
+    });
+  if (outcome.type === "miss" && !(outcome.clearance > 0))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "outcome.clearance",
+      value: outcome.clearance,
+      feasible: { kind: "range", minimum: 0, maximum: null, unit: "m", open: "minimum" },
+      reason: "a miss passes clear of its target by a positive gap",
+      fix: "state the gap in metres, such as 0.15 across a face",
+    });
+  const through: IAutoMovieVector3 = props.through ?? STRAIGHT;
+  const aim: IAutoMovieMotionHumanWeapon.IAim = props.aim ?? { x: 0, z: 0 };
+  // The head's travel to the target, the distance its feint shares.
+  const travel: number = AutoMovieEngineVector3.distance(
+    AutoMovieMotionHumanFrame.at(context, {
+      target: { type: "link", link: "head" },
+      seconds: from,
+    }).position,
+    AutoMovieMotionHumanFrame.at(context, {
+      target: props.target,
+      seconds: at,
+    }).position,
+  );
+  const place: IAutoMovieVector3 = landing(
+    outcome,
+    through,
+    travel,
+    0,
+    { x: aim.x, y: 0, z: aim.z },
+    0,
+  );
+  const goal: IAutoMovieMotionHumanEffectorGoal = {
+    effector,
+    target: {
+      type: "offset",
+      of: props.target,
+      transform: { position: place, rotation: IDENTITY },
+    },
+    track: "live",
+  };
+  const lean: IAutoMovieMotionHumanAuthoring.IPart =
+    AutoMovieMotionHumanTrunk.lean(context, {
+      phases: props.phases,
+      from: props.from,
+      to: props.to,
+      rise: at - from,
+      fall: to - at,
+      within: [goal],
+    });
+  const name: string =
+    outcome.type === "miss"
+      ? "passed"
+      : outcome.type === "feint"
+        ? "shown"
+        : "contact";
+  return joined([
+    lean,
+    AutoMovieMotionHumanAuthoring.part({
+      events: [{ name, share: at / props.phases.duration }],
+    }),
+  ]);
+}
+
+/*
  * Where a strike's goal lies in its target's frame: the aim and scatter on the
  * tangent plane, and per outcome one effector width across the line for a
  * graze, the clearance and the outward draw along the normal for a miss, or
  * the share of the travel back along the line for a feint.
  */
 function landing(
-  context: IAutoMovieMotionHumanActionContext,
   outcome: IAutoMovieMotionHumanWeapon.Outcome,
   through: IAutoMovieVector3,
   travel: number,
-  leg: boolean,
+  width: number,
   tangent: IAutoMovieVector3,
   normal: number,
 ): IAutoMovieVector3 {
@@ -686,12 +800,9 @@ function landing(
     run <= 1e-9
       ? { x: 1, y: 0, z: 0 }
       : { x: -through.z / run, y: 0, z: through.x / run };
-  const radii: ReturnType<typeof HumanWeapon.armRadii> = leg
-    ? HumanWeapon.legRadii(context.body)
-    : HumanWeapon.armRadii(context.body);
   return AutoMovieEngineVector3.add(
     tangent,
-    AutoMovieEngineVector3.scale(across, 2 * Math.max(...radii[2])),
+    AutoMovieEngineVector3.scale(across, width),
   );
 }
 

@@ -3,6 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
+import { motionHumanTiming } from "../../../../../packages/motions/src/compose/internal/motionHumanTiming";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -30,6 +31,8 @@ const HANDLE: number = 0.03;
  *    phrase's own `strokeStart`, `stroke` and `strokeEnd`.
  * 5. With no wait and no hold, the approach opens at the action's start and the
  *    release at the contact, both aimed phases still taking the aimed time.
+ * 6. Each named pause (`none`, `brief`, `beat`, `long`) is its timing table's
+ *    seconds, `none` none at all and each longer than the one before.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the instants, the aimed time, the progress and the events.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the phases from a performer's context and reads their instants, progress and events.
@@ -108,4 +111,16 @@ export async function test_motions_authoring_phases(): Promise<void> {
         nclose(bare.at("end") - bare.at("release"), aimed),
     );
   }
+
+  const PAUSES = ["none", "brief", "beat", "long"] as const;
+  const pauses: number[] = PAUSES.map(AutoMovieMotionHumanPhases.pause);
+  TestValidator.predicate(
+    "a named pause is its timing table's seconds, none 0 and each longer than the last",
+    PAUSES.every(
+      (name: (typeof PAUSES)[number], i: number): boolean =>
+        pauses[i] === motionHumanTiming.PAUSES[name],
+    ) &&
+      pauses[0] === 0 &&
+      pauses.every((s: number, i: number): boolean => i === 0 || s > pauses[i - 1]!),
+  );
 }

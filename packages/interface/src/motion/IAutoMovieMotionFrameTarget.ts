@@ -191,8 +191,8 @@ export namespace IAutoMovieMotionFrameTarget {
      *   ahead. A held prop is carried there by naming its handle site as the
      *   effector.
      * - `hang`: the grip socket of an arm hanging straight from its shoulder
-     *   (a loaded arm), abducted just enough that the wrist clears the
-     *   thigh's outer surface, or, for a leg, the sole socket of a foot hanging below
+     *   (a loaded arm), abducted just enough that the closed hand (half the
+     *   hand's breadth deep) clears the thigh's outer surface, or, for a leg, the sole socket of a foot hanging below
      *   its hip with the knee flexed by the defaults key `hang.knee` (a lost
      *   stirrup).
      * - `clasp`: hands folded flat before the body, the right over the left,

@@ -27,10 +27,12 @@ import { nclose } from "../../internal/nclose";
  *    and jerk by s scales values by s at the same seconds; swapping `from` and
  *    `to` mirrors the value about their mean.
  * 6. The closer follows `to + gap (1 + ω τ) e^(-ω τ)`, leaves at rest, starts with
- *    acceleration `-gap ω^2` and never overshoots.
+ *    acceleration `-gap ω^2` and never overshoots. A braked run of 0.6 m
+ *    launched at 2 m/s stops 0.6 s later at a constant 10/3 m/s^2, `v^2 / 2D`,
+ *    and mirrors when `from` and `to` swap.
  * 7. Sampling the same plan in shuffled order, or a second plan of the same
  *    profile, gives the same bits.
- * 8. A nonpositive cap or an empty minimum-jerk window throws.
+ * 8. A nonpositive cap or launch speed or an empty minimum-jerk window throws.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Prepares every profile type through the public owner and samples the plan; a wrong peak, a missed landing, a cap exceeded, a jump in rate or acceleration, a broken invariance, a closer that overshoots or a sample that depends on order is caught.
  * @evidence contracts/development/testing.md#independent-expectations Expectations come from the closed forms: the quintic's 15/8 peak, the trapezoid's durations from v = a t and s = v^2 / 2a, the double-S segment times of Biagiotti and Melchiorri for zero boundary rates, and the critically damped solution. Continuity is judged by one-sided samples a microsecond apart against bounds set by the caps.
@@ -255,6 +257,35 @@ export function test_engine_motion_profile(): void {
   if (closer.end !== Infinity)
     findings.push("the closer settles at a finite end");
 
+  // 6b. The braked run: 0.6 m launched at 2 m/s from 3 s stops at 3.6 s, at
+  // the constant deceleration v^2 / 2D = 10/3 m/s^2.
+  const braked: IAutoMovieMotionProfile.IPlan =
+    AutoMovieEngineMotionProfile.prepare({
+      type: "braked",
+      from: 0,
+      to: 0.6,
+      start: 3,
+      rate: 2,
+    });
+  close(braked.end, 3.6, 1e-12, "braked end");
+  close(braked.at(3 + 1e-12).rate, 2, 1e-9, "braked launch speed");
+  for (const tau of [0.1, 0.3, 0.5]) {
+    close(braked.at(3 + tau).value, 2 * tau - (10 / 3) * (tau * tau) / 2, 1e-12, `braked value at ${tau}`);
+    close(braked.at(3 + tau).rate, 2 - (10 / 3) * tau, 1e-12, `braked rate at ${tau}`);
+    close(braked.at(3 + tau).acceleration, -10 / 3, 1e-12, `braked deceleration at ${tau}`);
+  }
+  if (braked.at(3.6).value !== 0.6 || braked.at(4).rate !== 0)
+    findings.push("the braked run does not stop at its end");
+  const recoil: IAutoMovieMotionProfile.IPlan =
+    AutoMovieEngineMotionProfile.prepare({
+      type: "braked",
+      from: 0.6,
+      to: 0,
+      start: 3,
+      rate: 2,
+    });
+  close(recoil.at(3.2).value, 0.6 - braked.at(3.2).value, 1e-12, "braked mirror");
+
   // 7. Determinism under order and repetition.
   const again: IAutoMovieMotionProfile.IPlan =
     AutoMovieEngineMotionProfile.prepare(base);
@@ -279,6 +310,7 @@ export function test_engine_motion_profile(): void {
     { ...base, rate: -1 },
     { type: "minimum-jerk", from: 0, to: 1, start: 2, end: 2 },
     { type: "damped", from: 0, to: 1, start: 0, frequency: 0 },
+    { type: "braked", from: 0, to: 1, start: 0, rate: 0 },
   ] as IAutoMovieMotionProfile[])
     TestValidator.error(`refuses ${JSON.stringify(bad)}`, (): unknown =>
       AutoMovieEngineMotionProfile.prepare(bad),

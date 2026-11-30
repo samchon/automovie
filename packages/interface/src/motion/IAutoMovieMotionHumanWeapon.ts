@@ -246,6 +246,9 @@ export namespace IAutoMovieMotionHumanWeapon {
    * - `parameter` (axis `through`) for a zero direction or one that leaves
    *   the surface (a non-negative Y in the target's frame): point it into the
    *   surface; -Y is straight on.
+   * - `parameter` (axis `limb`) for a limb surface with no limb named.
+   * - `parameter` (axis `outcome`) for a head strike that would `stop` or
+   *   `graze`: use `land`.
    * - `parameter` (axis `effector`) for an effector that is not on the
    *   striking limb, and for a held weapon with a `stop`, whose weapon is
    *   offered only as a limb's capsules: use `land` for a held weapon's blow.
@@ -291,14 +294,21 @@ export namespace IAutoMovieMotionHumanWeapon {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
-    /** The striking limb. */
-    limb: AutoMovieHumanLimb;
+    /** The striking limb; absent only for a head strike. */
+    limb?: AutoMovieHumanLimb;
 
     /**
      * The striking surface on `limb`: a hand surface (the fist, the palm heel,
      * the knife edge), the foot's ball, heel or instep, a knee, an elbow, a
      * forearm, or for an arm a held weapon's site (`IHeld`: a blade's point, a
      * stick's tip). The hand's palm (or the foot's sole) when absent.
+     *
+     * A head point (`IHead`, the forehead for a head butt) strikes with no
+     * limb: the trunk's hinge about the hips carries it onto the target
+     * (`AutoMovieMotionHumanTrunk.lean`'s `within`), full at `at` and released
+     * by `to`. It lands, misses or feints; a `stop` or a `graze` is refused on
+     * `outcome`, since the head offers no limb capsules and no width to glance
+     * by. `peak`, `impact`, `bend` and `windup` do not apply to it.
      */
     effector?: IAutoMovieMotionHumanEffector;
 

@@ -9,7 +9,8 @@
  * door on its closer, critically damped at `frequency` Hz. `pendulum` swings a
  * hung body from a release at rest under gravity, exact at any amplitude below
  * the inverted balance, by the Jacobi elliptic functions evaluated through the
- * arithmetic-geometric mean.
+ * arithmetic-geometric mean. `braked` launches a run at a speed and brakes it
+ * evenly to rest, as a gun recoils.
  *
  * Values are in the joint's unit (degrees for a revolute or continuous joint,
  * metres for a prismatic one) and seconds are film seconds. Before its start a
@@ -21,7 +22,8 @@ export type IAutoMovieMotionProfile =
   | IAutoMovieMotionProfile.ITrapezoid
   | IAutoMovieMotionProfile.IJerkLimited
   | IAutoMovieMotionProfile.IDamped
-  | IAutoMovieMotionProfile.IPendulum;
+  | IAutoMovieMotionProfile.IPendulum
+  | IAutoMovieMotionProfile.IBraked;
 export namespace IAutoMovieMotionProfile {
   /**
    * A rest-to-rest move over a stated window on the minimum-jerk quintic `from
@@ -150,6 +152,29 @@ export namespace IAutoMovieMotionProfile {
 
     /** The swinging body's figures. */
     pendulum: IAutoMovieMotionProfile.IBody;
+  }
+
+  /**
+   * A run launched at a speed and braked evenly to rest, such as a gun's recoil
+   * after its shot: `from + (to - from) u (2 - u)` with `u` the share of its
+   * `2 |to - from| / rate` seconds elapsed, so it leaves `from` at `rate`
+   * toward `to` and stops there.
+   */
+  export interface IBraked {
+    /** The discriminator. */
+    type: "braked";
+
+    /** The value at and before `start`, in the joint's unit. */
+    from: number;
+
+    /** The value it comes to rest at, in the joint's unit. */
+    to: number;
+
+    /** The film second it is launched. */
+    start: number;
+
+    /** The launch speed, the joint's unit per second, positive. */
+    rate: number;
   }
 
   /** A body hung on a hinge, as the pendulum equation reads it. */

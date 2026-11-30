@@ -38,8 +38,12 @@ import { vclose } from "../../internal/vclose";
  *    by exactly `step.clearance` (the parabola 4c·s(1−s) at s = 1/2).
  * 2. The root has moved by half the travel once the left has landed, and by
  *    the whole travel at the end.
- * 3. The plants are each foot's windows on the floor as shares of the act,
- *    the event `step1` closes the step, and the part reports `step.clearance`.
+ * 3. The plants are each foot's windows on the floor as shares of the act
+ *    (none of zero length), the event `step1` closes the step, and the part
+ *    reports `step.clearance`.
+ * 8. A foot the entry leaves in the air lands first at the other foot's
+ *    height, bears nothing before it lands, and a step that only lands it
+ *    (no travel) is accepted.
  * 4. Two steps (`count` 2) of 0.3 s on phases of four 0.15 s phases: the
  *    second repeats the first one span later, so each ankle ends twice the
  *    travel ahead and `step2` closes the act.
@@ -140,7 +144,9 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
     );
   TestValidator.predicate(
     "the plants are each foot's windows on the floor, the step closes with step1, and the clearance is reported",
-    same(windows("leftFoot"), [[0, lift / end], [follow / end, 1]]) &&
+    // The left lifts at the act's start, so it bears nothing before.
+    lift === 0 &&
+      same(windows("leftFoot"), [[follow / end, 1]]) &&
       same(windows("rightFoot"), [[0, follow / end], [rest / end, 1]]) &&
       part.events.length === 1 &&
       part.events[0]!.name === "step1" &&
@@ -219,6 +225,40 @@ export async function test_motions_authoring_step_shuffle(): Promise<void> {
       ) &&
       refused(() => AutoMovieMotionHumanStep.shuffle(context, { ...props, count: 3 }), "count") &&
       refused(() => AutoMovieMotionHumanStep.shuffle(context, { ...props, pivot: "right" }), "pivot"),
+  );
+
+  // The left foot left 0.1 m in the air by an interrupted step.
+  const raised: IAutoMovieMotionHumanActionContext<object> = {
+    ...context,
+    entry: {
+      ...entry,
+      feet: {
+        ...entry.feet,
+        left: {
+          ...entry.feet.left,
+          ankle: { ...entry.feet.left.ankle, y: entry.feet.left.ankle.y + 0.1 },
+          planted: false,
+        },
+      },
+    },
+  };
+  const landing: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanStep.shuffle(raised, {
+    phases,
+    travel: { x: 0, y: 0, z: 0 },
+    from: "lift",
+    to: "follow",
+  });
+  const landed: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.act(raised, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(raised, { phases }),
+    parts: [landing],
+  });
+  TestValidator.predicate(
+    "an airborne entry foot lands first at the bearing foot's height and bears nothing before",
+    nclose(landed.posture(follow).limbs.leftLeg!.point.y, entry.feet.right.ankle.y, 1e-9) &&
+      landing.contacts!.every(
+        (c: IAutoMovieMotionHumanContactWindow): boolean => c.part !== "leftFoot" || c.from > 0,
+      ),
   );
 
   const again: IAutoMovieMotionHumanActionPlan = compose(AutoMovieMotionHumanStep.shuffle(context, props));

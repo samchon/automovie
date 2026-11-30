@@ -28,11 +28,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * hand) and draw it up the way to the chest by `strokeEnd`
  * (`AutoMovieMotionHumanReach.arm`'s trace stage), where they let go and
  * return; pushing runs the way from the chest down. Each movement is timed by
- * the distance it travels (`transport`), and the hands rest a beat at the
- * end of the way. A performer not lying on the back (the sternum less than
- * half the chest's depth above the upper back) is refused.
+ * the distance it travels (`transport`), and the hands rest a beat as they
+ * close in the cloth and a beat at the end of the way. A performer not lying
+ * on the back (the sternum less than half the chest's depth above the upper
+ * back) is refused.
  *
- * Events: `start`, `ready`, `strokeEnd`, `relax` and `end`.
+ * Events: `start`, `ready`, `gathered`, `strokeEnd`, `relax` and `end`.
  */
 export const pullCover: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPullCover> =
   AutoMovieMotionHumanAuthoring.law({
@@ -141,7 +142,6 @@ function act(
               freedom: { type: "slab", normal: { x: 0, y: -1, z: 0 } },
             },
             at: "ready",
-            until: "ready",
           },
           {
             type: "trace",

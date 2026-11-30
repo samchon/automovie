@@ -240,7 +240,7 @@ function folded(
   function key(
     at: "knees" | "down",
   ): IAutoMovieMotionHumanPose.IKey<CollapseInstant> {
-    const fold = FOLD[at];
+    const fold: { hip: number; knee: number; pitch: number } = FOLD[at];
     const legs: IAutoMovieMotionHumanJoints.Angles = {
       leftUpperLeg: [fold.hip, 5, 0],
       rightUpperLeg: [fold.hip, 5, 0],
@@ -284,9 +284,9 @@ function braced(
   const angles: IAutoMovieMotionHumanJoints.Angles = {};
   for (const arm of ["left", "right"] as const) {
     if (direction === "sideways" && arm !== side) continue;
-    angles[`${arm}UpperArm`] =
+    angles[`${arm}UpperArm` as const] =
       direction === "sideways" ? [0, BRACE.aside, 0] : [BRACE.ahead, 0, 0];
-    angles[`${arm}LowerArm`] = [BRACE.elbow, 0, 0];
+    angles[`${arm}LowerArm` as const] = [BRACE.elbow, 0, 0];
   }
   return AutoMovieMotionHumanPose.add(context, {
     phases,

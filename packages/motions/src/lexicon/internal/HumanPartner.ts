@@ -109,9 +109,7 @@ export namespace HumanPartner {
    */
   export const judoBroken: IAutoMovieMotionHumanActionLaw<
     IAutoMovieMotionHumanLexiconParams["social"]["judoBroken"]
-  > = AutoMovieMotionHumanActionRow.of("judoBroken", kuzushi, {
-    depth: kuzushi.DEPTH,
-  });
+  > = AutoMovieMotionHumanActionRow.of("judoBroken", kuzushi, {});
 
   /*
    * A judo throw's first half: the thrower (`tori`) takes the grip and the

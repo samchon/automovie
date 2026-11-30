@@ -4,7 +4,6 @@ import { HumanStuntFall as HumanStuntFallSource } from "../lexicon/internal/Huma
 import { HumanVehicleHit as HumanVehicleHitLaw } from "../lexicon/internal/HumanVehicleHit";
 import { HUMAN_FALL_GOALKEEPER_DIVE_LEFT } from "../lexicon/presets/HUMAN_FALL_GOALKEEPER_DIVE_LEFT";
 import { HUMAN_FALL_GOALKEEPER_DIVE_RIGHT } from "../lexicon/presets/HUMAN_FALL_GOALKEEPER_DIVE_RIGHT";
-import { CollapseFold as CollapseFoldSource } from "../reaction/internal/CollapseFold";
 import { collapse as collapseLaw } from "../reaction/internal/collapse";
 import { knockdown as knockdownLaw } from "../reaction/internal/knockdown";
 import { perturb as perturbLaw } from "../reaction/internal/perturb";
@@ -64,8 +63,6 @@ import { wireFlight as wireFlightLaw } from "../reaction/internal/wireFlight";
  *   cut at the measured cue and continues into a capture step, a fall or a
  *   braced rail catch (`planEnvironmentRecovery`).
  * - `FloorFall`: Falls onto the floor on purpose, each a row of the dive law.
- * - `CollapseFold`: The trunk lean and clinical joint angles of a collapse at its
- *   sag, drop and lay shares, degrees.
  *
  * A member here is the shipped law, preset or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
@@ -76,16 +73,15 @@ import { wireFlight as wireFlightLaw } from "../reaction/internal/wireFlight";
 export namespace AutoMovieMotionHumanFall {
   /**
    * A staged collapse in a chosen direction and tone, for a faint or a fatal
-   * hit (`IAutoMovieMotionHumanCollapse`). `backward` is the knockdown itself;
-   * the other directions drop onto the knees by `knockdown.SEATED`, about the
-   * free-fall time of the pelvis slowed by the buckling legs, and lay the trunk
-   * on the floor by `knockdown.DOWN`, while an optional sag softens the knees
-   * first. The pelvis drops where it stood, the heading turns so the body falls
-   * away from the blow, and the root height rests each pose's lowest collider
-   * on the floor (`knockdown.rest`), so no pose penetrates it. The fold's
-   * angles are `CollapseFold`'s.
+   * hit (`IAutoMovieMotionHumanCollapse`). An optional sag softens the knees
+   * first; the knees, or for `backward` the seat, meet the floor 0.45 s after
+   * the legs give way and the body is down 1.1 s after, through the floor
+   * transition of its direction (`AutoMovieMotionHumanBase.lieDown`): onto
+   * the back, face down or onto the falling side. `inPlace` folds onto the
+   * knees with the trunk over them. A protective body brings its arms toward
+   * the floor ahead of the trunk.
    */
-  export import collapse = collapseLaw;
+  export const collapse: typeof collapseLaw = collapseLaw;
 
   /**
    * A stagger: a blow pushes the centre of mass past the base of support and
@@ -186,31 +182,18 @@ export namespace AutoMovieMotionHumanFall {
   export import stagger = staggerLaw;
 
   /**
-   * A knockdown: the legs give way and the body goes down away from the blow,
-   * sitting onto the floor and falling back to lie supine.
+   * A knockdown: the legs give way and the body goes down backward, sitting
+   * onto the floor and falling back to lie supine.
    *
-   * The collapse is a buckle, not a dive: the knees and hips fold while the
-   * pelvis goes back and down behind the feet (as in the stepping-response
-   * failures of Maki and McIlroy 1997, where a push too large for one step ends
-   * in a fall), the seat meets the floor at 0.45 s, about the free-fall time of
-   * the pelvis from its height slowed by the buckling legs, and the trunk rolls
-   * back until the back rests on the floor by 1.1 s, the arms trailing. The
-   * feet stay where they stood until the seat lands; then the seat stays where
-   * it landed and the heels slide out as the legs straighten.
-   *
-   * Each pose rests on the floor without penetrating it: the root's height is
-   * solved so the lowest point of the body's own collision shapes touches the
-   * floor. The seat and the lie are fitted to the body the same way: the knee
-   * at the seat is the one that puts the feet on the floor the seat sits on,
-   * and the lying arm's extension and elbow are the ones that lay the arm on
-   * the floor beside the body, so any stature sits and lies on the floor
-   * exactly. The body goes down away from the blow (the `from` target), turned
-   * so its back falls toward that direction.
-   *
-   * The trunk's recline and the hip's fold at the seat are provisional
-   * readings; detailed falls belong to tier 2 of the kickboxing research.
+   * The collapse is a buckle, not a dive (Maki and McIlroy 1997): the seat
+   * meets the floor at 0.45 s, about the free-fall time of the pelvis slowed by
+   * the buckling legs, and the back rests on the floor by 1.1 s, through the
+   * floor transition from sitting onto the back
+   * (`AutoMovieMotionHumanBase.lieDown`). The feet keep their place until the
+   * seat lands, every pose rests its lowest collider on the floor, and the
+   * plan ends lying. The body then lies `hold` seconds.
    */
-  export import knockdown = knockdownLaw;
+  export const knockdown: typeof knockdownLaw = knockdownLaw;
 
   /**
    * A struck body thrown clear of the floor by a blast or a jerk-back
@@ -346,20 +329,6 @@ export namespace AutoMovieMotionHumanFall {
    * rows a film uses.
    */
   export import FloorFall = HumanFloorFallSource;
-
-  /**
-   * The trunk lean and clinical joint angles of a collapse at its sag, drop and
-   * lay shares, degrees. The angles are provisional stage readings in the
-   * knockdown's convention (`KnockdownFloor`): a positive pitch leans the trunk
-   * forward, a positive roll toward the body's right, flexion raises a limb
-   * forward. A forward fall kneels, then pitches nearly prone with the hips and
-   * knees opening; a sideways fall kneels, then rolls onto one hip and
-   * shoulder; an in-place collapse folds the knees and hips fully with the
-   * trunk over them. A protective body raises its arms toward the floor ahead
-   * of its trunk, a limp one keeps them at its sides with the head following
-   * the trunk.
-   */
-  export import CollapseFold = CollapseFoldSource;
 
   /**
    * The goalkeeper's dive to the left: the body dives to its own left side.

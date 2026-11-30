@@ -54,10 +54,11 @@ const PEAK: IAutoMovieMotionHumanVariation.IRange = {
  *    end joint is the right hand and whose stop is undefined until a contact is
  *    committed.
  * 3. A `miss` names `passed` instead of `contact`, and a `feint` names `shown`;
- *    neither offers a weapon.
+ *    neither offers a weapon. A head butt lists its forehead goal for the
+ *    trunk's lean, full at the contact, and names `contact`.
  * 4. Refusals: instants out of order (`from`), a left-hand surface on the right
  *    arm and a held weapon with a `stop` (`effector`), a direction out of the
- *    surface (`through`), a feint
+ *    surface (`through`), a head strike that would stop (`outcome`), a feint
  *    share of 1 (`outcome.share`), a miss clearance of 0 (`outcome.clearance`)
  *    and an impact share of 1.5 (`impact`).
  * 5. The same props give the same events and the same arm posture at three
@@ -163,6 +164,22 @@ export async function test_motions_authoring_weapon_strike(): Promise<void> {
       (feint.weapons ?? []).length === 0,
   );
 
+  // A head butt: the trunk keeps the forehead on the target from the contact.
+  const butt: IAutoMovieMotionHumanAuthoring.IPart = strike(
+    { type: "land" },
+    { effector: { type: "head" } },
+  );
+  TestValidator.predicate(
+    "a head strike leans the trunk onto its target and names its contact",
+    butt.leans.length === 1 &&
+      butt.leans[0]!.at === phases.at("impact") &&
+      butt.events.some(
+        (e: IAutoMovieMotionEvent): boolean =>
+          e.name === "contact" && e.share === share,
+      ) &&
+      (butt.weapons ?? []).length === 0,
+  );
+
   // 4. Refusals.
   const cases: readonly [string, () => unknown][] = [
     ["from", () => strike({ type: "land" }, { from: "impact", at: "delivery" })],
@@ -177,6 +194,10 @@ export async function test_motions_authoring_weapon_strike(): Promise<void> {
         strike({ type: "stop" }, { effector: { type: "held", prop: "stick" } }),
     ],
     ["through", () => strike({ type: "land" }, { through: { x: 0, y: 1, z: 0 } })],
+    [
+      "outcome",
+      () => strike({ type: "stop" }, { effector: { type: "head" } }),
+    ],
     ["outcome.share", () => strike({ type: "feint", share: 1 })],
     ["outcome.clearance", () => strike({ type: "miss", clearance: 0 })],
     ["impact", () => strike({ type: "land" }, { impact: 1.5 })],

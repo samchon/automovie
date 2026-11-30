@@ -36,7 +36,10 @@ import { nclose } from "../../internal/nclose";
  * 4. With the hips as the pivot, the keys' root X and Z are the hips' place:
  *    every written posture stands its hips there.
  * 5. The rested samples read forward and shuffled are identical.
- * 6. Keys refuse a lying attitude given in one key and not another, on
+ * 6. A joint held over the last two keys stays exactly at its value between
+ *    them and never passes it on the way in, while the root, still moving,
+ *    passes the middle key at a non-zero rate.
+ * 7. Keys refuse a lying attitude given in one key and not another, on
  *    `keys[1].lying`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the inverse attitude, the roll, the rest and the pivot.
@@ -136,6 +139,52 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
     shuffled[j] = JSON.stringify(write(seconds[j]!));
   }
   TestValidator.equals("samples read in any order agree", shuffled, forward);
+
+  // A joint held over two keys stays exactly there between them, and the
+  // move into the held value never passes it, though the root keeps moving
+  // through the middle key.
+  const end: number = phases.at("end");
+  const held: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanPose.keys(
+    context,
+    {
+      phases,
+      keys: [
+        { at: "start", posture: { ...entry, joints: { spine: [0, 0, 0] } } },
+        {
+          at: "contact",
+          posture: {
+            ...entry,
+            root: { ...entry.root, z: entry.root.z + 0.4 },
+            joints: { spine: [40, 0, 0] },
+          },
+        },
+        {
+          at: "end",
+          posture: {
+            ...entry,
+            root: { ...entry.root, z: entry.root.z + 1.2 },
+            joints: { spine: [40, 0, 0] },
+          },
+        },
+      ],
+    },
+  );
+  const spine = (seconds: number): number =>
+    held.primitives[0]!.write(entry, seconds, before).joints.spine![0];
+  let holds: boolean = true;
+  let bounded: boolean = true;
+  for (let i: number = 0; i <= 16; ++i) {
+    const between: number = contact + ((end - contact) * i) / 16;
+    holds &&= nclose(spine(between), 40, 1e-9);
+    const rising: number = start + ((contact - start) * i) / 16;
+    bounded &&= spine(rising) <= 40 + 1e-9 && spine(rising) >= -1e-9;
+  }
+  const z = (seconds: number): number =>
+    held.primitives[0]!.write(entry, seconds, before).root.z;
+  TestValidator.predicate(
+    "a held joint stays put between its keys and never overshoots into them",
+    holds && bounded && (z(contact + 1e-4) - z(contact)) / 1e-4 > 0.1,
+  );
 
   let refused: boolean = false;
   try {

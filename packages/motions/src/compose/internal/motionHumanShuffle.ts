@@ -343,7 +343,9 @@ export function motionHumanShuffle<Instant extends string>(
     for (let k: number = 0; k < count && side !== props.pivot; ++k) {
       const w: readonly [number, number] | undefined = windowOf(side, k);
       if (w === undefined) break;
-      out.push({ part: `${side}Foot`, kind: "plant", from: open / duration, to: w[0] / duration, support: ground });
+      // A foot in the air at the entry bears nothing before it lands.
+      if (w[0] > open && !(k === 0 && side === airborne))
+        out.push({ part: `${side}Foot`, kind: "plant", from: open / duration, to: w[0] / duration, support: ground });
       open = w[1];
     }
     out.push({ part: `${side}Foot`, kind: "plant", from: open / duration, to: 1, support: ground });
