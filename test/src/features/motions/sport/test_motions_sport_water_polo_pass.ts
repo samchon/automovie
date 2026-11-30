@@ -45,16 +45,12 @@ const RECEIVER: IAutoMovieVector3 = { x: 0, y: WATER, z: 4 };
  *    defender, facing the passer, at the instant its arms reach their raised
  *    key (the law's published `block`), the ball's centre one radius out along
  *    the palm. The ball launches from the displayed hold and reaches that
- *    point, and the receiver, timed so its `block` falls on the ball's
- *    arrival, takes it with the right hand while the stock defender action
- *    keeps the body water-supported.
- * 2. The same receiver turned side-on to the pass exceeds the hand pace limit
- *    at the published interception. No later side-on catch has a refusal that
- *    geometry derives: the palm's seat on the ball comes no closer than 39.4 mm
- *    to the receiver's head hull before the pass strikes the receiver's own
- *    raised arm, 60 to 66 ms after the interception, more than a hand's
- *    thickness. So no instant exists at which a hand meeting the ball must lie
- *    in the head, and only the pace refusal is asserted.
+ *    point, and the receiver, timed so its `block` falls on the ball's arrival,
+ *    takes it with the right hand while the stock defender action keeps the
+ *    body water-supported.
+ * 2. The same receiver turned side-on to the pass cannot reach the pass point at
+ *    the published interception: the right hand's site there lies outside its
+ *    arm's reachable region.
  * 3. The ball stays continuous through capture, the pass earns no goal, and the
  *    three performers pass the shipped take audit.
  * 4. In a forward goal layout, the receiver keeps the same ball through the next
@@ -195,12 +191,13 @@ export function test_motions_sport_water_polo_pass(): void {
     stage(body, props, "sideOn", target, intercept),
   ).error;
   TestValidator.predicate(
-    "the side-on catch at the interception exceeds the native reach pace bound",
+    "the side-on catch at the interception lies outside the right arm's reach",
     early instanceof AutoMovieMotionHumanRefusal &&
       early.kind === "reach" &&
-      early.axis === "duration" &&
+      early.axis === "region" &&
       typeof early.value === "number" &&
-      early.value > 1,
+      early.value > 0 &&
+      early.reason.includes("right hand"),
   );
   assertPassShot(body, ball, pass, intercept, receiver, target);
 }
@@ -267,6 +264,9 @@ function assertPassShot(
   const handoff: number | undefined = film
     .segments("shooter")
     .find((segment) => segment.id === "shot")?.start;
+  const support = film
+    .segments("shooter")
+    .find((segment) => segment.id === "receiveSupport");
   if (handoff === undefined)
     throw new Error("The receiver has no displayed handoff into the shot.");
   const scorer = AutoMovieMotionHumanWaterPolo.scoreGoal({
@@ -286,6 +286,7 @@ function assertPassShot(
   if (mouth?.width === undefined || mouth.height === undefined)
     throw new Error("The physical goal has no aperture dimensions.");
   const holds = film.play("ball").events;
+
   TestValidator.predicate(
     "the same pass feeds a continuous right-hand hold into the receiver's second launch",
     flights.length === 2 &&
@@ -295,8 +296,10 @@ function assertPassShot(
       nclose(caughtAt, pass.launch + intercept) &&
       nclose(caughtAt, film.instant({ of: "receive", event: "contact" })) &&
       shot.source.subject === "shooter" &&
-      nclose(handoff, 2.3) &&
-      nclose(shot.launch, 3.58) &&
+      // The receiver's support runs its whole 2.3 s defender action and the
+      // shot releases 1.28 s into its own attack.
+      nclose(handoff, (support?.start ?? Number.NaN) + 2.3) &&
+      nclose(shot.launch, handoff + 1.28) &&
       vclose(film.prop("ball", shot.launch).position, shot.projectile.origin) &&
       holds.some(
         (event) =>
@@ -383,11 +386,13 @@ function assertPassShot(
     ),
   ).error;
   TestValidator.predicate(
-    "the high keeper interception refuses the left palm's reach",
+    "the high keeper interception refuses the left hand's reach",
     high instanceof AutoMovieMotionHumanRefusal &&
       high.kind === "reach" &&
-      high.axis === "ball" &&
-      high.reason.includes("left palm cannot reach the sphere"),
+      high.axis === "region" &&
+      high.reason.includes(
+        "left hand's site misses its arm's reachable region",
+      ),
   );
 }
 
@@ -442,14 +447,21 @@ function stage(
     },
     "pass",
   );
-  let receiver = AutoMovieMotionHumanChain.subject("shooter").registered(
+  const defend = {
+    kind: "waterPolo",
+    role: "defend",
+    side: facing ? stand!.side : "right",
+    water: WATER,
+  } as const;
+  // A receiver timed to the pass (`sync` below) starts its timed action after
+  // the film does, so it treads in the same defender action from the film's
+  // start until the timed one cuts it, before its `raise`.
+  let receiver = AutoMovieMotionHumanChain.subject("shooter");
+  if (facing && intercept !== undefined)
+    receiver = receiver.registered("aquatic", defend, "tread");
+  receiver = receiver.registered(
     "aquatic",
-    {
-      kind: "waterPolo",
-      role: "defend",
-      side: facing ? stand!.side : "right",
-      water: WATER,
-    },
+    defend,
     attack === undefined ? undefined : "receiveSupport",
   );
   if (intercept !== undefined) {
@@ -633,10 +645,7 @@ function reached(
     });
   const palm: ReturnType<typeof HumanHand.frame> = HumanHand.frame(
     body,
-    probe.bones(
-      "shooter",
-      probe.instant({ of: "defend", event: "block" }),
-    ),
+    probe.bones("shooter", probe.instant({ of: "defend", event: "block" })),
     "right",
     "palm",
   );
