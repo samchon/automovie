@@ -1,5 +1,9 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanCatchObject,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import {
+  AutoMovieMotionHumanActions,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
@@ -20,10 +24,16 @@ import { vclose } from "../../internal/vclose";
  *    interception in either declaration order.
  * 2. The raised left hand after the slide deflects a later, higher pass away from
  *    the receiver. Both declaration orders show the same path and reject the
- *    attempted catch because the reflected pass is out of reach.
+ *    attempted catch because the reflected pass is out of reach. The catch
+ *    reads the prepared flight of each placed observer.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation States the successful reflected catch, the late left-hand deflection and the reach refusal in both declaration orders.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads actual flight contacts, capture times and sampled frames in both orders, then calls the registered catch on each prepared late deflection.
+ * @evidence contracts/development/testing.md#independent-expectations The authored 0.4 s reception sets the expected catch time. The physical flight's contact names the defender's raised left hand, and the late interception must fail on reach.
  */
 export async function test_motions_sport_stock_court_deflection(): Promise<void> {
-  const { ball, cast, chestPass, receive } = await stockCourtPassFixture();
+  const { ball, cast, chestPass, receive, catchParams } =
+    await stockCourtPassFixture();
   const pass = chestPass(0.25, 1.33);
   const blocker = AutoMovieMotionHumanChain.subject("defender")
     .walk(
@@ -74,7 +84,7 @@ export async function test_motions_sport_stock_court_deflection(): Promise<void>
   const reflectionSamples: IAutoMovieVector3[][] = [];
   for (const take of reflected) {
     const flight = take.flights("ball")[0]!;
-    const arrival: number = flight.launch + 0.4;
+    const arrival: number = flight.launch + catchParams.intercept;
     TestValidator.predicate(
       "the staged catch takes the reachable reflection at the named time",
       flight.contact?.struck.kind === "person" &&
@@ -112,7 +122,7 @@ export async function test_motions_sport_stock_court_deflection(): Promise<void>
       /^left(Hand|Thumb|Index|Middle|Ring|Little)/.test(struck.bone) &&
       strike.contact?.outcome === "bounce" &&
       strike.end > blocked.segments("defender")[0]!.end &&
-      strike.end < strike.launch + 0.4,
+      strike.end < strike.launch + catchParams.intercept,
   );
   TestValidator.predicate(
     "declaration order preserves the actual release and deflection",
@@ -132,14 +142,20 @@ export async function test_motions_sport_stock_court_deflection(): Promise<void>
         1e-10,
       ),
     );
-  for (const receiverFirst of [false, true])
+  const stageCatch =
+    AutoMovieMotionHumanActions.stageCatch as IAutoMovieMotionHumanCatchObject.IStageLaw;
+  for (const take of [blocked, reordered]) {
+    const context = take
+      .segments("receiver")
+      .find((item) => item.id === "target")!.context;
     assert.throws(
-      () => contestedTake(highPass, receive, receiverFirst),
+      () => stageCatch.plan({ ...context, params: catchParams }),
       (error) =>
         error instanceof AutoMovieMotionHumanRefusal &&
-        error.performer === "receiver" &&
-        error.act === "stageCatch" &&
         error.kind === "reach" &&
-        error.axis === "partner",
+        error.axis === "partner" &&
+        error.value === catchParams.partner &&
+        error.reason.includes("beyond the arms"),
     );
+  }
 }

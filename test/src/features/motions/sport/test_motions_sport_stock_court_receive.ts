@@ -42,7 +42,11 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  * @evidence contracts/development/testing.md#independent-expectations The source releases at 0.4 s and arrives 0.4 s later by the gravity equation; the stock sphere's measured radius bounds each posed hand.
  */
 export async function test_motions_sport_stock_court_receive(): Promise<void> {
-  const { body, ball }: Awaited<ReturnType<typeof stockCourtPassFixture>> =
+  const {
+    body,
+    ball,
+    catchParams,
+  }: Awaited<ReturnType<typeof stockCourtPassFixture>> =
     await stockCourtPassFixture();
   const shape: IAutoMoviePhysicalShape.ISphere = ball.shapes!.find(
     (
@@ -59,7 +63,7 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
     sphere.centre,
   );
   const release: number = 0.4;
-  const intercept: number = 0.4;
+  const intercept: number = catchParams.intercept;
   const start: number = 0.29;
   const velocity: IAutoMovieVector3 = {
     x: 0,
@@ -85,7 +89,7 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
   const context =
     motionActionContext<IAutoMovieMotionHumanCatchObject.IStageParams>(
       body,
-      { partner: "pass", ball: "ball", hands: "two", intercept },
+      catchParams,
       {
         subject: "receiver",
         at: { x: 0, y: 0, z: 1.57 },

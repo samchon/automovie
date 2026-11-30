@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanCatchObject,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
@@ -59,13 +60,17 @@ export async function stockCourtPassFixture(): Promise<IStockCourtPassFixture> {
       .stand({ hold: 0.1 });
   }
   const receive = AutoMovieMotionHumanChain.subject("receiver")
-    .stageCatch(
-      { partner: "pass", ball: "ball", hands: "two", intercept: 0.4 },
-      "receipt",
-    )
+    .stageCatch(CATCH, "receipt")
     .stand({ hold: 0.1 });
-  return { body, ball, cast, chestPass, receive };
+  return { body, ball, cast, chestPass, receive, catchParams: CATCH };
 }
+
+const CATCH = {
+  partner: "pass",
+  ball: "ball",
+  hands: "two",
+  intercept: 0.4,
+} as const satisfies IAutoMovieMotionHumanCatchObject.IStageParams;
 
 interface IStockCourtPassFixture {
   body: IAutoMovieMotionHumanBody;
@@ -78,4 +83,5 @@ interface IStockCourtPassFixture {
   ): IAutoMovieMotionHumanPerformer;
   chestPass(gather: number, height: number): AutoMovieMotionHumanChain;
   receive: AutoMovieMotionHumanChain;
+  catchParams: typeof CATCH;
 }

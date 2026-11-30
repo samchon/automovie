@@ -171,14 +171,13 @@ export async function test_motions_sport_two_foot_vertical_contest(): Promise<vo
     0,
   );
 
-  const legacy = resolve(
-    ready.jump({ to: { x: 0, y: 0, z: 0.04 }, apex }, "oneFoot"),
-  );
-  const ordinary = legacy.segments("a").find((each) => each.id === "oneFoot")!;
+  const ordinary = AutoMovieMotionHumanJump.jump.plan({
+    ...jump.context,
+    params: { to: { x: 0, y: 0, z: 0.04 }, apex },
+  });
   assert.equal(
-    ordinary.plan.contacts.filter(
-      (each) => each.kind === "plant" && each.from === 0,
-    ).length,
+    ordinary.contacts.filter((each) => each.kind === "plant" && each.from === 0)
+      .length,
     1,
   );
 
