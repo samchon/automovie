@@ -22,7 +22,8 @@ import { restCrossedArms } from "./restCrossedArms";
  *   runs down the thigh, so the fingers point down.
  * - `hip`: the palm on the side of the pelvis, raised from the hip region by
  *   half the hip-to-waist height, midway to the waist, fingers forward along
- *   the iliac crest (the region's +X), elbow out (akimbo).
+ *   the iliac crest (the right region's +X, the left's -X, the regions being
+ *   mirrored), elbow out (akimbo).
  * - `crossed`: each palm on the front of the other upper arm, fingers round
  *   its outside, the right forearm over and in front of the left, at the
  *   place `restCrossedArms` sets with both upper arms, stated on the chest so
@@ -81,7 +82,13 @@ export function restGoal(
           axes: "world",
         },
         align: "contact",
-        offset: { position: ORIGIN, rotation: TOWARD_X },
+        // The two hip regions mirror each other, so the turn that points the
+        // right fingers forward along the crest is the region's +X, the left's
+        // its -X.
+        offset: {
+          position: ORIGIN,
+          rotation: side === "right" ? TOWARD_X : TOWARD_MINUS_X,
+        },
       };
     case "crossed":
       return {
