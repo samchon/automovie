@@ -1,6 +1,7 @@
 import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
+  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMoviePrimitiveShape,
   IAutoMovieRigidTransform,
@@ -74,7 +75,7 @@ export namespace ArchetypeShapes {
           ...base,
           kind: "hull",
           points,
-          hull: AutoMovieEnginePhysicalHullFaces.build(points),
+          hull: hullOf(cell, points),
         });
         continue;
       }
@@ -120,7 +121,7 @@ export namespace ArchetypeShapes {
               ...base,
               kind: "hull",
               points,
-              hull: AutoMovieEnginePhysicalHullFaces.build(points),
+              hull: hullOf(shape, points),
             });
           }
           break;
@@ -133,7 +134,7 @@ export namespace ArchetypeShapes {
             ...base,
             kind: "hull",
             points,
-            hull: AutoMovieEnginePhysicalHullFaces.build(points),
+            hull: hullOf(shape, points),
           });
           break;
         }
@@ -172,3 +173,31 @@ function ring(radius: number, y: number): IAutoMovieVector3[] {
     },
   );
 }
+
+/*
+ * The faces of a hulled collider's local points, built once for the record
+ * that fixes them (a convex cell, or a cylinder's or cone's primitive) and
+ * shared by every collider read from it: a mounted motion reads a model's
+ * colliders at every snapshot, and the points, hence the faces, never change
+ * with the part's transform. Jolt's `ShapeSettings::Create` keeps the shape it
+ * built for a settings record the same way (`mCachedResult`; JoltPhysics
+ * 7f019b7, Jolt/Physics/Collision/Shape/ConvexHullShape.cpp:37). The keys are
+ * weak, so a hull lives no longer than its record.
+ * Parameter key: The record the points are read from.
+ * Parameter points: Its local points.
+ * Returns: The hull.
+ */
+function hullOf(
+  key: object,
+  points: readonly IAutoMovieVector3[],
+): IAutoMoviePhysicalHullFaces.IHull {
+  let hull: IAutoMoviePhysicalHullFaces.IHull | undefined = HULLS.get(key);
+  if (hull === undefined)
+    HULLS.set(key, (hull = AutoMovieEnginePhysicalHullFaces.build(points)));
+  return hull;
+}
+
+/*
+ * The hulls built so far, by the record their points are read from.
+ */
+const HULLS: WeakMap<object, IAutoMoviePhysicalHullFaces.IHull> = new WeakMap();

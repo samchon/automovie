@@ -108,22 +108,38 @@ export function prepareArticulatedRig<Bone extends string>(
       for (const node of ordered) {
         const parent: IAutoMovieTransform =
           node.parent === null ? origin : world.get(node.parent)!;
-        const motion: IMotion = jointMotion(
-          node,
-          joints.get(node.bone),
-          values.get(node.bone),
-        );
-        const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          node.rest.translation,
-          AutoMovieEngineQuaternion.rotateVector(
-            node.rest.rotation,
-            motion.translation,
-          ),
-        );
-        const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-          node.rest.rotation,
-          motion.rotation,
-        );
+        const rotation: Rotation | undefined = joints.get(node.bone);
+        const travel: number | undefined = values.get(node.bone);
+
+        // A link given no rotation and no travel takes the same local frame
+        // at every read: kept from its first such read, as Godot's
+        // Skeleton3D keeps each bone's local pose until its pose is set
+        // (`pose_cache_dirty`, `get_bone_pose`; godot 7c97c29,
+        // scene/3d/skeleton_3d.cpp:896-936, 995). A rest motion its limit
+        // refuses throws and keeps nothing, so every read refuses it.
+        const unmoved: boolean =
+          rotation === undefined &&
+          (travel === undefined || Object.is(travel, 0));
+        let still: ILocal | undefined = unmoved ? node.still : undefined;
+        if (still === undefined) {
+          const motion: IMotion = jointMotion(node, rotation, travel);
+          still = {
+            offset: AutoMovieEngineVector3.add(
+              node.rest.translation,
+              AutoMovieEngineQuaternion.rotateVector(
+                node.rest.rotation,
+                motion.translation,
+              ),
+            ),
+            local: AutoMovieEngineQuaternion.multiply(
+              node.rest.rotation,
+              motion.rotation,
+            ),
+          };
+          if (unmoved) node.still = still;
+        }
+        const offset: IAutoMovieVector3 = still.offset;
+        const local: IAutoMovieQuaternion = still.local;
 
         // Finite operands can overflow during composition. Admit the actual
         // world frame before a descendant or the caller can consume it.
@@ -160,6 +176,21 @@ interface IPrepared<Bone extends string> {
   parent: Bone | null;
   rest: IAutoMovieTransform;
   joint: IJoint;
+
+  /*
+   * The link's local frame with no rotation and no travel, once a read has
+   * composed it.
+   */
+  still?: ILocal;
+}
+
+/*
+ * A link's offset from its parent and local rotation, both in the parent's
+ * frame.
+ */
+interface ILocal {
+  offset: IAutoMovieVector3;
+  local: IAutoMovieQuaternion;
 }
 
 /*
