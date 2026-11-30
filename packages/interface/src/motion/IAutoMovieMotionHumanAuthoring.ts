@@ -226,7 +226,8 @@ export namespace IAutoMovieMotionHumanAuthoring {
    * A goal the trunk keeps within reach over a window of the action: the lean
    * leaves 0 at `from`, holds the least lean that reaches the goal from `at` to
    * `until`, and is back at 0 at `to`, minimum-jerk on both ramps. Every second
-   * is since the action's start, in the order `from <= at <= until <= to`.
+   * is since the action's start, in the order `from <= at <= read <= until <=
+   * to`.
    */
   export interface ILean {
     /** The goal. */
@@ -243,6 +244,14 @@ export namespace IAutoMovieMotionHumanAuthoring {
 
     /** The last second the goal is held within reach; `to` when absent. */
     until?: number;
+
+    /**
+     * The last second whose goal the lean reads. From it to `until` the lean
+     * keeps the one it needed there, unchanged, as a hold whose base and goal
+     * are fixed keeps its pose: a handle gripped at `at` and held past the
+     * action is read at `at` alone. `until` when absent.
+     */
+    read?: number;
 
     /** The second the lean is back at 0. */
     to: number;

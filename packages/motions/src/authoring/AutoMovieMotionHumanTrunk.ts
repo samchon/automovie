@@ -266,16 +266,19 @@ export namespace AutoMovieMotionHumanTrunk {
    * contact led by the neck is `head`'s. Both are closed forms on the posture
    * so far at that second, so the lean follows the goal and straightens as it
    * comes nearer. Before `at` the goal's hinge is the one at `at`, and after
-   * `until` the one at `until`. The hinge at a second is the largest over the
-   * goals of each goal's hinge times its weight there: 0 at `from`, rising
-   * minimum-jerk to 1 at `at`, 1 until `until`, falling back to 0 at `to`. The
-   * weight's rate is 0 at `at` and `until`, but a goal that moves through them
-   * carries its own rate into the lean. The hip joints stay where they are, so
-   * the legs keep their goals.
+   * `read` (`until` when absent) the one at `read`: a hold whose base and goal
+   * are fixed keeps its pose, so a goal read at `at` alone holds one lean. The
+   * hinge at a second is the largest over the goals of each goal's hinge times
+   * its weight there: 0 at `from`, rising minimum-jerk to 1 at `at`, 1 until
+   * `until`, falling back to 0 at `to`. The weight's rate is 0 at `at` and
+   * `until`, but a goal that moves through them carries its own rate into the
+   * lean. The hip joints stay where they are, so the legs keep their goals.
    *
-   * When the act is prepared, each goal's largest need over its hold is found
-   * on a grid of 16 intervals refined by Brent's method (Brent 1973), and the
-   * goal is refused there if the hips' flexion cannot give it.
+   * When the act is prepared, each goal's hinges at `at` and at `read` are
+   * solved once, and its largest need from `at` to `read` is found on a grid of
+   * 16 intervals refined by Brent's method (Brent 1973), the goal refused there
+   * if the hips' flexion cannot give it. A sample reads the goal only strictly
+   * between `at` and `read`.
    *
    * The part is one `aim`-stage modifier on the root and the trunk, named
    * `trunk.within`, and lists no `leans` of its own; it reports the default
@@ -385,6 +388,11 @@ export namespace AutoMovieMotionHumanTrunk {
         };
       },
     );
+    // Each goal's hinge at `at` and at `read`, solved once when the act is
+    // prepared on the same reader every write reads: the lean holds the one
+    // at `at` while it rises and the one at `read` after it, so a sample
+    // reads the goal only between them.
+    const ends: { at: number; read: number }[] = [];
     const modifier: IAutoMovieMotionHumanModifier = {
       name: "trunk.within",
       stage: "aim",
@@ -392,7 +400,7 @@ export namespace AutoMovieMotionHumanTrunk {
       influence,
       prepare: (prepare: IAutoMovieMotionHumanModifier.IPrepare): void =>
         props.leans.forEach(
-          (lean: IAutoMovieMotionHumanAuthoring.ILean, i: number): void =>
+          (lean: IAutoMovieMotionHumanAuthoring.ILean, i: number): void => {
             admitWithin(
               context,
               lean,
@@ -400,7 +408,31 @@ export namespace AutoMovieMotionHumanTrunk {
               prepare.before,
               `leans[${i}].goal.target`,
               wristGoals[i],
-            ),
+            );
+            const at: number = needed(
+              context,
+              lean,
+              reaches[i]!,
+              prepare.before,
+              lean.at,
+              wristGoals[i],
+            );
+            const read: number = readOf(lean);
+            ends[i] = {
+              at,
+              read:
+                read === lean.at
+                  ? at
+                  : needed(
+                      context,
+                      lean,
+                      reaches[i]!,
+                      prepare.before,
+                      read,
+                      wristGoals[i],
+                    ),
+            };
+          },
         ),
       write: (
         write: IAutoMovieMotionHumanModifier.IWrite,
@@ -412,23 +444,27 @@ export namespace AutoMovieMotionHumanTrunk {
             i: number,
           ): number => {
             const weight: number = held(lean, write.seconds);
-            return weight === 0
-              ? most
-              : Math.max(
-                  most,
-                  weight *
-                    needed(
+            if (weight === 0) return most;
+            const read: number = readOf(lean);
+            const seconds: number = Math.min(
+              read,
+              Math.max(lean.at, write.seconds),
+            );
+            const end: { at: number; read: number } | undefined = ends[i];
+            const need: number =
+              end !== undefined && seconds === lean.at
+                ? end.at
+                : end !== undefined && seconds === read
+                  ? end.read
+                  : needed(
                       context,
                       lean,
                       reaches[i]!,
                       write.before,
-                      Math.min(
-                        lean.until ?? lean.to,
-                        Math.max(lean.at, write.seconds),
-                      ),
+                      seconds,
                       wristGoals[i],
-                    ),
-                );
+                    );
+            return Math.max(most, weight * need);
           },
           0,
         );
@@ -1700,6 +1736,14 @@ function hips(
 }
 
 /*
+ * The last second whose goal a lean reads (`ILean.read`): `until` when absent,
+ * `to` when that is absent too.
+ */
+function readOf(lean: IAutoMovieMotionHumanAuthoring.ILean): number {
+  return lean.read ?? lean.until ?? lean.to;
+}
+
+/*
  * A goal's held weight at a second: 0 at its `from`, minimum-jerk to 1 at
  * `at`, 1 until `until` (`to` when absent), back to 0 at `to`.
  */
@@ -1854,10 +1898,11 @@ function needed(
 
 /*
  * Refuse a hand goal no hinge within the hips' flexion keeps within reach at
- * some second of its hold. The hinge the goal needs is read on a grid of
- * `GRID` intervals over the hold; the grid's largest is refined by Brent's
- * method between its neighbours, so a peak between grid seconds is found, and
- * the second of the largest need is judged by the hinge's own refusal.
+ * some second it is read, `at` to `read`; past `read` the lean keeps the hinge
+ * read there. The hinge the goal needs is read on a grid of `GRID` intervals
+ * over those seconds; the grid's largest is refined by Brent's method between
+ * its neighbours, so a peak between grid seconds is found, and the second of
+ * the largest need is judged by the hinge's own refusal.
  */
 function admitWithin(
   context: IAutoMovieMotionHumanActionContext,
@@ -1867,7 +1912,7 @@ function admitWithin(
   field: string,
   held?: IWithinHeld,
 ): void {
-  const until: number = lean.until ?? lean.to;
+  const until: number = readOf(lean);
   function need(seconds: number): number {
     return HumanTrunkPose.hingeNeeded(
       context.body,

@@ -1446,7 +1446,8 @@ function planArm(
  * the law builds first; the entry posture when absent), the posture the reach
  * check at prepare reads, climbing the ladder in order: a lean is listed for the act's one
  * trunk solve, from the stage's reach to the upright instant (the arm's return,
- * or the action's end); a lowering is the least upright crouch
+ * or the action's end), held to the action's end at the need read at the
+ * arrival for a last stage the arm stays on; a lowering is the least upright crouch
  * (`AutoMovieMotionHumanTrunk.crouch`) that sinks the shoulder within reach;
  * a turn the least turn of the trunk about the vertical
  * (`AutoMovieMotionHumanTrunk.turn`) that swings it within reach; a rise the
@@ -1592,6 +1593,27 @@ function recourse(
       const at: number = props.phases.at(stage.at);
       const until: number =
         stage.until === undefined ? at : props.phases.at(stage.until);
+      // A last stage the arm stays on holds its goal to the action's end
+      // (`course.relax`), so the lean serving it holds as long. Its need is
+      // read at the arrival alone and kept, as a hold whose base and goal are
+      // fixed keeps its pose (`ILean.read`).
+      const kept: boolean =
+        stage.until === undefined &&
+        i === props.stages.length - 1 &&
+        course.end === undefined;
+      const goal: IAutoMovieMotionHumanReach.IGoalStage<string>["goal"] =
+        stage.goal;
+      function leaning(from: number): IAutoMovieMotionHumanAuthoring.ILean {
+        return {
+          goal,
+          side: props.side,
+          from,
+          at,
+          until: kept ? course.relax : Math.max(at, until),
+          ...(kept ? { read: at } : {}),
+          to: Math.max(upright, kept ? course.relax : until),
+        };
+      }
       // A goal on the performer's own body moves with the posture the act
       // gives it (a palm on a thigh the act's crouch lowers), so the entry
       // posture says nothing of whether it is reached; the arm's planner
@@ -1609,15 +1631,7 @@ function recourse(
       // on the posture beneath (none when none is needed), and every other
       // goal is judged at prepare on that posture.
       if (props.recourse !== undefined) {
-        if (props.recourse.includes("lean"))
-          leans.push({
-            goal: stage.goal,
-            side: props.side,
-            from: opened,
-            at,
-            until: Math.max(at, until),
-            to: Math.max(upright, until),
-          });
+        if (props.recourse.includes("lean")) leans.push(leaning(opened));
         opened = until;
         openedName = stage.until ?? stage.at;
         return;
@@ -1669,14 +1683,7 @@ function recourse(
       );
       for (const rung of ladder) {
         if (rung === "lean") {
-          leans.push({
-            goal: stage.goal,
-            side: props.side,
-            from: reached,
-            at,
-            until: Math.max(at, until),
-            to: Math.max(upright, until),
-          });
+          leans.push(leaning(reached));
           return;
         }
         if (rung === "lower") {
