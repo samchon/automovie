@@ -2,6 +2,7 @@ import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
   IAutoMovieHumanSkeleton,
+  IAutoMoviePhysicalProfile,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -11,6 +12,7 @@ import { applyHumanPolygonPose } from "./applyHumanPolygonPose";
 import { buildHumanPolygonModule } from "./buildHumanPolygonModule";
 import { buildHumanPolygonParts } from "./buildHumanPolygonParts";
 import { createHumanPolygonPalette } from "./createHumanPolygonPalette";
+import { declareHumanPolygonExclusions } from "./declareHumanPolygonExclusions";
 import { prepareHumanPolygonPresentation } from "./prepareHumanPolygonPresentation";
 import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors";
 
@@ -38,8 +40,9 @@ import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors
  * left. Its bounds describe the emitted polygon, before the posed transform.
  * The caller may attach a face to `head.object` in that same local frame.
  * Parameter output: Generated bones and placements.
- * Parameter options: Optional display colours keyed by emitted bone name and
- * authored cues sampled on the shot-local source clock.
+ * Parameter options: Optional display colours keyed by emitted bone name,
+ * authored cues sampled on the shot-local source clock and the body's contact
+ * profile, whose never-colliding pairs of its own parts the drawing declares.
  * Returns: Owned surface, actual bone/mesh registries, pose/palette ports,
  * generating sections, head attachment and cleanup. Local probe points use
  * registered rest point minus the corresponding rest joint; actor-root
@@ -273,6 +276,8 @@ export function buildHumanPolygon(
         new Set(partMeshes.keys()),
       );
     setPartColors(options.partColors);
+    if (options.profile !== undefined)
+      declareHumanPolygonExclusions(object, partMeshes, options.profile);
     applyHumanPolygonPose(object, bindings, required, output, chestDepth);
   } catch (error: unknown) {
     dispose({ error });
@@ -321,6 +326,12 @@ interface IBuildHumanPolygonOptions {
    * time-based drawing.
    */
   presentation?: AutoMovieRenderHumanPolygon.IPresentation;
+  /*
+   * The body's contact profile, whose never-colliding segment pairs the
+   * drawing declares for the placed-scene collision check
+   * (`declareHumanPolygonExclusions`).
+   */
+  profile?: IAutoMoviePhysicalProfile;
 }
 
 interface IBuildHumanPolygonRetirementFailure {

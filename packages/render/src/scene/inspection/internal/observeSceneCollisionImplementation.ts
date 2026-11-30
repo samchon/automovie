@@ -17,12 +17,18 @@ import { resolveCollisionHit } from "./resolveCollisionHit";
  * interval violations. The caller supplies its active world layers.
  *
  * Every drawn object of a layer is collected once and the Engine layer search
- * proposes candidate pairs. Displayed shapes that only touch within the native
- * query's precision are clear. Any other candidate is confirmed by a drawn
- * surface point inside the other part's solid beyond the allowance at that
- * point, or cleared when both directions are searched completely; a budget or a
- * missing solid leaves it unresolved with its reason. Every unresolved row
- * inherits the layer's delivery requirement.
+ * proposes candidate pairs. A pair a jointed body declares never colliding
+ * (`AutoMovieRenderCollisionSource.bindExclusions`: one link's parts, a
+ * joint's two links, its profile's declared pairs) is dropped before its
+ * witness search, as Bullet's near callback asks `needsCollision` between the
+ * broad and narrow phases (bullet3 `d3afe76`,
+ * `btCollisionDispatcher.cpp:158-182, 236`), and each declaring body reports
+ * one excluded row; every other pair of its parts is searched. Displayed shapes that only touch within
+ * the native query's precision are clear. Any other candidate is confirmed by
+ * a drawn surface point inside the other part's solid beyond the allowance at
+ * that point, or cleared when both directions are searched completely; a
+ * budget or a missing solid leaves it unresolved with its reason. Every
+ * unresolved row inherits the layer's delivery requirement.
  * Parameter props: The clock, layers, contact query, refinement and work limits.
  * Returns: Findings and coverage rows for the frame.
  */
@@ -155,6 +161,8 @@ function observeLayer(
     );
   for (const group of result.internalGroups)
     report(key("group", group.kind, group.id), "excluded", group.kind);
+  for (const body of collected.bodies)
+    report(key("body", body), "excluded", "jointed-body");
   for (const pair of result.unavailablePairs)
     report(
       key("frame", pair.first, pair.second),
@@ -166,6 +174,7 @@ function observeLayer(
   const solidOf: findCollisionWitness.IProps["solidOf"] =
     findCollisionWitness.createSolidLookup(byId, collected.surfaces);
   for (const hit of result.findings) {
+    if (collected.exclusions.get(hit.first)?.has(hit.second) === true) continue;
     const paths = [hit.first, hit.second];
     const identity: string = key("frame", ...paths);
     const location = { paths, basis: "static" as const };
@@ -240,6 +249,7 @@ function observeLayer(
           part.group === undefined ? [] : [[part.id, part.group]],
       ),
     ),
+    exclusions: collected.exclusions,
     budget,
     key,
     report,

@@ -12,7 +12,8 @@ import { createCollisionFinding } from "./createCollisionFinding";
  *
  * Each cell takes its allowed depth from the layer's whole-part named windows
  * active over the entire closed cell; a window that starts or ends inside the
- * cell defers it, and pairs inside one managed group are excluded. Without
+ * cell defers it, and pairs inside one managed group or declared never
+ * colliding by a jointed body are excluded. Without
  * certified cells, every deformable body and the layer as a whole disclose
  * their motion between frames as unverified, without holding a required layer
  * back.
@@ -22,7 +23,16 @@ import { createCollisionFinding } from "./createCollisionFinding";
 export function observeSweptCollision(
   props: observeSweptCollision.IProps,
 ): void {
-  const { sweeps, allowances, groups, budget, key, report, findings } = props;
+  const {
+    sweeps,
+    allowances,
+    groups,
+    exclusions,
+    budget,
+    key,
+    report,
+    findings,
+  } = props;
   if (sweeps === undefined) {
     // Disclosure of motion no source certified, not an obligation the layer
     // declared, so it never holds a required layer back.
@@ -68,6 +78,10 @@ export function observeSweptCollision(
       group.kind === other.kind
     ) {
       report(identity, "excluded", group.kind, undefined, location);
+      continue;
+    }
+    if (exclusions.get(paths[0])?.has(paths[1]) === true) {
+      report(identity, "excluded", "jointed-body", undefined, location);
       continue;
     }
     const allowance: number | "split" = cellAllowance(
@@ -172,6 +186,11 @@ export namespace observeSweptCollision {
      * The managed group of each collected part.
      */
     readonly groups: ReadonlyMap<string, Collision.IGroup>;
+    /*
+     * The parts each collected part never collides with, both ways: the pairs
+     * jointed bodies declared (`collectCollisionParts`' `exclusions`).
+     */
+    readonly exclusions: ReadonlyMap<string, ReadonlySet<string>>;
     /*
      * Interval work the frame may still spend.
      */

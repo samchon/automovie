@@ -1,5 +1,6 @@
 import type {
   IAutoMovieHumanSkeleton,
+  IAutoMoviePhysicalProfile,
   IAutoMoviePolygonBodyCue,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionRenderLayer,
@@ -112,6 +113,15 @@ export namespace AutoMovieRenderHumanPolygon {
     partColors?: Readonly<Record<string, number>>;
   /** Source pose, actor frame and authored polygon cues for time-based drawing. */
     presentation?: IPresentation;
+    /**
+     * The body's contact profile (`IAutoMovieHumanCanonicalBody.IBody.profile`
+     * of the body the bones come from). The drawing declares the pairs of its
+     * own parts the profile never lets collide: the parts of one segment, a
+     * joint's two segments and the profile's declared pairs. The placed-scene
+     * collision check skips those pairs and still compares every other pair.
+     * Omitted, every pair of the drawing's parts is compared.
+     */
+    profile?: IAutoMoviePhysicalProfile;
   }
 
   /** Inputs for building and sampling one polygon actor within a compiled shot. */
@@ -193,8 +203,10 @@ export namespace AutoMovieRenderHumanPolygon {
    * The caller may attach a face to `head.object` in that same local frame.
    *
    * @param output Generated bones and placements.
-   * @param options Optional display colours keyed by emitted bone name and
-   *   authored cues sampled on the shot-local source clock.
+   * @param options Optional display colours keyed by emitted bone name,
+   *   authored cues sampled on the shot-local source clock and the body's
+   *   contact profile, whose never-colliding pairs of its own parts the
+   *   drawing declares for the placed-scene collision check.
    * @returns Owned surface, actual bone/mesh registries, pose/palette ports,
    *   generating sections, head attachment and cleanup. Local probe points use
    *   registered rest point minus the corresponding rest joint; actor-root

@@ -116,6 +116,61 @@ export namespace AutoMovieRenderCollisionSource {
   }
 
   /**
+   * Record the pairs of a jointed body's drawn parts that never collide with
+   * each other: the parts of one link, the two links a joint connects and the
+   * pairs the body's contact profile declares. Every other pair of its parts,
+   * and every pair with another object, is still checked. This is MuJoCo's
+   * contact filter (`filterBodyPair`, mujoco `da8449a`,
+   * `src/engine/engine_collision_driver.c:514-557`: one body's geoms, a body
+   * and its parent, and the model's `<exclude>` pairs) and Bullet's multibody
+   * link filter (`btMultiBodyLinkCollider::checkCollideWithOverride`, bullet3
+   * `d3afe76`, `btMultiBodyLinkCollider.h:74-131`).
+   *
+   * The record keeps each part's uuid, plain data that survives Three's JSON
+   * clone of userData; a clone's parts carry new uuids, so it reads as no
+   * exclusion and every pair of the clone is checked.
+   *
+   * @param root The body's drawing root.
+   * @param pairs Pairs of drawn part objects under the root.
+   */
+  export function bindExclusions(
+    root: THREE.Object3D,
+    pairs: Iterable<readonly [THREE.Object3D, THREE.Object3D]>,
+  ): void {
+    const record: [string, string][] = [];
+    for (const [a, b] of pairs) record.push([a.uuid, b.uuid]);
+    root.userData[EXCLUSIONS] = record;
+  }
+
+  /**
+   * Read the never-colliding part pairs recorded on a jointed body's root
+   * (`bindExclusions`).
+   *
+   * @param root A visible object.
+   * @returns The recorded pairs whose parts are still under the root, or
+   *   undefined when none was recorded.
+   */
+  export function exclusions(
+    root: THREE.Object3D,
+  ): readonly (readonly [THREE.Object3D, THREE.Object3D])[] | undefined {
+    const record: readonly (readonly [string, string])[] | undefined =
+      root.userData[EXCLUSIONS];
+    if (record === undefined) return undefined;
+    const byUuid: Map<string, THREE.Object3D> = new Map();
+    root.traverse((object: THREE.Object3D): void => {
+      byUuid.set(object.uuid, object);
+    });
+    const pairs: [THREE.Object3D, THREE.Object3D][] = [];
+    for (const [a, b] of record) {
+      const first: THREE.Object3D | undefined = byUuid.get(a);
+      const second: THREE.Object3D | undefined = byUuid.get(b);
+      if (first !== undefined && second !== undefined)
+        pairs.push([first, second]);
+    }
+    return pairs;
+  }
+
+  /**
    * Read the drawn members recorded on an instanced batch.
    *
    * @param mesh A visible instanced mesh.
@@ -150,6 +205,12 @@ const KEY: string = "automovieCollisionSource";
  * assembly.
  */
 const ASSEMBLY: string = "automovieCollisionAssembly";
+
+/*
+ * The userData key of a jointed body's never-colliding part pairs on its root,
+ * each pair as its parts' uuids (`bindExclusions`).
+ */
+const EXCLUSIONS: string = "automovieCollisionExclusions";
 
 /*
  * One part of a rigid assembly record: its uuid and built placement.

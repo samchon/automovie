@@ -17,13 +17,15 @@ import { readCollisionMesh } from "./readCollisionMesh";
  * around its solver segments, with its drawn tube as the surface. Open surfaces
  * and custom vertex programs remain unsupported with a reason. Each mesh is
  * named by its unique entity path, so identities stay the same from frame to
- * frame.
+ * frame. A jointed body's recorded never-colliding pairs
+ * (`AutoMovieRenderCollisionSource.bindExclusions`) are returned by the
+ * identities of their collected parts, read once per declaring root.
  * Parameter layer: The placed layer and its source-owned identities.
  * Parameter budget: Posed-vertex allowance charged when a surface is read, and an
  * optional part allowance charged per collected part; collection stops when
  * the parts run out.
- * Returns: Parts in traversal order, posed surfaces by part and unsupported
- * reasons by part.
+ * Returns: Parts in traversal order, posed surfaces by part, unsupported
+ * reasons by part and the declared exclusions.
  */
 export function collectCollisionParts(
   layer: collectCollisionParts.ILayer,
@@ -37,6 +39,7 @@ export function collectCollisionParts(
     ReadonlyMap<string, readonly THREE.Object3D[]>
   > = new Map();
   const meshes: ICollectCollisionPartsMesh[] = [];
+  const declarations: ICollectCollisionPartsDeclaration[] = [];
   const pending: ICollectCollisionPartsPendingItem[] = [{ object: layer.root }];
   while (pending.length) {
     const { object, assembly: outer } = pending.pop()!;
@@ -47,6 +50,10 @@ export function collectCollisionParts(
       for (const part of opaque) parts.push(part);
       continue;
     }
+    const pairs:
+      | readonly (readonly [THREE.Object3D, THREE.Object3D])[]
+      | undefined = AutoMovieRenderCollisionSource.exclusions(object);
+    if (pairs !== undefined) declarations.push({ root: object, pairs });
     // A built rigid model whose parts still hold their built placement owns
     // its internal pairs; nesting alone never does.
     const members: ReadonlySet<THREE.Object3D> | undefined =
@@ -90,6 +97,7 @@ export function collectCollisionParts(
     if (reason !== undefined) reasons.set(part.id, reason);
   };
   let truncated: boolean = false;
+  const identities: Map<THREE.Object3D, string> = new Map();
   for (const { mesh, group } of meshes) {
     if (budget.parts !== undefined && budget.parts <= 0) {
       truncated = true;
@@ -108,6 +116,7 @@ export function collectCollisionParts(
       throw new Error(
         `Drawn mesh "${identity}" repeats a path its source already supplied`,
       );
+    identities.set(mesh, identity);
     const cord: AutoMovieRenderCollisionSource.ICord | undefined =
       AutoMovieRenderCollisionSource.cord(mesh);
     if (cord !== undefined)
@@ -127,7 +136,38 @@ export function collectCollisionParts(
       );
   }
   if (budget.parts !== undefined && budget.parts < 0) truncated = true;
-  return { parts, surfaces, reasons, truncated };
+
+  // Each declared pair by the identities of its two collected parts, both
+  // ways; a pair with a part not collected (hidden, past the part allowance
+  // or not found in a clone) has nothing to exclude, and a body with no such
+  // pair is not reported.
+  const exclusions: Map<string, Set<string>> = new Map();
+  const bodies: string[] = [];
+  function exclude(first: string, second: string): void {
+    const set: Set<string> | undefined = exclusions.get(first);
+    if (set === undefined) exclusions.set(first, new Set([second]));
+    else set.add(second);
+  }
+  for (const { root, pairs } of declarations) {
+    let any: boolean = false;
+    for (const [a, b] of pairs) {
+      const first: string | undefined = identities.get(a);
+      const second: string | undefined = identities.get(b);
+      if (first === undefined || second === undefined) continue;
+      exclude(first, second);
+      exclude(second, first);
+      any = true;
+    }
+    if (any)
+      bodies.push(
+        AutoMovieRenderInspectionPath.entityPathOf({
+          root: layer.root,
+          object: root,
+          frontiers,
+        }),
+      );
+  }
+  return { parts, surfaces, reasons, truncated, exclusions, bodies };
 }
 
 /*
@@ -267,12 +307,28 @@ export namespace collectCollisionParts {
      * collected.
      */
     readonly truncated: boolean;
+    /*
+     * The parts each part never collides with, by part identity, both ways:
+     * the pairs jointed bodies declared
+     * (`AutoMovieRenderCollisionSource.bindExclusions`).
+     */
+    readonly exclusions: ReadonlyMap<string, ReadonlySet<string>>;
+    /*
+     * Entity paths of the visible roots whose declared exclusions name at
+     * least one pair of collected parts, in traversal order.
+     */
+    readonly bodies: readonly string[];
   }
 }
 
 interface ICollectCollisionPartsBudget {
   posedVertices: number;
   parts?: number;
+}
+
+interface ICollectCollisionPartsDeclaration {
+  root: THREE.Object3D;
+  pairs: readonly (readonly [THREE.Object3D, THREE.Object3D])[];
 }
 
 interface ICollectCollisionPartsMesh {

@@ -306,7 +306,9 @@ function readInstant(
 /*
  * External pairs whose motion over the span can carry one through the other:
  * moving more than half the thinner part's thickness, with overlapping swept
- * bounds. Sorted sweep on X keeps the search near-linear.
+ * bounds. A pair inside one managed group, or one a jointed body declares
+ * never colliding (`collectCollisionParts`' `exclusions`), is not external.
+ * Sorted sweep on X keeps the search near-linear.
  */
 function candidates(
   first: ILayerState,
@@ -331,6 +333,7 @@ function candidates(
       const b = swept[j]!;
       if (b.box.min.x > a.box.max.x) break;
       if (a.group !== undefined && a.group === b.group) continue;
+      if (last.collected.exclusions.get(a.id)?.has(b.id) === true) continue;
       if (!AutoMovieEngineGeometry.subjectBoxesOverlap(a.box, b.box)) continue;
       const moved: number =
         readCollisionMotion.displacement(
