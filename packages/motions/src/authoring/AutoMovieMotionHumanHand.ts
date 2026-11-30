@@ -58,6 +58,13 @@ interface IClosingApproach {
 
 type DigitAngles = NonNullable<IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone]>;
 
+interface IClosingDigitTrack {
+  bone: AutoMovieHumanoidBone;
+  entry: DigitAngles;
+  open: DigitAngles;
+  held: DigitAngles;
+}
+
 /*
  * Bind both ends of each digit segment and fit their shared aperture instant.
  * A clinical angle moves by its displacement times the minimum-jerk share.
@@ -76,7 +83,7 @@ function prepareClosingApproach(
   seconds: number,
 ) => IAutoMovieMotionHumanPosture {
   const zero: DigitAngles = [0, 0, 0];
-  const tracks = [];
+  const tracks: IClosingDigitTrack[] = [];
   let openingTravel: number = 0;
   let closingTravel: number = 0;
   for (const bone of digits) {
