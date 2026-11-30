@@ -6,7 +6,6 @@ import {
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanAuditTangleModel,
-  IAutoMovieMotionHumanColliders,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -154,16 +153,21 @@ export namespace HumanArmTrajectoryLinks {
     frame: IAutoMovieMotionHumanArmGeometry.IFrame,
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
   ): Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> {
+    // The placement's own solids (`HumanArmShapes.placedColliders`), in the
+    // same collider and shape order, built once for every reader.
+    const placedColliders: S.IPlacedColliders = S.placedColliders(
+      frame,
+      placed,
+    );
     const out: Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> = new Map();
+    let index: number = 0;
     for (const collider of frame.colliders) {
-      const pose: IAutoMovieMotionHumanColliders.IPlaced["pose"] =
-        S.colliderPose(collider, placed);
       let list: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined = out.get(
         collider.part,
       );
-      for (const shape of collider.shapes) {
+      for (let s: number = 0; s < collider.shapes.length; ++s) {
         if (list === undefined) out.set(collider.part, (list = []));
-        list.push(AutoMovieEnginePhysics.physicalShapeGjkSolid(pose, shape));
+        list.push(placedColliders.solid(index++));
       }
     }
     return out;

@@ -134,10 +134,12 @@ export namespace HumanArmTrajectoryOverlap {
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
     for (let a: number = 0; a < 2; ++a) {
-      const theirs: IAutoMovieMotionHumanArmGeometry.IShape[] = S.colliders(
+      const other: S.IPlacedColliders = S.placedColliders(
         c.frames[1 - a]![k]!,
         placed[1 - a]!,
       );
+      const theirs: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
+        other.shapes;
       const owners: readonly HumanArmTrajectoryShapeOwners.Owner[] =
         HumanArmTrajectoryShapeOwners(c.frames[1 - a]![k]!.colliders);
 
@@ -187,13 +189,10 @@ export namespace HumanArmTrajectoryOverlap {
         hand: near("hand"),
       };
       const solids: (AutoMovieEnginePhysicsGjkTypes.ISolid | undefined)[] =
-        theirs.map((shape, i) =>
+        theirs.map((_shape, i) =>
           certifies &&
           (screened.upper[i] || screened.lower[i] || screened.hand[i])
-            ? AutoMovieEnginePhysics.physicalShapeGjkSolid(
-                shape.pose,
-                shape.shape,
-              )
+            ? other.solid(i)
             : undefined,
         );
       for (const link of HumanArmTrajectoryLinks(c, a, k, own)) {
@@ -331,10 +330,8 @@ export namespace HumanArmTrajectoryOverlap {
   ): Map<number, IEmbedded> {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
     const out: Map<number, IEmbedded> = new Map();
-    const mine: IAutoMovieMotionHumanArmGeometry.IShape[] = S.colliders(
-      frame,
-      placed,
-    );
+    const own: S.IPlacedColliders = S.placedColliders(frame, placed);
+    const mine: readonly IAutoMovieMotionHumanArmGeometry.IShape[] = own.shapes;
     const owners: readonly HumanArmTrajectoryShapeOwners.Owner[] =
       HumanArmTrajectoryShapeOwners(frame.colliders);
     const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
@@ -342,9 +339,7 @@ export namespace HumanArmTrajectoryOverlap {
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
     const solids: AutoMovieEnginePhysicsGjkTypes.ISolid[] = certifies
-      ? mine.map((shape) =>
-          AutoMovieEnginePhysics.physicalShapeGjkSolid(shape.pose, shape.shape),
-        )
+      ? mine.map((_shape, i) => own.solid(i))
       : [];
     // Each segment's sphere screens the corners before its shapes.
     const centres: Record<
