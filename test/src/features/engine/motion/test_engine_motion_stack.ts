@@ -9,21 +9,22 @@ import { TestValidator } from "@nestia/e2e";
 type Modifier = IAutoMovieMotionModifier<"x", number>;
 
 /**
- * The modifier stack orders modifiers by stage and then list order, weighs
- * each by its influence, and moves the pose so far toward each output by that
+ * The modifier stack orders modifiers by stage and then list order, weighs each
+ * by its influence, and moves the pose so far toward each output by that
  * weight.
  *
  * On a scalar pose, with probe modifiers that set or add a number:
  *
  * Scenarios:
  *
- * 1. `order` puts the stages in run order and keeps the list order within a
- *    stage: layer-a, aim, layer-b, warp give warp, aim, layer-a, layer-b.
- * 2. `weight` is 0 outside the window, the peak on the plateau, half the
- *    peak at a ramp's midpoint, and the peak at once where a ramp is 0.
+ * 1. `order` puts the stages in run order and keeps the list order within a stage:
+ *    layer-a, aim, layer-b, warp give warp, aim, layer-a, layer-b.
+ * 2. `weight` is 0 outside the window, the peak on the plateau, half the peak at a
+ *    ramp's midpoint, and the peak at once where a ramp is 0.
  * 3. `apply` blends each output by its weight in run order: from 1, a full
- *    set-to-5 then a half-weight add-4 give 5 + 0.5·4 = 7; with `count` 1
- *    only the first runs (5); a modifier of weight 0 is never written.
+ *    set-to-5 then a half-weight add-4 give 5 + 0.5·4 = 7; with `count` 1 only
+ *    the first runs (5); a modifier of weight 0 is never written.
+ * 4. A zero-width influence has its peak at the authored instant only.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the order, the weight's values and the blend.
  * @evidence contracts/development/testing.md#behavioral-verification Orders, weighs and applies probe modifiers on a scalar pose.
@@ -65,8 +66,7 @@ export function test_engine_motion_stack(): void {
   const weight = (
     seconds: number,
     influence: IAutoMovieMotionInfluence = window,
-  ): number =>
-    AutoMovieEngineMotionStack.weight(influence, seconds);
+  ): number => AutoMovieEngineMotionStack.weight(influence, seconds);
   TestValidator.predicate(
     "the weight's closed-form values",
     weight(0.5) === 0 &&
@@ -75,6 +75,20 @@ export function test_engine_motion_stack(): void {
       Math.abs(weight(1.25) - 0.5) < 1e-12 &&
       Math.abs(weight(2.75) - 0.5) < 1e-12 &&
       weight(1, { ...window, rise: 0, peak: 0.4 }) === 0.4,
+  );
+  const instant: IAutoMovieMotionInfluence = {
+    from: 2,
+    to: 2,
+    rise: 0,
+    fall: 0,
+    peak: 0.5,
+  };
+  TestValidator.predicate(
+    "an instant owns its exact time in shuffled reads",
+    weight(2.25, instant) === 0 &&
+      weight(2, instant) === 0.5 &&
+      weight(1.75, instant) === 0 &&
+      weight(2, instant) === 0.5,
   );
 
   let silent: number = 0;
@@ -107,8 +121,7 @@ export function test_engine_motion_stack(): void {
         after: number,
         __: readonly "x"[],
         w: number,
-      ): number =>
-        before + (after - before) * w,
+      ): number => before + (after - before) * w,
     });
   TestValidator.predicate(
     "each output blends by its weight in run order",

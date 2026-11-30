@@ -22,6 +22,8 @@ import { nclose } from "../../internal/predicates";
  * 1. A plan exists with 16 triangles (an annulus of 8 + 8 boundary vertices).
  * 2. Each triangle has positive chart area and a phase span under half a period.
  * 3. The areas sum to the band's 1 x 2 pi.
+ * 4. When every pair across the two cycles is already occupied, the planner
+ *    reports that visibility left the component without an admitted bridge.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names periodic bridging with rotated starts, metric scale, positive orientation and chart area.
  * @evidence contracts/development/testing.md#behavioral-verification Triangulates the actual winding bands under several offsets and walks the emitted chart triangles.
@@ -91,6 +93,26 @@ export function test_engine_geometry_solid_mesh_bridge(): void {
         `${label} total`,
         nclose(total, period, 1e-12 * period),
       );
+      if (offset === 0 && scale === 1) {
+        const occupied: Set<string> = new Set();
+        for (let a: number = 0; a < n; ++a)
+          for (let b: number = n; b < 2 * n; ++b) occupied.add(`${a}/${b}`);
+        const blocked: IAutoMovieSolidMeshPlan.IResult =
+          AutoMovieEngineSolidMeshPlan.triangulate(
+            points,
+            constraints,
+            (u: number): boolean => u > 0 && u < 1,
+            period,
+            true,
+            occupied,
+          );
+        TestValidator.predicate(
+          "occupying every inter-cycle edge exhausts the bridge search",
+          !blocked.success &&
+            blocked.reason ===
+              "visibility left a kept boundary without an admitted component bridge",
+        );
+      }
     }
 
   const invalid: IAutoMovieResult<IAutoMovieSolidMeshPlan.IPlan> =

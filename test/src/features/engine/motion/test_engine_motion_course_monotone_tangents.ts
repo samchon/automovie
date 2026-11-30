@@ -24,6 +24,7 @@ import { TestValidator } from "@nestia/e2e";
  *    backward, does not overshoot 5 m before settling back onto it.
  * 3. Just after the hold the entity faces +X, the way it then moves, so the hold's
  *    facing is the motion's.
+ * 4. A repeated or decreasing sample time is refused before reading geometry.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the monotone region, the sample passes, the no-dip property and the facing after a hold.
  * @evidence contracts/development/testing.md#behavioral-verification Plans a timed course through the public owner and samples its states densely.
@@ -84,5 +85,31 @@ export function test_engine_motion_course_monotone_tangents(): void {
   TestValidator.predicate(
     "the entity faces +X as it leaves the hold",
     forward.x > 0.999 && Math.abs(forward.z) < 0.05,
+  );
+
+  let geometryReads: number = 0;
+  for (const seconds of [1, 0]) {
+    const invalid: IAutoMovieMotionCourse.IResult =
+      AutoMovieEngineMotionCourse.timed([
+        {
+          seconds: 1,
+          get x(): number {
+            ++geometryReads;
+            return 0;
+          },
+          z: 0,
+        },
+        { seconds, x: 1, z: 0 },
+      ]);
+    TestValidator.equals(
+      `a sample at ${seconds} cannot follow a sample at 1`,
+      invalid.success ? undefined : invalid.axis,
+      "samples[1].seconds",
+    );
+  }
+  TestValidator.equals(
+    "invalid times preclude reading geometry",
+    geometryReads,
+    0,
   );
 }

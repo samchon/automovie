@@ -16,6 +16,7 @@ import { nclose } from "../../internal/nclose";
  * 4. A large start coalesces every sample that rounds to either endpoint.
  * 5. Opposite finite ends retain their binary quarter-grid even when their total
  *    span or a local offset exceeds binary64.
+ * 6. A backwards window or zero rate is refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names exact start and end samples, whole and partial intervals, a zero-width singleton, duplicate coalescing, and a very wide finite span.
  * @evidence contracts/development/testing.md#behavioral-verification Calls `windowSampleTimes` with explicit windows and rates. It checks the whole integer and extreme grids, the count or terminal sample in the fractional cases, and the singleton for zero length.
@@ -75,5 +76,11 @@ export function test_engine_motion_window_sample_times(): void {
     "half-scaled arithmetic preserves all seven long-window sample instants",
     wide.length === expected.length &&
       expected.every((time, index): boolean => nclose(wide[index]!, time, 0)),
+  );
+  TestValidator.error("a backwards window is refused", () =>
+    AutoMovieEngineMotionSampling.windowSampleTimes(3, 2, 24),
+  );
+  TestValidator.error("a nonempty window with zero rate is refused", () =>
+    AutoMovieEngineMotionSampling.windowSampleTimes(2, 3, 0),
   );
 }

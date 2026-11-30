@@ -25,10 +25,9 @@ import { vclose } from "../../internal/vclose";
  * 2. Level links keep the identity rotation; tangent links about `+X` keep
  *    identity along `+Z` and turn `+Z` onto `+Y` up the riser, with their up
  *    toward `−Z`.
- * 3. Links spaced `length / n` apart stay that far apart along the loop at
- *    every second, and a zero-length segment inside the path is skipped.
- * 4. Reads are a pure function of time: shuffled and repeated reads agree
- *    bitwise.
+ * 3. Links spaced `length / n` apart stay that far apart along the loop at every
+ *    second. The outgoing tangent owns a corner with repeated vertices.
+ * 4. Reads are a pure function of time: shuffled and repeated reads agree bitwise.
  * 5. A path of one vertex and a path with no length are refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the station law, wrap-around both ways, level and tangent orientation, spacing, zero-length segments, determinism and refusals.
@@ -79,7 +78,11 @@ export function test_engine_motion_conveyor_band(): void {
   TestValidator.predicate(
     "tangent links turn up the riser",
     vclose(
-      AutoMovieEngineQuaternion.rotateVector(riser.rotation, { x: 0, y: 0, z: 1 }),
+      AutoMovieEngineQuaternion.rotateVector(riser.rotation, {
+        x: 0,
+        y: 0,
+        z: 1,
+      }),
       { x: 0, y: 1, z: 0 },
       1e-12,
     ) &&
@@ -96,25 +99,50 @@ export function test_engine_motion_conveyor_band(): void {
 
   // 3. Spacing, with a zero-length segment in the path.
   const repeated: IAutoMovieMotionConveyor.IPrepared = prepared({
-    path: [rectangle[0]!, rectangle[1]!, rectangle[1]!, rectangle[2]!, rectangle[3]!],
+    path: [
+      rectangle[0]!,
+      rectangle[1]!,
+      rectangle[1]!,
+      rectangle[2]!,
+      rectangle[3]!,
+    ],
     travel: (seconds: number): number => 0.5 * seconds,
-    orientation: { type: "level" },
+    orientation: { type: "tangent", axis: { x: 1, y: 0, z: 0 } },
   });
+  const turn: IAutoMovieTransform = repeated.frame(10, 0);
+  TestValidator.predicate(
+    "a repeated corner faces along the outgoing riser at the exact station",
+    vclose(turn.translation, { x: 0, y: 0, z: 10 }, 0) &&
+      vclose(
+        AutoMovieEngineQuaternion.rotateVector(turn.rotation, {
+          x: 0,
+          y: 0,
+          z: 1,
+        }),
+        { x: 0, y: 1, z: 0 },
+        1e-12,
+      ),
+  );
   const count: number = 11;
   for (const seconds of [0, 1.3, 7.77, 40])
     for (let i: number = 0; i < count; ++i) {
       const station: number = (i * repeated.length) / count;
-      const expected: IAutoMovieVector3 = level.frame(station, seconds).translation;
-      if (!vclose(repeated.frame(station, seconds).translation, expected, 1e-12))
+      const expected: IAutoMovieVector3 = level.frame(
+        station,
+        seconds,
+      ).translation;
+      if (
+        !vclose(repeated.frame(station, seconds).translation, expected, 1e-12)
+      )
         TestValidator.predicate(`link ${i} at ${seconds} s`, false);
     }
   TestValidator.predicate(
     "links keep their spacing along the loop",
     nclose(
-      ((((level.frame(2, 3).translation.z - level.frame(0, 3).translation.z) %
+      (((level.frame(2, 3).translation.z - level.frame(0, 3).translation.z) %
         22) +
         22) %
-        22),
+        22,
       2,
       1e-12,
     ),

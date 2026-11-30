@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineMotionLead,
+  AutoMovieEngineMotionTrajectory,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -27,6 +28,7 @@ import { vclose } from "../../internal/vclose";
  *    tangent there.
  * 3. A zero station rides the holder exactly (rigid handles).
  * 4. Reads are pure: a shuffled, repeated order gives the same roots.
+ * 5. The outgoing segment owns a turn after a pause at the same arc length.
  */
 export function test_engine_motion_lead(): void {
   // 1. Straight.
@@ -107,5 +109,49 @@ export function test_engine_motion_lead(): void {
     seconds.every((s: number, i: number): boolean =>
       vclose(circle.root(s).position, first[i]!.position, 0),
     ),
+  );
+
+  const tick: number =
+    AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+  let plannedReads: number = 0;
+  const corner: IAutoMovieMotionLead.IStationed =
+    AutoMovieEngineMotionLead.prepare({
+      path: (time: number): IAutoMovieVector3 => {
+        ++plannedReads;
+        const step: number = time / tick;
+        return {
+          x: Math.min(1, step / 2),
+          y: 0,
+          z: Math.max(0, (step - 4) / 2),
+        };
+      },
+      distance: 1,
+      from: 0,
+      to: 8 * tick,
+    });
+  const facingZ: IAutoMovieRigidTransform["rotation"] = {
+    x: 0,
+    y: 0,
+    z: 0,
+    w: 1,
+  };
+  for (const [step, position, rotation] of [
+    [6, { x: 1, y: 0, z: 0 }, facingZ],
+    [0, { x: 0, y: 0, z: 0 }, facingX],
+    [7, { x: 1, y: 0, z: 0.5 }, facingZ],
+    [5, { x: 0.5, y: 0, z: 0 }, facingX],
+    [6, { x: 1, y: 0, z: 0 }, facingZ],
+  ] as const) {
+    const read: IAutoMovieRigidTransform = corner.root(step * tick);
+    TestValidator.predicate(
+      `the paused corner's station and orientation at tick ${step}`,
+      vclose(read.position, position, 1e-12) &&
+        qclose(read.rotation, rotation, 1e-12),
+    );
+  }
+  TestValidator.equals(
+    "the holder is read at the nine plan knots",
+    plannedReads,
+    9,
   );
 }

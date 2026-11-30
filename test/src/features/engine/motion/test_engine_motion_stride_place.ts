@@ -17,10 +17,10 @@ import { nclose } from "../../internal/nclose";
  *
  * Scenarios:
  *
- * 1. A carrier walking straight at 1.5 m/s with stances 1-1.6 s, 2.2-2.8 s and 3 s
- *    on for good plants each foot under the mount at its stance's middle second
- *    (1.3 s, 2.5 s, and 4 s, the middle of the last stance's part of a window
- *    ending at 5 s).
+ * 1. A carrier walking straight at 1.5 m/s with stances 1-1.6 s, 2.2-2.8 s, and
+ *    two at 3 s plants each foot under the mount at its stance's middle second
+ *    (1.3 s, 2.5 s, 3 s, and 4 s, the middle of the last stance's part of the
+ *    window ending at 5 s).
  * 2. Before the first stance the foot stands on its first plant; at the middle of
  *    a swing it is halfway between the plants at the lift height.
  * 3. Windows read from a steady cycle's footfall give the same stances and samples
@@ -31,6 +31,8 @@ import { nclose } from "../../internal/nclose";
  * 5. No window, a window that lifts before it lands, a window that lands before
  *    the last one lifts, a negative lift and a planned window that ends before
  *    it starts are refused.
+ * 6. At a shared touchdown, the lasting stance owns the exact second after a
+ *    zero-width stance at the same time.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the neutral-point plants over given windows, the stand before the first window, the swing's midpoint, the agreement with `plan` and every refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Calls `place` and `plan` on a literal carrier and a constant-frequency cycle and reads the returned stances and samples.
@@ -52,6 +54,7 @@ export function test_engine_motion_stride_place(): void {
     stances: [
       { start: 1, end: 1.6 },
       { start: 2.2, end: 2.8 },
+      { start: 3, end: 3 },
       { start: 3, end: Infinity },
     ],
     lift: 0.1,
@@ -62,7 +65,7 @@ export function test_engine_motion_stride_place(): void {
   const plan: IAutoMovieMotionStride.IPlan = placed.value;
   TestValidator.predicate(
     "each plant is the mount at its stance's middle second",
-    [1.3, 2.5, 4].every(
+    [1.3, 2.5, 3, 4].every(
       (middle: number, k: number): boolean =>
         nclose(plan.stances[k]!.position.z, 1.5 * middle + 0.5, 1e-12) &&
         nclose(plan.stances[k]!.position.x, 0.2, 1e-12) &&
@@ -84,6 +87,13 @@ export function test_engine_motion_stride_place(): void {
         1e-12,
       ) &&
       nclose(swing.position.y, 0.1, 1e-12),
+  );
+  const touchdown: IAutoMovieMotionStride.IFoot = plan.sample(3);
+  TestValidator.predicate(
+    "the lasting stance owns the exact shared touchdown",
+    touchdown.planted &&
+      touchdown.stance === 3 &&
+      nclose(touchdown.position.z, 6.5, 1e-12),
   );
 
   const cycle: IAutoMovieMotionCycle.IPlanned =
