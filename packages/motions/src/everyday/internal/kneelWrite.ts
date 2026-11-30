@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -148,7 +148,7 @@ export function kneelWrite(scope: kneelWrite.IScope): kneelWrite.Write {
         solved.forward,
       );
     } else root = fixed(u);
-    const placed: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanLean.tip(
+    const placed: IAutoMovieMotionHumanPosture = HumanTrunkPose.tip(
       body,
       { ...posture, root, yaw },
       pitch,

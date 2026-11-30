@@ -804,8 +804,24 @@ function entityOf(
     target.type === "segment"
   )
     return target.entity ?? context.subject;
+  // A place on the performer's own body is read on its posture so far, so it
+  // rides that body as a site does.
+  if (target.type === "place" && BODY_PLACES.has(target.name))
+    return context.subject;
   return undefined;
 }
+
+/*
+ * The places of `IAutoMovieMotionFrameTarget.IPlace` that lie on the
+ * performer's own body, read on its posture so far.
+ */
+const BODY_PLACES: ReadonlySet<IAutoMovieMotionFrameTarget.IPlace["name"]> =
+  new Set<IAutoMovieMotionFrameTarget.IPlace["name"]>([
+    "clasp",
+    "behindHead",
+    "chinOnFists",
+    "aboveKnee",
+  ]);
 
 /*
  * Whether the context knows an id as a performer.

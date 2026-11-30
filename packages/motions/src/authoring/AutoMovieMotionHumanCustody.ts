@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -13,6 +16,8 @@ import type {
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanPutDown,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
@@ -1050,6 +1055,110 @@ export namespace AutoMovieMotionHumanCustody {
                 from: back / duration,
               }),
             )),
+      ],
+    });
+  }
+
+  /**
+   * Looses a prop that rests on a launcher the hand holds back (an arrow on a
+   * drawn string, a dart in a blowpipe): at the instant the hand opens, the
+   * prop leaves along its own line from one of its points to another, at the
+   * launcher's speed plus the releasing hand's velocity.
+   *
+   * Use it for a prop the hand does not hold itself; a prop in hand is
+   * `launch`'s. The speed is the launcher's (a bow's `launchSpeed` at the
+   * string's travel), which the law reads from the launcher's archetype.
+   *
+   * Inputs: `phases` and `at`, the loosing instant; `prop`, the loosed prop;
+   * `side`, the releasing hand; `from` and `to`, the prop's points whose line
+   * it flies along; `speed`, metres per second along that line, not negative.
+   *
+   * Result: the launch record, read at `at` on the composed posture: the prop's
+   * own frame there, and its velocity. It claims no channel.
+   *
+   * Refusals: `parameter` (axis `speed`) for a negative or non-finite speed;
+   * `affordance` (axis `from` or `to`) for a point the prop does not declare.
+   * No variation.
+   *
+   * Source: a free projectile leaving its launcher along its shaft.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the instant, the prop, the hand, its line and
+   *   the speed.
+   * @returns The part.
+   */
+  export function loose<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCustody.ILoose<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    if (!(Number.isFinite(props.speed) && props.speed >= 0))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "speed",
+        value: props.speed,
+        feasible: { kind: "range", minimum: 0, maximum: null, unit: "m/s" },
+        reason: "a loosed prop leaves at a finite speed that is not negative",
+        fix: "give the launcher's launch speed in metres per second",
+      });
+    const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
+    const local = (
+      axis: "from" | "to",
+    ): IAutoMovieVector3 => {
+      const point: IAutoMovieMotionHumanProp["points"][string] | undefined =
+        reader.prop.points[props[axis]];
+      if (point === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "affordance",
+          axis,
+          value: `${props.prop}.${props[axis]}`,
+          feasible: {
+            kind: "alternatives",
+            values: Object.keys(reader.prop.points),
+          },
+          reason: `${props.prop} has no point named ${props[axis]}`,
+          fix: "name points the loosed prop declares",
+        });
+      return point.point;
+    };
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(local("to"), local("from")),
+    );
+    const at: number = props.phases.at(props.at);
+    return part({
+      attachments: [
+        {
+          type: "launch",
+          prop: props.prop,
+          seconds: at,
+          resolve: (
+            posture: IAutoMovieMotionHumanPrimitive.Reader,
+          ): IAutoMovieMotionPropLaunch => {
+            const frame: IAutoMovieRigidTransform = reader.frame(
+              context.start + at,
+            );
+            const hand: IAutoMovieVector3 = AutoMovieMotionHumanFrame.sample(
+              context,
+              {
+                target: { type: "link", link: `${props.side}Hand` },
+                seconds: at,
+                before: posture,
+              },
+            ).velocity;
+            return {
+              prop: props.prop,
+              seconds: at,
+              point: frame.position,
+              rotation: frame.rotation,
+              velocity: AutoMovieEngineVector3.add(
+                hand,
+                AutoMovieEngineVector3.scale(
+                  AutoMovieEngineQuaternion.rotateVector(frame.rotation, along),
+                  props.speed,
+                ),
+              ),
+            };
+          },
+        },
       ],
     });
   }

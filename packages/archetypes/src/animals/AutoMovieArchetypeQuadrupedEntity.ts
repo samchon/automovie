@@ -8,6 +8,7 @@ import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEffector,
   IAutoMovieEntity,
+  IAutoMovieLinkBody,
   IAutoMovieModelPart,
   IAutoMovieMotionSlot,
   IAutoMoviePrimitiveGeometry,
@@ -18,9 +19,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeConvexCell } from "../core/AutoMovieArchetypeConvexCell";
+import { AutoMovieArchetypeMass } from "../core/AutoMovieArchetypeMass";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
+import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
 import { QuadrupedJoints } from "./quadruped/QuadrupedJoints";
 import { QuadrupedRecord } from "./quadruped/QuadrupedRecord";
 import { QuadrupedScapula } from "./quadruped/QuadrupedScapula";
@@ -54,8 +58,13 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
    *   it rides: a contact the species nods with the head
    *   (`ISpecies.noddingContacts`) rides the head, every other contact the
    *   trunk, at the frame it has at rest.
-   * - **Bodies:** none; the link masses a support check would read are not
-   *   produced, so every link is massless.
+   * - **Bodies:** one per link that draws a part. Each bar's link carries its
+   *   own bar and the accessories that ride it, the nodding tack on the head
+   *   and the rest on the trunk, so `AutoMovieEngineEntity.draw` moves every
+   *   part with its link. A link's mass is the sum of its parts' masses as the
+   *   producer distributed the animal's (`AutoMovieArchetype.masses`, the
+   *   species' cited segment shares where it has them, else by volume), so the
+   *   links weigh the whole animal; its centre is its parts', in its frame.
    *
    * @param animal An animal a quadruped producer built, at rest.
    * @returns The admitted entity, with the animal's id and the `quadruped`
@@ -147,7 +156,7 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
       id: animal.id,
       profile: "quadruped",
       rig,
-      bodies: [],
+      bodies: bodies(animal, species, rig, rest),
       sites,
       slots: lowered.slots.filter((slot: IAutoMovieMotionSlot.ISlot): boolean =>
         kept.has(slot.site),
@@ -158,6 +167,82 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
     AutoMovieEngineEntity.prepare(entity);
     return entity;
   }
+}
+
+/*
+ * The links' bodies: each bar's link carries its own bar and the accessories
+ * that ride it (`QuadrupedCarriage`), the nodding tack on the head and the
+ * rest on the trunk; its mass is the sum of its parts' masses as the producer
+ * distributed the animal's mass (`AutoMovieArchetype.masses`), so the links
+ * weigh the whole animal, and its centre is theirs, weighted by those masses,
+ * in the link's frame.
+ */
+function bodies<Affordance extends string, Dimension extends string>(
+  animal: AutoMovieArchetype<Affordance, Dimension>,
+  species: AutoMovieArchetypeQuadruped.ISpecies,
+  rig: IAutoMovieArticulatedRig<AutoMovieQuadrupedLink>,
+  rest: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>,
+): IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] {
+  const ids: ReadonlySet<string> = new Set(
+    animal.parts.map((part: IAutoMovieModelPart): string => part.id),
+  );
+  const carried: Map<AutoMovieQuadrupedLink, string[]> = new Map(
+    rig.bones.map(
+      (
+        bone: IAutoMovieArticulatedRig.IBone<AutoMovieQuadrupedLink>,
+      ): [AutoMovieQuadrupedLink, string[]] => [
+        bone.bone,
+        ids.has(bone.bone) ? [bone.bone] : [],
+      ],
+    ),
+  );
+  for (const [part, bone] of Object.entries(
+    QuadrupedCarriage.of(animal, species).parts,
+  ))
+    carried.get(bone === "neck" ? "head" : "trunk")!.push(part);
+  const masses: Readonly<Record<string, number>> = animal.masses;
+  const result: IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] = [];
+  for (const [link, parts] of carried) {
+    if (parts.length === 0) continue;
+    const mass: number = parts.reduce(
+      (sum: number, id: string): number => sum + (masses[id] ?? 0),
+      0,
+    );
+    const own: IAutoMovieModelPart[] = animal.parts.filter(
+      (part: IAutoMovieModelPart): boolean => parts.includes(part.id),
+    );
+    const centre: IAutoMovieVector3 | null =
+      mass > 0
+        ? AutoMovieArchetypeMass.of(
+            own,
+            mass,
+            {},
+            Object.fromEntries(
+              parts.map((id: string): [string, number] => [id, masses[id] ?? 0]),
+            ),
+            new Map(
+              [...animal.convexCells].filter(
+                ([id]: [string, AutoMovieArchetypeConvexCell.ICell]): boolean =>
+                  parts.includes(id),
+              ),
+            ),
+          ).centerOfMass
+        : null;
+    result.push({
+      link,
+      body: {
+        mass,
+        centerOfMass:
+          centre === null
+            ? null
+            : local(rest[link], { position: centre, rotation: IDENTITY.rotation })
+                .position,
+      },
+      shapes: [],
+      parts,
+    });
+  }
+  return result;
 }
 
 /* The world origin. */

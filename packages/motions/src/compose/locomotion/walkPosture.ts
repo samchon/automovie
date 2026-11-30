@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLean } from "../internal/AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "../internal/HumanTrunkPose";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -156,7 +156,7 @@ export function walkPosture(
       if (flight !== undefined && adjust !== undefined)
         adjust(side, flight, limbs[`${side}Leg`]!, joints);
     }
-    return AutoMovieMotionHumanLean.pivot(
+    return HumanTrunkPose.pivot(
       body,
       { root, yaw, pitch: 0, roll: 0, joints, limbs },
       { pitch: inclined.pitch, roll: 0 },

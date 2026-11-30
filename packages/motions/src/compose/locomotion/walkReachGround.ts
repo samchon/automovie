@@ -47,6 +47,9 @@ import { walkReachStance } from "./walkReachStance";
  * Parameter pitches: Each foot's pitch its stance rule reached at this instant,
  * solved in preparation (`IGround.pitches`); a foot is then placed at it with
  * no search. Solved here for a side absent.
+ * Parameter round: The share, 0 to 1, of `walkReach.CLAIM` the claims round
+ * over; the gait's amount for a walk, so a stance a walk starts or stops in
+ * is lowered by its plain claim; the full width when absent.
  * Returns: The pelvis and each stance as reached.
  */
 export function walkReachGround(
@@ -67,6 +70,7 @@ export function walkReachGround(
   step?: number,
   solved?: number,
   pitches: Readonly<Partial<Record<AutoMovieHumanSide, number>>> = {},
+  round: number = 1,
 ): walkReach.IGround {
   const { yaw, pivots, hips: upright }: walkReach.IPelvis = planned;
 
@@ -160,15 +164,23 @@ export function walkReachGround(
     if (short === undefined) short = walkReach.prepareShort(body, step);
     return short(joints[side], placed[side].ankle);
   }
+  // The claims round over a width that comes in with the gait, as the
+  // forefoot rocker does: a smooth maximum lies above the plain one wherever
+  // its arguments are within the width of each other, so at full width it
+  // would lower a quiet stance whose legs ask nothing (each knee a few
+  // millimetres short of `walkReachShort.KNEE`). With no gait the lowering is
+  // the plain maximum, so a walk opens and closes on the stance it stands in.
+  const width: number = walkReach.CLAIM * Math.min(1, Math.max(0, round));
   function lowering(): number {
+    if (width === 0) return Math.max(claim("left"), claim("right"), 0);
     return -AutoMovieEngineMotionSampling.smoothMinimum(
       AutoMovieEngineMotionSampling.smoothMinimum(
         -claim("left"),
         -claim("right"),
-        walkReach.CLAIM,
+        width,
       ),
       0,
-      walkReach.CLAIM,
+      width,
     );
   }
   // The lowering is the one that asks for itself: the stances placed against

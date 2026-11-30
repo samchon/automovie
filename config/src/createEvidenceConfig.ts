@@ -15,7 +15,8 @@ interface IEvidencePublishManifest {
 }
 
 /**
- * Builds Evidence claims for the published entries and their local contracts.
+ * Builds Evidence claims that hold the published entries to the shared
+ * development contracts.
  *
  * Resolve declarations through the package's compiler configuration so a moved
  * implementation stays private and a type exposed through a public signature
@@ -37,7 +38,6 @@ export function createEvidenceConfig(
       name: "documentation",
       type: "typescript",
       files,
-      evidenceFiles: ["predicate/**/*.md"],
       reference: {
         type: "markdown",
         root: "../../.agents/skills",
@@ -50,7 +50,6 @@ export function createEvidenceConfig(
       name: "types",
       type: "typescript",
       files,
-      evidenceFiles: ["predicate/**/*.md"],
       symbol: "type",
       reference: {
         type: "markdown",
@@ -66,7 +65,6 @@ export function createEvidenceConfig(
       name: "functions",
       type: "typescript",
       files,
-      evidenceFiles: ["predicate/**/*.md"],
       symbol: "function",
       reference: {
         type: "markdown",

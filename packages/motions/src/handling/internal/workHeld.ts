@@ -42,7 +42,7 @@ import { HumanGrasp } from "./HumanGrasp";
 import { WorkHeldData } from "./WorkHeldData";
 import { admitHeldWork } from "./admitHeldWork";
 import { heldDigits } from "./heldDigits";
-import { pickUp } from "./pickUp";
+import { pickUpPosture } from "./pickUpPosture";
 import { workHeldPush } from "./workHeldPush";
 import { writeWith } from "./writeWith";
 
@@ -269,7 +269,7 @@ function place(
           undefined,
           undefined,
           undefined,
-          pickUp.reaches(context, side),
+          pickUpPosture.reaches(context, side),
         ).wrist
       : holding(prop.rotation);
   const rotation: IAutoMovieQuaternion = chosen.rotation;

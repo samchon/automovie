@@ -32,7 +32,7 @@ import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanTrunkLean } from "./HumanTrunkLean";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { ThrowPotteryData } from "./ThrowPotteryData";
 import { throwPotteryRise } from "./throwPotteryRise";
 
@@ -148,12 +148,12 @@ function plan(
   }
   // The trunk leans over the wheel as little as brings both palms' places,
   // from the wall's start to its top, within the arms.
-  const forward: number = HumanTrunkLean.least(
+  const forward: number = HumanTrunkPose.least(
     context,
     ThrowPotteryData.PAIRS.flatMap(
-      (pair: ThrowPotteryData.IPair): HumanTrunkLean.IWrist[] =>
+      (pair: ThrowPotteryData.IPair): HumanTrunkPose.IWrist[] =>
         [0, rise].map(
-          (lift: number): HumanTrunkLean.IWrist => ({
+          (lift: number): HumanTrunkPose.IWrist => ({
             side: pair.side,
             point: wrist(pair.side, pair.face, lift),
             rotation: turn(pair.side),
@@ -229,9 +229,9 @@ function plan(
     clock.duration,
   );
   const base: IAutoMovieMotionHumanActionPlan = {
-    ...HumanTrunkLean.moving(under, forward),
+    ...HumanTrunkPose.moving(under, forward),
     posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-      HumanTrunkLean.lean(
+      HumanTrunkPose.lean(
         context.body,
         under.posture(seconds),
         forward * clock.envelope(["start", "ready"], ["relax", "end"], seconds),
@@ -276,7 +276,4 @@ function plan(
           to: done / clock.duration,
           support: { kind: "prop", subject: p.wheel },
         }),
-      ),
-    ],
-  };
-}
+  

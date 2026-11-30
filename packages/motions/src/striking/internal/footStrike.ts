@@ -27,8 +27,8 @@ import { STRIKING_RANGES } from "./STRIKING_RANGES";
 /*
  * The foot strikes (`IAutoMovieMotionHumanFootStrike`): the heel or the sole
  * driven onto the target through a chamber and recoiled to the stance
- * (`AutoMovieMotionHumanWeapon.strike`, its wind-up the knee folded), both
- * gloves at the guard.
+ * (`AutoMovieMotionHumanWeapon.strike`, its wind-up the knee raised before
+ * the hips), both gloves at the guard.
  *
  * A side kick turns the body a quarter turn on the support foot's ball so the
  * kicking hip faces the target, a back kick a half turn away, and a spin adds
@@ -146,7 +146,18 @@ function planFootStrike(
       at: "impact",
       to: "end",
       impact: IMPACT,
-      windup: { bend: { type: "preset", preset: "folded" } },
+      // The chamber: the knee raised toward a point a thigh's length before
+      // the hips, at their height.
+      windup: {
+        bend: {
+          type: "pole",
+          target: {
+            type: "offset",
+            of: { type: "root" },
+            transform: { position: { x: 0, y: 0, z: m.thigh }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+        },
+      },
     }),
   ];
   // The body turns on the support ball, the kicking leg free.

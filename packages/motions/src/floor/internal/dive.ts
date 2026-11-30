@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -45,7 +45,7 @@ import { floorEntry } from "../../compose/floor/floorEntry";
  * its lateral axis, leaning back), and placed with its root on a path:
  *
  * - `dive`: a crouch with the feet planted and the knees bending under the
- *   lowered root (`AutoMovieMotionHumanTrunk.preparePlanted`), then a flight
+ *   lowered root (`HumanTrunkPose.preparePlanted`), then a flight
  *   whose hips move `REACH` statures to the side on a parabola `APEX` statures
  *   above the line from take-off to landing, the body turning a quarter about
  *   its forward axis on the way while its joints extend from the crouch's
@@ -283,8 +283,8 @@ export namespace dive {
     // Take-off: crouched on the feet, a third of the way into the shape. The
     // root goes down with the legs planted on the entry's feet, so the knees
     // bend under it instead of the straight legs sinking into the floor.
-    const plant: ReturnType<typeof AutoMovieMotionHumanTrunk.preparePlanted> =
-      AutoMovieMotionHumanTrunk.preparePlanted(
+    const plant: ReturnType<typeof HumanTrunkPose.preparePlanted> =
+      HumanTrunkPose.preparePlanted(
         body,
         {
           left: { ankle: feet.left.ankle, rotation: feet.left.rotation },

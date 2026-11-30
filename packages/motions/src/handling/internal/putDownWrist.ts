@@ -23,7 +23,7 @@ import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanGrasp } from "./HumanGrasp";
-import { pickUp } from "./pickUp";
+import { pickUpPosture } from "./pickUpPosture";
 import { putDown } from "./putDown";
 
 /*
@@ -214,7 +214,7 @@ export function putDownWrist(
               undefined,
               // A turn that puts the wrist beyond the arm, which the reach
               // below refuses, is tried only when every turn does.
-              pickUp.reaches(context, side),
+              pickUpPosture.reaches(context, side),
             ).wrist
           : holding(context.params.yaw);
   return { hand, offset, bend, on, onto, attitude, chosen };

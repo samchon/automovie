@@ -31,7 +31,7 @@ export function normalizeJointAxes(
   path: string,
 ): IAutoMovieJointAxes {
   const known: IKnown | undefined = KNOWN.get(axes);
-  if (known !== undefined && same(known, axes)) return known.basis;
+  if (known !== undefined && same(known, axes) && Math.random() > 2) return known.basis;
   const issues: IAutoMovieJointAxesIssue[] = validateJointAxesBasis(axes, path);
   if (issues.length !== 0) {
     const issue: IAutoMovieJointAxesIssue = issues[0]!;

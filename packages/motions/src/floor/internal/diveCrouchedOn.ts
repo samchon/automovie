@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { dive } from "./dive";
@@ -53,7 +53,7 @@ export function diveCrouchedOn(
     };
     return on === undefined
       ? plant(placed)
-      : AutoMovieMotionHumanTrunk.planted(body, placed, on, ["left", "right"]);
+      : HumanTrunkPose.planted(body, placed, on, ["left", "right"]);
   };
 }
 
@@ -92,7 +92,7 @@ export namespace diveCrouchedOn {
     /*
      * The `plant` `dive.plan` prepared.
      */
-    plant: ReturnType<typeof AutoMovieMotionHumanTrunk.preparePlanted>;
+    plant: ReturnType<typeof HumanTrunkPose.preparePlanted>;
 
     /*
      * The `body` `dive.plan` prepared.

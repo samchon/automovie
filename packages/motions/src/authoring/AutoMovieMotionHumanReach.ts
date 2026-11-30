@@ -794,6 +794,7 @@ interface ITraced {
   frame: IAutoMovieMotionFrameTarget;
   effector: IAutoMovieMotionHumanEffector;
   at: number;
+  until: number;
   points: readonly IAutoMovieVector3[];
   count: number;
 }
@@ -905,7 +906,16 @@ function stages(
         const next: number = last
           ? (back ?? phases.duration)
           : phases.at(props.stages[i + 1]!.at);
-        if (!(previous < at && at < until && (until < next || (last && back === undefined))))
+        // A trace may open the instant the goal before it is reached: the
+        // goal arrives at rest and the path leaves at rest, so the two join.
+        const joined: boolean = i > 0 && props.stages[i - 1]!.type === "goal";
+        if (
+          !(
+            (previous < at || (joined && previous === at)) &&
+            at < until &&
+            (until < next || (last && back === undefined))
+          )
+        )
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: "stages",
@@ -1001,6 +1011,7 @@ function stages(
           frame: stage.frame,
           effector: tracer,
           at,
+          until,
           points: motionHumanTrace.extremes(traced),
           count: traced.points.length,
         });
@@ -1347,6 +1358,55 @@ function recourse(
   }
   props.stages.forEach(
     (stage: IAutoMovieMotionHumanReach.Stage<string>, i: number): void => {
+      // A traced path's farthest point is offered to the act's lean over the
+      // trace, as a goal's target is, so the whole path stays within reach.
+      if (stage.type === "trace") {
+        const trace: ITraced | undefined = (course.traces ?? []).find(
+          (one: ITraced): boolean => one.index === i,
+        );
+        const from: number = opened;
+        opened = trace?.until ?? opened;
+        openedName = stage.until;
+        if (trace === undefined) return;
+        const far: IAutoMovieMotionHumanEffectorGoal = farthest(
+          context,
+          props.side,
+          trace,
+        );
+        const stated: boolean = props.recourse !== undefined;
+        if (stated && !props.recourse!.includes("lean")) return;
+        if (!stated) {
+          const slack: number = measured(
+            context,
+            {
+              limb,
+              side: props.side,
+              target: far.target,
+              seconds: trace.at,
+              effector: trace.effector,
+            },
+            uses,
+          ).slack;
+          if (slack >= 0) return;
+          if (ladder === undefined) {
+            const valued: IAutoMovieMotionHumanDefault.IValued =
+              AutoMovieMotionHumanDefaults.value(context, { key: "reach.recourse" });
+            uses.push(valued.use);
+            ladder = Array.isArray(valued.value)
+              ? (valued.value as readonly IAutoMovieMotionHumanReach.Recourse[])
+              : [];
+          }
+          if (!ladder.includes("lean")) return;
+        }
+        leans.push({
+          goal: far,
+          from,
+          at: trace.at,
+          until: trace.until,
+          to: Math.max(upright, trace.until),
+        });
+        return;
+      }
       if (stage.type !== "goal") return;
       const at: number = props.phases.at(stage.at);
       const until: number =
@@ -1991,17 +2051,74 @@ function judge(
         [],
         before,
       );
-      if (reach.slack < 0)
+      if (reach.slack < 0) {
+        const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+          target: stage.goal.target,
+          seconds: at,
+          before: (seconds: number) => before(seconds),
+        }).position;
+        const shoulder: IAutoMovieVector3 = HumanReachCheck.check(
+          context.body,
+          before(at),
+          `${props.side}Arm`,
+          point,
+        ).root;
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: `stages[${i}].goal.target`,
           value: reach.distance,
           feasible: { kind: "range", minimum: 0, maximum: reach.reach, unit: "m" },
-          reason: `on the posture beneath it at ${at} s, the ${props.side} arm reaches ${mm(reach.reach)} mm from the shoulder within its margin and the target lies ${mm(reach.distance)} mm away`,
+          reason: `stage ${i} ("${stage.at}"): on the posture beneath it at ${at} s, the ${props.side} arm reaches ${mm(reach.reach)} mm from the shoulder at ${place(shoulder)} within its margin and the target at ${place(point)} lies ${mm(reach.distance)} mm away`,
           fix: "bring the target nearer, move the body nearer in the act, or offer the goal to a lean",
         });
+      }
     },
   );
+}
+
+/*
+ * A traced path's point farthest from the arm's shoulder on the entry posture,
+ * at the larger size a pass can be drawn at, as a goal on the path's frame.
+ */
+function farthest(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  trace: ITraced,
+): IAutoMovieMotionHumanEffectorGoal {
+  let best: IAutoMovieVector3 = trace.points[0]!;
+  let distance: number = -Infinity;
+  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
+    target: trace.frame,
+    seconds: trace.at,
+  });
+  for (const point of trace.points) {
+    const world: IAutoMovieVector3 = motionHumanTrace.place(frame, point);
+    const d: number = HumanReachCheck.check(
+      context.body,
+      context.entry.posture,
+      `${side}Arm`,
+      world,
+    ).distance;
+    if (d > distance) {
+      distance = d;
+      best = point;
+    }
+  }
+  return {
+    effector: trace.effector,
+    target: {
+      type: "offset",
+      of: trace.frame,
+      transform: { position: best, rotation: AutoMovieEngineQuaternion.identity() },
+    },
+  };
+}
+
+/*
+ * A world point for a refusal's reason, millimetres: `(x, y, z) mm`.
+ */
+function place(point: IAutoMovieVector3): string {
+  return `(${mm(point.x)}, ${mm(point.y)}, ${mm(point.z)}) mm`;
 }
 
 /*

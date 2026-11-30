@@ -31,7 +31,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { HumanGrasp } from "./HumanGrasp";
 import { HumanGraspRoll } from "./HumanGraspRoll";
 import { heldDigits } from "./heldDigits";
-import { pickUp } from "./pickUp";
+import { pickUpPosture } from "./pickUpPosture";
 
 /*
  * The free hand working a contact of a prop the other hand holds still: the
@@ -122,7 +122,7 @@ export function workHeldPush(
     shoulder,
   );
   const reaches: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean =
-    pickUp.reaches(context, other);
+    pickUpPosture.reaches(context, other);
   const kept: boolean = [start, end].every((travel: number): boolean =>
     reaches({ point: still.wrist(travel), rotation: still.turn }),
   );
@@ -163,12 +163,12 @@ export function workHeldPush(
     "flat",
   ).point;
   for (const travel of [start, end])
-    pickUp.reachable(context, other, wrist(travel));
+    pickUpPosture.reachable(context, other, wrist(travel));
   const holder: IAutoMovieRigidTransform = carry({
     position: holding.worldPosition,
     rotation: holding.worldRotation,
   });
-  pickUp.reachable(context, side, holder.position);
+  pickUpPosture.reachable(context, side, holder.position);
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
     context.body,
     context.entry.posture,

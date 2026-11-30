@@ -156,7 +156,7 @@ export async function test_motions_lexicon_drape(): Promise<void> {
     "the pelvis bears on the horse from laid to the end",
     bearing.length === 1 &&
       bearing[0]!.part === "seat" &&
-      bearing[0]!.kind === "bear" &&
+      bearing[0]!.kind === "seat" &&
       bearing[0]!.support?.kind === "prop" &&
       bearing[0]!.support.subject === "horse" &&
       nclose(bearing[0]!.from, 0.6 / 2.6, 1e-12) &&

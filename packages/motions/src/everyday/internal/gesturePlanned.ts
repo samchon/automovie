@@ -20,7 +20,7 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -83,10 +83,10 @@ export function gesturePlanned(
 
   // A bow: the trunk pitched about the hips by the transport's share of its
   // depth, the hips moved back by the balance shift solved at the deepest
-  // pitch and scaled by the pitch's sine in between (`AutoMovieMotionHumanLean.bow`).
+  // pitch and scaled by the pitch's sine in between (`HumanTrunkPose.bow`).
   const bowing: IAutoMovieMotionHumanPrimitive | undefined =
     p.kind === "bow"
-      ? AutoMovieMotionHumanLean.bow(
+      ? HumanTrunkPose.bow(
           {
             body,
             standing: at0,

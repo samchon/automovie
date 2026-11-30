@@ -1,4 +1,6 @@
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanGetUp } from "./IAutoMovieMotionHumanGetUp";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
@@ -474,5 +476,48 @@ export namespace IAutoMovieMotionHumanBase {
      * act's end.
      */
     route: readonly IFloorStage<Instant>[];
+  }
+
+  /**
+   * A stance a rise from the floor passes through (`IAutoMovieMotionHumanGetUp.Stage`),
+   * or `palmsDown`: lying face down with both palms pressed beside the chest,
+   * taking the upper body's weight before the trunk leaves the floor.
+   */
+  export type RiseStage = IAutoMovieMotionHumanGetUp.Stage | "palmsDown";
+
+  /**
+   * One stage of a rise: the stance the body arrives in at an instant.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IRiseStage<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The stance. */
+    stage: RiseStage;
+
+    /** The instant the body arrives in it. */
+    at: Instant;
+  }
+
+  /**
+   * A rise from the floor to standing, from lying, kneeling or crouched
+   * (`AutoMovieMotionHumanBase.getUp`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IGetUp<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases; the base lasts as long as they do. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The instant the body starts up from its entry. */
+    from: Instant;
+
+    /**
+     * The stances in order, at least one, at rising instants after `from`;
+     * the last is `stood`, reached at the act's end.
+     */
+    route: readonly IRiseStage<Instant>[];
+
+    /** The foot that steps ahead into a half kneel; the right when absent. */
+    lead?: AutoMovieHumanSide;
   }
 }

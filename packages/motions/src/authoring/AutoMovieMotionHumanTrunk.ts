@@ -186,13 +186,15 @@ export namespace AutoMovieMotionHumanTrunk {
                 shift: props.shift ?? 0,
                 weights,
                 influence,
-                ankles: AutoMovieEngineVector3.scale(
-                  AutoMovieEngineVector3.add(
-                    context.entry.feet.left.ankle,
-                    context.entry.feet.right.ankle,
-                  ),
-                  0.5,
-                ),
+                ankle:
+                  share === "ankles"
+                    ? {
+                        left: AutoMovieMotionHumanLimits.of(context).joints
+                          .leftFoot?.flexion,
+                        right: AutoMovieMotionHumanLimits.of(context).joints
+                          .rightFoot?.flexion,
+                      }
+                    : { left: undefined, right: undefined },
               }),
             ],
       defaults: uses,
@@ -1084,8 +1086,10 @@ interface IStated {
   weights: HumanTrunkPose.ISpinal;
   influence: IAutoMovieMotionInfluence;
 
-  /* The planted ankles' midpoint as the act was entered, world metres. */
-  ankles: IAutoMovieVector3;
+  /* Each ankle's flexion range, which bounds a tip about the ankles. */
+  ankle: Readonly<
+    Record<AutoMovieHumanSide, IAutoMovieMotionHumanLimits.IRange | undefined>
+  >;
 }
 
 /*
@@ -1220,6 +1224,10 @@ function stated(
     prepare: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
       const opening: IAutoMovieMotionHumanPosture = before(influence.from);
       direction.prepare(opening, before);
+      // A tip about the ankles turns about the feet where the posture at the
+      // window's opening plants them, so a lean after a step tips about the
+      // feet that step left.
+      if (props.share === "ankles") pivot = ankles(context, opening);
       admit(
         body,
         opening,
@@ -1244,6 +1252,12 @@ function stated(
       const forward: number = angle * Math.cos(azimuth);
       const side: number = angle * Math.sin(azimuth);
       const travel: number = props.shift * weight;
+      if (props.share === "ankles")
+        return HumanTrunkPose.about(
+          posture,
+          (pivot ??= ankles(context, before?.(influence.from) ?? posture)),
+          { pitch: forward, roll: -side },
+        );
       return HumanTrunkPose.settle(
         body,
         shared(body, posture, props, forward, side),
@@ -1275,11 +1289,6 @@ function shared(
 ): IAutoMovieMotionHumanPosture {
   if (props.share === "hips")
     return HumanTrunkPose.pivot(body, posture, { pitch: forward, roll: -side });
-  if (props.share === "ankles")
-    return HumanTrunkPose.about(posture, props.ankles, {
-      pitch: forward,
-      roll: -side,
-    });
   if (props.share === "spine")
     return HumanTrunkPose.bend(body, posture, forward, side, props.weights);
   const pelvis: number = HumanTrunkPose.pelvisPitch(
@@ -1308,11 +1317,23 @@ function admit(
   const cosine: number = Math.cos(radians);
   const sine: number = Math.sin(radians);
   const asked: number = props.angle * props.influence.peak;
-  // The largest angle along this direction each axis allows; a tip about the
-  // ankles turns no joint.
+  // The largest angle along this direction each axis allows.
   let largest: number = Infinity;
-  if (props.share === "ankles") return;
-  if (props.share === "spine") {
+  if (props.share === "ankles") {
+    // A tip about the planted ankles dorsiflexes both (forward) or plantar
+    // flexes them (backward) by its part along the facing: the room is the
+    // least either ankle has left that way from the opening posture.
+    if (Math.abs(cosine) > 0)
+      for (const side of ["left", "right"] as const) {
+        const range: IAutoMovieMotionHumanLimits.IRange | undefined =
+          props.ankle[side];
+        if (range === undefined) continue;
+        const now: number = opening.joints[`${side}Foot`]?.[0] ?? 0;
+        const room: number =
+          cosine > 0 ? range.maximum - now : now - range.minimum;
+        largest = Math.min(largest, Math.max(0, room) / Math.abs(cosine));
+      }
+  } else if (props.share === "spine") {
     if (Math.abs(cosine) > 0)
       largest = Math.min(
         largest,

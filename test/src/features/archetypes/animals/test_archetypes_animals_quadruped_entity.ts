@@ -12,6 +12,8 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieEffector,
   IAutoMovieEntity,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
   IAutoMovieRigidTransform,
   IAutoMovieSite,
   IAutoMovieVector3,
@@ -36,6 +38,8 @@ import { vclose } from "../../internal/vclose";
  * 4. Every site posed at rest lies at its affordance's frame in the model.
  * 5. A root placed 2 m along `+X` and turned a quarter turn moves every sole
  *    rigidly with it.
+ * 6. The link bodies weigh the whole horse, every model part rides exactly one
+ *    link, and the model drawn at rest keeps every part where it is.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the effectors, the soles at rest, the chains, the sites' frames and the rigid root placement checked.
  * @evidence contracts/development/testing.md#behavioral-verification Derives real entities from a built horse and dog and poses them through the engine's entity reader.
@@ -153,6 +157,48 @@ export function test_archetypes_animals_quadruped_entity(): void {
       return vclose(
         placed.effectors[e.id]!.position,
         { x: turned.x + 2, y: turned.y, z: turned.z },
+        1e-9,
+      );
+    }),
+  );
+
+  // 6. Link bodies.
+  const total: number = entity.bodies.reduce(
+    (sum: number, body: IAutoMovieEntity["bodies"][number]): number =>
+      sum + body.body.mass,
+    0,
+  );
+  TestValidator.predicate(
+    "the links weigh the whole horse",
+    Math.abs(total - horse.properties.mass) <= 1e-9 * horse.properties.mass,
+  );
+  const riders: string[] = entity.bodies.flatMap(
+    (body: IAutoMovieEntity["bodies"][number]): string[] => body.parts,
+  );
+  TestValidator.equals(
+    "every part rides exactly one link",
+    [...riders].sort(),
+    horse.parts.map((part: IAutoMovieModelPart): string => part.id).sort(),
+  );
+  const drawn: IAutoMovieModel = AutoMovieEngineEntity.draw(horse, prepared, {
+    root: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    links: {},
+    travels: {},
+  });
+  TestValidator.predicate(
+    "drawn at rest, every part stays where the model has it",
+    drawn.parts.every((part: IAutoMovieModelPart, k: number): boolean => {
+      const own: IAutoMovieVector3 = horse.parts[k]!.transform?.translation ?? {
+        x: 0,
+        y: 0,
+        z: 0,
+      };
+      return vclose(
+        part.transform?.translation ?? { x: 0, y: 0, z: 0 },
+        own,
         1e-9,
       );
     }),

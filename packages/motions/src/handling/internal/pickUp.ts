@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanReach,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,6 +20,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
@@ -106,7 +108,7 @@ function planPickUp(
     : (params.lift ??
       AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" })
         .value);
-  HumanBound.above("lift", lift, -Number.EPSILON, "m");
+  HumanBound.least("lift", lift, 0, "m");
   const grip: IAutoMovieMotionFrameTarget.ISite = {
     type: "site",
     entity: params.prop,

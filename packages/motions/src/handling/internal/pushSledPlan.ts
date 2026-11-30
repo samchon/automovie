@@ -27,7 +27,7 @@ import { walkDelayed } from "../../compose/locomotion/walkDelayed";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { walk } from "../../compose/locomotion/walk";
@@ -107,7 +107,7 @@ export function pushSledPlan(
 
   // The trunk inclined into the push by a hinge at the hips, the pelvis
   // and the spine sharing it by the lumbopelvic rhythm
-  // (`AutoMovieMotionHumanTrunk.sunk`), and the sink onto bent knees, both
+  // (`HumanTrunkPose.sunk`), and the sink onto bent knees, both
   // read from the handles (`pushSledStance`), a share of the way in.
   const stance: pushSledStance.IStance = pushSledStance.solved(
     body,
@@ -122,7 +122,7 @@ export function pushSledPlan(
     posture: IAutoMovieMotionHumanPosture,
     share: number,
   ): IAutoMovieMotionHumanPosture {
-    return AutoMovieMotionHumanTrunk.sunk(
+    return HumanTrunkPose.sunk(
       body,
       posture,
       stance.sink * share,

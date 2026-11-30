@@ -28,7 +28,7 @@ import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { pickUp } from "./pickUp";
+import { pickUpPosture } from "./pickUpPosture";
 
 /*
  * The parts a held tool's work shares between `write` and `workHeld`: a surface
@@ -39,7 +39,7 @@ import { pickUp } from "./pickUp";
  * A held tool rides its hand rigidly, so its working point lies at a fixed
  * lever from the wrist for the whole work: the wrist goal is the point less
  * that lever, as `write` aims it, and a point is within reach exactly when that
- * wrist is (`pickUp.reachable`). A drive moves an articulation from where the
+ * wrist is (`pickUpPosture.reachable`). A drive moves an articulation from where the
  * performance has it at the work's start to its target across the work's span,
  * on the clock's stroke progress. A mount sets its prop on the socket at the
  * instant the work ends, so the prop rides from where it lies then
@@ -85,7 +85,7 @@ export namespace writeWith {
     lever: IAutoMovieVector3,
   ): void {
     for (const point of points)
-      pickUp.reachable(
+      pickUpPosture.reachable(
         context,
         side,
         AutoMovieEngineVector3.subtract(point, lever),

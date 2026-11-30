@@ -869,12 +869,15 @@ export namespace AutoMovieMotionHumanBase {
    * the instant the first step starts; `to`, the instant by which the body has
    * arrived.
    *
-   * Result: the gait law's walk or run shifted to start at `from`, held at its
-   * first posture before and at its last after. Its events (each heel strike,
-   * `lastFootfall`, `arrive`) and contact windows move with it; a foot planted
-   * from the walk's start stays planted from the act's start, and one planted
-   * at the walk's end stays planted to the act's end. The walk's defaults and
-   * variations are reported.
+   * Result: the entry posture held until `from`, then the gait law's walk or
+   * run shifted to start at `from`, its feet's midpoint arriving on the
+   * target's floor point, and from the arrival a quiet stand (`stand`) entered
+   * on the walk's last state: the feet keep their last plants while the
+   * pelvis settles over them and sways. Its events (each heel strike,
+   * `lastFootfall`, `arrive`) and contact windows move with the walk; a foot
+   * planted from the walk's start stays planted from the act's start, and one
+   * planted at the walk's end stays planted to the act's end. The walk's
+   * defaults and the walk's and the stand's variations are reported.
    *
    * Refusals: `base` (axis `base`) when the body was not entered standing;
    * `parameter` (axis `from`) when the route takes longer than the window from
@@ -882,9 +885,11 @@ export namespace AutoMovieMotionHumanBase {
    * maximum, or no feasible value when even the act's start is too late (fix:
    * size the travel's phase by `route`); the gait law's own refusals.
    *
-   * Variation: the performer's manner through the gait law.
+   * Variation: the performer's manner through the gait law; the stand's sway
+   * after the arrival, as `stand` varies it.
    *
-   * Source: the gait laws (`walk`, `run`), which own stepping.
+   * Source: the gait laws (`walk`, `run`), which own stepping; the quiet
+   * stance after it as `stand` cites it.
    *
    * @param context The occurrence's context.
    * @param props The route, the phases and the window.
@@ -918,6 +923,23 @@ export namespace AutoMovieMotionHumanBase {
     function shifted(share: number): number {
       return (from + share * seconds) / duration;
     }
+    // From the arrival the body stands quietly on the walk's last plants: the
+    // stand law entered on the walk's final state, so the pelvis settles over
+    // the feet from where the walk left it.
+    const arrival: number = from + seconds;
+    const rest: number = duration - arrival;
+    const settled: IAutoMovieMotionHumanActionPlan | undefined =
+      rest > 0
+        ? standLaw.prepare({
+            ...context,
+            entry: arrived(context, walked.posture(seconds)),
+            params: {},
+          })(rest)
+        : undefined;
+    const variations: NonNullable<IAutoMovieMotionHumanActionPlan["variations"]> = [
+      ...(walked.variations ?? []),
+      ...(settled?.variations ?? []),
+    ];
     return {
       duration,
       events: walked.events.map(
@@ -939,9 +961,7 @@ export namespace AutoMovieMotionHumanBase {
       ),
       base: walked.base ?? { kind: "standing" },
       ...(walked.defaults === undefined ? {} : { defaults: walked.defaults }),
-      ...(walked.variations === undefined
-        ? {}
-        : { variations: walked.variations }),
+      ...(variations.length === 0 ? {} : { variations }),
       // A walk that reads other performers (a station kept in a formation)
       // solves them when the performance prepares the plan.
       ...(walked.prepare === undefined
@@ -954,13 +974,23 @@ export namespace AutoMovieMotionHumanBase {
         projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
         evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
       ): IAutoMovieMotionHumanPosture =>
-        walked.posture(
-          Math.min(seconds, Math.max(0, at - from)),
-          channels,
-          resolution,
-          projection,
-          evaluation,
-        ),
+        at < from
+          ? context.entry.posture
+          : settled !== undefined && at > arrival
+            ? settled.posture(
+                Math.min(at - arrival, rest),
+                channels,
+                resolution,
+                projection,
+                evaluation,
+              )
+            : walked.posture(
+                Math.min(seconds, at - from),
+                channels,
+                resolution,
+                projection,
+                evaluation,
+              ),
     };
   }
 
@@ -1595,10 +1625,4 @@ const ROUTED: WeakMap<
 function running(
   pace: NonNullable<IAutoMovieMotionHumanBase.IRoute["pace"]>,
 ): pace is IAutoMovieMotionHumanGait.RunPace {
-  return pace === "jog" || pace === "run" || pace === "sprint";
-}
-
-/*
- * A heel strike's event name (`<side>HeelStrike<n>`).
- */
-const HEEL_STRIKE: RegExp = /HeelStrike\d+$/;
+  return pace === "jog" || pace === "run" || pace === "sprin

@@ -57,13 +57,20 @@ export function walkSupportHeight(
       hips,
       feet,
     );
+    const amount: number = plan.amount(seconds);
     return walkReachGround(
       body,
       raw,
       frame,
       feet,
       {},
-      walkLeg.ROCKER * plan.amount(seconds),
+      walkLeg.ROCKER * amount,
+      undefined,
+      {},
+      undefined,
+      undefined,
+      {},
+      amount,
     ).root.y;
   }
   // Each double-support height is a constant of the schedule, settled once

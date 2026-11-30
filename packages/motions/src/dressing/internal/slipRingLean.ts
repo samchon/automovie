@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPartnerClear } from "../../compose/internal/AutoMovieMotionHumanPartnerClear";
-import { HumanTrunkLean } from "../../handling/internal/HumanTrunkLean";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 
 /*
  * A ring dresser's leaned and cleared plan (`slipRing`): a presented hand
@@ -54,8 +54,8 @@ export function slipRingLean(
   const asked: IAutoMovieMotionHumanPosture = plan.posture(
     clock.at("strokeEnd"),
   );
-  const wrists: HumanTrunkLean.IWrist[] = [side, steady].flatMap(
-    (arm: AutoMovieHumanSide): HumanTrunkLean.IWrist[] => {
+  const wrists: HumanTrunkPose.IWrist[] = [side, steady].flatMap(
+    (arm: AutoMovieHumanSide): HumanTrunkPose.IWrist[] => {
       const goal: IAutoMovieHumanLimbGoal | undefined =
         asked.limbs[`${arm}Arm`];
       return goal === undefined || goal.on !== undefined
@@ -70,7 +70,7 @@ export function slipRingLean(
     },
   );
   const forward: number =
-    wrists.length === 0 ? 0 : HumanTrunkLean.least(context, wrists);
+    wrists.length === 0 ? 0 : HumanTrunkPose.least(context, wrists);
   // The hinge comes in with the steadying hand's reach and goes out with
   // its return, the first and last arm to move.
   function hinge(seconds: number): number {
@@ -97,7 +97,7 @@ export function slipRingLean(
   const leaned: IAutoMovieMotionHumanActionPlan =
     forward > 0
       ? {
-          ...HumanTrunkLean.moving(plan, forward),
+          ...HumanTrunkPose.moving(plan, forward),
           posture: (
             seconds: number,
             channels?: Parameters<
@@ -110,7 +110,7 @@ export function slipRingLean(
               IAutoMovieMotionHumanActionPlan["posture"]
             >[3],
           ): IAutoMovieMotionHumanPosture =>
-            HumanTrunkLean.lean(
+            HumanTrunkPose.lean(
               body,
               plan.posture(seconds, channels, resolution, projection),
               hinge(seconds),

@@ -384,6 +384,14 @@ function ground(
     claims,
     // The forefoot rocker is a stepping foot's: it comes in with the gait and goes with it, so a walk stands flat where it starts and stops.
     walkLeg.ROCKER * amount,
+    undefined,
+    {},
+    undefined,
+    undefined,
+    {},
+    // The claims' rounding comes in with the gait too, so a walk opens on
+    // the root of the stance it starts in.
+    amount,
   );
 }
 

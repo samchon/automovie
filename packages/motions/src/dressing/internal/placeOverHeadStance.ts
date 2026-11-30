@@ -13,7 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
-import { HumanTrunkLean } from "../../handling/internal/HumanTrunkLean";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -91,8 +91,8 @@ export function placeOverHeadStance(
       if (miss <= 0) continue;
       if (
         !AutoMovieMotionHumanTouchStance.reaches(
-          (wrist: HumanTrunkLean.IWrist): number =>
-            HumanTrunkLean.least(from, [wrist]),
+          (wrist: HumanTrunkPose.IWrist): number =>
+            HumanTrunkPose.least(from, [wrist]),
           {
             side: arm,
             point: AutoMovieMotionHumanArmTarget.goal(body, arm, target).point,

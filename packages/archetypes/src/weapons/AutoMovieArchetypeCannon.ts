@@ -458,8 +458,9 @@ export namespace AutoMovieArchetypeCannon {
   export const launch: typeof cannonLaunch = cannonLaunch;
 
   /**
-   * A field gun's recoil after a shot, run back from rest by its read recoil
-   * and slowed evenly to rest: `cannonRecoil`, which refuses a gun without a
+   * A field gun's recoil after a shot as the track a prop law plays
+   * (`AutoMovieMotionProp.articulate`), run back from rest by its read recoil
+   * and braked evenly to rest: `cannonRecoil`, which refuses a gun without a
    * `recoil` slider.
    */
   export const recoil: typeof cannonRecoil = cannonRecoil;

@@ -630,15 +630,22 @@ function limbPlace(
   // A straight hanging arm is abducted just enough that its hand clears the
   // thigh: the wrist's line, half the closed hand's depth (taken as half the
   // hand's breadth, the thumb curled over the fingers toward the thigh) in
-  // from the hand's inner side, lies beside the thigh's outer surface (the
-  // hip joint's half width plus the thigh's radius), reached from the
-  // shoulder's half width over the arm's length; shoulders wider than that
-  // hang it plumb. A carrying arm's forearm is ahead of the thigh and needs
-  // none.
+  // from the hand's inner side, lies the `clearance.margin` default beside
+  // the thigh's outer surface (the hip joint's half width plus the thigh's
+  // radius), reached from the shoulder's half width over the arm's length;
+  // shoulders wider than that hang it plumb. A carrying arm's forearm is
+  // ahead of the thigh and needs none.
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const out: number =
-    m.hipHalfWidth + m.thighRadius + m.handBreadth / 2 - m.shoulderHalfWidth;
+    name === "hang" && limb === "arm"
+      ? m.hipHalfWidth +
+        m.thighRadius +
+        m.handBreadth / 2 +
+        (AutoMovieMotionHumanDefaults.value(context, { key: "clearance.margin" })
+          .value as number) -
+        m.shoulderHalfWidth
+      : 0;
   const abduction: number =
     name === "hang"
       ? (Math.asin(Math.min(1, Math.max(0, out) / (m.upperArm + m.forearm))) *

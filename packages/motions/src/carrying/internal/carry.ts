@@ -164,6 +164,9 @@ export namespace carry {
               effector: { type: "hand", side: hold.side, surface: hold.surface },
               target: hold.target,
               ...(hold.margin === undefined ? {} : { margin: hold.margin }),
+              ...(hold.tolerance === undefined
+                ? {}
+                : { tolerance: hold.tolerance }),
             },
           },
         ],
@@ -253,6 +256,7 @@ interface IHold {
   target: IAutoMovieMotionFrameTarget;
   shape?: IAutoMovieMotionHumanHand.Shape;
   margin?: IAutoMovieMotionGoal.Margin;
+  tolerance?: IAutoMovieMotionGoal.ITolerance;
 }
 
 /*
@@ -288,8 +292,13 @@ function places(
           surface: "grip",
           target: { type: "place", name: "hang", side: loaded },
           shape: "fist",
-          // The load pulls the arm straight: its whole length, no reserve.
+          // The load pulls the arm straight: its whole length, no reserve. A
+          // hanging bag swings a little about where it hangs: anywhere within
+          // half a hand of it, wherever the walking thigh leaves room.
           margin: { type: "share", share: 1 },
+          tolerance: {
+            position: { type: "ball", radius: body.measure.handBreadth / 2 },
+          },
         },
       ];
     case "twoHands": {

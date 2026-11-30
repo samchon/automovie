@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLean } from "../internal/AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "../internal/HumanTrunkPose";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { walkReach } from "./walkReach";
 import type { walkStation } from "./walkStation";
@@ -27,7 +27,7 @@ export function walkHorizontalRoot(
       left: steps.foot("left", t),
       right: steps.foot("right", t),
     }).yaw;
-    return AutoMovieMotionHumanLean.pivot(
+    return HumanTrunkPose.pivot(
       body,
       { root: steps.root(t), yaw, pitch: 0, roll: 0, joints: {}, limbs: {} },
       { pitch: HumanTrunk.pelvisPitch(gait.lean * steps.amount(t)), roll: 0 },

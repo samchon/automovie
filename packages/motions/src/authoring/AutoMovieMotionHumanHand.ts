@@ -26,6 +26,7 @@ import type {
   IAutoMovieMotionInfluence,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -38,6 +39,8 @@ import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanPinch } from "../posture/internal/HumanPinch";
 import { HumanTyping } from "../posture/internal/HumanTyping";
+import { poseBones } from "../posture/internal/poseBones";
+import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -323,7 +326,9 @@ export namespace AutoMovieMotionHumanHand {
    *   `grip.open` (seconds); held to the action's end when absent.
    *
    * The closed angles are solved once, at `at`, by `closed`: the hand where
-   * the arm's goal at `at` puts it (its wrist point and rotation), the site's
+   * the arm's goal at `at` puts it (its wrist point and rotation), or where
+   * the arm's joint angles there place it when the arm is written as angles
+   * (a planned reach bakes its goals into them), the site's
    * solids where they are at that second, and the digits starting from the
    * angles they had as closing began. The digits blend from the posture
    * before the part to those angles and back, joint by joint, by a
@@ -384,21 +389,34 @@ export namespace AutoMovieMotionHumanHand {
         ),
       );
     // The closed angles, solved once on the posture at the closing instant:
-    // the arm's goal there places the hand, the prop's solids are placed at
+    // the arm's goal there places the hand, or, where the arm is written as
+    // joint angles (a planned trajectory bakes its goals into the arm's
+    // angles), the hand those angles place; the prop's solids are placed at
     // that second, and the digits start from where they were as closing began.
     let target: IAutoMovieMotionHumanPosture["joints"] | undefined;
     function solve(before: IAutoMovieMotionHumanPrimitive.Reader): void {
       const at: IAutoMovieMotionHumanPosture = before(closed);
       const goal: IAutoMovieHumanLimbGoal | undefined =
         at.limbs[`${props.side}Arm`];
-      if (goal === undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "side",
-          value: props.side,
-          reason: `the ${props.side} arm has no goal at the closing instant, so no grasp places the hand`,
-          fix: "place the hand on the site first (a grip or a reach), then close it",
-        });
+      const hand: IAutoMovieMotionHumanHand.IWrist =
+        goal !== undefined
+          ? {
+              point: goal.point,
+              rotation: goal.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
+            }
+          : ((): IAutoMovieMotionHumanHand.IWrist => {
+              const bone: AutoMovieHumanoidBone = `${props.side}Hand`;
+              const placed: IAutoMovieResolvedBone = poseBones(
+                context.body,
+                resolveHumanPosture(context.body, at),
+                undefined,
+                new Set<AutoMovieHumanoidBone>([bone]),
+              ).get(bone)!;
+              return {
+                point: placed.worldPosition,
+                rotation: placed.worldRotation,
+              };
+            })();
       const start: IAutoMovieMotionHumanPosture["joints"] = {};
       const begun: IAutoMovieMotionHumanPosture = before(from);
       for (const bone of digits)
@@ -408,10 +426,7 @@ export namespace AutoMovieMotionHumanHand {
         context.body,
         props.side,
         grip,
-        {
-          point: goal.point,
-          rotation: goal.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
-        },
+        hand,
         solid.colliders(closed, before),
         start,
       ).joints;

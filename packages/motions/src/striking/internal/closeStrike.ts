@@ -207,10 +207,10 @@ function planCloseStrike(
 }
 
 /*
- * A headbutt: with a person target, both palms on either side of the
- * partner's neck by the end of `take`, held through `hold`; the trunk leans
- * from `take` until the head is on the target at `impact`, and back by the
- * end.
+ * A headbutt: the forehead driven onto the target by the trunk's hinge about
+ * the hips from `drive` to `impact` and back by the end
+ * (`AutoMovieMotionHumanWeapon.strike`); with a person target, both palms on
+ * either side of the partner's neck by `drive`, held through `hold`.
  */
 function headbutt(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCloseStrike.IParams>,
@@ -221,13 +221,15 @@ function headbutt(
   target: IAutoMovieMotionFrameTarget,
 ): IAutoMovieMotionHumanAuthoring.IPart[] {
   const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
-    AutoMovieMotionHumanTrunk.lean(context, {
+    AutoMovieMotionHumanWeapon.strike(context, {
       phases,
+      effector: { type: "head", point: "forehead" },
+      target,
+      outcome: p.feint !== undefined ? { type: "feint", share: p.feint } : { type: "land" },
+      peak: STRIKING_RANGES.punchPeak,
       from: "drive",
+      at: "impact",
       to: "end",
-      rise: phases.at("impact") - phases.at("drive"),
-      fall: phases.duration - phases.at("impact"),
-      within: [{ effector: { type: "head" }, target, track: "live" }],
     }),
   ];
   if (p.at.kind !== "person") return parts;

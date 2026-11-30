@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { AutoMovieMotionHumanLean } from "./AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "./HumanTrunkPose";
 
 /*
  * Whether a limb can put its end on a point, and what happens when it cannot.
@@ -206,7 +206,7 @@ export namespace AutoMovieMotionHumanReach {
       prepareHumanPoseResolution();
     function at(pitch: number): IAutoMovieMotionHumanReach.ICheck {
       return read(
-        AutoMovieMotionHumanLean.tip(body, posture, pitch, 0),
+        HumanTrunkPose.tip(body, posture, pitch, 0),
         point,
         resolution,
       );
@@ -252,7 +252,7 @@ export namespace AutoMovieMotionHumanReach {
     if (policy === "clamp") return { posture, point: clamp(reach, point) };
     if (policy === "lean" && (limb === "leftArm" || limb === "rightArm"))
       return {
-        posture: AutoMovieMotionHumanLean.tip(
+        posture: HumanTrunkPose.tip(
           body,
           posture,
           lean(body, posture, limb, point),

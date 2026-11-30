@@ -11,7 +11,7 @@ import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { AutoMovieMotionHumanLean } from "./AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "./HumanTrunkPose";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 
 /*
@@ -87,7 +87,7 @@ export namespace AutoMovieMotionHumanLeanInto {
               props.body,
               (shift: number): IAutoMovieMotionHumanPosture =>
                 weighed(
-                  AutoMovieMotionHumanLean.tip(
+                  HumanTrunkPose.tip(
                     props.body,
                     props.standing,
                     Math.min(limit, index * KNOT),
@@ -115,7 +115,7 @@ export namespace AutoMovieMotionHumanLeanInto {
       posture: IAutoMovieMotionHumanPosture,
       pitch: number,
     ): IAutoMovieMotionHumanPosture =>
-      AutoMovieMotionHumanLean.tip(props.body, posture, pitch, back(pitch));
+      HumanTrunkPose.tip(props.body, posture, pitch, back(pitch));
     const pitch: IAutoMovieMotionHumanLeanInto.ILean["pitch"] = (
       posture: IAutoMovieMotionHumanPosture,
       progress: number,

@@ -37,9 +37,8 @@ import { HumanGrip } from "./HumanGrip";
 import { HumanPrehension } from "./HumanPrehension";
 import { admitPutDown } from "./admitPutDown";
 import { humanReachStance } from "./humanReachStance";
-import { pickUp } from "./pickUp";
 import { pickUpAdjust } from "./pickUpAdjust";
-import type { pickUpPosture } from "./pickUpPosture";
+import { pickUpPosture } from "./pickUpPosture";
 import { putDown } from "./putDown";
 import { putDownTravel } from "./putDownTravel";
 import { putDownWrist } from "./putDownWrist";
@@ -205,7 +204,7 @@ export function putDownPlan(
   const duration: number = down + putDown.OPEN + back;
   const free: number = travel.free === undefined ? down : travel.free.carry;
   for (const target of targets) {
-    pickUp.reachable(
+    pickUpPosture.reachable(
       context,
       side,
       AutoMovieEngineVector3.add(place, target),
@@ -241,7 +240,7 @@ export function putDownPlan(
       bottom,
       "take the prop by a grasp that places its socket on the receiver",
     );
-  pickUp.reachable(
+  pickUpPosture.reachable(
     context,
     side,
     displacement === undefined
@@ -250,7 +249,7 @@ export function putDownPlan(
     bottom,
   );
   if (displacement !== undefined)
-    pickUp.reachable(
+    pickUpPosture.reachable(
       context,
       side,
       AutoMovieEngineVector3.add(place, displacement(down + putDown.OPEN)),

@@ -20,7 +20,7 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -306,7 +306,7 @@ export namespace dance {
         // for the footfall to sink would drop at it and leave the arriving
         // foot short of its place until then.
         const sway: IAutoMovieMotionHumanPrimitive =
-          AutoMovieMotionHumanLean.sway({
+          HumanTrunkPose.sway({
             body,
             from: 0,
             to: duration,

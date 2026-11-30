@@ -20,7 +20,7 @@ import { nclose } from "../../internal/nclose";
  * and names its contact.
  *
  * Scenarios, on the standing body (its lead the left, its rear the right)
- * punching a point 0.5 m ahead at 1.5 m:
+ * punching a point 0.4 m ahead at 1.4 m, within the rear arm's reach:
  *
  * 1. A rear straight reaches its `impact` at the lone delivery read at the
  *    performer's skill (`STRIKING_RANGES.punchDelivery`), its way to the
@@ -39,7 +39,7 @@ export async function test_motions_striking_punch(): Promise<void> {
   const at: IAutoMovieMotionTarget = {
     kind: "point",
     frame: "world",
-    at: { x: 0, y: 1.5, z: 0.5 },
+    at: { x: 0, y: 1.4, z: 0.4 },
   };
   function context(
     params: IAutoMovieMotionHumanPunch.IParams,

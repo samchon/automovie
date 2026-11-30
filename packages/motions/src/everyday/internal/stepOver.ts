@@ -18,7 +18,7 @@ import { standUpright } from "../../compose/locomotion/standUpright";
 import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { walk } from "../../compose/locomotion/walk";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -403,7 +403,7 @@ export namespace stepOver {
         const resolution: ReturnType<typeof prepareHumanPoseResolution> =
           prepareHumanPoseResolution(source);
         const posture: IAutoMovieMotionHumanPosture = lower(
-          AutoMovieMotionHumanLean.pivot(
+          HumanTrunkPose.pivot(
             body,
             {
               root,

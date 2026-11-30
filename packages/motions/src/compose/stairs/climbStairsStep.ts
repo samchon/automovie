@@ -28,7 +28,6 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { AutoMovieMotionHumanBase } from "../internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanLean } from "../internal/AutoMovieMotionHumanLean";
 import { motionClock } from "../internal/motionClock";
 import { stand } from "../locomotion/stand";
 import { standUpright } from "../locomotion/standUpright";
@@ -360,7 +359,7 @@ export namespace climbStairsStep {
       seconds: number,
       read: ReturnType<typeof prepareHumanPoseResolution>,
     ): climbStairsToes.IFrame => {
-      const placed: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanLean.pivot(
+      const placed: IAutoMovieMotionHumanPosture = HumanTrunkPose.pivot(
         body,
         {
           ...posture,

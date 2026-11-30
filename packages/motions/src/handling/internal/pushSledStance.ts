@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -145,7 +145,7 @@ export namespace pushSledStance {
         body,
         resolveHumanPosture.seeded(
           body,
-          AutoMovieMotionHumanTrunk.sunk(body, standing, 0, inclined, 0),
+          HumanTrunkPose.sunk(body, standing, 0, inclined, 0),
           undefined,
           {},
           undefined,

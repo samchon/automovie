@@ -13,8 +13,8 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { captureRefusal } from "../../internal/captureRefusal";
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { motionHumanBody } from "../../internal/motionHumanBody";
 
 /**
  * A hook grip wraps a thin round bar: the hoop's rim, the canonical hang.
@@ -32,8 +32,8 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * @evidence contracts/development/testing.md#independent-expectations A hook grip hangs from bars far thinner than the hand's span, so a closure that ends inside the bar is a defect, not a grasp the hand cannot take.
  */
 export async function test_motions_authoring_hand_closed_hook_bar(): Promise<void> {
-  for (const name of ["m-average", "f-small"] as const) {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
+  for (const name of motionHumanBody.SWEEP) {
+    const body: IAutoMovieMotionHumanBody = motionHumanBody(name);
     const hoop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "hoop",
       AutoMovieArchetypeBasketballHoop.create(),

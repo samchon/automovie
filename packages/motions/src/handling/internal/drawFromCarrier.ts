@@ -39,9 +39,8 @@ import { drawFromCarrierOver } from "./drawFromCarrierOver";
 import { drawFromCarrierPivot } from "./drawFromCarrierPivot";
 import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 import { humanReachStance } from "./humanReachStance";
-import { pickUp } from "./pickUp";
 import { pickUpAdjust } from "./pickUpAdjust";
-import type { pickUpPosture } from "./pickUpPosture";
+import { pickUpPosture } from "./pickUpPosture";
 
 /*
  * Draw a gripped object out of its carrier along a straight line, the inverse
@@ -282,7 +281,7 @@ function plan(
     pulled === null && context.carrier === undefined
       ? humanReachStance(context, side, end.rotation, [end.position])
       : null;
-  pickUp.reachable(context, side, end.position, stance?.posture ?? turnedAway);
+  pickUpPosture.reachable(context, side, end.position, stance?.posture ?? turnedAway);
 
   // One loaded, aligned movement along the line: straight for a carrier
   // that holds still, along the pivoting line for a pulled one, on the
@@ -324,7 +323,7 @@ function plan(
             pivot.carry(pulled.wrist, progress(t)).rotation,
         };
   if (pivot !== null && pulled !== null)
-    pickUp.reachable(
+    pickUpPosture.reachable(
       context,
       pulled.side,
       pivot.carry(pulled.wrist, 1).position,
