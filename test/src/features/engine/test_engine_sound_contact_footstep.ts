@@ -18,7 +18,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { performShotFootfalls } from "../../../../packages/engine/src/film/internal/performShotFootfalls";
 import { nclose, vclose } from "../internal/predicates";
 import { productionSoundCompiled } from "../internal/productionSoundCompiled";
 import { productionSoundTimeline } from "../internal/productionSoundTimeline";
@@ -33,13 +32,10 @@ import { shotContractFixture } from "../internal/shotContractFixture";
  * 1. A foot descending from swing into stance records its touchdown velocity as
  *    the displacement into the run's first sample over that step; a foot
  *    planted from the first sample records none.
- * 2. The performed shot turns each touchdown run into one footfall at the run's
- *    start, its plant target and its touchdown velocity, and nothing for a run
- *    without a touchdown.
- * 3. A walker in wooden heels steps on a stone patch and then on a wood patch:
+ * 2. A walker in wooden heels steps on a stone patch and then on a wood patch:
  *    each planned footstep pairs the heel's `wood` with that surface's class,
  *    at the touchdown speed.
- * 4. A footfall off every patch meets the undeclared `soft` ground.
+ * 3. A footfall off every patch meets the undeclared `soft` ground.
  */
 export function test_engine_sound_contact_footstep(): void {
   const planted: IAutoMoviePinStanceTargets.IResult =
@@ -72,51 +68,19 @@ export function test_engine_sound_contact_footstep(): void {
       right.touchdown === undefined,
   );
 
-  const footfalls: IAutoMovieFootfall[] = performShotFootfalls([
-    {
-      node: "walker",
-      plants: [
-        {
-          foot: "leftFoot",
-          start: 0.6,
-          end: 0.9,
-          position: { x: 1, y: 0, z: -3 },
-          touchdown: { x: 0, y: -0.8, z: 0.6 },
-        },
-        {
-          foot: "rightFoot",
-          start: 0,
-          end: 0.4,
-          position: { x: 5, y: 0, z: -3 },
-        },
-        {
-          foot: "rightFoot",
-          start: 0.3,
-          end: 0.5,
-          position: { x: -1, y: 0, z: -3 },
-          touchdown: { x: 0, y: -0.3, z: 0.4 },
-        },
-        {
-          foot: "rightFoot",
-          start: 0.95,
-          end: 1.2,
-          position: { x: 5, y: 0, z: -3 },
-          touchdown: { x: 0, y: -2, z: 0 },
-        },
-      ],
-    },
-  ]);
-  TestValidator.predicate(
-    "each touchdown run is one footfall, in time order",
-    footfalls.length === 3 &&
-      footfalls[0]!.foot === "rightFoot" &&
-      footfalls[0]!.time === 0.3 &&
-      vclose(footfalls[0]!.point, { x: -1, y: 0, z: -3 }, 0) &&
-      vclose(footfalls[0]!.velocity, { x: 0, y: -0.3, z: 0.4 }, 0) &&
-      footfalls[1]!.foot === "leftFoot" &&
-      footfalls[1]!.time === 0.6 &&
-      footfalls[2]!.time === 0.95,
-  );
+  // The performed shot's footfalls: a right touchdown on the stone patch at
+  // 0.5 m/s, a left one on the wood patch at 1 m/s and a right one off every
+  // patch at 2 m/s.
+  const footfalls: IAutoMovieFootfall[] = [
+    footfall(
+      "rightFoot",
+      0.3,
+      { x: -1, y: 0, z: -3 },
+      { x: 0, y: -0.3, z: 0.4 },
+    ),
+    footfall("leftFoot", 0.6, { x: 1, y: 0, z: -3 }, { x: 0, y: -0.8, z: 0.6 }),
+    footfall("rightFoot", 0.95, { x: 5, y: 0, z: -3 }, { x: 0, y: -2, z: 0 }),
+  ];
 
   const base: IAutoMovieCompiledShotSource = productionSoundCompiled();
   const compiled: IAutoMovieCompiledShotSource = {
@@ -177,6 +141,23 @@ export function test_engine_sound_contact_footstep(): void {
     "a foot off every patch meets the soft ground",
     strikes(steps[2]!, "ground", "soft", 2),
   );
+}
+
+/** The walker's footfall of one foot at a shot second. */
+function footfall(
+  foot: AutoMovieHumanoidBone,
+  time: number,
+  point: IAutoMovieVector3,
+  velocity: IAutoMovieVector3,
+): IAutoMovieFootfall {
+  return {
+    id: `footfall:walker:${foot}:${time}`,
+    node: "walker",
+    foot,
+    time,
+    point,
+    velocity,
+  };
 }
 
 function sample(

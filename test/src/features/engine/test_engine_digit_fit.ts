@@ -20,7 +20,6 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
 import { motionHumanBody } from "../internal/motionHumanBody";
 
 /**
@@ -92,7 +91,9 @@ function surfaceAt(
 ): { point: IAutoMovieVector3; normal: IAutoMovieVector3 } {
   const frame: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.regions[region];
-  const bone: IAutoMovieResolvedBone = poseBones(body, pose).get(frame.bone)!;
+  const bone: IAutoMovieResolvedBone = body.poseResolution
+    .resolveMap(pose)
+    .get(frame.bone)!;
   return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
     frame,
     bone,
@@ -176,8 +177,8 @@ function fit(
  *    within 1 mm on every body of `EXTREMES`. The index takes the tip pinch's
  *    posture of An, Chao, Cooney and Linscheid's normative hand model (J
  *    Biomech 1979, 12:775-788, as relayed by Ergonomic Evaluation of
- *    Biomechanical Hand Function, PMC4372184): flexion 48 at the knuckle, 50
- *    at the middle joint and 25 at the end joint.
+ *    Biomechanical Hand Function, PMC4372184): flexion 48 at the knuckle, 50 at
+ *    the middle joint and 25 at the end joint.
  * 5. No fitted joint leaves its range.
  * 6. A zero or negative radial rate is refused.
  *
@@ -309,9 +310,9 @@ export function test_engine_digit_fit(): void {
   // the finger toward its full reach, the kinematic singularity where the
   // joints' rate per millimetre grows without bound and no continuity is
   // owed (#3444 asks it of targets the digit reaches).
-  const knuckle: IAutoMovieVector3 = poseBones(body, start).get(
-    "rightIndexProximal",
-  )!.worldPosition;
+  const knuckle: IAutoMovieVector3 = body.poseResolution
+    .resolveMap(start)
+    .get("rightIndexProximal")!.worldPosition;
   const inward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(knuckle, origin),
   );
@@ -358,10 +359,8 @@ export function test_engine_digit_fit(): void {
   // 3b. The cosine rule for the chain divided at either internal hinge:
   // L-d = ab/(2L) theta² near full extension, with theta in radians.
   // The least curvature gives the widest band required by #3444's rate.
-  const initial: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    start,
-  );
+  const initial: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    body.poseResolution.resolveMap(start);
   const middle: IAutoMovieVector3 = initial.get(
     "rightIndexIntermediate",
   )!.worldPosition;

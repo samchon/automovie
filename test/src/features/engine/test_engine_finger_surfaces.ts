@@ -15,8 +15,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanHand } from "../../../../packages/motions/src/posture/internal/HumanHand";
-import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
+import { motionHandShape } from "../internal/motionHandShape";
 import { motionHumanBody } from "../internal/motionHumanBody";
 
 /**
@@ -39,7 +38,9 @@ function placed(
 ): { point: IAutoMovieVector3; normal: IAutoMovieVector3 } {
   const frame: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.regions[region];
-  const bone: IAutoMovieResolvedBone = poseBones(body, pose).get(frame.bone)!;
+  const bone: IAutoMovieResolvedBone = body.poseResolution
+    .resolveMap(pose)
+    .get(frame.bone)!;
   return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
     frame,
     bone,
@@ -54,7 +55,7 @@ function shaped(
   return {
     skeleton: body.skeleton.id,
     root: null,
-    joints: Object.entries(HumanHand.shape("right", form)).map(
+    joints: Object.entries(motionHandShape(body, "right", form)).map(
       ([bone, a]): IAutoMovieJointPose => ({
         bone: bone as AutoMovieHumanoidBone,
         flexion: a![0],
@@ -104,7 +105,7 @@ export function test_engine_finger_surfaces(): void {
     const fist: IAutoMoviePose = shaped(body, "fist");
     const palm: { point: IAutoMovieVector3; normal: IAutoMovieVector3 } =
       placed(body, flat, "palmRight");
-    const bones = poseBones(body, flat);
+    const bones = body.poseResolution.resolveMap(flat);
 
     // 1. Tips at the ends, pads on the palm's side.
     for (const d of DIGITS) {
@@ -160,7 +161,7 @@ export function test_engine_finger_surfaces(): void {
         `${name}: the flat tips do not lie in order across the hand (${across.map((z) => z.toFixed(3)).join(", ")})`,
       );
     const joints: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, fist);
+      body.poseResolution.resolveMap(fist);
     for (const d of DIGITS.slice(1)) {
       const pad = placed(
         body,

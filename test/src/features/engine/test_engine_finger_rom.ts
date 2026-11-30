@@ -11,14 +11,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanHandShape } from "../../../../packages/motions/src/posture/internal/HumanHandShape";
+import { motionHandShape } from "../internal/motionHandShape";
 import { motionHumanBody } from "../internal/motionHumanBody";
-
-/**
- * The least spread of index and middle in the victory sign, degrees: #3442's
- * second acceptance line.
- */
-const SPREAD: number = 8;
 
 /**
  * The finger and thumb ranges of motion (#3442).
@@ -31,27 +25,28 @@ const SPREAD: number = 8;
  * thumb IP flexion 85-90, extension 0-5) and the thumb carpometacarpal arcs of
  * Cooney, Lucca, Chao and Linscheid 1981 (J Bone Joint Surg Am 63:1371-1381:
  * flexion-extension 53, abduction- adduction 42 degrees), with the
- * carpometacarpal's retroposition behind the palm's plane at the low end of
- * the normal 25-38 degrees of Barakat, Field and Taylor 2013 (Hand
- * 8(2):179-182), and its pronation the 57-degree pronation-supination arc of a
+ * carpometacarpal's retroposition behind the palm's plane at the low end of the
+ * normal 25-38 degrees of Barakat, Field and Taylor 2013 (Hand 8(2):179-182),
+ * and its pronation the 57-degree pronation-supination arc of a
  * three-dimensional CT study in active motion (J Hand Surg Asian Pac Vol 2016,
  * doi:10.1142/S2424835516500120).
  *
  * Scenarios:
  *
  * 1. Every finger and thumb joint of both hands has the range its source gives.
- * 2. `victory` keeps a spread of at least 8 degrees between the forefinger's and
- *    the middle finger's knuckles after the clamp, and `crossed` keeps its
- *    cross (the two knuckles turned toward each other).
- * 3. A thumb carpometacarpal posture with palmar abduction and in-plane flexion
+ * 2. A thumb carpometacarpal posture with palmar abduction and in-plane flexion
  *    inside the new range survives `AutoMovieEngineKinematics.clampPose`
  *    unchanged.
- * 4. Every working shape (`relaxed`, `flat`, `point`, `fist`) survives the clamp
+ * 3. Every working shape (`relaxed`, `flat`, `point`, `fist`), as the hand owner
+ *    writes it (`AutoMovieMotionHumanHand.shape`), survives the clamp
  *    unchanged.
  *
+ * The emblems' spread under the clamp is the gesture's, tested in
+ * `test_motions_everyday_gesture_emblem_rom`.
+ *
  * @evidence contracts/development/testing.md#behavioral-verification Reads the engine's table and clamps hand shapes through `clampPose` on a generated body.
- * @evidence contracts/development/testing.md#independent-expectations The ranges are written from the cited sources; the emblems' and shapes' angles must survive a clamp that only removes motion outside the anatomy.
- * @evidence contracts/development/common.md#meaningful-documentation Both hands match authored joint ranges. A victory pose, a thumb posture and four working shapes exercise the clamp's retained anatomy.
+ * @evidence contracts/development/testing.md#independent-expectations The ranges are written from the cited sources; the shapes' angles must survive a clamp that only removes motion outside the anatomy.
+ * @evidence contracts/development/common.md#meaningful-documentation Both hands match authored joint ranges. A thumb posture and four working shapes from the public hand owner exercise the clamp's retained anatomy.
  */
 export function test_engine_finger_rom(): void {
   function range(min: number, max: number): { min: number; max: number } {
@@ -141,24 +136,6 @@ export function test_engine_finger_rom(): void {
       ),
     );
   }
-  const victory = clamped(HumanHandShape.emblem("right", "victory"));
-  const crossed = clamped(HumanHandShape.emblem("right", "crossed"));
-  function spread(m: Map<AutoMovieHumanoidBone, IAutoMovieJointPose>): number {
-    return (
-      (m.get("rightMiddleProximal")!.abduction ?? 0) -
-      (m.get("rightIndexProximal")!.abduction ?? 0)
-    );
-  }
-  TestValidator.predicate(
-    `victory keeps a spread of at least ${SPREAD} degrees (${spread(victory).toFixed(2)})`,
-    Math.abs(spread(victory)) >= SPREAD,
-  );
-  TestValidator.predicate(
-    `crossed keeps its cross (${spread(crossed).toFixed(2)})`,
-    Math.sign(spread(crossed)) === -Math.sign(spread(victory)) &&
-      Math.abs(spread(crossed)) > 0,
-  );
-
   const saddle = clamped({ rightThumbMetacarpal: [30, 15, 0] }).get(
     "rightThumbMetacarpal",
   )!;
@@ -171,7 +148,7 @@ export function test_engine_finger_rom(): void {
 
   const moved: string[] = [];
   for (const form of ["relaxed", "flat", "point", "fist"] as const) {
-    const shape = HumanHandShape("right", form);
+    const shape = motionHandShape(body, "right", form);
     const after = clamped(shape);
     for (const [bone, a] of Object.entries(shape)) {
       const j: IAutoMovieJointPose = after.get(bone as AutoMovieHumanoidBone)!;
