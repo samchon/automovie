@@ -87,27 +87,22 @@ export function createCyclingHelmet(
     }
   }
 
-  // At the right rim the outer panel runs inward as it rises. Center the
-  // grip between the wall faces, with its approach on the panel normal
-  // and its wrapped line on the rim tangent.
-  const slope: number =
-    ((1 - LOWER_SCALE) * halfWidth) / (LOWER_RISE * d.height);
-  const rise: number = RIM_INSET / (2 * slope);
-  const aperture: number = wall / Math.hypot(1, slope);
+  // The hand takes the shell palm down on its crown from above, the fingers
+  // ahead along the shell and spread over the dome, closing on its top: the
+  // same grasp lifts a helmet resting on its rim and sets it on the head, and
+  // either hand reaches it alike on the helmet's midline.
   builder.affordance({
     id: "hold",
     kind: "handle",
-    // The wall is pinched across its thickness alike with the thumb outside
-    // or inside: a half turn about the rim's tangent is the same grasp.
-    symmetry: "half",
+    symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      { x: -halfWidth + slope * rise + wall / 2, y: rise, z: 0 },
-      { x: -1, y: slope, z: 0 },
+      { x: 0, y: d.height, z: 0 },
+      { x: 0, y: 1, z: 0 },
       { x: 0, y: 0, z: 1 },
     ),
     extent: null,
     grip: "power",
-    aperture,
+    aperture: wall,
   });
   builder.affordance({
     id: "wear",
@@ -148,7 +143,6 @@ const LOWER_SCALE: number = 0.86;
 const UPPER_RISE: number = 0.85;
 const UPPER_SCALE: number = 0.55;
 const TOP_SCALE: number = 0.12;
-const RIM_INSET: number = 0.01;
 const COLOR: string = "#d33f2f";
 
 function ring(

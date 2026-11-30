@@ -14,7 +14,10 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
-/** The stock cycling helmet's rim accepts a power grasp by either hand. */
+/**
+ * The stock cycling helmet's crown accepts a power grasp from above, palm down,
+ * by either hand.
+ */
 export async function test_motions_authoring_cycling_helmet_grip(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
@@ -33,7 +36,7 @@ export async function test_motions_authoring_cycling_helmet_grip(): Promise<void
       },
     );
     TestValidator.predicate(
-      `the ${side} power grasp closes all five digits on the shell`,
+      `the ${side} power grasp closes all five digits on the crown`,
       (["Thumb", "Index", "Middle", "Ring", "Little"] as const).every(
         (digit): boolean => {
           const gap: number | undefined = hold.closure.gaps[digit];

@@ -30,8 +30,9 @@ import { vclose } from "../../internal/vclose";
  * 2. Collider rays enter from the open rim, stop at the crown, and still hit the
  *    lateral shell. Visible and physical cells share their boundaries across
  *    the seams between neighboring panels and the crown.
- * 3. The right-rim grip wraps the actual local chord. The downward wear socket
- *    sits on the material above the free head space.
+ * 3. The hold takes the crown from above, palm down: it sits on the shell's top
+ *    face, faces up with the fingers ahead along +Z, and is a power grip. The
+ *    downward wear socket sits on the material above the free head space.
  */
 export function test_archetype_cycling_helmet_shell(): void {
   const cases: readonly IHelmetCase[] = [
@@ -154,21 +155,16 @@ export function test_archetype_cycling_helmet_shell(): void {
       return AutoMovieEngineVector3.addScaled(marker, normal, offset);
     }
     TestValidator.predicate(
-      label + " publishes the actual right-rim grip and downward wear socket",
+      label + " publishes the crown grip from above and downward wear socket",
       hold.kind === "handle" &&
         hold.grip === "power" &&
         aperture > 0 &&
         aperture < height &&
-        marker.x < 0 &&
-        nclose(marker.z, 0) &&
-        normal.x < 0 &&
-        normal.y > 0 &&
-        nclose(normal.z, 0) &&
+        vclose(marker, { x: 0, y: height, z: 0 }) &&
+        vclose(normal, UP) &&
         nclose(separation(shapes, marker), 0) &&
-        nclose(separation(shapes, chord(-aperture / 2)), 0) &&
-        nclose(separation(shapes, chord(aperture / 2)), 0) &&
-        separation(shapes, chord(-aperture / 2 - 0.001)) > 0 &&
-        separation(shapes, chord(aperture / 2 + 0.001)) > 0 &&
+        separation(shapes, chord(0.001)) > 0 &&
+        separation(shapes, chord(-0.001)) < 0 &&
         vclose(
           AutoMovieEngineQuaternion.rotateVector(hold.frame.rotation, {
             x: 1,
