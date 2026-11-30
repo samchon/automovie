@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
 
 /**
  * Contracts used by turnHumanPosture, HumanTrunk.resolve,
- * HumanCarriedLift.over.mix, resolveHumanPosture.seeded.
+ * motionHumanBearingCouple, resolveHumanPosture.seeded.
  */
 export namespace IAutoMovieMotionHumanTurnHumanPosture {
   /** A posture's root and goals after its whole-body rotation. */

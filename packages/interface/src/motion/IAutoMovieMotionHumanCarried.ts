@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
-import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanCarriedDrag } from "./IAutoMovieMotionHumanCarriedDrag";
 import type { IAutoMovieMotionHumanCarriedLift } from "./IAutoMovieMotionHumanCarriedLift";
+import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 
 /**
  * Being carried by another person: on the back, in the arms or over a shoulder.
@@ -129,11 +129,8 @@ export namespace IAutoMovieMotionHumanCarried {
 
   /** Parameters of being carried in a named carry. */
   export interface IBorne extends IAutoMovieMotionHumanCarriedLift.IParams {
-    /**
-     * The carrier's subject id; absent, the body takes the carry's posture
-     * where it stands, resting on nothing.
-     */
-    partner?: string;
+    /** The carrier's subject id; never the carried person's own. */
+    partner: string;
 
     /** The carry; `piggyback` when absent. */
     carry?: IAutoMovieMotionHumanCarried.Carry;
@@ -161,10 +158,10 @@ export namespace IAutoMovieMotionHumanCarried {
     carry?: IAutoMovieMotionHumanCarried.Carry;
 
     /**
-     * The carried person's subject id: the hands then hold where the coupled
-     * carry puts that body; the carry's own places when absent.
+     * The carried person's subject id: the hands hold the carry's regions of
+     * that body, which performs `borne` with the same parameters.
      */
-    of?: string;
+    of: string;
 
     /**
      * Kilograms the carried person carries besides their body, at least 0, as

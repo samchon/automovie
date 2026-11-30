@@ -56,10 +56,11 @@ function share(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
  *    sum to 1; it starts at the entry root and ends with the root back at the
  *    floor's height.
  * 3. In a supported walk, the helper whose carry is the other side reads the same
- *    coupling as the first helper.
- * 4. A borne person with no bearer, a bearing with no person carried, a lift and
- *    set-down that leave nothing to hold, and a second helper on a carry with
- *    no other side are each refused on their axis.
+ *    coupling as the first helper, and the supported walk's mutual plans the
+ *    helped person for 2 s resting on both helpers. 4.A borne person with no
+ *    bearer, a bearing with no person carried, a lift and set-down that leave
+ *    nothing to hold, and a second helper on a carry with no other side are
+ *    each refused on their axis.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines the carry's shared clock, the borne body's rest, start and end, the helpers' roles and the refusal axes.
  * @evidence contracts/development/testing.md#behavioral-verification Plans both laws of a piggyback and of a supported walk on real bodies and submits each faulty parameter.
@@ -174,6 +175,31 @@ export function test_motions_lexicon_carried(): void {
       solves[before]!.bearers?.["second"] !== undefined &&
       JSON.stringify(solves[before]) === JSON.stringify(solves[before + 1]),
   );
+  // The supported walk's mutual names the helped person's carrier and length
+  // in the borne law's own terms, so the helped role plans on both helpers.
+  const helped = AutoMovieMotionHumanCarryPerson.Coupled.supportWalk.act(
+    "helped",
+    { duration: 2 },
+    { helper: "a", second: "c", helped: "b" },
+  );
+  const walked: IAutoMovieMotionHumanActionPlan = laws.borne.plan(
+    motionCoupleContext(
+      "b",
+      cast,
+      trio,
+      solves,
+      helped.params as IAutoMovieMotionHumanCarried.IBorne,
+    ),
+  );
+  TestValidator.predicate(
+    "the supported walk's helped person rests on both helpers",
+    helped.name === "borne" &&
+      nclose(walked.duration, 2, 1e-12) &&
+      walked.contacts.some(
+        (w: IAutoMovieMotionHumanContactWindow): boolean =>
+          w.support?.kind === "person" && w.support.subject === "c",
+      ),
+  );
 
   // 4. Refusals.
   for (const [title, kind, axis, run] of [
@@ -181,13 +207,21 @@ export function test_motions_lexicon_carried(): void {
       "a borne person with no bearer",
       "participant",
       "partner",
-      () => laws.borne.plan(borneContext({ ...timing })),
+      () =>
+        laws.borne.plan(
+          // An untyped screenplay can omit the required carrier.
+          borneContext({ ...timing } as IAutoMovieMotionHumanCarried.IBorne),
+        ),
     ],
     [
       "a bearing with no person carried",
       "parameter",
       "of",
-      () => laws.bearing.plan(bearerContext({ ...timing })),
+      () =>
+        laws.bearing.plan(
+          // An untyped screenplay can omit the required person carried.
+          bearerContext({ ...timing } as IAutoMovieMotionHumanCarried.IBearing),
+        ),
     ],
     [
       "a lift and set-down that leave nothing to hold",

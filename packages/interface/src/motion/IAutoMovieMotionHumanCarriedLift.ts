@@ -1,15 +1,12 @@
 /**
- * The lift into a carry and the set-down out of it: the carried body leaves the
- * posture it was entered in for the carry's over the first `lift` seconds, and
- * over the last `setDown` seconds comes down to stand where the carrier has
- * brought it.
- *
- * The minimum-jerk transitions retain the carrier-relative held pose. A coupled
- * cradle shares acquisition and release timing between both roles. Stage the
- * carried person on planted feet within reach of the bearer's palms. Both palms
- * support the body before the first foot leaves and through set-down until the
- * feet have accepted the weight. The law refuses a staged transfer whose
- * prepared material surfaces cannot keep contact.
+ * The lift into a carry and the set-down out of it, shared by both roles of a
+ * named carry (`HumanCarried.borne` and `HumanCarried.bearing`), so their
+ * clocks agree. Over the first `lift` seconds the carried body leaves the
+ * posture it was entered in for the carry's, rising above where it will ride
+ * before it crosses onto the carrier, while the carrier's hands reach their
+ * holds; over the last `setDown` seconds it comes down to stand in its own
+ * entry posture where the carrier has brought it, while the hands let go
+ * (`AutoMovieMotionHumanBearing.couple`, `reach` and `back`).
  */
 export namespace IAutoMovieMotionHumanCarriedLift {
   /** The two phases' lengths. */

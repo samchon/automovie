@@ -41,9 +41,10 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
  * their lean is the coupled load's moment balance alone
  * (`HumanCarriedCouplingLoad.load`), and none without it.
  *
- * With the carried person named, `bearing` performed as its own action tips the
- * carrier by the coupled pair's own balance through `tipped`
- * (`HumanCarriedCouplingLoad.lean`), forward and sideways; performed over a
+ * `bearing` performed as its own action tips the carrier by the coupled pair's
+ * own balance through `tipped` (`AutoMovieMotionHumanBearing.couple`, a lone
+ * bearer's stance, from `HumanCarriedCouplingLoad.lean`), forward and
+ * sideways; performed over a
  * walk, which keeps its trunk, the composition schedules that tip as a layer
  * (`coupled`); the table's layer is left for a carry with no person.
  *

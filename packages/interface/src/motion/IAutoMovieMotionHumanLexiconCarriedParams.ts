@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanSpacecraftGlide } from "./IAutoMovieMotionHumanSpacecraftGlide";
 import type { IAutoMovieMotionHumanCarried } from "./IAutoMovieMotionHumanCarried";
+import type { IAutoMovieMotionHumanSpacecraftGlide } from "./IAutoMovieMotionHumanSpacecraftGlide";
 
 /**
  * Open parameters of the carried lexicon family, keyed by each runtime export
@@ -10,60 +10,40 @@ export interface IAutoMovieMotionHumanLexiconCarriedParams {
   carried: IAutoMovieMotionHumanCarried.IParams;
 
   /**
-   * Be carried in a named carry: the body takes the carry's posture and rests
-   * on the carrier by every contact of the carry's coupled meeting
-   * (`HumanCarriedCoupling`): its resting region on the carrier's region and
-   * its held regions on the carrier's palms, each window with its load share,
-   * its clinging hands on the carrier's regions. The carrier performs `bearing`
-   * over their own action. The lift into the carry and the set-down are the
-   * `lift` and `setDown` seconds (`HumanCarriedLift`). A second helper named by
-   * `with` takes the other side of a carry that has one
-   * (`HumanCarriedCoupling.PAIRED`), and the body rests on both. A person named
-   * as their own carrier is refused on `by`, a second helper on a carry with no
-   * other side on `with`, and a borne mass no lean of a carrier balances on
-   * `mass` with the feasible mass.
+   * Be carried in a named carry: the body takes the carry's key and rests on
+   * its carrier by every contact the carry's solve gives it, each with its load
+   * share: its resting region on the carrier's region, its held regions in the
+   * carrier's palms, its clinging hands on the carrier's regions
+   * (`AutoMovieMotionHumanBearing.couple`). The carrier performs `bearing` with
+   * the same parameters. Over the first `lift` seconds the body is lifted from
+   * where it stands onto the carrier, rising before it crosses; over the last
+   * `setDown` seconds it is set down on its feet below where it rode. A second
+   * helper named by `with` takes the other side of a carry that has one
+   * (`HumanCarriedCoupling.PAIRED`), and the body rests on both. Refused: no
+   * carrier, or the person named as their own (`partner`); a second helper on a
+   * carry with no other side (`with`); a lift and set-down that leave nothing
+   * to hold (`lift`); a borne mass no lean of the carrier balances (`extra`).
    *
-   * The coupling is read from the meeting, computed once whichever role plans
-   * first; at each second the carrier's displayed bones are read and the
-   * carry's key posture rides the carrier's displayed bone its resting region
-   * lies on, at the coupling's key offset (`HumanCarriedCouplingPose.posture`).
-   * A meeting that is not solid falls back to the single-region placement on
-   * the carrier's region, found by one forward kinematics of the trunk. The
-   * row, the coupling, the windows, then one posture function. The posture is
-   * rigid in the carry (no sag, no sway) and its angles are provisional; with
-   * no carrier the posture is taken in place and declares no support. One key
-   * resolution, one read of the carrier's bones and one frame composition per
-   * posture. Planned once per instance; nothing is shared between instances.
-   * The plan closes over its constants and the entry state, released with the
-   * plan.
+   * The coupling is solved once per cast and key, whichever role plans first,
+   * and over the hold the key posture rides the carrier's displayed bone its
+   * resting region lies on, read live at every second. The posture is rigid in
+   * the carry (no sag, no sway) and its angles are provisional.
    */
   borne: IAutoMovieMotionHumanCarried.IBorne;
 
   /**
-   * Hold a person in a named carry: the carrier's hands where the carry takes
-   * the carried body. Performed over the carrier's own action
-   * (`carrier.walk(...).over((o) => o.registered("bearing", ...))`), it claims
-   * only the arms that hold. With two helpers each names the other by `beside`,
-   * the one whose carry is the other side's being the second. With the carried
-   * person named and the hold performed as an action of its own, the carrier
-   * tips about its feet by the pair's own balance as its hands take the body
-   * (`HumanCarriedCouplingLoad.lean`); over a walk, which keeps its trunk, the
-   * composition schedules that tip as a layer (`HumanCarriedLean.coupled`), and
-   * with no person named the table's lean (`HumanCarriedLean.layer`).
-   *
-   * With the carried person named (`of`), each holding wrist goes where the
-   * coupled carry lays the held region, in the frame of the carrier's own
-   * displayed bone the borne body rides (`HumanCarriedCouplingPose.holds`);
-   * otherwise to a place measured from one of the carrier's own regions on the
-   * trunk the carrier's action has placed, in arm lengths. A named person's
-   * pair tips the carrier about its feet by its static balance. Either way the
-   * hold follows the walk, and the arm is carried in joint space from what it
-   * held (`AutoMovieMotionHumanArm.carried`). One arm primitive per holding
-   * hand over the inherited base. The hands do not read the carried body, which
-   * reads the carrier, so the two cannot chase each other; the holds' places
-   * are provisional. One trunk resolution per holding arm per posture. Planned
-   * once per instance; nothing is shared between instances. The plan closes
-   * over its constants and the entry state, released with the plan.
+   * Hold a person in a named carry: the carrier's hands reach the carry's holds
+   * on the person named by `of` over the lift, hold them, and let go over the
+   * set-down, with the same parameters as that person's `borne`. Each palm lies
+   * on its held region in the frame of the carrier's bone the borne body rides,
+   * so the hands follow the body without reading it. Performed over the
+   * carrier's own action (`carrier.walk(...).over((o) => o.registered(
+   * "bearing", ...))`), it claims only the arms that hold and keeps that
+   * action's trunk; performed alone, a lone carrier also takes the carry's
+   * stance and tips about its feet by the pair's balance. With two helpers each
+   * names the other by `beside`, the one whose carry is the other side's being
+   * the second. Refused: no person carried named (`of`), and as `borne`
+   * refuses.
    */
   bearing: IAutoMovieMotionHumanCarried.IBearing;
 

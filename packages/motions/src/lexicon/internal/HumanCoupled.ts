@@ -79,7 +79,7 @@ export namespace HumanCoupled {
 
   /*
    * One person carries another: the bearer `bearing`, the borne `borne`,
-   * coupled. It lasts `seconds`, 2 s when absent, lift and set-down inside
+   * coupled. It lasts `hold` seconds, 2 s when absent, lift and set-down inside
    * (`IAutoMovieMotionHumanCoupled.ICarry`, provisional); a rescue, a
    * piggyback, carrying a child or a casualty.
    */
@@ -198,7 +198,7 @@ export namespace HumanCoupled {
    * One person walked between two helpers: each helper `bearing` on its side of
    * a supported walk, the helped person `borne` on both. The walk speed is the
    * bearers' own walk's (use the slow pace of `IAutoMovieMotionHumanWalkParams`
-   * for a frail person), and the pair lasts `seconds`, 2 s when absent
+   * for a frail person), and the pair lasts `duration` seconds, 2 s when absent
    * (provisional); helping a frail or injured person walk.
    */
   export const supportWalk: IAutoMovieMotionHumanMutual<
@@ -212,22 +212,22 @@ export namespace HumanCoupled {
       params: IAutoMovieMotionHumanCoupled.ISupportWalk,
       cast: Readonly<Record<CastEntryItem2, string>>,
     ): IAutoMovieMotionHumanMutual.IAct => {
-      const seconds: object =
-        params?.duration === undefined ? {} : { seconds: params.duration };
+      const hold: object =
+        params?.duration === undefined ? {} : { hold: params.duration };
       return role === "helped"
         ? {
             name: "borne",
             params: {
-              ...seconds,
+              ...hold,
               carry: "supported",
-              by: cast.helper,
+              partner: cast.helper,
               with: cast.second,
             },
           }
         : {
             name: "bearing",
             params: {
-              ...seconds,
+              ...hold,
               carry: role === "helper" ? "supported" : "supportedLeft",
               of: cast.helped,
               beside: role === "helper" ? cast.second : cast.helper,

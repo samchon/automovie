@@ -82,13 +82,13 @@ export namespace AutoMovieMotionHumanCarryPerson {
    * read for them. A piggyback leans 20 degrees forward, a load over the
    * shoulder 10; a cradle and the drags lean back 10. The dance lifts have no
    * table angle: their lean is the coupled load's moment balance alone
-   * (`CarriedCouplingLoad.load`), and none without it.
+   * (`AutoMovieMotionHumanBearing.couple`), and none without it.
    *
-   * With the carried person named, `bearing` performed as its own action tips
-   * the carrier by the coupled pair's own balance through `tipped`
-   * (`CarriedCouplingLoad.lean`), forward and sideways; performed over a walk,
-   * which keeps its trunk, the composition schedules that tip as a layer
-   * (`coupled`); the table's layer is left for a carry with no person.
+   * `bearing` performed as its own action tips the carrier by the coupled
+   * pair's own balance through `tipped` (`AutoMovieMotionHumanBearing.couple`,
+   * a lone bearer's stance), forward and sideways; performed over a walk, which
+   * keeps its trunk, the composition schedules that tip as a layer (`coupled`);
+   * the table's layer is left for a carry with no person.
    *
    * First pass: the layer's lean is a constant of the carry, coming in over the
    * window's fade; it does not follow the carrier's stride.

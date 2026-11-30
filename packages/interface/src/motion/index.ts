@@ -407,7 +407,6 @@ export type * from "./IAutoMovieMotionWieldedTool";
 export type * from "./IAutoMovieMotionHumanAirborneShape";
 export type * from "./IAutoMovieMotionHumanBladeExchange";
 export type * from "./IAutoMovieMotionHumanCarried";
-export type * from "./IAutoMovieMotionHumanCarriedCoupling";
 export type * from "./IAutoMovieMotionHumanCarriedCouplingFit";
 export type * from "./IAutoMovieMotionHumanCarriedCouplingLoad";
 export type * from "./IAutoMovieMotionHumanCarriedCouplingPose";
