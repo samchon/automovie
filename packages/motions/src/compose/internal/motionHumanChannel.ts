@@ -163,7 +163,7 @@ export namespace motionHumanChannel {
    * call, and the returned records keep merge's original ownership.
    * Parameter channels: The fixed channel/digit/trunk-turn claims, copied at
    * preparation.
-   * Returns: The same merge with fixed channel and digit claim membership.
+   * Returns: The same merge with fixed channel, trunk-turn and digit claims.
    */
   export function prepareMerge(
     channels: readonly AutoMovieMotionHumanChannelClaim[],
@@ -178,9 +178,15 @@ export namespace motionHumanChannel {
         claims(fixed, digit),
       ),
     );
+    const turn: boolean = owned.has("trunkTurn");
+    const individualDigits: boolean = HumanPosture.DIGITS.some(
+      (digit: AutoMovieHumanDigit): boolean => owned.has(digit),
+    );
     function coversBone(bone: AutoMovieHumanoidBone): boolean {
       if (owned.has(motionHumanChannel(bone))) return true;
-      if (owned.has("trunkTurn") && TURN.includes(bone)) return true;
+      if (turn && TURN.includes(bone)) return true;
+      // The channel already covers every finger of a claimed whole hand.
+      if (!individualDigits) return false;
       const own: AutoMovieHumanDigit | undefined = digit(bone);
       return own !== undefined && digits.has(own);
     }

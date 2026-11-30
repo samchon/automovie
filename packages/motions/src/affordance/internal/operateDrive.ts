@@ -43,22 +43,46 @@ export namespace operateDrive {
     frame: IAutoMovieRigidTransform,
     affordance: IAutoMovieAffordance,
   ): IAutoMovieMotionHumanOperateDrive.IPlace {
+    return surface(contactFrame(frame, affordance));
+  }
+
+  /** A contact's full world transform, including the frame's tangent turn. */
+  function contactFrame(
+    frame: IAutoMovieRigidTransform,
+    affordance: IAutoMovieAffordance,
+  ): IAutoMovieRigidTransform {
     return {
-      point: AutoMovieEngineVector3.add(
+      position: AutoMovieEngineVector3.add(
         frame.position,
         AutoMovieEngineQuaternion.rotateVector(
           frame.rotation,
           affordance.frame.translation,
         ),
       ),
-      normal: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(
-          frame.rotation,
-          affordance.frame.rotation,
-        ),
-        { x: 0, y: 1, z: 0 },
+      rotation: AutoMovieEngineQuaternion.multiply(
+        frame.rotation,
+        affordance.frame.rotation,
       ),
     };
+  }
+
+  /** The reduced surface read used by the operate laws. */
+  function surface(
+    frame: IAutoMovieRigidTransform,
+  ): IAutoMovieMotionHumanOperateDrive.IPlace {
+    return {
+      point: frame.position,
+      normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
+    };
+  }
+
+  /** The operated surface and its full contact frame on the same stroke. */
+  export interface IPart extends IAutoMovieMotionHumanOperateDrive.IPart {
+    frame(progress: number, seconds?: number): IAutoMovieRigidTransform;
   }
 
   /*
@@ -132,7 +156,7 @@ export namespace operateDrive {
     at: IAutoMovieMotionTarget,
     amount: number,
     kind: Exclude<IAutoMovieMotionHumanOperate.Mechanism["kind"], "insert">,
-  ): IAutoMovieMotionHumanOperateDrive.IPart | undefined {
+  ): IPart | undefined {
     if (at.kind !== "prop") return undefined;
     // Bound after narrowing: the hoisted `site` below reads both.
     const subject: string = at.subject;
@@ -145,6 +169,7 @@ export namespace operateDrive {
       held.prop.affordances ?? []
     ).find((a: IAutoMovieAffordance): boolean => a.id === at.point);
     if (contact === undefined) return undefined;
+    const contactId: string = contact.id;
     // The articulation the mechanism moves: the contact itself or the first
     // one of the mechanism's kinds up the chain it rides, so a door's lever
     // on its latch on its hinge swings the hinge and turns the latch.
@@ -170,12 +195,12 @@ export namespace operateDrive {
     const articulation: string = operated.id;
     const before: Readonly<Record<string, number>> =
       held.state?.(context.start) ?? {};
-    const base: number | null = AutoMovieEngineAffordanceArticulation.travel(
+    const initial: number | null = AutoMovieEngineAffordanceArticulation.travel(
       byId,
       before,
       articulation,
     );
-    if (base === null)
+    if (initial === null)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "kind",
@@ -183,6 +208,7 @@ export namespace operateDrive {
         reason: `the current state of "${at.subject}" does not determine a valid travel of "${articulation}"`,
         fix: "give one valid input per coupled degree of freedom in the prop's current state",
       });
+    const base: number = initial;
     const degree: string =
       AutoMovieEngineAffordanceArticulation.leader(byId, articulation) ??
       articulation;
@@ -239,32 +265,33 @@ export namespace operateDrive {
       return { point: placed.point, axis: placed.normal };
     })();
 
+    function read(
+      progress: number,
+      seconds?: number,
+    ): IAutoMovieRigidTransform {
+      const shown: IAutoMovieRigidTransform =
+        seconds === undefined ? frame : held.frame(seconds);
+      const state: Record<string, number> = {
+        [articulation]: base + amount * progress,
+      };
+      if (dependencies.size !== 0)
+        for (const [id, travel] of Object.entries(
+          seconds === undefined || seconds === context.start
+            ? before
+            : (held.state?.(seconds) ?? before),
+        ))
+          if (dependencies.has(leaders.get(id) ?? id)) state[id] = travel;
+      return contactFrame(shown, site(contactId, state));
+    }
     return {
       prop: at.subject,
-      contact: contact.id,
+      contact: contactId,
       articulation,
       base,
       amount,
       ...(line === undefined ? {} : { line }),
-      place: (
-        progress: number,
-        seconds?: number,
-      ): IAutoMovieMotionHumanOperateDrive.IPlace => {
-        const shown: IAutoMovieRigidTransform =
-          seconds === undefined ? frame : held.frame(seconds);
-        const state: Record<string, number> = {
-          [articulation]: base + amount * progress,
-        };
-        if (dependencies.size !== 0)
-          for (const [id, travel] of Object.entries(
-            seconds === undefined || seconds === context.start
-              ? before
-              : (held.state?.(seconds) ?? before),
-          ))
-            if (dependencies.has(leaders.get(id) ?? id)) state[id] = travel;
-        const moved: IAutoMovieAffordance = site(contact.id, state);
-        return place(shown, moved);
-      },
+      frame: read,
+      place: (progress, seconds) => surface(read(progress, seconds)),
     };
   }
 

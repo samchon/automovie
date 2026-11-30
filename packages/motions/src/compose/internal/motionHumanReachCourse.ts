@@ -8,8 +8,8 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionContactFreedom,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
@@ -25,6 +25,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
@@ -32,7 +33,6 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { AutoMovieMotionHumanArmTarget } from "./AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanContactFreedom } from "./motionHumanContactFreedom";
 
 /*
@@ -154,7 +154,11 @@ export namespace motionHumanReachCourse {
       };
     }
     if (effector.type === "held" || effector.type === "worn") {
-      const offset: IAutoMovieRigidTransform = held(context, props.side, effector);
+      const offset: IAutoMovieRigidTransform = held(
+        context,
+        props.side,
+        effector,
+      );
       const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         offset.rotation,
       );
@@ -373,14 +377,18 @@ export namespace motionHumanReachCourse {
         : AutoMovieEngineQuaternion.slerp(a.rotation, b.rotation, share);
     const contact: IAutoMovieVector3 | undefined =
       a.contact === undefined || b.contact === undefined
-        ? (share < 0.5 ? a.contact : b.contact)
+        ? share < 0.5
+          ? a.contact
+          : b.contact
         : AutoMovieEngineVector3.lerp(a.contact, b.contact, share);
     return {
       point: AutoMovieEngineVector3.lerp(a.point, b.point, share),
       bend: AutoMovieEngineVector3.lerp(a.bend, b.bend, share),
       ...(rotation === undefined ? {} : { rotation }),
       ...(contact === undefined ? {} : { contact }),
-      ...(a.elbow !== undefined && a.elbow === b.elbow ? { elbow: a.elbow } : {}),
+      ...(a.elbow !== undefined && a.elbow === b.elbow
+        ? { elbow: a.elbow }
+        : {}),
       ...(a.freedom !== undefined &&
       JSON.stringify(a.freedom) === JSON.stringify(b.freedom)
         ? { freedom: a.freedom }
@@ -418,9 +426,11 @@ export namespace motionHumanReachCourse {
   }
 
   /*
-   * Whether a goal's target is read at every second when the goal leaves it
-   * unstated: a target on a performer (the acting one's own body included)
-   * moves on its own; any other is read once.
+   * Whether a target lies on a performer, the acting one's own body included,
+   * whose pose moves it on its own. A goal leaving its tracking unstated reads
+   * such a target at every second, as it reads one on a prop that moves on
+   * its own (`effectorFrame`); the reach's recourse also reads this to pass
+   * over goals on the acting body, which the posture beneath them moves.
    * Parameter context: The occurrence's context.
    * Parameter target: The target.
    * Returns: Whether it is live.
@@ -488,7 +498,8 @@ function effectorFrame(
   const goal: IAutoMovieMotionHumanEffectorGoal = props.goal;
   const live: boolean =
     goal.track === undefined
-      ? motionHumanReachCourse.live(context, goal.target)
+      ? motionHumanReachCourse.live(context, goal.target) ||
+        followsPropMotion(context, goal)
       : goal.track === "live";
   const partner: string | undefined = motionHumanReachCourse.partner(
     context,
@@ -502,6 +513,26 @@ function effectorFrame(
     (goal.align ?? (goal.target.type === "site" ? "contact" : "frame")) ===
     "contact";
   const approach: IAutoMovieVector3 = goal.approach ?? { x: 0, y: -1, z: 0 };
+  // The effector's frame in the target's, bound once: the goal's offset, the
+  // contact's half turn and the setback along the approach composed in the
+  // target's own frame, so a read is one rigid product with the target's
+  // frame at its second, as MoveIt binds an attached body's pose in its
+  // link's frame and updates only the product (moveit2 5399d2990c18,
+  // `moveit_core/robot_state/src/attached_body.cpp`,
+  // `AttachedBody::computeTransform`).
+  const turn: IAutoMovieQuaternion = goal.offset?.rotation ?? IDENTITY;
+  const local: IAutoMovieRigidTransform = {
+    position: AutoMovieEngineVector3.subtract(
+      goal.offset?.position ?? ORIGIN,
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineQuaternion.rotateVector(turn, approach),
+        props.back,
+      ),
+    ),
+    rotation: contact
+      ? AutoMovieEngineQuaternion.multiply(turn, OPPOSED)
+      : turn,
+  };
   return (
     posture: IAutoMovieMotionHumanPosture,
     seconds: number,
@@ -516,40 +547,49 @@ function effectorFrame(
         ...(delay > 0 && read < props.contact ? { delay } : {}),
       },
     );
-    const offset: IAutoMovieRigidTransform =
-      goal.offset === undefined
-        ? frame
-        : {
-            position: AutoMovieEngineVector3.add(
-              frame.position,
-              AutoMovieEngineQuaternion.rotateVector(
-                frame.rotation,
-                goal.offset.position,
-              ),
-            ),
-            rotation: AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(
-                frame.rotation,
-                goal.offset.rotation,
-              ),
-            ),
-          };
     return {
-      position:
-        props.back === 0
-          ? offset.position
-          : AutoMovieEngineVector3.subtract(
-              offset.position,
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineQuaternion.rotateVector(offset.rotation, approach),
-                props.back,
-              ),
-            ),
-      rotation: contact
-        ? AutoMovieEngineQuaternion.multiply(offset.rotation, OPPOSED)
-        : offset.rotation,
+      position: AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(frame.rotation, local.position),
+      ),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(frame.rotation, local.rotation),
+      ),
     };
   };
+}
+
+/*
+ * No turn.
+ */
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+/*
+ * The origin.
+ */
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
+/*
+ * Whether a goal's target lies on a prop that moves on its own
+ * (`IAutoMovieMotionHumanProp.motion`: a vehicle on its course, a lift, a
+ * scene-animated door), which a goal leaving its tracking unstated reads at
+ * every second (`IAutoMovieMotionGoal.track`), whatever effector it lays on
+ * it: a grip on the handle, a palm on the panel, a foot on the deck. Its
+ * authored motion supplies the frame before any grip or carry can supply one
+ * (`HumanPerformanceHold`) and prevents a rest certificate
+ * (`HumanPerformanceRest`). The goal's bound offset stays local to the target.
+ */
+function followsPropMotion(
+  context: IAutoMovieMotionHumanActionContext,
+  goal: IAutoMovieMotionHumanEffectorGoal,
+): boolean {
+  const entity: string | undefined = entityOf(context, goal.target);
+  if (entity === undefined) return false;
+  try {
+    return context.prop(entity).prop.motion !== undefined;
+  } catch {
+    return false;
+  }
 }
 
 /*
@@ -808,7 +848,9 @@ function hint(
 function held(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  effector: IAutoMovieMotionHumanEffector.IHeld | IAutoMovieMotionHumanEffector.IWorn,
+  effector:
+    | IAutoMovieMotionHumanEffector.IHeld
+    | IAutoMovieMotionHumanEffector.IWorn,
 ): IAutoMovieRigidTransform {
   if (effector.type === "held" && context.entry.holds[side] !== effector.prop)
     throw new AutoMovieMotionHumanRefusal({

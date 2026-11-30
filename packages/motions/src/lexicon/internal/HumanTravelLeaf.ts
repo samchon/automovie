@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPropReader,
@@ -18,10 +19,13 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanTravelLeafWalk } from "./humanTravelLeafWalk";
 
 /*
  * Opening a door by its handle and holding it while the leaf swings: the hand
- * reaches the handle, closes on it and goes with it, the person standing.
+ * reaches the handle, closes on it and goes with it, the person standing while
+ * the arm keeps the handle from there and walking round with the leaf when it
+ * would not.
  * Register `HumanTravelLeaf.openDoor` to use it.
  *
  * The leaf's swing is the scene's: the door is a prop whose handle moves within
@@ -31,13 +35,20 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * the performer's skill by its distance and the handle's width
  * (`IAutoMovieMotionHumanPhases.IAimed`); a handle below the standing reach,
  * such as a car door's, is met by the reach's own recourse (a lower, a lean or
- * a step). The body stands on its entry feet (`AutoMovieMotionHumanBase.stand`).
- * Events: `held`, when the hand has closed on the handle, with the grip's own
- * (`grip`, `gripClosed`).
+ * a step). The body stands on its entry feet (`AutoMovieMotionHumanBase.stand`)
+ * while the arm's own fit keeps the hand on the handle from there through the
+ * leaf's swing (`humanTravelLeafHolds`). Otherwise it keeps the place relative
+ * to the leaf it took the handle from, walking backward and round with it,
+ * facing it, at the handle's pace (`humanTravelLeafWalk`), so the arm holds the
+ * handle from the stance it took it in. Events: `held`, when the hand has
+ * closed on the handle, with the grip's own (`grip`, `gripClosed`) and the
+ * walk's footfalls.
  *
  * Refuses (affordance, `handle`) when the door names no such point, (parameter,
- * `duration`) when the hold would end before the hand reaches the handle, and
- * as the grip and its reach refuse a handle the arm cannot keep.
+ * `duration`) when the hold would end before the hand reaches the handle,
+ * (reach, `handle`) when the leaf swings faster than the person can walk round
+ * with it, naming the largest swing followed, and as the grip and its reach
+ * refuse a handle the arm cannot keep.
  */
 export namespace HumanTravelLeaf {
   /*
@@ -121,9 +132,22 @@ export namespace HumanTravelLeaf {
             reason: `the hand reaches the handle ${phases.at("held").toFixed(3)} s in, so a door held for ${p.duration} s is never held`,
             fix: "hold the door longer",
           });
+        // Standing while the arm holds the handle from there; walking round
+        // with the leaf, the take's stance kept in its frame, once standing
+        // would lose it.
+        const standing: IAutoMovieMotionHumanActionPlan =
+          AutoMovieMotionHumanBase.stand(context, { phases });
+        const walked: IAutoMovieMotionHumanActionPlan | null =
+          humanTravelLeafWalk.plan(context, {
+            duration: phases.duration,
+            take: phases.at("held"),
+            handle,
+            side,
+            standing,
+          });
         return {
           phases,
-          base: AutoMovieMotionHumanBase.stand(context, { phases }),
+          base: walked ?? standing,
           parts: [
             AutoMovieMotionHumanGrip.on(
               context,
