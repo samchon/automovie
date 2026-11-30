@@ -634,6 +634,14 @@ export namespace FamilyConicFit {
             (end: C.IEnd): boolean =>
               phase(end) >= 0 && (end.strength ?? 0) < C.FEATURE_LEAST / 2,
           ).length;
+          // `--inflections`: each section's inflections on the +Z side, degrees of phase (strength, radians), to read where a line lives.
+          if (process.argv.includes("--inflections"))
+            process.stderr.write(
+              `inflections at ${row.s}: ${ends
+                .filter((end: C.IEnd): boolean => phase(end) >= 0)
+                .map((end: C.IEnd): string => `${Math.round((phase(end) * 180) / Math.PI)}(${(end.strength ?? 0).toFixed(2)})`)
+                .join(" ")}\n`,
+            );
         } catch (error) {
           cell.out.push(
             `${row.s.toFixed(1)}: ${(error as Error).message.replace(/\): Numerical adaptation.*$/, ")")}`,
@@ -1128,6 +1136,22 @@ export namespace FamilyConicFit {
             : "; first " + refused[0] + "; last " + refused.at(-1)) +
           "\n",
       );
+      // And by 5 mm of stations, refused of read, with each band's refusals by kind (the refused arc, or the phases' order), so a refusal
+      // is placed where a line is born or fades.
+      const bands: Map<number, { refused: number; total: number; kinds: Map<string, number> }> = new Map();
+      dense.forEach((b: number[], d: number): void => {
+        const key: number = Math.floor((knots[0]! + d * DENSE_MM) / 5) * 5;
+        const band = bands.get(key) ?? { refused: 0, total: 0, kinds: new Map<string, number>() };
+        ++band.total;
+        const fault: string | null = C.chain(theta(Y, b), layout).fault;
+        if (fault !== null) {
+          ++band.refused;
+          const kind: string = fault.startsWith("the points' phases") ? "phases" : fault.split(":")[0]!;
+          band.kinds.set(kind, (band.kinds.get(kind) ?? 0) + 1);
+        }
+        bands.set(key, band);
+      });
+      process.stderr.write(`lines held by 5 mm: ${[...bands].map(([k, v]): string => `${k}-${k + 5}: ${v.refused}/${v.total}${v.kinds.size === 0 ? "" : ` (${[...v.kinds].map(([a, n]): string => `${a} ${n}`).join(", ")})`}`).join(" | ")}\n`);
       // And by stretch of the course, 100 mm at a time, with each stretch's first fault, so a refusal is placed by region.
       const stretches: Map<
         number,
@@ -1157,6 +1181,16 @@ export namespace FamilyConicFit {
           "\n",
       );
     }
+    // `--seeds`: each fitting section's own seed against its own section, its largest radial miss: what a start can reach at best there.
+    if (process.argv.includes("--seeds"))
+      process.stderr.write(
+        `own seeds' misfit: ${train
+          .map((row: IRow, i: number): string => {
+            const r: number[] | null = residual(seeds[i]!, i);
+            return `${row.s}:${r === null ? "x" : Math.max(...r.slice(0, samples[i]!.phases.length).map(Math.abs)).toFixed(2)}`;
+          })
+          .join(" ")}\n`,
+      );
     let current: { total: number; residuals: number[][] } | null = cost(Y);
     // A projection of sections' own seeds onto few knots can leave stations whose chain is no conic chain, where features appear and
     // fade along the part. One section's seed held at every knot is the same admissible chain at every station; the joint fit starts from

@@ -710,9 +710,33 @@ Where each stands now, from renders on the reference's skin (the lashes, separat
 
 Tried and rejected this round: the nose on `NOSE_WING`. 21 of its 38 fields are its feature lines, placed by projection, refused at 183 of 243 stations as placed ("the tangent lines meet behind the start"), and held, so the fit moves 17 fields and never leaves its start (4.43 mm, 16.69); its 418 unknowns at 11 knots against 130 cost a candidate 1,715 s.
 
+*The nose's nostrils, 2026-11-30.* A concavity of a section at least 0.2 of its hull mouth deep is a pocket (`FamilyConicExcursion.pockets`), its readings no observation and moved onto the hull edge across its mouth (`mouthed`). The share was read over all 122 sections (`--hull-depths`):
+
+| Stations, mm | Where | Depth over mouth |
+| --- | --- | --- |
+| 8 to 12 | The nostrils | 0.25 to 0.81 |
+| 17 to 33 | The flank's valley | 0.07 to 0.17 |
+| Elsewhere | Base, dorsum, root | At most 0.13 |
+
+Results:
+
+- The nose fits at 15 knots, engine mean 0.49 mm, max 3.58, against 0.57 and 9.36. Its misfit is now read on the skin it is fitted to, with the nostrils on their mouths, 0.8 to 1.8 mm at 8 to 12 mm.
+- The shelf across the nostrils is gone.
+- The family stands out over the alar lobe, and the terraces remain. Their cause is the layout. Every rendered ring equals the family read along its rays (`--frames-ripple`), and each ring's anchors show it (`family-body-anchors`):
+  - `bilateral(1)`'s side extreme jumps between 16 and 20 mm, from the ala (108 degrees, 20.0 mm out) to the closure behind the face (130 degrees, 35.1 mm).
+  - One conic carries the crease, the valley and the cheek, and its shoulder swings from 0.03 to 0.85 and back between knots 3 mm apart.
+  - The same arc misses the nasofacial valley by 3.0 to 3.6 mm at 18 to 30 mm.
+
+Faired with the nostrils on their mouths, the sections hold one concave pair on the +Z side (`--inflections`):
+
+- The alar crease, 1 to 13 mm.
+- The nasofacial valley, 16 to 47 mm, turning up to 0.78 rad.
+
+`NOSE_WING`'s held lines are now refused at 52 of 243 stations (it was 183), at 10 to 15 mm (12 of 20) and above 50 mm (27 of 43): where those lines fade. A conic arc cannot pass from a groove's concave to the skin's convex without going straight. So each line is to end on its own station domain, blended into the plain family over a taper, rather than run through the whole course.
+
 Next:
 
-1. The nose's base and alae: the nostrils' openings out of the nose's reading (their cutters' skin, as the fissure is the eye's), and lines for the alar crease and the wing that start admissible and are released, at a size the solve affords.
+1. The nose's alae: the engine's `mixed` span generalised to blend two family laws; then the alar crease and the nasofacial valley as lines on their own domains, from the alar base, the crease's top and endocanthion.
 2. The floor under the jaw, with the joints batch's ring.
 3. The joins: the parts onto the wall, the cutters, the tree.
 

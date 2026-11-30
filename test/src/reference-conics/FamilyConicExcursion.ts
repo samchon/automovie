@@ -320,9 +320,11 @@ export namespace FamilyConicExcursion {
    * with the section, and how many of those rays crossed it more than once (zero for a section already star-shaped about the origin).
    * Innermost keeps what the origin sees first, so an overhang folding back over a groove (an auricle's helix over its scapha) is left out;
    * outermost keeps the overhang and bridges the groove under it. Null when a ray misses the section, the origin lying outside it.
+   * `folded` marks each ray that crossed the section more than once, in the order of `points`.
    */
-  export function star(loop: readonly C.P[], count: number, keep: "inner" | "outer"): { points: C.P[]; folds: number } | null {
+  export function star(loop: readonly C.P[], count: number, keep: "inner" | "outer"): { points: C.P[]; folds: number; folded: boolean[] } | null {
     const points: C.P[] = [];
+    const folded: boolean[] = [];
     let folds: number = 0;
     for (let k: number = 0; k < count; ++k) {
       const phi: number = (2 * Math.PI * k) / count;
@@ -340,10 +342,65 @@ export namespace FamilyConicExcursion {
       }
       if (hits.length === 0) return null;
       if (hits.length > 1) ++folds;
+      folded.push(hits.length > 1);
       const r: number = keep === "inner" ? Math.min(...hits) : Math.max(...hits);
       points.push([r * d[0], r * d[1]]);
     }
-    return { points, folds };
+    return { points, folds, folded };
+  }
+
+  /**
+   * Which readings of a section stand in a pocket: a concavity under one edge of the section's convex hull at least `least` times as deep,
+   * square to the edge, as the edge is long (its mouth). A pocket is a cavity of the skin (a nostril), a shallower concavity its own
+   * valley. In the order of `points`, which run round the chart's origin.
+   */
+  export function pockets(points: readonly C.P[], least: number): boolean[] {
+    const out: boolean[] = points.map((): boolean => false);
+    const hull: C.P[] = R.hull([...points]);
+    hull.forEach((a: C.P, k: number): void => {
+      const b: C.P = hull[(k + 1) % hull.length]!;
+      const mouth: number = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (!(mouth > 0)) return;
+      const from: number = Math.atan2(a[1], a[0]);
+      const span: number = (((Math.atan2(b[1], b[0]) - from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      const under: number[] = [];
+      let depth: number = 0;
+      points.forEach((p: C.P, i: number): void => {
+        const off: number = (((Math.atan2(p[1], p[0]) - from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        if (!(off > 0 && off < span)) return;
+        under.push(i);
+        depth = Math.max(depth, Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / mouth);
+      });
+      if (depth >= least * mouth) for (const i of under) out[i] = true;
+    });
+    return out;
+  }
+
+  /**
+   * A section's readings with each one in a pocket (`pocket`, as `pockets` reads them) moved along its own ray onto the convex hull's
+   * edge across the pocket's mouth: the section closed over the cavity its owner opens, as a part carries its surface across it. The
+   * other readings are kept as they are.
+   */
+  export function mouthed(points: readonly C.P[], pocket: readonly boolean[]): C.P[] {
+    if (!pocket.includes(true)) return points.map((p: C.P): C.P => [p[0], p[1]]);
+    const hull: C.P[] = R.hull([...points]);
+    return points.map((p: C.P, i: number): C.P => {
+      if (pocket[i] !== true) return [p[0], p[1]];
+      const phi: number = Math.atan2(p[1], p[0]);
+      const d: C.P = [Math.cos(phi), Math.sin(phi)];
+      for (let k: number = 0; k < hull.length; ++k) {
+        const a: C.P = hull[k]!, b: C.P = hull[(k + 1) % hull.length]!;
+        const from: number = Math.atan2(a[1], a[0]);
+        const span: number = (((Math.atan2(b[1], b[0]) - from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        const off: number = (((phi - from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        if (!(off > 0 && off < span)) continue;
+        // The ray t d meets a + u (b - a).
+        const e: C.P = [b[0] - a[0], b[1] - a[1]];
+        const t: number = (a[0] * e[1] - a[1] * e[0]) / (d[0] * e[1] - d[1] * e[0]);
+        return [t * d[0], t * d[1]];
+      }
+      return [p[0], p[1]];
+    });
   }
 
   /**
