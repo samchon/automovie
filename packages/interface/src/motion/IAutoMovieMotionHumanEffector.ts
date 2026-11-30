@@ -26,6 +26,7 @@ export type IAutoMovieMotionHumanEffector =
   | IAutoMovieMotionHumanEffector.IKnee
   | IAutoMovieMotionHumanEffector.IElbow
   | IAutoMovieMotionHumanEffector.IForearm
+  | IAutoMovieMotionHumanEffector.IShin
   | IAutoMovieMotionHumanEffector.IBack
   | IAutoMovieMotionHumanEffector.IHeld
   | IAutoMovieMotionHumanEffector.IWorn;
@@ -94,6 +95,19 @@ export namespace IAutoMovieMotionHumanEffector {
     /** The forearm. */
     side: AutoMovieHumanSide;
     /** The share from the elbow (0) to the wrist (1); 0.5 when absent. */
+    at?: number;
+  }
+
+  /**
+   * A shin's front, at a share of the way from knee to ankle: a round kick's
+   * striking surface.
+   */
+  export interface IShin {
+    /** The variant's tag. */
+    type: "shin";
+    /** The shin. */
+    side: AutoMovieHumanSide;
+    /** The share from the knee (0) to the ankle (1); 0.7 when absent. */
     at?: number;
   }
 

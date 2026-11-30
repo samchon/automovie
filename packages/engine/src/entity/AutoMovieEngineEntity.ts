@@ -168,6 +168,17 @@ export namespace AutoMovieEngineEntity {
    * places the drawn model, as a ride's sample places its archetype. The rest
    * frames are solved once per prepared entity and kept.
    *
+   * Use it to show a non-human law's plan, such as `AutoMovieMotionLegged.move`
+   * or `AutoMovieMotionVehicle.drive`: the plan gives the pose, this gives the
+   * model to render, and the pose's `root` gives where to place it. Only parts
+   * listed in the entity's link bodies (`IAutoMovieLinkBody.parts`) move.
+   *
+   * @example
+   *   const prepared = AutoMovieEngineEntity.prepare(entity);
+   *   const pose = plan.pose(seconds);
+   *   const shown = AutoMovieEngineEntity.draw(model, prepared, pose);
+   *   // place `shown` at pose.root
+   *
    * @param model The model the entity was lowered from, at rest.
    * @param prepared The model's entity, prepared.
    * @param pose The pose to draw at; its `root` is ignored.

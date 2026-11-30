@@ -37,7 +37,9 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *    `release` events at their instants' shares, a `grip` claim of the
  *    handle from `contact` to `release` held by the right hand, a grip
  *    contact window on the carton over the same shares, no hold, and the
- *    defaults `grip.preshapePeak`, `grip.closure` and `grip.open`.
+ *    defaults `grip.preshapePeak`, `grip.closure` and `grip.open`, and the
+ *    one skill reading `grip.aperture`, the preshape's margin within the
+ *    elite's 25 mm and the novice's 35 mm widened by their scatter.
  *    Composed through `AutoMovieMotionHumanAuthoring.act` with either hand
  *    on its own handle and sampled at `contact`, the arm's planner admits the
  *    grasp the grip chose, raising no refusal.
@@ -46,8 +48,8 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *    (`custody: "entity"`) past the action, the window to the action's end.
  * 3. With the left hand already holding the carton, the right hand's grip
  *    supports it: no hold, until `take: true` asks for the pass.
- * 4. A grip of the performer's own left forearm takes nothing and its window
- *    bears on the performer's own region.
+ * 4. A grip of the performer's own left forearm takes nothing, reads no
+ *    aperture margin, and its window bears on the performer's own region.
  * 5. Gripped and set down in one act: a placement worn on the head gives
  *    the wear record from the `release` share and reports `place.setback`.
  * 6. Refusals by kind and axis: a placement with no release (`parameter`,
@@ -161,6 +163,14 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
       ),
     ),
   );
+  const margins = (part: IAutoMovieMotionHumanAuthoring.IPart) =>
+    (part.variations ?? []).filter((use) => use.key === "grip.aperture");
+  TestValidator.predicate(
+    "a prop grip reports its preshape's aperture margin, between the elite's 25 mm and the novice's 35 mm widened by their scatter",
+    margins(released).length === 1 &&
+      margins(released)[0]!.value > 0.025 * (1 - 2 * Math.SQRT2 * 0.1) &&
+      margins(released)[0]!.value < 0.035 * (1 + 2 * Math.SQRT2 * 0.1),
+  );
 
   // 1b. Composed through the act and sampled at the closure: the arm's
   // planner admits the grasp the grip chose.
@@ -245,9 +255,10 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
     },
   );
   TestValidator.equals(
-    "a grip of one's own forearm bears on the performer's own region and takes nothing",
-    [own.attachments, (own.contacts ?? []).map((w) => w.support)],
+    "a grip of one's own forearm bears on the performer's own region, takes nothing and reads no aperture margin",
+    [own.attachments, margins(own), (own.contacts ?? []).map((w) => w.support)],
     [
+      [],
       [],
       [
         {

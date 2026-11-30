@@ -52,9 +52,9 @@ import { HumanSkill } from "../skill/internal/HumanSkill";
  * here, never as a bare constant. Use the mechanism readers inside a command
  * that plans an aimed reach (`submovements`, `accuracy`), a kinetic chain
  * (`coordination`), a movement's preparation (`anticipation`) or a wait on
- * a stimulus (`reaction`). A phase's
- * length needs none of these: `AutoMovieMotionHumanPhases` applies the
- * performer's timing itself. A discipline's own measured differences
+ * a stimulus (`reaction`). A phase's length needs none of these:
+ * `AutoMovieMotionHumanPhases` applies the performer's timing itself. A
+ * discipline's own measured differences
  * (`IAutoMovieMotionHumanVariation.IDiscipline`) reach every reader through
  * the law's `discipline`.
  *
@@ -62,6 +62,29 @@ import { HumanSkill } from "../skill/internal/HumanSkill";
  * value, different seeds stay within the truncated scatter, and no refusal
  * depends on the seed. Each returns the report entries of the ranges it read,
  * which the reading command adds to its part's `variations`.
+ *
+ * The example reads a hammer stroke's amplitude: an illustrative 0.30 m for a
+ * novice and 0.22 m for an elite, marked provisional until measured, with
+ * Bril et al. 2010's 12 % and 3 % trial-to-trial scatter. It reports the
+ * reading in the law's part.
+ *
+ * @example
+ *   const amplitude = AutoMovieMotionHumanVariation.quantity(context, {
+ *     range: {
+ *       key: "strike.amplitude",
+ *       novice: 0.3,
+ *       elite: 0.22,
+ *       unit: "m",
+ *       source: {
+ *         type: "provisional",
+ *         missing: "a measured novice and elite hammer stroke amplitude",
+ *       },
+ *       scatter: [0.12, 0.03],
+ *     },
+ *   });
+ *   const report = AutoMovieMotionHumanAuthoring.part({
+ *     variations: [amplitude.use],
+ *   });
  */
 export namespace AutoMovieMotionHumanVariation {
   /**
@@ -210,22 +233,25 @@ export namespace AutoMovieMotionHumanVariation {
 
   /**
    * A measured quantity for this performer and occurrence: its range read at
-   * the performer's skill (`HumanSkill.quantity` on the range's axis), moved
+   * the performer's skill on the range's axis (`path` when absent), moved
    * by the performer's style and the instance's scatter.
+   *
+   * Use it for every number a law states that differs with skill; a constant
+   * that does not differ with skill belongs in `AutoMovieMotionHumanDefaults`
+   * instead, and a categorical count in {@link choice}.
    *
    * The scatter is the range's coefficient of variation at that skill; a
    * share of its variance (the range's `style`, `STYLE` when absent) is the
-   * performer's draw, keyed by the
-   * film's seed, the performer and the key, and the rest the instance's,
-   * keyed further by the action, its instance and the repeat (`repeat`, 0
-   * when absent), so each cycle of a repeated stroke differs while the
-   * performer's style holds across them. Each draw is a standard
-   * normal truncated at `AutoMovieMotionHumanVariationDraw.TRUNCATE` spreads.
+   * performer's draw, keyed by the film's seed, the performer and the key, and
+   * the rest the instance's, keyed further by the action, its instance and the
+   * repeat (`repeat`, 0 when absent), so each cycle of a repeated stroke
+   * differs while the performer's style holds across them. Each draw is a
+   * standard normal truncated at two spreads.
    *
    * A refusal never depends on the seed: an owner that judges a varied
    * quantity's feasibility judges its nominal value (the range read at the
-   * skill, with no draw), and shrinks the spread until the `TRUNCATE`
-   * envelope fits the feasible bound, as the slot draws do.
+   * skill, with no draw), and shrinks the spread until the two-spread
+   * envelope fits the feasible bound, as {@link offset} does.
    *
    * @param context The occurrence's context, whose skill, performer and
    *   draws apply.
@@ -307,8 +333,7 @@ export namespace AutoMovieMotionHumanVariation {
    *
    * Use it wherever an owner varies a place or an amount by a deviation it has
    * read (`accuracy(...).scatter`), so no owner draws randomness itself. Each
-   * component is a standard normal truncated at
-   * `AutoMovieMotionHumanVariationDraw.TRUNCATE` spreads, drawn once per
+   * component is a standard normal truncated at two spreads, drawn once per
    * instance and keyed by `key`; the deviation is shrunk by one factor of at
    * most 1 until the largest offset the truncation allows fits `bound`, so no
    * value piles up at the bound and a refusal judged on the nominal value
@@ -759,10 +784,9 @@ export namespace AutoMovieMotionHumanVariation {
    * sport's choice reaction, replaces a band with its own citation.
    *
    * A reaction time is positive and skewed toward long times (Luce 1986), so
-   * the draw is log-normal with the band's mean and coefficient of variation
-   * (`motionHumanReaction`): the performer's style and the instance's
-   * scatter, each a standard normal truncated at
-   * `AutoMovieMotionHumanVariationDraw.TRUNCATE` spreads, are combined by the
+   * the draw is log-normal with the band's mean and coefficient of variation:
+   * the performer's style and the instance's scatter, each a standard normal
+   * truncated at two spreads, are combined by the
    * band's `style` share and taken as the log's deviation. The generic bands
    * thus give from about 0.10 s heard to 0.37 s seen, with no floor: a
    * response faster than about 0.1 s anticipates the stimulus rather than

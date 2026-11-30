@@ -43,6 +43,34 @@ import { humanFrameScope } from "./internal/humanFrameScope";
  * (`IAutoMovieMotionFrameTarget.IEntity`), and every read then goes through the
  * engine's one frame evaluator (`AutoMovieEngineMotionFrame`), so a human law
  * and a non-human one read the same frame the same way.
+ *
+ * Use it to know where something is before a command aims at it: a goal's
+ * position for `AutoMovieMotionHumanReach`, a gaze point for
+ * `AutoMovieMotionHumanLook`, a landing for `AutoMovieMotionHumanWarp`. The
+ * commands themselves take frame targets and read them here, so a law reads a
+ * frame directly only to derive a value from it, such as a distance or a
+ * height.
+ *
+ * The example reads where a mug's handle is half a second into the action,
+ * and a point 10 cm above it.
+ *
+ * @example
+ *   const handle = AutoMovieMotionHumanFrame.at(context, {
+ *     target: { type: "site", entity: "mug", site: "handle" },
+ *     seconds: 0.5,
+ *   });
+ *   const above = AutoMovieMotionHumanFrame.at(context, {
+ *     target: {
+ *       type: "offset",
+ *       of: { type: "site", entity: "mug", site: "handle" },
+ *       transform: {
+ *         position: { x: 0, y: 0.1, z: 0 },
+ *         rotation: { x: 0, y: 0, z: 0, w: 1 },
+ *       },
+ *       axes: "world",
+ *     },
+ *     seconds: 0.5,
+ *   });
  */
 export namespace AutoMovieMotionHumanFrame {
   /**

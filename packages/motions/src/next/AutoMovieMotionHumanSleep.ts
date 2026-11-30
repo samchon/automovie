@@ -49,15 +49,14 @@ export namespace AutoMovieMotionHumanSleep {
 
   /**
    * Pull a cover up while lying, or push it off. Each hand's way runs over its
-   * own side of the lying body, from the thigh's front over the upper abdomen
-   * to the chest, each region 5 cm out along its normal, read on the posture
-   * the body lies in at the start. Pulling, both hands go palm down to the
-   * thigh end by `ready`, gather the soft cover there
-   * (`AutoMovieMotionHumanGrip.soft`: the prop binds its particle nearest each
-   * hand) and draw it up the way to the chest by `strokeEnd`, where they let
-   * go and return; pushing runs the way from the chest down. A performer not
-   * lying on the back (the sternum less than half the chest's depth above the
-   * upper back) is refused.
+   * own side of the lying body, from the front of the hip to the upper
+   * abdomen, each region 5 cm out along its normal, read on the posture the
+   * body lies in at the start. Pulling, both hands go palm down to the hip end
+   * by `ready`, gather the soft cover there (`AutoMovieMotionHumanGrip.soft`:
+   * the prop binds its particle nearest each hand) and draw it up the way by
+   * `strokeEnd`, where they hold it; pushing runs the way down. A performer
+   * not lying on the back (the sternum less than half the chest's depth above
+   * the upper back) is refused.
    */
   export const pullCover: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPullCover> =
     pullCoverLaw;

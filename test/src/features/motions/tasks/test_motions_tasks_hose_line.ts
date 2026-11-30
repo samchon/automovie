@@ -202,7 +202,8 @@ function hose(): IAutoMovieMotionHumanProp {
     affordances: [
       site("nozzle", "handle", { x: 0, y: 0, z: 0 }),
       site("tip", "socket", { x: 0, y: 0, z: 0.3 }),
-      site("bail", "hinge", { x: 0.05, y: 0.04, z: 0.08 }, { travel: 90 }),
+      site("bail", "hinge", { x: 0.03, y: 0.04, z: 0.08 }, { travel: 90 }),
+      site("bailTip", "handle", { x: 0.08, y: 0.04, z: 0.08 }, { rides: "bail" }),
       site("backup", "handle", { x: 0, y: -0.1, z: -1.2 }, { length: 0.4 }),
     ],
   };

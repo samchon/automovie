@@ -1,11 +1,13 @@
 import {
   AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineMotionProfile,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionProfile,
   IAutoMovieMotionPropDrive,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -94,6 +96,33 @@ export namespace HumanPerformanceObject {
             to,
             travel: (seconds: number): number =>
               own.travel(seconds - segment.start),
+            source: { ...segment, subject: person.performer.subject },
+          });
+        }
+    // The joints the actions drive through closed profiles, on each action's
+    // own seconds, clipped to its active span like a drive.
+    for (const person of self.people.values())
+      for (const segment of [...person.segments, ...person.overlays])
+        for (const drive of segment.plan.joints ?? []) {
+          if (drive.joint.entity !== prop.subject) continue;
+          const planned: IAutoMovieMotionProfile.IPlan = profile(drive.profile);
+          const from: number = Math.max(
+            segment.entryTime,
+            segment.start + planned.start,
+          );
+          const to: number = Math.min(segment.end, segment.start + planned.end);
+          if (to < from) continue;
+          humanPreparationReads.performer(self, person.performer.subject);
+          const articulation: string = drive.joint.link;
+          out.push({
+            articulation,
+            leader:
+              AutoMovieEngineAffordanceArticulation.leader(byId, articulation) ??
+              articulation,
+            from,
+            to,
+            travel: (seconds: number): number =>
+              planned.at(seconds - segment.start).value,
             source: { ...segment, subject: person.performer.subject },
           });
         }
@@ -372,3 +401,25 @@ function indexed(
  * The record of `IPointResult`'s site.
  */
 type IPointResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
+
+/*
+ * A drive's profile, planned once per profile record.
+ */
+function profile(
+  given: IAutoMovieMotionProfile,
+): IAutoMovieMotionProfile.IPlan {
+  let planned: IAutoMovieMotionProfile.IPlan | undefined = PROFILES.get(given);
+  if (planned === undefined) {
+    planned = AutoMovieEngineMotionProfile.prepare(given);
+    PROFILES.set(given, planned);
+  }
+  return planned;
+}
+
+/*
+ * The planned profiles, by the drive's profile record.
+ */
+const PROFILES: WeakMap<
+  IAutoMovieMotionProfile,
+  IAutoMovieMotionProfile.IPlan
+> = new WeakMap();

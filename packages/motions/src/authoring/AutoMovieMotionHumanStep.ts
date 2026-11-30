@@ -515,6 +515,7 @@ function limbOf(
       return `${effector.side}Arm`;
     case "foot":
     case "knee":
+    case "shin":
       return `${effector.side}Leg`;
     case "held":
       if (holds.left === effector.prop) return "leftArm";

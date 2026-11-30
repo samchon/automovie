@@ -25,8 +25,8 @@ import { HumanCoupled as HumanCoupledSource } from "../lexicon/internal/HumanCou
  * - `Coupled`: The two-body compositions: carries with their lift and set-down, a
  *   supported walk, and throws and takedowns, each a mutual record over shipped
  *   laws, with no law per hold.
- * - `assistedTransfer`: Stage one actor's role in a paired chair-to-care-seat
- *   transfer.
+ * - `assistedTransfer`: Help a seated person move to another seat, rising,
+ *   pivoting on the feet and sitting, while holding the helper's hand.
  *
  * Use `IAutoMovieMotionHumanCarried.IParams` for the carry and
  * `IAutoMovieMotionHumanCarriedLift.IParams` for the lift and set-down timing.
@@ -139,13 +139,38 @@ export namespace AutoMovieMotionHumanCarryPerson {
   export import Coupled = HumanCoupledSource;
 
   /**
-   * Stage one actor's role in a paired chair-to-care-seat transfer.
+   * Help a seated person move to another seat, a chair to a care seat or a
+   * bed: the helped person rises, pivots on the feet and sits on the second
+   * seat, holding the helper's hand, while the helper stands facing them and
+   * holds the reached palm.
    *
-   * The phases share the same explicit hand target and seconds. The occupant
-   * transfers support through the feet before moving to the next seat. The
-   * helper's clasp stays until the new seat bears. The paired measurements in
-   * [Riccoboni et al.](https://pubmed.ncbi.nlm.nih.gov/33070065/) motivate
-   * observing the helper and occupant separately over the same motion.
+   * Register the law and compose its `mutual` record with both performers
+   * (`helper`, `helped`). Each phase lasts `seconds` (0.55 s when absent),
+   * seven in all, marked by the events `sourceSupported`, `clasped`,
+   * `standingTogether`, `leadingFoot`, `destinationFeet`,
+   * `destinationSupported` and `released`; the hands hold from `clasped` to
+   * `destinationSupported`. The helped person's supports change one at a
+   * time, each new one bearing before the old one lets go
+   * (`AutoMovieMotionHumanBase.hang`), and the act ends seated on the second
+   * seat.
+   *
+   * Refusals: `seconds` not above 0; a seat the prop does not declare as a
+   * bounded, level seat below 0.4 of the stature, or a station past its edge
+   * (`from` or `to`); the same prop for both seats; a helped person not
+   * already seated on the first seat.
+   *
+   * @example
+   * ```ts
+   * AutoMovieMotionHumanChain.mutual(
+   *   AutoMovieMotionHumanCarryPerson.assistedTransfer.mutual,
+   *   { helper: nurse, helped: patient },
+   *   {
+   *     from: { prop: "chair", point: "seat" },
+   *     to: { prop: "bed", point: "seat" },
+   *     clasp: { x: 0, y: 1, z: 0.35 },
+   *   },
+   * );
+   * ```
    */
   export const assistedTransfer: typeof HumanAssistedTransferSource =
     HumanAssistedTransferSource;

@@ -147,10 +147,15 @@ export namespace HumanPrehension {
   /*
    * The peak grip aperture for an object width, metres.
    * Parameter width: The object's width across the grip, metres.
+   * Parameter margin: The safety margin over the slope's share of the width,
+   * metres; `APERTURE_INTERCEPT` when absent.
    * Returns: The aperture.
    */
-  export function aperture(width: number): number {
-    return APERTURE_SLOPE * width + APERTURE_INTERCEPT;
+  export function aperture(
+    width: number,
+    margin: number = APERTURE_INTERCEPT,
+  ): number {
+    return APERTURE_SLOPE * width + margin;
   }
 
   /*

@@ -108,8 +108,8 @@ export async function test_motions_tasks_hook_set(): Promise<void> {
 
 /*
  * A performer holding a rod in the right hand as an angler waits for a bite:
- * the upper arm hanging, the elbow flexed and the hand before the right hip
- * at waist height, the rod's origin at the hand's grip.
+ * the elbow flexed and the hand before the right side a little above the
+ * waist, the rod's origin at the hand's grip.
  */
 function contextFor(
   body: IAutoMovieMotionHumanBody,
@@ -125,7 +125,7 @@ function contextFor(
     limbs: {
       ...standing.limbs,
       rightArm: {
-        point: { x: -0.2, y: 0.95, z: 0.3 },
+        point: { x: -0.2, y: 1.05, z: 0.28 },
         bend: { x: -0.3, y: 0.9, z: -0.1 },
       },
     },

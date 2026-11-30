@@ -185,7 +185,12 @@ export class AutoMovieArchetype<
   /**
    * Each part's own mass, kilograms, by part id, under the producer's total
    * mass and its measured or volume shares (`AutoMovieArchetypeMass.parts`);
-   * a part without solid volume weighs nothing.
+   * a part without solid volume weighs nothing. The masses sum to
+   * `properties.mass`.
+   *
+   * Use it to weigh a group of parts, such as the parts one link of the
+   * model's entity carries (`IAutoMovieLinkBody`), without re-deriving the
+   * producer's mass distribution.
    */
   public get masses(): Readonly<Record<string, number>> {
     return this.#rest.masses;

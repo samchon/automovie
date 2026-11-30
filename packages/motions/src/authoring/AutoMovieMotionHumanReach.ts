@@ -73,25 +73,78 @@ import { humanFrameScope } from "./internal/humanFrameScope";
  * `setback` and a `retreat` add a straight stretch along the approach before
  * the arrival and after the leave, timed as a daily reach at its peak speed
  * covers that stretch. An arm's whole course, from its entry angles through
- * the stages and back, is planned as one trajectory clear of the body
- * (`AutoMovieMotionHumanArmPlanned`). The middle joint bends to the side its
- * `elbow` or `knee` asks; an elbow left unnamed takes the place of least
- * strain. Each aimed move into a goal progresses as the performer's
+ * the stages and back, is planned as one smooth trajectory that keeps the arm
+ * clear of the body. The middle joint bends to the side its `elbow` or `knee`
+ * asks; an elbow left unnamed takes the place of least strain.
+ *
+ * Variation: each aimed move into a goal progresses as the performer's
  * submovements toward it (Meyer et al. 1988;
  * `AutoMovieMotionHumanVariation.submovements`, keyed `reach.<effector>`, the
  * goal's width its positional tolerance along the move, else the default
  * `contact.point` ball), and a goal with a positional tolerance takes an
  * instance draw of the performer's endpoint scatter along the move
  * (`AutoMovieMotionHumanVariation.accuracy`), its spread shrunk to fit inside
- * that tolerance (`AutoMovieMotionHumanVariation.offset`); every
- * goal is judged on its nominal place, so no refusal depends on the seed, and
- * the part reports each reading in `variations`. A goal beyond the limb
- * within its margin climbs the `recourse`
- * ladder, each rung tried in order where it can close the gap; a lean is not
- * claimed here but listed in the part's `leans` for
- * `AutoMovieMotionHumanAuthoring.act` to solve once. A goal on the performer's
- * own body moves with the posture the act gives it, so it climbs no ladder:
- * the arm's planner judges it on the posture beneath it.
+ * that tolerance (`AutoMovieMotionHumanVariation.offset`). Every goal is
+ * judged on its nominal place, so no refusal depends on the seed, and the part
+ * reports each reading in `variations`.
+ *
+ * A goal beyond the limb within its margin climbs the `recourse` ladder, each
+ * rung tried in order where it can close the gap; a lean is not claimed here
+ * but listed in the part's `leans` for `AutoMovieMotionHumanAuthoring.act` to
+ * solve once. A goal on the performer's own body moves with the posture the
+ * act gives it, so it climbs no ladder: the arm's planner judges it on the
+ * posture beneath it.
+ *
+ * Use `arm` or `both` for any hand or arm movement to a place, `leg` for a
+ * foot or knee placed off the ground, `strike` for a blow at speed and
+ * `measure` to time or admit a reach before planning it. A hand that holds an
+ * object takes its grip from `AutoMovieMotionHumanGrip` and keeps it with
+ * `AutoMovieMotionHumanCustody`; a foot that bears weight is planted with
+ * `AutoMovieMotionHumanFoot`; a hand shape alone, with no arm movement, is
+ * `AutoMovieMotionHumanHand`.
+ *
+ * The example lays the right palm flat on a tabletop point for a second and
+ * returns the arm to rest, leaning the trunk if the point is beyond the arm.
+ *
+ * @example
+ *   const target: IAutoMovieMotionFrameTarget = {
+ *     type: "world",
+ *     transform: {
+ *       position: { x: 0.1, y: 0.75, z: 0.45 },
+ *       rotation: { x: 0, y: 0, z: 0, w: 1 },
+ *     },
+ *   };
+ *   const phases = AutoMovieMotionHumanPhases.of(context, {
+ *     approach: {
+ *       type: "transport",
+ *       reach: AutoMovieMotionHumanReach.measure(context, {
+ *         limb: "rightArm",
+ *         side: "right",
+ *         target,
+ *         seconds: 0,
+ *       }).travel,
+ *     },
+ *     hold: 1,
+ *   });
+ *   const palm = AutoMovieMotionHumanReach.arm(context, {
+ *     phases,
+ *     side: "right",
+ *     stages: [
+ *       {
+ *         type: "goal",
+ *         goal: {
+ *           effector: { type: "hand", side: "right", surface: "palm" },
+ *           target,
+ *           align: "contact",
+ *         },
+ *         at: "contact",
+ *         until: "release",
+ *       },
+ *     ],
+ *     from: "start",
+ *     back: "end",
+ *     recourse: ["lean"],
+ *   });
  */
 export namespace AutoMovieMotionHumanReach {
   /**
@@ -1208,7 +1261,11 @@ function planArm(
       ...(props.elbow === undefined ? {} : { bend: props.elbow }),
     }),
   );
-  const { leans, parts: recruits } = recourse(context, props, course, uses);
+  const {
+    leans,
+    parts: recruits,
+    leaned,
+  } = recourse(context, props, course, uses);
   // The bone the hand's region rides: the other arm's for a dependent arm,
   // else the performer's own segment a goal lays the hand on.
   const rides: AutoMovieHumanoidBone | undefined =
@@ -1265,7 +1322,14 @@ function planArm(
       : { contacts: [...(arm.contacts ?? []), ...course.contacts] }),
     prepare: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
       judge(context, props, leans, before);
-      judgeTraces(context, props.side, course.traces ?? [], before);
+      judgeTraces(
+        context,
+        props.side,
+        (course.traces ?? []).filter(
+          (trace: ITraced): boolean => !leaned.has(trace.index),
+        ),
+        before,
+      );
       arm.prepare?.(before);
     },
   };
@@ -1337,8 +1401,12 @@ function recourse(
 ): {
   leans: IAutoMovieMotionHumanAuthoring.ILean[];
   parts: IAutoMovieMotionHumanAuthoring.IPart[];
+  leaned: ReadonlySet<number>;
 } {
   const leans: IAutoMovieMotionHumanAuthoring.ILean[] = [];
+  // The trace stages whose farthest point is offered to the act's lean, which
+  // judges them itself.
+  const leaned: Set<number> = new Set();
   const limb: IAutoMovieMotionHumanReach.Limb = `${props.side}Arm`;
   const upright: number =
     props.upright === undefined
@@ -1428,13 +1496,18 @@ function recourse(
           }
           if (!ladder.includes("lean")) return;
         }
-        leans.push({
-          goal: far,
-          from,
-          at: trace.at,
-          until: trace.until,
-          to: Math.max(upright, trace.until),
-        });
+        // Every point of the path, at either size a pass can be drawn at,
+        // is kept within reach by the one lean: a lean that brings the
+        // farthest point in may carry another out.
+        leaned.add(i);
+        for (const goal of pointsOf(trace))
+          leans.push({
+            goal,
+            from,
+            at: trace.at,
+            until: trace.until,
+            to: Math.max(upright, trace.until),
+          });
         return;
       }
       if (stage.type !== "goal") return;
@@ -1610,7 +1683,7 @@ function recourse(
         to: stepped.to,
       }),
     );
-  return { leans, parts };
+  return { leans, parts, leaned };
 }
 
 /*
@@ -2145,6 +2218,29 @@ function farthest(
 }
 
 /*
+ * A traced path's distinct points at both sizes a pass can be drawn at, each
+ * as a goal on the path's frame: the goals the act's lean keeps within reach.
+ */
+function pointsOf(trace: ITraced): IAutoMovieMotionHumanEffectorGoal[] {
+  const seen: Set<string> = new Set();
+  const out: IAutoMovieMotionHumanEffectorGoal[] = [];
+  for (const point of trace.points) {
+    const key: string = `${point.x},${point.y},${point.z}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      effector: trace.effector,
+      target: {
+        type: "offset",
+        of: trace.frame,
+        transform: { position: point, rotation: AutoMovieEngineQuaternion.identity() },
+      },
+    });
+  }
+  return out;
+}
+
+/*
  * A world point for a refusal's reason, millimetres: `(x, y, z) mm`.
  */
 function place(point: IAutoMovieVector3): string {
@@ -2230,12 +2326,17 @@ function measured(
   const lower: number = arm
     ? context.body.measure.forearm
     : context.body.measure.shank;
-  // A middle joint (an elbow, a forearm's point, a knee) lies on the sphere
-  // of the upper segment's length about the root; the end joint folds
-  // behind it.
-  const reach: number = middleJoint(props.effector)
-    ? upper
-    : marginReach(margin, upper, lower) + effectorExtent(context, props);
+  // A middle joint (an elbow, a knee) lies on the sphere of the upper
+  // segment's length about the root, the end joint folded behind it; a point
+  // along the distal segment (a forearm's, a shin's) reaches as a limb whose
+  // distal segment ends there.
+  const share: number | undefined = distalShare(props.effector);
+  const reach: number =
+    share === undefined
+      ? marginReach(margin, upper, lower) + effectorExtent(context, props)
+      : share === 0
+        ? upper
+        : marginReach(margin, upper, share * lower);
   const check: IAutoMovieMotionHumanReach.ICheck = HumanReachCheck.check(
     context.body,
     posture,
@@ -2351,17 +2452,18 @@ function effectorExtent(
 }
 
 /*
- * Whether an effector is a limb's middle joint or a point on its distal
- * segment's root: an elbow, a forearm's point or a knee.
+ * Where along the distal segment an effector lies, from the middle joint (0)
+ * to the end joint (1): 0 for an elbow or a knee, the forearm's or the shin's
+ * share (0.5 and 0.7 when absent, as the effectors state); none for an end
+ * effector (a hand surface, a foot point, a held or worn prop's point).
  */
-function middleJoint(
+function distalShare(
   effector: IAutoMovieMotionHumanEffector | undefined,
-): boolean {
-  return (
-    effector?.type === "elbow" ||
-    effector?.type === "forearm" ||
-    effector?.type === "knee"
-  );
+): number | undefined {
+  if (effector?.type === "elbow" || effector?.type === "knee") return 0;
+  if (effector?.type === "forearm") return effector.at ?? 0.5;
+  if (effector?.type === "shin") return effector.at ?? 0.7;
+  return undefined;
 }
 
 /*
@@ -2373,12 +2475,13 @@ function effectorAtEntry(
 ): IAutoMovieVector3 {
   const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
   const effector: IAutoMovieMotionHumanEffector | undefined = props.effector;
-  if (middleJoint(effector))
+  const share: number | undefined = distalShare(effector);
+  if (share !== undefined)
     return AutoMovieMotionHumanFrame.at(context, {
       target: {
         type: "segment",
         link: arm ? `${props.side}LowerArm` : `${props.side}LowerLeg`,
-        share: effector?.type === "forearm" ? (effector.at ?? 0.5) : 0,
+        share,
       },
       seconds: 0,
     }).position;

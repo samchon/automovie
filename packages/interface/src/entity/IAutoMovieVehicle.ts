@@ -174,8 +174,8 @@ export namespace IAutoMovieVehicle {
    *
    * - With one axle the body pitches about it, so the coupling follows a hitch
    *   that rises or falls.
-   * - With a `front` axle both axles stay on the ground: the front axle turns
-   *   on its pivot with the drawbar, and the body follows the front pivot.
+   * - With a `front` axle both axles stay on the ground: the front axle turns on
+   *   its pivot with the drawbar, and the body follows the front pivot.
    *
    * Every position is in the root's rest frame, `+Z` forward, `+Y` up, on one
    * centreline: the coupling ahead of the axle that carries it (the front

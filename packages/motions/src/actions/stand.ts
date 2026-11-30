@@ -35,7 +35,10 @@ import { HumanBound } from "../law/internal/HumanBound";
  * high above the floor to land.
  *
  * @example
- *   AutoMovieMotionHumanChain.subject("anna").registered("stand", { hold: 2 });
+ *   // Walk two metres ahead, then stand still for two seconds.
+ *   AutoMovieMotionHumanChain.subject("anna")
+ *     .walk({ to: { x: 0, y: 0, z: 2 } })
+ *     .stand({ hold: 2 });
  */
 export const stand: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStand.IParams> =
   AutoMovieMotionHumanAuthoring.law({

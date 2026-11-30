@@ -260,10 +260,10 @@ interface IHold {
 }
 
 /*
- * The loaded hands' holds. A box's palms and a cart's grips lie in the body's
- * root frame (+X left, +Y up, +Z ahead), measured from the rest hips, so a
- * rigid load keeps its width as the body walks; a hanging bag's hand is the
- * `hang` place.
+ * The loaded hands' holds. A box's palms, a cart's grips and a child's seat
+ * lie in the body's root frame (+X left, +Y up, +Z ahead, its origin on the
+ * floor under the body), so a rigid load keeps its width as the body walks; a
+ * hanging bag's hand is the `hang` place.
  */
 function places(
   body: IAutoMovieMotionHumanBody,
@@ -273,10 +273,10 @@ function places(
 ): IHold[] {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const arm: number = m.upperArm + m.forearm;
-  const hips: IAutoMovieVector3 = body.rest.get("hips")!;
+  // The rest skeleton stands on the rig origin, the root frame's origin on
+  // the floor, so a rest joint is already in the root frame.
   function rested(bone: "UpperArm" | "UpperLeg", side: AutoMovieHumanSide): IAutoMovieVector3 {
-    const at: IAutoMovieVector3 = body.rest.get(`${side}${bone}`)!;
-    return { x: at.x - hips.x, y: at.y - hips.y, z: at.z - hips.z };
+    return body.rest.get(`${side}${bone}`)!;
   }
   function rooted(
     position: IAutoMovieVector3,
@@ -312,7 +312,7 @@ function places(
           side,
           surface: "palm",
           target: rooted(
-            { x: out * width, y: m.waistHeight - hips.y, z: ahead },
+            { x: out * width, y: m.waistHeight, z: ahead },
             turnZ(-90 * out),
           ),
         };

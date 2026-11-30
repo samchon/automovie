@@ -30,9 +30,12 @@ import { vclose } from "../../internal/vclose";
  *    right upper arm at 0, the forearm flexed by `carry.elbow` and the hand at
  *    0: the same frame as that posture's own grip site, its hand ahead of the
  *    elbow.
- * 2. `hang` for the left arm is the grip of that arm straight, its hand below
- *    the shoulder; for the right leg, the sole of the leg hanging with the
- *    knee flexed by `hang.knee`, its foot below the hip.
+ * 2. `hang` for the left arm is the grip of that arm straight, abducted by
+ *    asin((hip half width + thigh radius + half the hand breadth − shoulder
+ *    half width) / arm length), none when the shoulders are wider, so the
+ *    closed hand clears the thigh, its hand below the shoulder; for the right
+ *    leg, the sole of the leg hanging with the knee flexed by `hang.knee`, its
+ *    foot below the hip.
  * 3. A carry or hang with no side is refused on `target.side`, and a carrying
  *    leg on `target.limb`.
  * 4. The places ride the body: with the posture so far walked 0.4 m ahead
@@ -116,13 +119,20 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
       ).z > 0,
   );
 
-  // 2. The hangs.
+  // 2. The hangs. The arm abducted so the closed hand clears the thigh.
+  const m = body.measure;
+  const clear: number = Math.max(
+    0,
+    m.hipHalfWidth + m.thighRadius + m.handBreadth / 2 - m.shoulderHalfWidth,
+  );
+  const abducted: number =
+    (Math.asin(Math.min(1, clear / (m.upperArm + m.forearm))) * 180) / Math.PI;
   const armHanging: IAutoMovieMotionHumanPosture = {
     ...rest,
     limbs: without("leftArm"),
     joints: {
       ...rest.joints,
-      leftUpperArm: [0, 0, 0],
+      leftUpperArm: [0, abducted, 0],
       leftLowerArm: [0, 0, 0],
       leftHand: [0, 0, 0],
     },

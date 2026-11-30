@@ -7,8 +7,13 @@ import {
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
+  IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanFitGoals,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
@@ -16,6 +21,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanVariation,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -25,11 +31,15 @@ import { readHumanBone } from "../body/internal/readHumanBone";
 import { AutoMovieMotionHumanJoints } from "../compose/internal/AutoMovieMotionHumanJoints";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanBodyFit } from "../posture/internal/HumanBodyFit";
+import { HumanFoot } from "../posture/internal/HumanFoot";
+import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanMinimumJerkSpline } from "../posture/internal/HumanMinimumJerkSpline";
 import { HumanQuinticSegment } from "../posture/internal/HumanQuinticSegment";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { minimizeHumanBrent } from "../posture/internal/minimizeHumanBrent";
 import { prepareHumanFloorRest } from "../posture/internal/prepareHumanFloorRest";
+import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import type { prepareHumanPoseResolution } from "../posture/internal/prepareHumanPoseResolution";
 import type { prepareHumanPostureProjection } from "../posture/internal/prepareHumanPostureProjection";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -319,6 +329,43 @@ export namespace AutoMovieMotionHumanPose {
   }
 
   /**
+   * The root height at which a posture rests on a level support: its lowest
+   * collider touching the support frame's height, its limb goals set aside
+   * so only its joint angles and attitude decide what touches.
+   *
+   * Use it to place a body that ends on the floor by another owner's path (a
+   * thrown body landing on its back, a slide down a wall into a sit), where
+   * `keys` with a `support` cannot rest it because another part drives the
+   * root. The posture's own root height is ignored; its X and Z place it on
+   * the support, which is read there at the action's start. Metres, world.
+   * Skill and seed change nothing here.
+   *
+   * @example
+   *   const y = AutoMovieMotionHumanPose.rest(context, {
+   *     posture: supine,
+   *     support: { type: "surface", under: supine.root },
+   *   });
+   *
+   * @param context The occurrence's context.
+   * @param props The posture and the support.
+   * @returns The root's world height.
+   * @throws {Error} When `support` names an entity or a site the performance
+   *   does not have (`AutoMovieMotionHumanFrame.at`).
+   */
+  export function rest(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanPose.IRest,
+  ): number {
+    return (
+      prepareHumanFloorRest.height(context.body)(props.posture) +
+      AutoMovieMotionHumanFrame.at(context, {
+        target: props.support,
+        seconds: 0,
+      }).position.y
+    );
+  }
+
+  /**
    * Adds clinical angles over the posture before them through a window: a
    * startle's neck flexion, a fist's curl, a stage's angles over a fall.
    *
@@ -481,7 +528,329 @@ export namespace AutoMovieMotionHumanPose {
       ],
     });
   }
+
+  /**
+   * Fits one static whole-body posture to its supports and its measured
+   * relations: every hold exactly on its target, every included angle at a
+   * value drawn from its measured range, and the centre of mass a drawn
+   * distance behind a frame, solved together over the whole body within its
+   * joint ranges.
+   *
+   * Use it to find a set stance a law then moves into: a sprinter's set on
+   * the blocks, a four-point stance, a brace against a wall. It returns a
+   * posture and moves nothing; give it to `AutoMovieMotionHumanBase.hang` as a
+   * stance's `prefer` (whose holds are the same, so the hang lands on it
+   * exactly) or key it with `keys`. For a reach that only has to be within
+   * range use `AutoMovieMotionHumanReach.measure`; for a body hanging on
+   * holds without measured angles, `Base.hang` alone.
+   *
+   * Inputs:
+   *
+   * - `holds`: at least one hand, foot or knee on a target frame whose origin
+   *   is the contact point and whose +Y is the surface's outward normal, read
+   *   at the act's start. A foot lays its sole socket (`point`, the sole's
+   *   middle when absent) on the origin with the foot turned to the frame; a
+   *   hand lays its surface (`surface`, the palm when absent) on the origin
+   *   facing into the frame; a knee sets its joint on the origin. `slide`
+   *   frees the frame's axes the contact may move along.
+   * - `angles`: included angles between landmarks (a bone's origin, or the
+   *   mean of several), each a measured range in degrees drawn for this
+   *   performer and occurrence (`AutoMovieMotionHumanVariation.quantity`).
+   * - `centre`: the centre of mass `behind` metres behind `of`'s origin along
+   *   its -Z on the floor, drawn the same way.
+   * - `seed`: the posture the solve starts from, near the one wanted; the
+   *   entry posture when absent. `hands`: each hand's shape during the fit.
+   *
+   * Result: the fitted posture (root, attitude and joints; its limb goals
+   * cleared, since the joints carry the holds) and the draws it used, for the
+   * part's `variations`. The fit is solved at the ranges' nominal values
+   * first, so a refusal never depends on the seed; when the drawn values
+   * cannot all be met together, the nominal fit is returned with its values.
+   *
+   * Refusals, judged at the nominal values:
+   *
+   * - `parameter` (axis `holds`) for no hold; give at least one;
+   * - `reach` (axis `holds[i]`) for the hold missed most when no posture meets
+   *   every row; bring the holds within the body's reach of one another;
+   * - `parameter` (axis `angles[i].degrees`) for the angle missed most, and
+   *   (axis `centre.behind`) for the centre, when the holds are met but they
+   *   are not; widen the measured ranges or move the holds.
+   *
+   * Variation: each angle and the centre distance are drawn per performer and
+   * occurrence, so two sprinters set at slightly different knees.
+   *
+   * Source: the static multi-contact posture problem solved by sequential
+   * convex programming within the joint ranges (Bouyarmane and Kheddar 2010;
+   * Wright and Tenny 2004).
+   *
+   * @example
+   *   const set = AutoMovieMotionHumanPose.fit(context, {
+   *     holds: [
+   *       { effector: { type: "foot", side: "left", point: "ball" }, target: frontPlate },
+   *       { effector: { type: "hand", side: "left", surface: "indexPad" }, target: line },
+   *     ],
+   *     angles: [{ at: [[{ bone: "leftUpperLeg" }], [{ bone: "leftLowerLeg" }], [{ bone: "leftFoot" }]], degrees: frontKnee }],
+   *   });
+   *
+   * @param context The occurrence's context; its body is fitted and its entry
+   *   seeds the solve.
+   * @param props The holds, the angles, the centre, the seed and the hands.
+   * @returns The fitted posture and its draws.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` or `reach`, as above.
+   */
+  export function fit(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanPose.IFit,
+  ): IAutoMovieMotionHumanPose.IFitted {
+    if (props.holds.length === 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "holds",
+        value: 0,
+        reason: "a fit needs a support to stand on",
+        fix: "give at least one hold",
+      });
+    const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
+    const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = props.holds.map(
+      (hold: IAutoMovieMotionHumanPose.IFitHold): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
+        fitTarget(context, hold, props.hands),
+    );
+    const seed: IAutoMovieMotionHumanPosture = props.seed ?? context.entry.posture;
+    const resolved: IAutoMoviePose = resolveHumanPosture(body, seed);
+    const posture: IAutoMovieMotionHumanPosture = {
+      ...seed,
+      joints: {
+        ...Object.fromEntries(
+          resolved.joints.map(
+            (
+              joint: IAutoMovieJointPose,
+            ): [AutoMovieHumanoidBone, readonly [number, number, number]] => [
+              joint.bone,
+              [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
+            ],
+          ),
+        ),
+        ...(props.hands?.left === undefined
+          ? {}
+          : HumanHand.shape("left", props.hands.left)),
+        ...(props.hands?.right === undefined
+          ? {}
+          : HumanHand.shape("right", props.hands.right)),
+      },
+      limbs: {},
+    };
+    // The centre's frame on the floor: its origin and its heading.
+    const centreFrame: IAutoMovieRigidTransform | undefined =
+      props.centre === undefined
+        ? undefined
+        : AutoMovieMotionHumanFrame.at(context, {
+            target: props.centre.of,
+            seconds: 0,
+          });
+    const ahead: IAutoMovieVector3 | undefined =
+      centreFrame === undefined
+        ? undefined
+        : AutoMovieEngineVector3.normalize({
+            ...AutoMovieEngineQuaternion.rotateVector(centreFrame.rotation, {
+              x: 0,
+              y: 0,
+              z: 1,
+            }),
+            y: 0,
+          });
+    function solve(
+      angles: readonly number[],
+      behind: number | undefined,
+    ): IAutoMovieMotionHumanBodyFitTypes.IResult {
+      return HumanBodyFit.fit({
+        body,
+        posture,
+        targets,
+        angles: (props.angles ?? []).map(
+          (
+            angle: IAutoMovieMotionHumanPose.IFitAngle,
+            i: number,
+          ): IAutoMovieMotionHumanFitGoals.IAngle => ({
+            points: angle.at,
+            degrees: { type: "exact", value: angles[i]! },
+          }),
+        ),
+        ...(centreFrame === undefined || ahead === undefined || behind === undefined
+          ? {}
+          : {
+              centre: {
+                point: AutoMovieEngineVector3.addScaled(
+                  centreFrame.position,
+                  ahead,
+                  -behind,
+                ),
+                axes: [{ type: "direction", direction: ahead }],
+              },
+            }),
+      });
+    }
+    // The nominal values decide feasibility; the draws only move a feasible
+    // fit, so a refusal never depends on the seed.
+    function nominal(
+      range: IAutoMovieMotionHumanVariation.IRange,
+    ): IAutoMovieMotionHumanVariation.IQuantified {
+      const { scatter: _scatter, ...still } = range;
+      return AutoMovieMotionHumanVariation.quantity(context, { range: still });
+    }
+    const steady: IAutoMovieMotionHumanVariation.IQuantified[] = [
+      ...(props.angles ?? []).map(
+        (angle: IAutoMovieMotionHumanPose.IFitAngle): IAutoMovieMotionHumanVariation.IQuantified =>
+          nominal(angle.degrees),
+      ),
+      ...(props.centre === undefined ? [] : [nominal(props.centre.behind)]),
+    ];
+    const drawn: IAutoMovieMotionHumanVariation.IQuantified[] = [
+      ...(props.angles ?? []).map(
+        (angle: IAutoMovieMotionHumanPose.IFitAngle): IAutoMovieMotionHumanVariation.IQuantified =>
+          AutoMovieMotionHumanVariation.quantity(context, { range: angle.degrees }),
+      ),
+      ...(props.centre === undefined
+        ? []
+        : [AutoMovieMotionHumanVariation.quantity(context, { range: props.centre.behind })]),
+    ];
+    const count: number = props.angles?.length ?? 0;
+    function values(
+      quantities: readonly IAutoMovieMotionHumanVariation.IQuantified[],
+    ): [number[], number | undefined] {
+      return [
+        quantities.slice(0, count).map((q: IAutoMovieMotionHumanVariation.IQuantified): number => q.value),
+        props.centre === undefined ? undefined : quantities[count]!.value,
+      ];
+    }
+    const base: IAutoMovieMotionHumanBodyFitTypes.IResult = solve(...values(steady));
+    if (!base.feasible) refuse(props, base);
+    const same: boolean = drawn.every(
+      (q: IAutoMovieMotionHumanVariation.IQuantified, i: number): boolean =>
+        q.value === steady[i]!.value,
+    );
+    const varied: IAutoMovieMotionHumanBodyFitTypes.IResult | undefined = same
+      ? undefined
+      : solve(...values(drawn));
+    const chosen: [IAutoMovieMotionHumanBodyFitTypes.IResult, IAutoMovieMotionHumanVariation.IQuantified[]] =
+      varied !== undefined && varied.feasible ? [varied, drawn] : [base, steady];
+    return {
+      posture: { ...chosen[0].posture, limbs: {} },
+      uses: chosen[1].map(
+        (q: IAutoMovieMotionHumanVariation.IQuantified): IAutoMovieMotionHumanVariation.IUse => q.use,
+      ),
+    };
+  }
 }
+
+/*
+ * A fit's hold as the body fit's target: the effector's contact point on its
+ * bone, held at the hold frame's origin on every axis the hold does not let
+ * slide; a foot turned to the frame, a hand's surface facing into it.
+ */
+function fitTarget(
+  context: IAutoMovieMotionHumanActionContext,
+  hold: IAutoMovieMotionHumanPose.IFitHold,
+  hands: IAutoMovieMotionHumanPose.IFit["hands"],
+): IAutoMovieMotionHumanBodyFitTypes.ITarget {
+  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
+    target: hold.target,
+    seconds: 0,
+  });
+  const slide: readonly ("x" | "y" | "z")[] = hold.slide ?? [];
+  const axes: ("x" | "y" | "z")[] = (["x", "y", "z"] as const).filter(
+    (axis: "x" | "y" | "z"): boolean => !slide.includes(axis),
+  );
+  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const effector: IAutoMovieMotionHumanBase.IHoldEffector = hold.effector;
+  if (effector.type === "foot")
+    return {
+      bone: `${effector.side}Foot`,
+      point: HumanFoot.offset(context.body, effector.side, effector.point ?? "sole"),
+      frame,
+      goal: origin,
+      axes,
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+  if (effector.type === "hand") {
+    const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+      context.body,
+      effector.side,
+      effector.surface ?? "palm",
+      hands?.[effector.side] ?? "relaxed",
+    );
+    return {
+      bone: `${effector.side}Hand`,
+      point: surface.point,
+      frame,
+      goal: origin,
+      axes,
+      // The surface's outward normal faces into the frame it presses on.
+      normal: { local: surface.normal, world: { x: 0, y: -1, z: 0 } },
+    };
+  }
+  return { bone: `${effector.side}LowerLeg`, frame, goal: origin, axes };
+}
+
+/*
+ * Refuse an infeasible nominal fit by the row it misses most: a hold the
+ * holds' residuals name when one is missed, else the angle or the centre.
+ */
+function refuse(
+  props: IAutoMovieMotionHumanPose.IFit,
+  result: IAutoMovieMotionHumanBodyFitTypes.IResult,
+): never {
+  const contacts: readonly number[] = result.residuals.map(
+    (r: IAutoMovieMotionHumanBodyFitTypes.IResidual): number => r.point,
+  );
+  const worst: number = contacts.reduce(
+    (best: number, value: number, i: number): number =>
+      value > (contacts[best] ?? -Infinity) ? i : best,
+    0,
+  );
+  const angleWorst: number = result.angles.reduce(
+    (best: number, value: number, i: number): number =>
+      Math.abs(value) > Math.abs(result.angles[best] ?? 0) ? i : best,
+    0,
+  );
+  const angleMiss: number = Math.abs(result.angles[angleWorst] ?? 0);
+  const centreMiss: number = result.centre;
+  const missed: string = `contacts ${contacts.map((c: number): string => c.toFixed(2)).join(", ")} mm; angles ${result.angles.map((a: number): string => a.toFixed(2)).join(", ")} degrees; centre ${centreMiss.toFixed(2)} mm`;
+  if ((contacts[worst] ?? 0) > FIT_CONTACT)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: `holds[${worst}]`,
+      value: contacts[worst]!,
+      reason: `no posture within the joint ranges meets every hold and measured relation together (${missed})`,
+      fix: "bring the holds within the body's reach of one another",
+    });
+  if (props.centre !== undefined && centreMiss > angleMiss * FIT_CENTRE_PER_DEGREE)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "centre.behind",
+      value: props.centre.behind.key,
+      reason: `the holds leave the centre of mass ${centreMiss.toFixed(1)} mm from its measured place (${missed})`,
+      fix: "widen the measured range or move the holds",
+    });
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis: `angles[${angleWorst}].degrees`,
+    value: props.angles?.[angleWorst]?.degrees.key ?? null,
+    reason: `the holds leave the angle ${angleMiss.toFixed(1)} degrees from its measured value (${missed})`,
+    fix: "widen the measured range or move the holds",
+  });
+}
+
+/*
+ * A hold missed by more than this many millimetres is the refusal's cause:
+ * one millimetre, below a displayed pixel at any framing.
+ */
+const FIT_CONTACT: number = 1;
+
+/*
+ * Millimetres of centre miss weighed against one degree of angle miss when
+ * both are missed: a degree at a 0.4 m limb moves its end about 7 mm.
+ */
+const FIT_CENTRE_PER_DEGREE: number = 7;
 
 /*
  * The channels the root's placement writes: the root (position and heading)

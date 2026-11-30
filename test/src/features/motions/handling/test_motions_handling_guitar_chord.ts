@@ -105,8 +105,10 @@ export async function test_motions_handling_guitar_chord(): Promise<void> {
     "the right index crosses string3 over the soundboard",
     vclose(tip("indexTipRight"), AutoMovieEngineVector3.add(origin, index.pluck), 0.005),
   );
+  const gapOf = (a: IAutoMovieVector3, b: IAutoMovieVector3): string =>
+    (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) * 1000).toFixed(1);
   TestValidator.predicate(
-    "the left index and middle fret their strings",
+    `the left index and middle fret their strings ${gapOf(tip("indexTipLeft"), AutoMovieEngineVector3.add(origin, index.stop))} ${gapOf(tip("middleTipLeft"), AutoMovieEngineVector3.add(origin, middle.stop))} ${JSON.stringify(tip("middleTipLeft"))} ${JSON.stringify(AutoMovieEngineVector3.add(origin, middle.stop))}`,
     vclose(tip("indexTipLeft"), AutoMovieEngineVector3.add(origin, index.stop), 0.005) &&
       vclose(tip("middleTipLeft"), AutoMovieEngineVector3.add(origin, middle.stop), 0.005),
   );

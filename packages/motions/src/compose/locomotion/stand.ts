@@ -1,10 +1,8 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieMotionHumanActionName,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
@@ -75,31 +73,6 @@ export namespace stand {
      */
     settled: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
   }
-
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "stand";
-
-  /*
-   * Cancel table: a stand can be cut anywhere.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-  };
-
-  /*
-   * What quiet standing lets an overlay take: the arms, the hands, the head and
-   * the trunk's turn.
-   */
-  export const yields: IAutoMovieMotionHumanActionLaw["yields"] = [
-    "head",
-    "leftHand",
-    "rightHand",
-    "leftArm",
-    "rightArm",
-    "trunkTurn",
-  ];
 
   /*
    * Plan a stand.

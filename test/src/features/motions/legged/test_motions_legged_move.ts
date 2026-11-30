@@ -8,6 +8,7 @@ import {
   AutoMovieEngineEntity,
   AutoMovieEngineMotionChain,
   AutoMovieEngineMotionCourse,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   AutoMovieQuadrupedLink,
@@ -47,6 +48,8 @@ import { qclose } from "../../internal/qclose";
  * 7. An entity without a limb's effector refuses on `entity.effectors`, a neck
  *    the rig lacks on `neck`, and a chain link off a spherical joint on
  *    `entity.rig`.
+ * 8. Cantering a 10 m left-hand circle at 5 m/s with `lean`, the body rolls by
+ *    `atan(v² κ / g)` about its long axis, and every planted hoof stays put.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the hoof locking, the bob's closed form, the halt, the swing, the held ends, the determinism and the three refusals checked.
  * @evidence contracts/development/testing.md#behavioral-verification Moves a real horse's entity on its measured table along a planned course and poses the returned plan through the engine's entity reader.
@@ -103,32 +106,14 @@ export function test_motions_legged_move(): void {
   const reach: number = 10 * AutoMovieEngineMotionChain.REACH_TOLERANCE;
 
   // 1. Hoof locking on the ground.
-  let slide: number = 0;
-  let height: number = 0;
-  let worst: string = "";
-  for (const stance of moved.footfalls.stances) {
-    if (stance.start <= plan.from || !(stance.end < plan.to)) continue;
-    const middle: IAutoMovieVector3 = sole(
-      (stance.start + stance.end) / 2,
-      stance.effector,
-    );
-    for (const second of [stance.start, stance.end]) {
-      const p: IAutoMovieVector3 = sole(second, stance.effector);
-      const d: number = Math.hypot(p.x - middle.x, p.y - middle.y, p.z - middle.z);
-      if (d > slide) {
-        slide = d;
-        worst = `${stance.effector} at ${second} s`;
-      }
-    }
-    height = Math.max(height, Math.abs(middle.y));
-  }
+  const straight: ILocking = locking(prepared, moved);
   TestValidator.predicate(
-    `every planted hoof stays at one point (worst ${slide} m, ${worst})`,
-    slide <= reach,
+    `every planted hoof stays at one point (worst ${straight.slide} m, ${straight.worst})`,
+    straight.slide <= reach,
   );
   TestValidator.predicate(
-    `every planted hoof stands on the ground (worst ${height} m)`,
-    height <= reach,
+    `every planted hoof stands on the ground (worst ${straight.height} m)`,
+    straight.height <= reach,
   );
 
   // 2. The bob's closed form at the cruise.
@@ -302,6 +287,92 @@ export function test_motions_legged_move(): void {
     }),
     "entity.rig",
   );
+
+  // 8. Leaning into a left-hand circle.
+  const circled: IAutoMovieMotionCourse.IResult =
+    AutoMovieEngineMotionCourse.plan({
+      start: { x: 0, z: 0, heading: 0 },
+      legs: [{ kind: "turn", radius: 10, angle: 360 }],
+      cruise: 5,
+      startSpeed: 5,
+      endSpeed: 5,
+    });
+  if (!circled.success) throw new Error(circled.reason);
+  const leaning: IAutoMovieMotionLegged.IMoved<
+    AutoMovieArchetypeQuadrupedGait.Gait,
+    string,
+    AutoMovieQuadrupedLink
+  > = move({ ...props, course: circled.plan, lean: true });
+  // The steady-turn balance, degrees: atan(v² κ / g) with standard gravity
+  // 9.80665 m/s² (3rd CGPM, 1901), toward the inside, about the long axis.
+  const balance: number =
+    (Math.atan((5 * 5) / 10 / 9.80665) * 180) / Math.PI;
+  const midway: number = (leaning.plan.from + leaning.plan.to) / 2;
+  TestValidator.predicate(
+    "on the circle the body leans by the steady-turn balance",
+    qclose(
+      leaning.plan.pose(midway).root.rotation,
+      AutoMovieEngineQuaternion.multiply(
+        circled.plan.at(midway).placement.rotation,
+        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, -balance),
+      ),
+      1e-9,
+    ),
+  );
+  const circle: ILocking = locking(prepared, leaning);
+  TestValidator.predicate(
+    `leaning, every planted hoof stays at one point (worst ${circle.slide} m, ${circle.worst})`,
+    circle.slide <= reach,
+  );
+}
+
+/* The worst slide and height of a planted sole over a movement's stances. */
+interface ILocking {
+  slide: number;
+  height: number;
+  worst: string;
+}
+
+/*
+ * Each stance's sole at its touchdown and lift-off against its middle, posed
+ * through the engine's entity reader: a locked foot does not move.
+ */
+function locking(
+  prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string>,
+  moved: IAutoMovieMotionLegged.IMoved<
+    AutoMovieArchetypeQuadrupedGait.Gait,
+    string,
+    AutoMovieQuadrupedLink
+  >,
+): ILocking {
+  const sole: (seconds: number, effector: string) => IAutoMovieVector3 = (
+    seconds: number,
+    effector: string,
+  ): IAutoMovieVector3 =>
+    prepared.pose(moved.plan.pose(seconds)).effectors[effector]!.position;
+  const result: ILocking = { slide: 0, height: 0, worst: "" };
+  for (const stance of moved.footfalls.stances) {
+    if (stance.start <= moved.plan.from || !(stance.end < moved.plan.to))
+      continue;
+    const middle: IAutoMovieVector3 = sole(
+      (stance.start + stance.end) / 2,
+      stance.effector,
+    );
+    for (const second of [stance.start, stance.end]) {
+      const p: IAutoMovieVector3 = sole(second, stance.effector);
+      const d: number = Math.hypot(
+        p.x - middle.x,
+        p.y - middle.y,
+        p.z - middle.z,
+      );
+      if (d > result.slide) {
+        result.slide = d;
+        result.worst = `${stance.effector} at ${second} s`;
+      }
+    }
+    result.height = Math.max(result.height, Math.abs(middle.y));
+  }
+  return result;
 }
 
 function move(

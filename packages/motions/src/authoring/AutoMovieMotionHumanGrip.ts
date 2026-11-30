@@ -38,6 +38,7 @@ import { AutoMovieMotionHumanGripOn } from "../compose/internal/AutoMovieMotionH
 import { HumanCustody } from "../compose/internal/HumanCustody";
 import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
 import { motionHumanReachCourse } from "../compose/internal/motionHumanReachCourse";
+import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanPropFrame } from "../perform/internal/HumanPropFrame";
@@ -48,6 +49,7 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
  * A hand that grips a site: reaches it, closes the digits on it, moves it
@@ -144,7 +146,11 @@ export namespace AutoMovieMotionHumanGrip {
    * defaults read.
    *
    * Variation: through the reach (the aimed approach and its endpoint
-   * scatter); the grasp itself is a function of the site and the body.
+   * scatter), and on a prop's site the preshape's peak aperture, whose safety
+   * margin over the grasped width is a novice's wider (`grip.aperture`, read
+   * through `AutoMovieMotionHumanVariation.quantity` and reported in the
+   * part's `variations`). The closure itself, and any refusal, is a function
+   * of the site and the body.
    *
    * @param context The occurrence's context.
    * @param props The site, the hand, the instants, the stages and the options.
@@ -371,7 +377,8 @@ export namespace AutoMovieMotionHumanGrip {
             : [{ name: "release", share: release / duration }]),
         ],
         claims: claim.claims.map((c) => (take ? { ...c, custody: "entity" as const } : c)),
-        defaults: uses,
+        defaults: [...uses, ...(grasp.defaults ?? [])],
+        ...(grasp.variations === undefined ? {} : { variations: grasp.variations }),
         contacts: [window],
         attachments: take
           ? [
@@ -1017,7 +1024,31 @@ interface IGrasp {
   prop: IAutoMovieRigidTransform | undefined;
   open: IAutoMovieMotionHumanPosture["joints"];
   fingers: IAutoMovieMotionPropHold["fingers"];
+  /* The defaults the grasp read (the approach's setback). */
+  defaults?: readonly IAutoMovieMotionHumanDefault.IUse[];
+  /* The skill readings the grasp made (the preshape's aperture margin). */
+  variations?: readonly IAutoMovieMotionHumanVariation.IUse[];
 }
+
+/*
+ * The peak grip aperture's safety margin over the slope's share of the
+ * grasped width, metres, a novice's wider: the elite end is the cited
+ * regression's intercept as `HumanPrehension.APERTURE_INTERCEPT` carries it,
+ * read on the `path` axis with a trial-to-trial scatter.
+ */
+const APERTURE_MARGIN: IAutoMovieMotionHumanVariation.IRange = {
+  key: "grip.aperture",
+  novice: 0.035,
+  elite: HumanPrehension.APERTURE_INTERCEPT,
+  unit: "m",
+  source: {
+    type: "provisional",
+    missing:
+      "the peak grip aperture's safety margin by proficiency (wider in children and under uncertainty, Kuhtz-Buschbeck et al. 1998; Wing, Turton and Fraser 1986)",
+  },
+  axis: "path",
+  scatter: [0.1, 0.05],
+};
 
 /**
  * A grasp of a prop's affordance at the closing second: the wrist the grasp
@@ -1083,6 +1114,10 @@ function affordance<Instant extends string>(
       reason: `the ${inside[0]} would close ${(-inside[1] * 1000).toFixed(1)} mm inside the part`,
       fix: "choose another grip kind or affordance",
     });
+  // The preshape's safety margin at the performer's skill: a novice opens
+  // wider. The closure and its refusal do not read it.
+  const margin: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: APERTURE_MARGIN });
   const held: IHeldGrasp = {
     point: chosen.wrist.point,
     rotation: chosen.wrist.rotation,
@@ -1133,14 +1168,26 @@ function affordance<Instant extends string>(
     offset = moved.offset;
     freedom = moved.freedom;
   }
+  // The hand arrives along the grasp's approach, its last stretch straight
+  // along it (the `place.setback` default), so the open digits come onto the
+  // part from the side the grasp closes on and never sweep through it; the
+  // approach is carried into the grip socket's frame the goal is laid in.
+  const setback: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "place.setback" });
   return {
     side: props.side,
     goal: {
       effector: { type: "hand", side: props.side, surface: "grip" },
       target: { type: "offset", of: props.target, transform: offset },
       align: "frame",
+      approach: AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(socket.rotation),
+        chosen.approach,
+      ),
+      setback: setback.value,
       ...(freedom === undefined ? {} : { freedom }),
     },
+    defaults: [setback.use],
     hand: rotation,
     socket: HumanPropFrame.compose(site, offset),
     prop: AutoMovieMotionHumanFrame.at(context, {
@@ -1152,8 +1199,10 @@ function affordance<Instant extends string>(
       props.side,
       held.joints,
       held.aperture,
+      margin.value,
     ).joints,
     fingers: held.joints,
+    variations: [margin.use],
   };
 }
 

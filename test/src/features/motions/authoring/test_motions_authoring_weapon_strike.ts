@@ -14,6 +14,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanWeapon } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanWeapon";
@@ -202,10 +203,11 @@ export async function test_motions_authoring_weapon_strike(): Promise<void> {
       },
     },
   );
+  // On the entry posture held, whose shoulder the target was placed from.
   const elbowPlan: IAutoMovieMotionHumanActionPlan =
     AutoMovieMotionHumanAuthoring.act(context, {
       phases,
-      base: syntheticHumanPlan({ duration: phases.duration }),
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [elbow],
     });
   const landed: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {

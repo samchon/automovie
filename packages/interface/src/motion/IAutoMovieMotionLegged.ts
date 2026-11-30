@@ -292,6 +292,17 @@ export namespace IAutoMovieMotionLegged {
      * feet; level at `y = 0` when absent.
      */
     ground?: IAutoMovieMotionGround;
+
+    /**
+     * Whether the body leans into a turn: true rolls it about its long axis on
+     * the ground toward the turn's inside by the steady-turn balance
+     * `atan(v² κ / g)` of its speed and the course's curvature, as horses on a
+     * circle lean by the gravitational and centripetal prediction (Pfau et al.,
+     * "Effect of turning on the movement of the horse", J Exp Biol
+     * 215:3624-3630, 2012); the planted feet keep their places. Absent,
+     * `false`: the body stays upright through a turn.
+     */
+    lean?: boolean;
   }
 
   /** A moved entity, or the first defect found. */

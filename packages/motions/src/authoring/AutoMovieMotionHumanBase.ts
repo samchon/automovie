@@ -69,11 +69,24 @@ import { humanFrameScope } from "./internal/humanFrameScope";
  * - `ride`: carried by a site that moves (a saddle, a seat, a deck);
  * - `hang`: carried by hand and foot holds (a ladder, a rope, a wall);
  * - `travel`: carried across the floor by the feet, walking or running a route
- *   in whole steps between two instants (measure it first with `route`).
+ *   in whole steps between two instants (measure it first with `route`);
+ * - `lieDown`, `getUp`: the transitions between standing and the floor, as
+ *   the base of an act that goes down to the floor or rises from it.
  *
- * A base carries the body; it does not change what carries it. Sitting down,
- * rising, kneeling and lying down are actions of their own: perform one before
- * the act, then build the act on the base it ends on.
+ * Apart from `lieDown` and `getUp`, a base carries the body; it does not
+ * change what carries it. Sitting down and kneeling are actions of their own:
+ * perform one before the act, then build the act on the base it ends on.
+ *
+ * The example keeps whatever the performer stands, sits or kneels on while an
+ * arm part moves, then the same act refused unless the performer is seated.
+ *
+ * @example
+ *   const phases = AutoMovieMotionHumanPhases.of(context, {
+ *     approach: 0.6,
+ *     hold: 0.4,
+ *   });
+ *   const anywhere = AutoMovieMotionHumanBase.entered(context, { phases });
+ *   const seated = AutoMovieMotionHumanBase.seat(context, { phases });
  */
 export namespace AutoMovieMotionHumanBase {
   /**

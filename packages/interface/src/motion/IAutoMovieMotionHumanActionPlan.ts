@@ -4,6 +4,7 @@ import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution"
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
 import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRotation";
+import type { IAutoMovieMotionDrive } from "./IAutoMovieMotionDrive";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
 import type { IAutoMovieMotionHumanAuthoring } from "./IAutoMovieMotionHumanAuthoring";
@@ -275,6 +276,15 @@ export interface IAutoMovieMotionHumanActionPlan {
    * last travel holds. A drive writes travel only, never the prop's frame.
    */
   drives?: readonly IAutoMovieMotionPropDrive[];
+
+  /**
+   * Joints of other entities this action drives through closed travel
+   * profiles (`AutoMovieMotionHumanGrip.drive`): a knob, a crank, a lever, a
+   * door by its handle. Each profile runs on the action's seconds; the
+   * performance poses the entity by it as it does a drive, and after the
+   * profile ends its last value holds. None when absent.
+   */
+  joints?: readonly IAutoMovieMotionDrive[];
 
   /**
    * The cues this action gives other entities, collected from its parts

@@ -5,8 +5,8 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanGaze } from "../../compose/internal/HumanGaze";
 import { HumanProxemics } from "./HumanProxemics";
 
 /*
@@ -25,7 +25,7 @@ import { HumanProxemics } from "./HumanProxemics";
  * listener's aversions go diagonally, down and to a seeded side; the speaker's
  * follow the study's mix after a look at the face: right 39 %, left 19 %, down
  * 20 %, diagonal 19 % and up 3 % (Table 5). Each aversion turns the gaze by the
- * eyes' own share of a gaze shift (`HumanGaze.EYES`, under which the head stays
+ * eyes' own share of a gaze shift (`gaze.eyeShare`, under which the head stays
  * put, Freedman 2008), split evenly between aside and down on a diagonal, to a
  * point at the partner's distance, the personal conversation gap (Hall 1966),
  * so the eyes keep their vergence. A turn boundary starts a new glance at the
@@ -116,7 +116,7 @@ function aversion(u: number): Aversion {
 
 /*
  * A look-away point in the looker's own frame (`x` left, `y` up, `z` forward):
- * the gaze turned by the eyes' share `HumanGaze.EYES` toward the aversion's
+ * the gaze turned by the eyes' share `gaze.eyeShare` toward the aversion's
  * direction, split evenly between aside and down on a diagonal, at the
  * conversation's distance `AWAY_RANGE`; `side` picks the side of a diagonal (1
  * left, -1 right).
@@ -126,7 +126,7 @@ function away(
   direction: Aversion,
   side: number,
 ): IAutoMovieMotionTarget {
-  const turn: number = (HumanGaze.EYES * Math.PI) / 180;
+  const turn: number = (EYE_SHARE * Math.PI) / 180;
   const [left, up]: [number, number] =
     direction === "right"
       ? [-1, 0]
@@ -219,3 +219,12 @@ function planGlances<Turn extends IAutoMovieMotionHumanConversation.ITurn>(
  * distance, so the eyes keep the vergence they had on the partner's face.
  */
 const AWAY_RANGE: number = HumanProxemics.GAPS.personal;
+
+/*
+ * How far an aversion turns the eyes, degrees: the defaults' `gaze.eyeShare`,
+ * the eye-in-head eccentricity under which the head stays put. A conversation
+ * is a film-wide gaze layer with no action occurrence to override or report
+ * a default in, so it reads the shared entry as the table states it.
+ */
+const EYE_SHARE: number = AutoMovieMotionHumanDefaults.ENTRIES["gaze.eyeShare"]
+  .value as number;

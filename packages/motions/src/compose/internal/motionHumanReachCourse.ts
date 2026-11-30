@@ -25,6 +25,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
@@ -228,14 +229,18 @@ export namespace motionHumanReachCourse {
     props: IGoal,
   ): Read {
     const effector: IAutoMovieMotionHumanEffector = props.goal.effector;
-    if (effector.type !== "foot" && effector.type !== "knee")
+    if (
+      effector.type !== "foot" &&
+      effector.type !== "knee" &&
+      effector.type !== "shin"
+    )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "goal.effector",
         value: effector.type,
-        feasible: { kind: "alternatives", values: ["foot", "knee"] },
-        reason: `a leg's reach puts a foot point or the knee on its goal, not the ${effector.type}`,
-        fix: "name a foot point or the knee as the effector",
+        feasible: { kind: "alternatives", values: ["foot", "knee", "shin"] },
+        reason: `a leg's reach puts a foot point, the knee or the shin on its goal, not the ${effector.type}`,
+        fix: "name a foot point, the knee or the shin as the effector",
       });
     if (props.bend !== undefined && props.bend.type !== "pole")
       throw new AutoMovieMotionHumanRefusal({
@@ -257,12 +262,12 @@ export namespace motionHumanReachCourse {
             before: (): IAutoMovieMotionHumanPosture => posture,
           }).position
         : AutoMovieMotionHumanBend.knee(context.body, posture, props.side);
-    if (effector.type === "knee")
+    if (effector.type === "knee" || effector.type === "shin")
       return folded(
         context,
         props,
         "leg",
-        0,
+        effector.type === "shin" ? (effector.at ?? SHIN) : 0,
         effectorFrame(context, props),
         knee,
       );
@@ -626,15 +631,19 @@ function freed(
 }
 
 /*
- * A middle-joint goal's read (an elbow, a forearm's point or a knee laid on
- * the effector frame): the limb folded at the middle joint's flexion range end
- * (`AutoMovieMotionHumanLimits`), as a strike with the elbow or the knee folds
- * the distal segment fully behind the striking joint. The fold lies in the
+ * A middle-joint goal's read (an elbow, a forearm's point, a knee or a shin's
+ * point laid on the effector frame). The elbow and the knee fold the limb at
+ * the middle joint's flexion range end (`AutoMovieMotionHumanLimits`), as a
+ * strike with the elbow or the knee folds the distal segment fully behind the
+ * striking joint; a forearm's or a shin's point lands with the limb near its
+ * extension, flexed by the reach margin's least flexion (the defaults'
+ * `reach.margin`), as a forearm smash or a round kick's shin lands. The fold
+ * lies in the
  * plane through the root joint (the shoulder or the hip), the middle joint
  * and the bend's hint, the distal segment folding away from the hint, the side
- * the joint points to. A forearm point `share` along the forearm sets the
- * elbow back from it by that share of the forearm, the fold read once more
- * from there. The end joint's goal is the folded segment's end, and the bend
+ * the joint points to. A point `share` along the distal segment sets the
+ * middle joint back from it by that share of the segment, the fold read once
+ * more from there. The end joint's goal is the folded segment's end, and the bend
  * is the middle joint's own place, so the solve bends the limb onto it. The
  * root joint and the hint are read on the posture so far at each second.
  */
@@ -659,9 +668,17 @@ function folded(
     limb === "arm" ? `${side}LowerArm` : `${side}LowerLeg`;
   const root: AutoMovieHumanoidBone =
     limb === "arm" ? `${side}UpperArm` : `${side}UpperLeg`;
-  const flexion: number =
-    AutoMovieMotionHumanLimits.of(context).joints[middle]?.flexion?.maximum ??
-    0;
+  const flexion: number = (() => {
+    if (share === 0)
+      return (
+        AutoMovieMotionHumanLimits.of(context).joints[middle]?.flexion
+          ?.maximum ?? 0
+      );
+    const least: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key: "reach.margin" });
+    props.uses.push(least.use);
+    return least.value;
+  })();
   const fold: number = (flexion * Math.PI) / 180;
   return (
     posture: IAutoMovieMotionHumanPosture,
@@ -729,6 +746,13 @@ function folded(
     };
   };
 }
+
+/*
+ * Where a shin strikes when its effector names no share: seven tenths of the
+ * way from the knee to the ankle, the round kick's lower shin
+ * (`IAutoMovieMotionHumanEffector.IShin.at`).
+ */
+const SHIN: number = 0.7;
 
 /*
  * Straight down, the fold's side when the hint names none.

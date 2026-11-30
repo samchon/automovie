@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanFirefight,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,6 +20,7 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -261,11 +263,12 @@ function nozzle(
       from: "start",
       to: "end",
     }),
-    // The free hand takes the bail over the set's first half and swings it
-    // open, its declared travel, over the second, so the stream starts open.
+    // The free hand takes the bail's tip, which rides the bail's hinge, over
+    // the set's first half and swings it open, the hinge's declared travel,
+    // over the second, so the stream starts open.
     AutoMovieMotionHumanGrip.drive(context, {
       phases,
-      target: { type: "site", entity: p.prop, site: "bail" },
+      target: { type: "site", entity: p.prop, site: "bailTip" },
       effector: { type: "hand", side: free, surface: "grip" },
       mechanism: { type: "swing", angle: bailTravel(context, p.prop) },
       at: "open",
@@ -314,4 +317,13 @@ function backup(
         target: { type: "site", entity: p.prop, site: p.grip },
         side,
         grip: "power",
-        // The two hands share the grip's length, ea
+        // The two hands share the grip's length, each at the middle of its
+        // half.
+        along: side === "left" ? 0.25 : 0.75,
+        at: "strokeStart",
+        release: "strokeEnd",
+        back: "end",
+        take: false,
+      }),
+  );
+}

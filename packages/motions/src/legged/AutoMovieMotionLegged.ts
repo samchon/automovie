@@ -164,6 +164,30 @@ export namespace AutoMovieMotionLegged {
    * (`IAutoMovieGaitTable.IGait.fold`) beyond what the foot's path and the
    * limits give, and any tilt of a planted sole to the ground's slope.
    *
+   * To draw the result, pose a model with `AutoMovieEngineEntity.draw`; to let
+   * a person ride or lead the animal, give `plan` to the performance as an
+   * entity and read its sites, its `stride` cycle and its footfall instants
+   * through `AutoMovieEngineEntity.reader`.
+   *
+   * @example
+   *   const horse = AutoMovieArchetypeHorse.create({}, 1);
+   *   const course = AutoMovieEngineMotionCourse.plan({
+   *     start: { x: 0, z: 0, heading: 0 },
+   *     legs: [{ kind: "straight", length: 30 }],
+   *     cruise: 3.6,
+   *     acceleration: 1,
+   *     deceleration: 1,
+   *   });
+   *   if (!course.success) throw new Error(course.reason);
+   *   const moved = AutoMovieMotionLegged.move({
+   *     table: AutoMovieArchetypeQuadruped.species(horse).table,
+   *     body: { withers: horse.dimensions.withersHeight!, hip: 0.98, mass: 500 },
+   *     course: course.plan,
+   *     entity: AutoMovieArchetypeQuadrupedEntity.of(horse),
+   *     neck: "neck",
+   *   });
+   *   if (moved.success) moved.plan.pose(4); // the horse 4 s into the course
+   *
    * @param props The footfall plan's props, the entity, its neck and the
    *   ground.
    * @returns The movement with its footfalls, or the first defect: any `plan`
@@ -199,6 +223,7 @@ export namespace AutoMovieMotionLegged {
       neck: props.neck,
       ground: props.ground,
       withers: props.body.withers,
+      lean: props.lean ?? false,
     });
     if ("success" in posed) return posed;
     return { success: true, footfalls: planned.value, plan: posed };

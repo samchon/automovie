@@ -11,12 +11,12 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionPose,
+  IAutoMovieMotionVehicleDrive,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieVehicle,
-  IAutoMovieMotionVehicleDrive,
 } from "@automovie/interface";
 
 import { vehicleAdmission } from "./vehicleAdmission";
@@ -50,7 +50,12 @@ export function vehicleTow<Link extends string>(
     vehicleAdmission.links(props.entity, roles(sheet));
   if (linked !== null) return linked;
   if (!(props.to > props.from))
-    return refuse("to", props.to, "the tow ends before it begins", "end the tow after it begins");
+    return refuse(
+      "to",
+      props.to,
+      "the tow ends before it begins",
+      "end the tow after it begins",
+    );
 
   // The lever from the pivot (the front axle, or the only axle) to the coupling.
   const pivot: IAutoMovieVector3 = front?.pivot ?? sheet.axle;
@@ -78,14 +83,15 @@ export function vehicleTow<Link extends string>(
   const free: boolean = front === undefined || front.pitch !== undefined;
   const joints: ReadonlyMap<string, IAutoMovieJoint> = new Map(
     props.entity.rig.bones.map(
-      (bone: IAutoMovieEntity<Link>["rig"]["bones"][number]): [
-        string,
-        IAutoMovieJoint,
-      ] => [bone.bone, bone.joint],
+      (
+        bone: IAutoMovieEntity<Link>["rig"]["bones"][number],
+      ): [string, IAutoMovieJoint] => [bone.bone, bone.joint],
     ),
   );
   const hinge: number =
-    front?.pitch === undefined ? 1 : Math.sign(axis(joints.get(front.pitch)!).x);
+    front?.pitch === undefined
+      ? 1
+      : Math.sign(axis(joints.get(front.pitch)!).x);
 
   // The leader's site, its ground (the root's origin) and their velocities.
   const scope: IAutoMovieMotionEntityReader.IScope = {
@@ -218,7 +224,10 @@ export function vehicleTow<Link extends string>(
     const theta: number = x[0]!;
     const phi: number = front === undefined ? theta : x[1]!;
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, phi * DEGREES),
+      AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 0, y: 1, z: 0 },
+        phi * DEGREES,
+      ),
       AutoMovieEngineQuaternion.fromAxisAngle(
         { x: 1, y: 0, z: 0 },
         front === undefined ? lifted.pitch * DEGREES : 0,
@@ -286,16 +295,27 @@ function roles<Link extends string>(
   sheet: IAutoMovieVehicle.ITowed<Link>,
 ): vehicleAdmission.IRole<Link>[] {
   const list: vehicleAdmission.IRole<Link>[] = sheet.wheels.map(
-    (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): vehicleAdmission.IRole<Link> => ({
+    (
+      wheel: IAutoMovieVehicle.IWheel<Link>,
+      i: number,
+    ): vehicleAdmission.IRole<Link> => ({
       link: wheel.spin,
       field: `vehicle.wheels[${i}].spin`,
       types: TURNING,
     }),
   );
   if (sheet.front !== undefined) {
-    list.push({ link: sheet.front.turn, field: "vehicle.front.turn", types: ["revolute"] });
+    list.push({
+      link: sheet.front.turn,
+      field: "vehicle.front.turn",
+      types: ["revolute"],
+    });
     if (sheet.front.pitch !== undefined)
-      list.push({ link: sheet.front.pitch, field: "vehicle.front.pitch", types: ["revolute"] });
+      list.push({
+        link: sheet.front.pitch,
+        field: "vehicle.front.pitch",
+        types: ["revolute"],
+      });
     sheet.front.wheels.forEach(
       (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): void => {
         list.push({

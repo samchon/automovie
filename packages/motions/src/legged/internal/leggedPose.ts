@@ -3,6 +3,7 @@ import {
   AutoMovieEngineMotionChain,
   AutoMovieEngineMotionGroundFit,
   AutoMovieEngineMotionStride,
+  AutoMovieEngineMotionVehicle,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -61,6 +62,7 @@ export namespace leggedPose {
     neck: Link | undefined;
     ground: IAutoMovieMotionGround | undefined;
     withers: number;
+    lean: boolean;
   }
 
   /*
@@ -290,6 +292,24 @@ export namespace leggedPose {
           AutoMovieEngineMotionGroundFit.fit({ contacts, placement, ground });
         if (fitted.success) placement = fitted.value.placement;
       }
+      // Into a turn the body rolls about its long axis on the ground toward
+      // the inside, by the steady-turn balance of its speed and curvature.
+      if (props.lean)
+        placement = {
+          ...placement,
+          rotation: AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(
+              placement.rotation,
+              AutoMovieEngineQuaternion.fromAxisAngle(
+                { x: 0, y: 0, z: 1 },
+                -AutoMovieEngineMotionVehicle.lean({
+                  speed: state.speed,
+                  curvature: state.curvature,
+                }),
+              ),
+            ),
+          ),
+        };
       const root: IAutoMovieRigidTransform = {
         position: {
           x: placement.translation.x,

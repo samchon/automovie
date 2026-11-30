@@ -399,7 +399,9 @@ export namespace AutoMovieMotionHumanWeapon {
         value: effector.type,
         feasible: {
           kind: "alternatives",
-          values: leg ? ["foot", "knee"] : ["hand", "elbow", "forearm", "held"],
+          values: leg
+            ? ["foot", "knee", "shin"]
+            : ["hand", "elbow", "forearm", "held"],
         },
         reason: `the ${limb} strikes with its own surfaces, not a ${effector.type}${"side" in effector ? ` on the ${effector.side}` : ""}`,
         fix: `name a surface of the ${limb}`,
@@ -848,7 +850,9 @@ function carries(
   if (effector.type === "held") return !leg;
   if (!("side" in effector) || effector.side !== side) return false;
   return leg
-    ? effector.type === "foot" || effector.type === "knee"
+    ? effector.type === "foot" ||
+        effector.type === "knee" ||
+        effector.type === "shin"
     : effector.type === "hand" ||
         effector.type === "elbow" ||
         effector.type === "forearm";

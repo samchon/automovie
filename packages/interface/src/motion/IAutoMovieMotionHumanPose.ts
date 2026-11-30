@@ -112,6 +112,24 @@ export namespace IAutoMovieMotionHumanPose {
   }
 
   /**
+   * A posture rested on a level support (`AutoMovieMotionHumanPose.rest`).
+   */
+  export interface IRest {
+    /**
+     * The posture, in the world: its joints and attitude decide what touches;
+     * its X and Z place it, and its root height and limb goals are ignored.
+     */
+    posture: IAutoMovieMotionHumanPosture;
+
+    /**
+     * The level surface it rests on, read at the action's start: the
+     * `surface` under the body for a floor, a prop's site for a bed or a
+     * table.
+     */
+    support: IAutoMovieMotionFrameTarget;
+  }
+
+  /**
    * Angles added over the posture before them through a window
    * (`AutoMovieMotionHumanPose.add`): a startle's neck flexion, a fist's
    * curl, a stage's clinical angles over a fall.
@@ -277,8 +295,8 @@ export namespace IAutoMovieMotionHumanPose {
   /** A fitted posture and the draws it used. */
   export interface IFitted {
     /**
-     * The posture: root, attitude and joints fitted, each hold's limb goal
-     * set on its target.
+     * The posture: root, attitude and joints fitted, its limb goals cleared,
+     * since the joints carry every hold.
      */
     posture: IAutoMovieMotionHumanPosture;
 

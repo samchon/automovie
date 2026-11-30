@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPanToss,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -17,6 +18,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
@@ -29,7 +31,9 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * frame from where the pan is held as the action enters, minimum-jerk between
  * them. Events: `shake`, `push<k>`, `flick<k>`, `catch<k>`.
  *
- * The distances, the angle and the times are provisional, missing: a measured
+ * The distances, the angle and the times are declared ranges read through
+ * `AutoMovieMotionHumanVariation` and `AutoMovieMotionHumanPhases`, each toss
+ * its own reading; their values are provisional, missing a measured
  * kinematics of a cook's sauté toss (pan travel, lip angle and toss period).
  */
 export const panToss: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPanToss.IParams> =
@@ -40,32 +44,80 @@ export const panToss: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPanTos
   });
 
 /*
- * The shake's fore-and-aft travel, metres, and its time, seconds
- * (provisional).
+ * A quantity of the toss read at every skill alike (provisional, missing: a
+ * measured kinematics of a cook's sauté toss).
  */
-const SHAKE: number = 0.03;
-const SHAKE_TIME: number = 0.3;
+function tossed(
+  key: string,
+  value: number,
+  unit: IAutoMovieMotionHumanVariation.IRange["unit"],
+): IAutoMovieMotionHumanVariation.IRange {
+  return {
+    key: `panToss.${key}`,
+    novice: value,
+    elite: value,
+    unit,
+    ...(unit === "s" ? { axis: "timing" as const } : {}),
+    source: {
+      type: "provisional",
+      missing: "a measured kinematics of a cook's sauté toss",
+    },
+  };
+}
 
 /*
- * The push forward along the hob, metres, and its time, seconds
- * (provisional).
+ * The half shake, fore and aft: its travel, metres, and its time, seconds.
  */
-const PUSH: number = 0.15;
-const PUSH_TIME: number = 0.25;
+const SHAKE: IAutoMovieMotionHumanVariation.IRange = tossed("shake", 0.03, "m");
+const SHAKE_TIME: IAutoMovieMotionHumanVariation.IRange = tossed(
+  "shakeTime",
+  0.15,
+  "s",
+);
+
+/*
+ * The push forward along the hob, metres, and its time, seconds.
+ */
+const PUSH: IAutoMovieMotionHumanVariation.IRange = tossed("push", 0.15, "m");
+const PUSH_TIME: IAutoMovieMotionHumanVariation.IRange = tossed(
+  "pushTime",
+  0.25,
+  "s",
+);
 
 /*
  * The flick: the far lip raised, degrees, while the pan comes back and up,
- * metres, in seconds (provisional).
+ * metres, in seconds.
  */
-const FLICK: number = 25;
-const FLICK_BACK: number = 0.08;
-const FLICK_LIFT: number = 0.04;
-const FLICK_TIME: number = 0.12;
+const FLICK: IAutoMovieMotionHumanVariation.IRange = tossed(
+  "flick",
+  25,
+  "degrees",
+);
+const FLICK_BACK: IAutoMovieMotionHumanVariation.IRange = tossed(
+  "flickBack",
+  0.08,
+  "m",
+);
+const FLICK_LIFT: IAutoMovieMotionHumanVariation.IRange = tossed(
+  "flickLift",
+  0.04,
+  "m",
+);
+const FLICK_TIME: IAutoMovieMotionHumanVariation.IRange = tossed(
+  "flickTime",
+  0.12,
+  "s",
+);
 
 /*
- * The catch: the pan back level where it started, in seconds (provisional).
+ * The catch: the pan back level where it started, in seconds.
  */
-const CATCH_TIME: number = 0.3;
+const CATCH_TIME: IAutoMovieMotionHumanVariation.IRange = tossed(
+  "catchTime",
+  0.3,
+  "s",
+);
 
 function planPanToss(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPanToss.IParams>,
@@ -83,18 +135,39 @@ function planPanToss(
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "shake", length: SHAKE_TIME / 2 },
-        { name: "shaken", length: SHAKE_TIME / 2, event: false },
+        { name: "shake", length: { type: "range", range: SHAKE_TIME } },
+        {
+          name: "shaken",
+          length: { type: "range", range: SHAKE_TIME },
+          event: false,
+        },
         ...Array.from(
           { length: tosses },
           (_: unknown, i: number): IAutoMovieMotionHumanPhases.IPhase[] => [
-          { name: `push${i + 1}`, length: PUSH_TIME },
-          { name: `flick${i + 1}`, length: FLICK_TIME },
-          { name: `catch${i + 1}`, length: CATCH_TIME },
+            { name: `push${i + 1}`, length: { type: "range", range: PUSH_TIME } },
+            {
+              name: `flick${i + 1}`,
+              length: { type: "range", range: FLICK_TIME },
+            },
+            {
+              name: `catch${i + 1}`,
+              length: { type: "range", range: CATCH_TIME },
+            },
           ],
         ).flat(),
       ],
     });
+  // Each toss's distances and lip angle, read for that toss (`repeat`).
+  const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
+  function read(
+    range: IAutoMovieMotionHumanVariation.IRange,
+    repeat: number,
+  ): number {
+    const quantified: IAutoMovieMotionHumanVariation.IQuantified =
+      AutoMovieMotionHumanVariation.quantity(context, { range, repeat });
+    uses.push(quantified.use);
+    return quantified.value;
+  }
   // A pose of the pan moved along the frame's axes and its far lip raised
   // (turned about the frame's +X so the far edge, ahead, rises).
   function posed(
@@ -121,15 +194,25 @@ function planPanToss(
     // The shake: forward and back to the rest, the food freed.
     { at: "push1", pose: posed(0, 0, 0) },
   ];
-  for (let k: number = 1; k <= tosses; k++)
+  for (let k: number = 1; k <= tosses; k++) {
+    const push: number = read(PUSH, k - 1);
     path.push(
-      { at: `flick${k}`, pose: posed(PUSH, 0, 0) },
-      { at: `catch${k}`, pose: posed(PUSH - FLICK_BACK, FLICK_LIFT, FLICK) },
+      { at: `flick${k}`, pose: posed(push, 0, 0) },
+      {
+        at: `catch${k}`,
+        pose: posed(
+          push - read(FLICK_BACK, k - 1),
+          read(FLICK_LIFT, k - 1),
+          read(FLICK, k - 1),
+        ),
+      },
       {
         at: k === tosses ? "end" : `push${k + 1}`,
         pose: posed(0, 0, 0),
       },
     );
+  }
+  const shake: number = read(SHAKE, 0);
   return {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -137,10 +220,11 @@ function planPanToss(
       AutoMovieMotionHumanCustody.move(context, {
         phases,
         prop: params.prop,
-        path: [{ at: "shaken", pose: posed(SHAKE, 0, 0) }, ...path],
+        path: [{ at: "shaken", pose: posed(shake, 0, 0) }, ...path],
         frame,
         lead: side,
       }),
+      AutoMovieMotionHumanAuthoring.part({ variations: uses }),
     ],
     decisive: "flick1",
   };

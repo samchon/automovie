@@ -142,26 +142,22 @@ namespace part_planned_carry {
       [["head", "leftArm", "leftHand"], ["head"]],
     );
 
-    // Each load's chest against the unloaded walk at the last footfall.
+    // Each load's chest against the unloaded walk at the last footfall. With
+    // no load the lean is nothing and the chest is the walk's, whatever the
+    // hands hold, so one unloaded carry is the reference for every load.
     function chest(
       of: IAutoMovieMotionHumanActionPlan,
       seconds: number,
     ): readonly [number, number, number] {
       return of.posture(seconds).joints.chest ?? [0, 0, 0];
     }
+    const free: IAutoMovieMotionHumanActionPlan = carry.plan(
+      context(params("oneHand", 0)),
+    );
+    const t: number = at(free, "lastFootfall")!;
     function against(
-      kind: IAutoMovieMotionHumanCarry.How,
+      loaded: IAutoMovieMotionHumanActionPlan,
     ): readonly [number, number] {
-      const loaded: IAutoMovieMotionHumanActionPlan =
-        kind === "oneHand"
-          ? plan
-          : kind === "twoHands"
-            ? box
-            : carry.plan(context(params(kind, 0.15)));
-      const free: IAutoMovieMotionHumanActionPlan = carry.plan(
-        context(params(kind, 0)),
-      );
-      const t: number = at(free, "lastFootfall")!;
       return [
         chest(loaded, t)[0] - chest(free, t)[0],
         chest(loaded, t)[1] - chest(free, t)[1],
@@ -169,9 +165,9 @@ namespace part_planned_carry {
     }
     TestValidator.predicate(
       "the trunk leans away from a bag, back from a box and into a push",
-      against("oneHand")[1] < 0 &&
-        against("twoHands")[0] < 0 &&
-        against("push")[0] > 0,
+      against(plan)[1] < 0 &&
+        against(box)[0] < 0 &&
+        against(carry.plan(context(params("push", 0.15))))[0] > 0,
     );
 
     // Determinism: a second plan, read backward, gives the same samples.

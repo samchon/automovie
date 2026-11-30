@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTurnOver,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -30,9 +31,9 @@ import { lieDownPoses } from "../../compose/floor/lieDownPoses";
  * the uppermost knee come over first in the side posture, provisional angles),
  * the pelvis keeps its place over the support and the lowest collider rests on
  * the floor or the named surface at every second (`AutoMovieMotionHumanPose.keys`
- * with a support and a pivot). Each quarter turn takes one second, provisional,
- * missing: the duration of a lying adult's turn onto the next side. A body not
- * lying is refused.
+ * with a support and a pivot). Each quarter turn takes about a second
+ * (`QUARTER`, provisional), varied by the performer's skill, style and seed.
+ * A body not lying is refused.
  *
  * Events: `turning` at the start, the position turned to (`supine`,
  * `lateralLeft`, `prone` or `lateralRight`) and `settled` when the turn ends.
@@ -49,9 +50,22 @@ export const turnOver: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTurnO
   });
 
 /*
- * Seconds of each quarter turn.
+ * Seconds of each quarter turn, read at the performer's skill and scattered
+ * per performer and occurrence (`AutoMovieMotionHumanVariation.quantity`).
  */
-const QUARTER: number = 1;
+const QUARTER: IAutoMovieMotionHumanVariation.IRange = {
+  key: "turnOver.quarter",
+  novice: 1,
+  elite: 1,
+  unit: "s",
+  source: {
+    type: "provisional",
+    missing:
+      "the duration of a lying adult's quarter turn onto the next side, and its spread across skill and trials",
+  },
+  axis: "timing",
+  scatter: [0.12, 0.05],
+};
 
 /*
  * The named lying positions' turns about the long axis, degrees
@@ -108,11 +122,11 @@ function act(
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(p.manner === undefined ? {} : { manner: p.manner }),
       phases: [
-        { name: "turning", length: QUARTER },
+        { name: "turning", length: { type: "range", range: QUARTER } },
         ...instants.map(
           (name: string): IAutoMovieMotionHumanPhases.IPhase<string> => ({
             name,
-            length: QUARTER,
+            length: { type: "range", range: QUARTER },
             event: false,
           }),
         ),

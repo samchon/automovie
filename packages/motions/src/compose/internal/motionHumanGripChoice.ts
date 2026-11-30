@@ -74,6 +74,7 @@ export function motionHumanGripChoice(
   function chosen(turn: number, wrist: IAutoMovieMotionHumanHand.IWrist): motionHumanGripChoice.IChosen {
     return {
       wrist,
+      approach: HumanGrasp.around(target, turn).approach,
       grip,
       colliders: target.colliders,
       aperture: target.width,
@@ -213,6 +214,8 @@ export namespace motionHumanGripChoice {
    */
   export interface IChosen {
     wrist: IAutoMovieMotionHumanHand.IWrist;
+    /* The unit direction the hand arrives along, into the part, world. */
+    approach: IAutoMovieVector3;
     grip: AutoMovieGripKind;
     colliders: IAutoMovieMotionHumanGrasp.ITarget["colliders"];
     aperture: number;

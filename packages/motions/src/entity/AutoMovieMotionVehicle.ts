@@ -161,8 +161,8 @@ export namespace AutoMovieMotionVehicle {
    * pivot with the drawbar, and a drawbar hinge, when the sheet names one,
    * takes up the site's height. Each wheel spins by its own path over its
    * radius. The vehicle starts straight behind the leader at `from` and holds
-   * its last pose after `to`; the ground under it is the height of the
-   * leader's root origin.
+   * its last pose after `to`; the ground under it is the height of the leader's
+   * root origin.
    *
    * @example
    *   const result = AutoMovieMotionVehicle.tow({

@@ -198,6 +198,7 @@ function windowPart(
     case "head":
       return "head";
     case "knee":
+    case "shin":
       return `${effector.side}LowerLeg`;
     case "elbow":
     case "forearm":
@@ -258,6 +259,7 @@ function roleOf(
       return "back";
     case "knee":
       return "knee";
+    case "shin":
     case "elbow":
     case "forearm":
     case "head":

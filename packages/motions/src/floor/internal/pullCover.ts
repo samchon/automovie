@@ -23,13 +23,15 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 /*
  * Pull a cover up while lying, or push it off. Each hand's way runs over its
  * own side of the lying body, from the front of the hip, where a lying arm's
- * reach ends, over the upper abdomen to the chest (`WAY`), each region `OVER`
- * out along its normal, read on the posture the body lies in at the start.
- * Pulling, both hands, closing as they go, come palm down to the hip end by
- * `ready`, gather the soft cover there (`AutoMovieMotionHumanGrip.soft`: the
- * prop binds its particle nearest each hand) and draw it up the way to the
- * chest by `strokeEnd` (`AutoMovieMotionHumanReach.arm`'s trace stage), where
- * they hold it; pushing runs the way from the chest down. The approach is
+ * reach ends, to its side of the upper abdomen below the ribs (`WAY`), where
+ * two gathering fists still hold apart, each region `OVER` out along its
+ * normal, read on the posture the body lies in at the start. Pulling, both
+ * hands, closing as they go, come palm down to the hip end by `ready`, gather
+ * the soft cover there (`AutoMovieMotionHumanGrip.soft`: the prop binds its
+ * particle nearest each hand) and draw it up the way by `strokeEnd`, both arms
+ * in one plan so each keeps clear of the other
+ * (`AutoMovieMotionHumanReach.both` with trace stages), where they hold it;
+ * pushing runs the way down. The approach is
  * timed by the distance it travels (`transport`), the draw by its way at the
  * drawing pace (`AutoMovieMotionHumanTrace.length`), and the hands rest a
  * beat as they close in the cloth and a beat at the end of the way. A
@@ -66,11 +68,11 @@ const DRAW: number = 0.6;
 
 /*
  * Each hand's way up the body, its own side's regions from the front of the
- * hip to the chest.
+ * hip to the upper abdomen.
  */
 const WAY: Readonly<Record<AutoMovieHumanSide, readonly AutoMovieHumanoidRegion[]>> = {
-  left: ["pocketFrontLeft", "spleen", "chestLeft"],
-  right: ["pocketFrontRight", "liver", "chestRight"],
+  left: ["pocketFrontLeft", "spleen"],
+  right: ["pocketFrontRight", "liver"],
 };
 
 /*
@@ -136,7 +138,7 @@ function act(
         // The fingers close in the cloth before the draw.
         { name: "ready", length: BEAT, still: true },
         { name: "gathered", length: stroke, fixed: true },
-        // The hands hold the drawn cover at the chest.
+        // The hands hold the drawn cover where the way ends.
         { name: "strokeEnd", length: BEAT, still: true },
       ],
     });
@@ -203,7 +205,7 @@ const ROOT: IAutoMovieMotionFrameTarget = { type: "root" };
 
 /*
  * A hand's way in the root's frame: each region of its side `OVER` out along
- * the region's normal, from the thigh to the chest, or reversed to push the
+ * the region's normal, from the hip to the upper abdomen, or reversed to push the
  * cover off.
  */
 function way(

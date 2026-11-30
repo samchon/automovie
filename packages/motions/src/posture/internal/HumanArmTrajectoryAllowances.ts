@@ -293,22 +293,58 @@ export function HumanArmTrajectoryAllowances(
   // other arm's shape with both arms at the goal's own solution (`guess`),
   // read at the waypoint's own base as the rest reference is; the solved
   // hold lies near, not on, the guess. It is read only at the waypoints a
-  // grasp closes or parts at, for each segment an arm grasps with.
+  // grasp closes or parts at, for each segment an arm grasps with. A rest
+  // one arm declares on a segment of the other (crossed arms' forearm over
+  // the other forearm) is the same pair contact: met on the hold, kept by
+  // the share as the arms close into it and part from it.
   const grasping: boolean =
     problem.arms.length === 2 &&
     problem.arms.every((arm: Arm): boolean => (arm.grasp ?? []).length !== 0);
+  // Whether arm `a`'s segment `own` rests on the other arm's `other`, as
+  // either arm declares it.
+  function crossed(a: number, own: M.Segment, other: M.Segment): boolean {
+    if (problem.arms.length !== 2) return false;
+    const mine: Arm = problem.arms[a]!;
+    const theirs: Arm = problem.arms[1 - a]!;
+    return (
+      (mine.rests ?? []).some(
+        (r: M.IRest): boolean =>
+          r.part === own && r.on === boneOf(theirs.side, other),
+      ) ||
+      (theirs.rests ?? []).some(
+        (r: M.IRest): boolean =>
+          r.part === other && r.on === boneOf(mine.side, own),
+      )
+    );
+  }
+  const crossing: boolean =
+    problem.arms.length === 2 &&
+    problem.arms.some((_: Arm, a: number): boolean =>
+      SEGMENTS.some((own: M.Segment): boolean =>
+        SEGMENTS.some((other: M.Segment): boolean => crossed(a, own, other)),
+      ),
+    );
+  const joining: boolean = grasping || crossing;
+  // Whether arm `a`'s segment `own` meets the other arm by a shared grasp or
+  // a declared cross-arm rest.
+  function meeting(a: number, own: M.Segment): boolean {
+    return (
+      (grasping && (problem.arms[a]!.grasp ?? []).includes(own)) ||
+      SEGMENTS.some((other: M.Segment): boolean => crossed(a, own, other))
+    );
+  }
   const holding: readonly boolean[] = problem.times.map(
     (_: number, k: number): boolean =>
       problem.arms.every((arm: Arm): boolean => arm.sites[k] !== undefined),
   );
   const shares: readonly number[] = problem.times.map(
     (seconds: number, k: number): number =>
-      grasping && !holding[k]!
+      joining && !holding[k]!
         ? Math.min(1, Math.max(0, problem.share?.(seconds) ?? 0))
         : 0,
   );
   const guessed: number[][] | undefined =
-    grasping &&
+    joining &&
     problem.arms.every((arm: Arm): boolean => arm.guess !== undefined)
       ? problem.arms.map((arm: Arm, a: number): number[] =>
           G.encode(setups[a]!, arm.guess!),
@@ -331,7 +367,7 @@ export function HumanArmTrajectoryAllowances(
             held[1 - a]!,
           );
           return SEGMENTS.map((own: M.Segment): Float64Array | undefined =>
-            (arm.grasp ?? []).includes(own)
+            meeting(a, own)
               ? Float64Array.from(
                   theirs,
                   (s: IAutoMovieMotionHumanArmGeometry.IShape): number => {
@@ -375,9 +411,10 @@ export function HumanArmTrajectoryAllowances(
   ): number | undefined => {
     if (
       !(
-        grasping &&
-        problem.arms[a]!.grasp!.includes(own) &&
-        problem.arms[1 - a]!.grasp!.includes(other)
+        (grasping &&
+          problem.arms[a]!.grasp!.includes(own) &&
+          problem.arms[1 - a]!.grasp!.includes(other)) ||
+        crossed(a, own, other)
       )
     )
       return undefined;
@@ -460,6 +497,13 @@ const SEGMENT: Readonly<Record<M.Segment, number>> = {
   lowerArm: 1,
   hand: 2,
 };
+
+/*
+ * An arm segment's bone on a side.
+ */
+function boneOf(side: string, segment: M.Segment): string {
+  return `${side}${segment === "upperArm" ? "UpperArm" : segment === "lowerArm" ? "LowerArm" : "Hand"}`;
+}
 
 /*
  * One arm of the problem.

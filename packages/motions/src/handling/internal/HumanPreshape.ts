@@ -32,6 +32,8 @@ export namespace HumanPreshape {
    * Parameter side: The hand.
    * Parameter closed: The closed grasp's digit angles.
    * Parameter width: The grasped width, metres.
+   * Parameter margin: The peak aperture's safety margin over the width's
+   * share, metres (`HumanPrehension.aperture`); its default when absent.
    * Returns: The pre-shape's angles and the aperture it reaches, metres.
    */
   export function open(
@@ -39,8 +41,9 @@ export namespace HumanPreshape {
     side: AutoMovieHumanSide,
     closed: IAutoMovieMotionHumanPosture["joints"],
     width: number,
+    margin?: number,
   ): IAutoMovieMotionHumanPreshape.IOpenResult {
-    const want: number = HumanPrehension.aperture(width);
+    const want: number = HumanPrehension.aperture(width, margin);
     const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
       side,
       "flat",

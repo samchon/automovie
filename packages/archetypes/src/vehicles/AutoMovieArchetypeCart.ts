@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieVehicle,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
@@ -16,6 +19,7 @@ import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
 import { CartFit } from "./internal/CartFit";
 import { CartRecipe } from "./internal/CartRecipe";
+import { cartTowed } from "./internal/cartTowed";
 import { cartTowing } from "./internal/cartTowing";
 import { createCartMeasures as measures } from "./internal/createCartMeasures";
 import { createCartParts as parts } from "./internal/createCartParts";
@@ -547,6 +551,34 @@ export namespace AutoMovieArchetypeCart {
    *   towing roles.
    */
   export const towing: typeof cartTowing = cartTowing;
+
+  /**
+   * The cart's towed sheet, which `AutoMovieMotionVehicle.tow` trails behind
+   * the horse, team or vehicle that draws it.
+   *
+   * A two-wheeled kind pitches about its one axle; a four-wheeled kind turns
+   * its front axle on `frontAxle` within that affordance's travel as its lock,
+   * and takes up the hitch's height on `drawbarPitch`. Each wheel's radius is
+   * its centre's height above the floor the cart stands on.
+   *
+   * @example
+   *   const cart = AutoMovieArchetypeCart.create({ kind: "cart" });
+   *   const sheet = AutoMovieArchetypeCart.towed(cart);
+   *   // AutoMovieMotionVehicle.tow({ entity, vehicle: sheet, leader, site, from, to })
+   *
+   * @param cart A drawn kind from `create`, in its neutral steering and drawbar
+   *   pose.
+   * @returns The towed sheet.
+   * @throws {RangeError} For another producer's model or wheels that do not
+   *   share one axle.
+   * @throws {AutoMovieArchetypeRefusal} For a kind without a coupling or towing
+   *   wheels, such as a pushed trolley.
+   */
+  export function towed(
+    cart: AutoMovieArchetype<Affordance, Dimension>,
+  ): IAutoMovieVehicle.ITowed<Affordance> {
+    return cartTowed(cart);
+  }
 
   /**
    * The traces and the driving lines between a cart and the horse in harness
