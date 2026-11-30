@@ -12,9 +12,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanMeeting } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanMeeting";
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { motionMeeting } from "../../../../../packages/motions/src/compose/internal/motionMeeting";
 import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -38,8 +38,8 @@ import { nclose } from "../../internal/nclose";
  *    between its elite 0.06 s and novice 0.1 s.
  * 3. `at` 0, before the natural contact, and `hold` 0.4: the meeting keeps its
  *    natural contact second (the share without `at`) and parts 0.4 s later.
- * 4. A role whose action starts at 5 s reads a meeting its partner planned from
- *    0 s, whose contact falls before 5 s: it is refused as `participant` on
+ * 4. A role whose action starts at 5 s reads a meeting its partner planned from 0
+ *    s, whose contact falls before 5 s: it is refused as `participant` on
  *    `roles`, its value the contact's second.
  */
 export async function test_motions_authoring_meeting_share_window(): Promise<void> {

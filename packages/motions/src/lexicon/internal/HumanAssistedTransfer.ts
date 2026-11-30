@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -142,9 +145,16 @@ function act(
   const from: ISeat = seated(context, "from");
   const to: ISeat = seated(context, "to");
   if (from.site.entity === to.site.entity)
-    refuse("to", params.to.prop, "the destination must be a distinct staged seat");
+    refuse(
+      "to",
+      params.to.prop,
+      "the destination must be a distinct staged seat",
+    );
   // The seat the helped person sits on, read where the pelvis already bears.
-  const sitting: IAutoMovieVector3 = at(context, { type: "site", site: "seat" });
+  const sitting: IAutoMovieVector3 = at(context, {
+    type: "site",
+    site: "seat",
+  });
   if (
     context.entry.base.kind !== "seated" ||
     context.entry.base.seat === undefined ||
@@ -349,9 +359,9 @@ function seated(
   const along: number = ref.along ?? 0;
   if (Math.abs(along) >= found!.width! / 2)
     refuse(end, along, "the requested seated station lies beyond the edge");
-  const placed: IAutoMovieRigidTransform = context.prop(ref.prop).frame(
-    context.start,
-  );
+  const placed: IAutoMovieRigidTransform = context
+    .prop(ref.prop)
+    .frame(context.start);
   const record: IAutoMovieMotionHumanSeated.ISeat =
     AutoMovieMotionHumanObject.seat({ affordances }, placed, ref.point);
   const edge: IAutoMovieVector3 = at(
@@ -383,8 +393,7 @@ function at(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
 ): IAutoMovieVector3 {
-  return AutoMovieMotionHumanFrame.at(context, { target, seconds: 0 })
-    .position;
+  return AutoMovieMotionHumanFrame.at(context, { target, seconds: 0 }).position;
 }
 
 /*
@@ -394,7 +403,11 @@ function offset(
   site: IAutoMovieMotionFrameTarget.ISite,
   position: IAutoMovieVector3,
 ): IAutoMovieMotionFrameTarget.IOffset<IAutoMovieMotionFrameTarget.ISite> {
-  return { type: "offset", of: site, transform: { position, rotation: IDENTITY } };
+  return {
+    type: "offset",
+    of: site,
+    transform: { position, rotation: IDENTITY },
+  };
 }
 
 /*
