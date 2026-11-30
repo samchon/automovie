@@ -122,6 +122,10 @@ function child(staged: string): void {
       );
       if (!("track" in made) && made.kind === "error")
         throw new Error(made.message);
+      // Encoded once: the scene checks judge the decoded bytes the result
+      // stores.
+      const encoded: Uint8Array | undefined =
+        "track" in made ? BakedTake.encode(made) : undefined;
       // An internal error has no verdict: `scenes` plays that take itself and
       // reports the error as its own play would.
       if (job.check !== null)
@@ -136,17 +140,18 @@ function child(staged: string): void {
                 job.composition,
                 made,
                 performance,
+                encoded,
               ),
             ),
           },
         );
       await send({ type: "stage", key: job.key, stage: "encoding" });
-      if ("track" in made)
+      if (encoded !== undefined)
         writeBakeResult(
           bakeCache.resultPath(staged, job.key),
           job.key,
           "take",
-          zlib.gzipSync(BakedTake.encode(made), { level: 9 }),
+          zlib.gzipSync(encoded, { level: 9 }),
         );
       else
         writeBakeResult(

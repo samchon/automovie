@@ -142,16 +142,18 @@ export namespace checkSceneTakes {
   }
 
   /**
-   * Admit what `TakeCompute.take` gave for one take at the scene rate: the
-   * take must yield a track the baked format round-trips with its duration
-   * intact. The bake admits the takes it computes through here too, so a take
-   * it already played needs no second play.
+   * Admit what `TakeCompute.take` gave for one take at the scene rate: the take
+   * must yield a track the baked format round-trips with its duration intact.
+   * The bake admits the takes it computes through here too, so a take it
+   * already played needs no second play.
    *
    * @param job The take.
    * @param composition The composition it performed, as `compose` gives it.
    * @param result What `TakeCompute.take` returned for it at `SCENE_FPS`.
    * @param performance The performance `TakeCompute.take` observed, which it
    *   does for every take it returns.
+   * @param encoded The take's baked bytes when the caller already encoded them,
+   *   as the bake does to store the take; encoded here when absent.
    * @returns The played take, or why it did not play.
    */
   export function admit(
@@ -159,13 +161,14 @@ export namespace checkSceneTakes {
     composition: IPlaygroundComposition,
     result: ReturnType<typeof TakeCompute.take>,
     performance: AutoMovieMotionHumanPerformance | undefined,
+    encoded?: Uint8Array,
   ): IResult {
     if (!("track" in result))
       return {
         success: false,
         reason: `${job.id} "${job.label}": ${result.message}`,
       };
-    const baked: ITake = BakedTake.decode(BakedTake.encode(result));
+    const baked: ITake = BakedTake.decode(encoded ?? BakedTake.encode(result));
     if (baked.duration !== result.duration)
       return {
         success: false,

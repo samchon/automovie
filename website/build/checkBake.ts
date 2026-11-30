@@ -36,7 +36,7 @@ process.on("message", ({ key }) => {
     if (key === "crash") return process.exit(7);
     const done = () => {
       stage("encoding");
-      process.send({ type: "complete", key });
+      process.send({ type: "complete", key: key === "foreign" ? "valid" : key });
       if (key === "leave") left = true;
     };
     if (key === "slow") setTimeout(done, 50);
@@ -52,9 +52,11 @@ process.on("message", ({ key }) => {
  * finished results, retries a take its idle worker died before acknowledging,
  * and reports work undispatched when the total budget expires.
  *
- * 1. A stalled take and a crashed take share one lane with successful slow and
- *    fast takes and an authored refusal. The worker that finished "leave" dies
- *    idle when the refusal is assigned, and the refusal still completes.
+ * 1. A stalled worker, a foreign completion and a crash share one lane with
+ *    successful takes and an authored refusal. Each failure retains its last
+ *    phase and the lane continues. The worker that finished "leave" dies idle
+ *    before acknowledging the refusal, and the refusal still completes on its
+ *    replacement.
  * 2. A total budget expires with one active take and one queued take.
  * 3. Three independent takes finish in parallel. One starts after its take budget
  *    would already have passed.
@@ -64,9 +66,18 @@ async function checkBakeWorkers(): Promise<void> {
   const accepted: string[] = [];
   const failures: IBakeWorkerFailure[] = await runBakeWorkers({
     args: ["-e", FIXTURE],
-    jobs: ["stalled", "slow", "crash", "leave", "refused", "valid"].map(
-      (key: string) => ({ key, id: key }),
-    ),
+    jobs: [
+      "stalled",
+      "slow",
+      "foreign",
+      "crash",
+      "leave",
+      "refused",
+      "valid",
+    ].map((key: string) => ({
+      key,
+      id: key === "foreign" ? "foreign completion" : key,
+    })),
     parallel: 1,
     startupTimeout: 6_000,
     takeTimeout: 2_000,
@@ -88,9 +99,12 @@ async function checkBakeWorkers(): Promise<void> {
     failures.map(({ job, type, stage }): string[] => [job.id, type, stage]),
     [
       ["stalled", "timeout", "computing"],
+      ["foreign completion", "worker-failure", "encoding"],
       ["crash", "worker-failure", "computing"],
     ],
   );
+  assert.equal(failures[1]?.job.key, "foreign");
+  assert.equal(failures[1]?.message, "unexpected result identity");
   assert.ok(
     output.some((line: string): boolean => line.includes("refused refused")),
   );
@@ -98,7 +112,7 @@ async function checkBakeWorkers(): Promise<void> {
     const match: RegExpMatchArray | null = line.match(/to worker (\d+)/);
     return match === null ? [] : [Number(match[1])];
   });
-  assert.equal(new Set(pids).size, 4);
+  assert.equal(new Set(pids).size, 5);
   for (const pid of new Set(pids))
     assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
 
@@ -150,11 +164,12 @@ async function checkBakeWorkers(): Promise<void> {
  * A retained gallery result is usable only with its original input identity and
  * intact output bytes.
  *
- * 1. A written take's bytes are recovered for the matching key.
+ * 1. A duplicate staged write is refused. The first take's bytes are still
+ *    recovered for the matching key.
  * 2. A different key, a truncated file and a changed byte are unavailable.
  * 3. An authored refusal is recovered with its message.
- * 4. A scene checks' verdict is recovered only for its key, intact, and never
- *    read as a result or a result as a verdict.
+ * 4. A scene checks' verdict is recovered only for its key, intact, and never read
+ *    as a result or a result as a verdict.
  */
 function checkBakeResultIdentity(): void {
   const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), "gallery-result-"));
@@ -162,6 +177,10 @@ function checkBakeResultIdentity(): void {
     const bytes: Buffer = Buffer.from([31, 139, 8, 0, 10, 0, 255]);
     const file: string = path.join(dir, "take.result");
     writeBakeResult(file, "this-input", "take", bytes);
+    assert.throws(
+      () => writeBakeResult(file, "this-input", "take", Buffer.from([42])),
+      { code: "EEXIST" },
+    );
     assert.deepEqual(readBakeResult(file, "this-input"), {
       type: "take",
       bytes,
@@ -218,8 +237,8 @@ function checkBakeResultIdentity(): void {
  *
  * 1. Each scene bake job of a played scene performs the composition the scene
  *    checks play for its first take, so both derive one take key.
- * 2. The verdict key also names the take's place, so two takes of one
- *    composition never share a verdict.
+ * 2. The verdict key also names the take's place, so two takes of one composition
+ *    never share a verdict.
  */
 function checkBakeCheckKeys(): void {
   const played: Set<string> = new Set(sceneChecks.PLAYED);
