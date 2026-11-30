@@ -145,7 +145,7 @@ export namespace AutoMovieMotionProp {
     function travelsAt(seconds: number): Partial<Record<Link, number>> {
       const travels: Partial<Record<Link, number>> = {};
       for (const [link, list] of byLink) {
-        const chosen: IPlanned = latestMotion(list, seconds) ?? list[0]!;
+        const chosen: IPlanned = (latestMotion(list, seconds) ?? list[0])!;
         travels[link] = chosen.plan.at(seconds).value;
       }
       return travels;
