@@ -25,10 +25,10 @@ import { HumanArmOvershoot } from "./HumanArmOvershoot";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanContactFreedom } from "./HumanContactFreedom";
 import { HumanLimbAt } from "./HumanLimbAt";
-import { humanLimbGoalClear } from "./humanLimbGoalClear";
 import { HumanLimbMirror } from "./HumanLimbMirror";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { fitHumanLimbContact } from "./fitHumanLimbContact";
+import { humanLimbGoalClear } from "./humanLimbGoalClear";
 import { humanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { humanLimbReference } from "./humanLimbReference";
 import { poseBones } from "./poseBones";
@@ -519,6 +519,9 @@ export namespace HumanLimbFit {
         capture?: fitHumanLimbContact.ICapture,
       ): IAutoMovieSeededChainFit =>
         read(fitter, point, near, continued, incumbent, capture),
+      // A leg continuing a seed starts its re-aim where that seed's fit held
+      // the contact (`IAutoMovieSwivelSeed.aim`).
+      near,
     );
     // A continued arm whose admitted arc vanished while another arc takes
     // the hand's requested turn could keep it only by jumping to that elbow

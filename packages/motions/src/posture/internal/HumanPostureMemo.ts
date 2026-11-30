@@ -1,11 +1,11 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionContactFreedom,
   IAutoMovieHumanDigitGoal,
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
   IAutoMovieHumanPostureRotation,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
@@ -305,6 +305,7 @@ const SEED: Write<IAutoMovieSwivelSeed> = fields<IAutoMovieSwivelSeed>({
   feasible: ARC,
   vanished: FLAG,
   unreached: FLAG,
+  aim: VECTOR,
 });
 const NEAR: Write<IAutoMovieSwivelNear> = fields<IAutoMovieSwivelNear>({
   swivel: NUMBER,
@@ -314,6 +315,7 @@ const NEAR: Write<IAutoMovieSwivelNear> = fields<IAutoMovieSwivelNear>({
   feasible: ARC,
   vanished: FLAG,
   unreached: FLAG,
+  aim: VECTOR,
   tolerance: NUMBER,
   prescribed: FLAG,
 });

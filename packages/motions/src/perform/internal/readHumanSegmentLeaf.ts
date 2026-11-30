@@ -158,12 +158,12 @@ export function readHumanSegmentLeaf(
     ? readHumanSegmentAnchors(segment, t)
     : undefined;
 
-  // Every free leg fitted at this second (outside a legs-still window, where
-  // the legs keep one fit) continues the plan's leg chain at the frame at or
-  // before it (`readHumanSegmentLegs`): the closed-form root on the branch
-  // the frame before chose, or the legal one nearest it on the other branch
-  // where that branch has none, so a knee keeps its side from frame to
-  // frame; a planted leg keeps its own fit, which holds its foot.
+  // Every leg fitted at this second (outside a legs-still window, where the
+  // legs keep one fit) continues the plan's leg chain at the second
+  // (`readHumanSegmentLegs`): the closed-form root on the branch the chain
+  // chose, or the legal one nearest it on the other branch where that branch
+  // has none, so a knee keeps its side from frame to frame and no sample
+  // sweeps a leg.
   const legs: ReadonlyMap<string, IAutoMovieSwivelSeed> =
     fits === undefined && !still(segment.plan, localSeconds)
       ? readHumanSegmentLegs(person, segment, t, localSeconds, written.limbs)

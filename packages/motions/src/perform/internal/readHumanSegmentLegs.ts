@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
@@ -23,17 +24,21 @@ import { HumanSegmentOverlay } from "./HumanSegmentOverlay";
  * keeps both the leaf with it and the one without. The seeds are the plan's leg
  * chain at the second (`IAutoMovieMotionHumanSegment.IPrepared.legs`, made by
  * `readHumanSegmentLegs.chain` once the performance is prepared; none
- * before), for a free leg alone (a goal neither planted nor in contact):
- * a leg is only continued from them, never placed at them, and its fit takes
- * the closed-form root nearest the seed (on another branch where the seed's has
- * no legal one). A planted leg keeps its own fit: where its goal asks no turn
- * of the foot, the chain's swivel would turn the foot about the ankle and move
- * its sole.
+ * before), for every leg the read gives a goal, free, planted or in contact
+ * alike. A leg is only continued from them, never placed at them: its fit
+ * refines the seed within one swivel step to the seed's tolerance and takes
+ * the closed-form root nearest it where the goal turns the foot (on another
+ * branch where the seed's has no legal one), so a foot whose goal asks no turn
+ * still takes the swivel its own score chooses, now in the basin the chain
+ * keeps. The swivel sweep runs at the chain's knots in preparation, never in a
+ * sample: the per-frame two-bone solve of ozz-animation's `IKTwoBoneJob`
+ * (744eb9d, `src/animation/runtime/ik_two_bone_job.cc`), which takes the knee's
+ * pole from the prepared animation instead of searching for it.
  * Parameter person: The person.
  * Parameter segment: The action.
  * Parameter t: Film seconds.
  * Parameter local: The action's plan second of `t`.
- * Parameter limbs: The read's limb goals, which tell a free leg from a planted one.
+ * Parameter limbs: The read's limb goals, which tell which legs are fitted.
  * Returns: The legs' seeds by fit name.
  */
 export function readHumanSegmentLegs(
@@ -43,12 +48,12 @@ export function readHumanSegmentLegs(
   local: number,
   limbs: IAutoMovieMotionHumanPosture["limbs"],
 ): Map<string, IAutoMovieSwivelSeed> {
-  // Only a free leg takes a seed (below): with none at this second the
+  // Only a goaled leg takes a seed (below): with none at this second the
   // plan's chain is not read, so none of its frames is fitted for nothing.
   const out: Map<string, IAutoMovieSwivelSeed> = new Map();
   if (
     segment.prepared === undefined ||
-    (!free(limbs.leftLeg) && !free(limbs.rightLeg))
+    (limbs.leftLeg === undefined && limbs.rightLeg === undefined)
   )
     return out;
   const chain: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
@@ -66,10 +71,7 @@ export function readHumanSegmentLegs(
       .filter((_: number, i: number): boolean => (mask & (1 << i)) !== 0)
       .join(",");
     for (const [limb, seed] of chain)
-      // A planted or contact leg keeps its own fit, which sets the foot's
-      // turn as authored where the goal asks none of it; the chain's swivel
-      // would turn that foot about its ankle.
-      if (free(limbs[limb])) out.set(`leaf:${tag}:${limb}`, seed);
+      if (limbs[limb] !== undefined) out.set(`leaf:${tag}:${limb}`, seed);
   }
   return out;
 }
@@ -153,6 +155,12 @@ export namespace readHumanSegmentLegs {
             step,
             u,
           ),
+          // The contact re-aim's start (`IAutoMovieSwivelSeed.aim`), linear
+          // between the knots: it only starts the re-aim, whose tolerance
+          // decides the result.
+          ...(seed.aim === undefined || after.aim === undefined
+            ? {}
+            : { aim: lerp(seed.aim, after.aim, u) }),
         });
       }
       return out;
@@ -223,6 +231,21 @@ export namespace readHumanSegmentLegs {
   }
 
   /*
+   * The point a share `u` of the way from `a` to `b`.
+   */
+  function lerp(
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+    u: number,
+  ): IAutoMovieVector3 {
+    return {
+      x: a.x + (b.x - a.x) * u,
+      y: a.y + (b.y - a.y) * u,
+      z: a.z + (b.z - a.z) * u,
+    };
+  }
+
+  /*
    * An angle difference taken the short way round, degrees in (-180, 180].
    */
   function turn(degrees: number): number {
@@ -275,18 +298,6 @@ export namespace readHumanSegmentLegs {
     "leftLeg",
     "rightLeg",
   ];
-}
-
-/*
- * Whether a leg goal is free: given, neither planted nor in contact, so the leg
- * continues the chain's seed.
- */
-function free(
-  goal: IAutoMovieMotionHumanPosture["limbs"][AutoMovieHumanLimb],
-): boolean {
-  return (
-    goal !== undefined && goal.planted !== true && goal.contact === undefined
-  );
 }
 
 /*
