@@ -1361,6 +1361,12 @@ export namespace HumanTrunkPose {
             right: HumanFoot.offset(body, "right", "mtp"),
           };
 
+    // A leg held by joint angles alone has no goal to read its foot from: its
+    // foot is planted where the posture at the window's opening puts it, read
+    // once, and only when a leg needs it.
+    let opening:
+      | Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
+      | undefined;
     // The feet at the ankle's share: each pivots about its toes' joint by the
     // heel's lift there.
     function placements(
@@ -1370,11 +1376,12 @@ export namespace HumanTrunkPose {
       function foot(
         side: AutoMovieHumanSide,
       ): IAutoMovieMotionHumanFoot.IPlacement {
-        const goal: IAutoMovieHumanLimbGoal = posture.limbs[`${side}Leg`]!;
-        const flat: IAutoMovieMotionHumanFoot.IPlacement = {
-          ankle: goal.point,
-          rotation: goal.rotation ?? heading,
-        };
+        const goal: IAutoMovieHumanLimbGoal | undefined =
+          posture.limbs[`${side}Leg`];
+        const flat: IAutoMovieMotionHumanFoot.IPlacement =
+          goal === undefined
+            ? (opening ??= footing(body, standing))[side]
+            : { ankle: goal.point, rotation: goal.rotation ?? heading };
         const socket: IAutoMovieVector3 | undefined = sockets?.[side];
         return socket === undefined
           ? flat

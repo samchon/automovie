@@ -39,7 +39,9 @@ import { vclose } from "../../internal/vclose";
  *    ["left"]` it claims only the left leg.
  * 3. A knee crouch of 100 degrees holds the hip joint over the ankle at the leg's
  *    height, shank x cos 28 + thigh x cos 72, within 1 mm; with the heels up at
- *    140 degrees, both heels lift 30 degrees about the toes' joint.
+ *    140 degrees, both heels lift 30 degrees about the toes' joint. Over legs
+ *    held by joint angles alone (no leg goals), it plants each foot where those
+ *    angles put the ankle, within 0.1 mm.
  * 4. That heels-up crouch, inclined 20 degrees, keeps a bodyweight squat's
  *    measured order (Zawadka et al. 2020): the pitch is the lowest pose's at
  *    0.66 of the rise and short of it at half, the heel's lift is its full 30
@@ -153,6 +155,31 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
         body.measure.thigh * Math.cos(thighTilt),
       1e-3,
     ),
+  );
+  // Legs held by joint angles alone: the feet are planted where that posture
+  // puts the ankles, read by forward kinematics.
+  const loose: IAutoMovieMotionHumanPosture = { ...entry, limbs: {} };
+  const looseKnee: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanTrunk.crouch(
+    context,
+    { ...window, depth: { type: "knee", degrees: kneeAngle }, pitch: 0 },
+  ).primitives[0]!;
+  looseKnee.prepare?.(() => loose);
+  const looseLow: IAutoMovieMotionHumanPosture = looseKnee.write(
+    loose,
+    contact,
+    () => loose,
+  );
+  const looseAnkle: IAutoMovieVector3 = HumanTrunk.resolve(
+    body,
+    loose,
+    undefined,
+    undefined,
+    new Set<AutoMovieHumanoidBone>(["leftFoot"]),
+  ).get("leftFoot")!.worldPosition;
+  TestValidator.predicate(
+    "a knee crouch over legs held by joint angles plants the feet where those angles put them",
+    looseLow.limbs.leftLeg !== undefined &&
+      vclose(looseLow.limbs.leftLeg.point, looseAnkle, 1e-4),
   );
   const heelsUp: IAutoMovieMotionHumanPosture = written(
     AutoMovieMotionHumanTrunk.crouch(context, {

@@ -166,6 +166,73 @@ export namespace IAutoMovieVehicle {
     oars?: IOars<Link>;
   }
 
+  /**
+   * A towed vehicle: a cart, a wagon, a trailer or a gun's limber, drawn by its
+   * coupling instead of driven along a course. `AutoMovieMotionVehicle.tow`
+   * keeps the coupling on a leader's site and rolls the wheels without sideways
+   * slip, so the vehicle trails the leader's path.
+   *
+   * - With one axle the body pitches about it, so the coupling follows a hitch
+   *   that rises or falls.
+   * - With a `front` axle both axles stay on the ground: the front axle turns
+   *   on its pivot with the drawbar, and the body follows the front pivot.
+   *
+   * Every position is in the root's rest frame, `+Z` forward, `+Y` up, on one
+   * centreline: the coupling ahead of the axle that carries it (the front
+   * pivot, or the only axle).
+   */
+  export interface ITowed<Link extends string = string> {
+    /** Selects a towed vehicle. */
+    type: "towed";
+
+    /** The coupling's point, metres, where the leader's site holds it. */
+    coupling: IAutoMovieVector3;
+
+    /**
+     * The centre of the rear axle (of the only axle, on a two-wheeled cart),
+     * metres; its height is the wheels' radius above the ground, positive.
+     */
+    axle: IAutoMovieVector3;
+
+    /** The rear (or only) axle's wheels. */
+    wheels: IWheel<Link>[];
+
+    /** The steering front axle of a four-wheeled vehicle; none when absent. */
+    front?: ITowedFront<Link>;
+  }
+
+  /** The steering front axle of a towed four-wheeled vehicle. */
+  export interface ITowedFront<Link extends string = string> {
+    /**
+     * The centre of the front axle, metres: the pivot it turns about, ahead of
+     * the rear axle, at its wheels' radius above the ground.
+     */
+    pivot: IAutoMovieVector3;
+
+    /**
+     * The revolute link that turns the front axle about `+Y`, a positive value
+     * turning it to the left.
+     */
+    turn: Link;
+
+    /**
+     * The front axle's lock, degrees to either side of straight; positive. A
+     * leader's path that needs more is refused.
+     */
+    lock: number;
+
+    /**
+     * The drawbar's revolute hinge at the pivot about the root's `X`, which the
+     * coupling rides, so it takes up the hitch's rise and fall. Without it the
+     * coupling keeps its rest height above the ground and the hitch's rise and
+     * fall is not followed.
+     */
+    pitch?: Link;
+
+    /** The front axle's wheels, riding `turn`. */
+    wheels: IWheel<Link>[];
+  }
+
   /** One road wheel. */
   export interface IWheel<Link extends string = string> {
     /**

@@ -25,6 +25,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { HumanSegment } from "./HumanSegment";
 import { HumanSegmentCarry } from "./HumanSegmentCarry";
 import { HumanSegmentLayer } from "./HumanSegmentLayer";
+import { HumanSegmentLimits } from "./HumanSegmentLimits";
 import { HumanSegmentOverlay } from "./HumanSegmentOverlay";
 import { HumanSegmentPlant } from "./HumanSegmentPlant";
 import { HumanSegmentPoseSeeds } from "./HumanSegmentPoseSeeds";
@@ -193,6 +194,22 @@ export namespace HumanSegmentPose {
     if (prepared.body !== body)
       throw new Error(
         "A displayed evaluation borrows its own body's rig preparation",
+      );
+    // While the action's joint limits cover the second, every stage fits on
+    // the body that carries them (`HumanSegmentLimits`).
+    const limited: IAutoMovieMotionHumanSegment.IPerson = HumanSegmentLimits(
+      person,
+      segment,
+      seconds,
+    );
+    if (limited !== person)
+      return seeded(
+        limited,
+        segment,
+        seconds,
+        near,
+        prepareHumanSegmentPose(limited.performer.body),
+        requested,
       );
     const clamp: (pose: IAutoMoviePose) => IAutoMoviePose = prepared.clamp;
     const transition: IAutoMovieMotionHumanSegment["transition"] =

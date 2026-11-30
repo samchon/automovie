@@ -6,6 +6,7 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
@@ -772,20 +774,32 @@ function framed(
 ): IAutoMovieMotionFrameTarget {
   if (effector.type === "held") {
     if (effector.site === undefined) return { type: "held", prop: effector.prop };
-    const reader = context.prop(effector.prop);
-    const frame: IAutoMovieRigidTransform = reader.frame(context.start);
-    const site: IAutoMovieRigidTransform | undefined = reader.site?.(
-      effector.site,
-      context.start,
-    );
-    if (site === undefined)
+    const prop: IAutoMovieMotionHumanPropReader["prop"] = context.prop(
+      effector.prop,
+    ).prop;
+    const name: string = effector.site;
+    if (
+      prop.points[name] === undefined &&
+      prop.affordances?.some((a: IAutoMovieAffordance): boolean => a.id === name) !== true
+    )
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "effector.site",
-        value: effector.site,
-        reason: `${effector.prop} has no site ${effector.site} to stroke with`,
+        value: name,
+        reason: `${effector.prop} has no site ${name} to stroke with`,
         fix: "name a site the prop declares",
       });
+    // The site and the prop's own frame where the prop is as the act starts,
+    // read through the frame reader that resolves points and affordances
+    // alike.
+    const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+      context,
+      { target: { type: "root", entity: effector.prop }, seconds: 0 },
+    );
+    const site: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+      context,
+      { target: { type: "site", entity: effector.prop, site: name }, seconds: 0 },
+    );
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(frame.rotation);
     return {
       type: "offset",

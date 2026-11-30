@@ -49,15 +49,18 @@ const REFERENCE_HIP: number = 0.53 * 1.753;
  *    minute, Mian et al. 2007, scaled by dynamic similarity), and the settle is
  *    the `stairs.settle` default's 0.3 of a step.
  * 2. An act of the climb and its settle on the entry stance: the events
- *    `toeOff<n>` and `treadContact<n>` follow one another in order, the
- *    `n`-th tread contact at `n / 5` of the climb, the last at `arrived`.
+ *    `toeOff<n>` and `treadContact<n>` follow one another in order, each step
+ *    within a quarter of its even fifth of the climb (a trained performer's
+ *    step-to-step scatter), the last landing at `arrived`.
  * 3. Each foot's plant windows leave out the middle of every swing it makes,
  *    the entry stance's whole-act plants giving way to the climb's.
  * 4. At the end both ankles stand four 0.17 m risers above where they began,
  *    within 1 mm.
  * 5. The same act planned twice gives the same posture at the middle of the
  *    climb.
- * 6. A 0.4 hip-height riser is refused on `riser`.
+ * 6. Another seed times the steps otherwise, and planning it again replays the
+ *    same step times.
+ * 7. A 0.4 hip-height riser is refused on `riser` under either seed.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the flight, the closed-form timing and the bounds with their sources.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the climb through the public Step and Authoring owners and reads the composed plan's events, contacts and postures.
@@ -98,16 +101,25 @@ export async function test_motions_authoring_step_climb(): Promise<void> {
   };
   const plan: IAutoMovieMotionHumanActionPlan = climbed(body, params);
 
-  // 2. The steps' events in order, at even shares of the climb.
+  // 2. The steps' events in order, each step near its even share of the
+  // climb, the last landing at the arrival.
   const climb: number = plan.duration * share(plan.events, "arrived");
+  let landed: number = 0;
   for (let n: number = 1; n <= 5; ++n) {
-    const off: number = share(plan.events, `toeOff${n}`);
-    const on: number = share(plan.events, `treadContact${n}`);
+    const off: number = share(plan.events, `toeOff${n}`) * plan.duration;
+    const on: number = share(plan.events, `treadContact${n}`) * plan.duration;
     TestValidator.predicate(
-      `step ${n} lifts before it lands, at its share of the climb`,
-      off < on && nclose(on * plan.duration, (n / 5) * climb, 1e-6),
+      `step ${n} lifts before it lands, within a quarter of its even share`,
+      landed < off &&
+        off < on &&
+        Math.abs(on - landed - climb / 5) <= 0.25 * (climb / 5),
     );
+    landed = on;
   }
+  TestValidator.predicate(
+    "the last step lands at the arrival",
+    nclose(landed, climb, 1e-6),
+  );
 
   // 3. No plant under a swinging foot. Step over step from the right: the
   // right foot takes steps 1, 3 and 5, the left 2 and 4.
@@ -156,16 +168,33 @@ export async function test_motions_authoring_step_climb(): Promise<void> {
     plan.posture(climb / 2),
   );
 
-  // 6. A riser the body cannot climb.
-  try {
-    climbed(body, { count: 2, riser: 0.4 * body.measure.hipHeight });
-    TestValidator.predicate("a steep riser is refused", false);
-  } catch (error: unknown) {
-    TestValidator.predicate(
-      "a steep riser is refused on riser",
-      error instanceof AutoMovieMotionHumanRefusal && error.axis === "riser",
-    );
-  }
+  // 6. Another seed times the steps otherwise, and replays itself.
+  const toeOffs = (p: IAutoMovieMotionHumanActionPlan): number[] =>
+    [1, 2, 3, 4, 5].map((n: number): number => share(p.events, `toeOff${n}`));
+  const other: IAutoMovieMotionHumanActionPlan = climbed(body, params, "other");
+  TestValidator.predicate(
+    "another seed times the steps otherwise",
+    toeOffs(other).some(
+      (t: number, j: number): boolean => Math.abs(t - toeOffs(plan)[j]!) > 1e-6,
+    ),
+  );
+  TestValidator.equals(
+    "the same seed replays its step times",
+    toeOffs(climbed(body, params, "other")),
+    toeOffs(other),
+  );
+
+  // 7. A riser the body cannot climb, whatever the seed.
+  for (const seed of ["unit", "other"])
+    try {
+      climbed(body, { count: 2, riser: 0.4 * body.measure.hipHeight }, seed);
+      TestValidator.predicate(`a steep riser is refused (${seed})`, false);
+    } catch (error: unknown) {
+      TestValidator.predicate(
+        `a steep riser is refused on riser (${seed})`,
+        error instanceof AutoMovieMotionHumanRefusal && error.axis === "riser",
+      );
+    }
 }
 
 /*
@@ -174,10 +203,12 @@ export async function test_motions_authoring_step_climb(): Promise<void> {
 function climbed(
   body: IAutoMovieMotionHumanBody,
   params: IAutoMovieMotionHumanClimbStairs.IParams,
+  seed: string = "unit",
 ): IAutoMovieMotionHumanActionPlan {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     params,
+    { seed },
   );
   const timed: IAutoMovieMotionHumanStep.IClimbed =
     AutoMovieMotionHumanStep.climbing(context, params);

@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
@@ -117,7 +118,11 @@ export namespace AutoMovieMotionHumanBase {
    * reach on the spot). To hold the entry posture exactly, with no settle and
    * no sway, use `entered`.
    *
-   * Inputs: `phases`, the act's phases; the base lasts their duration.
+   * Inputs: `phases`, the act's phases, which the base lasts; `sway`, the
+   * sway's RMS in metres (0 stands still; skill-scaled when absent); `side`,
+   * the side whose frame the side-to-side sway is signed in (right when
+   * absent); `on`, the prop stood on, whose motion carries the stance (the
+   * prop both entry feet stand on when absent).
    *
    * Result: the whole posture at every second. The feet keep the plants the
    * entry left (a foot not yet planted lands beside the other, turned out 7°).
@@ -127,8 +132,11 @@ export namespace AutoMovieMotionHumanBase {
    * arms hang with 12° of elbow flexion, clear of the thighs. Both feet are
    * contact windows over the whole act. No event, no defaults.
    *
-   * Refusals: `base` (axis `base`) when the body was not entered standing;
-   * perform a stand or a rise before this act, or build it on `entered`.
+   * Refusals: `base` (axis `base`) when the body was entered neither standing
+   * nor from the air; perform a stand or a rise before this act, or build it
+   * on `entered`. A body entered from the air with no foot planted lands its
+   * feet beside each other, and is refused `base` when its drop would land
+   * faster than gravity; end the preceding action on the floor.
    *
    * Variation: the sway moves the root on two seeded smooth signals below
    * 1 Hz, side to side and front to back, with an RMS of 3 mm for an elite and
@@ -139,19 +147,31 @@ export namespace AutoMovieMotionHumanBase {
    * Gait Analysis, 2nd ed.); minimum-jerk motion (Flash and Hogan 1985).
    *
    * @param context The occurrence's context.
-   * @param props The act's phases.
+   * @param props The act's phases and the stance's sway, side and support.
    * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
+   * @throws {AutoMovieMotionHumanRefusal} `base`, as above; `parameter` on
+   *   `sway` when it is negative.
    */
   export function stand(
     context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanBase.IProps<string>,
+    props: IAutoMovieMotionHumanBase.IStand<string>,
   ): IAutoMovieMotionHumanActionPlan {
-    expect(context, "standing");
+    // A body entered from the air lands its feet beside each other and
+    // stands; the stance refuses a drop it would land faster than gravity.
+    if (context.entry.base.kind !== "airborne") expect(context, "standing");
     // The stand law's own instants (its settle) are not the act's: a base
     // names no events, so the act's parts own every event name.
     return {
-      ...standLaw.prepare({ ...context, params: {} })(props.phases.duration),
+      ...standLaw.prepare(
+        {
+          ...context,
+          params: {
+            ...(props.sway === undefined ? {} : { sway: props.sway }),
+            ...(props.on === undefined ? {} : { on: { prop: props.on } }),
+          },
+        },
+        props.side,
+      )(props.phases.duration),
       events: [],
     };
   }
@@ -604,7 +624,9 @@ export namespace AutoMovieMotionHumanBase {
   /**
    * Hang the body on its hand and foot holds and carry it from stance to
    * stance: climbing a ladder, a rope, a tree or a wall, crossing monkey bars
-   * or a level rope. Each new hold takes weight before the old one lets go.
+   * or a level rope, or moving a seated body to another seat through its feet
+   * (a stand-pivot transfer, the pelvis bearing on each seat in turn). Each
+   * new hold takes weight before the old one lets go.
    *
    * Use it as the base of any act whose holds carry the body's weight. For a
    * body that stands, sits or kneels, use `stand`, `seat` or `kneel`; for a
@@ -618,8 +640,9 @@ export namespace AutoMovieMotionHumanBase {
    * - `stances`: the stances in order, at least one. Each is reached at its
    *   instant `at`; the move into it opens at the stance before's instant, or
    *   at the action's start for the first, and the last stance holds until the
-   *   phases' end. Each stance lists its `holds`, at least one: a hand, a foot
-   *   or a knee (`effector`) bearing on a `target`, which is a site of the
+   *   phases' end. Each stance lists its `holds`, at least one: a hand, a foot,
+   *   a knee or the pelvis on a seat (`effector`) bearing on a `target`, which
+   *   is a site of the
    *   entity that owns it (a rung, a rail, a branch, a rope's line), a frame
    *   offset from such a site (two hands a shoulder's width apart on one
    *   rung, a foot on a rung's crown), or the floor under a point for a foot

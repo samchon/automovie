@@ -65,14 +65,14 @@ import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
  * through the parts the commands built, and their readings are reported in
  * the plan's `variations` and `defaults`.
  *
- * @example
- *   A law that presses a doorbell with the right index fingertip and lets go:
- *   the phases time the reach as a half-metre hand transport each way
- *   (`AutoMovieMotionHumanReach.measure` gives the real distance), the base
- *   keeps the stance the performer entered in, and one arm part carries the
- *   fingertip to the bell and back.
+ * The example presses a doorbell with the right index fingertip and lets go.
+ * Each phase is named for the instant it starts at, so the fingertip arrives at
+ * `press` and leaves at `release`. The reach is timed as a half-metre hand
+ * transport each way; `AutoMovieMotionHumanReach.measure` gives the real
+ * distance. The base keeps the stance the performer entered in, and one arm
+ * part carries the fingertip to the bell and back.
  *
- *   ```typescript
+ * @example
  *   const pressBell = AutoMovieMotionHumanAuthoring.law<{
  *     bell: IAutoMovieMotionTarget;
  *   }>({
@@ -88,7 +88,11 @@ import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
  *       };
  *       const phases = AutoMovieMotionHumanPhases.sequence(context, {
  *         phases: [
- *           { name: "reach", length: { type: "transport", reach: 0.5 } },
+ *           {
+ *             name: "reach",
+ *             length: { type: "transport", reach: 0.5 },
+ *             event: false,
+ *           },
  *           { name: "press", length: 0.3, still: true },
  *           { name: "release", length: { type: "transport", reach: 0.5 } },
  *         ],
@@ -104,7 +108,11 @@ import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
  *               {
  *                 type: "goal",
  *                 goal: {
- *                   effector: { type: "hand", side: "right", surface: "indexTip" },
+ *                   effector: {
+ *                     type: "hand",
+ *                     side: "right",
+ *                     surface: "indexTip",
+ *                   },
  *                   target,
  *                 },
  *                 at: "press",
@@ -119,7 +127,6 @@ import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
  *       };
  *     },
  *   });
- *   ```
  */
 export namespace AutoMovieMotionHumanAuthoring {
   /** The modifier stages in run order (`IAutoMovieMotionModifier.Stage`). */
@@ -1091,4 +1098,8 @@ function records<T extends IAutoMovieMotionHumanAuthoring.Attachment>(
     .filter(
       (a: IAutoMovieMotionHumanAuthoring.Attachment): a is T => a.type === type,
     )
-  
+    .map((a: T): Omit<T, "type"> => {
+      const { type: _, ...record } = a;
+      return record;
+    });
+}

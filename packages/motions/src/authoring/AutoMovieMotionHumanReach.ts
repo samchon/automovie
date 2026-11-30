@@ -1054,10 +1054,13 @@ function stages(
       // Each stage is reached after the one before is left, and left before
       // the next is reached or the limb is back; a last stage the limb stays
       // on holds to the action's end.
+      // A trace may open the instant this goal is reached (`trace` stage).
+      const joined: boolean =
+        !last && props.stages[i + 1]!.type === "trace" && until === next;
       const ordered: boolean =
         previous < at &&
         at <= until &&
-        (until < next || (last && back === undefined));
+        (until < next || joined || (last && back === undefined));
       if (!ordered)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
@@ -2227,8 +2230,12 @@ function measured(
   const lower: number = arm
     ? context.body.measure.forearm
     : context.body.measure.shank;
-  const extent: number = effectorExtent(context, props);
-  const reach: number = marginReach(margin, upper, lower) + extent;
+  // A middle joint (an elbow, a forearm's point, a knee) lies on the sphere
+  // of the upper segment's length about the root; the end joint folds
+  // behind it.
+  const reach: number = middleJoint(props.effector)
+    ? upper
+    : marginReach(margin, upper, lower) + effectorExtent(context, props);
   const check: IAutoMovieMotionHumanReach.ICheck = HumanReachCheck.check(
     context.body,
     posture,
@@ -2344,6 +2351,20 @@ function effectorExtent(
 }
 
 /*
+ * Whether an effector is a limb's middle joint or a point on its distal
+ * segment's root: an elbow, a forearm's point or a knee.
+ */
+function middleJoint(
+  effector: IAutoMovieMotionHumanEffector | undefined,
+): boolean {
+  return (
+    effector?.type === "elbow" ||
+    effector?.type === "forearm" ||
+    effector?.type === "knee"
+  );
+}
+
+/*
  * Where the effector stands on the entry posture, world metres.
  */
 function effectorAtEntry(
@@ -2352,6 +2373,15 @@ function effectorAtEntry(
 ): IAutoMovieVector3 {
   const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
   const effector: IAutoMovieMotionHumanEffector | undefined = props.effector;
+  if (middleJoint(effector))
+    return AutoMovieMotionHumanFrame.at(context, {
+      target: {
+        type: "segment",
+        link: arm ? `${props.side}LowerArm` : `${props.side}LowerLeg`,
+        share: effector?.type === "forearm" ? (effector.at ?? 0.5) : 0,
+      },
+      seconds: 0,
+    }).position;
   if (arm && (effector?.type === "held" || effector?.type === "worn"))
     return AutoMovieMotionHumanFrame.at(context, {
       target:

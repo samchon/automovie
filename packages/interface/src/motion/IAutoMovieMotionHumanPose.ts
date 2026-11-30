@@ -2,6 +2,9 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanFitGoals } from "./IAutoMovieMotionHumanFitGoals";
+import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
@@ -181,5 +184,105 @@ export namespace IAutoMovieMotionHumanPose {
      * `entry` when absent.
      */
     frame?: "entry" | "world";
+  }
+
+  /**
+   * A static whole-body posture fitted to supports and measured relations
+   * (`AutoMovieMotionHumanPose.fit`): a sprinter's set on the blocks, a
+   * four-point stance, a brace against a wall.
+   *
+   * Every hold is met exactly, every included angle at its drawn value and the
+   * centre of mass at its drawn distance behind a frame, all in one solve over
+   * the whole body within its joint ranges.
+   */
+  export interface IFit {
+    /**
+     * The supports, at least one: each a hand, a foot or a knee on a target
+     * frame whose origin is the contact point and whose +Y is the surface's
+     * outward normal. A foot lays its sole along the frame and takes its
+     * heading (+Z); a hand lays its surface on the frame, facing into it.
+     */
+    holds: readonly IAutoMovieMotionHumanPose.IFitHold[];
+
+    /**
+     * Included angles between body landmarks, each fitted exactly at a value
+     * drawn from its measured range: a knee's opening, the thigh against the
+     * trunk. None when absent.
+     */
+    angles?: readonly IAutoMovieMotionHumanPose.IFitAngle[];
+
+    /**
+     * The centre of mass placed a drawn distance behind a frame's origin,
+     * along the frame's -Z on the floor: a sprinter's weight behind the line.
+     * Free when absent.
+     */
+    centre?: IAutoMovieMotionHumanPose.IFitCentre;
+
+    /**
+     * The posture the fit starts from, near the one wanted, such as
+     * `AutoMovieMotionHumanBase.hang`'s nearest posture over the same holds;
+     * the entry posture when absent. Its limb goals are ignored.
+     */
+    seed?: IAutoMovieMotionHumanPosture;
+
+    /**
+     * The shape each hand keeps through the fit, such as `bridge` for a hand
+     * on its thumb and index pads; the seed's own fingers when absent.
+     */
+    hands?: Partial<Record<"left" | "right", IAutoMovieMotionHumanHand.Shape>>;
+  }
+
+  /** One support of a fit: a hold that may slide along its frame's axes. */
+  export interface IFitHold extends IAutoMovieMotionHumanBase.IHold {
+    /**
+     * The hold frame's axes the contact may slide along, such as `["z"]` for
+     * a foot set on a rail whose place along it the fit decides; pinned on
+     * every axis when absent.
+     */
+    slide?: readonly ("x" | "y" | "z")[];
+  }
+
+  /** An included angle of a fit, fitted exactly at a drawn value. */
+  export interface IFitAngle {
+    /**
+     * The first endpoint, the vertex and the second endpoint, each a bone's
+     * origin or the mean of several (the shoulders' midpoint).
+     */
+    at: readonly [
+      IAutoMovieMotionHumanFitGoals.Landmark,
+      IAutoMovieMotionHumanFitGoals.Landmark,
+      IAutoMovieMotionHumanFitGoals.Landmark,
+    ];
+
+    /**
+     * The measured angle in degrees, strictly between 0 and 180: its value
+     * for a novice and an elite and its trial scatter, drawn for this
+     * performer and occurrence (`AutoMovieMotionHumanVariation.quantity`).
+     */
+    degrees: IAutoMovieMotionHumanVariation.IRange;
+  }
+
+  /** Where a fit puts the centre of mass. */
+  export interface IFitCentre {
+    /** The frame the distance is measured from: its origin, along its -Z. */
+    of: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The measured distance behind the origin, metres, drawn for this
+     * performer and occurrence (`AutoMovieMotionHumanVariation.quantity`).
+     */
+    behind: IAutoMovieMotionHumanVariation.IRange;
+  }
+
+  /** A fitted posture and the draws it used. */
+  export interface IFitted {
+    /**
+     * The posture: root, attitude and joints fitted, each hold's limb goal
+     * set on its target.
+     */
+    posture: IAutoMovieMotionHumanPosture;
+
+    /** The angles and the centre distance drawn, for the part's report. */
+    uses: readonly IAutoMovieMotionHumanVariation.IUse[];
   }
 }

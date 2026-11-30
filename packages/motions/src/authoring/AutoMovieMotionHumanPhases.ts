@@ -46,11 +46,28 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
  * `transport`: a novice slower, an elite faster), and a ranged phase is its
  * range read at the skill with the performer's style and the instance's
  * scatter (`AutoMovieMotionHumanVariation.quantity`). The manner then scales
- * every moving phase, a timed one included, by its tempo and stretches the
- * holds by its hold factor. A still, fixed, cycle or pinned phase keeps its
- * length, and the phases before a pinned one absorb their variation. The same
- * seed gives the same phases. Progress between instants, an influence's ramps
- * and a shape's spans are minimum-jerk (Flash and Hogan 1985).
+ * every moving phase, a timed or ranged one included, by its tempo and
+ * stretches the holds (the `still` phases) by its hold factor. A fixed, cycle
+ * or pinned phase keeps its length, and the phases before a pinned one absorb
+ * their variation. The same seed gives the same phases. Progress between
+ * instants, an influence's ramps and a shape's spans are minimum-jerk (Flash
+ * and Hogan 1985).
+ *
+ * The example lays out a cup pick-up: a 0.4 m approach, a half-second hold
+ * and a release as long as the approach, then reads where the hand is between
+ * the approach and the contact.
+ *
+ * @example
+ *   const phases = AutoMovieMotionHumanPhases.of(context, {
+ *     approach: { type: "transport", reach: 0.4 },
+ *     hold: 0.5,
+ *   });
+ *   const contact: number = phases.at("contact"); // seconds from the start
+ *   const halfway: number = phases.share(
+ *     "approach",
+ *     "contact",
+ *     contact / 2,
+ *   ); // minimum-jerk progress in [0, 1]
  */
 export namespace AutoMovieMotionHumanPhases {
   /**
@@ -151,9 +168,10 @@ export namespace AutoMovieMotionHumanPhases {
    * an instant at its opening second, `start` opens the first and `end` closes
    * the last, so the instants are the running sum of the lengths; mark a
    * first phase `event: false` so it does not repeat `start` as an event. The
-   * manner scales the moving phases as {@link of} does; a `still` or `fixed`
-   * phase keeps its length. A phase with `event: false` is an instant but no
-   * event, and each of `names` is one more name for its instant.
+   * manner scales the moving phases by its tempo and the `still` phases by its
+   * hold factor, as {@link of} does; only a `fixed` phase keeps its seconds. A
+   * phase with `event: false` is an instant but no event, and each of `names`
+   * is one more name for its instant.
    *
    * @param context The action's context, whose performer, manner draws and
    *   tempo time the moving phases.
@@ -666,17 +684,17 @@ function timed(
   return clock;
 }
 /*
- * The phases the manner leaves as they are: a cycle span, a pinned phase or a
- * ranged one, since the cycle, the pin or the range already times it.
+ * The phases the manner leaves as they are: a cycle span or a pinned phase,
+ * since the cycle or the pin fixes its end. A ranged phase is the performer's
+ * own time at their skill, which the manner's tempo scales as it scales an
+ * aimed or a free-space movement's.
  */
 function anchored(lengths: readonly IAxis[]): string[] {
   return lengths
     .filter(
       (axis: IAxis): boolean =>
         typeof axis.length === "object" &&
-        (axis.length.type === "cycle" ||
-          axis.length.type === "at" ||
-          axis.length.type === "range"),
+        (axis.length.type === "cycle" || axis.length.type === "at"),
     )
     .map((axis: IAxis): string => axis.opening);
 }

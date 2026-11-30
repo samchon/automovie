@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHookSet,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -17,6 +18,7 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanCustody } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanCustody";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
@@ -29,9 +31,9 @@ import { nclose } from "../../internal/nclose";
  * A hook set turns the held rod about the hand's grip, its tip rising by the
  * angle in the authored time, then holds the set a beat.
  *
- * On an m-average performer holding a rod lying level ahead in the right hand,
- * its grip at the rod's origin, the rod's frame read as the hand's displayed
- * grip frame times the hold's offset:
+ * On an m-average performer holding a rod in the right hand before the hip, the
+ * elbow flexed, its grip at the rod's origin, the rod's frame read as the
+ * hand's displayed grip frame times the hold's offset:
  *
  * 1. Set 60 degrees over 0.5 s, the act lasts 0.8 s (the lift and the 0.3 s
  *    hold), `set` at 0.625 of it and `relax` at its end.
@@ -105,14 +107,31 @@ export async function test_motions_tasks_hook_set(): Promise<void> {
 }
 
 /*
- * A performer holding a rod lying level ahead in the right hand, the rod's
- * origin at the hand's grip.
+ * A performer holding a rod in the right hand as an angler waits for a bite:
+ * the upper arm hanging, the elbow flexed and the hand before the right hip
+ * at waist height, the rod's origin at the hand's grip.
  */
 function contextFor(
   body: IAutoMovieMotionHumanBody,
   params: IAutoMovieMotionHumanHookSet,
 ): IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHookSet> {
+  const standing: IAutoMovieMotionHumanPosture = stand.posture(
+    body,
+    { x: 0, y: 0, z: 0 },
+    0,
+  );
+  const posture: IAutoMovieMotionHumanPosture = {
+    ...standing,
+    limbs: {
+      ...standing.limbs,
+      rightArm: {
+        point: { x: -0.2, y: 0.95, z: 0.3 },
+        bend: { x: -0.3, y: 0.9, z: -0.1 },
+      },
+    },
+  };
   return motionActionContext(body, params, {
+    posture,
     props: [rod()],
     holds: { right: "rod" },
     carried: {

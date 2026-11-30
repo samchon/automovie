@@ -23,14 +23,14 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * Scenarios:
  *
  * 1. A body lying on its back draws the cover up: each hand opens a grip
- *    window on the cover from `ready` to `relax`, the two windows equal.
+ *    window on the cover from `ready` to the end, the two windows equal.
  * 2. Pushing it off keeps the same windows.
  * 3. A body lying face down is refused on `base`.
  * 4. The plan's postures read forward and in a shuffled order are identical.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the lying requirement, the gathering windows and the read order.
  * @evidence contracts/development/testing.md#behavioral-verification The checks read the composed plan's contact windows, events and postures and the law's refusal.
- * @evidence contracts/development/testing.md#independent-expectations The windows are expected at the plan's own `ready` and `relax` shares, and a face-down body is refused because its sternum lies below its back.
+ * @evidence contracts/development/testing.md#independent-expectations The windows are expected from the plan's own `ready` share to its end, and a face-down body is refused because its sternum lies below its back.
  */
 export async function test_motions_floor_pull_cover(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -71,7 +71,7 @@ export async function test_motions_floor_pull_cover(): Promise<void> {
           (window: IAutoMovieMotionHumanContactWindow): boolean =>
             window.part === part &&
             window.from === share(plan, "ready") &&
-            window.to === share(plan, "relax"),
+            window.to === 1,
         ),
       )
     );

@@ -18,11 +18,12 @@ import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanPreparedPlayback } from "./HumanPreparedPlayback";
 import { HumanSegmentCarry } from "./HumanSegmentCarry";
 import { HumanSegmentLayer } from "./HumanSegmentLayer";
+import { HumanSegmentLimits } from "./HumanSegmentLimits";
 import { HumanSegmentOverlay } from "./HumanSegmentOverlay";
 import type { HumanSegmentPoseSeeds } from "./HumanSegmentPoseSeeds";
 import { ReadHumanSegmentLeafData } from "./ReadHumanSegmentLeafData";
 import { demandedHumanChannels } from "./demandedHumanChannels";
-import type { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
+import { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
 import { readHumanSegmentAnchors } from "./readHumanSegmentAnchors";
 import { readHumanSegmentLegs } from "./readHumanSegmentLegs";
 import { unfollowedHumanChannels } from "./unfollowedHumanChannels";
@@ -42,6 +43,22 @@ export function readHumanSegmentLeaf(
   observed: ReadonlySet<AutoMovieHumanoidBone> | undefined,
   prepared: prepareHumanSegmentPose.IPrepared,
 ): readHumanSegmentLeaf.IReading {
+  // While the action's joint limits cover the second, the leaf fits on the
+  // body that carries them (`HumanSegmentLimits`).
+  const limited: IAutoMovieMotionHumanSegment.IPerson = HumanSegmentLimits(
+    person,
+    segment,
+    t,
+  );
+  if (limited !== person)
+    return readHumanSegmentLeaf(
+      limited,
+      segment,
+      t,
+      fits,
+      observed,
+      prepareHumanSegmentPose(limited.performer.body),
+    );
   const reader: typeof segment.plan.posture = segment.plan.posture;
   const localSeconds: number = Math.min(
     segment.plan.duration,

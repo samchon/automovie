@@ -72,8 +72,9 @@ export namespace HumanCustody {
   }
 
   /*
-   * The wearer and bone a worn prop rides: a link names its bone, a site names
-   * a touch region, whose bone the wearer's body surfaces give.
+   * The wearer and bone a worn prop rides: a link or a point along a link
+   * names its bone, a site names a touch region, whose bone the wearer's body
+   * surfaces give.
    *
    * Throws an `affordance` refusal on `target.on` when the region is not one
    * of the wearer's body regions.
@@ -87,7 +88,7 @@ export namespace HumanCustody {
       wearer === context.subject
         ? context.body
         : context.performer(wearer).body;
-    if (destination.on.type === "link")
+    if (destination.on.type === "link" || destination.on.type === "segment")
       return { wearer, bone: destination.on.link as AutoMovieHumanoidBone };
     const regions: IAutoMovieMotionHumanBody["surfaces"]["regions"] =
       body.surfaces.regions;

@@ -660,7 +660,8 @@ function folded(
   const root: AutoMovieHumanoidBone =
     limb === "arm" ? `${side}UpperArm` : `${side}UpperLeg`;
   const flexion: number =
-    AutoMovieMotionHumanLimits.of(context).joints[middle]?.flexion.maximum ?? 0;
+    AutoMovieMotionHumanLimits.of(context).joints[middle]?.flexion?.maximum ??
+    0;
   const fold: number = (flexion * Math.PI) / 180;
   return (
     posture: IAutoMovieMotionHumanPosture,
@@ -988,4 +989,7 @@ function reacted(
   variations: IAutoMovieMotionHumanVariation.IUse[],
 ): number {
   const reaction: IAutoMovieMotionHumanVariation.IReacted =
-    AutoMovieMotionHumanVariation.reaction(context, {
+    AutoMovieMotionHumanVariation.reaction(context, { stimulus: partner });
+  variations.push(...reaction.uses);
+  return reaction.seconds;
+}

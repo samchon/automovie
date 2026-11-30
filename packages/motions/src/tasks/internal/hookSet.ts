@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHookSet,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -50,10 +51,19 @@ export const hookSet: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHookSe
   });
 
 /*
- * How long the set tip is held, seconds (provisional, missing: how long an
- * angler holds a hook set before playing the fish).
+ * How long the set tip is held, seconds.
  */
-const HOLD: number = 0.3;
+const HOLD: IAutoMovieMotionHumanVariation.IRange = {
+  key: "hookSet.hold",
+  novice: 0.3,
+  elite: 0.3,
+  unit: "s",
+  axis: "timing",
+  source: {
+    type: "provisional",
+    missing: "how long an angler holds a hook set before playing the fish",
+  },
+};
 
 /*
  * The most a hook set lifts the tip, degrees: from a rod held level to
@@ -119,7 +129,7 @@ function planHookSet(
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "lift", length: params.duration, event: false, fixed: true },
-        { name: "set", length: HOLD, still: true },
+        { name: "set", length: { type: "range", range: HOLD }, still: true },
       ],
       names: { end: "relax" },
     });

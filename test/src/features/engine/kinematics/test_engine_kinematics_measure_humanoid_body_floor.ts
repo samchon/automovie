@@ -12,8 +12,9 @@ import { nclose } from "../../internal/nclose";
 
 /**
  * `AutoMovieEngineKinematics.measureAutoMovieHumanoidBody` reads every height
- * above the plane of the rest soles, and a rig's hand breadth from the hand's
- * own colliders across its knuckle line.
+ * above the floor at Y = 0 and every length and extent from the rig itself,
+ * and a rig's hand breadth from the hand's own colliders across its knuckle
+ * line.
  *
  * The rig and profile are the stored people (`humanFixture`), no figure
  * prepared.
@@ -21,18 +22,17 @@ import { nclose } from "../../internal/nclose";
  * Scenarios:
  *
  * 1. For the average man and the small woman, the rig and its profile raised
- *    0.25 m measure the same heights, spacings, lengths and breadths as at
- *    rest, so the floor is the soles' plane, not Y = 0.
- * 2. The measured ankle height is the stored one and stands above the soles and
- *    below the hips (its closed form over the colliders is checked on the drawn
- *    stock foot by `test_human_stock_polygon_foot_breadth`).
+ *    0.25 m measure every height 0.25 m higher, and every length, spacing,
+ *    breadth, radius and the mass as at rest.
+ * 2. The measured ankle height is the stored one and lies above the floor and
+ *    below the hips.
  * 3. The collider hand breadth errs wide of the identity's skin measure by at
  *    most the round palm cylinder's excess over the flattened knuckle row, and
  *    never narrow.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Lists the floor invariance, the ankle height's closed form and the hand breadth's one-sided bound.
+ * @evidence contracts/development/common.md#meaningful-documentation Lists the floor's role in heights, the lift's split between heights and the rest, and the hand breadth's one-sided bound.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public measure on the stored average man and small woman and on the same rig and profile raised by a quarter metre.
- * @evidence contracts/development/testing.md#independent-expectations A rigid lift moves joints and colliders together, so every height above the soles is unchanged to rounding. The ankle height is compared with the fixture's measure, recorded once by `recordTestFixtures`, and bounded by the soles and the hips. The hand bound compares with the identity's recorded skin breadth (`anthropometry.handBreadth`): a palm cylinder a hand circumference over pi across is wider than the knuckle row, by under a tenth.
+ * @evidence contracts/development/testing.md#independent-expectations A rigid lift moves joints and colliders together, so a height above a fixed floor grows by the lift and nothing else changes, to rounding. The ankle height is compared with the fixture's measure, recorded once by `recordTestFixtures`. The hand bound compares with the identity's recorded skin breadth (`anthropometry.handBreadth`): a palm cylinder a hand circumference over pi across is wider than the knuckle row, by under a tenth.
  */
 export async function test_engine_kinematics_measure_humanoid_body_floor(): Promise<void> {
   for (const name of humanFixture.NAMES) {
@@ -43,7 +43,7 @@ export async function test_engine_kinematics_measure_humanoid_body_floor(): Prom
         person.profile,
       );
 
-    // 1. A rigid lift leaves every measure.
+    // 1. A rigid lift raises the heights and leaves everything else.
     const raised: IAutoMovieBodyMeasure =
       AutoMovieEngineKinematics.measureAutoMovieHumanoidBody(
         {
@@ -84,26 +84,27 @@ export async function test_engine_kinematics_measure_humanoid_body_floor(): Prom
       const a: unknown = rest[key];
       const b: unknown = raised[key];
       if (typeof a !== "number" || typeof b !== "number") continue;
+      const shift: number = HEIGHTS.has(key) ? LIFT : 0;
       TestValidator.predicate(
-        `${name}: ${key} ${b} raised reads ${a} at rest`,
-        nclose(a, b, ROUNDING),
+        `${name}: ${key} raised reads its rest value plus ${shift} m`,
+        nclose(b, a + shift, ROUNDING),
       );
     }
 
-    // 2. The ankle height above the soles' plane.
+    // 2. The ankle height above the floor.
     TestValidator.predicate(
       `${name}: the measure reads the stored ankle height`,
       nclose(rest.ankleHeight, person.measure.ankleHeight, ROUNDING),
     );
     TestValidator.predicate(
-      `${name}: the ankle stands ${rest.ankleHeight} m above the soles, under the hips' ${rest.hipHeight} m`,
+      `${name}: the ankle stands above the floor and below the hips`,
       rest.ankleHeight > 0 && rest.ankleHeight < rest.hipHeight,
     );
 
     // 3. The collider hand breadth is wide of the skin measure, within a tenth.
     const skin: number = person.anthropometry.handBreadth;
     TestValidator.predicate(
-      `${name}: collider hand breadth ${rest.handBreadth} m errs wide of the skin's ${skin} m by under a tenth`,
+      `${name}: collider hand breadth errs wide of the skin's by under a tenth`,
       rest.handBreadth >= skin && rest.handBreadth <= 1.1 * skin,
     );
   }
@@ -112,5 +113,18 @@ export async function test_engine_kinematics_measure_humanoid_body_floor(): Prom
 /* The rigid lift, metres. */
 const LIFT: number = 0.25;
 
-/* Rounding of a height read across a quarter-metre lift, metres. */
+/* Rounding of a value read across a quarter-metre lift, metres. */
 const ROUNDING: number = 1e-12;
+
+/* The measures that are heights above the floor. */
+const HEIGHTS: ReadonlySet<keyof IAutoMovieBodyMeasure> = new Set([
+  "stature",
+  "hipHeight",
+  "waistHeight",
+  "chestHeight",
+  "neckHeight",
+  "headHeight",
+  "eyeHeight",
+  "shoulderHeight",
+  "ankleHeight",
+] as const);

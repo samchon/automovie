@@ -45,8 +45,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * body alone. The catch is flown (`AutoMovieMotionHumanFlight.arc`): the root
  * rides the projectile from the wall step's stance to the hang's under
  * standard gravity. A top beyond the hands' reach from the first wall step is
- * refused with the shortfall. Each support change takes `wallRun.beat`
- * seconds and the opening stance `wallRun.set`. Events: `set`, `approach`,
+ * refused with the shortfall. Each support change takes about `wallRun.beat`
+ * seconds and the opening stance about `wallRun.set`, each drawn for the
+ * performer's skill and seed. Events: `set`, `approach`,
  * `wallStep`, and for a run `catch` and `catHang`.
  */
 export const wallRun: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWallRun.IParams> =
@@ -114,6 +115,29 @@ function act(
   }
   const beat: number = read("wallRun.beat");
   const set: number = read("wallRun.set");
+  // Each support change's own time, drawn around the default's.
+  function timed(
+    name: string,
+    seconds: number,
+  ): IAutoMovieMotionHumanPhases.IRanged {
+    return {
+      type: "range",
+      range: {
+        key: `wallRun.${name}`,
+        novice: seconds,
+        elite: seconds,
+        unit: "s",
+        source: {
+          type: "provisional",
+          missing:
+            "the trial-to-trial scatter of a running wall step's support changes",
+        },
+        axis: "timing",
+        scatter: SCATTER,
+        style: 0,
+      },
+    };
+  }
   const sole: number = read("wallRun.sole");
   const friction: number = read("wallRun.friction");
   const first: number = read("wallRun.first") * measure.hipHeight;
@@ -174,13 +198,13 @@ function act(
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "opening", length: set, event: false },
+        { name: "opening", length: timed("opening", set), event: false },
         ...arrivals.slice(0, -1).map(
           (
             arrival: WallInstant,
           ): IAutoMovieMotionHumanPhases.IPhase<WallInstant | "opening"> => ({
             name: arrival,
-            length: beat,
+            length: timed(arrival, beat),
           }),
         ),
       ],
@@ -420,6 +444,12 @@ function upTo(normal: IAutoMovieVector3): IAutoMovieQuaternion {
 function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
   return AutoMovieEngineVector3.normalize({ x: v.x, y: 0, z: v.z });
 }
+
+/*
+ * The trial-to-trial scatter of a support change's time, novice and elite
+ * (provisional, of the order of level walking's stride-time variability).
+ */
+const SCATTER: readonly [number, number] = [0.1, 0.05];
 
 /*
  * A wall's outward normal and its run in its own frame.

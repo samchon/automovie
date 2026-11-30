@@ -26,8 +26,8 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * A staged collapse in a chosen direction and tone, for a faint or a fatal hit
  * (`IAutoMovieMotionHumanCollapse`).
  *
- * An optional sag slumps the trunk first (`AutoMovieMotionHumanTrunk.lean`,
- * along the spine), the feet still bearing. The legs then give way: the knees, or
+ * An optional sag softens the knees and inclines the trunk first
+ * (`AutoMovieMotionHumanTrunk.crouch`), the feet still bearing. The legs then give way: the knees, or
  * for `backward` the seat, meet the floor `LANDED` after the sag, about the
  * pelvis's free fall slowed by the buckling legs, a protective body's hands
  * reach it `HANDS` later and the body is down `SETTLE` after that; these are
@@ -133,10 +133,10 @@ const SIZE: IAutoMovieMotionHumanVariation.IRange = {
 };
 
 /*
- * The sag at full weight: the trunk's forward slump, degrees (provisional
- * stage reading).
+ * The sag at full weight: the knees' flexion and the trunk's forward
+ * inclination, degrees (provisional stage readings).
  */
-const SAG: { pitch: number } = { pitch: 4 };
+const SAG: { knee: number; pitch: number } = { knee: 15, pitch: 4 };
 
 /*
  * The in-place fold at the knees' landing and at rest, degrees: the hips'
@@ -219,15 +219,18 @@ function act(
       AutoMovieMotionHumanAuthoring.part({ variations: [size.use] }),
       ...(sag > 0
         ? [
-            AutoMovieMotionHumanTrunk.lean(context, {
+            AutoMovieMotionHumanTrunk.crouch(context, {
               phases,
               from: "start",
               to: "knees",
               rise: phases.at("sag"),
               fall: phases.at("knees") - phases.at("sag"),
-              toward: { type: "heading", azimuth: 0 },
-              angle: SAG.pitch * size.value,
-              share: "spine",
+              depth: {
+                type: "knee",
+                degrees: SAG.knee * size.value,
+                heels: "flat",
+              },
+              pitch: SAG.pitch * size.value,
             }),
           ]
         : []),

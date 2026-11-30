@@ -52,6 +52,35 @@ export namespace IAutoMovieMotionHumanBase {
   }
 
   /**
+   * What `AutoMovieMotionHumanBase.stand` takes: the act's phases and the
+   * quiet stance's sway, side and support.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IStand<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /**
+     * The postural sway's RMS, metres, 0 or more; 0 stands still. When absent,
+     * the elite sway (3 mm, Prieto et al. 1996) scaled up for a less skilled
+     * performer (4.8 mm for a novice, Perrin et al. 2002).
+     */
+    sway?: number;
+
+    /**
+     * The side whose frame the side-to-side sway is signed in, so a left act's
+     * sway mirrors a right one's; the right when absent.
+     */
+    side?: AutoMovieHumanSide;
+
+    /**
+     * The prop stood on (a cart's bed, a deck), whose motion carries the
+     * stance. When absent, the prop both entry feet stand on, if any.
+     */
+    on?: string;
+  }
+
+  /**
    * A base carried by a moving site (`AutoMovieMotionHumanBase.ride`): a rider
    * on a saddle, a driver on a seat, a passenger on a deck or a tread.
    *

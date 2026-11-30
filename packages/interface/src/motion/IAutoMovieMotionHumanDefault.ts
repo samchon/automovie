@@ -164,6 +164,7 @@ export namespace IAutoMovieMotionHumanDefault {
     | "trace.velocity"
     | "trace.acceleration"
     | "press.hold"
+    | "press.string"
     | "repeat.speed"
     | "ride.leanShare"
     | "compress.limit"

@@ -1,3 +1,4 @@
+import { AutoMovieEngineKinematics } from "@automovie/engine";
 import {
   AutoMovieHumanArmConstruction,
   AutoMovieHumanBodyAnatomy,
@@ -27,13 +28,15 @@ import { nclose } from "../../internal/nclose";
  *
  * 1. An average man whose hands are measured at 84 mm (left) and 90 mm (right)
  *    reads exactly their mean, 87 mm.
- * 2. Every person of the sweep reads its own identity's breadth: the mean of its
+ * 2. Every person of the sweep is prepared with its own identity's breadth,
+ *    which the body takes as it is (scenario 1): the mean of its
  *    measured hands, a hand without a measure taking the breadth its body
  *    predicts from stature and hand circumference
  *    (`AutoMovieHumanArmConstruction.expected`); each lies inside the adult
  *    range of 65 to 105 mm (ANSUR II hand breadth, both sexes' 1st to 99th
  *    percentiles).
- * 3. The same rigs given no identity fall back to the hand's colliders across
+ * 3. The same rigs measured without an identity (the engine's measure, which a
+ *    body created without one reads) fall back to the hand's colliders across
  *    the knuckle line, which read wider than the identity, by less than 10 %:
  *    the collider is the palm's round girth cylinder, not its flattened
  *    knuckle row.
@@ -104,15 +107,14 @@ export function test_motions_body_hand_breadth(): void {
         mass: person.mass,
         id: name,
       });
-    const own: number = AutoMovieMotionHumanBody.create(
-      prepared.skeleton,
-      prepared.profile,
-      prepared.anthropometry,
-    ).measure.handBreadth;
-    const fallback: number = AutoMovieMotionHumanBody.create(
-      prepared.skeleton,
-      prepared.profile,
-    ).measure.handBreadth;
+    // The body takes the identity's breadth as it is (scenario 1); the rig's
+    // own measure is the fallback a body without an identity reads.
+    const own: number = prepared.anthropometry.handBreadth;
+    const fallback: number =
+      AutoMovieEngineKinematics.measureAutoMovieHumanoidBody(
+        prepared.skeleton,
+        prepared.profile,
+      ).handBreadth;
     read.push(
       `${name} ${(own * 1000).toFixed(1)}/${(fallback * 1000).toFixed(1)}`,
     );

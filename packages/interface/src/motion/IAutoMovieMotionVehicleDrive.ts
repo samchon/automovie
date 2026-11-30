@@ -2,6 +2,7 @@ import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieVehicle } from "../entity/IAutoMovieVehicle";
 import type { IAutoMovieMotionCourse } from "./IAutoMovieMotionCourse";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
+import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
 
 /**

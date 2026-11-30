@@ -657,6 +657,14 @@ export namespace AutoMovieMotionHumanDefaults {
       citation:
         "Dhakal, Feit, Kristensson and Oulasvirta 2018, CHI, Observations on Typing from 136 Million Keystrokes, table 3: keypress duration 116.25 ms (SD 23.88), key down to key up",
     }),
+    "press.string": entry(
+      "press.string",
+      0.002,
+      "m",
+      provisional(
+        "the height of a fretted instrument's string over the fret a fingertip presses it down to, measured on set-up instruments at the low frets",
+      ),
+    ),
     "repeat.speed": entry("repeat.speed", 2 * 0.14 * 2.1, "m/s", {
       type: "cited",
       citation:

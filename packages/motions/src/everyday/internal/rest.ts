@@ -170,6 +170,8 @@ function act(
       shape: SHAPE[place],
     };
     if (place !== "crossed") arm.elbow = { type: "preset", preset: ELBOW[place] };
+    // Crossed arms lay the right forearm over the left: that touch is the pose.
+    else if (side === "right") arm.rests = [{ part: "lowerArm", on: "leftLowerArm" }];
     arms[side] = arm;
   }
   const reaching: IAutoMovieMotionHumanAuthoring.IPart[] =

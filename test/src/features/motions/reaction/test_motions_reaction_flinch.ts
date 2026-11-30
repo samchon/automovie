@@ -22,7 +22,8 @@ import { nclose } from "../../internal/nclose";
  * 1. A neutral flinch starts its stroke at 0, peaks near 0.2 s (Brown et al.
  *    1991) and ends near 0.4 s after the peak, within the drawn scatter.
  * 2. Another seed gives another valid flinch.
- * 3. At half pace the reflex peak stays where it was.
+ * 3. At half pace the reflex peak stays where it was and the return, drawn
+ *    alike on one seed, lasts twice as long.
  * 4. Two plans of one seed give the same posture at the peak.
  * 5. Intensities 0 and 1.5 are refused on `intensity` on every seed.
  *
@@ -61,8 +62,12 @@ export async function test_motions_reaction_flinch(): Promise<void> {
       plan({}, "other").duration !== neutral.duration,
   );
   TestValidator.predicate(
-    "half pace keeps the reflex rise",
-    nclose(seconds(slow, "stroke"), seconds(neutral, "stroke")),
+    "half pace keeps the reflex rise and doubles the return",
+    nclose(seconds(slow, "stroke"), seconds(neutral, "stroke")) &&
+      nclose(
+        slow.duration - seconds(slow, "stroke"),
+        2 * (neutral.duration - seconds(neutral, "stroke")),
+      ),
   );
   TestValidator.equals(
     "the same seed gives the same peak posture",

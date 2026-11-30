@@ -40,7 +40,9 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * forearm ahead (the `carry` place), where a walk or a run carries it.
  *
  * A second hand steadies a prop the other already carries: it takes the grip
- * without a lift and leaves the prop where the carrying hand holds it.
+ * without a lift and leaves the prop where the carrying hand holds it. A pick
+ * up with a lift of 0 likewise takes the hold where the prop rests, as each
+ * hand takes one handle of a carton before a two-handed carry.
  *
  * Events: `gripClosed`, `liftOff`, `lifted`, `upright` as the prop is carried.
  * A pick up cut into a stand before `gripClosed` abandons the reach; after
@@ -109,6 +111,9 @@ function planPickUp(
       AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" })
         .value);
   HumanBound.least("lift", lift, 0, "m");
+  // A grip taken with no lift (a steadying hand, or a hold taken where the
+  // prop rests, as both hands take a carton) leaves the prop where it is.
+  const lifting: boolean = lift > 0;
   const grip: IAutoMovieMotionFrameTarget.ISite = {
     type: "site",
     entity: params.prop,
@@ -162,7 +167,7 @@ function planPickUp(
           }).value,
           still: true,
         },
-        ...(steadying
+        ...(!lifting
           ? []
           : [
               {
@@ -175,11 +180,11 @@ function planPickUp(
               },
             ]),
       ],
-      names: steadying
-        ? { gripClosed: "lifted", end: "upright" }
-        : { end: "upright" },
+      names: lifting
+        ? { end: "upright" }
+        : { gripClosed: "lifted", end: "upright" },
     });
-  const stages: IAutoMovieMotionHumanReach.Stage<string>[] = steadying
+  const stages: IAutoMovieMotionHumanReach.Stage<string>[] = !lifting
     ? []
     : [
         {

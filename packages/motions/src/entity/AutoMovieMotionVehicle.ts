@@ -13,6 +13,7 @@ import { driveTwoWheel } from "./internal/driveTwoWheel";
 import { vehicleAdmission } from "./internal/vehicleAdmission";
 import { vehicleRide } from "./internal/vehicleRide";
 import { vehicleRoles } from "./internal/vehicleRoles";
+import { vehicleTow } from "./internal/vehicleTow";
 
 /**
  * Vehicle laws: a car, a wheelchair, a bicycle, a motorcycle or a boat driven,
@@ -33,7 +34,9 @@ import { vehicleRoles } from "./internal/vehicleRoles";
  * oars sweep World Rowing's stroke cycle. The plan publishes each wheel's spin,
  * the crank and the stroke as cycles, and adds the crank's top dead centres and
  * the oars' catches to the course's instants, so the people driving, riding and
- * rowing phase-lock to them.
+ * rowing phase-lock to them. A towed cart, wagon or trailer is not driven but
+ * trailed behind the entity that draws it (`tow`), the one law that integrates:
+ * behind a leader on any path its drawbar's tractrix has no closed form.
  */
 export namespace AutoMovieMotionVehicle {
   /**
@@ -143,6 +146,47 @@ export namespace AutoMovieMotionVehicle {
         instants,
       },
     };
+  }
+
+  /**
+   * Trail a towed vehicle behind the entity that draws it: a cart behind a
+   * horse, a trailer behind a car, a limber behind a gun team.
+   *
+   * The coupling stays on the leader's `site` and every axle rolls without
+   * sideways slip, so the drawbar swings toward the site's path as a tractrix
+   * (the engine's closed form on a straight or an arc,
+   * `AutoMovieEngineMotionVehicle.tow`), integrated behind a leader on any
+   * path. A two-wheeled cart pitches about its axle to keep the coupling on a
+   * site that rises or falls; a four-wheeled wagon's front axle turns on its
+   * pivot with the drawbar, and a drawbar hinge, when the sheet names one,
+   * takes up the site's height. Each wheel spins by its own path over its
+   * radius. The vehicle starts straight behind the leader at `from` and holds
+   * its last pose after `to`; the ground under it is the height of the
+   * leader's root origin.
+   *
+   * @example
+   *   const result = AutoMovieMotionVehicle.tow({
+   *     entity: AutoMovieEngineEntity.fromModel(cart),
+   *     vehicle: AutoMovieArchetypeCart.towed(cart),
+   *     leader: AutoMovieEngineEntity.reader(horsePlan),
+   *     site: "hitch",
+   *     from: 0,
+   *     to: 12,
+   *   });
+   *   if (result.success) result.plan.pose(6);
+   *
+   * @param props The towed entity, its sheet, the leader, its site and the
+   *   window.
+   * @returns The towed vehicle's plan, or the first refusal: a sheet link the
+   *   rig lacks or of the wrong joint type; a window that ends before it
+   *   begins; a coupling not ahead of its axle or a front pivot not ahead of
+   *   the rear axle; a site higher or lower above the ground than the drawbar
+   *   reaches; or a path that turns the front axle past its lock.
+   */
+  export function tow<Link extends string>(
+    props: IAutoMovieMotionVehicleDrive.ITowProps<Link>,
+  ): IAutoMovieMotionVehicleDrive.IResult<Link> {
+    return vehicleTow(props);
   }
 }
 

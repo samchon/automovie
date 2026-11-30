@@ -78,16 +78,35 @@ const REACTION: number = 0.0505 * 150 * Math.sqrt(100) * 4.448;
 const G: number = 9.81;
 
 /*
- * Seconds to set the hands and the lean, and to shut down (provisional,
- * missing: a measured time for a nozzle operator to open or close a bail).
+ * Half the time to set the hands and the lean, and half the shut-down,
+ * seconds.
  */
-const SET: number = 0.6;
+const SET: IAutoMovieMotionHumanVariation.IRange = {
+  key: "hoseLine.set",
+  novice: 0.3,
+  elite: 0.3,
+  unit: "s",
+  axis: "timing",
+  source: {
+    type: "provisional",
+    missing: "a measured time for a nozzle operator to open or close a bail",
+  },
+};
 
 /*
- * Seconds of one full sweep of the stream, side to side and back
- * (provisional, missing: a measured sweep period of a hand line).
+ * One full sweep of the stream, side to side and back, seconds.
  */
-const SWEEP: number = 1.2;
+const SWEEP: IAutoMovieMotionHumanVariation.IRange = {
+  key: "hoseLine.sweep",
+  novice: 1.2,
+  elite: 1.2,
+  unit: "s",
+  axis: "timing",
+  source: {
+    type: "provisional",
+    missing: "a measured sweep period of a hand line",
+  },
+};
 
 /*
  * Sweeps when none are asked.
@@ -95,10 +114,18 @@ const SWEEP: number = 1.2;
 const SWEEPS: number = 3;
 
 /*
- * The sweep's full angle, degrees (provisional, missing: a measured sweep
- * width of a hand line over a fire's base).
+ * The sweep's full angle, degrees.
  */
-const SPAN: number = 30;
+const SPAN: IAutoMovieMotionHumanVariation.IRange = {
+  key: "hoseLine.span",
+  novice: 30,
+  elite: 30,
+  unit: "degrees",
+  source: {
+    type: "provisional",
+    missing: "a measured sweep width of a hand line over a fire's base",
+  },
+};
 
 function planHoseLine(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IHoseLine>,
@@ -116,10 +143,18 @@ function planHoseLine(
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "set", length: SET / 2, event: false },
-        { name: "open", length: SET / 2, event: false },
-        { name: "strokeStart", length: SWEEP * sweeps },
-        { name: "strokeEnd", length: SET },
+        { name: "set", length: { type: "range", range: SET }, event: false },
+        { name: "open", length: { type: "range", range: SET }, event: false },
+        ...Array.from(
+          { length: sweeps },
+          (_: unknown, k: number): IAutoMovieMotionHumanPhases.IPhase => ({
+            name: k === 0 ? "strokeStart" : `sweep${k + 1}`,
+            length: { type: "range", range: SWEEP },
+            event: k === 0,
+          }),
+        ),
+        { name: "strokeEnd", length: { type: "range", range: SET } },
+        { name: "shut", length: { type: "range", range: SET }, event: false },
       ],
     });
   const lean: number =
@@ -136,8 +171,9 @@ function planHoseLine(
       angle: lean,
       from: "start",
       to: "end",
-      rise: SET,
-      fall: SET,
+      // The lean comes in as the hands set and goes as the line shuts.
+      rise: phases.at("strokeStart"),
+      fall: phases.duration - phases.at("strokeEnd"),
     });
   return {
     phases,
@@ -181,6 +217,8 @@ function nozzle(
     in: root,
     seconds: 0,
   }).position;
+  const span: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: SPAN });
   const end = (sign: number): IAutoMovieMotionFrameTarget => ({
     type: "offset",
     of: root,
@@ -188,7 +226,7 @@ function nozzle(
       position: AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.fromAxisAngle(
           { x: 0, y: 1, z: 0 },
-          (sign * SPAN) / 2,
+          (sign * span.value) / 2,
         ),
         fire,
       ),
@@ -196,6 +234,7 @@ function nozzle(
     },
   });
   return [
+    AutoMovieMotionHumanAuthoring.part({ variations: [span.use] }),
     AutoMovieMotionHumanReach.arm(context, {
       phases,
       side,
@@ -275,13 +314,4 @@ function backup(
         target: { type: "site", entity: p.prop, site: p.grip },
         side,
         grip: "power",
-        // The two hands share the grip's length, each at the middle of its
-        // half.
-        along: side === "left" ? 0.25 : 0.75,
-        at: "strokeStart",
-        release: "strokeEnd",
-        back: "end",
-        take: false,
-      }),
-  );
-}
+        // The two hands share the grip's length, ea

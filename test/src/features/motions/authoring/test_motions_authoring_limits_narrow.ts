@@ -11,6 +11,7 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanLimits } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanBody } from "../../../../../packages/motions/src/body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -40,6 +41,11 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  *    from `c` back to `b` on `to`.
  * 5. The same call twice gives the same part, and the same refusal twice the
  *    same axis.
+ * 6. The body the performance fits on while the limit holds
+ *    (`AutoMovieMotionHumanBody.narrow`): its ranges read the narrowed elbow
+ *    and every other joint's own, its measure is the body's; the same ranges
+ *    give the same body, narrowing it again narrows its source, and no range
+ *    gives the source back.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the carried limit, the accepted boundaries, the plan's report, each refusal axis and determinism.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner on the stored body and composes its part into an act.
@@ -152,6 +158,29 @@ export async function test_motions_authoring_limits_narrow(): Promise<void> {
   TestValidator.predicate(
     "a reversed window is refused on to",
     reversed?.kind === "parameter" && reversed.axis === "to",
+  );
+
+  // 6. The body the performance fits on while the limit holds.
+  const narrowed: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.narrow(body, {
+    leftLowerArm: middle,
+  });
+  const read: IAutoMovieMotionHumanLimits.IJoint | undefined =
+    AutoMovieMotionHumanLimits.of(motionActionContext(narrowed, {})).joints.leftLowerArm;
+  TestValidator.predicate(
+    "the narrowed body's ranges are the narrowed ones, every other joint its own",
+    read !== undefined &&
+      read.flexion.minimum === middle.flexion.minimum &&
+      read.flexion.maximum === middle.flexion.maximum &&
+      JSON.stringify(
+        AutoMovieMotionHumanLimits.of(motionActionContext(narrowed, {})).joints.rightLowerArm,
+      ) === JSON.stringify(AutoMovieMotionHumanLimits.of(context).joints.rightLowerArm) &&
+      narrowed.measure === body.measure,
+  );
+  TestValidator.predicate(
+    "the same ranges give the same body, narrowing it again narrows its source, and no range gives the source",
+    AutoMovieMotionHumanBody.narrow(body, { leftLowerArm: middle }) === narrowed &&
+      AutoMovieMotionHumanBody.narrow(narrowed, { leftLowerArm: middle }) === narrowed &&
+      AutoMovieMotionHumanBody.narrow(narrowed, {}) === body,
   );
 
   // 5. Determinism.

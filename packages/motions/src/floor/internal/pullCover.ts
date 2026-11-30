@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPullCover,
+  IAutoMovieMotionHumanReach,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -28,14 +29,14 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * `ready`, gather the soft cover there (`AutoMovieMotionHumanGrip.soft`: the
  * prop binds its particle nearest each hand) and draw it up the way to the
  * chest by `strokeEnd` (`AutoMovieMotionHumanReach.arm`'s trace stage), where
- * they let go and rest on the drawn cover; pushing runs the way from the chest
- * down. The approach is timed by the distance it travels (`transport`), the
- * draw by its way at the drawing pace (`AutoMovieMotionHumanTrace.length`),
- * and the hands rest a beat as they close in the cloth, a beat at the end of
- * the way and a beat as they open. A performer not lying on the back (the
- * sternum less than half the chest's depth above the upper back) is refused.
+ * they hold it; pushing runs the way from the chest down. The approach is
+ * timed by the distance it travels (`transport`), the draw by its way at the
+ * drawing pace (`AutoMovieMotionHumanTrace.length`), and the hands rest a
+ * beat as they close in the cloth and a beat at the end of the way. A
+ * performer not lying on the back (the sternum less than half the chest's
+ * depth above the upper back) is refused.
  *
- * Events: `start`, `ready`, `gathered`, `strokeEnd`, `relax` and `end`.
+ * Events: `start`, `ready`, `gathered`, `strokeEnd` and `end`.
  */
 export const pullCover: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPullCover> =
   AutoMovieMotionHumanAuthoring.law({
@@ -68,8 +69,8 @@ const DRAW: number = 0.6;
  * hip to the chest.
  */
 const WAY: Readonly<Record<AutoMovieHumanSide, readonly AutoMovieHumanoidRegion[]>> = {
-  left: ["pocketFrontLeft", "spleen", "shoulderLeft"],
-  right: ["pocketFrontRight", "liver", "shoulderRight"],
+  left: ["pocketFrontLeft", "spleen", "chestLeft"],
+  right: ["pocketFrontRight", "liver", "chestRight"],
 };
 
 /*
@@ -135,17 +136,16 @@ function act(
         // The fingers close in the cloth before the draw.
         { name: "ready", length: BEAT, still: true },
         { name: "gathered", length: stroke, fixed: true },
+        // The hands hold the drawn cover at the chest.
         { name: "strokeEnd", length: BEAT, still: true },
-        // The fingers open and the hands rest on the drawn cover.
-        { name: "relax", length: BEAT, still: true },
       ],
     });
-  function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart[] {
-    return [
-      AutoMovieMotionHumanReach.arm(context, {
-        phases,
-        side,
-        stages: [
+  // Each arm's course: the palm laid on the way's start, then the way traced.
+  function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanReach.IArm<string> {
+    return {
+      phases,
+      side,
+      stages: [
           {
             type: "goal",
             // The palm laid down onto the way's first region, out over the
@@ -167,22 +167,32 @@ function act(
             until: "strokeEnd",
           },
         ],
-      }),
-      AutoMovieMotionHumanGrip.soft(context, {
-        phases,
-        side,
-        prop: p.prop,
-        from: "start",
-        at: "ready",
-        until: "relax",
-      }),
-    ];
+    };
+  }
+  // Each hand closes in the cloth on its way down and holds it to the end.
+  function gather(side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart {
+    return AutoMovieMotionHumanGrip.soft(context, {
+      phases,
+      side,
+      prop: p.prop,
+      from: "start",
+      at: "ready",
+      until: "end",
+    });
   }
   return {
     phases,
     base: AutoMovieMotionHumanBase.lie(context, { phases }),
     decisive: "strokeEnd",
-    parts: [...arm("left"), ...arm("right")],
+    parts: [
+      // Both arms in one plan, so each hand keeps clear of the other.
+      AutoMovieMotionHumanReach.both(context, {
+        left: arm("left"),
+        right: arm("right"),
+      }),
+      gather("left"),
+      gather("right"),
+    ],
   };
 }
 

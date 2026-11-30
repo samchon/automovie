@@ -1,3 +1,4 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
@@ -55,7 +56,9 @@ const PEAK: IAutoMovieMotionHumanVariation.IRange = {
  *    committed.
  * 3. A `miss` names `passed` instead of `contact`, and a `feint` names `shown`;
  *    neither offers a weapon. A head butt lists its forehead goal for the
- *    trunk's lean, full at the contact, and names `contact`.
+ *    trunk's lean, full at the contact, and names `contact`. An elbow strike
+ *    at a point 0.95 upper arm ahead of the shoulder writes the arm and names
+ *    `contact`.
  * 4. Refusals: instants out of order (`from`), a left-hand surface on the right
  *    arm and a held weapon with a `stop` (`effector`), a direction out of the
  *    surface (`through`), a head strike that would stop (`outcome`), a feint
@@ -178,6 +181,48 @@ export async function test_motions_authoring_weapon_strike(): Promise<void> {
           e.name === "contact" && e.share === share,
       ) &&
       (butt.weapons ?? []).length === 0,
+  );
+
+  // An elbow strike: the elbow driven onto a point one upper arm ahead of
+  // the shoulder, the forearm folded behind it.
+  const elbow: IAutoMovieMotionHumanAuthoring.IPart = strike(
+    { type: "land" },
+    {
+      effector: { type: "elbow", side: "right" },
+      target: {
+        type: "world",
+        transform: {
+          position: {
+            x: shoulder.x,
+            y: shoulder.y,
+            z: shoulder.z + 0.95 * body.measure.upperArm,
+          },
+          rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+        },
+      },
+    },
+  );
+  const elbowPlan: IAutoMovieMotionHumanActionPlan =
+    AutoMovieMotionHumanAuthoring.act(context, {
+      phases,
+      base: syntheticHumanPlan({ duration: phases.duration }),
+      parts: [elbow],
+    });
+  const landed: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+    target: { type: "link", link: "rightLowerArm" },
+    seconds: phases.at("impact"),
+    before: () => elbowPlan.posture(phases.at("impact")),
+  }).position;
+  TestValidator.predicate(
+    "an elbow strike lays the elbow on its target at the contact",
+    elbow.primitives.some((p) => p.channels.includes("rightArm")) &&
+      named(elbow).includes("contact") &&
+      // Within the endpoint scatter's few millimetres and the solve's fit.
+      AutoMovieEngineVector3.distance(landed, {
+        x: shoulder.x,
+        y: shoulder.y,
+        z: shoulder.z + 0.95 * body.measure.upperArm,
+      }) < 0.03,
   );
 
   // 4. Refusals.

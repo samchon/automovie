@@ -37,8 +37,15 @@ export namespace IAutoMovieMotionHumanCustody {
    */
   export interface IWear {
     type: "wear";
-    /** The site (a region) or link (a bone) it is worn on. */
-    on: IAutoMovieMotionFrameTarget.ISite | IAutoMovieMotionFrameTarget.ILink;
+    /**
+     * The site (a region), link (a bone) or point along a link (a ring a third
+     * of the way along a finger's proximal phalanx) it is worn on; a segment
+     * is worn on its link's bone.
+     */
+    on:
+      | IAutoMovieMotionFrameTarget.ISite
+      | IAutoMovieMotionFrameTarget.ILink
+      | IAutoMovieMotionFrameTarget.ISegment;
     /**
      * The prop's frame in that frame; where the hand lays it when absent, with
      * the hand's attitude chosen from the destination's normal

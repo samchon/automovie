@@ -1002,6 +1002,12 @@ export namespace AutoMovieMotionHumanCustody {
         fix: "give the prop's model a restitution, or launch it at a target",
       });
     const scattered: IScatter = scatter(context, props.prop, aim, at);
+    // A ball (one sphere collider on a portable prop) flies and bounces as a
+    // ball, spinning off the surface's friction, not as a sliding point.
+    const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(
+      context,
+      props.prop,
+    );
     return part({
       defaults: scattered.defaults,
       variations: scattered.variations,
@@ -1017,14 +1023,13 @@ export namespace AutoMovieMotionHumanCustody {
           resolve: (
             posture: IAutoMovieMotionHumanPrimitive.Reader,
           ): IAutoMovieMotionPropLaunch => {
-            const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(
-              context,
-              {
+            const frame: IAutoMovieRigidTransform =
+              AutoMovieMotionHumanFrame.at(context, {
                 target: { type: "held", prop: props.prop },
                 seconds: at,
                 before: posture,
-              },
-            ).position;
+              });
+            const point: IAutoMovieVector3 = frame.position;
             return {
               prop: props.prop,
               seconds: at,
@@ -1038,8 +1043,13 @@ export namespace AutoMovieMotionHumanCustody {
                 point,
                 posture,
                 shift: scattered.shift,
+                ball:
+                  sphere === undefined
+                    ? undefined
+                    : bounced(context, props.prop, sphere, frame),
               }),
               touching: props.sides,
+              ...(sphere === undefined ? {} : { sphere }),
             };
           },
         },
@@ -1565,6 +1575,7 @@ function released<Instant extends string>(
         props.back! - props.at,
         props.restitution!,
         -GRAVITY.y,
+        props.ball,
       );
       if (velocity === undefined)
         throw new AutoMovieMotionHumanRefusal({
@@ -1600,6 +1611,71 @@ interface IReleased<Instant extends string> {
   posture: IAutoMovieMotionHumanPrimitive.Reader;
   /** The arrival scatter of a target or angle aim. */
   shift: IAutoMovieVector3;
+  /** A ball's bounce, for a rebound; a point's when absent. */
+  ball: HumanCustody.IReboundBall | undefined;
+}
+
+/*
+ * The sphere a launched ball flies as: the one sphere collider of a portable
+ * prop, about its prop-local centre, with no tangential loss for a ball that
+ * declares a restitution but no friction (as the performance bounces it);
+ * none for any other prop.
+ */
+function sphered(
+  context: IAutoMovieMotionHumanActionContext,
+  prop: string,
+): IAutoMovieMotionPropLaunch.ISphere | undefined {
+  const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
+  const shape:
+    | NonNullable<IAutoMovieMotionHumanProp["shapes"]>[number]
+    | undefined = reader.prop.shapes?.[0];
+  if (
+    reader.prop.shapes?.length !== 1 ||
+    shape === undefined ||
+    shape.kind !== "sphere" ||
+    reader.prop.fixed === true ||
+    reader.prop.worn !== undefined ||
+    reader.prop.motion !== undefined
+  )
+    return undefined;
+  const body: IAutoMovieMotionHumanProp["body"] = reader.prop.body;
+  const friction: number | null | undefined =
+    body?.kineticFriction ?? body?.friction;
+  return {
+    radius: shape.radius,
+    centre: shape.transform.position,
+    ...(body?.restitution !== undefined &&
+    (friction === null || friction === undefined)
+      ? { tangentialFriction: 0 }
+      : {}),
+  };
+}
+
+/*
+ * A launched ball's bounce as the performance resolves it: its origin's
+ * height above its underside at the release, its friction on the surface and
+ * its gyration (`HumanPropOutcome`: a uniform solid's 2/5 when it declares
+ * none).
+ */
+function bounced(
+  context: IAutoMovieMotionHumanActionContext,
+  prop: string,
+  sphere: IAutoMovieMotionPropLaunch.ISphere,
+  frame: IAutoMovieRigidTransform,
+): HumanCustody.IReboundBall {
+  const body: IAutoMovieMotionHumanProp["body"] = context.prop(prop).prop.body;
+  const centre: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    frame.rotation,
+    sphere.centre,
+  );
+  return {
+    lift: sphere.radius - centre.y,
+    friction:
+      sphere.tangentialFriction === 0
+        ? 0
+        : (body?.kineticFriction ?? body?.friction ?? 0),
+    gyration: body?.contact?.gyration ?? 2 / 5,
+  };
 }
 
 /*

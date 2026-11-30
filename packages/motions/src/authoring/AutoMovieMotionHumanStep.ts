@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -395,7 +396,9 @@ export namespace AutoMovieMotionHumanStep {
    * act. Its contacts are each foot's plants (on the floor, the fixed floor
    * frame or the prop `on` names) and the rail grip; its events `toeOff<n>`
    * and `treadContact<n>` per step from 1, and `railContact` and
-   * `railRelease` with a rail. Skill and seed change nothing here.
+   * `railRelease` with a rail. Skill and seed vary each step's share of the
+   * time to `to` (6 % scatter for a novice, 3 % for an elite, provisional),
+   * reported in the part's `variations`; the arrival stays at `to`.
    *
    * Source: tread footprints and clearance (2010 ADA Standards 504.2); the
    * stair cadence (Mian et al. 2007); the trunk's inclination on stairs

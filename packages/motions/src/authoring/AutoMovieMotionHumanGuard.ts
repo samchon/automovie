@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -11,20 +12,117 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanGuard } from "../compose/internal/motionHumanGuard";
+import { motionHumanStance } from "../compose/internal/motionHumanStance";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 
 /**
- * Holds a fighter's gloves at the guard: both fists at their ear's height, a
- * short distance ahead of the jaw, the rear one outside its ear and the lead
- * one before its own shoulder (the boxing, MMA and Muay Thai guards); a boxing
- * guard carries them nearer, between jaw and ear height.
+ * A fighter's guard: the fighting stance taken and read, and the gloves held
+ * at the guard. Both fists stand at their ear's height, a short distance
+ * ahead of the jaw, the rear one outside its ear and the lead one before its
+ * own shoulder (the boxing, MMA and Muay Thai guards); a boxing guard carries
+ * them nearer, between jaw and ear height.
  *
- * The places are read on the posture beneath at every second, so the gloves
- * ride the root, the trunk's turn and the head as they move (a step, a slip,
- * a punch's turn), and they scale with the body's own face and arms.
+ * The glove places are read on the posture beneath at every second, so the
+ * gloves ride the root, the trunk's turn and the head as they move (a step, a
+ * slip, a punch's turn), and they scale with the body's own face and arms.
  */
 export namespace AutoMovieMotionHumanGuard {
+  /**
+   * The fighting stance taken from whatever the performer stands in and
+   * held: each foot steps to its stance place in turn, the rear first so the
+   * lead foot stays a support (a foot the entry leaves in the air first), the
+   * root sinks over the stance's middle until both knees flex 32 degrees and
+   * turns the lead shoulder 30 degrees forward of the line, the chin tucks 12
+   * degrees and the head turns back to the line; then, held, the root bounces
+   * a third of its sink twice a second.
+   *
+   * Use it to set a fighter in a stance before an exchange (a guard, an on
+   * guard, a squared-up stage fight); the gloves are `hold`'s. The stance is
+   * 1.2 shoulder widths long with each foot on its hip's track, the lead toe
+   * 15 degrees toward the body's turn and the rear toe 45 degrees out (IBA
+   * coaching manual pp. 34 to 39). A foot within 1 cm of its place stays
+   * planted. The line faces `facing` when given, read at `from`; else a
+   * staggered entry keeps its line from the rear foot to the lead, and a
+   * square one faces its heading.
+   *
+   * Result: the moving legs' primitives from `from` to `until`, each foot
+   * lifted by `step.clearance` over its half of `[from, to]`; the root's and
+   * the neck's writes as a `warp`-stage modifier; each moving foot's plants.
+   * It reads `step.clearance`.
+   *
+   * Refusals: `parameter` when `to` does not come after `from`, or `until`
+   * before `to` (axis `to` or `until`).
+   *
+   * Variation: none; the body's measures decide the stance. The bounce's
+   * height and rate are provisional (missing: a measured bounce).
+   *
+   * @param context The occurrence's context, whose entry stands the feet.
+   * @param props The phases, the window, the lead, the facing and the bounce.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
+   */
+  export function take<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanGuard.ITake<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    const from: number = props.phases.at(props.from);
+    const to: number = props.phases.at(props.to);
+    const until: number = props.until === undefined ? props.phases.duration : props.phases.at(props.until);
+    if (!(to > from) || until < to)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: !(to > from) ? "to" : "until",
+        value: !(to > from) ? props.to : props.until,
+        feasible: {
+          kind: "range",
+          minimum: !(to > from) ? from : to,
+          maximum: null,
+          unit: "s",
+          ...(!(to > from) ? { open: "minimum" as const } : {}),
+        },
+        reason: `the stance forms from ${from} s to ${to} s and holds to ${until} s`,
+        fix: "set the stance after it starts forming, and hold it no shorter than that",
+      });
+    const read: IAutoMovieMotionHumanGuard.IStance = stance(context);
+    const entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
+    const line: number =
+      props.facing !== undefined
+        ? heading(
+            AutoMovieEngineVector3.subtract(
+              AutoMovieMotionHumanFrame.at(context, { target: props.facing, seconds: from }).position,
+              entry.posture.root,
+            ),
+            entry.posture.yaw,
+          )
+        : heading(read.line, entry.posture.yaw);
+    const clearance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
+      context,
+      { key: "step.clearance" },
+    );
+    const taken: motionHumanStance.IResult = motionHumanStance.take(context, {
+      lead: props.lead ?? read.lead,
+      line,
+      centre: AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(entry.feet.left.ankle, entry.feet.right.ankle),
+        0.5,
+      ),
+      from,
+      to,
+      until,
+      bounce: props.bounce ?? true,
+      clearance: clearance.value,
+    });
+    return AutoMovieMotionHumanAuthoring.part({
+      primitives: taken.primitives,
+      modifiers: taken.modifiers,
+      contacts: taken.contacts,
+      defaults: [clearance.use],
+    });
+  }
+
   /**
    * Both gloves, or the named ones, at the guard over a window.
    *
@@ -141,6 +239,16 @@ export namespace AutoMovieMotionHumanGuard {
       length,
     };
   }
+}
+
+/*
+ * A horizontal direction's heading, degrees about +Y; the fallback when it
+ * has no horizontal length.
+ */
+function heading(direction: IAutoMovieVector3, fallback: number): number {
+  return Math.hypot(direction.x, direction.z) > 1e-9
+    ? (Math.atan2(direction.x, direction.z) * 180) / Math.PI
+    : fallback;
 }
 
 /*

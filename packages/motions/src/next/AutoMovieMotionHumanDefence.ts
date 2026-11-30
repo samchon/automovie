@@ -97,32 +97,20 @@ export namespace AutoMovieMotionHumanDefence {
   export import defend = defendLaw;
 
   /**
-   * The fighting stance taken and held: from whatever the performer stands in,
-   * each foot steps to its stance place in turn, cleared from the floor before
-   * it travels and pointed in the air (the rear foot first, so the lead foot
-   * stays a support), the root sinks until both knees soften and turns to the
-   * stance heading, and the gloves come up to the guard, then the stance holds
-   * with a light bounce through the knees. If a step is interrupted, its
-   * airborne foot takes the first swing and the existing bearing foot holds
-   * through that landing.
-   *
-   * The stance itself is {@link StrikingStance}: measured on the body, so any
-   * stature takes its own. A foot already within 1 cm of its place stays
+   * The fighting stance taken and held (`AutoMovieMotionHumanGuard.take`): from
+   * whatever the performer stands in, each foot steps to its stance place in
+   * turn (the rear foot first, so the lead foot stays a support; a foot an
+   * interrupted step left in the air first), the root sinks until both knees
+   * flex 32 degrees and turns the lead shoulder forward, the chin tucks, and
+   * the gloves come up to the guard (`AutoMovieMotionHumanGuard.hold`); then
+   * the stance holds with a bounce through the knees, a third of its sink
+   * twice a second (provisional). The stance is measured on the body, so any
+   * stature takes its own; a foot already within 1 cm of its place stays
    * planted. The line faces the `facing` target when one is given (read at the
    * start), otherwise it keeps the entry's line: a performer already in a
    * stance keeps its line, and one standing square faces straight ahead.
-   *
-   * A guard facing a person steps back from them by its half of the least step
-   * along the line between them that keeps its guard and theirs, both held,
-   * clear of each other (`StrikingGuardYield`), so two fighters in guard never
-   * stand inside each other, whatever their sizes.
-   *
-   * The bounce: kickboxers keep a rhythmic bounce between exchanges; its height
-   * is a third of the stance's sink and its rate two bounces a second,
-   * provisional readings of coaching footage (the kickboxing research's rhythm
-   * share) with no located measurement.
    */
-  export import guard = guardLaw;
+  export const guard: typeof guardLaw = guardLaw;
 
   /**
    * The defences as rows on the grammar: each named defence is a row of

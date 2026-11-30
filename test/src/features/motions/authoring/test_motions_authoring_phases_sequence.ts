@@ -55,7 +55,7 @@ const INSTANTS = ["start", "walk", "grip", "steady", "release", "end"] as const;
  * 6. Under a manner of pace 2 (no variation, no Flow), the moving grip and
  *    release take half their neutral seconds, the still steady hold too (its
  *    hold factor is the tempo when Flow is 0), while the fixed walk keeps
- *    1.2 s.
+ *    1.2 s; a phase given as a skill range halves as well.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the running sum, the still, fixed and timed phases, the progress, the events and names, and the repeat.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the phases from a performer's context and reads their instants, progress and events.
@@ -201,5 +201,30 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
       nclose(span(fast, "release", "end"), span(neutral, "release", "end") / 2, 1e-12) &&
       nclose(span(fast, "walk", "grip"), WALK, 1e-12) &&
       nclose(span(fast, "steady", "release"), STEADY / 2, 1e-12),
+  );
+
+  // A ranged phase is the performer's own time, which the pace scales too.
+  const ranged = (pace: number): number =>
+    AutoMovieMotionHumanPhases.sequence(trained, {
+      phases: [
+        {
+          name: "sweep",
+          length: {
+            type: "range",
+            range: {
+              key: "test.sweep",
+              novice: 1.2,
+              elite: 0.8,
+              unit: "s",
+              source: { type: "cited", citation: "a test range" },
+            },
+          },
+        },
+      ],
+      manner: { pace },
+    }).duration;
+  TestValidator.predicate(
+    "a pace of 2 halves a ranged phase",
+    nclose(ranged(2), ranged(1) / 2, 1e-12),
   );
 }
