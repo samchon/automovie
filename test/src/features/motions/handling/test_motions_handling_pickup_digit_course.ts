@@ -13,12 +13,15 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
 import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";
+import { motionActionContext } from "../../internal/motionActionContext";
 
 const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
 const SUBJECT = "a";
@@ -78,15 +81,34 @@ export function test_motions_handling_pickup_digit_course(): void {
         FamilyCaseKit.event(take, "grip", SUBJECT),
         close,
       );
-      // The performer stands at the origin. Carry brings the bottle closer
-      // across the floor, both inward from the side and back toward the body.
-      const raised = take.prop("bottle", end).position;
-      const carried = take.prop("bottle", upright).position;
+      // The carry brings the handle in to the performer's own carry place
+      // (the grip socket of its carrying arm, `AutoMovieMotionHumanFrame`'s
+      // `carry`), read on the body the carry ends in: that place lies nearer
+      // the performer, who stands at the origin, than the lifted handle, and
+      // the handle ends no farther out than the place, within the skin the
+      // arm planner admits a course by.
+      const radial = (point: IAutoMovieVector3): number =>
+        Math.hypot(point.x, point.z);
+      const raised = take.site("bottle", "handle", end).position;
+      const carried = take.site("bottle", "handle", upright).position;
+      const place = AutoMovieMotionHumanFrame.at(
+        motionActionContext(
+          body,
+          {},
+          {
+            posture: take.posture(SUBJECT, upright),
+          },
+        ),
+        {
+          target: { type: "place", name: "carry", side: "right" },
+          seconds: 0,
+        },
+      ).position;
       TestValidator.predicate(
-        `${name} carry brings in the lifted bottle`,
+        `${name} carry brings the lifted handle in to the carry place`,
         end < upright &&
-          Math.hypot(carried.x, carried.z) <
-            Math.hypot(raised.x, raised.z) - 0.05,
+          radial(place) < radial(raised) &&
+          radial(carried) <= radial(place) + AutoMovieMotionHumanVerdicts.SKIN,
       );
       const aperture = HumanGrip.prepareAperture(body, "right");
       const samples = Array.from({ length: SWEEP + 1 }, (_, i) => {

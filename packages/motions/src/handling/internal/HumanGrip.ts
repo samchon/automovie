@@ -262,16 +262,24 @@ export namespace HumanGrip {
         },
       }),
     );
-    const stops: IAutoMovieCurlChainUntilContact.ICollider[] = farFaces(
-      moved,
-      rest.worldPosition,
-      Math.max(
-        ...chains.flatMap(
-          (c: IAutoMovieCurlChainUntilContact.IChain): number[] => [...c.radii],
-        ),
-      ),
-      body.measure.hand,
-    );
+    // A slab held against the palm keeps the digits behind its far face; a
+    // pinch or a hook takes a plate between digits on both its faces, so its
+    // far face is where a digit closes (a shoe's heel counter pinched across
+    // its wall).
+    const stops: IAutoMovieCurlChainUntilContact.ICollider[] = PALMED.has(kind)
+      ? farFaces(
+          moved,
+          rest.worldPosition,
+          Math.max(
+            ...chains.flatMap(
+              (c: IAutoMovieCurlChainUntilContact.IChain): number[] => [
+                ...c.radii,
+              ],
+            ),
+          ),
+          body.measure.hand,
+        )
+      : [];
     function curl(
       start: IAutoMovieMotionHumanPosture["joints"],
       curled: IAutoMovieCurlChainUntilContact.IChain,
@@ -556,11 +564,12 @@ export namespace HumanGrip {
  * its own phalanx lies with that phalanx's capsule straddling the box's
  * mid-plane, so the capsule reaches past the face away from the palm by its
  * radius less half the thickness (a phone's case and the screen beyond it).
- * The digits of a hand holding a slab stay on its back and sides, behind the
- * far face: a region beyond that face stops every phalanx where its capsule
- * first meets the face's plane. The far face is the one farther from the
- * wrist. The region is a hand's length thick and reaches a hand's length past
- * the slab's other faces, since no digit reaches farther from the wrist.
+ * The digits of a hand holding a slab against its palm (`PALMED`) stay on its
+ * back and sides, behind the far face: a region beyond that face stops every
+ * phalanx where its capsule first meets the face's plane. The far face is the
+ * one farther from the wrist. The region is a hand's length thick and reaches
+ * a hand's length past the slab's other faces, since no digit reaches farther
+ * from the wrist.
  * A slab is a plate: thin across one axis alone. A box no broader than a
  * phalanx across a second axis too (a die, a stick) has no back for the digits
  * to stay on; they pinch or wrap it across its sides, so it gets no stop.
@@ -930,6 +939,16 @@ function clearThumb(
     [base]: [flexion?.min ?? at[0], at[1], at[2]],
   };
 }
+
+/*
+ * The grip kinds that hold an object against the palm (each hand of a
+ * two-hand hold grips as a power grip), whose digits stay behind a slab's
+ * far face (`farFaces`).
+ */
+const PALMED: ReadonlySet<AutoMovieGripKind> = new Set<AutoMovieGripKind>([
+  "power",
+  "two-hand",
+]);
 
 /*
  * The fingers a power grip wraps a bar with, whose knuckles `wrapped` turns.
