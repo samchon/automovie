@@ -144,6 +144,7 @@ export function pourLipCourse(
     return {
       ...AutoMovieMotionHumanArm.goal(context.body, side, {
         surface: "wrist",
+        shape: "relaxed",
         point,
         rotation,
         offset: lipInHand,
