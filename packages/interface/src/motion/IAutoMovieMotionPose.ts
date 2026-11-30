@@ -2,8 +2,8 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 
 /**
- * An entity at one instant: its root's world placement and the value of each
- * joint of its rig.
+ * An entity at one instant: its model origin's world placement and the value
+ * of each joint of its rig.
  *
  * `links` holds the rotation of each spherical joint from its rest, and
  * `travels` the value of each one-degree-of-freedom joint (degrees for a
@@ -12,7 +12,12 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
  * value its coupling gives.
  */
 export interface IAutoMovieMotionPose<Link extends string = string> {
-  /** The root link's world placement, metres. */
+  /**
+   * The model origin's world placement, metres: where a course or a carrier
+   * puts the entity. The root link sits at its rest offset from it (the
+   * trunk's height above a quadruped's ground-level origin), as a skeleton's
+   * root bone rests in its skeleton node's frame.
+   */
   root: IAutoMovieRigidTransform;
 
   /** Spherical joints' rotations from rest, by link. */
