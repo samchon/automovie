@@ -29,6 +29,7 @@ export function test_archetype_animal_gait_data(): void {
     archetype: "authored-point",
     stance: { fore: [0, 0, 0, 0], hind: [0, 0, 0, 0] },
     nodding: [],
+    foot: "hoof",
     table: {
       limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
       reference: 1,

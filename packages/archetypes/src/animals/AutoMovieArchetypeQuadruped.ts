@@ -236,6 +236,13 @@ export namespace AutoMovieArchetypeQuadruped {
     table: AutoMovieArchetypeQuadrupedGait.ITable;
 
     /**
+     * What each foot stands on, the kind of its effector in the animal's entity
+     * (`AutoMovieArchetypeQuadrupedEntity.of`): `hoof` for an ungulate walking
+     * on its hooves, `paw` for an animal walking on its digits' pads.
+     */
+    foot: "hoof" | "paw";
+
+    /**
      * The part ids the common neck nod carries, the neck and head themselves
      * among them, and tack that need not exist on every animal; only the parts
      * an animal has are carried.

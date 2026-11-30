@@ -401,6 +401,7 @@ export namespace AutoMovieArchetypeEquine {
         archetype: profile.archetype,
         stance: profile.body.stance,
         table: profile.table,
+        foot: "hoof",
         nodding: EquineNodding,
         noddingContacts: [],
       },

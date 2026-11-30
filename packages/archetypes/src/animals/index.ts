@@ -33,6 +33,7 @@ export * from "./AutoMovieArchetypeEquineTeamPlan";
 export * from "./AutoMovieArchetypeEquineGait";
 export * from "./AutoMovieArchetypeQuadrupedHeadAttachment";
 export * from "./AutoMovieArchetypeQuadrupedEars";
+export * from "./AutoMovieArchetypeQuadrupedEntity";
 export * from "./AutoMovieArchetypeQuadrupedBody";
 export * from "./AutoMovieArchetypeQuadrupedEquipment";
 export * from "./AutoMovieArchetypeQuadrupedLead";

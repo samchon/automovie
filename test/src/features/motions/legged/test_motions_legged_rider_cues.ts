@@ -25,10 +25,13 @@ import { nclose } from "../../internal/nclose";
  * 3. A canter on a right-hand circle takes the right lead.
  * 4. Six horses from 1.45 to 1.70 m given the same cue change from walk to trot at
  *    their first stride boundary after the cue, within one stride.
+ * 5. A 1.6 m horse rides every Cavalry Training rate in its named gait (walk 1.8,
+ *    trot 3.6, canter 5.4, gallop 6.7 and the charge at 8 m/s), its gallop
+ *    striding faster than its canter.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the frequency bands, the diagonal and lead cues and the commanded formation change checked.
  * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over planned courses and reads the strides, stances and cues the law returns.
- * @evidence contracts/development/testing.md#independent-expectations The bands are the measured equine stride frequencies (walk 0.8-1.1 Hz, trot 1.36-2.0 Hz, canter about 1.9 Hz at 7 m/s); a trot's diagonal is named for its fore; a horse canters on the inside lead of a circle.
+ * @evidence contracts/development/testing.md#independent-expectations The bands are the measured equine stride frequencies (walk 0.8-1.1 Hz, trot 1.36-2.0 Hz, canter about 1.9 Hz at 7 m/s); a trot's diagonal is named for its fore; a horse canters on the inside lead of a circle; the cavalry rates are the drill book's walk, trot, canter, gallop and charge speeds.
  */
 export function test_motions_legged_rider_cues(): void {
   const body: IAutoMovieMotionLegged.IBody = {
@@ -67,6 +70,21 @@ export function test_motions_legged_rider_cues(): void {
     frequency(7, "gallop") > canter,
   );
 
+  const cavalry: [AutoMovieArchetypeEquineGait.Gait, number][] = [
+    ["walk", 1.8],
+    ["trot", 3.6],
+    ["canter", 5.4],
+    ["gallop", 6.7],
+    ["gallop", 8],
+  ];
+  const rates: number[] = cavalry.map(
+    ([gait, speed]: [AutoMovieArchetypeEquineGait.Gait, number]): number =>
+      frequency(speed, gait),
+  );
+  TestValidator.predicate(
+    "the cavalry gallop strides faster than its canter",
+    rates[3]! > rates[2]!,
+  );
   const trotting: IAutoMovieMotionLegged.IPlan = plan(line(3.6), body, "trot");
   const landings: (effector: string) => number[] = (
     effector: string,
