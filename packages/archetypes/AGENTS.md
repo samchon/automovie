@@ -1,6 +1,6 @@
 # Archetypes
 
-`@automovie/archetypes` owns seeded coarse geometry, affordances and motion data tables. Depend at runtime only on `engine` and `interface`. Keep new motion laws in `motions` and reusable kernels in `engine`. Fix legacy laws in place while their receiving owners are missing, then move the laws whole and keep their data here. [Package boundaries](../../.agents/skills/project/SKILL.md#packages).
+`@automovie/archetypes` owns seeded coarse geometry, affordances and motion data tables. Depend at runtime only on `engine` and `interface`. Implement action laws for all entities in `@automovie/motions`. Keep universal motion primitives and machinery in `@automovie/engine`. [Package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
 ## Produce models
 

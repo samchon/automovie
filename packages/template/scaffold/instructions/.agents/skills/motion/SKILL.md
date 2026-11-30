@@ -5,6 +5,8 @@ description: Authors and verifies staged motion for a scene or action.
 
 # Programmed motion
 
+Use the Motion SDK to compose a production's actions from installed parts. Use `@automovie/motions` for action laws and `@automovie/engine` for universal motion primitives and machinery. Report missing reusable mechanisms to the owning package under [refusals](compose/refusals.md#when-no-repair-holds).
+
 | Read | For |
 | --- | --- |
 | [Programmed performance](performance.md) | Build and verify a scene, film or standalone case |

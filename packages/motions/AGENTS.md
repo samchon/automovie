@@ -2,7 +2,7 @@
 
 ## Compose and export
 
-Compose every template only from public motion commands and public engine primitives. Read entity data through `@automovie/interface`. Reuse an existing composition, row or table entry when it fits. [Choosing the form](../../.agents/skills/motion/SKILL.md#choosing-the-form).
+`@automovie/motions` owns action laws and their composition for people, animals, vehicles, fixtures and props. Compose every template from public motion commands and universal motion primitives from `@automovie/engine`. Read entity data through `@automovie/interface`. Reuse an existing composition, row or table entry when it fits. [Choosing the form](../../.agents/skills/motion/SKILL.md#choosing-the-form).
 
 Define human laws with `AutoMovieMotionHumanAuthoring.law` and `{ phases, base, parts }`. Keep mechanics and solvers in shared owners. Use `src/authoring/` for human commands and `src/entity/` or `src/legged/` for non-human commands. [Package boundaries](../../.agents/skills/project/SKILL.md#packages).
 

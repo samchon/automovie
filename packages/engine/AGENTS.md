@@ -1,6 +1,6 @@
 # Engine
 
-`@automovie/engine` owns deterministic admission, staging, geometry, kinematics, simulation and playback. [Package boundaries](../../.agents/skills/project/SKILL.md#packages).
+`@automovie/engine` owns universal motion primitives and the deterministic admission, staging, geometry, kinematics, simulation and playback machinery. [Package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
 ## Own reusable operations
 

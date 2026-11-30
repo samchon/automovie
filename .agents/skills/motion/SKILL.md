@@ -18,7 +18,7 @@ Use the first applicable form.
 
 A row inherits its action's fit, refusals and checks. A law can own new support, an outcome rule between performers or an independent planner. Build its clock, base and parts from the authoring layer's public owners, never from local math.
 
-An act that needs a missing axis or operator, such as a new kind of support, effector or join, is a change to the grammar. Make it once in the grammar's owner, never inside one action.
+Add missing composition axes and operators in the grammar's owner. Add reusable motion primitives such as support geometry, kinematics and time queries in `@automovie/engine`. Compose both through their public APIs in action templates.
 
 ## Adding an action
 

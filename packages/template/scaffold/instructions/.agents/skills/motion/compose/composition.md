@@ -11,7 +11,7 @@ Choose the smallest implementation that performs those details.
 1. Use a shipped action or row when its mechanics and defaults fit the beat.
 2. Set supported parameters or compose actions for expressible changes.
 3. Register a row to reuse a fitted set of parameters with a name.
-4. [Declare a law](../laws/declaring.md) for channels or times with new mechanics.
+4. [Declare a production law](../laws/declaring.md) when installed parts can express the required channels or timing.
 
 Use [scene recipes](scene-recipes.md) to find staged examples that combine supported roles and actions.
 

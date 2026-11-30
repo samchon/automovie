@@ -89,6 +89,8 @@ Each package's `AGENTS.md` states what it owns, how to extend it and its own che
 
 Motion splits three ways. `motions` owns every action law, for people and for animals, vehicles, fixtures and props. `engine` keeps universal motion primitives and machinery with cited practice and no action vocabulary. `archetypes` produces the moving entity and its data tables, such as species gaits and vehicle parameters, and plans no motion.
 
+The motion SDK is the public motion API of `@automovie/engine` and `@automovie/motions`, typed by `@automovie/interface`. An action template composes that API with entity data. Add a reusable operation at its owning package when a template needs one.
+
 No product package depends on `archetypes`.
 
 Only `render` and `viewer` expose `three.js` in their public surface. A package's subject module, kept out of its barrel, may import it to build what the instrument draws.
