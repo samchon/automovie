@@ -47,6 +47,7 @@ import { touchCrossedSupport } from "./touchCrossedSupport";
 import { touchEffectors } from "./touchEffectors";
 import { touchFaces } from "./touchFaces";
 import { touchFingerStance } from "./touchFingerStance";
+import { touchGrip } from "./touchGrip";
 import { touchHand } from "./touchHand";
 import { touchHold } from "./touchHold";
 import { touchLayouts } from "./touchLayouts";
@@ -60,7 +61,10 @@ import { touchStance } from "./touchStance";
  * One or both hands touch a partner's or the performer's own region with a tap,
  * pat, stroke, rub, press, squeeze, hold or scratch (Jung et al. 2017). Social
  * touches and self-directed touches are rows of this one law, each stating
- * effector, region, kind and timing.
+ * effector, region, kind and timing. A hold rests the hand on its region,
+ * except a one-hand hold of a prop's affordance that declares a grip (a rail's
+ * bar, a handle): that hand takes it as a grip does, the digits closed on it,
+ * without carrying the prop (`touchGrip`).
  *
  * Free-space transport brings the hand to the region; the kind's stroke repeats
  * `count` times, holds, then returns in the reach's time. Manner scales tempo,
@@ -251,6 +255,14 @@ export namespace touch {
     const site: IAutoMovieMotionHumanTouchSite.Site | undefined =
       p.site === undefined ? undefined : touchSite.admit(p.site);
     const first: AutoMovieHumanSide = touchSide(context, touching, site);
+    // A hold of a prop's affordance that declares a grip takes it as a grip
+    // does, its digits closed on it (`touchGrip`).
+    const gripped: IAutoMovieMotionHumanActionPlan | undefined = touchGrip(
+      context,
+      first,
+      hold,
+    );
+    if (gripped !== undefined) return gripped;
     const resting = AutoMovieMotionHumanTouchContacts.sided(
       p.rests,
       first,

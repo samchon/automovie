@@ -205,7 +205,12 @@ export namespace IAutoMovieMotionHumanTouch {
      */
     tracking?: "observed";
 
-    /** The kind; `pat` when absent. */
+    /**
+     * The kind; `pat` when absent. A `hold` rests the hand still on its region,
+     * except one hand's hold of a prop affordance that declares a grip (a
+     * rail's bar, a handle): the hand takes it as a grip does, its digits
+     * closed on it, and lets go at `relax` without carrying the prop.
+     */
     kind?: IAutoMovieMotionHumanTouchForm.Kind;
 
     /**
@@ -408,8 +413,8 @@ export namespace IAutoMovieMotionHumanTouch {
      * A turn of the laid effector about the region's normal that the arm
      * planner chooses for the hold, as a goal family
      * (`IAutoMovieHumanLimbGoal.family`): the effector's along axis is turned
-     * about the normal by the chosen value from the direction `lay` gives it, in
-     * degrees within the axis's range, preferred at its `from`. A flat face
+     * about the normal by the chosen value from the direction `lay` gives it,
+     * in degrees within the axis's range, preferred at its `from`. A flat face
      * resting on its region lies flat at every turn about the normal (a held
      * phone's screen on the ear), so the arm's admission alone decides it. The
      * effector lies as `lay` lays it when absent.
