@@ -6,6 +6,7 @@ import type {
   IAutoMovieLoftSectionLegacy,
   IAutoMovieLoftSectionSource,
   IAutoMovieLoftViewRead,
+  IAutoMovieLoftViewSource,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -56,14 +57,25 @@ export namespace AutoMovieEngineLoftSectionConnect {
               reason:
                 "A mixed generating-field interior cannot be captured as an eight-scalar native boundary.",
             };
+          // Inside, the opposite law owns both ends.
           const native: boolean =
+            span.nativeEnd !== "inside" &&
             station === (span.nativeEnd === "bottom" ? span.from : span.to);
-          if (native) {
+          const law:
+            | IAutoMovieLoftSectionBoundary.IBridge
+            | IAutoMovieLoftViewSource.ISource
+            | IAutoMovieLoftSectionSource.IEndpoint = native
+            ? span.native
+            : span.basis;
+          if (law.kind === "endpoint") field = law.field;
+          else {
             const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
-              AutoMovieEngineLoftSectionBoundary.read(span.native, station);
+              law.kind === "view"
+                ? AutoMovieEngineLoftViewRead.jets(law, station)
+                : AutoMovieEngineLoftSectionBoundary.read(law, station);
             if (!inputs.success) return inputs;
             field = { kind: "native", inputs: inputs.value };
-          } else field = span.basis.field;
+          }
         } else if (span?.kind === "basis" || source === null)
           field = basis(chain, station);
         else {
@@ -133,10 +145,11 @@ export namespace AutoMovieEngineLoftSectionConnect {
       const [first, last]: readonly [number, number] = bounds(span);
       if (last <= first)
         throw new Error("A present native span has invalid physical bounds.");
-      if (span.kind === "mixed") {
+      if (span.kind === "mixed" && span.basis?.kind !== "view") {
         if (
           span.basis === null ||
           span.basis === undefined ||
+          span.basis.kind !== "endpoint" ||
           span.basis.field?.kind !== "basis"
         )
           throw new Error(
