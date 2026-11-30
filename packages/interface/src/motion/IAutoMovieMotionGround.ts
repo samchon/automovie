@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieWorldGroundSample } from "../production/IAutoMovieWorldGroundSample";
 
 /**
  * A ground height field that entity-agnostic motion kernels read: the height of
@@ -30,4 +31,15 @@ export interface IAutoMovieMotionGround {
    *   surface has no known normal. Its length is immaterial.
    */
   normal?: (x: number, z: number) => IAutoMovieVector3 | null;
+
+  /**
+   * Optional paired plant lookup. A stride reads it once when placing each
+   * plant and uses both answers, including a `null` normal. Include fallback
+   * values for positions outside known terrain. Body fitting reads `height`.
+   *
+   * @param x World `x`, metres.
+   * @param z World `z`, metres.
+   * @returns World height and normal from the same support query.
+   */
+  sample?: (x: number, z: number) => IAutoMovieWorldGroundSample;
 }

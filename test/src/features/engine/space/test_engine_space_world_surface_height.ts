@@ -1,5 +1,9 @@
 import { AutoMovieEngineWorld } from "@automovie/engine";
-import type { IAutoMovieWorldSurface } from "@automovie/interface";
+import type {
+  IAutoMovieGroundQueryPoint,
+  IAutoMovieWorldGroundSample,
+  IAutoMovieWorldSurface,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/predicates";
@@ -16,10 +20,12 @@ import { nclose } from "../../internal/predicates";
  *    side interpolate over their represented widths.
  * 5. Cancellation at a large offset can misidentify a cell. Opposite finite
  *    extreme samples still interpolate to zero at their center.
+ * 6. Ground hits pair height and the selected cell's normal at overlap, lattice
+ *    seams, clamped axes, and rounded sample positions.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names constant, planar, and lattice reads, clamping, missing samples, precision cases, and first-containing ground selection.
- * @evidence contracts/development/testing.md#behavioral-verification Passes typed resident surface records to `surfaceHeight`, `groundSurface`, and `groundHeight`. The queries exercise corners, off-grid clamping, a missing sample, large magnitudes, swapped ground order, a footprint edge and corner, and empty or absent ground.
- * @evidence contracts/development/testing.md#independent-expectations The (-4, -6) grid with 10 m pitches and samples 0, 1, 4, and 10 has center 3.75 and edge means 0.5 and 2. Opposite finite extremes cancel at the midpoint. The represented knot offsets around 2^53 yield exact values 18, 6, 11, and 40. At X -11/8 the local cell fraction rounds to 1 - 2^-53, yielding 2^53 - 1.
+ * @evidence contracts/development/testing.md#behavioral-verification Passes typed resident surface records to `surfaceHeight`, `groundSurface`, `groundHeight` and `groundSample`. The queries exercise clamping, missing samples, large magnitudes, overlap order, seams, footprint edges and absent ground.
+ * @evidence contracts/development/testing.md#independent-expectations The (-4, -6) grid with 10 m pitches and samples 0, 1, 4, and 10 has center 3.75, partial derivatives 0.35 and 0.65, and edge means 0.5 and 2. Opposite finite extremes cancel at the midpoint. The represented knot offsets around 2^53 give heights 18, 6, 11, and 40. At X -11/8 the local cell fraction rounds to 1 - 2^-53, yielding 2^53 - 1.
  */
 export function test_engine_space_world_surface_height(): void {
   const flat: IAutoMovieWorldSurface = {
@@ -217,5 +223,127 @@ export function test_engine_space_world_surface_height(): void {
       AutoMovieEngineWorld.groundSurface([step], { x: 40, z: 0 }) === null &&
       AutoMovieEngineWorld.groundHeight([step], { x: 40, z: 0 }) === null &&
       AutoMovieEngineWorld.groundHeight([], { x: 0, z: 0 }) === null,
+  );
+
+  hit(
+    "first surface at an overlapping edge",
+    [step, ramp],
+    { x: 2, z: 2 },
+    1.5,
+    0,
+    0,
+  );
+  hit(
+    "reversed order at the same edge",
+    [ramp, step],
+    { x: 2, z: 2 },
+    2,
+    0,
+    0.5,
+  );
+  hit(
+    "bilinear partials at the cell centre",
+    [asymmetric],
+    { x: 1, z: -1 },
+    3.75,
+    0.35,
+    0.65,
+  );
+  hit(
+    "constant extension over a clamped X axis",
+    [asymmetric],
+    { x: -5, z: -1 },
+    2,
+    0,
+    0.4,
+  );
+
+  const seamed: IAutoMovieWorldSurface = {
+    ...asymmetric,
+    id: "lattice-seam",
+    height: {
+      kind: "heightfield",
+      originX: -4,
+      originZ: -6,
+      spacingX: 2,
+      spacingZ: 2,
+      columns: 3,
+      rows: 2,
+      samples: [0, 2, 8, 2, 4, 10],
+    },
+  };
+  hit("the cell before the seam", [seamed], { x: -3, z: -5 }, 2, 1, 1);
+  hit("the selected cell at the seam", [seamed], { x: -2, z: -5 }, 3, 3, 1);
+  hit(
+    "the interior normal at the lattice edge",
+    [seamed],
+    { x: 0, z: -5 },
+    9,
+    3,
+    1,
+  );
+  hit(
+    "the constant extension beyond that edge",
+    [seamed],
+    { x: 1, z: -5 },
+    9,
+    0,
+    1,
+  );
+
+  const worldRounded: IAutoMovieWorldSurface = {
+    ...rounded,
+    polygon: [
+      { x: coarseOrigin, z: coarseOrigin + 2 },
+      { x: coarseOrigin + 8, z: coarseOrigin + 2 },
+      { x: coarseOrigin + 8, z: coarseOrigin + 10 },
+      { x: coarseOrigin, z: coarseOrigin + 10 },
+    ],
+  };
+  hit(
+    "partials use represented widths",
+    [worldRounded],
+    { x: coarseOrigin + 2, z: coarseOrigin + 2 },
+    6,
+    3,
+    3,
+  );
+
+  const steep: IAutoMovieWorldGroundSample | null =
+    AutoMovieEngineWorld.groundSample([opposing], { x: 0.5, z: 0.5 });
+  TestValidator.predicate(
+    "opposite extreme samples still give a finite upward normal",
+    steep?.height === 0 &&
+      steep.normal?.x === -1 &&
+      steep.normal.y === 0.5 / limit &&
+      steep.normal.z === 0,
+  );
+  TestValidator.equals(
+    "an uncovered point has no height or normal",
+    AutoMovieEngineWorld.groundSample([step], { x: 40, z: 0 }),
+    null,
+  );
+}
+
+/* Compare the paired hit with an independently known height and gradient. */
+function hit(
+  title: string,
+  surfaces: readonly IAutoMovieWorldSurface[],
+  point: IAutoMovieGroundQueryPoint,
+  height: number,
+  slopeX: number,
+  slopeZ: number,
+): void {
+  const result: IAutoMovieWorldGroundSample | null =
+    AutoMovieEngineWorld.groundSample(surfaces, point);
+  const length: number = Math.hypot(slopeX, 1, slopeZ);
+  TestValidator.predicate(
+    title,
+    result?.height === height &&
+      result.height === AutoMovieEngineWorld.groundHeight(surfaces, point) &&
+      result.normal !== null &&
+      nclose(result.normal.x, -slopeX / length, 1e-12) &&
+      nclose(result.normal.y, 1 / length, 1e-12) &&
+      nclose(result.normal.z, -slopeZ / length, 1e-12),
   );
 }

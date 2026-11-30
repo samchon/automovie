@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionStride,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  IAutoMovieWorldGroundSample,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
@@ -212,11 +213,22 @@ function stance(
       : (start + end) / 2;
   const carrier: IAutoMovieTransform = props.carrier(middle);
   const mount: IAutoMovieVector3 = spatialFrame.point(carrier, props.mount);
+  const support: IAutoMovieWorldGroundSample | undefined = ground.sample?.(
+    mount.x,
+    mount.z,
+  );
   return {
     index,
     start,
     end,
-    position: { x: mount.x, y: ground.height(mount.x, mount.z), z: mount.z },
+    position: {
+      x: mount.x,
+      y: support?.height ?? ground.height(mount.x, mount.z),
+      z: mount.z,
+    },
+    ...(support === undefined
+      ? {}
+      : { normal: support.normal === null ? null : { ...support.normal } }),
     heading: spatialFrame.heading(carrier.rotation) / DEGREE,
   };
 }

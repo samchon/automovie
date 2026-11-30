@@ -25,7 +25,7 @@ export namespace leggedGround {
       );
     }
     const normalAt: IAutoMovieMotionGround["normal"] = ground?.normal;
-    if (normalAt === undefined)
+    if (normalAt === undefined && ground?.sample === undefined)
       return (foot: IAutoMovieMotionStride.IFoot): IAutoMovieQuaternion =>
         flat(foot.heading);
 
@@ -41,11 +41,11 @@ export namespace leggedGround {
     // Godot's RayCast3D hit record (scene/3d/physics/ray_cast_3d.cpp).
     const rotations: (IAutoMovieQuaternion | null)[] = stances.map(
       (stance: IAutoMovieMotionStride.IStance): IAutoMovieQuaternion | null => {
-        const normal: IAutoMovieVector3 | null = normalAt.call(
-          ground,
-          stance.position.x,
-          stance.position.z,
-        );
+        const normal: IAutoMovieVector3 | null =
+          stance.normal === undefined
+            ? (normalAt?.call(ground, stance.position.x, stance.position.z) ??
+              null)
+            : stance.normal;
         return normal === null
           ? null
           : AutoMovieEngineQuaternion.multiply(

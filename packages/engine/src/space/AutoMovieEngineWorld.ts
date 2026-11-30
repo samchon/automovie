@@ -2,6 +2,7 @@ import type {
   IAutoMovieAssertWorldPlacements,
   IAutoMovieGroundQueryPoint,
   IAutoMovieWorldBlock,
+  IAutoMovieWorldGroundSample,
   IAutoMovieWorldHeightfield,
   IAutoMovieWorldRamp,
   IAutoMovieWorldSurface,
@@ -13,7 +14,10 @@ import { buildBlock } from "./world/internal/buildBlock";
 import { buildRamp } from "./world/internal/buildRamp";
 import { buildTerrain } from "./world/internal/buildTerrain";
 import { checkPlacements } from "./world/internal/checkPlacements";
-import { readGroundHeight } from "./world/internal/readGroundHeight";
+import {
+  readGroundHeight,
+  readGroundSample,
+} from "./world/internal/readGroundHeight";
 import { readSurfaceHeight } from "./world/internal/readSurfaceHeight";
 import { selectGroundSurface } from "./world/internal/selectGroundSurface";
 
@@ -90,6 +94,23 @@ export namespace AutoMovieEngineWorld {
     point: IAutoMovieGroundQueryPoint,
   ): number | null {
     return readGroundHeight(surfaces, point);
+  }
+
+  /**
+   * Read world height and the upward normal from the first containing surface.
+   * Return null when no footprint contains the XZ position. On a heightfield
+   * seam, the normal uses the same cell as the height lookup. An axis clamped
+   * beyond the lattice contributes zero slope.
+   *
+   * @param surfaces Authored world surfaces in declaration order.
+   * @param point World plan position in metres.
+   * @returns The height and normal of the selected support.
+   */
+  export function groundSample(
+    surfaces: readonly IAutoMovieWorldSurface[],
+    point: IAutoMovieGroundQueryPoint,
+  ): IAutoMovieWorldGroundSample | null {
+    return readGroundSample(surfaces, point);
   }
 
   /**

@@ -9,6 +9,7 @@ import {
   AutoMovieEngineMotionCourse,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
+  AutoMovieEngineWorld,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionCourse,
@@ -16,17 +17,20 @@ import type {
   IAutoMovieMotionLegged,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieWorldGroundSample,
+  IAutoMovieWorldSurface,
 } from "@automovie/interface";
 import { AutoMovieMotionLegged } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * The horse plants its hoof on the uneven surface and turns the contact's up
- * toward its normal. The surface normals are read while planning the plants.
- * The returned footfall times agree with the same course and height field
- * without normals. A field that returns `null` keeps the original poses.
+ * The horse plants its hoof on a baked world heightfield and turns the
+ * contact's up toward its normal. Each plant reads its height and normal
+ * together once while planning. The split callbacks give the same poses. The
+ * returned footfall times agree with the same course and height field without
+ * normals. A field that returns `null` keeps the original poses.
  *
- * @evidence contracts/development/testing.md#behavioral-verification The public legged SDK plans an actual horse, then the entity reader supplies its world hoof contact.
+ * @evidence contracts/development/testing.md#behavioral-verification The public legged SDK plans an actual horse using paired engine world hits. The entity reader supplies its hoof contact.
  * @evidence contracts/development/testing.md#independent-expectations The contact's height and up are checked against the height function and its analytic gradient.
  */
 export function test_motions_legged_terrain_contacts(): void {
@@ -48,22 +52,63 @@ export function test_motions_legged_terrain_contacts(): void {
     entity,
     course: motion.plan,
   };
+  const height = (x: number, z: number): number =>
+    0.06 * x + 0.08 * z + 0.005 * x * z;
+  const surface: IAutoMovieWorldSurface = AutoMovieEngineWorld.heightfield({
+    id: "terrain",
+    polygon: [
+      { x: -2, z: -2 },
+      { x: 10, z: -2 },
+      { x: 10, z: 12 },
+      { x: -2, z: 12 },
+    ],
+    origin: { x: -2, z: -2 },
+    spacing: { x: 2, z: 2 },
+    columns: 7,
+    rows: 8,
+    height: ({ x, z }): number => height(x, z),
+    walkable: true,
+  });
+  const surfaces: readonly IAutoMovieWorldSurface[] = [surface];
   const ground: IAutoMovieMotionGround = {
     height: (x: number, z: number): number =>
-      0.06 * x + 0.08 * z + 0.005 * z * z,
+      AutoMovieEngineWorld.groundHeight(surfaces, { x, z }) ?? 0,
   };
+  let pairedReads: number = 0;
+  let heightReads: number = 0;
   let normalReads: number = 0;
   const terrain = AutoMovieMotionLegged.move({
     ...props,
     ground: {
-      ...ground,
-      normal: (_x: number, z: number): IAutoMovieVector3 => {
+      height: (x: number, z: number): number => {
+        ++heightReads;
+        return ground.height(x, z);
+      },
+      normal: (): null => {
         ++normalReads;
-        return { x: -0.06, y: 1, z: -0.08 - 0.01 * z };
+        return null;
+      },
+      sample: (x: number, z: number): IAutoMovieWorldGroundSample => {
+        ++pairedReads;
+        return (
+          AutoMovieEngineWorld.groundSample(surfaces, { x, z }) ?? {
+            height: 0,
+            normal: null,
+          }
+        );
       },
     },
   });
   if (!terrain.success) throw new Error(terrain.reason);
+  const split = AutoMovieMotionLegged.move({
+    ...props,
+    ground: {
+      ...ground,
+      normal: (x: number, z: number): IAutoMovieVector3 | null =>
+        AutoMovieEngineWorld.groundSample(surfaces, { x, z })?.normal ?? null,
+    },
+  });
+  if (!split.success) throw new Error(split.reason);
   const heightOnly = AutoMovieMotionLegged.move({ ...props, ground });
   if (!heightOnly.success) throw new Error(heightOnly.reason);
   const unavailable = AutoMovieMotionLegged.move({
@@ -72,10 +117,11 @@ export function test_motions_legged_terrain_contacts(): void {
   });
   if (!unavailable.success) throw new Error(unavailable.reason);
 
-  const plannedReads: number = normalReads;
-  TestValidator.predicate(
-    "terrain normals are read while planning",
-    plannedReads > 0,
+  const plannedReads: number = pairedReads;
+  TestValidator.equals(
+    "each stance reads one paired world hit in preparation",
+    [plannedReads, heightReads, normalReads],
+    [terrain.footfalls.stances.length, 0, 0],
   );
   TestValidator.equals(
     "terrain normals keep every stance",
@@ -109,9 +155,8 @@ export function test_motions_legged_terrain_contacts(): void {
     "the planted hoof stays on the surface at one position",
     AutoMovieEngineVector3.distance(early.position, late.position) <=
       tolerance &&
-      Math.abs(
-        early.position.y - ground.height(early.position.x, early.position.z),
-      ) <= tolerance,
+      Math.abs(early.position.y - height(early.position.x, early.position.z)) <=
+        tolerance,
   );
   for (const contact of [early, late]) {
     const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -119,9 +164,9 @@ export function test_motions_legged_terrain_contacts(): void {
       { x: 0, y: 1, z: 0 },
     );
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-      x: -0.06,
+      x: -0.06 - 0.005 * contact.position.z,
       y: 1,
-      z: -0.08 - 0.01 * contact.position.z,
+      z: -0.08 - 0.005 * contact.position.x,
     });
     TestValidator.predicate(
       "the planted hoof's up follows the surface normal",
@@ -133,18 +178,20 @@ export function test_motions_legged_terrain_contacts(): void {
     reader.pose(terrain.plan.pose(earlier)).effectors[stance.effector],
     early,
   );
+  const seconds: number[] = [earlier, later, stance.end + duration / 4];
   TestValidator.equals(
-    "sampling reads no terrain normals",
-    normalReads,
-    plannedReads,
+    "paired and split terrain lookups produce the same poses",
+    seconds.map((second: number) => terrain.plan.pose(second)),
+    seconds.map((second: number) => split.plan.pose(second)),
+  );
+  TestValidator.equals(
+    "pose sampling reads no further support normals",
+    [pairedReads, normalReads],
+    [plannedReads, 0],
   );
   TestValidator.equals(
     "unknown normals keep height-only poses through a stride",
-    [earlier, later, stance.end + duration / 4].map((seconds: number) =>
-      unavailable.plan.pose(seconds),
-    ),
-    [earlier, later, stance.end + duration / 4].map((seconds: number) =>
-      heightOnly.plan.pose(seconds),
-    ),
+    seconds.map((second: number) => unavailable.plan.pose(second)),
+    seconds.map((second: number) => heightOnly.plan.pose(second)),
   );
 }

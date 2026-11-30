@@ -139,6 +139,9 @@ export namespace IAutoMovieMotionStride {
      */
     position: IAutoMovieVector3;
 
+    /** The plant's world normal from the paired ground lookup, if it ran. */
+    normal?: IAutoMovieVector3 | null;
+
     /**
      * The foot's heading, degrees about world `+Y` from `+Z` toward `+X`: the
      * carrier's heading at the stance's middle second.

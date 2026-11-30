@@ -2,6 +2,8 @@ import {
   IAutoMovieHeightRule,
   type IAutoMovieHeightSurface,
   IAutoMovieVector3,
+  type IAutoMovieWorldGroundSample,
+  type IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
 import { lerp } from "../../math/internal/lerp";
@@ -14,12 +16,32 @@ export function surfaceHeightAt(
   surface: IAutoMovieHeightSurface,
   x: number,
   z: number,
-): number {
+): number;
+export function surfaceHeightAt(
+  surface: IAutoMovieWorldSurface,
+  x: number,
+  z: number,
+  paired: true,
+): IAutoMovieWorldGroundSample;
+export function surfaceHeightAt(
+  surface: IAutoMovieHeightSurface,
+  x: number,
+  z: number,
+  paired: boolean = false,
+): number | IAutoMovieWorldGroundSample {
   const rule: IAutoMovieHeightRule | undefined = surface.height;
   if (rule === undefined) return anchoredHeightAt(surface, x, z);
-  if (rule.kind === "constant") return rule.value;
-  if (rule.kind === "plane")
-    return rule.originHeight + rule.slopeX * x + rule.slopeZ * z;
+  if (rule.kind === "constant")
+    return paired
+      ? { height: rule.value, normal: { x: 0, y: 1, z: 0 } }
+      : rule.value;
+  if (rule.kind === "plane") {
+    const height: number =
+      rule.originHeight + rule.slopeX * x + rule.slopeZ * z;
+    return paired
+      ? { height, normal: upwardNormal(-rule.slopeX, 1, -rule.slopeZ) }
+      : height;
+  }
   // Bilinear over the cell that contains the point's represented coordinates.
   const column: ISurfaceHeightAtColumn = latticeCell(
     x,
@@ -33,17 +55,96 @@ export function surfaceHeightAt(
     rule.spacingZ,
     rule.rows,
   );
-  const near: number = mix(
-    heightfieldSample(rule, column.index, row.index),
-    heightfieldSample(rule, column.index + 1, row.index),
-    column.fraction,
+  const leftNear: number = heightfieldSample(rule, column.index, row.index);
+  const rightNear: number = heightfieldSample(
+    rule,
+    column.index + 1,
+    row.index,
   );
-  const far: number = mix(
-    heightfieldSample(rule, column.index, row.index + 1),
-    heightfieldSample(rule, column.index + 1, row.index + 1),
-    column.fraction,
+  const leftFar: number = heightfieldSample(rule, column.index, row.index + 1);
+  const rightFar: number = heightfieldSample(
+    rule,
+    column.index + 1,
+    row.index + 1,
   );
-  return mix(near, far, row.fraction);
+  const near: number = mix(leftNear, rightNear, column.fraction);
+  const far: number = mix(leftFar, rightFar, column.fraction);
+  const height: number = mix(near, far, row.fraction);
+  if (!paired) return height;
+  return {
+    height,
+    normal: heightfieldNormal(
+      [leftNear, rightNear, leftFar, rightFar],
+      column.fraction,
+      row.fraction,
+      latticeWidth(x, rule.originX, rule.spacingX, rule.columns, column.index),
+      latticeWidth(z, rule.originZ, rule.spacingZ, rule.rows, row.index),
+    ),
+  };
+}
+
+/* Use the selected cell's represented width. Extrapolated height is clamped. */
+function latticeWidth(
+  point: number,
+  origin: number,
+  spacing: number,
+  count: number,
+  index: number,
+): number {
+  const from: number = origin + index * spacing;
+  const to: number = origin + (index + 1) * spacing;
+  return count <= 1 || from >= to || point < from || point > to ? 0 : to - from;
+}
+
+/* Each bilinear partial is a linear blend of the two parallel edge slopes. */
+function heightfieldNormal(
+  [a, b, c, d]: readonly [number, number, number, number],
+  x: number,
+  z: number,
+  widthX: number,
+  widthZ: number,
+): IAutoMovieVector3 | null {
+  const slopeX: number = widthX === 0 ? 0 : mix(b - a, d - c, z) / widthX;
+  const slopeZ: number = widthZ === 0 ? 0 : mix(c - a, d - b, x) / widthZ;
+  if (Number.isFinite(slopeX) && Number.isFinite(slopeZ))
+    return upwardNormal(-slopeX, 1, -slopeZ);
+
+  // Scale opposing extreme samples before subtraction. Then use a common
+  // horizontal width factor so that even a tall, narrow cell can be normalized.
+  const riseX: number = widthX === 0 ? 0 : mix(b / 2 - a / 2, d / 2 - c / 2, z);
+  const riseZ: number = widthZ === 0 ? 0 : mix(c / 2 - a / 2, d / 2 - b / 2, x);
+  const width: number = Math.min(
+    1,
+    riseX === 0 ? 1 : widthX,
+    riseZ === 0 ? 1 : widthZ,
+  );
+  const sx: number = scaledRatio(riseX, width, widthX);
+  const sz: number = scaledRatio(riseZ, width, widthZ);
+  const scale: number = Math.max(Math.abs(sx), width, Math.abs(sz));
+  return upwardNormal(-sx / scale, width / scale / 2, -sz / scale);
+}
+
+function scaledRatio(value: number, scale: number, divisor: number): number {
+  if (value === 0) return 0;
+  const quotient: number = value / divisor;
+  return Number.isFinite(quotient)
+    ? quotient * scale
+    : value * (scale / divisor);
+}
+
+function upwardNormal(
+  x: number,
+  y: number,
+  z: number,
+): IAutoMovieVector3 | null {
+  const scale: number = Math.max(Math.abs(x), y, Math.abs(z));
+  if (!(scale > 0) || !Number.isFinite(scale)) return null;
+  const length: number = Math.hypot(x / scale, y / scale, z / scale);
+  return {
+    x: x / scale / length || 0,
+    y: Math.max(Number.MIN_VALUE, y / scale / length),
+    z: z / scale / length || 0,
+  };
 }
 
 /*

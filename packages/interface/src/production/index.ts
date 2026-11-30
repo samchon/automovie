@@ -259,6 +259,7 @@ export type * from "./IAutoMovieWorldBlock";
 export type * from "./IAutoMovieWorldBounds";
 export type * from "./IAutoMovieWorldDesign";
 export type * from "./IAutoMovieWorldEffectZone";
+export type * from "./IAutoMovieWorldGroundSample";
 export type * from "./IAutoMovieWorldHeightfield";
 export type * from "./IAutoMovieWorldLandmark";
 export type * from "./IAutoMovieWorldRamp";
