@@ -22,6 +22,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanHand,
@@ -243,9 +244,13 @@ export namespace AutoMovieMotionHumanGrip {
    * `gripClosed` and `gripOpen`; a `grip` claim of the site for the hand from
    * `at` to the release (past the action without one), carrying the prop for a
    * take; a grip contact window over the same span, which carries the prop in
-   * the hand; for a take, a hold of the prop from `at` with the closed fingers;
-   * for a placement, the wear or mount record from the release; and the
-   * defaults read.
+   * the hand only where the act attaches it there (a take, a placement, or a
+   * stage after the closure whose effector is the gripped prop) and otherwise
+   * leaves it where it stands (`carries: false`: a door's handle, a rail, a
+   * second hand bracing a prop the other carries), as MoveIt attaches an object
+   * to a link only on an explicit attach; for a take, a hold of the prop from
+   * `at` with the closed fingers; for a placement, the wear or mount record
+   * from the release; and the defaults read.
    *
    * Variation: through the reach (the aimed approach and its endpoint scatter),
    * and on a prop's site the preshape's peak aperture, whose safety margin over
@@ -353,6 +358,24 @@ export namespace AutoMovieMotionHumanGrip {
       prop !== undefined &&
       release === undefined &&
       (props.take ?? context.entry.holds[other(props.side)] !== prop);
+    // The grip carries its prop in the hand only where the act attaches the
+    // prop to it outright: a take, which keeps it past the action; a
+    // placement, which sets it down at the release; or a stage after the
+    // closure that moves the gripped prop itself. A grip that only holds a
+    // site (a door's handle, a rail, a brace) leaves the prop where it stands,
+    // as MoveIt attaches a world object to a link only on an explicit attach
+    // and never on contact (moveit2 5399d2990c18,
+    // `moveit_core/planning_scene/src/planning_scene.cpp`,
+    // `PlanningScene::processAttachedCollisionObjectMsg`: `ADD` moves the
+    // object onto the link by `RobotState::attachBody`, `REMOVE` returns it
+    // to the world at its pose then).
+    const moves = (
+      stage: IAutoMovieMotionHumanReach.Stage<Instant>,
+    ): boolean => {
+      const effector: IAutoMovieMotionHumanEffector | undefined =
+        stage.type === "goal" ? stage.goal.effector : stage.effector;
+      return effector?.type === "held" && effector.prop === prop;
+    };
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const peak: number = defaulted(context, "grip.preshapePeak", uses);
     const grasp: IGrasp =
@@ -400,6 +423,9 @@ export namespace AutoMovieMotionHumanGrip {
               at: props.release!,
             },
           ];
+    const attached: boolean =
+      prop !== undefined &&
+      (take || props.place !== undefined || after.some(moves));
     const until: Instant | undefined =
       later.length === 0 ? (props.release ?? hold) : hold;
     const stages: IAutoMovieMotionHumanReach.Stage<Instant>[] = [
@@ -476,7 +502,11 @@ export namespace AutoMovieMotionHumanGrip {
       to: release === undefined ? 1 : release / duration,
       support:
         prop !== undefined
-          ? { kind: "prop", subject: prop }
+          ? {
+              kind: "prop",
+              subject: prop,
+              ...(attached ? {} : { carries: false }),
+            }
           : {
               kind: "person",
               subject: entity,
