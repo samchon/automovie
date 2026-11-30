@@ -30,10 +30,15 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
  * glass to glass at the chests'), so both partners read the same record
  * whichever plans first; the roles are taken in the subjects' order, the
  * earlier the initiator. Each hand is carried onto its contact frame by the
- * reach, arriving at the meeting's second, stays the dwell and goes back over
- * the free-space time of its travel (`Reach.arm`). The hand opens flat for a
- * five and closes for a fist bump. With `prop`, the prop's point (a glass's
- * `lip`) meets instead of the hand, and the hand keeps its prop. With `window`,
+ * reach, arriving on it exactly at the meeting's second (a touch, so the two
+ * hands meet each other rather than each landing anywhere within the contact's
+ * region), stays the dwell and goes back over the free-space time of its
+ * travel (`Reach.arm`); a striking hand's last stretch in and first stretch
+ * out run straight along the contact's normal, half a hand's length each, so
+ * the two hands never pass through each other (a low five's initiator holds
+ * its palm up and only the responder strikes). The hand opens flat for a five
+ * and closes for a fist bump. With `prop`, the prop's point (a glass's `lip`)
+ * meets instead of the hand, and the hand keeps its prop. With `window`,
  * the contact falls at its `from` and parts at its `to`. With `at`, the hand
  * goes to that world point instead, as several pairs meet at one point in a
  * toast of four, keeping the pair's second and facing.
@@ -104,10 +109,25 @@ function act(
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform:
-      params.at === undefined ? frame : { position: params.at, rotation: frame.rotation },
+      params.at === undefined
+        ? frame
+        : { position: params.at, rotation: frame.rotation },
   };
   // The contact frame is the role's own surface frame, +Y its outward normal,
-  // so the surface coincides with it.
+  // so the surface coincides with it. Two moving hands meeting face to face
+  // come in and go out along that shared normal, each over half a hand's
+  // length: they face each other, aligned, while a hand's length still
+  // separates them, so neither curved course passes through the other hand
+  // (the straight approach and retreat of a grasp, MoveIt's pre-grasp
+  // approach and post-grasp retreat; the length is provisional). Only a hand
+  // that strikes takes the stretch. In a low five the initiator holds a palm
+  // up at hip height and the responder slaps down onto it (the meeting's
+  // `lowFive` source): the held palm rises onto the contact over its own
+  // course, from below the striking hand, and a stretch half a hand below a
+  // contact at the hip lies past a standing arm's reach (45.2 mm on m1).
+  const along: number = context.body.measure.hand / 2;
+  const strikes: boolean =
+    params.prop !== undefined || kind !== "low" || role === "responder";
   const goal: IAutoMovieMotionHumanEffectorGoal = {
     effector:
       params.prop === undefined
@@ -115,8 +135,13 @@ function act(
         : { type: "held", prop: params.prop, site: params.point ?? "lip" },
     target,
     align: "frame",
+    approach: { x: 0, y: 1, z: 0 },
     track: "frozen",
   };
+  if (strikes) {
+    goal.setback = along;
+    goal.retreat = along;
+  }
   const back: number = AutoMovieMotionHumanReach.measure(context, {
     limb: `${side}Arm`,
     side,
@@ -134,10 +159,14 @@ function act(
         { name: "rebound", length: { type: "transport", reach: back } },
       ],
     });
+  // Both hands meet at one shared contact, so each meets it exactly (a
+  // touch): a hand left anywhere within its site's region, its endpoint
+  // scattered by skill, may stop a region's width from the other hand
+  // arriving at the same point from the other side.
   const arm: IAutoMovieMotionHumanReach.IArm<HighFiveInstant> = {
     phases,
     side,
-    stages: [{ type: "goal", goal, at: "meet", until: "rebound" }],
+    stages: [{ type: "goal", goal, at: "meet", until: "rebound", touch: true }],
     back: "end",
   };
   // A bare hand opens flat for a five and closes for a fist bump; a hand
