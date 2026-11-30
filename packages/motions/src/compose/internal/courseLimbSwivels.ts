@@ -157,12 +157,13 @@ export namespace courseLimbSwivels {
       from?: courseLimbSwivelKnots.ISwivelKnot,
       prescribed: boolean = false,
       planned?: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
+      read?: IAutoMovieMotionHumanPosture,
     ): courseLimbSwivelKnots.ISwivelKnot {
       // A knot continues the knot just before it (its branch, swivel and
       // twist, refined, where they stay legal), the warm start a display
       // holds a limb's branch by; a limb whose elbow path the course planned
       // here is placed where the plan puts it.
-      const posture: IAutoMovieMotionHumanPosture = goals(seconds);
+      const posture: IAutoMovieMotionHumanPosture = read ?? goals(seconds);
       const continued: Partial<
         Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>
       > = {
@@ -291,6 +292,30 @@ export namespace courseLimbSwivels {
       props.entry === undefined
         ? undefined
         : { seconds: span.start, seeds: props.entry };
+    // A knot whose posture, goals included, is the knot before's keeps that
+    // knot's fit: the base, goals and contacts are fixed, so the hold reuses
+    // the prepared pose (`transitions.md`, pose by time), as
+    // `AutoMovieMotionHumanArmChain` keeps an unchanged instant; a refit would
+    // only step the held swivel a resolution away and back. The posture texts
+    // live with this course's construction alone.
+    const texts: WeakMap<courseLimbSwivelKnots.ISwivelKnot, string> =
+      new WeakMap();
+    function laidAt(
+      k: number,
+      before: courseLimbSwivelKnots.ISwivelKnot | undefined,
+      fresh: (
+        posture: IAutoMovieMotionHumanPosture,
+      ) => courseLimbSwivelKnots.ISwivelKnot,
+    ): courseLimbSwivelKnots.ISwivelKnot {
+      const posture: IAutoMovieMotionHumanPosture = goals(times[k]!);
+      const text: string = JSON.stringify(posture);
+      const knot: courseLimbSwivelKnots.ISwivelKnot =
+        before !== undefined && texts.get(before) === text
+          ? { ...before, seconds: times[k]! }
+          : fresh(posture);
+      texts.set(knot, text);
+      return knot;
+    }
     // Every knot is fitted here, in order, and the minimum-jerk path through
     // them (`courseLimbSwivelKnots.rates`, Flash and Hogan 1985) is prepared
     // over all of them: the course returned only evaluates them.
@@ -305,11 +330,26 @@ export namespace courseLimbSwivels {
         instants: new Set<number>(props.instants ?? []),
         posture: goals,
         first: (): courseLimbSwivelKnots.ISwivelKnot =>
-          fit(times[0]!, entered, true),
+          laidAt(
+            0,
+            undefined,
+            (
+              posture: IAutoMovieMotionHumanPosture,
+            ): courseLimbSwivelKnots.ISwivelKnot =>
+              fit(times[0]!, entered, true, undefined, posture),
+          ),
         next: (
           k: number,
           before: courseLimbSwivelKnots.ISwivelKnot,
-        ): courseLimbSwivelKnots.ISwivelKnot => fit(times[k]!, before),
+        ): courseLimbSwivelKnots.ISwivelKnot =>
+          laidAt(
+            k,
+            before,
+            (
+              posture: IAutoMovieMotionHumanPosture,
+            ): courseLimbSwivelKnots.ISwivelKnot =>
+              fit(times[k]!, before, false, undefined, posture),
+          ),
         arm: (
           knot: courseLimbSwivelKnots.ISwivelKnot,
           k: number,
