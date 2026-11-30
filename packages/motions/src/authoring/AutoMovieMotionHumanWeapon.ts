@@ -314,7 +314,7 @@ export namespace AutoMovieMotionHumanWeapon {
           ? {}
           : { stretch: props.attack.stretch }),
       },
-      context.random("weapon.defend"),
+      context.random("defence"),
       props.forced,
     );
   }
@@ -775,4 +775,6 @@ const ENDS: Readonly<
 const ARM_SEGMENTS: readonly string[] = ["upperArm", "forearm", "fist"];
 
 /*
- * A le
+ * A leg's capsules from the hip outward.
+ */
+const LEG_SEGMENTS: readonly string[] = ["thigh", "shin", "foot"];
