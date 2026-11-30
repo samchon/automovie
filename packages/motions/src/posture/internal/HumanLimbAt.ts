@@ -15,6 +15,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelSeed,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanLimbFit } from "./HumanLimbFit";
@@ -60,27 +61,67 @@ export namespace HumanLimbAt {
     // The chain is posed on the records it reads (`HumanLimbView`), a left
     // limb's in their mirror image, and the posed records are merged back.
     const read: IRead = mirrored(body, pose, limb, goal);
-    const posed: (IAutoMovieSeededChainFit & IAtPosed) | null =
+    return placed(
+      pose,
+      read,
       AutoMovieEngineMotionKinematics.fitHingedChainAt(
         read.request,
         swivel,
         branch,
+      ),
+    );
+  }
+
+  /*
+   * `at` for one limb of one pose toward any point of one goal: the records
+   * the chain reads, their mirror image and the engine's chain setup
+   * (`AutoMovieEngineMotionKinematics.prepareHingedChainAt`) are prepared once,
+   * and each call carries only its goal, moved to the point, into the world
+   * and places the chain there. A call equals `at` of the goal moved to its
+   * point, to the bit; a contact's re-aim, which places the limb again at the
+   * same seed for each aimed point, prepares the limb once instead of once a
+   * pass. Keep the body, pose and goal unchanged while the result is in use.
+   * Parameter body: The performer's body.
+   * Parameter pose: The pose before the limb is placed.
+   * Parameter limb: The limb.
+   * Parameter goal: Its goal, attached or not; each call replaces its point.
+   * Returns: The limb placed at a point (the goal's frame, as `goal.point`), a
+   * swivel and a branch, as `at` returns it.
+   */
+  export function prepare(
+    body: IAutoMovieMotionHumanBody,
+    pose: IAutoMoviePose,
+    limb: AutoMovieHumanLimb,
+    goal: IAutoMovieHumanLimbGoal,
+  ): (
+    point: IAutoMovieVector3,
+    swivel: number,
+    branch: number,
+  ) => (IAutoMovieSeededChainFit & IAtResult) | null {
+    const read: IRead = mirrored(body, pose, limb, goal);
+    const placer: AutoMovieEngineMotionKinematics.IHingedChainPlacer =
+      AutoMovieEngineMotionKinematics.prepareHingedChainAt(read.request);
+    const chain: AutoMovieHumanLimb = read.left
+      ? HumanLimbMirror.limb(limb)
+      : limb;
+    return (
+      point: IAutoMovieVector3,
+      swivel: number,
+      branch: number,
+    ): (IAutoMovieSeededChainFit & IAtResult) | null => {
+      const moved: IAutoMovieHumanLimbGoal = { ...goal, point };
+      const carried: IAutoMovieHumanLimbGoal = HumanLimbFit.world(
+        body,
+        read.image,
+        chain,
+        read.left ? HumanLimbMirror.goal(moved) : moved,
       );
-    return posed === null
-      ? null
-      : {
-          ...posed,
-          pose: HumanLimbView.merged(
-            pose,
-            read.view,
-            read.image.joints,
-            posed.pose.joints,
-            null,
-            read.left
-              ? HumanLimbMirror.joint
-              : (joint: IAutoMovieJointPose): IAutoMovieJointPose => joint,
-          ),
-        };
+      return placed(
+        pose,
+        read,
+        placer.place(request(body, read.image, chain, carried), swivel, branch),
+      );
+    };
   }
 
   /*
@@ -218,6 +259,33 @@ interface IRead {
    * The fit's request toward the carried goal.
    */
   request: IAutoMovieFitChainToTargetProps;
+}
+
+/*
+ * A chain posed on the limb's read records merged back into the pose: the
+ * chain is posed on the records it reads (`HumanLimbView`), a left limb's in
+ * their mirror image, and the posed records are merged back.
+ */
+function placed(
+  pose: IAutoMoviePose,
+  read: IRead,
+  posed: (IAutoMovieSeededChainFit & IAtPosed) | null,
+): (IAutoMovieSeededChainFit & IAtResult) | null {
+  return posed === null
+    ? null
+    : {
+        ...posed,
+        pose: HumanLimbView.merged(
+          pose,
+          read.view,
+          read.image.joints,
+          posed.pose.joints,
+          null,
+          read.left
+            ? HumanLimbMirror.joint
+            : (joint: IAutoMovieJointPose): IAutoMovieJointPose => joint,
+        ),
+      };
 }
 
 /*

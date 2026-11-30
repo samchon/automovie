@@ -34,7 +34,69 @@ export namespace fitHingedChainAt {
     swivel: number,
     branch: number,
   ): IPlaced | null {
-    return placeHingedChainAt(props, swivel, branch);
+    return placeHingedChainAt(
+      props,
+      prepareHingedChainAt(props),
+      swivel,
+      branch,
+    );
+  }
+
+  /*
+   * Prepare one unchanged source for placements and readings at any target
+   * (`prepareHingedChainAt.source`): the chain's rig setup is built once,
+   * at the first call, and each call evaluates only its target's swivel chain,
+   * so `prepare(source).place(request, …)` is `place(request, …)` to the bit
+   * for any request that shares the source's fields and differs only in its
+   * target, its `near` and its `obstruction`.
+   * Parameter source: The fit request whose rig, pose, chain, topology,
+   * clinical tables, reference, bend hint and effector rotation every call
+   * shares; its target is not read.
+   * Returns: The prepared placer.
+   */
+  export function prepare(source: IAutoMovieFitChainToTargetProps): IPrepared {
+    let prepared: prepareHingedChainAt.ISource | null | undefined;
+    function at(
+      props: IAutoMovieFitChainToTargetProps,
+    ): prepareHingedChainAt.IPrepared | null {
+      prepared ??= prepareHingedChainAt.source(source);
+      return prepared === null ? null : prepared.at(props.target);
+    }
+    return {
+      place: (
+        props: IAutoMovieFitChainToTargetProps,
+        swivel: number,
+        branch: number,
+      ): IPlaced | null => placeHingedChainAt(props, at(props), swivel, branch),
+      free: (
+        props: IAutoMovieFitChainToTargetProps,
+        swivel: number,
+        branch: number,
+      ): IFree | null => freeHingedChainAt(props, at(props), swivel, branch),
+    };
+  }
+
+  /*
+   * A source prepared for placements at any target (`prepare`).
+   */
+  export interface IPrepared {
+    /*
+     * `place` of a request sharing the source's fields.
+     */
+    place(
+      props: IAutoMovieFitChainToTargetProps,
+      swivel: number,
+      branch: number,
+    ): IPlaced | null;
+
+    /*
+     * `free` of a request sharing the source's fields.
+     */
+    free(
+      props: IAutoMovieFitChainToTargetProps,
+      swivel: number,
+      branch: number,
+    ): IFree | null;
   }
 
   /*
@@ -86,36 +148,12 @@ export namespace fitHingedChainAt {
     swivel: number,
     branch: number,
   ): IFree | null {
-    const at: prepareHingedChainAt.IPrepared | null =
-      prepareHingedChainAt(props);
-    if (at === null) return null;
-    const index: number = Math.min(
-      Math.max(0, Math.round(branch)),
-      at.branches.length - 1,
+    return freeHingedChainAt(
+      props,
+      prepareHingedChainAt(props),
+      swivel,
+      branch,
     );
-    const posed: ReturnType<
-      ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
-    > = AutoMovieEngineHingedArmSwivel.pose(
-      at.chain,
-      at.branches[index]!.theta,
-    )(swivel);
-    const [upper, lower]: readonly [IAutoMovieJointPose, IAutoMovieJointPose] =
-      decomposed(props, at, posed);
-    const effector: IEffector | null = freeEffector(props, at, posed);
-    return {
-      upper,
-      lower,
-      effector: effector?.pose ?? null,
-      charts: {
-        upper: charts(
-          props.chain.upper,
-          posed.upper,
-          at.upperBasis,
-          props.restFrames?.[props.chain.upper],
-        ),
-        effector: effector?.charts ?? null,
-      },
-    };
   }
 
   /*
@@ -207,10 +245,10 @@ export namespace fitHingedChainAt {
  */
 function placeHingedChainAt(
   props: IAutoMovieFitChainToTargetProps,
+  at: prepareHingedChainAt.IPrepared | null,
   swivel: number,
   branch: number,
 ): fitHingedChainAt.IPlaced | null {
-  const at: prepareHingedChainAt.IPrepared | null = prepareHingedChainAt(props);
   if (at === null) return null;
   const index: number = Math.min(
     Math.max(0, Math.round(branch)),
@@ -269,6 +307,45 @@ function placeHingedChainAt(
     shortfall: stop.shortfall,
     clamped: moved(unclamped[0], upper) || moved(unclamped[1], lower),
     blocked,
+  };
+}
+
+/*
+ * `fitHingedChainAt.free` on a prepared request (`prepareHingedChainAt`).
+ */
+function freeHingedChainAt(
+  props: IAutoMovieFitChainToTargetProps,
+  at: prepareHingedChainAt.IPrepared | null,
+  swivel: number,
+  branch: number,
+): fitHingedChainAt.IFree | null {
+  if (at === null) return null;
+  const index: number = Math.min(
+    Math.max(0, Math.round(branch)),
+    at.branches.length - 1,
+  );
+  const posed: ReturnType<
+    ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>
+  > = AutoMovieEngineHingedArmSwivel.pose(
+    at.chain,
+    at.branches[index]!.theta,
+  )(swivel);
+  const [upper, lower]: readonly [IAutoMovieJointPose, IAutoMovieJointPose] =
+    decomposed(props, at, posed);
+  const effector: IEffector | null = freeEffector(props, at, posed);
+  return {
+    upper,
+    lower,
+    effector: effector?.pose ?? null,
+    charts: {
+      upper: charts(
+        props.chain.upper,
+        posed.upper,
+        at.upperBasis,
+        props.restFrames?.[props.chain.upper],
+      ),
+      effector: effector?.charts ?? null,
+    },
   };
 }
 

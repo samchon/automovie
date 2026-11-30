@@ -392,6 +392,12 @@ function preparedWorkspace(
       ...(bend.value === undefined ? {} : { value: bend.value }),
     };
   }
+  // Every prescribed placement of this workspace shares its source and
+  // differs only in its target and prescription, so the chain's placement
+  // setup is built once, at the first one (`fitHingedChainAt.prepare`): the
+  // same records a placement prepared alone builds, so each placement is the
+  // same to the bit.
+  let placing: fitHingedChainAt.IPrepared | undefined;
   return {
     fit: (
       target: IAutoMovieVector3,
@@ -413,12 +419,17 @@ function preparedWorkspace(
             : undefined;
       if (prescribed !== undefined) {
         // The placement's orientation continues the prescribed seed's twist.
-        const placed: ReturnType<typeof fitHingedChainAt.place> =
-          fitHingedChainAt.place(
-            { ...workspace.props, target, near: prescribed },
-            prescribed.swivel,
-            prescribed.branch,
-          );
+        const request: IAutoMovieFitChainToTargetProps = {
+          ...workspace.props,
+          target,
+          near: prescribed,
+        };
+        const placed: ReturnType<typeof fitHingedChainAt.place> = (placing ??=
+          fitHingedChainAt.prepare(request)).place(
+          request,
+          prescribed.swivel,
+          prescribed.branch,
+        );
         // The closed form stands only where it reaches the target within the
         // range of motion and keeps clear of the request's obstruction, the
         // one probe that confirms the swivel; elsewhere the fit continues

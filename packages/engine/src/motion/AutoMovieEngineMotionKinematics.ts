@@ -9,33 +9,31 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSeededChainFit,
-  IAutoMovieSolvedChainPlant,
   IAutoMovieSkeletonPoseResolution,
+  IAutoMovieSolvedChainPlant,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import type { continueHingedOrientation } from "./internal/continueHingedOrientation";
 import { fitChainToTarget as fitChainToTargetImplementation } from "./internal/fitChainToTarget";
 import { fitHingedChainAt as fitHingedChainAtImplementation } from "./internal/fitHingedChainAt";
 import { fitHingedChainCandidate as fitHingedChainCandidateImplementation } from "./internal/fitHingedChainCandidate";
 import { fitHingedRotationError as fitHingedRotationErrorImplementation } from "./internal/fitHingedRotationError";
 import { fitSeededChainToTarget as fitSeededChainToTargetImplementation } from "./internal/fitSeededChainToTarget";
-import { readHingedChainSeed as readHingedChainSeedImplementation } from "./internal/readHingedChainSeed";
-import type { continueHingedOrientation } from "./internal/continueHingedOrientation";
 import type { prepareChainFit } from "./internal/prepareChainFit";
+import { readHingedChainSeed as readHingedChainSeedImplementation } from "./internal/readHingedChainSeed";
 
 /** Public articulated-chain fitting operations for Auto Movie Engine Motion. */
 export namespace AutoMovieEngineMotionKinematics {
   /** A placed hinged-chain candidate, including its legal-shell shortfall. */
-  export type IHingedChainPlacement =
-    fitHingedChainAtImplementation.IPlaced;
+  export type IHingedChainPlacement = fitHingedChainAtImplementation.IPlaced;
 
   /** Joint angles and Euler charts before range-of-motion projection. */
   export type IHingedChainFreeFit = fitHingedChainAtImplementation.IFree;
 
   /** A joint's principal and alternate Euler readings. */
-  export type IHingedChainJointCharts =
-    fitHingedChainAtImplementation.Charts;
+  export type IHingedChainJointCharts = fitHingedChainAtImplementation.Charts;
 
   /** Root and effector chart readings for a free hinged-chain fit. */
   export type IHingedChainCharts = fitHingedChainAtImplementation.ICharts;
@@ -97,8 +95,7 @@ export namespace AutoMovieEngineMotionKinematics {
   export function prepareSeededChainFit(
     source: Omit<IAutoMovieFitChainToTargetProps, "target">,
     readAuthored?: ISeededChainReadAuthored,
-    resolution: ISeededChainFitPoseResolution =
-      AutoMovieEngineKinematics.preparePoseResolution(),
+    resolution: ISeededChainFitPoseResolution = AutoMovieEngineKinematics.preparePoseResolution(),
     poseResolution?: ISeededChainFitSkeletonResolution,
     plant?: ISeededChainPlantReader,
   ): ISeededChainFitWorkspace {
@@ -115,8 +112,7 @@ export namespace AutoMovieEngineMotionKinematics {
   export function prepareSeededChainFitSource(
     source: ISeededChainFitSource,
     readAuthored?: ISeededChainReadAuthored,
-    resolution: ISeededChainFitPoseResolution =
-      AutoMovieEngineKinematics.preparePoseResolution(),
+    resolution: ISeededChainFitPoseResolution = AutoMovieEngineKinematics.preparePoseResolution(),
     poseResolution?: ISeededChainFitSkeletonResolution,
   ): (options: ISeededChainFitOptions) => ISeededChainFitWorkspace {
     return fitSeededChainToTargetImplementation.prepareSource(
@@ -142,6 +138,33 @@ export namespace AutoMovieEngineMotionKinematics {
   ): IHingedChainPlacement | null {
     return fitHingedChainAtImplementation.place(props, swivel, branch);
   }
+
+  /**
+   * Prepare one unchanged source for hinged-chain placements and readings at
+   * any target, building the chain's rig setup once.
+   *
+   * Each `place` or `free` of the result equals `fitHingedChainAt` or
+   * `fitHingedChainAtFree` of the same request to the bit, for every request
+   * that shares the source's rig, pose, chain, topology, clinical tables,
+   * reference, bend hint and effector rotation and differs only in its target,
+   * `near` or `obstruction`. The setup (the chain's rig constants, clinical
+   * domains and articulation-free frames under the source pose) is built at the
+   * first call and each call evaluates only its target's swivel chain, as
+   * pinocchio builds its model once and writes only its data per query. Keep
+   * the source's fields unchanged while the result is in use; it reads no clock
+   * and keeps no answer of an earlier call.
+   *
+   * @param source The fit request every call shares; its target is not read.
+   * @returns The prepared placer.
+   */
+  export function prepareHingedChainAt(
+    source: IAutoMovieFitChainToTargetProps,
+  ): IHingedChainPlacer {
+    return fitHingedChainAtImplementation.prepare(source);
+  }
+
+  /** A source prepared for hinged-chain placements at any target. */
+  export type IHingedChainPlacer = fitHingedChainAtImplementation.IPrepared;
 
   /** Read hinged-chain angles and charts at a swivel without placement. */
   export function fitHingedChainAtFree(

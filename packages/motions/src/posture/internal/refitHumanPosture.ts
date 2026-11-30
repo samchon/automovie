@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanLimbAt } from "./HumanLimbAt";
 import { HumanLimbFit } from "./HumanLimbFit";
 import { HumanLimbPair } from "./HumanLimbPair";
 import type { HumanLimbView } from "./HumanLimbView";
@@ -273,7 +274,9 @@ function fitted(
  * with a contact keeps that contact where the goal puts it when the range
  * turns the end off the goal's rotation, by the same re-aim a searched fit
  * takes (`fitHumanLimbContact`), each pass placing the limb again at the seed:
- * a foot whose ankle cannot hold it level on a peg pivots on its ball.
+ * a foot whose ankle cannot hold it level on a peg pivots on its ball. The
+ * limb is prepared once for all its passes (`HumanLimbAt.prepare`), each
+ * placement the same to the bit as one prepared alone.
  */
 function seededAt(
   body: IAutoMovieMotionHumanBody,
@@ -282,11 +285,14 @@ function seededAt(
   goal: IAutoMovieHumanLimbGoal,
   seed: NonNullable<IAutoMovieHumanLimbGoal["seed"]>,
 ): IAutoMovieSeededChainFit | null {
-  const first: IAutoMovieSeededChainFit | null = HumanLimbFit.at(
+  const place: ReturnType<typeof HumanLimbAt.prepare> = HumanLimbAt.prepare(
     body,
     pose,
     limb,
     goal,
+  );
+  const first: IAutoMovieSeededChainFit | null = place(
+    goal.point,
     seed.swivel,
     seed.branch,
   );
@@ -305,15 +311,7 @@ function seededAt(
     limb.endsWith("Leg"),
     (point: IAutoMovieVector3): IAutoMovieSeededChainFit => {
       if (point === goal.point) return first;
-      last =
-        HumanLimbFit.at(
-          body,
-          pose,
-          limb,
-          { ...goal, point },
-          seed.swivel,
-          seed.branch,
-        ) ?? last;
+      last = place(point, seed.swivel, seed.branch) ?? last;
       return last;
     },
   );
