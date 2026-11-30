@@ -20,6 +20,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
 
 /*
  * Pool and boat sequences use the same clinical keys and prepared joint blends
@@ -156,19 +157,31 @@ export namespace AquaticPosture {
       if (!digits) delete out.digits;
       return out;
     }
+    // A demanded posture left with no limb goal and no digit goal resolves to
+    // its own assembly: the refit of no goals returns the assembled pose and
+    // the digit fit of none returns it unchanged (`refitHumanPosture`,
+    // `HumanDigitFit.fitted`). So a hip or shoulder marker is read by forward
+    // kinematics of that assembly alone, the same records, without the
+    // posture memo's key and copies, as ozz-animation's `LocalToModelJob`
+    // reads model-space joints straight from the local transforms (744eb9d,
+    // `src/animation/runtime/local_to_model_job.cc`).
     return (
       posture: IAutoMovieMotionHumanPosture,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-      read(
-        resolveHumanPosture.seeded(
-          body,
-          demanded(posture),
-          undefined,
-          {},
-          undefined,
-          requested,
-        ).pose,
+    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
+      const asked: IAutoMovieMotionHumanPosture = demanded(posture);
+      return read(
+        Object.keys(asked.limbs).length === 0 && asked.digits === undefined
+          ? resolveHumanPostureSource.assemble(body, asked).pose
+          : resolveHumanPosture.seeded(
+              body,
+              asked,
+              undefined,
+              {},
+              undefined,
+              requested,
+            ).pose,
       );
+    };
   }
 
   /*
