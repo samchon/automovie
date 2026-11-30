@@ -16,6 +16,9 @@ import { nearestAngleAlias } from "../../math/internal/nearestAngleAlias";
 import { abductionRange } from "./abductionRange";
 import { swingConeAngle } from "./swingConeAngle";
 
+/* Swing and twist roundoff at the boundary, in degrees. */
+export const SWING_TWIST_EDGE: number = 1e-6;
+
 /*
  * Own joint ROM scanning, overshoot scoring and prepared scan readers.
  */
@@ -291,21 +294,20 @@ export namespace AutoMovieEngineJointRomScan {
       range,
       reading.azimuth,
     );
-    if (reading.swing > reach)
-      total = fault(
-        total,
-        report,
-        score,
-        "swing",
-        reading.swing,
-        reading.swing - reach,
-      );
+    const swingExcess: number = Math.max(0, reading.swing - reach);
     const twist: IAutoMovieAngleRange = swingTwist.twist;
     const turned: number = nearestAngleAlias(reading.twist, twist);
-    if (turned < twist.min)
-      total = fault(total, report, score, "twist", turned, twist.min - turned);
-    else if (turned > twist.max)
-      total = fault(total, report, score, "twist", turned, turned - twist.max);
+    const twistExcess: number = Math.max(
+      0,
+      twist.min - turned,
+      turned - twist.max,
+    );
+    // Use the same boundary as clamping, including the rotation's round trip.
+    if (swingExcess + twistExcess <= SWING_TWIST_EDGE) return total;
+    if (swingExcess > 0)
+      total = fault(total, report, score, "swing", reading.swing, swingExcess);
+    if (twistExcess > 0)
+      total = fault(total, report, score, "twist", turned, twistExcess);
     return total;
   }
 

@@ -9,6 +9,8 @@ import type {
   IAutoMovieComputeModelRestExtent,
   IAutoMovieModel,
   IAutoMovieModelPart,
+  IAutoMovieMotionHumanObject,
+  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieTravelMotion,
@@ -18,6 +20,7 @@ import type {
 import { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { ArchetypeShapes } from "../../core/internal/ArchetypeShapes";
 import type { AutoMovieArchetypeEnvironment } from "../AutoMovieArchetypeEnvironment";
 
 /*
@@ -101,25 +104,28 @@ export function buildingDoor(
     materials: door.materials,
     asset: null,
   };
-  const leaf: IAutoMovieModel = {
+  const leafParts: IAutoMovieModelPart[] = door.parts
+    .filter((part: IAutoMovieModelPart): boolean => moving.has(part.id))
+    .map(
+      (part: IAutoMovieModelPart): IAutoMovieModelPart => ({
+        ...part,
+        transform: relativeToFrame(
+          part.transform ??
+            AutoMovieArchetypeFrame.upright(
+              AutoMovieEngineVector3.create(0, 0, 0),
+            ),
+          leafFrame,
+        ),
+      }),
+    );
+  const leaf: IAutoMovieModel & IAutoMovieMotionHumanObject.IModel = {
     id,
     name: "door leaf",
     origin: "generated",
     acoustic: door.acoustic,
-    parts: door.parts
-      .filter((part: IAutoMovieModelPart): boolean => moving.has(part.id))
-      .map(
-        (part: IAutoMovieModelPart): IAutoMovieModelPart => ({
-          ...part,
-          transform: relativeToFrame(
-            part.transform ??
-              AutoMovieArchetypeFrame.upright(
-                AutoMovieEngineVector3.create(0, 0, 0),
-              ),
-            leafFrame,
-          ),
-        }),
-      ),
+    parts: leafParts,
+    // The hand closes on the same leaf and hardware that ride the hinge.
+    shapes: (): IAutoMoviePhysicalShape[] => ArchetypeShapes.of(leafParts),
     skeleton: null,
     body: null,
     affordances: mobileAffordances.flatMap(

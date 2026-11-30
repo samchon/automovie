@@ -11,6 +11,7 @@ import type {
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
 import { decomposeJointRotation } from "../../kinematics/internal/decomposeJointRotation";
 import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
+import { SWING_TWIST_EDGE } from "./AutoMovieEngineJointRomScan";
 import { abductionRange } from "./abductionRange";
 import { swingConeBlend } from "./swingConeBlend";
 
@@ -141,7 +142,7 @@ function project(
       AutoMovieEngineSwingTwistRange.read(q, range);
     if (
       AutoMovieEngineSwingTwistRange.overshoot(q, constraint, range, reading) <=
-      EDGE
+      SWING_TWIST_EDGE
     )
       return sanitized;
     const projected: IAutoMovieQuaternion =
@@ -213,13 +214,6 @@ function clampAxis(
       ? allowed.max
       : angle;
 }
-
-/*
- * How far past a swing-twist range a joint may lie and count as on its edge,
- * degrees: a millionth, above the rounding of a rotation read back into
- * angles.
- */
-const EDGE: number = 1e-6;
 
 /*
  * The point of `allowed` closest to neutral: neutral itself when the range

@@ -11,6 +11,7 @@ import type {
   IAutoMovieBuiltOpening,
   IAutoMovieClip,
   IAutoMovieEnvironment,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMovablePanel,
   IAutoMovieOpeningPanelPlacement,
   IAutoMovieOpeningSweep,
@@ -20,6 +21,7 @@ import type {
   IAutoMovieSubjectContribution,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
@@ -41,6 +43,8 @@ import { nclose, qclose, vclose } from "../internal/predicates";
  * 3. The `open` state places the leaf at the clip's last orientation.
  * 4. Lowering at `closed` stages every leaf exactly where the same record without
  *    operations stages it.
+ * 5. The motion reader exposes colliders for the moving leaf and hardware in the
+ *    same hinge-local frames as their visible parts.
  */
 export function test_environment_building_door_operation(): void {
   const swings: Record<string, number> = { a: 90, b: 80, c: 60, d: 45 };
@@ -161,6 +165,35 @@ export function test_environment_building_door_operation(): void {
     const piece: IAutoMovieStageSetPiece = environment.stage.set.find(
       (entry: IAutoMovieStageSetPiece): boolean => entry.node === node,
     )!;
+    const model = environment.runtime.props.find(
+      (prop) => prop.node === node,
+    )!.model;
+    const motionProp: IAutoMovieMotionHumanProp =
+      AutoMovieMotionHumanObject.prop(node, model, {
+        position: piece.position,
+        rotation: piece.rotation ?? AutoMovieEngineQuaternion.identity(),
+        fixed: true,
+      });
+    const shapes = motionProp.shapes ?? [];
+    TestValidator.predicate(
+      `door ${opening.id} exposes hinge-local leaf and handle colliders`,
+      shapes.length === model.parts.length &&
+        shapes.some((shape) => shape.id === "leaf") &&
+        shapes.some((shape) => shape.id === "pull-grip") &&
+        shapes.every((shape) => {
+          const part = model.parts.find((part) => part.id === shape.id);
+          return (
+            part?.transform !== undefined &&
+            part.transform !== null &&
+            vclose(
+              shape.transform.position,
+              part.transform.translation,
+              1e-12,
+            ) &&
+            qclose(shape.transform.rotation, part.transform.rotation, 1e-12)
+          );
+        }),
+    );
     const clip: IAutoMovieClip = environment.runtime.objectMotions.find(
       (entry: IAutoMovieClip): boolean => entry.id === `${node}/swing`,
     )!;

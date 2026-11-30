@@ -74,6 +74,8 @@ function faults(
  *    twist 999 files exactly the flexion, swing and twist paths; with the
  *    table's gate, a hanging arm turned 170 degrees (past the 135 allowed from
  *    rest) files exactly a twist fault.
+ * 9. The gated shoulder accepts the same sub-microdegree edge as clamping. A turn
+ *    beyond that numerical boundary still files a twist fault.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names admitted flexion, high and low excess, immobility, excluded zero, multiple faults and both cone policies.
  * @evidence contracts/development/testing.md#behavioral-verification Calls Kinematics.validateJointRom on authored elbow and shoulder poses and compares produced paths, collection length and numeric overshoot.
@@ -195,6 +197,19 @@ export function test_engine_rom_validate_joint_rom(): void {
     faults(upper({ flexion: 0, abduction: 0, twist: 170 }), shoulder).map(
       (item: IAutoMovieConstraintViolation): string => item.path,
     ),
+    ["$input.twist"],
+  );
+  TestValidator.equals(
+    "the clamp's rounding boundary is also admitted by validation",
+    faults(upper({ flexion: 0, abduction: 0, twist: 135 + 5e-7 }), shoulder),
+    [],
+  );
+  TestValidator.equals(
+    "a turn beyond the rounding boundary is refused",
+    faults(
+      upper({ flexion: 0, abduction: 0, twist: 135 + 5e-6 }),
+      shoulder,
+    ).map((item: IAutoMovieConstraintViolation): string => item.path),
     ["$input.twist"],
   );
 }
