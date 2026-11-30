@@ -42,6 +42,7 @@ import { HumanHandover } from "./HumanHandover";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
 import { HumanPrehension } from "./HumanPrehension";
+import { HumanPreshape } from "./HumanPreshape";
 import { handshake } from "./handshake";
 
 /*
@@ -51,6 +52,7 @@ import { handshake } from "./handshake";
  * its receiving grip lands on the handover point of the shared plan
  * (`HumanHandover`), holds it there while the receiver's hand arrives and
  * closes, holds on through the transfer time, and only then opens the fingers
+ * off the prop, as far as the reach to its grasp opened them and no flatter,
  * and returns the hand to where it hangs; inverse kinematics solves the arm,
  * whose reference (`HumanPosture.IGoal.reference`) passes from the
  * configuration it carried the prop in to the offer's own solution with the
@@ -246,10 +248,23 @@ export namespace handOver {
       context.entry.pose,
       side,
     );
-    const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
-      side,
-      "flat",
-    );
+    // The release opens the fingers off the prop only as far as the hand's
+    // withdrawal needs, not out flat toward the receiver who now holds it:
+    // back to the pre-shape a reach to this grasp opens to, whose thumb-index
+    // aperture is the peak aperture for the width the closed grasp spans
+    // (`HumanPreshape.open`, Jeannerod's aperture). GraspIt opens a grasping
+    // hand only until it is free of contact (graspit 83a6d4c
+    // `src/robot.cpp` `Hand::quickOpen`), and MoveIt detaches a held body
+    // with its gripper's own release posture before the retreat (moveit2
+    // 5399d29 `AttachedBody` `detach_posture`).
+    const released: IAutoMovieMotionHumanPosture["joints"] = opens
+      ? HumanPreshape.open(
+          body,
+          side,
+          closed,
+          HumanGrip.aperture(body, side, closed),
+        ).joints
+      : closed;
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
       side,
       "relaxed",
@@ -308,7 +323,7 @@ export namespace handOver {
     const openAt: ReturnType<typeof HumanPrehension.prepareShape> | undefined =
       opens
         ? HumanPrehension.prepareShape(
-            { entry: closed, open: flat, closed: flat },
+            { entry: closed, open: released, closed: released },
             1,
           )
         : undefined;
@@ -316,7 +331,7 @@ export namespace handOver {
       | ReturnType<typeof HumanPrehension.prepareShape>
       | undefined = opens
       ? HumanPrehension.prepareShape(
-          { entry: flat, open: relaxed, closed: relaxed },
+          { entry: released, open: relaxed, closed: relaxed },
           1,
         )
       : undefined;
