@@ -113,6 +113,16 @@ export namespace IAutoMovieMotionHumanReach {
     at: Instant;
     /** The instant the limb leaves it; the next stage's opening when absent. */
     until?: Instant;
+    /**
+     * Whether the goal is a touch met exactly at `at`: one shared contact two
+     * hands meet (a low five, a high five, a fist bump), or a ball the hand
+     * pushes off. The arm planner meets the site to the touch's precision at
+     * that instant (`IAutoMovieHumanLimbGoal.touch`, the defaults key
+     * `contact.touch`) or refuses it, and the goal draws no endpoint scatter.
+     * Met within the site's region, its endpoint scattered by skill, when
+     * absent.
+     */
+    touch?: true;
   }
 
   /** A stroke repeated between two instants, joined to the stages around it. */

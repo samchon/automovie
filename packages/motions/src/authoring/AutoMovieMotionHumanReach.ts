@@ -84,9 +84,13 @@ import { humanFrameScope } from "./internal/humanFrameScope";
  * `contact.point` ball), and a goal with a positional tolerance takes an
  * instance draw of the performer's endpoint scatter along the move
  * (`AutoMovieMotionHumanVariation.accuracy`), its spread shrunk to fit inside
- * that tolerance (`AutoMovieMotionHumanVariation.offset`). Every goal is judged
- * on its nominal place, so no refusal depends on the seed, and the part reports
- * each reading in `variations`.
+ * that tolerance (`AutoMovieMotionHumanVariation.offset`). A goal stage marked
+ * `touch` draws no scatter: it is met exactly at its instant, the arm planner
+ * holding the site there to the touch's precision
+ * (`IAutoMovieHumanLimbGoal.touch`), so two hands that meet at one shared
+ * contact meet each other. Every goal is judged on its nominal place, so no
+ * refusal depends on the seed, and the part reports each reading in
+ * `variations`.
  *
  * A goal beyond the limb within its margin climbs the `recourse` ladder, each
  * rung tried in order where it can close the gap; a lean is not claimed here
@@ -1197,17 +1201,22 @@ function stages(
         context,
         { target: stage.goal.target, seconds: at },
       ).rotation;
-      const shift: IAutoMovieVector3 = motionHumanReachVariation.scatter(
-        context,
-        {
-          goal: stage.goal,
-          rotation,
-          from: before,
-          to: arrival,
-          channel: `${side}/${i}`,
-          variations,
-        },
-      );
+      // A touch is met exactly at its instant: its endpoint draws no scatter,
+      // and the arm planner meets the site there to the touch's precision
+      // (`IAutoMovieHumanLimbGoal.touch`), so two hands meeting at one shared
+      // contact meet each other, not each its own region of it.
+      const touch: boolean = stage.touch === true;
+      if (touch) defaulted(context, "contact.touch", uses);
+      const shift: IAutoMovieVector3 = touch
+        ? { x: 0, y: 0, z: 0 }
+        : motionHumanReachVariation.scatter(context, {
+            goal: stage.goal,
+            rotation,
+            from: before,
+            to: arrival,
+            channel: `${side}/${i}`,
+            variations,
+          });
       const progress: (share: number) => number =
         motionHumanReachVariation.aimed(context, {
           goal: stage.goal,
@@ -1227,6 +1236,8 @@ function stages(
           seconds: number,
         ): IAutoMovieHumanLimbGoal => {
           const placed: IAutoMovieHumanLimbGoal = nominal(now, seconds);
+          if (touch)
+            return seconds === at ? { ...placed, touch: true } : placed;
           return {
             ...placed,
             point: AutoMovieEngineVector3.add(placed.point, shift),
