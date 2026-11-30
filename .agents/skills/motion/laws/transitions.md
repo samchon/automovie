@@ -8,6 +8,8 @@ Prepare a law once from its bound inputs and evaluate its pose by time.
 
 Use a closed-form path or fit when it meets the bounds. Resolve contact changes, impacts and touchdowns at their event times. Restrict a coupled fit or physical solve to the interval and degrees of freedom required.
 
+The law names the act's events and selects where each part applies. Pass the shared command its phase instants, goals and affected channels. Prepare an optional part only when the law uses it. The command owns the solve and blend within the authored window. Keyed windows and channel selection follow the same division as [Unreal Motion Warping](https://dev.epicgames.com/documentation/unreal-engine/motion-warping-in-unreal-engine) and [Godot AnimationTree](https://docs.godotengine.org/en/stable/tutorials/animation/animation_tree.html).
+
 For a fitted path, retain knots at its branch times and add others only to meet the required error bound (AutoKnots, Vitenti et al. 2024). Use Brent's method for a bracketed one-dimensional extremum. Join minimum-jerk segments with matched position, rate and acceleration (Flash and Hogan 1985). Use TOPP-RA when the path needs retiming to meet rate and acceleration limits (Pham and Pham 2018).
 
 Retain exact event states and any curves or solver trajectories needed between events. Carry the displayed predecessor state through dependent phases, cuts and layers.

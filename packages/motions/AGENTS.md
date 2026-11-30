@@ -6,6 +6,8 @@ Compose every template only from public motion commands and public engine primit
 
 Define human laws with `AutoMovieMotionHumanAuthoring.law` and `{ phases, base, parts }`. Keep mechanics and solvers in shared owners. Use `src/authoring/` for human commands and `src/entity/` or `src/legged/` for non-human commands. [Package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
+Use named phases to decide when each part acts. Enable optional parts only where the act needs them. Keep contact and handoff events exact. [Pose by time](../../.agents/skills/motion/laws/transitions.md#pose-by-time).
+
 Export missing operations and their types from the package entry points before use. Verify that installed SDK imports support direct use, command composition and authoring from examples.
 
 ## Author variation
@@ -14,8 +16,8 @@ Expose supported choices through typed props. Use shared skill and seeded `Varia
 
 Read human defaults through `Defaults.value` and cite overrides through `Defaults.override`.
 
-## Verify
+## Prepare and verify
 
-Prepare reusable work once. Keep pose sampling pure and independent of order.
+Prefer closed forms. Prepare once, and use AutoKnots for needed refinement. Sample poses by time in any order. Make simulation and diagnostics opt-in.
 
 Test shared mechanics and refusals at the owner. Test a template's timing, contacts and outcomes through its public entry. [Motion verification](../../.agents/skills/motion/laws/verification.md) · [Validation](../../.agents/skills/development/validation.md).

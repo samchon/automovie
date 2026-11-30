@@ -19,7 +19,7 @@ In the opening body, explain the intent, scope, deferred work, local verificatio
 
 Record later fixes and each [self-review](../review/SKILL.md) round in a `COMMENT` review. Attach findings to the relevant lines.
 
-Review the diff for simple documentation and skill edits and leave CI unattended. For other changes, let the current head's checks finish before pushing a correction.
+Review the diff for simple documentation and skill edits. While the current head's `test.yml` runs, prepare and commit the next batch locally. Push only after that run finishes and its full log is available for review.
 
 ## Merging
 
