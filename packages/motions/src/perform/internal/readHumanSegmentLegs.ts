@@ -2,8 +2,10 @@ import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanSegment,
@@ -97,6 +99,22 @@ export namespace readHumanSegmentLegs {
    * once, every knot fitted in order from the plan's start, when the
    * performance is prepared (`IAutoMovieMotionHumanSegment.IPrepared.legs`),
    * and a second is a closed-form evaluation of the prepared knots.
+   *
+   * A knot stands at every grid frame only where the swivel needs it. The
+   * chain is a predictor-corrector continuation with step-length control
+   * (Allgower and Georg 1990, "Numerical Continuation Methods", sections 6.1
+   * and 9.2): from the last knot it strides over up to `STRIDE` frames, predicts
+   * each leg's swivel there by the line through the last two knots, and fits
+   * the knot continuing that prediction; the knot stands where the fit lands
+   * on the prediction's branch within `ACCEPT` of it, the stride is halved and
+   * tried again otherwise, and the next stride follows the error just made,
+   * as the controller's `h·(tol/err)^(1/2)` for a second-order predictor. A
+   * one-frame stride continues the knot before as the dense chain did. Knots
+   * also stand on the frames on either side of each of the plan's events and
+   * contact boundaries (`IAutoMovieMotionHumanActionPlan.events`,
+   * `contacts`), the instants where a leg's goal may change: AutoKnots'
+   * knots at the path's event times, others added only where the bound needs
+   * them (Vitenti et al. 2024).
    * Parameter plan: The segment's plan.
    * Parameter body: The performer's body.
    * Returns: Each leg's seed at a plan second.
@@ -109,33 +127,87 @@ export namespace readHumanSegmentLegs {
   ) => ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
     const step: number = AutoMovieMotionHumanArmCourse.STEP;
     const count: number = Math.floor(plan.duration / step + 1e-9) + 1;
-    const knots: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>[] = [];
-    for (let k: number = 0; k < count; ++k)
-      knots.push(
-        frame(
-          body,
-          plan.posture(Math.min(plan.duration, k * step), LEGGED),
-          knots[k - 1],
-        ),
-      );
+    function time(k: number): number {
+      return Math.min(plan.duration, k * step);
+    }
+    function fitted(
+      k: number,
+      from: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> | undefined,
+    ): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
+      return frame(body, plan.posture(time(k), LEGGED), from);
+    }
+    const stops: number[] = boundaries(plan, step, count);
+    const frames: number[] = [0];
+    const knots: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>[] = [
+      fitted(0, undefined),
+    ];
+    let stride: number = 1;
+    let stop: number = 0;
+    while (frames.at(-1)! < count - 1) {
+      const i: number = frames.at(-1)!;
+      while (stop < stops.length && stops[stop]! <= i) ++stop;
+      const limit: number =
+        stop < stops.length ? Math.min(count - 1, stops[stop]!) : count - 1;
+      let m: number = Math.max(1, Math.min(stride, limit - i));
+      for (;;) {
+        const j: number = i + m;
+        const predicted: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
+          predict(frames, knots, j, step);
+        // A one-frame stride continues the knot before, as the dense chain
+        // did; a longer one continues the prediction and stands only where
+        // the fit confirms it.
+        const knot: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
+          fitted(j, m === 1 ? knots.at(-1) : predicted);
+        const error: number = miss(predicted, knot);
+        if (m === 1 || error <= ACCEPT) {
+          frames.push(j);
+          knots.push(knot);
+          stride =
+            error === 0
+              ? Math.min(STRIDE, 2 * m)
+              : Math.max(
+                  1,
+                  Math.min(
+                    STRIDE,
+                    Math.floor(
+                      m * Math.min(2, 0.9 * Math.sqrt(ACCEPT / error)),
+                    ),
+                  ),
+                );
+          break;
+        }
+        m = Math.max(1, Math.floor(m / 2));
+      }
+    }
+    const seconds: number[] = frames.map(time);
     const rates: ReadonlyMap<AutoMovieHumanLimb, IRates>[] = knots.map(
       (
         _: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
         k: number,
-      ): ReadonlyMap<AutoMovieHumanLimb, IRates> => knotRates(knots, k, step),
+      ): ReadonlyMap<AutoMovieHumanLimb, IRates> =>
+        knotRates(knots, seconds, k),
     );
     return (
-      seconds: number,
+      at: number,
     ): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> => {
-      const at: number = Math.min(plan.duration, Math.max(0, seconds));
-      const k: number = Math.min(count - 1, Math.floor(at / step + 1e-9));
+      const clamped: number = Math.min(plan.duration, Math.max(0, at));
+      let k: number = 0;
+      let high: number = seconds.length - 1;
+      while (high - k > 1) {
+        const middle: number = (k + high) >> 1;
+        if (seconds[middle]! <= clamped + 1e-12) k = middle;
+        else high = middle;
+      }
+      if (seconds[high]! <= clamped + 1e-12) k = high;
       const here: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
         knots[k]!;
       const next:
         | ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>
         | undefined = knots[k + 1];
-      const u: number = (at - k * step) / step;
-      if (next === undefined || u <= 0) return here;
+      if (next === undefined) return here;
+      const h: number = seconds[k + 1]! - seconds[k]!;
+      const u: number = (clamped - seconds[k]!) / h;
+      if (u <= 0) return here;
       const out: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
       for (const [limb, seed] of here) {
         const after: IAutoMovieSwivelSeed | undefined = next.get(limb);
@@ -152,7 +224,7 @@ export namespace readHumanSegmentLegs {
             a,
             seed.swivel + turn(after.swivel - seed.swivel),
             b,
-            step,
+            h,
             u,
           ),
           // The contact re-aim's start (`IAutoMovieSwivelSeed.aim`), linear
@@ -168,36 +240,149 @@ export namespace readHumanSegmentLegs {
   }
 
   /*
-   * A knot's swivel rates on its own branch: velocity by the central difference
-   * of its neighbours on the same branch (one-sided where one is missing) and
-   * acceleration by the second difference where both are on it, none otherwise;
-   * differences are taken the short way round.
+   * The largest stride of the chain, frames (0.27 s on the 1/30 s grid): a
+   * bound on how far a linear prediction is trusted (provisional).
+   */
+  const STRIDE: number = 8;
+
+  /*
+   * The largest miss of a confirmed prediction, degrees: a quarter of the step
+   * a continued fit refines within (`AutoMovieEngineHingedArmSwivel.STEP`), so
+   * a seed read between two knots keeps the fit's optimum well inside the
+   * bracket the display's continued fit searches (provisional).
+   */
+  const ACCEPT: number = AutoMovieEngineHingedArmSwivel.STEP / 4;
+
+  /*
+   * The grid frames a knot must stand at: the first frame on or after, and
+   * the last on or before, each of the plan's events and contact window
+   * boundaries inside the plan, ascending, without the first frame.
+   */
+  function boundaries(
+    plan: IAutoMovieMotionHumanActionPlan,
+    step: number,
+    count: number,
+  ): number[] {
+    const shares: number[] = [
+      ...plan.events.map((event: IAutoMovieMotionEvent): number => event.share),
+      ...plan.contacts.flatMap(
+        (window: IAutoMovieMotionHumanContactWindow): number[] => [
+          window.from,
+          window.to,
+        ],
+      ),
+    ];
+    const out: Set<number> = new Set();
+    for (const share of shares) {
+      if (!(share > 0 && share < 1)) continue;
+      const at: number = (share * plan.duration) / step;
+      out.add(Math.min(count - 1, Math.max(1, Math.floor(at + 1e-9))));
+      out.add(Math.min(count - 1, Math.max(1, Math.ceil(at - 1e-9))));
+    }
+    return [...out].sort((a: number, b: number): number => a - b);
+  }
+
+  /*
+   * Each leg's swivel at frame `j` on the line through the last two knots on
+   * its branch; the last knot's seed as it is where only one holds the leg.
+   */
+  function predict(
+    frames: readonly number[],
+    knots: readonly ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>[],
+    j: number,
+    step: number,
+  ): ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> {
+    const last: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed> =
+      knots.at(-1)!;
+    const before:
+      | ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>
+      | undefined = knots.at(-2);
+    const i: number = frames.at(-1)!;
+    const p: number | undefined = frames.at(-2);
+    const out: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
+    for (const [limb, seed] of last) {
+      const prior: IAutoMovieSwivelSeed | undefined = before?.get(limb);
+      out.set(
+        limb,
+        prior === undefined || p === undefined || prior.branch !== seed.branch
+          ? seed
+          : {
+              ...seed,
+              swivel:
+                seed.swivel +
+                (turn(seed.swivel - prior.swivel) * ((j - i) * step)) /
+                  ((i - p) * step),
+            },
+      );
+    }
+    return out;
+  }
+
+  /*
+   * How far a knot's swivels lie from their prediction, degrees: the largest
+   * of its legs'; infinite where a leg appears, vanishes or changes branch, or
+   * lands at the edge of the step its continued fit refines within, where the
+   * optimum may lie further off.
+   */
+  function miss(
+    predicted: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
+    knot: ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>,
+  ): number {
+    if (predicted.size !== knot.size) return Infinity;
+    let worst: number = 0;
+    for (const [limb, seed] of knot) {
+      const expected: IAutoMovieSwivelSeed | undefined = predicted.get(limb);
+      if (expected === undefined || expected.branch !== seed.branch)
+        return Infinity;
+      const off: number = Math.abs(turn(seed.swivel - expected.swivel));
+      if (
+        off >=
+        AutoMovieEngineHingedArmSwivel.STEP -
+          2 * AutoMovieEngineHingedArmSwivel.RESOLUTION
+      )
+        return Infinity;
+      worst = Math.max(worst, off);
+    }
+    return worst;
+  }
+
+  /*
+   * A knot's swivel rates on its own branch, from its neighbours on the same
+   * branch at their own seconds: velocity by the three-point difference on
+   * unequal intervals (one-sided where a neighbour is missing) and
+   * acceleration by the second divided difference where both are on it, none
+   * otherwise; differences are taken the short way round. On equal intervals
+   * these are the central differences.
    */
   function knotRates(
     knots: readonly ReadonlyMap<AutoMovieHumanLimb, IAutoMovieSwivelSeed>[],
+    seconds: readonly number[],
     k: number,
-    step: number,
   ): ReadonlyMap<AutoMovieHumanLimb, IRates> {
     const out: Map<AutoMovieHumanLimb, IRates> = new Map();
+    const h0: number | undefined =
+      k === 0 ? undefined : seconds[k]! - seconds[k - 1]!;
+    const h1: number | undefined =
+      k === knots.length - 1 ? undefined : seconds[k + 1]! - seconds[k]!;
     for (const [limb, seed] of knots[k]!) {
       const before: IAutoMovieSwivelSeed | undefined = knots[k - 1]?.get(limb);
       const after: IAutoMovieSwivelSeed | undefined = knots[k + 1]?.get(limb);
       const back: number | undefined =
-        before === undefined || before.branch !== seed.branch
+        before === undefined || before.branch !== seed.branch || !(h0! > 0)
           ? undefined
-          : turn(seed.swivel - before.swivel);
+          : turn(seed.swivel - before.swivel) / h0!;
       const ahead: number | undefined =
-        after === undefined || after.branch !== seed.branch
+        after === undefined || after.branch !== seed.branch || !(h1! > 0)
           ? undefined
-          : turn(after.swivel - seed.swivel);
+          : turn(after.swivel - seed.swivel) / h1!;
       out.set(limb, {
         velocity:
           back !== undefined && ahead !== undefined
-            ? (back + ahead) / (2 * step)
-            : (back ?? ahead ?? 0) / step,
+            ? (h1! * back + h0! * ahead) / (h0! + h1!)
+            : (back ?? ahead ?? 0),
         acceleration:
           back !== undefined && ahead !== undefined
-            ? (ahead - back) / (step * step)
+            ? (2 * (ahead - back)) / (h0! + h1!)
             : 0,
       });
     }
