@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lieDown } from "../../floor/internal/lieDown";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -274,9 +274,9 @@ export namespace edgeRescueScene {
     const prone: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 0, z: 0 },
       yaw: 0,
-      pitch: lieDown.POSES.prone.pitch,
-      roll: lieDown.POSES.prone.roll,
-      joints: lieDown.POSES.prone.joints,
+      pitch: lieDownPoses.POSES.prone.pitch,
+      roll: lieDownPoses.POSES.prone.roll,
+      joints: lieDownPoses.POSES.prone.joints,
       limbs: {},
     };
     const bones: ReturnType<typeof poseBones> = poseBones(

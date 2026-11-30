@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanExercise,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { exercisePlan } from "./exercisePlan";
 
 /*
@@ -52,10 +52,12 @@ export namespace exercise {
    * Cancel table.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      exercise: ["fromRelax", "smooth"],
-      walk: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "exercise", window: "fromRelax", blend: "smooth" },
+        { target: "walk", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*

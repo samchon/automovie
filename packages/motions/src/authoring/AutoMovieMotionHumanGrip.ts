@@ -230,16 +230,9 @@ export namespace AutoMovieMotionHumanGrip {
         reason: "only a prop's grasp is chosen for a later use",
         fix: "grip a prop's affordance, or grip without use",
       });
-    const holding: string | undefined = context.entry.holds[props.side];
-    if (holding !== undefined && holding !== prop)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "side",
-        value: props.side,
-        feasible: { kind: "alternatives", values: [other(props.side)] },
-        reason: `the ${props.side} hand holds ${holding} as the action enters`,
-        fix: "put the held prop down first, or grip with the other hand",
-      });
+    // A hand that enters holding another prop may grip once the act has let
+    // that prop go (a throw, a placement): the performance reads the act's
+    // custody timeline and refuses a hand holding two things at once.
     // A second hand joining a prop the other hand holds supports it unless
     // the author takes it (a pass from hand to hand).
     const take: boolean =
@@ -256,11 +249,26 @@ export namespace AutoMovieMotionHumanGrip {
     const start: number = props.from === undefined ? 0 : props.phases.at(props.from);
     // A placement lays the prop on its destination as the last stage, at the
     // release, the way a held prop is set down.
+    // Stages before the closure move the arm on its way to the grip (a held
+    // ball let go above a rim before the hand takes the rim); the rest move
+    // the gripped prop after it.
+    const given: readonly IAutoMovieMotionHumanReach.Stage<Instant>[] =
+      props.stages ?? [];
+    const before: readonly IAutoMovieMotionHumanReach.Stage<Instant>[] =
+      given.filter(
+        (stage: IAutoMovieMotionHumanReach.Stage<Instant>): boolean =>
+          props.phases.at(stage.at) < at,
+      );
+    const after: readonly IAutoMovieMotionHumanReach.Stage<Instant>[] =
+      given.filter(
+        (stage: IAutoMovieMotionHumanReach.Stage<Instant>): boolean =>
+          props.phases.at(stage.at) >= at,
+      );
     const later: readonly IAutoMovieMotionHumanReach.Stage<Instant>[] =
       props.place === undefined
-        ? (props.stages ?? [])
+        ? after
         : [
-            ...(props.stages ?? []),
+            ...after,
             {
               type: "goal",
               goal: laid(context, grasp, prop!, props.place, at, uses),
@@ -268,6 +276,7 @@ export namespace AutoMovieMotionHumanGrip {
             },
           ];
     const stages: IAutoMovieMotionHumanReach.Stage<Instant>[] = [
+      ...before,
       {
         type: "goal",
         goal: grasp.goal,
@@ -286,7 +295,10 @@ export namespace AutoMovieMotionHumanGrip {
           stage.type === "goal" &&
           stage.goal.effector.type === "held" &&
           stage.goal.effector.prop === prop
-            ? { ...stage, goal: rigid(context, grasp, stage.goal, i, at) }
+            ? {
+                ...stage,
+                goal: rigid(context, grasp, stage.goal, before.length + 1 + i, at),
+              }
             : stage,
       ),
     ];
@@ -696,8 +708,10 @@ export namespace AutoMovieMotionHumanGrip {
    * The hand's goal at every second is its goal on the target at `at`
    * carried by the mechanism's rigid motion at that second's travel, so the
    * hand stays on the moving part exactly: along a line for a press or a
-   * slide, about the target's own axis for a turn, and on the arc about the
-   * hinge line for a swing. The arm plans the whole course as one trajectory
+   * slide (the driven articulation's own line, such as a button slider's
+   * that crosses a panel, when the target rides one; the target's axis
+   * otherwise), about the target's own axis for a turn, and on the arc about
+   * the hinge line for a swing. The arm plans the whole course as one trajectory
    * clear of the body. A grip surface closes the digits on a site from `at`
    * (`AutoMovieMotionHumanHand.close`), opening at `until` when the arm
    * returns.
@@ -760,6 +774,7 @@ export namespace AutoMovieMotionHumanGrip {
       site,
       driven,
       at,
+      straight(context, props, driven, amount),
     );
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
@@ -1607,9 +1622,46 @@ interface IMotion {
 }
 
 /**
+ * The shift a straight driven articulation (a press's button, a slide's
+ * slider) gives its contact at a travel, in the world: the contact's place
+ * on the prop posed at that travel less its place at rest
+ * (`operateDrive.part`), so the hand follows the articulation's own line
+ * whatever way the contact's frame faces. None for a turn or a swing, a
+ * target no articulation drives, or a move of no travel.
+ */
+function straight<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
+  driven: IDriven | undefined,
+  amount: number,
+): ((value: number) => IAutoMovieVector3) | undefined {
+  const type: IAutoMovieMotionHumanGrip.Mechanism["type"] =
+    props.mechanism.type;
+  if (
+    driven === undefined ||
+    amount === 0 ||
+    (type !== "press" && type !== "slide") ||
+    props.target.type !== "site"
+  )
+    return undefined;
+  const stroke: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
+    operateDrive.part(
+      context,
+      { kind: "prop", subject: driven.prop, point: props.target.site },
+      amount,
+      MECHANISMS[type],
+    );
+  if (stroke === undefined) return undefined;
+  const rest: IAutoMovieVector3 = stroke.place(0).point;
+  return (value: number): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.subtract(stroke.place(value / amount).point, rest);
+}
+
+/**
  * The mechanism's rigid motion at a travel, in the world: a press pushes in
- * against the target's +Y, a slide moves along its +X, a turn turns about its
- * +Y through its origin, and a swing turns about the hinge line.
+ * against the target's +Y, a slide moves along its +X (both along the driven
+ * articulation's own line, `along`, when one is given), a turn turns about
+ * its +Y through its origin, and a swing turns about the hinge line.
  */
 function moved(
   context: IAutoMovieMotionHumanActionContext,
@@ -1617,12 +1669,22 @@ function moved(
   site: IAutoMovieRigidTransform,
   driven: IDriven | undefined,
   at: number,
+  along: ((value: number) => IAutoMovieVector3) | undefined,
 ): (value: number) => IMotion {
   const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   function axis(local: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(site.rotation, local);
   }
+  if (
+    along !== undefined &&
+    (mechanism.type === "press" || mechanism.type === "slide")
+  )
+    return (value: number): IMotion => ({
+      rotation: still,
+      pivot: zero,
+      shift: along(value),
+    });
   switch (mechanism.type) {
     case "press": {
       const down: IAutoMovieVector3 = axis({ x: 0, y: -1, z: 0 });
@@ -1633,11 +1695,11 @@ function moved(
       });
     }
     case "slide": {
-      const along: IAutoMovieVector3 = axis({ x: 1, y: 0, z: 0 });
+      const direction: IAutoMovieVector3 = axis({ x: 1, y: 0, z: 0 });
       return (value: number): IMotion => ({
         rotation: still,
         pivot: zero,
-        shift: AutoMovieEngineVector3.scale(along, value),
+        shift: AutoMovieEngineVector3.scale(direction, value),
       });
     }
     case "turn": {

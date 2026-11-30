@@ -15,11 +15,14 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanPerformanceAim } from "./HumanPerformanceAim";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
 
 /*
  * A performer's person as a performance starts resolving it
- * (`HumanPerformanceState`): standing where the performer is placed, its skill
- * resolved from the chain seed, no action placed, its always-on layers in place
+ * (`HumanPerformanceState`): standing where the performer is placed, holding
+ * the props declared held by it from the film's start
+ * (`prepareInitialPropHolds`), its skill resolved from the chain seed, no
+ * action placed, its always-on layers in place
  * (a windowed layer waits until the schedule gives its instants), and the
  * reader its layers are written by.
  * Parameter self: The performance's state the person's layer reader reads.
@@ -34,11 +37,31 @@ export function createHumanPerformancePerson(
   seed: string,
   layers: readonly IAutoMovieMotionHumanLayer.Source[],
 ): IAutoMovieMotionHumanSegment.IPerson {
-  const initial: IAutoMovieMotionHumanPosture = stand.posture(
+  // The props this performer holds from the film's start, their digits closed
+  // on them in the standing posture the first action enters from.
+  const held: prepareInitialPropHolds.IHeld[] = prepareInitialPropHolds(
+    performer.body,
+    performer.subject,
+    self.props.values(),
+  );
+  const standing: IAutoMovieMotionHumanPosture = stand.posture(
     performer.body,
     performer.at,
     performer.yaw,
   );
+  const initial: IAutoMovieMotionHumanPosture =
+    held.length === 0
+      ? standing
+      : {
+          ...standing,
+          joints: Object.assign(
+            { ...standing.joints },
+            ...held.map(
+              (h: prepareInitialPropHolds.IHeld): IAutoMovieMotionHumanPosture["joints"] =>
+                h.fingers,
+            ),
+          ),
+        };
   const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
     performer.proficiency,
     seed,
@@ -50,7 +73,16 @@ export function createHumanPerformancePerson(
     segments: [],
     overlays: [],
     initial,
-    holds: [],
+    holds: held.map(
+      (h: prepareInitialPropHolds.IHeld): IAutoMovieMotionHumanSegment.IHeld => ({
+        side: h.side,
+        prop: h.prop,
+        fingers: h.fingers,
+        offset: h.offset,
+        from: -Infinity,
+        until: Infinity,
+      }),
+    ),
     stops: new Map(),
     // A windowed layer waits until the schedule gives its instants.
     layers: layers.flatMap(

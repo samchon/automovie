@@ -10,26 +10,26 @@ import { nclose } from "../../internal/nclose";
  *
  * Scenarios:
  *
- * 1. Ackermann angles at a 5 m radius on a 2.7 m wheelbase and a 1.6 m track,
- *    with the course point on the rear axle and then half a wheelbase ahead of
- *    it, match `atan(L / (R ∓ w/2))` worked from the rear axle's radius
- *    `sqrt(ρ² − rear²)`, and the outer and inner wheels keep the Ackermann
- *    identity `cot δ_out − cot δ_in = w / L` over a curvature grid.
+ * 1. Ackermann angles at a 5 m radius on a 2.7 m wheelbase and a 1.6 m track, with
+ *    the course point on the rear axle and then half a wheelbase ahead of it,
+ *    match `atan(L / (R ∓ w/2))` worked from the rear axle's radius `sqrt(ρ² −
+ *    rear²)`, and the outer and inner wheels keep the Ackermann identity `cot
+ *    δ_out − cot δ_in = w / L` over a curvature grid.
  * 2. A straight gives exact zeros and an infinite radius; a curve whose radius
  *    squared overflows binary64 steers by `L κ` to 1e-12 relative; a mirrored
  *    curve swaps and negates the wheels; reversing negates them; scaling every
  *    length by `c` and the curvature by `1 / c` keeps every angle; repeated
  *    calls agree bitwise.
- * 3. A course radius shorter than the course point's distance to the rear
- *    axle is refused.
- * 4. Wheel path rates are the wheels' distances to the turn centre over the
- *    course point's, 1 for the course point itself and on a straight, and
- *    mirror with the wheel and the curve.
+ * 3. A course radius shorter than the course point's distance to the rear axle is
+ *    refused.
+ * 4. Wheel path rates are the wheels' distances to the turn centre over the course
+ *    point's, 1 for the course point itself and on a straight, and mirror with
+ *    the wheel and the curve.
  * 5. Lean at 10 m/s on a 20 m radius is `atan(v² / gR)` = 27.0°, negated on a
  *    mirrored turn, unchanged at the same `v² κ` (Froude scaling), and
  *    increased by `asin(t sin φ₀ / (h − t))` for a tyre of crown `t`.
- * 6. Fork steer is `atan(L κ cos φ / cos ε)`, the bicycle model's `atan(L κ)`
- *    with no caster and no lean.
+ * 6. Fork steer is `atan(L κ cos φ / cos ε)`, the bicycle model's `atan(L κ)` with
+ *    no caster and no lean.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names each steering, rate, lean and fork closed form, the refusal and the mirror, reverse, scale and determinism properties checked.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the four owner functions directly on literal geometry, curvature grids and their mirrored, reversed and scaled variants.
@@ -51,11 +51,19 @@ export function test_engine_motion_vehicle_steering(): void {
     });
     TestValidator.predicate(
       `left (inner) wheel with the course point ${rear} m ahead`,
-      nclose(steer.left, Math.atan(wheelbase / (radius - track / 2)) * DEG, 1e-12),
+      nclose(
+        steer.left,
+        Math.atan(wheelbase / (radius - track / 2)) * DEG,
+        1e-12,
+      ),
     );
     TestValidator.predicate(
       `right (outer) wheel with the course point ${rear} m ahead`,
-      nclose(steer.right, Math.atan(wheelbase / (radius + track / 2)) * DEG, 1e-12),
+      nclose(
+        steer.right,
+        Math.atan(wheelbase / (radius + track / 2)) * DEG,
+        1e-12,
+      ),
     );
     TestValidator.predicate(
       `bicycle-model wheel with the course point ${rear} m ahead`,

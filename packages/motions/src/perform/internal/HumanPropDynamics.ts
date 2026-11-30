@@ -138,6 +138,7 @@ export namespace HumanPropDynamics {
       prop.motion !== undefined ||
       prop.worn !== undefined ||
       prop.mounted !== undefined ||
+      prop.held !== undefined ||
       prop.point !== undefined ||
       prop.soft !== undefined
     )

@@ -6,6 +6,7 @@ import type {
 
 import { HumanPerformanceGrips } from "./HumanPerformanceGrips";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
+import { humanPreparationReads } from "./humanPreparationReads";
 
 /*
  * Prove that a prop stays as placed until a film second
@@ -47,15 +48,16 @@ export function HumanPerformanceRest(
     )
   )
     return false;
-  // Every flight, swept or prepared, starts at one of these launches.
+  // Every flight, swept or prepared, starts at one of these launches, each
+  // its performer's action as placed: a read of them for the preparation
+  // that traces its readers.
   for (const person of self.people.values())
     for (const segment of [...person.segments, ...person.overlays])
       for (const launch of segment.plan.launches ?? [])
-        if (
-          launch.prop === subject &&
-          segment.start + launch.seconds <= through
-        )
-          return false;
+        if (launch.prop === subject) {
+          humanPreparationReads.performer(self, person.performer.subject);
+          if (segment.start + launch.seconds <= through) return false;
+        }
   if (
     (self.sharedCarry?.get(subject) ?? []).some(
       (episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode): boolean =>

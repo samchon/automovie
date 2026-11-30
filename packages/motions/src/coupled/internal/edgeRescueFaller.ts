@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lieDown } from "../../floor/internal/lieDown";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
@@ -84,9 +84,9 @@ export function edgeRescueFaller(
       AutoMovieEngineVector3.scale(scene.out, -0.6),
     ),
     yaw,
-    pitch: lieDown.POSES.kneel.pitch,
-    roll: lieDown.POSES.kneel.roll,
-    joints: lieDown.POSES.kneel.joints,
+    pitch: lieDownPoses.POSES.kneel.pitch,
+    roll: lieDownPoses.POSES.kneel.roll,
+    joints: lieDownPoses.POSES.kneel.joints,
     limbs: {},
   };
   const kneelRoot: IAutoMovieVector3 = { ...kneelPose.root, y: scene.lip.y };
@@ -105,9 +105,9 @@ export function edgeRescueFaller(
   const supine: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0, z: 0 },
     yaw,
-    pitch: lieDown.POSES.supine.pitch,
-    roll: lieDown.POSES.supine.roll,
-    joints: lieDown.POSES.supine.joints,
+    pitch: lieDownPoses.POSES.supine.pitch,
+    roll: lieDownPoses.POSES.supine.roll,
+    joints: lieDownPoses.POSES.supine.joints,
     limbs: {},
   };
   function at(root: IAutoMovieVector3): IAutoMovieMotionHumanPosture {

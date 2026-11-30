@@ -19,9 +19,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { lieDown } from "../../floor/internal/lieDown";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -96,8 +96,8 @@ export namespace AutoMovieMotionHumanHighJump {
    * Cancel table: once lying, into rising.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      rise: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [{ target: "rise", window: "fromRelax", blend: "smooth" }],
     });
 
   /*
@@ -249,9 +249,9 @@ export namespace AutoMovieMotionHumanHighJump {
     const supine: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 0, z: 0 },
       yaw: context.entry.posture.yaw,
-      pitch: lieDown.POSES.supine.pitch,
+      pitch: lieDownPoses.POSES.supine.pitch,
       roll: 0,
-      joints: lieDown.POSES.supine.joints,
+      joints: lieDownPoses.POSES.supine.joints,
       limbs: {},
     };
     const lying: number =

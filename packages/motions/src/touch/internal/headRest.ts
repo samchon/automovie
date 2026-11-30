@@ -28,7 +28,7 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -64,11 +64,13 @@ import { requireOtherPerformer } from "./requireOtherPerformer";
 export const headRest: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHeadRest> =
   {
     name: "headRest",
-    interrupts: AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      touch: ["fromRelax", "smooth"],
-      walk: ["fromRelax", "smooth"],
-      flinch: ["anytime", "reflex"],
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "touch", window: "fromRelax", blend: "smooth" },
+        { target: "walk", window: "fromRelax", blend: "smooth" },
+        { target: "flinch", window: "anytime", blend: "reflex" },
+      ],
     }),
     plan: planHeadRest,
   };

@@ -1,13 +1,27 @@
-# src/next/AutoMovieMotionHumanThrowCatch.ts#AutoMovieMotionHumanThrowCatch.dribblePush
+# src/next/AutoMovieMotionHumanThrowCatch.ts#AutoMovieMotionHumanThrowCatch.dribble
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The declaration gives the typed registration and overlay path. It identifies the displayed holding arm, fingers and grip used by the first release, the anchored rising-ball touch, the launch frame shared across that touch and the independent staged gather. It names the relevant admission failures.
+The declaration gives the typed registration and overlay path, what one bounce is (the push, the floor's rebound, the take beside the hip), that the push is solved from the take and the ball's restitution, and every admission failure.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The carrier supplies the current posture and keeps movement and support. The initial opening hand must own a portable sphere. Its grip continues the displayed elbow relative to the grip, the finger joints and the arm reference. Flight preparation reads the same displayed grip and uses the authored finite downward velocity. A later push reads two frames of the anchored flight, fits the palm at the top of the rising sphere and republishes that exact frame. A private runtime tag names the earlier launch. The completed collision sweep requires that launch to own the incoming frame at the touch, then checks position and orientation against the outgoing frame and tests the actual fitted hand against the sphere. The stock test brackets grip acquisition on the walk and run, observes three floor contacts and two immediate touches, a separate two-hand gather and refusals for obstruction, displaced frame, copied identity and an absent final palm.
+The law composes owners only: the carrier's posture through `Base.entered`, one `Reach.arm` through the take and release places on the carried body, and one `Custody.launch` per bounce whose rebound aim solves the push and puts the ball back in the hand at the next take. Its timings are the discipline's ranges, read through the phases.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-The held route prepares the release clock and its grip-relative elbow once and places that elbow with the grip on each pose read. The incoming route gets the two arrival samples from one bounded flight read and prepares one arm course. Its geometry is then fixed for the action's pose samples. Final admission scans the path's launches in order and samples adjacent flights and the designated fitted hands only for tagged touches. The tag holds one borrowed predecessor until the launch is released and contributes no serialized fields.
+The phases, the arm course and each launch are planned once per occurrence; the rebound velocity is a closed form read at the release.
+
+# src/next/AutoMovieMotionHumanThrowCatch.ts#AutoMovieMotionHumanThrowCatch.dunk
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The declaration names what the dunk does from the plant to the landing, which ring sites one or two hands hook, where it is placed after the approach, and every refusal.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The law composes owners only: `Base.hang` stances for the plant, the hang and the landing; two `Flight.arc` parts that meet those stances; `Grip.on` hooking the ring with the ball carried above the opening on the way; and `Custody.launch` throwing it down through the net. The leap is checked against the performer's cited jump at their skill.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The ring and body are read once at the plant, the flights are closed forms, and each part plans once per occurrence.

@@ -183,6 +183,15 @@ export class AutoMovieArchetype<
   }
 
   /**
+   * Each part's own mass, kilograms, by part id, under the producer's total
+   * mass and its measured or volume shares (`AutoMovieArchetypeMass.parts`);
+   * a part without solid volume weighs nothing.
+   */
+  public get masses(): Readonly<Record<string, number>> {
+    return this.#rest.masses;
+  }
+
+  /**
    * What the producer built the model from (`IAutoMovieArchetypeRecord`), kept
    * through every pose and articulation; undefined for a producer that
    * publishes none.

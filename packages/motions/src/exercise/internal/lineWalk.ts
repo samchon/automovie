@@ -27,7 +27,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanToesOnFloor } from "../../compose/internal/AutoMovieMotionHumanToesOnFloor";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -79,9 +79,11 @@ export namespace lineWalk {
    * walk.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      balanceWalk: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "balanceWalk", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*

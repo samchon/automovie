@@ -269,8 +269,7 @@ export namespace AutoMovieArchetypeSea {
    */
   export function surface(sea: ISea, seconds: number): IAutoMovieMotionGround {
     return {
-      height: (x: number, z: number): number =>
-        sea.elevation(x, z, seconds),
+      height: (x: number, z: number): number => sea.elevation(x, z, seconds),
     };
   }
 

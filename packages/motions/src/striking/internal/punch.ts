@@ -89,7 +89,7 @@ function planPunch(
       : AutoMovieMotionHumanFrame.of(context, { target: p.at, facing: "entry" });
   const reach: IAutoMovieMotionHumanReach.IMeasured = AutoMovieMotionHumanReach.measure(
     context,
-    { limb: "arm", side, target, seconds: 0 },
+    { limb: `${side}Arm`, side, target, seconds: 0 },
   );
   const delivery: number = deliver(context, which, reach, stance, target);
   const recovery: number = AutoMovieMotionHumanVariation.quantity(context, {
@@ -262,7 +262,7 @@ function deliver(
     return Math.max(SHORTEST, interval - elapsed);
   }
   const rear: IAutoMovieMotionHumanReach.IMeasured = AutoMovieMotionHumanReach.measure(context, {
-    limb: "arm",
+    limb: `${stance.rear}Arm`,
     side: stance.rear,
     target,
     seconds: 0,

@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { getUp } from "../../floor/internal/getUp";
-import { lieDown } from "../../floor/internal/lieDown";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { grappleFront } from "./grappleFront";
 
 /*
@@ -270,7 +270,7 @@ export namespace grappleSumo {
           ? {
               event: "matTransfer",
               contacts: [{ part: "seat", kind: "bear" }],
-              prefer: lieDown.POSES.sit,
+              prefer: lieDownPoses.POSES.sit,
               turn: 60,
             }
           : {
@@ -283,7 +283,7 @@ export namespace grappleSumo {
           ? {
               event: "thrown",
               contacts: [{ part: "back", kind: "bear" }],
-              prefer: lieDown.POSES.supine,
+              prefer: lieDownPoses.POSES.supine,
               turn: 90,
             }
           : {
@@ -319,7 +319,7 @@ export namespace grappleSumo {
         ? {
             event: "recoveredOnMat",
             contacts: [{ part: "back", kind: "bear" }],
-            prefer: lieDown.POSES.supine,
+            prefer: lieDownPoses.POSES.supine,
             turn: 90,
           }
         : {

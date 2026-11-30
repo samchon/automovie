@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionH
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
@@ -73,12 +73,14 @@ export namespace selfAction {
    * Cancel table.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      touch: ["fromRelax", "smooth"],
-      gesture: ["fromRelax", "smooth"],
-      walk: ["fromRelax", "smooth"],
-      flinch: ["anytime", "reflex"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "touch", window: "fromRelax", blend: "smooth" },
+        { target: "gesture", window: "fromRelax", blend: "smooth" },
+        { target: "walk", window: "fromRelax", blend: "smooth" },
+        { target: "flinch", window: "anytime", blend: "reflex" },
+      ],
     });
 
   /*

@@ -1,6 +1,5 @@
 import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
 
-import "../internal/AutoMovieMotionHumanInterrupt";
 import { WalkCutsData } from "./WalkCutsData";
 
 /*

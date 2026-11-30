@@ -12,6 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
+import { humanPreparationReads } from "./humanPreparationReads";
 
 /*
  * The state of the props' articulations over the film: what the acts drive
@@ -78,6 +79,9 @@ export namespace HumanPerformanceObject {
             segment.start + drive.to * duration,
           );
           if (to < from) continue;
+          // The writer is that performer's action as placed: a read of them
+          // for the preparation that traces its readers.
+          humanPreparationReads.performer(self, person.performer.subject);
           const own: IAutoMovieMotionPropDrive = drive;
           out.push({
             articulation: own.articulation,

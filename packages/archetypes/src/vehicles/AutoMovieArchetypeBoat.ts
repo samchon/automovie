@@ -19,9 +19,9 @@ export namespace AutoMovieArchetypeBoat {
    * local `+Z`. Canoe thwarts face forward. Rowing thwarts face aft, and the
    * rowboat's `sternSeat` faces forward. The `floor`, `gunwale`, `bow`, and
    * `stern` mark surfaces and edges for standing and boarding. A rowboat has
-   * two built-in oars with lock, lift, and hand sites. {@link vehicle} gives
-   * the hull and oars that a vehicle law (`AutoMovieMotionVehicle.drive`)
-   * floats and rows along a course.
+   * two built-in oars with lock, lift, and hand sites. {@link vehicle} gives the
+   * hull and oars that a vehicle law (`AutoMovieMotionVehicle.drive`) floats
+   * and rows along a course.
    *
    * @param params Saved boat kind, scene ID, and the applicable catalogue
    *   choices and fixed dimensions. A `launch` uses its dedicated hull.

@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -297,19 +298,25 @@ export function motionHumanShuffle<Instant extends string>(
       sum += progress([lift + k * span, lift + (k + 1) * span], seconds);
     return turn * sum;
   }
-  const root: IAutoMovieMotionHumanPrimitive = {
+  // The root's carry is added to whatever places the root beneath (the
+  // entry, a flight's arc), so it claims no channel.
+  const root: IAutoMovieMotionHumanModifier = {
+    name: "shuffle.root",
+    stage: "warp",
     channels: ["root"],
-    from: lift,
-    to: duration,
-    write: (posture: IAutoMovieMotionHumanPosture, seconds: number): IAutoMovieMotionHumanPosture => {
+    influence: { from: lift, to: duration, rise: 0, fall: 0, peak: 1 },
+    write: (write: IAutoMovieMotionHumanModifier.IWrite): IAutoMovieMotionHumanPosture => {
       const mean: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(displaced("left", seconds), displaced("right", seconds)),
+        AutoMovieEngineVector3.add(
+          displaced("left", write.seconds),
+          displaced("right", write.seconds),
+        ),
         0.5,
       );
       return {
-        ...posture,
-        root: AutoMovieEngineVector3.add(posture.root, { x: mean.x, y: 0, z: mean.z }),
-        yaw: posture.yaw + turnedBy(seconds),
+        ...write.posture,
+        root: AutoMovieEngineVector3.add(write.posture.root, { x: mean.x, y: 0, z: mean.z }),
+        yaw: write.posture.yaw + turnedBy(write.seconds),
       };
     },
   };
@@ -337,7 +344,8 @@ export function motionHumanShuffle<Instant extends string>(
     }),
   );
   return {
-    primitives: [...leg("left"), ...leg("right"), root],
+    primitives: [...leg("left"), ...leg("right")],
+    modifiers: [root],
     contacts: [...plants("left"), ...plants("right")],
     events,
     first,
@@ -350,9 +358,14 @@ export namespace motionHumanShuffle {
    */
   export interface IResult {
     /*
-     * The two legs' and the root's writers.
+     * The moving legs' writers.
      */
     primitives: IAutoMovieMotionHumanPrimitive[];
+
+    /*
+     * The root's carry, added over whatever places the root.
+     */
+    modifiers: IAutoMovieMotionHumanModifier[];
 
     /*
      * Each foot's plants, as shares of the act's duration.

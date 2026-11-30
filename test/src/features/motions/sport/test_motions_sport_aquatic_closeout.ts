@@ -138,8 +138,7 @@ function stockKit(): aquaticCloseoutStages.IKit {
                 placement,
                 bicycle
                   .articulate(pose.travels)
-                  .affordance(id as AutoMovieArchetypeBicycle.Affordance)
-                  .frame,
+                  .affordance(id as AutoMovieArchetypeBicycle.Affordance).frame,
               ),
           };
         },

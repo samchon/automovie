@@ -1,13 +1,14 @@
-import { AutoMovieMotionHumanInterrupt } from "../internal/AutoMovieMotionHumanInterrupt";
 import type { IAutoMovieMotionHumanInterruptRow } from "@automovie/interface";
+
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 
 export namespace WalkCutsData {
   /*
    * Seconds over which a cut into a walk inertializes the outgoing pose (a
    * deliberate change of the whole body's action,
-   * `AutoMovieMotionHumanInterrupt.BLENDS.deliberate`).
+   * `AutoMovieMotionHumanCut.blend`).
    */
-  export const BLEND: number = AutoMovieMotionHumanInterrupt.BLENDS.deliberate;
+  export const BLEND: number = AutoMovieMotionHumanCut.blend("deliberate");
 
   /*
    * Seconds over which a jump's cut into a walk inertializes (provisional: half

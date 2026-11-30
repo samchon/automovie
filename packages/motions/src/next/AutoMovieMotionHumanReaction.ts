@@ -62,7 +62,7 @@ export namespace AutoMovieMotionHumanReaction {
    * envelope. A guard or a defence may cancel it from the peak on, a stagger or
    * a knockdown at any time.
    */
-  export import flinch = flinchLaw;
+  export const flinch: typeof flinchLaw = flinchLaw;
 
   /**
    * Giving way to a contact: the head turned aside by a slap, or the trunk
@@ -87,7 +87,7 @@ export namespace AutoMovieMotionHumanReaction {
    * slapped head's rotation, and the stage-combat convention (the receiver
    * turns the head with the hand's passage) gives the direction only.
    */
-  export import give = giveLaw;
+  export const give: typeof giveLaw = giveLaw;
 
   /**
    * What a person reacts to without being touched: a gunshot's or a cannon's

@@ -22,7 +22,7 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -85,9 +85,11 @@ export namespace athletics {
    * Cancel table: the gun releases the start into a run.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      run: ["fromRelax", "reflex"],
-      stand: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "run", window: "fromRelax", blend: "reflex" },
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*

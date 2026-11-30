@@ -212,7 +212,7 @@ Each instant is the mechanics' own: the pendulum time, the break and the throw's
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-Four required fields and two optional.
+Five required fields and two optional.
 
 # src/motion/IAutoMovieMotionHumanForce.ts#IAutoMovieMotionHumanForce.IResponse.outcome
 
@@ -225,6 +225,12 @@ The comment names the outcome.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The comment states when the pull opens relative to the start.
+
+# src/motion/IAutoMovieMotionHumanForce.ts#IAutoMovieMotionHumanForce.IResponse.ends
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that it is when the pull ends: the first of its forces to end.
 
 # src/motion/IAutoMovieMotionHumanForce.ts#IAutoMovieMotionHumanForce.IResponse.braced
 

@@ -222,7 +222,8 @@ export namespace AutoMovieMotionHumanCustody {
    *   origin when absent);
    * - `freedom`: what the destination leaves free (a hat round about the crown, a
    *   ring rolling about the finger); held whole when absent;
-   * - `bond`: for a worn prop, a slack tie to another bone (`to`, a link target;
+   * - `bond`: for a worn prop, a slack tie (`to`: another bone as a link
+   *   target, a prop's site such as a chair's back rail, or a world point;
    *   `length`, metres of slack).
    * - `approach`: the direction the prop arrives along, a unit vector in the
    *   destination's frame (-Y, into it, when absent); `setback`: its straight
@@ -242,7 +243,8 @@ export namespace AutoMovieMotionHumanCustody {
    * Refusals: `affordance` (axis `prop`) when the hand does not hold the prop;
    * `affordance` (axis `target.on`) for a body region the wearer lacks;
    * `parameter` (axis `bond`) for a bond on a prop that is not worn, and (axis
-   * `bond.to`) for a tie to anything but a bone; `reach` as
+   * `bond.to`) for a tie to anything but a bone, a prop's site or a world
+   * point; `reach` as
    * `AutoMovieMotionHumanReach.arm` refuses a destination out of reach.
    *
    * Variation: through the reach.

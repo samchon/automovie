@@ -1,0 +1,173 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanRest,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+/*
+ * One hand's rest goal on the performer's own body: the hand surface laid on
+ * the place, its fingers turned along the place's frame where the place names
+ * their direction. Frames are the own-body sites, segments and places of
+ * `IAutoMovieMotionFrameTarget`, each with +Y the skin's outward normal; a laid
+ * hand's fingers run along its goal frame's +Z, and the frames used here all
+ * have +X toward the body's left.
+ *
+ * - `side`: no goal.
+ * - `pocket`: the palm on the same side's front pocket region; the region's +Z
+ *   runs down the thigh, so the fingers point down.
+ * - `hip`: the palm on the side of the pelvis, raised from the hip region by
+ *   half the hip-to-waist height, midway to the waist, fingers forward along
+ *   the iliac crest (the region's +X), elbow out (akimbo).
+ * - `crossed`: each palm on the front of the other upper arm three quarters of
+ *   the way to its elbow, fingers round its outside.
+ * - `claspedFront`: the named `clasp` place, the right palm on the back of the
+ *   left hand.
+ * - `claspedBehind`: parade rest; the back of the left hand on the lower back,
+ *   fingers across toward the right, and the back of the right hand in the
+ *   left palm.
+ * - `behindHead`: the named `behindHead` place, fingers toward the midline.
+ * - `chinRest`: the top of the fist under the chin; with both hands, the
+ *   named `chinOnFists` place, the fists stacked.
+ * - `elbowSupport`: the palm under the point of the other elbow, while that
+ *   hand is at `chinRest`.
+ * Parameter body: The body, whose measure places the akimbo hand.
+ * Parameter side: The hand.
+ * Parameter places: Both hands' places.
+ * Returns: The goal, or nothing for a hand left at its side.
+ */
+export function restGoal(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  places: Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.Place>>,
+): IAutoMovieMotionHumanEffectorGoal | undefined {
+  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
+  const palm: IAutoMovieMotionHumanEffectorGoal["effector"] = {
+    type: "hand",
+    side,
+    surface: "palm",
+  };
+  // A turn toward +X points the right hand's fingers inward, across the
+  // body, and the left's outward.
+  const inward: IAutoMovieQuaternion = side === "right" ? TOWARD_X : TOWARD_MINUS_X;
+  switch (places[side]) {
+    case "side":
+      return undefined;
+    case "pocket":
+      return {
+        effector: palm,
+        target: { type: "site", site: `pocketFront${suffix}` },
+      };
+    case "hip":
+      return {
+        effector: palm,
+        target: {
+          type: "offset",
+          of: { type: "site", site: `hip${suffix}` },
+          transform: {
+            position: {
+              x: 0,
+              y: (body.measure.waistHeight - body.measure.hipHeight) / 2,
+              z: 0,
+            },
+            rotation: IDENTITY,
+          },
+          axes: "world",
+        },
+        align: "contact",
+        offset: { position: ORIGIN, rotation: TOWARD_X },
+      };
+    case "crossed":
+      return {
+        effector: palm,
+        target: {
+          type: "segment",
+          link: `${other}UpperArm`,
+          share: 0.75,
+          face: "front",
+        },
+        align: "contact",
+        // Round the other arm's outside: the left arm's +X, the right's -X.
+        offset: { position: ORIGIN, rotation: inward },
+      };
+    case "claspedFront":
+      return {
+        effector: palm,
+        target: { type: "place", name: "clasp", side },
+        align: "contact",
+      };
+    case "claspedBehind":
+      return side === "left"
+        ? {
+            effector: { type: "hand", side, surface: "handBack" },
+            target: { type: "site", site: "lowerBack" },
+            offset: { position: ORIGIN, rotation: TOWARD_MINUS_X },
+          }
+        : {
+            effector: { type: "hand", side, surface: "handBack" },
+            target: { type: "site", site: "palmLeft" },
+          };
+    case "behindHead":
+      return {
+        effector: palm,
+        target: { type: "place", name: "behindHead", side },
+        align: "contact",
+        offset: { position: ORIGIN, rotation: inward },
+      };
+    case "chinRest":
+      return {
+        effector: { type: "hand", side, surface: "fist" },
+        target:
+          places[other] === "chinRest"
+            ? { type: "place", name: "chinOnFists", side }
+            : { type: "site", site: "chin" },
+        align: "contact",
+      };
+    case "elbowSupport":
+      return {
+        effector: palm,
+        target: {
+          type: "segment",
+          link: `${other}LowerArm`,
+          share: 0,
+          face: "back",
+        },
+        align: "contact",
+      };
+  }
+}
+
+/*
+ * A quarter turn about a contact frame's outward normal (+Y), taking its +Z to
+ * +X: laid on that frame, the fingers point along the frame's +X.
+ */
+const TOWARD_X: IAutoMovieQuaternion = {
+  x: 0,
+  y: Math.SQRT1_2,
+  z: 0,
+  w: Math.SQRT1_2,
+};
+
+/*
+ * A quarter turn about a contact frame's outward normal (+Y), taking its +Z to
+ * -X: laid on that frame, the fingers point along the frame's -X.
+ */
+const TOWARD_MINUS_X: IAutoMovieQuaternion = {
+  x: 0,
+  y: -Math.SQRT1_2,
+  z: 0,
+  w: Math.SQRT1_2,
+};
+
+/*
+ * No turn.
+ */
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+/*
+ * No offset.
+ */
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

@@ -25,7 +25,7 @@ import type {
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanLeanInto } from "../../compose/internal/AutoMovieMotionHumanLeanInto";
 import { AutoMovieMotionHumanReach } from "../../compose/internal/AutoMovieMotionHumanReach";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -117,7 +117,7 @@ export namespace operate {
         window: { start: "relax", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
     walk: [
@@ -125,7 +125,7 @@ export namespace operate {
         window: { start: "relax", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
   };

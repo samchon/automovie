@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -299,6 +300,7 @@ export namespace AutoMovieMotionHumanForce {
     const read: IAutoMovieMotionHumanForce.IResponse = {
       outcome: answered.outcome,
       onset: answered.onset,
+      ends: answered.onset + answered.span,
       braced: answered.braced,
       broken: answered.broken,
     };
@@ -323,9 +325,10 @@ export namespace AutoMovieMotionHumanForce {
    * and flies, its centre on the parabola from the release and its orientation
    * from the kept angular momentum, until its lowest joint reaches the floor.
    *
-   * The part is one `layer`-stage modifier on every channel from the break to
-   * the end, the events `release` and `land`, and the contact window of `on`
-   * borne on the thrower's fulcrum from the break to the release.
+   * The part is one primitive on every channel from the break to the end, so
+   * the base's planted feet give way there, with the contact window of `on`
+   * borne on the thrower's fulcrum from the break to the release, and the
+   * events `release` and `land`. A `respond` before it ends at the break.
    *
    * Refuses as `respond` refuses a drawn answer; with `participant` (axis
    * `by`) for a thrower the performance has not placed; with `parameter` (axis
@@ -354,7 +357,9 @@ export namespace AutoMovieMotionHumanForce {
     );
     const broken: number = from + answered.broken;
     const land: number = broken + thrown.land;
-    if (land > duration)
+    // Phases sized on `response` sum the same seconds in another order, so a
+    // landing within rounding of their end is in them.
+    if (land > duration + 1e-9 * Math.max(1, duration))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "phases",
@@ -368,22 +373,12 @@ export namespace AutoMovieMotionHumanForce {
         reason: `the thrown body lands at ${land.toFixed(3)} s, after the phases end at ${duration.toFixed(3)} s`,
         fix: "size the phases on `AutoMovieMotionHumanForce.response` with the fulcrum",
       });
-    const modifier: IAutoMovieMotionHumanModifier = {
-      name: `force.pivot ${props.by}`,
-      stage: "layer",
+    const primitive: IAutoMovieMotionHumanPrimitive = {
       channels: CHANNELS,
-      influence: { from: broken, to: duration, rise: 0, fall: 0, peak: 1 },
-      write: (
-        write: IAutoMovieMotionHumanModifier.IWrite,
-      ): IAutoMovieMotionHumanPosture =>
-        thrown.posture(write.seconds - broken),
-    };
-    return AutoMovieMotionHumanAuthoring.part({
-      modifiers: [modifier],
-      events: [
-        { name: "release", share: (broken + thrown.release) / duration },
-        { name: "land", share: land / duration },
-      ],
+      from: broken,
+      to: duration,
+      // The rigid body is the throw's alone: it reads nothing it is given.
+      reads: { type: "fixed", channels: [] },
       contacts: [
         {
           part: "back",
@@ -393,6 +388,17 @@ export namespace AutoMovieMotionHumanForce {
           to: (broken + thrown.release) / duration,
           support: { kind: "person", subject: props.by, region: props.fulcrum },
         },
+      ],
+      write: (
+        _posture: IAutoMovieMotionHumanPosture,
+        seconds: number,
+      ): IAutoMovieMotionHumanPosture => thrown.posture(seconds - broken),
+    };
+    return AutoMovieMotionHumanAuthoring.part({
+      primitives: [primitive],
+      events: [
+        { name: "release", share: (broken + thrown.release) / duration },
+        { name: "land", share: land / duration },
       ],
     });
   }
@@ -510,7 +516,7 @@ function horizontal(direction: IAutoMovieVector3): IAutoMovieVector3 {
 }
 
 /*
- * Every channel, which a thrown body's rigid turn and flight write.
+ * Every channel, which a thrown body's rigid turn and flight claim.
  */
 const CHANNELS: readonly AutoMovieMotionHumanChannel[] = [
   "root",

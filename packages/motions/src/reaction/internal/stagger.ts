@@ -22,7 +22,7 @@ import type {
 
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
@@ -152,18 +152,21 @@ export namespace stagger {
    * Cancel table: a stagger flows into a guard or a knockdown.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      guard: ["fromStroke", "smooth"],
-      knockdown: ["anytime", "quick"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "guard", window: "fromStroke", blend: "smooth" },
+        { target: "knockdown", window: "anytime", blend: "quick" },
+      ],
     });
 
   /*
    * A reaction interrupts whatever the body was doing, at any instant, as a
    * reflex.
    */
-  export const accepts: IAutoMovieMotionHumanActionLaw["accepts"] = {
-    any: [AutoMovieMotionHumanInterrupt.row("anytime", "reflex")],
-  };
+  export const accepts: IAutoMovieMotionHumanActionLaw["accepts"] =
+    AutoMovieMotionHumanCut.table({
+      rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+    });
 
   /*
    * A forward recovery step's landing after the push (`staggerBounds.LANDING`),

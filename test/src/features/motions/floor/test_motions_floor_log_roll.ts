@@ -13,7 +13,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { lieDown } from "../../../../../packages/motions/src/floor/internal/lieDown";
+import { lieDownPoses } from "../../../../../packages/motions/src/compose/floor/lieDownPoses";
 import { logRoll } from "../../../../../packages/motions/src/floor/internal/logRoll";
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -46,7 +46,7 @@ export async function test_motions_floor_log_roll(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
   const yaw: number = 31;
   const entry: IAutoMovieMotionHumanPosture = {
-    ...lieDown.POSES.supine,
+    ...lieDownPoses.POSES.supine,
     ...AutoMovieMotionHumanPose.lying({ yaw, turn: 0 }),
     root: { x: 0.3, y: 0, z: -0.7 },
     limbs: {},

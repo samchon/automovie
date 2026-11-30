@@ -11,7 +11,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { lieDown } from "../../../../../packages/motions/src/floor/internal/lieDown";
+import { lieDownPoses } from "../../../../../packages/motions/src/compose/floor/lieDownPoses";
 import { pullCover } from "../../../../../packages/motions/src/floor/internal/pullCover";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -36,7 +36,7 @@ export async function test_motions_floor_pull_cover(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   function lying(turn: number): IAutoMovieMotionHumanPosture {
     return {
-      ...lieDown.POSES.supine,
+      ...lieDownPoses.POSES.supine,
       ...AutoMovieMotionHumanPose.lying({ yaw: 0, turn }),
       root: { x: 0, y: 0.12, z: 0 },
       limbs: {},

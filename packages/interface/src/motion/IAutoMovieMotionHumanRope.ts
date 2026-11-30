@@ -53,9 +53,10 @@ export namespace IAutoMovieMotionHumanRope {
     style?: Descent;
 
     /**
-     * The fastest the hands may move down the rope, metres per second; 1 when
-     * absent. A move takes the larger of one beat (0.6 s, `ropeSupport.BEAT`)
-     * and twice the 0.45 arm length step (`ropeSupport.STEP`) over this speed:
+     * The fastest the hands may move down the rope, metres per second; the
+     * defaults key `rope.descent` when absent. A move takes the larger of one
+     * beat (`rope.beat`) and twice the step (`rope.step` arm lengths) over this
+     * speed:
      * a faster bound than the beat allows changes nothing, a slower one
      * stretches the descent. A controlled descent, not a slide.
      */

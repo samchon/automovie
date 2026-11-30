@@ -32,7 +32,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { floorEntry } from "../../compose/floor/floorEntry";
 import { getUpPoses } from "./getUpPoses";
-import { lieDown } from "./lieDown";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
  * Getting up from the floor to standing: from lying on the back or the front,
@@ -421,9 +421,9 @@ function symmetricFeet(
  * Prone key with both elbows near right angles as the palms take the press.
  */
 const PUSH: IAutoMovieMotionHumanLieDown.IPose = {
-  ...lieDown.POSES.prone,
+  ...lieDownPoses.POSES.prone,
   joints: {
-    ...lieDown.POSES.prone.joints,
+    ...lieDownPoses.POSES.prone.joints,
     leftLowerArm: [90, 0, 0],
     rightLowerArm: [90, 0, 0],
   },

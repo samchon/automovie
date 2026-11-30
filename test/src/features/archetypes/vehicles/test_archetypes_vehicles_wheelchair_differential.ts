@@ -23,10 +23,10 @@ import { nclose } from "../../internal/nclose";
  *
  * Scenarios:
  *
- * 1. A wheelchair on a timed course that bends left: at shuffled, repeated
- *    reads, `rightSpin − leftSpin` equals `w · Δψ · 360 / (π D)` degrees,
- *    wrapped into one turn, with `w` the drawn track and `Δψ` the heading swept
- *    since the start.
+ * 1. A wheelchair on a timed course that bends left: at shuffled, repeated reads,
+ *    `rightSpin − leftSpin` equals `w · Δψ · 360 / (π D)` degrees, wrapped into
+ *    one turn, with `w` the drawn track and `Δψ` the heading swept since the
+ *    start.
  * 2. The sheet names the two drawn rear spins at the drawn wheel radius, and its
  *    root lies on the rear axle's line.
  *

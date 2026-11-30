@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
 
 /*
@@ -92,15 +93,20 @@ export function motionHumanMeetingShare(
     { x: 0, y: 1, z: 0 },
     meeting.frame.yaw,
   );
+  // The meeting keeps its contacts and normals in its own frame; each role's
+  // frame is in the world.
   const frames: Record<string, IAutoMovieRigidTransform> = {};
-  for (const [name, point] of Object.entries(meeting.contacts)) {
+  for (const [name, local] of Object.entries(meeting.contacts)) {
     const normal: IAutoMovieVector3 | undefined = meeting.normals?.[name];
     frames[name] = {
-      position: point,
+      position: HumanFrame.point(meeting.frame, local),
       rotation:
         normal === undefined
           ? heading
-          : AutoMovieEngineQuaternion.multiply(arc(normal), heading),
+          : AutoMovieEngineQuaternion.multiply(
+              arc(AutoMovieEngineQuaternion.rotateVector(heading, normal)),
+              heading,
+            ),
     };
   }
   return { meeting, frames, at: meeting.instants.stroke - context.start };

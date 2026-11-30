@@ -190,6 +190,9 @@ export namespace IAutoMovieMotionHumanForce {
      */
     onset: number;
 
+    /** When the pull ends: the first of its forces to end. */
+    ends: number;
+
     /** When a resisted body's counter-lean is full: one pendulum time `1 / ω` past the onset. */
     braced: number;
 

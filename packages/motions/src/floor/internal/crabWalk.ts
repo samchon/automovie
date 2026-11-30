@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { crabWalkBounds } from "./crabWalkBounds";
@@ -57,7 +57,7 @@ export namespace crabWalk {
         window: { start: "settled", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
   };

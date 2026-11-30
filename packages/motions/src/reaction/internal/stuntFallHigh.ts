@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
-import { lieDown } from "../../floor/internal/lieDown";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
@@ -109,9 +109,9 @@ export function stuntFallHigh(
   const lying: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0, z: 0 },
     yaw,
-    pitch: lieDown.POSES.supine.pitch,
-    roll: lieDown.POSES.supine.roll,
-    joints: lieDown.POSES.supine.joints,
+    pitch: lieDownPoses.POSES.supine.pitch,
+    roll: lieDownPoses.POSES.supine.roll,
+    joints: lieDownPoses.POSES.supine.joints,
     limbs: {},
   };
   const flatOffset: IAutoMovieVector3 = stuntFallPose.offset(body, lying);

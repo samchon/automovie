@@ -21,7 +21,7 @@ import type {
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -70,11 +70,13 @@ export namespace AutoMovieMotionHumanRacket {
    * Cancel table.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      racket: ["fromStrokeEnd", "quick"],
-      walk: ["fromRelax", "smooth"],
-      run: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "racket", window: "fromStrokeEnd", blend: "quick" },
+        { target: "walk", window: "fromRelax", blend: "smooth" },
+        { target: "run", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*

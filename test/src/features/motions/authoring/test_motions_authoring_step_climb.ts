@@ -30,10 +30,11 @@ const ROUNDING: number = 1e-9;
 const LANDING: number = 0.001;
 
 /**
- * The hip height the stair cadence is stated at, metres: the walk's reference
- * hip (0.93 m), of which the cadence scales by the square root.
+ * The hip height the stair cadence is stated at, metres: Winter's
+ * greater-trochanter height, 0.530 of stature, of the 175.3 cm mean adult US
+ * male (Fryar et al. 2021), about 0.93 m.
  */
-const REFERENCE_HIP: number = 0.93;
+const REFERENCE_HIP: number = 0.53 * 1.753;
 
 /**
  * `AutoMovieMotionHumanStep.climbing` times a flight of stairs in closed form,
@@ -44,7 +45,7 @@ const REFERENCE_HIP: number = 0.93;
  * Scenarios:
  *
  * 1. Over every stored body, four treads take five steps step over step and
- *    eight step by step, each `60 / 90 x sqrt(hip / 0.93)` seconds (90 steps a
+ *    eight step by step, each `60 / 90 x sqrt(hip / 0.929)` seconds (90 steps a
  *    minute, Mian et al. 2007, scaled by dynamic similarity), and the settle is
  *    the `stairs.settle` default's 0.3 of a step.
  * 2. An act of the climb and its settle on the entry stance: the events

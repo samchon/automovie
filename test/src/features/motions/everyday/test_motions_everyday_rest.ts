@@ -11,7 +11,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { rest, restGoal } from "../../../../../packages/motions/src/everyday/internal/rest";
+import { rest } from "../../../../../packages/motions/src/everyday/internal/rest";
+import { restGoal } from "../../../../../packages/motions/src/everyday/internal/restGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";

@@ -713,10 +713,13 @@ export function planSelectiveSetDown(
   // palm grip's turn for the pinch chosen, and the landing's heading; the
   // turns chosen before it as chosen. Each family names its own course, until
   // the plan-level choice reads the three as one.
+  // The leg a second falls in; the last leg holds past its end.
+  function legAt(t: number): ILeg {
+    for (const candidate of legs) if (t <= candidate.to) return candidate;
+    return legs[legs.length - 1]!;
+  }
   function aimedAt(t: number, at: IChoice): IAutoMovieHumanLimbGoal {
-    const current: ILeg =
-      legs.find((candidate: ILeg): boolean => t <= candidate.to) ??
-      legs[legs.length - 1]!;
+    const current: ILeg = legAt(t);
     return goal(current.wrist(t - current.from, keysAt(at)));
   }
   function aimed(t: number): IAutoMovieHumanLimbGoal {
@@ -773,9 +776,7 @@ export function planSelectiveSetDown(
     seconds: number,
   ): IAutoMovieMotionHumanPosture => {
     const t: number = Math.min(duration, Math.max(0, seconds));
-    const current: ILeg =
-      legs.find((candidate: ILeg): boolean => t <= candidate.to) ??
-      legs[legs.length - 1]!;
+    const current: ILeg = legAt(t);
     const shown: IAutoMovieMotionHumanPosture = fingered(
       lowered(
         1,

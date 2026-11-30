@@ -22,7 +22,7 @@ import { HUMAN_THROWCATCH_TWO_HAND_CATCH } from "../lexicon/presets/HUMAN_THROWC
 import { HUMAN_THROWCATCH_UNDERARM_PITCH } from "../lexicon/presets/HUMAN_THROWCATCH_UNDERARM_PITCH";
 import { HumanBallPlay as HumanBallPlaySource } from "../sport/internal/HumanBallPlay";
 import { ballSport as ballSportLaw } from "../sport/internal/ballSport";
-import { dribblePush as dribblePushLaw } from "../sport/internal/dribblePush";
+import { dribble as dribbleLaw } from "../sport/internal/dribble";
 import { dunk as dunkLaw } from "../sport/internal/dunk";
 import { fieldThrow as fieldThrowLaw } from "../sport/internal/fieldThrow";
 import { stickBall as stickBallLaw } from "../sport/internal/stickBall";
@@ -58,7 +58,7 @@ import { throwObject as throwObjectLaw } from "../throwing/internal/throwObject"
  *   interception of `stageCatch`, whose hand meets the ball on its actual
  *   flight at the authored instant, hands the same ball straight back instead
  *   of closing on it.
- * - `dribblePush`: Pushing a court ball down while a walk or run carries the body
+ * - `dribble`: Dribbling a held court ball while a walk or run carries the body
  *   on the ground.
  * - `dunk`: Dunking a held basketball from the take-off plant, hanging from the
  *   ring and landing.
@@ -471,22 +471,20 @@ export namespace AutoMovieMotionHumanThrowCatch {
     stageDeflectLaw;
 
   /**
-   * Push a court ball down while a walk or run carries the body on the ground.
-   * Supply this law to `AutoMovieMotionHumanChain.extend` and to the
-   * performance's `laws`, then place the action over the gait.
+   * Dribble a held court ball while a walk or run carries the body on the
+   * ground: the hand pushes the ball down, the floor bounces it back, and the
+   * same hand takes it beside the hip and pushes again, `count` times, holding
+   * it after the last bounce. Each push is solved from where the hand takes the
+   * ball back and the ball's restitution. Supply this law to
+   * `AutoMovieMotionHumanChain.extend` and to the performance's `laws`, then
+   * place the action over the gait.
    *
-   * The first push continues the displayed holding arm and its finger pose. It
-   * opens the sole holding hand and launches the sphere from that grip. An
-   * anchored push fits a palm to the top of the rising ball at the given
-   * seconds after its preceding release. That touch publishes a new flight at
-   * the same ball frame. Use a staged catch after the last push to gather the
-   * ball.
-   *
-   * A missing holder, incompatible carrier, obstructed interception or changed
-   * final incoming frame or missed fitted palm refuses the action.
+   * A carrier that is no ground walk or run, a count that is not a positive
+   * whole number, a ball the hand does not hold or one without a restitution
+   * refuses the action.
    */
-  export const dribblePush: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBallSport.IDribblePush> =
-    dribblePushLaw;
+  export const dribble: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBallSport.IDribble> =
+    dribbleLaw;
 
   /**
    * Dunk a held basketball from the take-off plant: the body loads, leaps on

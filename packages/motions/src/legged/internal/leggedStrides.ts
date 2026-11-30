@@ -30,7 +30,9 @@ import { leggedTable } from "./leggedTable";
  * stays between the two gaits' steady swings, or as near them as the patterns
  * allow: a swing is the stride less the duty factor, so a change of the
  * Hildebrand phases and duties bounds the swing that crosses it by the two
- * gaits' own values (Hildebrand 1965, 1977). A cue's change of gait takes
+ * gaits' own values (Hildebrand 1965, 1977). Swings are timed in seconds, each
+ * gait's turns read at its own clock's period at the boundary, since the two
+ * gaits' strides differ in length. A cue's change of gait takes
  * effect at the cue's start: the stride whose end lies within half a stride of
  * it ends there instead, which fixes `σ`, and only the copies are chosen. A
  * change of lead alone keeps the stride: it swaps every foot at once, in the
@@ -171,11 +173,20 @@ export namespace leggedStrides {
         (previous.gait !== gait || previous.lead !== lead)
       ) {
         const changed: boolean = previous.gait !== gait;
+        // Seconds per turn of each gait's clock at the boundary: a swing
+        // across the change is timed in seconds, not in either clock's turns.
+        const before: number = previous.cycle.period(t);
+        const after: number = clock(gait).period(t);
+        const periods: IPeriods =
+          Number.isFinite(before) && Number.isFinite(after)
+            ? { from: before, to: after }
+            : { from: 1, to: 1 };
         const chosen: IShift = shift(
           previous.slots,
           target,
           changed,
           cued ? previous.span - 1 : undefined,
+          periods,
         );
         if (!cued && chosen.sigma !== 0) {
           previous.span = 1 + chosen.sigma;
@@ -194,9 +205,12 @@ export namespace leggedStrides {
                 leggedTable.leaded(reading, gait)
               ? props.direct
               : props.dissociating,
+          // Each foot's next touchdown under the old gait, in turns of the new
+          // gait's clock from the new stride's start.
           from: previous.slots.map(
             (slot: leggedTable.ISlot): leggedTable.ISlot => ({
-              touchdown: slot.touchdown - chosen.sigma,
+              touchdown:
+                ((slot.touchdown - chosen.sigma) * periods.from) / periods.to,
               duty: slot.duty,
             }),
           ),
@@ -342,6 +356,12 @@ export namespace leggedStrides {
     to: number[];
   }
 
+  /* Seconds per turn of the old and the new gait's clocks at a boundary. */
+  interface IPeriods {
+    from: number;
+    to: number;
+  }
+
   /* The chosen stride shift and each foot's new touchdown. */
   interface IShift {
     sigma: number;
@@ -397,16 +417,26 @@ export namespace leggedStrides {
     to: readonly leggedTable.ISlot[],
     changed: boolean,
     forced: number | undefined,
+    periods: IPeriods,
   ): IShift {
-    // The swing across the change for a shift and a new touchdown copy.
+    // The swing across the change for a shift and a new touchdown copy,
+    // seconds: from the old lift-off, `touchdown + duty` turns of the old
+    // clock into the old stride, to the new touchdown, `touchdown` turns of
+    // the new clock after the boundary at `1 + sigma` old turns.
     function swing(e: number, sigma: number, touchdown: number): number {
-      return 1 + sigma + touchdown - from[e]!.touchdown - from[e]!.duty;
+      return (
+        touchdown * periods.to -
+        (from[e]!.touchdown + from[e]!.duty - 1 - sigma) * periods.from
+      );
+    }
+    // Each gait's steady swing, seconds: its stride less its stance.
+    function steady(e: number): [number, number] {
+      return [(1 - from[e]!.duty) * periods.from, (1 - to[e]!.duty) * periods.to];
     }
     function stray(e: number, sigma: number, touchdown: number): number {
-      const low: number = Math.min(1 - from[e]!.duty, 1 - to[e]!.duty);
-      const high: number = Math.max(1 - from[e]!.duty, 1 - to[e]!.duty);
+      const [a, b]: [number, number] = steady(e);
       const value: number = swing(e, sigma, touchdown);
-      return Math.max(0, low - value, value - high);
+      return Math.max(0, Math.min(a, b) - value, value - Math.max(a, b));
     }
     function best(e: number, sigma: number): number {
       let chosen: number = to[e]!.touchdown;
@@ -426,11 +456,12 @@ export namespace leggedStrides {
     }
     const candidates: number[] = [forced ?? 0];
     if (changed && forced === undefined)
-      from.forEach((slot: leggedTable.ISlot, e: number): void => {
+      from.forEach((_: leggedTable.ISlot, e: number): void => {
         for (const whole of [-1, 0, 1]) {
+          // The swing grows by one old period per turn of shift.
           const natural: number = swing(e, 0, to[e]!.touchdown + whole);
-          for (const bound of [1 - slot.duty, 1 - to[e]!.duty]) {
-            const sigma: number = bound - natural;
+          for (const bound of steady(e)) {
+            const sigma: number = (bound - natural) / periods.from;
             if (Math.abs(sigma) <= 0.5) candidates.push(sigma);
           }
         }

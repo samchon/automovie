@@ -9,7 +9,7 @@ import type {
 import { AutoMovieMotionHumanPose } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { lieDown } from "../../../../../packages/motions/src/floor/internal/lieDown";
+import { lieDownPoses } from "../../../../../packages/motions/src/compose/floor/lieDownPoses";
 import { turnOver } from "../../../../../packages/motions/src/floor/internal/turnOver";
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -40,7 +40,7 @@ export async function test_motions_floor_turn_over(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   function lying(turn: number): IAutoMovieMotionHumanPosture {
     return {
-      ...lieDown.POSES.supine,
+      ...lieDownPoses.POSES.supine,
       ...AutoMovieMotionHumanPose.lying({ yaw: 20, turn }),
       root: { x: 0.4, y: 0, z: -0.3 },
       limbs: {},

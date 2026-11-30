@@ -4,6 +4,8 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
+import { humanPreparationReads } from "./humanPreparationReads";
+
 /*
  * Every grip and worn/mounted span on one prop in film order: the spans the
  * performance prepared (`IAutoMovieMotionHumanPerformanceState.grips`), or,
@@ -80,6 +82,7 @@ function collect(
       ...person.segments,
       ...person.overlays,
     ];
+    const spans: number = out.length + worn.length;
     for (const segment of segments)
       for (const w of segment.plan.wears ?? [])
         if (w.prop === subject) {
@@ -121,6 +124,9 @@ function collect(
           from: held.from,
           to: held.until,
           ...(held.capture === undefined ? {} : { capture: held.capture }),
+          // A prop held from the film's start keeps the offset its grasp
+          // resolved; any other is seated where the hand closed on it.
+          ...(held.offset === undefined ? {} : { offset: held.offset }),
         });
     for (const segment of segments)
       for (const c of segment.plan.contacts)
@@ -148,6 +154,10 @@ function collect(
               ...(c.inHand === undefined ? {} : { inHand: c.inHand }),
             });
         }
+    // A span is that performer's action as placed: a read of them for the
+    // preparation that traces its readers.
+    if (out.length + worn.length !== spans)
+      humanPreparationReads.performer(self, person.performer.subject);
   }
 
   // A worn span lasts until the first grip, wear or mount that starts

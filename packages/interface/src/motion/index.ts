@@ -334,7 +334,6 @@ export type * from "./IAutoMovieMotionHumanLieTogether";
 export type * from "./IAutoMovieMotionHumanPullCover";
 export type * from "./IAutoMovieMotionHumanClinch";
 export type * from "./IAutoMovieMotionHumanForceResponse";
-export type * from "./IAutoMovieMotionHumanForceThrow";
 export type * from "./IAutoMovieMotionHumanKuzushi";
 export type * from "./IAutoMovieMotionHumanDisarm";
 export type * from "./IAutoMovieMotionHumanHostageHold";

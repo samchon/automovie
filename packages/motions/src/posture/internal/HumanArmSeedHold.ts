@@ -15,6 +15,7 @@ import { HumanArmSeedInstant } from "./HumanArmSeedInstant";
 import { HumanArmSeedRestarts } from "./HumanArmSeedRestarts";
 import { HumanArmSeedStarts } from "./HumanArmSeedStarts";
 import { HumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
+import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
 import { HumanArmWristShell } from "./HumanArmWristShell";
@@ -44,8 +45,19 @@ export function HumanArmSeedHold(
   const around: number[] = [k - 1, k, Math.min(k + 1, context.n - 1)];
   // The instant's context, its sites the problem's own or, for a
   // continuation (`HumanArmSeedContinuation`), each arm's moved one.
+  // The problem's own sites read the prepared context's rows at those
+  // waypoints where they are the ones a fresh still context would read
+  // (`HumanArmTrajectoryContext.still`); moved sites are read afresh.
   function pointAt(moved?: (M.ISite | undefined)[]): M.IContext {
-    return HumanArmSeedInstant(problem, around, moved);
+    const kept: M.IContext | undefined =
+      moved === undefined &&
+      context.n === problem.times.length &&
+      around.every(
+        (j: number): boolean => context.times[j] === problem.times[j],
+      )
+        ? HumanArmTrajectoryContext.still(context, around)
+        : undefined;
+    return kept ?? HumanArmSeedInstant(problem, around, moved);
   }
   const point: M.IContext = pointAt();
   // One deterministic attempt from each seed the caller has, in turn: the

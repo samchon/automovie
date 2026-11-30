@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
-import { lieDown } from "../../floor/internal/lieDown";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -151,7 +151,7 @@ export function planSkydive(
     }
     return AutoMovieEngineMotionSampling.minimumJerkShare(w);
   }
-  const lying: IAutoMovieMotionHumanLieDown.IPose = lieDown.POSES.lateralLeft;
+  const lying: IAutoMovieMotionHumanLieDown.IPose = lieDownPoses.POSES.lateralLeft;
   const keys: skydivePoses.IKey[] = [
     { at: 0, pose: skydivePoses.FLARE },
     ...skydivePoses.PLF,

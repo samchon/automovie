@@ -108,6 +108,7 @@ export function prepareHumanPerformance(
       for (const held of person.holds)
         if (
           held.carry === undefined &&
+          held.source !== undefined &&
           Math.max(held.from, held.source.end) <= segment.end + 1e-9
         )
           held.carry = HumanSegmentCarry.capture(person, held);

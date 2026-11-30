@@ -406,10 +406,12 @@ export namespace HumanCarriedCouplingCouple {
         );
       }
       const options: readonly Grip[] = second.keyed.grips;
+      // A keyed role always lists at least one grip.
+      const first: Grip = options[0]!;
       besides.push({
         role: roles.SECOND,
         row: second.keyed.row,
-        held: options.find(reaches) ?? options[0]!,
+        held: options.find(reaches) ?? first,
         seats: second.keyed.seats ?? [],
       });
     }

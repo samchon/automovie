@@ -389,4 +389,5 @@ const POSTURE: Write<IAutoMovieMotionHumanPosture> =
       out: IWriter,
       value: NonNullable<IAutoMovieMotionHumanPosture["digits"]>,
     ): void => record(out, value, DIGIT),
+    compression: NUMBER,
   });

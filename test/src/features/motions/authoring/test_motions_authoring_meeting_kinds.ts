@@ -166,15 +166,21 @@ export async function test_motions_authoring_meeting_kinds(): Promise<void> {
       reach(shake.second),
   ];
   TestValidator.predicate(
-    `the handshake's one contact sits at the mean waist height at equal shares (${shares[0].toFixed(4)}, ${shares[1].toFixed(4)})`,
+    "both roles and both performers read one contact",
     vclose(shake.a.frames.responder!.position, point, 0) &&
-      vclose(shake.b.frames.initiator!.position, point, 0) &&
-      vclose(swapped.a.frames.responder!.position, point, 1e-9) &&
-      nclose(
-        point.y,
-        (tall.measure.waistHeight + small.measure.waistHeight) / 2,
-        1e-9,
-      ) &&
+      vclose(shake.b.frames.initiator!.position, point, 0),
+  );
+  TestValidator.predicate(
+    `swapping the roles keeps the contact (${JSON.stringify(swapped.a.frames.responder!.position)} vs ${JSON.stringify(point)})`,
+    vclose(swapped.a.frames.responder!.position, point, 1e-9),
+  );
+  TestValidator.predicate(
+    `the contact sits at the mean waist height at equal shares (y ${point.y}, shares ${shares[0]}, ${shares[1]})`,
+    nclose(
+      point.y,
+      (tall.measure.waistHeight + small.measure.waistHeight) / 2,
+      1e-9,
+    ) &&
       nclose(shares[0], shares[1], 1e-9) &&
       shares[0] < 1,
   );

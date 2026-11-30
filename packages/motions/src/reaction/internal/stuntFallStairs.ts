@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lieDown } from "../../floor/internal/lieDown";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -166,13 +166,13 @@ export function stuntFallStairs(
     rightLowerArm: [30, 0, 0],
   };
   const lying: IAutoMovieMotionHumanPosture = pose(
-    p.slide === true ? lieDown.POSES.sit : lieDown.POSES.supine,
+    p.slide === true ? lieDownPoses.POSES.sit : lieDownPoses.POSES.supine,
   );
   const resting: IAutoMovieMotionHumanPosture =
     p.slide === true
       ? lying
       : { ...lying, joints: { ...lying.joints, ...braced } };
-  const rolled: IAutoMovieMotionHumanPosture = pose(lieDown.POSES.lateralLeft);
+  const rolled: IAutoMovieMotionHumanPosture = pose(lieDownPoses.POSES.lateralLeft);
   const side: IAutoMovieMotionHumanPosture = {
     ...rolled,
     joints: { ...rolled.joints, ...braced },

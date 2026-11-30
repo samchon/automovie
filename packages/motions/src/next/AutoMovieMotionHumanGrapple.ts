@@ -1,6 +1,5 @@
 import { AutoMovieMotionHumanForce } from "../authoring/AutoMovieMotionHumanForce";
 import { HumanForceResponse as HumanForceResponseLaw } from "../grappling/internal/HumanForceResponse";
-import { HumanForceThrow as HumanForceThrowLaw } from "../grappling/internal/HumanForceThrow";
 import { HumanForceTrunk as HumanForceTrunkLaw } from "../grappling/internal/HumanForceTrunk";
 import { clinch as clinchLaw } from "../grappling/internal/clinch";
 import { grapple as grappleLaw } from "../grappling/internal/grapple";
@@ -33,9 +32,6 @@ import { lungeGrab as lungeGrabLaw } from "../touch/internal/lungeGrab";
  * - `forceExchange`: The mechanics of a force exchanged through grips: a pull
  *   that draws a partner off balance (kuzushi), the counter-lean that resists
  *   it, and a throw's rotation about the thrower's fulcrum.
- * - `forceThrow`: The throw of a pulled body whose base has broken: the swing
- *   over the thrower's fulcrum, the release where the centre comes level with
- *   it and the flight to the landing, for `HumanForceResponse`'s `thrown`.
  * - `forceTrunk`: How far a torque through the arm bends a trunk that resists it:
  *   the share of the trunk's side-bending range at which its stiffness holds
  *   the torque, the share `HumanTrunkTurn.turned` takes.
@@ -254,17 +250,6 @@ export namespace AutoMovieMotionHumanGrapple {
    */
   export const JUDO_GRIP: typeof HUMAN_GRAPPLE_JUDO_GRIP =
     HUMAN_GRAPPLE_JUDO_GRIP;
-
-  /**
-   * The throw of a pulled body whose base has broken: the swing over the
-   * thrower's fulcrum, the release where the centre comes level with it and the
-   * flight to the landing, for `HumanForceResponse`'s `thrown`.
-   *
-   * First pass: the body is rigid in the pose it had when its base broke,
-   * through the swing and the flight; the swing's fulcrum is fixed at the
-   * thrower's placed region at that instant.
-   */
-  export import forceThrow = HumanForceThrowLaw;
 
   /**
    * How far a torque through the arm bends a trunk that resists it: the share

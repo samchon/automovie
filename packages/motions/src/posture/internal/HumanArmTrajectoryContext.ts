@@ -140,48 +140,89 @@ export namespace HumanArmTrajectoryContext {
       )
     )
       return undefined;
-
-    /*
-     * Read the same waypoint fields in the window's order.
-     */
-    function rows<T>(fields: readonly (readonly T[])[]): T[][] {
-      return fields.map((field: readonly T[]): T[] =>
-        frames.map((source: number): T => field[source]!),
-      );
-    }
-
-    return {
-      ...context,
-      n: frames.length,
-      still,
-      open,
-      times: frames.map((source: number): number => context.times[source]!),
-      frames: rows(context.frames),
-      sites: rows(context.sites),
-      normals: rows(context.normals),
-      touched: rows(context.touched),
-      siteHeights: rows(context.siteHeights),
-      reachable: rows(context.reachable),
-      allowed: (a: number, k: number, probe: number, shape: number): number =>
-        context.allowed(a, frames[k]!, probe, shape),
-      between: (a: number, k: number, probe: number, shape: number): number =>
-        context.between(a, frames[k]!, probe, shape),
-      grasped: (
-        a: number,
-        k: number,
-        own: M.Segment,
-        other: M.Segment,
-        shape: number,
-      ): number | undefined =>
-        context.grasped(a, frames[k]!, own, other, shape),
-      inside: (a: number, k: number, at: number, shape: number): number =>
-        context.inside(a, frames[k]!, at, shape),
-      lying: (a: number, k: number, own: M.Segment, bone: string): boolean =>
-        context.lying(a, frames[k]!, own, bone),
-      rested: (a: number, k: number, probe: number, bone: string): boolean =>
-        context.rested(a, frames[k]!, probe, bone),
-    };
+    return projected(context, frames, still, open);
   }
+
+  /*
+   * A still context of a few waypoints of a prepared context, as building it
+   * from their seconds, bases and sites would give it (`HumanArmSeedInstant`):
+   * the same waypoint geometry and pair allowances, on the still clock, no
+   * pace and no stretch beyond. A still context reads its last waypoint
+   * against the back arm and every other against the rest, so its rows equal
+   * the prepared ones wherever the references agree: where the window keeps
+   * them (`window`), or where every arm's back is its rest, when every
+   * waypoint reads the same arm whichever reference it takes.
+   * Parameter context: The prepared context.
+   * Parameter frames: The waypoints' indices in it, in order.
+   * Returns: The still context, or none where a reference differs.
+   */
+  export function still(
+    context: M.IContext,
+    frames: readonly number[],
+  ): M.IContext | undefined {
+    const same: boolean = context.rest.every(
+      (rest: readonly number[], a: number): boolean =>
+        rest.length === context.back[a]!.length &&
+        rest.every((v: number, d: number): boolean => v === context.back[a]![d]),
+    );
+    const read: M.IContext | undefined = same
+      ? projected(context, frames, true, false)
+      : window(context, frames, true);
+    if (read === undefined) return undefined;
+    const { beyond: _beyond, ...rest } = read;
+    return { ...rest, speed: (): number => Infinity };
+  }
+}
+
+/*
+ * The prepared context's waypoint fields read at a window of its waypoints.
+ */
+function projected(
+  context: M.IContext,
+  frames: readonly number[],
+  still: boolean,
+  open: boolean,
+): M.IContext {
+  /*
+   * Read the same waypoint fields in the window's order.
+   */
+  function rows<T>(fields: readonly (readonly T[])[]): T[][] {
+    return fields.map((field: readonly T[]): T[] =>
+      frames.map((source: number): T => field[source]!),
+    );
+  }
+
+  return {
+    ...context,
+    n: frames.length,
+    still,
+    open,
+    times: frames.map((source: number): number => context.times[source]!),
+    frames: rows(context.frames),
+    sites: rows(context.sites),
+    normals: rows(context.normals),
+    touched: rows(context.touched),
+    siteHeights: rows(context.siteHeights),
+    reachable: rows(context.reachable),
+    allowed: (a: number, k: number, probe: number, shape: number): number =>
+      context.allowed(a, frames[k]!, probe, shape),
+    between: (a: number, k: number, probe: number, shape: number): number =>
+      context.between(a, frames[k]!, probe, shape),
+    grasped: (
+      a: number,
+      k: number,
+      own: M.Segment,
+      other: M.Segment,
+      shape: number,
+    ): number | undefined =>
+      context.grasped(a, frames[k]!, own, other, shape),
+    inside: (a: number, k: number, at: number, shape: number): number =>
+      context.inside(a, frames[k]!, at, shape),
+    lying: (a: number, k: number, own: M.Segment, bone: string): boolean =>
+      context.lying(a, frames[k]!, own, bone),
+    rested: (a: number, k: number, probe: number, bone: string): boolean =>
+      context.rested(a, frames[k]!, probe, bone),
+  };
 }
 
 /*

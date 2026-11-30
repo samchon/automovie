@@ -141,6 +141,12 @@ const RAD2DEG: number = 180 / Math.PI;
 const GIMBAL_COSINE_EPSILON: number = Math.sqrt(Number.EPSILON);
 
 /*
+ * The rotated axes' nine cells `extract` reads, shared by every call: each
+ * call writes all nine and reads them before it hands its angles to `lift`.
+ */
+const COLUMNS: Float64Array = new Float64Array(9);
+
+/*
  * The axis rotated by `q`, `readRotatedVector`'s expressions, into three cells
  * from `offset`.
  */
@@ -191,8 +197,9 @@ function extract(
   const { handed, twistAxis }: IHandedness = handednessOf(basis);
 
   // The three rotated axes in nine cells: every dot below reads them before
-  // `lift` runs.
-  const columns: Float64Array = new Float64Array(9);
+  // `lift` runs, so one module buffer serves every call, a nested one from
+  // `lift` included, without a per-call allocation.
+  const columns: Float64Array = COLUMNS;
   rotateInto(q, basis.flexion, columns, 0);
   rotateInto(q, basis.abduction, columns, 3);
   rotateInto(q, twistAxis, columns, 6);
@@ -454,17 +461,21 @@ function handednessOf(basis: IAutoMovieJointAxes): IHandedness {
   // Right-handedness of the basis: +1 when flex × abd = +twist. A left-handed
   // triple is made right-handed by extracting against −twist, then negating the
   // recovered twist (a rotation about −t by θ is one about t by −θ).
-  const handed: 1 | -1 =
-    AutoMovieEngineVector3.dot(
-      basis.twist,
-      AutoMovieEngineVector3.cross(basis.flexion, basis.abduction),
-    ) >= 0
-      ? 1
-      : -1;
-  return {
-    handed,
-    twistAxis: AutoMovieEngineVector3.scale(basis.twist, handed),
-  };
+  // The triple product t · (f × a), read in the cross product's and the dot's
+  // own order, so the sign is the one those owners give.
+  const f: IAutoMovieVector3 = basis.flexion;
+  const a: IAutoMovieVector3 = basis.abduction;
+  const t: IAutoMovieVector3 = basis.twist;
+  const triple: number =
+    t.x * (f.y * a.z - f.z * a.y) +
+    t.y * (f.z * a.x - f.x * a.z) +
+    t.z * (f.x * a.y - f.y * a.x);
+  // A right-handed basis, the common case, extracts against its own twist
+  // axis (scaling by 1 changes no component), so only a left-handed one
+  // forms a vector.
+  return triple >= 0
+    ? { handed: 1, twistAxis: t }
+    : { handed: -1, twistAxis: AutoMovieEngineVector3.scale(t, -1) };
 }
 
 /*

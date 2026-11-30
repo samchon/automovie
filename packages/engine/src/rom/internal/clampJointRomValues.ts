@@ -134,11 +134,17 @@ function project(
       range.frame,
     );
     // A joint on the range's edge within a rounding error is inside, so a
-    // clamped joint clamps to itself.
-    if (AutoMovieEngineSwingTwistRange.overshoot(q, constraint, range) <= EDGE)
+    // clamped joint clamps to itself. The rotation is read once for both the
+    // test and the projection.
+    const reading: IAutoMovieSwingTwistRange.IReading =
+      AutoMovieEngineSwingTwistRange.read(q, range);
+    if (
+      AutoMovieEngineSwingTwistRange.overshoot(q, constraint, range, reading) <=
+      EDGE
+    )
       return sanitized;
     const projected: IAutoMovieQuaternion =
-      AutoMovieEngineSwingTwistRange.project(q, constraint, range);
+      AutoMovieEngineSwingTwistRange.project(q, constraint, range, reading);
     const read: IAutoMovieResolvedJointAngles = decomposeJointRotation(
       projected,
       range.axes,

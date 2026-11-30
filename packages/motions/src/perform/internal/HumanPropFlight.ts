@@ -19,6 +19,7 @@ import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlightFrame } from "./HumanPropFlightFrame";
 import { HumanPropOutcome } from "./HumanPropOutcome";
 import { HumanPropSweep } from "./HumanPropSweep";
+import { humanPreparationReads } from "./humanPreparationReads";
 import { launchPropProjectile } from "./launchPropProjectile";
 
 /*
@@ -114,6 +115,9 @@ export namespace HumanPropFlight {
         if (self.resolving) filmEnd = Math.max(filmEnd, segment.end);
         for (const launch of segment.plan.launches ?? []) {
           if (launch.prop !== subject) continue;
+          // The launch is its performer's action as placed: a read of them
+          // for the preparation that traces its readers.
+          humanPreparationReads.performer(self, person.performer.subject);
           const seconds: number = segment.start + launch.seconds;
           if (
             seconds < segment.entryTime - 1e-9 ||
@@ -312,7 +316,7 @@ export namespace HumanPropFlight {
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         performer: grip.subject,
-        act: held.source.name,
+        act: held.source?.name ?? "the film's start",
         axis: "ball",
         value: subject,
         reason: `the final flight misses the staged interception at ${grip.from} s`,

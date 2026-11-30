@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotionHumanGroupDance,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { DanceFootwork } from "./DanceFootwork";
 import { dance } from "./dance";
@@ -39,11 +39,13 @@ export namespace groupDance {
    * Cancel table: from the last beat, into standing, walking or another dance.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      groupDance: ["fromRelax", "smooth"],
-      dance: ["fromRelax", "smooth"],
-      walk: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "groupDance", window: "fromRelax", blend: "smooth" },
+        { target: "dance", window: "fromRelax", blend: "smooth" },
+        { target: "walk", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*

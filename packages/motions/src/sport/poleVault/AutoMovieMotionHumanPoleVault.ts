@@ -23,7 +23,7 @@ import type {
 
 import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -103,8 +103,8 @@ export namespace AutoMovieMotionHumanPoleVault {
    * Cancel table: once lying, into rising.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      rise: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [{ target: "rise", window: "fromRelax", blend: "smooth" }],
     });
 
   /*

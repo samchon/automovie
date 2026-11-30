@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lieDown } from "../../floor/internal/lieDown";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { createHumanPostureRotation } from "../../posture/internal/createHumanPostureRotation";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -306,7 +306,7 @@ export function planVehicleHit(
   }
 
   // The lie: on the back, the head against the travel.
-  const supine: IAutoMovieMotionHumanLieDown.IPose = lieDown.POSES.supine;
+  const supine: IAutoMovieMotionHumanLieDown.IPose = lieDownPoses.POSES.supine;
   const heading: number =
     Math.hypot(vS.x, vS.z) > 0
       ? (Math.atan2(vS.x, vS.z) * 180) / Math.PI

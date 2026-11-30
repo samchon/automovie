@@ -20,7 +20,7 @@ import type {
 
 import { support } from "../../compose/locomotion/support";
 import { getUp } from "../../floor/internal/getUp";
-import { lieDown } from "../../floor/internal/lieDown";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
@@ -133,7 +133,7 @@ export function edgeRescueRescuer(
   // lying pose holds it: the reaching arm hangs below the top, over the lip.
   const low: number = stuntFallPose.lowest(context.body, {
     ...prone0,
-    joints: lieDown.POSES.prone.joints,
+    joints: lieDownPoses.POSES.prone.joints,
   });
   function surface(region: AutoMovieHumanoidRegion): IAutoMovieVector3 {
     const area: IAutoMovieMotionHumanActionContext["body"]["surfaces"]["regions"][AutoMovieHumanoidRegion] =
@@ -354,9 +354,9 @@ const KNEES: number = 0.12;
  * clear of the hips (provisional angles, degrees).
  */
 const REACHING: IAutoMovieMotionHumanLieDown.IPose = {
-  ...lieDown.POSES.prone,
+  ...lieDownPoses.POSES.prone,
   joints: {
-    ...lieDown.POSES.prone.joints,
+    ...lieDownPoses.POSES.prone.joints,
     rightUpperArm: [90, 0, 0],
     rightLowerArm: [10, 0, 0],
     leftUpperArm: [0, 25, 0],

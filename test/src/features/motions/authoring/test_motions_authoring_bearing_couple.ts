@@ -587,7 +587,7 @@ export function test_motions_authoring_bearing_couple(): void {
   const trio = (
     role: IAutoMovieMotionHumanBearing.CoupleRole,
     on: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieMotionHumanBearing.ICouple => ({
+  ): IAutoMovieMotionHumanBearing.ICouple<string> => ({
     ...props(role, on),
     partners: TRIO,
     key: SUPPORTED,

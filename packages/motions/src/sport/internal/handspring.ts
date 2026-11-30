@@ -23,7 +23,7 @@ import type {
 
 import { jump } from "../../compose/airborne/jump";
 import { stand } from "../../compose/locomotion/stand";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -87,11 +87,13 @@ export namespace handspring {
    * salto.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      walk: ["fromRelax", "smooth"],
-      handspring: ["fromRelax", "smooth"],
-      salto: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "walk", window: "fromRelax", blend: "smooth" },
+        { target: "handspring", window: "fromRelax", blend: "smooth" },
+        { target: "salto", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*

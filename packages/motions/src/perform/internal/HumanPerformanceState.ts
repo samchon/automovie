@@ -381,6 +381,18 @@ export class HumanPerformanceState {
         ),
       );
     }
+    // A prop held from the film's start names a performer the performance
+    // places.
+    for (const prop of this.props.values())
+      if (prop.held !== undefined && !this.people.has(prop.held.subject))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "participant",
+          axis: `props.${prop.subject}.held.subject`,
+          value: prop.held.subject,
+          feasible: { kind: "alternatives", values: [...this.people.keys()] },
+          reason: `no performer named ${prop.held.subject} holds ${prop.subject}`,
+          fix: "name a performer of this performance as the prop's holder",
+        });
     // Listed before anything is placed, so a law that reads another
     // person's path can tell a finished chain from one still to be placed,
     // and an action can read what its performer does next.

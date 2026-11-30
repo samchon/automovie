@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import "../internal/AutoMovieMotionHumanInterrupt";
 import { walk } from "./walk";
 import { RunData } from "./RunData";
 

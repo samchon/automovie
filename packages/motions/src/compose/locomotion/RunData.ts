@@ -1,12 +1,12 @@
-import { AutoMovieMotionHumanInterrupt } from "../internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 
 export namespace RunData {
   /*
    * Offset decay time of a cut out of a run into another locomotion or a stand,
    * seconds (a deliberate change of the whole body's action,
-   * `AutoMovieMotionHumanInterrupt.BLENDS.deliberate`).
+   * `AutoMovieMotionHumanCut.blend`).
    */
-  export const BLEND: number = AutoMovieMotionHumanInterrupt.BLENDS.deliberate;
+  export const BLEND: number = AutoMovieMotionHumanCut.blend("deliberate");
 
   /*
    * Offset decay time of a cut from a run into a jump, seconds (provisional).

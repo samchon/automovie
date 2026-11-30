@@ -856,7 +856,7 @@ function stages(
         if (limb === "leg")
           pendingAuthoringMember(
             "AutoMovieMotionHumanReach leg stroke stage",
-            "L30",
+            "K3",
             [context, stage],
           );
         const at: number = phases.at(stage.at);

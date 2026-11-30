@@ -206,14 +206,16 @@ export namespace AutoMovieEngineSwingTwistRange {
    * @param q The joint's rest-relative rotation.
    * @param constraint The constraint, with `swingTwist`.
    * @param joint The joint's axes and rest frame.
+   * @param reading `read(q, joint)` when the caller already has it, so a
+   *   caller that also projects reads the rotation once.
    * @returns Degrees; 0 inside the range.
    */
   export function overshoot(
     q: IAutoMovieQuaternion,
     constraint: IAutoMovieJointConstraint,
     joint: IPrepared,
+    reading: IAutoMovieSwingTwistRange.IReading = read(q, joint),
   ): number {
-    const reading: IAutoMovieSwingTwistRange.IReading = read(q, joint);
     const twist: IAutoMovieAngleRange = constraint.swingTwist!.twist;
     const turned: number = nearestAngleAlias(reading.twist, twist);
     return (
@@ -231,16 +233,18 @@ export namespace AutoMovieEngineSwingTwistRange {
    * @param q The joint's rest-relative rotation.
    * @param constraint The constraint, with `swingTwist`.
    * @param joint The joint's axes and rest frame.
+   * @param reading `read(q, joint)` when the caller already has it, so a
+   *   caller that measured the overshoot first reads the rotation once.
    * @returns The rotation in range.
    */
   export function project(
     q: IAutoMovieQuaternion,
     constraint: IAutoMovieJointConstraint,
     joint: IPrepared,
+    reading: IAutoMovieSwingTwistRange.IReading = read(q, joint),
   ): IAutoMovieQuaternion {
     const basis: IAutoMovieSwingTwistBasis.IBasis =
       AutoMovieEngineSwingTwistBasis.of(joint.axes);
-    const reading: IAutoMovieSwingTwistRange.IReading = read(q, joint);
     const interval: IAutoMovieAngleRange = constraint.swingTwist!.twist;
     const turned: number = nearestAngleAlias(reading.twist, interval);
     const twist: number = AutoMovieEngineSwingTwistBasis.clamp(

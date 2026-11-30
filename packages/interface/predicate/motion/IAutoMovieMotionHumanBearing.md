@@ -212,7 +212,7 @@ It holds only the tag.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The comment states that the body is laid on the floor, that the act then ends on a lying base the next action enters from, and names the side, supine when absent.
+The comment states that the body is laid on the floor and names the side, supine when absent.
 
 ## @evidence contracts/development/design.md#principled-representation
 

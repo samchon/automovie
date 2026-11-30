@@ -45,6 +45,10 @@ export namespace IAutoMovieMotionHumanDefault {
    * - `step.*`, `balance.*`: a step's length, its first share, its foot
    *   clearance, a footwork step's share of the stance and its period, and the
    *   balance margin.
+   * - `stairs.*`: a stair climb's sole clearance over an edge, a planted
+   *   sole's margin from an edge, a step's swing share, the ascending trunk's
+   *   inclination, the settle on the last tread and the first nosing's
+   *   distance.
    * - `trunk.*`, `crouch.*`, `gaze.*`: how a trunk inclination and twist are
    *   shared along the spine; a crouch's ankle, heel lift and the shares of
    *   its descent at which the ankle and the pelvis peak; and how a gaze is

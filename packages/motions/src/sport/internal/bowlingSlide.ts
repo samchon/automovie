@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
@@ -44,7 +44,7 @@ export const bowlingSlide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanB
           window: { start: "recoveryPlant", end: 1 },
           kind: "inertialize",
           entry: 0,
-          blend: AutoMovieMotionHumanInterrupt.BLENDS.smooth,
+          blend: AutoMovieMotionHumanCut.blend("smooth"),
         },
       ],
     },

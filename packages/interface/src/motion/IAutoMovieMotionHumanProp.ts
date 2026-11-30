@@ -1,6 +1,8 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
 import type { IAutoMovieAffordance } from "../model/IAutoMovieAffordance";
 import type { IAutoMovieBody } from "../model/IAutoMovieBody";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
@@ -106,6 +108,20 @@ export interface IAutoMovieMotionHumanProp {
    * `worn`, `motion`, `fixed: true`, or `soft`.
    */
   mounted?: IAutoMovieMotionHumanProp.IMounted;
+
+  /**
+   * The performer's hand that holds the prop from the film's start, gripping
+   * one of its affordances: a ball in a player's hand, a tray on a waiter's
+   * palm, a cup in a hand the film cuts into. The prop rides that hand in the
+   * grasp `AutoMovieMotionHumanGrip.at` resolves for the affordance, and the
+   * performer's first action enters holding it (its entry `holds`), until an
+   * action's grip, wear, mount or launch takes it over. `frame` is not read
+   * while held. Not held when absent.
+   * `AutoMovieMotionHumanPerformance` refuses a held prop that also declares
+   * `worn`, `mounted`, `motion`, `fixed: true` or `soft`, a performer it does
+   * not place, and an affordance the prop does not declare.
+   */
+  held?: IAutoMovieMotionHumanProp.IHeld;
 
   /**
    * Whether the prop is a fixture: a thing set in the scene that bears on the
@@ -250,6 +266,21 @@ export namespace IAutoMovieMotionHumanProp {
 
     /** The prop's frame in the bone's posed frame, metres. */
     offset: IAutoMovieRigidTransform;
+  }
+
+  /** A rigid prop held in a performer's hand from the film's start. */
+  export interface IHeld {
+    /** The holding performer's subject id. */
+    subject: string;
+
+    /** The holding hand. */
+    side: AutoMovieHumanSide;
+
+    /** The affordance the hand grips, by id. */
+    site: string;
+
+    /** The grip kind; the affordance's own when absent. */
+    grip?: AutoMovieGripKind;
   }
 
   /** A rigid prop's initial frame relative to a named socket on another prop. */

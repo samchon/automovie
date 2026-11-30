@@ -54,6 +54,9 @@ export namespace HumanSegmentCarry {
     let ridingLeft: boolean = false;
     let ridingRight: boolean = false;
     for (const held of person.holds) {
+      // A prop held from the film's start rides the hand as it is shown; no
+      // action's last pose holds the arm, so nothing is carried.
+      if (held.source === undefined) continue;
       const captured: number = Math.max(held.from, held.source.end);
       if (
         held.source === segment ||
@@ -227,16 +230,22 @@ export namespace HumanSegmentCarry {
     resolution?: ReturnType<typeof prepareHumanPoseResolution>,
     prepared?: prepareHumanSegmentPose.IPrepared,
   ): IAutoMovieMotionHumanSegment.ICarry {
-    const at: number = Math.max(held.from, held.source.end);
+    const source: IAutoMovieMotionHumanSegment | undefined = held.source;
+    // `borne` never carries a prop held from the film's start.
+    if (source === undefined)
+      throw new Error(
+        `The ${held.side} hand's hold of ${held.prop} from the film's start has no action to capture a carry from`,
+      );
+    const at: number = Math.max(held.from, source.end);
     const pose: IAutoMoviePose = HumanSegmentPose(
       person,
-      held.source,
+      source,
       at,
       prepared,
     );
     const goal: IAutoMovieHumanLimbGoal | undefined = courseArmGoal
-      .goals(held.source.plan)
-      .posture(at - held.source.start).limbs[
+      .goals(source.plan)
+      .posture(at - source.start).limbs[
       held.side === "left" ? "leftArm" : "rightArm"
     ];
     const frame: IAutoMovieMotionHumanSegment.CarryFrame = goal?.on ?? CARRIED;

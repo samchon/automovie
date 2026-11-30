@@ -266,9 +266,10 @@ export namespace AutoMovieMotionHumanStep {
    * progress over its window, repeated `count` times back to back, and holds
    * its last place to the end of the act. A stepping foot is lifted on a
    * parabola peaking at `step.clearance`; a dragged foot slides on the floor;
-   * a pivot foot turns about its ball. The root follows the mean of the two
-   * ankles' displacement and turns its heading with the stance, so the pelvis
-   * stays over the base. Each foot's plants are contact windows between its
+   * a pivot foot turns about its ball. The root is carried by the mean of the
+   * two ankles' displacement and turned with the stance, a `warp`-stage
+   * modifier added over whatever places it (the entry, a flight's arc), so
+   * the pelvis stays over the base. Each foot's plants are contact windows between its
    * swings; a foot that stays or pivots bears throughout, and a dragged foot
    * bears no plant while it slides. The events `step<k>` close each step.
    *
@@ -290,8 +291,8 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context, whose entry stands the feet.
    * @param props The phases, the travel, the first foot, its window and the
    *   follow.
-   * @returns The part: the legs' and the root's primitives, the plants and the
-   *   default it read.
+   * @returns The part: the moving legs' primitives, the root's modifier, the
+   *   plants and the default it read.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
    */
   export function shuffle<Instant extends string>(
@@ -307,6 +308,7 @@ export namespace AutoMovieMotionHumanStep {
     );
     return AutoMovieMotionHumanAuthoring.part({
       primitives: stepped.primitives,
+      modifiers: stepped.modifiers,
       contacts: stepped.contacts,
       events: stepped.events,
       defaults: [clearance.use],

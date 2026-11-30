@@ -1,164 +1,149 @@
 import type {
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceResponse,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieResolveBalanceOutcome,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { humanForceRespond } from "./humanForceRespond";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanForce } from "../../authoring/AutoMovieMotionHumanForce";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A partner's response to a pull through grips, the outcomes of `perturb` a
- * sustained force decides: `resist`, `yield` and `thrown`.
+ * sustained force decides: `resist`, `yield` and `thrown`, each the force
+ * owner's answer (`AutoMovieMotionHumanForce.respond`, `pivot`) over a stand.
  *
- * The pull is the horizontal sum of the sustained forces on the performer open
- * at the action's start (`IHumanActionContext.forces`), lasting until the first
- * of them ends; when none is open at the start, the first to open within the
- * action is answered from its onset, the body standing until then, as a pull
- * through grips begins only once they close (the grip, kumikata, comes before
- * kuzushi, tsukuri and kake: Kano, Kodokan Judo, Kodansha 1986). Its mechanics
- * are `AutoMovieMotionHumanForce`'s:
+ * The pull is the sustained forces on the performer open at the action's
+ * start, or the first to open within the action, answered from its onset, the
+ * body standing until then, as a pull through grips begins only once they close
+ * (the grip, kumikata, comes before kuzushi, tsukuri and kake: Kano, Kodokan
+ * Judo, Kodansha 1986).
  *
- * - **resist**: the body leans away from the pull about the ankles until its
- *   centre has moved back by the moment balance's shift, over the body's own
- *   time constant `1 / ω` on a minimum-jerk profile, and holds for the pull. A
- *   pull whose shift passes the base behind is refused with the force range
- *   that can be resisted.
- * - **yield**: the body tips along the pull about the ankles as its centre
- *   travels by the linear inverted pendulum under the pull, until its
- *   extrapolated centre leaves the base (`kuzushi`, the plan's end). A pull
- *   that ends first is refused with the force that breaks the base within it.
- * - **thrown**: the yield to `kuzushi`, then the body, frozen in that pose, turns
- *   about the thrower's fulcrum (`fulcrum`, a region of `by`) by the swing's
- *   law from the momentum the pull left, leaves it at `release` where its
- *   centre comes level with the fulcrum, and flies, its centre on the parabola
- *   from the release and its orientation from the conserved angular momentum
- *   (`AutoMovieEngineMotionAirborneRotation`), until its lowest joint reaches the floor
- *   (`land`). A throw with no fulcrum, or whose swing stops before the
- *   vertical, is refused. The composition cuts into the fall or the breakfall
- *   at `land`.
- *
- * The centre moves as standing balance moves it with the feet side by side
- * (Winter 1995): along the facing by the whole body's tip about the ankles,
- * across it by the pelvis carried sideways over the planted legs.
- *
- * First pass: the grip sites are not held to the puller's hands by a root solve
- * while the body tips, and the body is rigid through the swing and the flight.
+ * - **resist**: the counter-lean, held until the pull ends, at least until it
+ *   is full (`braced`).
+ * - **yield**: the draw along the pull until the base breaks (`kuzushi`, the
+ *   plan's end).
+ * - **thrown**: the draw to `kuzushi`, then the turn over the thrower's fulcrum
+ *   (`fulcrum`, a region of `partner`) and the flight to `land`, where the
+ *   composition cuts into the fall or the breakfall.
  */
 export namespace HumanForceResponse {
   /*
    * Plan the response.
    * Parameter context: The action's context, `perturb`'s.
    * Parameter chosen: The author's outcome.
-   * Parameter outcome: The engine's balance outcome of the impulses at the start,
-   * which `perturb` computed.
+   * Parameter outcome: The engine's balance outcome of the impulses at the
+   * start, which `perturb` computed.
    * Returns: The plan.
-   * A `parameter` refusal on `outcome` when an impulse
-   * at the start already fells the body that is asked to resist, when no pull
-   * acts at the start, when a resisted pull passes the base, or when the pull
-   * ends before the base breaks, each with its feasible force; a
-   * `participant` refusal on `fulcrum` for a throw with no thrower, fulcrum
-   * or placed thrower posture; a `parameter` refusal on `outcome` when the
-   * swing stops before the vertical.
+   * A `parameter` refusal on `outcome` when an impulse at the start already
+   * fells the body that is asked to resist, and the force owner's refusals; a
+   * `participant` refusal on `fulcrum` for a throw with no thrower or fulcrum.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanForceResponse.IParams>,
     chosen: IAutoMovieMotionHumanForceResponse.Outcome,
     outcome: IAutoMovieResolveBalanceOutcome.IOutcome,
   ): IAutoMovieMotionHumanActionPlan {
-    // A pull that opens after the start, as one through grips that close
-    // after it does, is answered from its onset: the body stands until then.
-    function sustained(
-      f: IAutoMovieMotionHumanForce,
-    ): f is IAutoMovieMotionHumanSustainedForce {
-      return f.kind === "sustained";
-    }
-    const onset: number = (context.forces?.(0, 0) ?? []).some(sustained)
-      ? 0
-      : Math.min(
-          Number.POSITIVE_INFINITY,
-          ...(context.forces?.(0, Number.POSITIVE_INFINITY) ?? [])
-            .filter(sustained)
-            .map(
-              (f: IAutoMovieMotionHumanSustainedForce): number =>
-                f.from - context.start,
-            ),
-        );
-    if (onset <= 0 || onset === Infinity)
-      return humanForceRespond(context, chosen, outcome);
-    const answer: IAutoMovieMotionHumanActionPlan = humanForceRespond(
-      {
-        ...context,
-        start: context.start + onset,
-        forces: (
-          from: number,
-          to: number,
-        ): readonly IAutoMovieMotionHumanForce[] =>
-          context.forces!(from + onset, to + onset),
-      },
-      chosen,
-      outcome,
-    );
-    const standing: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.under(context, onset);
-    const duration: number = onset + answer.duration;
-    function later(share: number): number {
-      return (onset + share * answer.duration) / duration;
-    }
+    // An impulse at the start that already fells the body leaves nothing to
+    // resist the pull with.
+    if (chosen === "resist" && outcome.outcome === "fall")
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "outcome",
+        value: chosen,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: outcome.bounds.step,
+          unit: "N s",
+        },
+        reason:
+          "an impulse at the start fells the body, which cannot then resist the pull",
+        fix: "give a smaller impulse, or let the body fall",
+      });
+    const pivot: IAutoMovieMotionHumanForce.IFulcrum | undefined =
+      chosen === "thrown" ? fulcrum(context) : undefined;
+    const read: IAutoMovieMotionHumanForce.IResponse =
+      AutoMovieMotionHumanForce.response(context, {
+        from: 0,
+        outcome: chosen === "resist" ? "resist" : "drawn",
+        ...(pivot === undefined ? {} : { pivot }),
+      });
+
+    // The answer's phases: the pull's own instants.
+    const answer: number =
+      chosen === "resist" ? Math.max(read.ends, read.braced) : read.broken;
+    const phases: IAutoMovieMotionHumanPhases<ResponseInstant> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          { name: "answer", length: answer, fixed: true },
+          ...(pivot === undefined
+            ? []
+            : [
+                {
+                  name: "throw" as const,
+                  length: read.land! - read.broken,
+                  fixed: true,
+                },
+              ]),
+        ],
+      });
+    const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
+      AutoMovieMotionHumanForce.respond(context, {
+        phases,
+        from: "start",
+        to: pivot === undefined ? "end" : "throw",
+        outcome: chosen === "resist" ? "resist" : "drawn",
+      }),
+      ...(pivot === undefined
+        ? []
+        : [
+            AutoMovieMotionHumanForce.pivot(context, {
+              phases,
+              from: "start",
+              ...pivot,
+            }),
+          ]),
+    ];
+    return AutoMovieMotionHumanAuthoring.act(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.stand(context, { phases }),
+      parts,
+    });
+  }
+
+  /*
+   * The thrower and its fulcrum a throw names; refused when either is absent.
+   */
+  function fulcrum(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanForceResponse.IParams>,
+  ): IAutoMovieMotionHumanForce.IFulcrum {
+    const by: string | undefined = context.params.partner;
+    const region = context.params.fulcrum;
+    if (by === undefined || region === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "participant",
+        axis: "fulcrum",
+        value: region ?? null,
+        reason:
+          "a throw turns the body over the thrower's fulcrum, and no thrower and fulcrum region are named",
+        fix: "name the thrower (partner) and the region of theirs the body turns over (fulcrum)",
+      });
     return {
-      ...answer,
-      duration,
-      physicalWindow:
-        answer.physicalWindow === null
-          ? null
-          : {
-              from: onset + (answer.physicalWindow?.from ?? 0),
-              to: onset + (answer.physicalWindow?.to ?? answer.duration),
-            },
-      events: answer.events.map(
-        (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
-          ...e,
-          share: later(e.share),
-        }),
-      ),
-      contacts: answer.contacts.map(
-        (
-          w: IAutoMovieMotionHumanContactWindow,
-        ): IAutoMovieMotionHumanContactWindow => ({
-          ...w,
-          // A contact the answer holds from its start is held while the body stands.
-          from: w.from === 0 ? 0 : later(w.from),
-          to: later(w.to),
-        }),
-      ),
-      ...(answer.still === undefined
-        ? {}
-        : {
-            still: [answer.still[0] + onset, answer.still[1] + onset] as const,
-          }),
-      ...(answer.legsStill === undefined
-        ? {}
-        : {
-            legsStill: [
-              answer.legsStill[0] + onset,
-              answer.legsStill[1] + onset,
-            ] as const,
-          }),
-      posture: (
-        seconds: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieMotionHumanPosture =>
-        seconds < onset
-          ? standing.posture(seconds, channels, resolution, projection)
-          : answer.posture(seconds - onset, channels, resolution, projection),
+      by,
+      fulcrum: region,
+      ...(context.params.on === undefined ? {} : { on: context.params.on }),
     };
   }
 }
+
+/*
+ * The response's instants.
+ */
+type ResponseInstant = "start" | "answer" | "throw" | "end";

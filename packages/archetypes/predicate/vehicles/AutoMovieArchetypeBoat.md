@@ -1,31 +1,3 @@
-# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.IRowing.placement
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The callback returns the floated root placement at a course second.
-
-## @evidence contracts/development/implementation.md#principled-implementation
-
-The native ride reads the course pose and applies its optional sea model at the same second. The boat's control articulation is independent of this root read.
-
-## @evidence contracts/development/implementation.md#efficient-algorithms
-
-The callback evaluates only the requested course root and optional sea transform. The paired socket reader handles the oar and contact sites.
-
-# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.bind
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The binding contract identifies native input, finite film seconds, both hold boundaries, and the refusal for an external ride or nonfinite start.
-
-## @evidence contracts/development/implementation.md#principled-implementation
-
-The binder checks for native samplers and a finite start before creating either callback. A clamp maps film seconds to nonnegative course seconds for both readers, including a finite start before zero. The still-water hold begins strictly after the scheduled end.
-
-## @evidence contracts/development/implementation.md#efficient-algorithms
-
-The two readers share a prepared clock and at most two holds. Each root read samples placement directly; a socket read checks membership in the finite set and samples the requested frame.
-
 # src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.create
 
 ## @evidence contracts/development/common.md#meaningful-documentation
@@ -39,6 +11,26 @@ The dispatcher admits a saved kind and directs it to that kind's factory. Rowboa
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The branch chooses one constructor before drawing or building geometry. Only that constructor creates the hull and its outfit.
+
+# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.vehicle
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the waterline support points, the rowing cycle's cited arc, slips and rhythm, the unfeathered pinned oars and the oarless canoe and launch.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The sheet only states the hull's geometry and the oars' figures; `AutoMovieMotionVehicle.drive` floats and rows it. The support points come from the drawn length and beam on the origin's waterline, and the oars' touch and clear lifts from the same oar geometry that draws the oars, so the sheet and the picture agree.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The sheet is built once per boat from its dimensions in constant time; nothing is sampled over time.
+
+# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.SLIP
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The record gives the catch and finish slips in degrees, their gate-force thresholds, their source table and their provisional standing on a fixed thwart.
 
 # src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.drive
 
@@ -67,20 +59,6 @@ Dividing speed by the model's distance per stroke gives strokes per second. Mult
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 One fixed arithmetic expression reads the shared stroke distance.
-
-# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.row
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The operation explains the fixed-seat oar cycle, shared course time, catch cues, sea default and refusal when the boat lacks oars.
-
-## @evidence contracts/development/implementation.md#principled-implementation
-
-Distance determines stroke phase and local speed determines drive share inside the measured rate band. Each catch solves the course time at a whole stroke distance. Sweep and lift yield a placed oar frame, with an optional sea transform applied to the root.
-
-## @evidence contracts/development/implementation.md#efficient-algorithms
-
-The call prepares one course, oar geometry, articulation projection, and optional sea. Catch cues take forty bisection steps each. A socket read calculates its requested frame from elapsed time and the prepared projection when available; the full posed model is supplied only when requested on that route.
 
 # src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.AFFORDANCES
 
@@ -112,12 +90,6 @@ The record gives a bottom depth below the waterline in metres. The model uses th
 
 The comment gives dimensions, relative shares and ownership for staged structural and contact sizes.
 
-# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.IOptions.sea
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-A supplied sea is used for timed flotation. Omitting it selects still water.
-
 # src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.IParams.id
 
 ## @evidence contracts/development/common.md#meaningful-documentation
@@ -141,36 +113,6 @@ The field names a layup from the selected canoe hull's catalogue.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The field selects a rowboat or canoe catalogue hull. The launch has its own profile.
-
-# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.IRowRide.rowing
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-This optional member carries the native binding data for a generated course with a projected model.
-
-# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.IRowing.boat
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The field holds the rowboat's neutral model used by the carrier binder.
-
-# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.IRowing.duration
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The field gives the prepared course duration in seconds.
-
-# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.IRowing.frame
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The callback reads a single named affordance in world space at a course second.
-
-# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.IRowing.stillEnd
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The flag requests a terminal hold on still water.
 
 # src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.KINDS
 
@@ -266,20 +208,6 @@ Per-kind draw bands and catalogue records restrict the shared key set at constru
 
 The common dimension names let hull and ride constructors share values while each branch owns which values apply.
 
-# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.IOptions
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The option is the optional sea on which the boat rides.
-
-## @evidence contracts/development/design.md#principled-representation
-
-A supplied sea builds a float transform for the timed pose; the absent case keeps the native still-water placement.
-
-## @evidence contracts/development/design.md#minimal-and-owned-surface
-
-The existing sea model owns wave parameters, with one reference in the ride settings.
-
 # src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.IParams
 
 ## @evidence contracts/development/common.md#meaningful-documentation
@@ -293,34 +221,6 @@ Shared optional numeric and catalogue fields permit unavailable combinations in 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 The saved compatibility input keeps the common scene and draw fields together. Dedicated hull factories and their catalogues own the geometry.
-
-# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.IRowRide
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The result distinguishes its ordinary ride reads and optional native data used to bind them to film seconds.
-
-## @evidence contracts/development/design.md#principled-representation
-
-A native course and available archetype projection supply `rowing`. An externally supplied course plan has no native binding data.
-
-## @evidence contracts/development/design.md#minimal-and-owned-surface
-
-The result reuses the public ride contract. The optional native component carries only what the film-clock binder requires.
-
-# src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.IRowing
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The members name the rest hull, course-time root and socket reads, duration and still-water end hold.
-
-## @evidence contracts/development/design.md#principled-representation
-
-One course owns the duration and time frame for both samplers. `stillEnd` comes from whether a sea motion is present.
-
-## @evidence contracts/development/design.md#minimal-and-owned-surface
-
-The rowboat ride owns the prepared course and samplers, while `bind` maps only the film clock and its holds.
 
 # src/vehicles/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.Kind
 

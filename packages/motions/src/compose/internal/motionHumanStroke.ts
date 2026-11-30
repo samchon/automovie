@@ -459,7 +459,10 @@ function strokeRead(
         );
     }
     case "pivot": {
-      const effector: IAutoMovieMotionHumanEffector = needed(props, stroke);
+      const effector: IAutoMovieMotionHumanEffector = handed(
+        needed(props, stroke),
+        stroke,
+      );
       const side: AutoMovieHumanSide = sideOf(context, effector);
       const landing: motionHumanReachCourse.Read = props.reader({
         effector,
@@ -709,7 +712,7 @@ function sideOf(
   context: IAutoMovieMotionHumanActionContext,
   effector: IAutoMovieMotionHumanEffector,
 ): AutoMovieHumanSide {
-  if (effector.type === "hand") return effector.side;
+  if (effector.type === "hand" || effector.type === "foot") return effector.side;
   if (effector.type === "held") {
     if (context.entry.holds.left === effector.prop) return "left";
     if (context.entry.holds.right === effector.prop) return "right";
@@ -725,9 +728,29 @@ function sideOf(
     kind: "parameter",
     axis: "effector",
     value: effector.type,
-    reason: `an arm stroke moves a hand or a held prop, not a ${effector.type}`,
-    fix: "stroke with a hand surface or a held prop's point",
+    reason: `a stroke moves a hand, a held prop or a foot, not a ${effector.type}`,
+    fix: "stroke with a hand surface, a held prop's point or a foot",
   });
+}
+
+/*
+ * The point a stroke turns or traces, refused for a foot: a pivot, a twist,
+ * an aim, a trace and a meeting stroke move a hand or what it holds; a foot
+ * strokes only between two goals or along a slide.
+ */
+function handed(
+  effector: IAutoMovieMotionHumanEffector,
+  stroke: IAutoMovieMotionHumanRepeat.Stroke,
+): IAutoMovieMotionHumanEffector {
+  if (effector.type === "foot")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "effector",
+      value: effector.type,
+      reason: `a ${stroke.type} stroke moves a hand or what it holds, not a foot`,
+      fix: "stroke a foot between two goals or along a slide",
+    });
+  return effector;
 }
 
 /*
@@ -768,7 +791,10 @@ function framed(
     };
   }
   const side: AutoMovieHumanSide = sideOf(context, effector);
-  return { type: "site", site: `palm${side === "left" ? "Left" : "Right"}` };
+  const Side: "Left" | "Right" = side === "left" ? "Left" : "Right";
+  if (effector.type === "foot")
+    return { type: "site", site: `${effector.point ?? "sole"}${Side}` };
+  return { type: "site", site: `palm${Side}` };
 }
 
 /*

@@ -65,7 +65,7 @@ export async function test_motions_authoring_reach_trace(): Promise<void> {
   const origin: IAutoMovieVector3 = {
     x: shoulder.x,
     y: shoulder.y - 0.3,
-    z: shoulder.z + 0.45,
+    z: shoulder.z + 0.3,
   };
   const frame: IAutoMovieMotionFrameTarget = {
     type: "world",

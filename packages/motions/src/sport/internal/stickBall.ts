@@ -25,7 +25,7 @@ import type {
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -74,9 +74,11 @@ export namespace stickBall {
    * After contact the performer may reset or begin another stick action.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stickBall: ["fromStrokeEnd", "quick"],
-      stand: ["fromStrokeEnd", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stickBall", window: "fromStrokeEnd", blend: "quick" },
+        { target: "stand", window: "fromStrokeEnd", blend: "smooth" },
+      ],
     });
 
   /*

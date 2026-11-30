@@ -70,7 +70,6 @@ import { roll } from "../../../../packages/motions/src/floor/internal/roll";
 import { turnOver } from "../../../../packages/motions/src/floor/internal/turnOver";
 import { run } from "../../../../packages/motions/src/compose/locomotion/run";
 import { walk } from "../../../../packages/motions/src/compose/locomotion/walk";
-import { HumanForceThrow } from "../../../../packages/motions/src/grappling/internal/HumanForceThrow";
 import { HumanForceTrunk } from "../../../../packages/motions/src/grappling/internal/HumanForceTrunk";
 import { clinch } from "../../../../packages/motions/src/grappling/internal/clinch";
 import { disarm } from "../../../../packages/motions/src/grappling/internal/disarm";
@@ -457,7 +456,6 @@ const PRIVATE: Readonly<Record<string, unknown>> = {
   HumanIceGlide,
   clinch,
   grapple,
-  HumanForceThrow,
   HumanForceTrunk,
   kuzushi,
   disarm,

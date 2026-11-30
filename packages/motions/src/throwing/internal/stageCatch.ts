@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { catchObject } from "./catchObject";
@@ -41,9 +41,11 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
   ...catchObject,
   name: "stageCatch",
   family: catchObject.name,
-  accepts: AutoMovieMotionHumanInterrupt.table({
-    gesture: ["anytime", "quick"],
-    look: ["anytime", "quick"],
+  accepts: AutoMovieMotionHumanCut.table({
+    rows: [
+      { target: "gesture", window: "anytime", blend: "quick" },
+      { target: "look", window: "anytime", blend: "quick" },
+    ],
   }),
   catches: (
     params: IAutoMovieMotionHumanCatchObject.IStageParams,

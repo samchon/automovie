@@ -8,9 +8,9 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
@@ -27,11 +27,11 @@ export const headTilt: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHeadT
   AutoMovieMotionHumanAuthoring.law({
     name: "headTilt",
     overlay: true,
-    interrupts: AutoMovieMotionHumanInterrupt.table({
-      any: ["anytime", "smooth"],
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [{ target: "any", window: "anytime", blend: "smooth" }],
     }),
-    accepts: AutoMovieMotionHumanInterrupt.table({
-      any: ["anytime", "smooth"],
+    accepts: AutoMovieMotionHumanCut.table({
+      rows: [{ target: "any", window: "anytime", blend: "smooth" }],
     }),
     plan: act,
   });

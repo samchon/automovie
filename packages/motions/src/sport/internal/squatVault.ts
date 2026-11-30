@@ -24,7 +24,7 @@ import type {
 import { stand } from "../../compose/locomotion/stand";
 import { support } from "../../compose/locomotion/support";
 import { supportKey } from "../../compose/locomotion/supportKey";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { getUp } from "../../floor/internal/getUp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -71,7 +71,7 @@ export namespace squatVault {
         window: { start: "touchdown", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
   };

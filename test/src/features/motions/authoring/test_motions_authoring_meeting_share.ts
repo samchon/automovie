@@ -33,9 +33,10 @@ import { vclose } from "../../internal/vclose";
  *
  * 1. The `handover` entry's kind, named by the kind and both roles' hands, with
  *    the acting performer's role and the partner's, is passed to the
- *    context's meeting. A contact without a normal faces the meeting's 30°
- *    heading; one
- *    whose normal is +X turns +Y onto +X after the heading. The meeting's
+ *    context's meeting. Each role's frame stands at its contact taken from the
+ *    meeting's frame (origin (1, 0, 2), heading 30°) into the world. A contact
+ *    without a normal faces the heading; one whose local normal is +X turns
+ *    +Y onto +X turned by the heading, `(cos 30°, 0, -sin 30°)`. The meeting's
  *    stroke at film 5.5 reads 1.5 s into an action started at 4.
  * 2. A meeting the acting performer plays no role in is refused as `participant`
  *    on `roles`.
@@ -56,7 +57,7 @@ export async function test_motions_authoring_meeting_share(): Promise<void> {
   const asked: string[] = [];
   const meeting: IAutoMovieMotionMeeting = {
     kind: "handover",
-    frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 30 },
+    frame: { origin: { x: 1, y: 0, z: 2 }, yaw: 30 },
     contacts: {
       giver: { x: 0, y: 1, z: 0.4 },
       receiver: { x: 0, y: 1, z: 0.5 },
@@ -110,6 +111,7 @@ export async function test_motions_authoring_meeting_share(): Promise<void> {
     { x: 0, y: 1, z: 0 },
     30,
   );
+  const yaw: number = Math.PI / 6;
   const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     shared.frames.receiver!.rotation,
     { x: 0, y: 1, z: 0 },
@@ -119,8 +121,12 @@ export async function test_motions_authoring_meeting_share(): Promise<void> {
     asked[0] ===
       "handover:giver=right,receiver=right:giver+receiver:giver:receiver=b" &&
       qclose(shared.frames.giver!.rotation, heading, 1e-12) &&
-      vclose(shared.frames.giver!.position, { x: 0, y: 1, z: 0.4 }) &&
-      vclose(up, { x: 1, y: 0, z: 0 }, 1e-12) &&
+      vclose(
+        shared.frames.giver!.position,
+        { x: 1 + 0.4 * Math.sin(yaw), y: 1, z: 2 + 0.4 * Math.cos(yaw) },
+        1e-12,
+      ) &&
+      vclose(up, { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) }, 1e-12) &&
       nclose(shared.at, 1.5, 1e-12),
   );
 

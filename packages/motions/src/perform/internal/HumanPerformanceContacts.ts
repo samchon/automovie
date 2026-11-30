@@ -81,7 +81,7 @@ export namespace HumanPerformanceContacts {
               ? []
               : [held.side === "left" ? "right" : "left"],
           },
-          reason: `${segment.name} needs the ${held.side} hand, which holds ${held.prop} since ${held.source.name} (${held.source.id})`,
+          reason: `${segment.name} needs the ${held.side} hand, which holds ${held.prop} since ${held.source === undefined ? "the film's start" : `${held.source.name} (${held.source.id})`}`,
           fix: `put ${held.prop} down or hand it over first, or perform ${segment.name} with the free hand`,
         });
     }
@@ -118,7 +118,7 @@ export namespace HumanPerformanceContacts {
   ): void {
     let next: number = 0;
     for (const held of person.holds) {
-      if (held.source.entry === entry && held.from > end + 1e-9) continue;
+      if (held.source?.entry === entry && held.from > end + 1e-9) continue;
       if (held.until > end + 1e-9 && held.takenBy === entry) {
         held.until = Infinity;
         delete held.riding;

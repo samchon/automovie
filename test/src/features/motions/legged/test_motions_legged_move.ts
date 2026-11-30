@@ -33,11 +33,12 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios:
  *
- * 1. Trotting a 30 m straight from a stand to a stand, every hoof stays at one
- *    world point from its touchdown to its lift-off, on the ground.
- * 2. At the trot's cruise the root lies `bob * withers / 2 * (1 - cos(4 pi
- *    phase))` below the course's placement, `phase` the published stride
- *    clock's share.
+ * 1. Moving a 30 m straight from a stand to a stand at a 3.6 m/s cruise, every
+ *    hoof stays at one world point from its touchdown to its lift-off, on the
+ *    ground.
+ * 2. The cruise is trotted, and there the root lies `bob * withers / 2 * (1 -
+ *    cos(4 pi phase))` below the course's placement, `phase` the published
+ *    stride clock's share.
  * 3. Standing at the start, the root is the course's placement and the neck at
  *    rest.
  * 4. A swinging hoof rises above the ground.
@@ -84,7 +85,6 @@ export function test_motions_legged_move(): void {
     table: AutoMovieArchetypeEquineGait.TABLE,
     body: { withers, hip: rest.links.leftHindFemur.position.y, mass: 500 },
     course,
-    cues: [{ from: -1, to: 1_000, gait: "trot" }],
     entity,
     neck: "neck",
   };
@@ -104,20 +104,33 @@ export function test_motions_legged_move(): void {
   const reach: number = 10 * AutoMovieEngineMotionChain.REACH_TOLERANCE;
 
   // 1. Hoof locking on the ground.
-  let locked: boolean = true;
-  let grounded: boolean = true;
+  let slide: number = 0;
+  let height: number = 0;
+  let worst: string = "";
   for (const stance of moved.footfalls.stances) {
     if (stance.start <= plan.from || !(stance.end < plan.to)) continue;
     const middle: IAutoMovieVector3 = sole(
       (stance.start + stance.end) / 2,
       stance.effector,
     );
-    for (const second of [stance.start, stance.end])
-      if (!vclose(sole(second, stance.effector), middle, reach)) locked = false;
-    if (Math.abs(middle.y) > reach) grounded = false;
+    for (const second of [stance.start, stance.end]) {
+      const p: IAutoMovieVector3 = sole(second, stance.effector);
+      const d: number = Math.hypot(p.x - middle.x, p.y - middle.y, p.z - middle.z);
+      if (d > slide) {
+        slide = d;
+        worst = `${stance.effector} at ${second.toFixed(3)} s`;
+      }
+    }
+    height = Math.max(height, Math.abs(middle.y));
   }
-  TestValidator.predicate("every planted hoof stays at one point", locked);
-  TestValidator.predicate("every planted hoof stands on the ground", grounded);
+  TestValidator.predicate(
+    `every planted hoof stays at one point (worst ${slide} m, ${worst})`,
+    slide <= reach,
+  );
+  TestValidator.predicate(
+    `every planted hoof stands on the ground (worst ${height} m)`,
+    height <= reach,
+  );
 
   // 2. The bob's closed form at the cruise.
   const bob: number = AutoMovieArchetypeEquineGait.TABLE.gaits.trot!.bob;
@@ -125,6 +138,15 @@ export function test_motions_legged_move(): void {
   for (let t: number = plan.from; t < plan.to; t += 1 / 30)
     if (course.at(t).speed === 3.6) cruising.push(t);
   TestValidator.predicate("the course cruises", cruising.length > 0);
+  TestValidator.predicate(
+    "the cruise is trotted",
+    cruising.every(
+      (t: number): boolean =>
+        moved.footfalls.strides.filter(
+          (s: IAutoMovieMotionLegged.IStride): boolean => s.start <= t,
+        ).at(-1)!.gait === "trot",
+    ),
+  );
   TestValidator.predicate(
     "the trunk sinks by the trot's bob on the stride clock",
     cruising.every((t: number): boolean => {

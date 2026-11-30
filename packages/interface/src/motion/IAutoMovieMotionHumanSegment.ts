@@ -1,4 +1,5 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
@@ -234,8 +235,18 @@ export namespace IAutoMovieMotionHumanSegment {
       Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
     >;
 
-    /** The action that took hold. */
-    source: IAutoMovieMotionHumanSegment;
+    /**
+     * The action that took hold; absent for a prop held from the film's start
+     * (`IAutoMovieMotionHumanProp.held`).
+     */
+    source?: IAutoMovieMotionHumanSegment;
+
+    /**
+     * The prop's frame in the hand's grip frame, for a prop held from the
+     * film's start, resolved from its grasp; absent for a hold an action took,
+     * which the performance seats where the hand closed on it.
+     */
+    offset?: IAutoMovieRigidTransform;
 
     /**
      * The use the grip was chosen for (`IAutoMovieMotionPropHold.use`); absent

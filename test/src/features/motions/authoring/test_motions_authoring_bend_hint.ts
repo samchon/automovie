@@ -1,0 +1,205 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
+
+/** Rounding of one rotation and one sum in binary64, metres. */
+const ROUNDING: number = 1e-12;
+
+/**
+ * `AutoMovieMotionHumanBend`'s closed-form hints: an elbow preset is the
+ * shoulder's rest place plus its shares of the upper arm, carried by the
+ * posture's heading and root; a knee's hint is a metre ahead of the rest knee
+ * along the foot's heading, splayed outward; `turn` rotates a place about the
+ * shoulder-to-wrist line by Rodrigues' formula.
+ *
+ * Scenarios, on the average man:
+ *
+ * 1. Every preset of `ARMS` at the origin facing 0 degrees is the rest shoulder
+ *    plus (side × out, up, forward) upper-arm lengths; `hang` is `arm`'s
+ *    `hang`, and `out` widens it by that share.
+ * 2. The left and right hints of one preset mirror across the midline: x
+ *    negated about the root, y and z equal.
+ * 3. Moving the root by a vector moves every hint by it; facing 90 degrees maps
+ *    the facing-0 offset (x, y, z) to (z, y, −x).
+ * 4. A knee's hint at (1, 0, 2) facing 90 is a metre along +X from the placed
+ *    rest knee; splayed 20 degrees it swings to 110 on the left and 70 on the
+ *    right; `prepareKnee` reads the same point after the heading changes.
+ * 5. `turn` by 90 degrees about a line along +Z carries a +Y radius of 0.2 m to
+ *    −X; a full turn and a turn undone come back; a place on the line is kept.
+ * 6. The same call twice gives the same point to the bit.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the preset closed form, the mirror and frame relations, the knee hint, the turn and determinism.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner's arm, hang, knee, prepareKnee and turn on the stored body.
+ * @evidence contracts/development/testing.md#independent-expectations Each expectation is recomputed from the body's rest places and upper-arm length, a yaw rotation by hand, or Rodrigues' formula on axis-aligned vectors.
+ */
+export async function test_motions_authoring_bend_hint(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const length: number = body.measure.upperArm;
+  const origin: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw"> = {
+    root: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+  };
+  function preset(
+    side: AutoMovieHumanSide,
+    shares: IAutoMovieMotionHumanBend.IShares,
+  ): IAutoMovieVector3 {
+    const shoulder: IAutoMovieVector3 = body.rest.get(`${side}UpperArm`)!;
+    return {
+      x: shoulder.x + (side === "left" ? 1 : -1) * shares.out * length,
+      y: shoulder.y + shares.up * length,
+      z: shoulder.z + shares.forward * length,
+    };
+  }
+
+  // 1. The closed form of every preset.
+  TestValidator.predicate(
+    "every preset is the shoulder plus its shares of the upper arm",
+    AutoMovieMotionHumanBend.ARMS.every((name: IAutoMovieMotionHumanBend.Arm): boolean =>
+      (["left", "right"] as const).every((side: AutoMovieHumanSide): boolean =>
+        vclose(
+          AutoMovieMotionHumanBend.arm(body, origin, side, name),
+          preset(side, AutoMovieMotionHumanBend.ARM[name]),
+          ROUNDING,
+        ),
+      ),
+    ),
+  );
+  const hang: IAutoMovieMotionHumanBend.IShares = AutoMovieMotionHumanBend.ARM.hang;
+  TestValidator.predicate(
+    "hang is arm's hang, and out widens it by its share",
+    vclose(
+      AutoMovieMotionHumanBend.hang(body, origin, "left"),
+      AutoMovieMotionHumanBend.arm(body, origin, "left", "hang"),
+      0,
+    ) &&
+      vclose(
+        AutoMovieMotionHumanBend.hang(body, origin, "right", 0.25),
+        preset("right", { ...hang, out: hang.out + 0.25 }),
+        ROUNDING,
+      ),
+  );
+
+  // 2. Mirror across the midline, when the rig's shoulders mirror.
+  const left: IAutoMovieVector3 = body.rest.get("leftUpperArm")!;
+  const right: IAutoMovieVector3 = body.rest.get("rightUpperArm")!;
+  const mirrored: boolean =
+    nclose(left.x, -right.x, ROUNDING) &&
+    nclose(left.y, right.y, ROUNDING) &&
+    nclose(left.z, right.z, ROUNDING);
+  TestValidator.predicate(
+    "the fixture's shoulders mirror, and so do the two arms' hints",
+    mirrored &&
+      AutoMovieMotionHumanBend.ARMS.every((name: IAutoMovieMotionHumanBend.Arm): boolean => {
+        const a: IAutoMovieVector3 = AutoMovieMotionHumanBend.arm(body, origin, "left", name);
+        const b: IAutoMovieVector3 = AutoMovieMotionHumanBend.arm(body, origin, "right", name);
+        return vclose(a, { x: -b.x, y: b.y, z: b.z }, ROUNDING);
+      }),
+  );
+
+  // 3. The root carries, the heading turns.
+  const shift: IAutoMovieVector3 = { x: 1.5, y: -0.25, z: 3 };
+  const atZero: IAutoMovieVector3 = AutoMovieMotionHumanBend.arm(body, origin, "left", "akimbo");
+  TestValidator.predicate(
+    "the root moves the hint with it, and facing 90 turns (x, y, z) to (z, y, -x)",
+    vclose(
+      AutoMovieMotionHumanBend.arm(body, { root: shift, yaw: 0 }, "left", "akimbo"),
+      AutoMovieEngineVector3.add(atZero, shift),
+      ROUNDING,
+    ) &&
+      vclose(
+        AutoMovieMotionHumanBend.arm(body, { root: origin.root, yaw: 90 }, "left", "akimbo"),
+        { x: atZero.z, y: atZero.y, z: -atZero.x },
+        1e-9,
+      ),
+  );
+
+  // 4. The knee's hint.
+  const placed: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw"> = {
+    root: { x: 1, y: 0, z: 2 },
+    yaw: 90,
+  };
+  function knee(side: AutoMovieHumanSide): IAutoMovieVector3 {
+    // Facing 90 degrees maps a rest offset (x, y, z) to (z, y, -x).
+    const rest: IAutoMovieVector3 = body.rest.get(`${side}LowerLeg`)!;
+    return { x: 1 + rest.z, y: rest.y, z: 2 - rest.x };
+  }
+  function ahead(side: AutoMovieHumanSide, heading: number): IAutoMovieVector3 {
+    const radians: number = (heading * Math.PI) / 180;
+    return AutoMovieEngineVector3.add(knee(side), {
+      x: Math.sin(radians),
+      y: 0,
+      z: Math.cos(radians),
+    });
+  }
+  const read: ReturnType<typeof AutoMovieMotionHumanBend.prepareKnee> =
+    AutoMovieMotionHumanBend.prepareKnee(body, "left", 90, 20);
+  const turned: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw"> = {
+    ...placed,
+    yaw: 30,
+  };
+  TestValidator.predicate(
+    "a metre ahead of the rest knee, splayed outward, prepared as cold",
+    vclose(AutoMovieMotionHumanBend.knee(body, placed, "left"), ahead("left", 90), 1e-9) &&
+      vclose(AutoMovieMotionHumanBend.knee(body, placed, "left", 90, 20), ahead("left", 110), 1e-9) &&
+      vclose(AutoMovieMotionHumanBend.knee(body, placed, "right", 90, 20), ahead("right", 70), 1e-9) &&
+      vclose(read(turned), AutoMovieMotionHumanBend.knee(body, turned, "left", 90, 20), ROUNDING),
+  );
+
+  // 5. Turning about the shoulder-to-wrist line; the shoulder is read by
+  // forward kinematics of the posture the turn reads.
+  const standing: IAutoMovieMotionHumanPosture = {
+    root: { x: 0, y: body.measure.hipHeight, z: 0 },
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+    joints: {},
+    limbs: {},
+  };
+  const shoulder: IAutoMovieVector3 = poseBones(
+    body,
+    resolveHumanPosture(body, standing),
+  ).get("leftUpperArm")!.worldPosition;
+  const props: IAutoMovieMotionHumanBend.ISolve = {
+    body,
+    posture: standing,
+    side: "left",
+    point: AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: 0.5 }),
+  };
+  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: 0.25 });
+  const hint: IAutoMovieVector3 = AutoMovieEngineVector3.add(middle, { x: 0, y: 0.2, z: 0 });
+  TestValidator.predicate(
+    "a quarter turn carries +Y to -X, whole and undone turns come back, the line is kept",
+    vclose(
+      AutoMovieMotionHumanBend.turn(props, hint, 90),
+      AutoMovieEngineVector3.add(middle, { x: -0.2, y: 0, z: 0 }),
+      1e-9,
+    ) &&
+      vclose(AutoMovieMotionHumanBend.turn(props, hint, 360), hint, 1e-9) &&
+      vclose(
+        AutoMovieMotionHumanBend.turn(props, AutoMovieMotionHumanBend.turn(props, hint, -30), 30),
+        hint,
+        1e-9,
+      ) &&
+      vclose(AutoMovieMotionHumanBend.turn(props, middle, 40), middle, 0),
+  );
+
+  // 6. Determinism.
+  TestValidator.predicate(
+    "the same call twice gives the same point",
+    JSON.stringify(AutoMovieMotionHumanBend.arm(body, placed, "right", "raised", 0.1)) ===
+      JSON.stringify(AutoMovieMotionHumanBend.arm(body, placed, "right", "raised", 0.1)),
+  );
+}
