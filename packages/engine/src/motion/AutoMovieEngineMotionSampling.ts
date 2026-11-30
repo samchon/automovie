@@ -27,10 +27,7 @@ import { ease as easeImplementation } from "./internal/ease";
 import { inertializeOffset as inertializeOffsetImplementation } from "./internal/inertializeOffset";
 import { inertializePose as inertializePoseImplementation } from "./internal/inertializePose";
 import { minimumJerk as minimumJerkImplementation } from "./internal/minimumJerk";
-import {
-  prepareInertialRotation as prepareInertialRotationImplementation,
-  prepareInertialTransform as prepareInertialTransformImplementation,
-} from "./internal/prepareInertialTransform";
+import { prepareInertialTransform as prepareInertialTransformImplementation } from "./internal/prepareInertialTransform";
 import { sampleMotion as sampleMotionImplementation } from "./internal/sampleMotion";
 import { samplePoseVelocity as samplePoseVelocityImplementation } from "./internal/samplePoseVelocity";
 import { sampleTimes as sampleTimesImplementation } from "./internal/sampleTimes";
@@ -401,7 +398,7 @@ export namespace AutoMovieEngineMotionSampling {
     duration: number,
     through: boolean = false,
   ): (elapsed: number, rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion {
-    return prepareInertialRotationImplementation(
+    return prepareInertialTransformImplementation.rotation(
       source,
       target,
       step,

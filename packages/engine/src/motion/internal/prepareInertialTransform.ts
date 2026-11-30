@@ -35,8 +35,8 @@ export function prepareInertialTransform(
     ),
     1 / step,
   );
-  const rotation: ReturnType<typeof prepareInertialRotation> =
-    prepareInertialRotation(
+  const rotation: ReturnType<typeof prepareInertialTransform.rotation> =
+    prepareInertialTransform.rotation(
       [earlier.rotation, from.rotation],
       [to.rotation, later.rotation],
       step,
@@ -56,47 +56,49 @@ export function prepareInertialTransform(
   });
 }
 
-/*
- * Prepare a single world or parent-local angular offset from one-sided samples.
- * All four quaternion samples use the same coordinate convention.
- */
-export function prepareInertialRotation(
-  source: readonly [before: IAutoMovieQuaternion, cut: IAutoMovieQuaternion],
-  target: readonly [cut: IAutoMovieQuaternion, after: IAutoMovieQuaternion],
-  step: number,
-  duration: number,
-  through: boolean,
-): (elapsed: number, rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion {
-  if (step <= 0) throw new RangeError("Inertialization needs a positive step");
-  if (duration <= 0)
-    throw new RangeError("Inertialization needs a positive duration");
-  const [earlier, from] = source;
-  const [to, later] = target;
-  const x: IAutoMovieVector3 = rotationVector(to, from);
-  const v: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(
-      rotationVector(earlier, from),
-      rotationVector(to, later),
-    ),
-    1 / step,
-  );
-  return (
-    elapsed: number,
-    rotation: IAutoMovieQuaternion,
-  ): IAutoMovieQuaternion => {
-    const turn: IAutoMovieVector3 = decay(x, v, duration, elapsed, through);
-    const angle: number = AutoMovieEngineVector3.length(turn);
-    const offset: IAutoMovieQuaternion =
-      angle < 1e-12
-        ? AutoMovieEngineQuaternion.identity()
-        : AutoMovieEngineQuaternion.fromAxisAngle(
-            AutoMovieEngineVector3.scale(turn, 1 / angle),
-            (angle * 180) / Math.PI,
-          );
-    return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(offset, rotation),
+export namespace prepareInertialTransform {
+  /*
+   * Prepare a single world or parent-local angular offset from one-sided samples.
+   * All four quaternion samples use the same coordinate convention.
+   */
+  export function rotation(
+    source: readonly [before: IAutoMovieQuaternion, cut: IAutoMovieQuaternion],
+    target: readonly [cut: IAutoMovieQuaternion, after: IAutoMovieQuaternion],
+    step: number,
+    duration: number,
+    through: boolean,
+  ): (elapsed: number, rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion {
+    if (step <= 0) throw new RangeError("Inertialization needs a positive step");
+    if (duration <= 0)
+      throw new RangeError("Inertialization needs a positive duration");
+    const [earlier, from] = source;
+    const [to, later] = target;
+    const x: IAutoMovieVector3 = rotationVector(to, from);
+    const v: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.subtract(
+        rotationVector(earlier, from),
+        rotationVector(to, later),
+      ),
+      1 / step,
     );
-  };
+    return (
+      elapsed: number,
+      rotation: IAutoMovieQuaternion,
+    ): IAutoMovieQuaternion => {
+      const turn: IAutoMovieVector3 = decay(x, v, duration, elapsed, through);
+      const angle: number = AutoMovieEngineVector3.length(turn);
+      const offset: IAutoMovieQuaternion =
+        angle < 1e-12
+          ? AutoMovieEngineQuaternion.identity()
+          : AutoMovieEngineQuaternion.fromAxisAngle(
+              AutoMovieEngineVector3.scale(turn, 1 / angle),
+              (angle * 180) / Math.PI,
+            );
+      return AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(offset, rotation),
+      );
+    };
+  }
 }
 
 function rotationVector(
