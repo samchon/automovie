@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
@@ -45,7 +46,9 @@ const HELD: IAutoMovieVector3 = { x: -0.2, y: 1.3, z: 0.45 };
  *    `give.depth`, so the farthest goal lies exactly that far from the held
  *    place; reading the seconds in reverse order gives the same goals.
  * 3. `secured` falls where the excursion turns, `atan2(ω_d, ζω) / ω_d` after the
- *    meeting, and the part reports the three give defaults.
+ *    meeting; the part reports the three give defaults with the meeting's own
+ *    defaults and skill ranges; and its weight falls over the response's 2 %
+ *    settling time, `ln(50) / ζω`.
  * 4. A give ending at the meeting is refused with `parameter` on `until`, and a
  *    hand with no goal at the meeting is refused with `parameter` on `sides[0]`
  *    when the act prepares.
@@ -93,6 +96,14 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
   function unit(t: number): number {
     return (Math.exp(-zeta * w * t) * Math.sin(wd * t)) / wd;
   }
+  // What a solve read, which the give's part must carry on.
+  const margin: IAutoMovieMotionHumanDefault.IUse =
+    AutoMovieMotionHumanDefaults.value(context, { key: "reach.margin" }).use;
+  const aim: IAutoMovieMotionHumanVariation.IUse = {
+    key: "probe.aim",
+    value: 0.4,
+    source: { type: "provisional", missing: "a probe of the solve's report" },
+  };
   function meeting(speed: number): IAutoMovieMotionHumanIntercept.IIntercept {
     return {
       seconds: CONTACT,
@@ -101,6 +112,8 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
       velocity: { x: 0, y: 0, z: -speed },
       reach: 0.4,
       width: 0.24,
+      defaults: [margin],
+      variations: [aim],
     };
   }
   function given(
@@ -173,13 +186,26 @@ export async function test_motions_authoring_intercept_give(): Promise<void> {
     "`secured` is the excursion's turning point and the defaults are reported",
     secured !== undefined &&
       nclose(secured.share, (CONTACT + turn) / phases.duration, 1e-12) &&
-      ["give.frequency", "give.damping", "give.depth"].every(
+      ["give.frequency", "give.damping", "give.depth", "reach.margin"].every(
         (key: string): boolean =>
           fast.defaults.some(
             (use: IAutoMovieMotionHumanDefault.IUse): boolean =>
               use.key === key,
           ),
-      ),
+      ) &&
+      fast.variations?.length === 1 &&
+      fast.variations[0] === aim,
+  );
+
+  // The weight falls over the 2 % settling time of the underdamped
+  // response, ln(50) / ζω, shorter here than the 0.6 s window.
+  TestValidator.predicate(
+    "the give's weight falls over its settling time",
+    nclose(
+      fast.modifiers[0]!.influence.fall,
+      Math.min(0.6, Math.log(50) / (zeta * w)),
+      1e-12,
+    ),
   );
 
   // 4. Refusals.

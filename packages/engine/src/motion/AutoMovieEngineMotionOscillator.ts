@@ -12,11 +12,11 @@ import { dampedOscillator } from "./internal/secondary/dampedOscillator";
  * The response is the exact solution of `x'' + 2ζω x' + ω² x = 0`, `ω = 2π f`,
  * per axis, from the kernel `AutoMovieEngineMotionSecondary` and
  * `AutoMovieEngineMotionSuspension` share. Under damping the displacement is
- * `e^(-ζωt) (x0 cos(ω_d t) + (v0 + ζω x0) sin(ω_d t) / ω_d)` with
- * `ω_d = ω sqrt(1 - ζ²)`; the critical and overdamped limits are kept exact
- * (Franklin, Powell and Workman, Digital Control of Dynamic Systems, 3rd ed.,
- * 1998, ch. 6). A read is a pure function of the elapsed seconds, so any
- * sampling rate and any order of reads gives the same values.
+ * `e^(-ζωt) (x0 cos(ω_d t) + (v0 + ζω x0) sin(ω_d t) / ω_d)` with `ω_d = ω
+ * sqrt(1 - ζ²)`; the critical and overdamped limits are kept exact (Franklin,
+ * Powell and Workman, Digital Control of Dynamic Systems, 3rd ed., 1998, ch.
+ * 6). A read is a pure function of the elapsed seconds, so any sampling rate
+ * and any order of reads gives the same values.
  */
 export namespace AutoMovieEngineMotionOscillator {
   /**
@@ -56,6 +56,31 @@ export namespace AutoMovieEngineMotionOscillator {
    * @throws {Error} When the frequency is not positive or the damping ratio is
    *   negative.
    */
+  /**
+   * The settling time: the seconds after which the free response's slowest
+   * exponential, `e^(-ζωt)` up to critical damping and the slow real pole
+   * `e^(-ω(ζ - sqrt(ζ² - 1))t)` above it, stays within a share of its start
+   * (the 2 % settling time of control engineering, about `4 / ζω` under
+   * damping; Ogata, Modern Control Engineering, 5th ed., 2010, §5-3). An
+   * undamped spring never settles.
+   *
+   * @param props The frequency, the damping ratio and the share, in (0, 1).
+   * @returns Seconds, positive; `Infinity` for zero damping.
+   * @throws {Error} When the frequency is not positive or the damping ratio is
+   *   negative.
+   */
+  export function settling(
+    props: IAutoMovieMotionOscillator.ISettling,
+  ): number {
+    const w: number = omega(props);
+    const zeta: number = props.damping;
+    // The response's slowest exponential: e^(-ζωt) up to critical damping,
+    // the slow real pole above it.
+    const decay: number =
+      zeta <= 1 ? zeta * w : w * (zeta - Math.sqrt(zeta * zeta - 1));
+    return decay === 0 ? Infinity : Math.log(1 / props.share) / decay;
+  }
+
   export function peak(
     props: IAutoMovieMotionOscillator.ISpring,
   ): IAutoMovieMotionOscillator.IPeak {

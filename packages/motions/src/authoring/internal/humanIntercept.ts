@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
@@ -16,19 +17,22 @@ import type {
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
   IAutoMovieMotionOscillator,
   IAutoMovieMotionPropLaunch,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanVariation } from "../AutoMovieMotionHumanVariation";
 
 /*
  * The solver behind `AutoMovieMotionHumanIntercept`: the meeting of a hand and
@@ -39,12 +43,13 @@ import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
  *   (`flightApproach`), which leaves this action's catching hands out of what
  *   the prop meets; the plain `frame` would show the ball deflected by the
  *   carrier's own hand.
- * - A hand can meet the prop at a second when the prop's contact point lies
- *   within the arm's full length from the shoulder joint (upper arm, forearm,
- *   the wrist-to-palm offset and half the prop's width) and the aimed movement
- *   from the hand's entry place to it (Fitts's law, `motionHumanTiming.aimed`)
- *   fits in the seconds since the action's start. Nothing is clamped: a
- *   meeting outside either bound is refused.
+ * - A hand can meet the prop at a second when the reach owner finds the
+ *   prop's near surface within the palm's reach under the defaults' margin
+ *   (`AutoMovieMotionHumanReach.measure`), and the aimed movement over the
+ *   palm's travel to it, at the performer's skill
+ *   (`AutoMovieMotionHumanVariation.accuracy`), fits in the seconds since the
+ *   action's start. Nothing is clamped: a meeting outside either bound is
+ *   refused.
  * - The earliest meeting is bracketed on a fixed grid of `STEP` and closed by
  *   bisection on the yes-or-no condition, so the result is the same for every
  *   caller and never depends on a seed.
@@ -55,12 +60,19 @@ export namespace humanIntercept {
     props: IAutoMovieMotionHumanIntercept.ISolve,
   ): IAutoMovieMotionHumanIntercept.IIntercept {
     const flight: IFlight = read(context, props);
+    // A catching arm meets the prop with the elbow kept bent at least the
+    // defaults' margin, so it has room left to give.
+    const defaults: IAutoMovieMotionHumanDefault.IUse[] = [];
+    const margin: IAutoMovieMotionGoal.Margin = {
+      type: "bend",
+      least: defaulted(context, "reach.margin", defaults),
+    };
     const arms: IArm[] = (props.sides ?? SIDES).map(
-      (side: AutoMovieHumanSide): IArm => arm(context, side, flight.width),
+      (side: AutoMovieHumanSide): IArm => arm(context, side, flight, margin),
     );
     return props.at === undefined
-      ? earliest(props, flight, arms)
-      : pinned(props.at, flight, arms);
+      ? earliest(props, flight, arms, defaults)
+      : pinned(props.at, flight, arms, defaults);
   }
 
   export function give<Instant extends string>(
@@ -108,11 +120,17 @@ export namespace humanIntercept {
             props.intercept.velocity,
             Math.min(speed, depth / turn.reach) / speed,
           );
+    // The give holds its full weight and lets go over the response's settling
+    // time, or over the whole window when that is shorter, so the weight's
+    // fall meets a hand already back at rest within `SETTLED` of its peak.
     const influence: IAutoMovieMotionInfluence = {
       from,
       to,
       rise: 0,
-      fall: FALL * (to - from),
+      fall: Math.min(
+        to - from,
+        AutoMovieEngineMotionOscillator.settling({ ...spring, share: SETTLED }),
+      ),
       peak: 1,
     };
     const modifier: IAutoMovieMotionHumanModifier = {
@@ -188,7 +206,9 @@ export namespace humanIntercept {
         },
       ],
       claims: [],
-      defaults: uses,
+      // The meeting's own reads travel with the give that follows it.
+      defaults: [...props.intercept.defaults, ...uses],
+      variations: props.intercept.variations,
       leans: [],
       attachments: [],
     };
@@ -208,14 +228,23 @@ interface IFlight {
 }
 
 /*
- * One hand that may meet the prop: its full length from the shoulder, its
- * palm's entry place and its shoulder joint at a second.
+ * One hand that may meet the prop, read at a second.
  */
 interface IArm {
   side: AutoMovieHumanSide;
-  length: number;
-  palm: IAutoMovieVector3;
-  shoulder(seconds: number): IAutoMovieVector3;
+  read(seconds: number): IReading;
+}
+
+/*
+ * A hand's reach of the prop at a second: the room to spare (negative beyond
+ * reach), the palm's travel from its entry place to the prop's near surface,
+ * the aimed movement's time over it and the skill ranges that time read.
+ */
+interface IReading {
+  slack: number;
+  travel: number;
+  needed: number;
+  uses: readonly IAutoMovieMotionHumanVariation.IUse[];
 }
 
 /*
@@ -257,11 +286,7 @@ function read(
     context.start + seconds;
   const lo: number = Math.min(props.from, props.at ?? props.from);
   const hi: number = Math.max(props.to, props.at ?? props.to);
-  const launch: IAutoMovieMotionPropLaunch = launched(
-    context,
-    props,
-    launchAt(film(hi)),
-  );
+  const launch: IAutoMovieMotionPropLaunch = launched(context, props);
   const owns: (seconds: number) => boolean = (seconds: number): boolean =>
     launchAt(film(seconds)) === launch;
   // The flight's span inside [lo, hi]: the first grid second the launch owns
@@ -337,122 +362,89 @@ function read(
 }
 
 /*
- * The launch the solve reads: the partner action's one launch of the prop, or
- * the launch that owns the prop at the window's close.
+ * The launch the solve reads: the throwing action's one launch of the prop.
  */
 function launched(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanIntercept.ISolve,
-  latest: IAutoMovieMotionPropLaunch | undefined,
 ): IAutoMovieMotionPropLaunch {
-  if (props.partner !== undefined) {
-    const source: IAutoMovieMotionHumanPlacedAction = context.action(
-      props.partner,
-    );
-    const launches: readonly IAutoMovieMotionPropLaunch[] =
-      source.plan.launches?.filter(
-        (launch: IAutoMovieMotionPropLaunch): boolean =>
-          launch.prop === props.prop,
-      ) ?? [];
-    if (launches.length !== 1)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "participant",
-        axis: "partner",
-        value: props.partner,
-        reason: `the partner action publishes ${launches.length} launches of ${props.prop}, not one`,
-        fix: "name the action that releases the prop in partner",
-      });
-    return launches[0]!;
-  }
-  if (latest === undefined)
+  const source: IAutoMovieMotionHumanPlacedAction = context.action(
+    props.anchor,
+  );
+  const launches: readonly IAutoMovieMotionPropLaunch[] =
+    source.plan.launches?.filter(
+      (launch: IAutoMovieMotionPropLaunch): boolean =>
+        launch.prop === props.prop,
+    ) ?? [];
+  if (launches.length !== 1)
     throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "to",
-      value: props.to,
-      reason: `${props.prop} is in no flight by the window's close`,
-      fix: "close the window after the prop's release",
+      kind: "participant",
+      axis: "anchor",
+      value: props.anchor,
+      reason: `the throwing action publishes ${launches.length} launches of ${props.prop}, not one`,
+      fix: "name, in anchor, the action that releases the prop",
     });
-  return latest;
+  return launches[0]!;
 }
 
+/*
+ * A hand read through the reach owner: the palm measured to the prop's centre
+ * within the margin (`AutoMovieMotionHumanReach.measure`), half the prop's
+ * width added to the slack and taken off the travel, since the palm meets the
+ * near surface; and the aimed movement's time over that travel at the
+ * performer's skill (`AutoMovieMotionHumanVariation.accuracy`).
+ */
 function arm(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  width: number,
+  flight: IFlight,
+  margin: IAutoMovieMotionGoal.Margin,
 ): IArm {
-  const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
-    context.body.measure;
-  const offset: IAutoMovieVector3 = HumanHand.offset(
-    context.body,
-    side,
-    "palm",
-  ).point;
-  const wrist: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-    context,
-    { target: { type: "link", link: `${side}Hand` }, seconds: 0 },
-  );
   return {
     side,
-    length:
-      measure.upperArm +
-      measure.forearm +
-      AutoMovieEngineVector3.length(offset) +
-      width / 2,
-    palm: AutoMovieEngineVector3.add(
-      wrist.position,
-      AutoMovieEngineQuaternion.rotateVector(wrist.rotation, offset),
-    ),
-    shoulder: (seconds: number): IAutoMovieVector3 =>
-      AutoMovieMotionHumanFrame.at(context, {
-        target: { type: "link", link: `${side}UpperArm` },
-        seconds,
-      }).position,
+    read: (seconds: number): IReading => {
+      const measured: IAutoMovieMotionHumanReach.IMeasured =
+        AutoMovieMotionHumanReach.measure(context, {
+          limb: side === "left" ? "leftArm" : "rightArm",
+          side,
+          target: {
+            type: "world",
+            transform: { position: flight.point(seconds), rotation: IDENTITY },
+          },
+          seconds,
+          effector: { type: "hand", side, surface: "palm" },
+          margin,
+        });
+      const travel: number = Math.max(0, measured.travel - flight.width / 2);
+      const accurate: IAutoMovieMotionHumanVariation.IAccurate =
+        AutoMovieMotionHumanVariation.accuracy(context, {
+          distance: travel,
+          target: flight.width,
+        });
+      return {
+        slack: measured.slack + flight.width / 2,
+        travel,
+        needed: accurate.seconds,
+        uses: accurate.uses,
+      };
+    },
   };
 }
 
-/*
- * How far inside the arm's full length the prop lies, metres; negative beyond
- * it.
- */
-function slack(flight: IFlight, hand: IArm, seconds: number): number {
-  return (
-    hand.length -
-    AutoMovieEngineVector3.distance(
-      flight.point(seconds),
-      hand.shoulder(seconds),
-    )
-  );
+function slack(hand: IArm, seconds: number): number {
+  return hand.read(seconds).slack;
 }
 
-/*
- * The hand's travel from its entry place to the prop's near surface, metres.
- */
-function travel(flight: IFlight, hand: IArm, seconds: number): number {
-  return Math.max(
-    0,
-    AutoMovieEngineVector3.distance(flight.point(seconds), hand.palm) -
-      flight.width / 2,
-  );
-}
-
-/*
- * The aimed movement time a reach to the prop at a second needs.
- */
-function needed(flight: IFlight, hand: IArm, seconds: number): number {
-  return motionHumanTiming.aimed(travel(flight, hand, seconds), flight.width);
-}
-
-function meets(flight: IFlight, hand: IArm, seconds: number): boolean {
-  return (
-    slack(flight, hand, seconds) >= 0 &&
-    seconds >= needed(flight, hand, seconds)
-  );
+function meets(hand: IArm, seconds: number): boolean {
+  const reading: IReading = hand.read(seconds);
+  return reading.slack >= 0 && seconds >= reading.needed;
 }
 
 function earliest(
   props: IAutoMovieMotionHumanIntercept.ISolve,
   flight: IFlight,
   arms: readonly IArm[],
+  defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
 ): IAutoMovieMotionHumanIntercept.IIntercept {
   const lo: number = Math.max(props.from, flight.start);
   const hi: number = Math.min(props.to, flight.end);
@@ -460,7 +452,7 @@ function earliest(
   if (lo <= hi)
     for (const hand of arms) {
       const holds: (seconds: number) => boolean = (seconds: number): boolean =>
-        meets(flight, hand, seconds);
+        meets(hand, seconds);
       const count: number = Math.ceil((hi - lo) / STEP);
       let previous: number = lo;
       for (let i: number = 0; i <= count; ++i) {
@@ -485,7 +477,7 @@ function earliest(
         candidates.push({
           arm: hand,
           seconds: found,
-          slack: slack(flight, hand, found),
+          slack: slack(hand, found),
         });
         break;
       }
@@ -510,13 +502,14 @@ function earliest(
       reason: `${props.prop}'s path never comes within reach of ${arms.map((hand: IArm): string => `the ${hand.side} hand`).join(" or ")} in time between ${props.from.toFixed(3)} and ${props.to.toFixed(3)} s`,
       fix: "widen the window to the seconds a reach could meet it, or stand on the prop's path",
     });
-  return meeting(flight, chosen.arm, chosen.seconds);
+  return meeting(flight, chosen.arm, chosen.seconds, defaults);
 }
 
 function pinned(
   at: number,
   flight: IFlight,
   arms: readonly IArm[],
+  defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
 ): IAutoMovieMotionHumanIntercept.IIntercept {
   if (at < flight.start || at > flight.end)
     throw new AutoMovieMotionHumanRefusal({
@@ -532,22 +525,18 @@ function pinned(
       reason: `the prop is not on this flight at ${at.toFixed(3)} s`,
       fix: "pin the meeting to a second while the prop is in flight",
     });
-  const able: IArm[] = arms.filter((hand: IArm): boolean =>
-    meets(flight, hand, at),
-  );
+  const able: IArm[] = arms.filter((hand: IArm): boolean => meets(hand, at));
   const chosen: IArm | undefined = able.reduce<IArm | undefined>(
     (best: IArm | undefined, next: IArm): IArm =>
-      best === undefined || slack(flight, next, at) > slack(flight, best, at)
-        ? next
-        : best,
+      best === undefined || slack(next, at) > slack(best, at) ? next : best,
     undefined,
   );
   if (chosen === undefined) {
     const nearest: IArm = arms.reduce(
       (best: IArm, next: IArm): IArm =>
-        slack(flight, next, at) > slack(flight, best, at) ? next : best,
+        slack(next, at) > slack(best, at) ? next : best,
     );
-    const short: number = -slack(flight, nearest, at);
+    const short: number = -slack(nearest, at);
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "at",
@@ -556,20 +545,22 @@ function pinned(
       reason:
         short > 0
           ? `at ${at.toFixed(3)} s the prop passes ${short.toFixed(3)} m beyond the ${nearest.side} hand's reach`
-          : `at ${at.toFixed(3)} s a reach to the prop needs ${needed(flight, nearest, at).toFixed(3)} s from the entry pose`,
+          : `at ${at.toFixed(3)} s a reach to the prop needs ${nearest.read(at).needed.toFixed(3)} s from the entry pose`,
       fix: "pin the meeting to a second the reach can make, or stand closer to the prop's path",
     });
   }
-  return meeting(flight, chosen, at);
+  return meeting(flight, chosen, at, defaults);
 }
 
 function meeting(
   flight: IFlight,
   hand: IArm,
   seconds: number,
+  defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
 ): IAutoMovieMotionHumanIntercept.IIntercept {
   const before: number = Math.max(flight.start, seconds - VELOCITY_STEP);
   const after: number = Math.min(flight.end, seconds + VELOCITY_STEP);
+  const reading: IReading = hand.read(seconds);
   return {
     seconds,
     point: flight.point(seconds),
@@ -584,8 +575,10 @@ function meeting(
             1 / (after - before),
           )
         : ZERO,
-    reach: travel(flight, hand, seconds),
+    reach: reading.travel,
     width: flight.width,
+    defaults,
+    variations: reading.uses,
   };
 }
 
@@ -602,7 +595,7 @@ function span(
   const count: number = Math.ceil((flight.end - flight.start) / STEP);
   for (let i: number = 0; i <= count; ++i) {
     const seconds: number = Math.min(flight.end, flight.start + i * STEP);
-    if (arms.some((hand: IArm): boolean => meets(flight, hand, seconds))) {
+    if (arms.some((hand: IArm): boolean => meets(hand, seconds))) {
       first ??= seconds;
       last = seconds;
     }
@@ -647,8 +640,11 @@ const TOLERANCE: number = 1e-6;
 const VELOCITY_STEP: number = 1e-3;
 
 /*
- * The give's fall ramp as a share of its window: the phases' default ramp.
+ * The share of its start the give's response settles within before its weight
+ * lets go: the 2 % settling criterion (Ogata, Modern Control Engineering).
  */
-const FALL: number = 0.1;
+const SETTLED: number = 0.02;
+
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

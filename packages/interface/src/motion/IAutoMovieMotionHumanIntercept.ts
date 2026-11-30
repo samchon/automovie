@@ -1,6 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 
 /**
  * Contracts of meeting a moving object and absorbing its momentum
@@ -19,10 +21,11 @@ export namespace IAutoMovieMotionHumanIntercept {
     to: number;
 
     /**
-     * The anchor of the partner action whose one launch of the prop is read;
-     * the launch carrying the prop at the window's close when absent.
+     * The throwing action's anchor, whose launch record of the prop the catch
+     * meets: the partner's pass, throw, kick or strike. A performer's subject
+     * is not an anchor.
      */
-    partner?: string;
+    anchor: string;
 
     /**
      * A meeting second pinned by the law, since the action's start, instead of
@@ -53,6 +56,18 @@ export namespace IAutoMovieMotionHumanIntercept {
      * target width.
      */
     width: number;
+
+    /**
+     * The defaults the solve read (the reach margin), which the give's part
+     * reports with its own.
+     */
+    defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
+
+    /**
+     * The skill ranges the solve read (the aimed movement's time), which the
+     * give's part reports.
+     */
+    variations: readonly IAutoMovieMotionHumanVariation.IUse[];
   }
 
   /**

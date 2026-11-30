@@ -39,6 +39,15 @@ export namespace IAutoMovieMotionOscillator {
     seconds: number;
   }
 
+  /** A settling time asked of a spring. */
+  export interface ISettling extends ISpring {
+    /**
+     * The share of the start the response's envelope must stay within, in (0,
+     * 1): 0.02 for the usual 2 % settling time.
+     */
+    share: number;
+  }
+
   /**
    * The farthest excursion of an oscillator released from rest with a unit
    * rate: when it happens, and how far it goes per unit of initial rate.

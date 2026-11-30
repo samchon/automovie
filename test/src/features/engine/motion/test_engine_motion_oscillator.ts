@@ -26,6 +26,8 @@ import { vclose } from "../../internal/vclose";
  * 4. Advancing in two steps equals advancing once, so a read never depends on the
  *    step it is taken at.
  * 5. A frequency that is not positive or a negative damping ratio throws.
+ * 6. The 2 % settling time is `ln(50) / ζω` under damping and `ln(50) / |s₁|`
+ *    above critical damping, and an undamped spring never settles.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the three damping regimes, the peak and the step independence.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the public owner's advance and peak and compares them with the textbook solutions.
@@ -150,6 +152,34 @@ export function test_engine_motion_oscillator(): void {
     "advancing in two steps equals advancing once",
     vclose(twice.value, once.value, 1e-12) &&
       vclose(twice.rate, once.rate, 1e-10),
+  );
+
+  // 6. The settling time: the slowest exponential within 2 % of its start.
+  TestValidator.predicate(
+    "the settling time is the slowest exponential's decay to the share",
+    nclose(
+      AutoMovieEngineMotionOscillator.settling({
+        frequency,
+        damping: zeta,
+        share: 0.02,
+      }),
+      Math.log(50) / (zeta * w),
+      1e-12,
+    ) &&
+      nclose(
+        AutoMovieEngineMotionOscillator.settling({
+          frequency,
+          damping: 2,
+          share: 0.02,
+        }),
+        Math.log(50) / -s1,
+        1e-12,
+      ) &&
+      AutoMovieEngineMotionOscillator.settling({
+        frequency,
+        damping: 0,
+        share: 0.02,
+      }) === Infinity,
   );
 
   // 5. Refusals.
