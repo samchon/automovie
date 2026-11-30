@@ -32,7 +32,7 @@ Use `@evidenceExclude` in the same format when a selected item does not apply. E
 
 ## Selection
 
-Package `evidence.config.ts` selects files through the published export map and its barrels. It includes files for published owner members and types their signatures expose. Claims select declaration kinds within those files. Test configuration selects tests and maintained test helpers separately.
+Package `evidence.config.ts` selects source files directly under `src/` and one topic directory below it, using the package's configured extensions. Place public declarations at those depths and implementation in deeper directories. Claims select declaration kinds within those files. Test configuration selects tests and maintained test helpers separately.
 
 From a package, run `pnpm exec evidence list` or `pnpm exec evidence inspect '<target>'`. An inactive claim indicates an unmatched selector, which may lack a diagnostic. Coverage counts checklist sections.
 

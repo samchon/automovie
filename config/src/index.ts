@@ -1,2 +1,5 @@
-export { createEvidenceConfig } from "#config/createEvidenceConfig";
+export {
+  createEvidenceConfig,
+  type ICreateEvidenceConfigProps,
+} from "#config/createEvidenceConfig";
 export { createLintConfig } from "#config/createLintConfig";

@@ -1,3 +1,3 @@
 import { createEvidenceConfig } from "@automovie/config";
 
-export default createEvidenceConfig(__dirname, "types");
+export default createEvidenceConfig({ scope: "types" });
