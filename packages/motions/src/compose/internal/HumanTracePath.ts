@@ -12,7 +12,8 @@ import { prepareHumanKnotCourse } from "../../posture/internal/prepareHumanKnotC
  *
  * The geometric path is the minimum-jerk path through the via points (Flash
  * and Hogan 1985, J Neurosci 5:1688; `HumanMinimumJerkSpline`), at rest at
- * both ends, and its timing the time-optimal one under a box on each
+ * both ends and at every pen transition, and its timing the time-optimal one
+ * under a box on each
  * coordinate's rate and acceleration (TOPP-RA, Pham and Pham 2018, IEEE T-RO
  * 34:645; `HumanKnotTiming`). A window longer than the time-optimal timing is
  * filled by scaling the time uniformly, which keeps the path's shape and
@@ -105,6 +106,12 @@ export namespace HumanTracePath {
     duration: number;
 
     /*
+     * The stretches of the timing that lie on the surface, in order, seconds
+     * of the time-optimal timing: each piece whose via points all lie on it.
+     */
+    surfaces: readonly ISpan[];
+
+    /*
      * The point at a second of the time-optimal timing, metres in the frame;
      * the first point before 0 and the last after `duration`.
      */
@@ -112,31 +119,86 @@ export namespace HumanTracePath {
   }
 
   /*
-   * Time a path through its via points, rest to rest, under one limit box.
+   * A stretch of a timing, seconds.
+   */
+  export interface ISpan {
+    from: number;
+    to: number;
+  }
+
+  /*
+   * Time a path through its via points under one limit box, rest to rest, and
+   * at rest at every pen transition.
+   *
+   * A via point lies on the surface when its height is within `touch` of the
+   * frame's XZ plane. Each surface point next to a point off the surface is a
+   * rest, so the path splits there into rest-to-rest pieces: a pen-down
+   * stretch is its own piece through points of no height, and its minimum-jerk
+   * curve then has no height anywhere, where one curve through the whole path
+   * would bend off the surface, or through it, next to a lift. A path with no
+   * lift is one piece.
    * Parameter points: The via points, two or more, consecutive points
    * distinct.
    * Parameter limit: The greatest rate and acceleration of each coordinate.
+   * Parameter touch: The height within which a point lies on the surface,
+   * metres.
    * Returns: The timed path.
    */
   export function time(
     points: readonly IAutoMovieVector3[],
     limit: HumanKnotTiming.ILimit,
+    touch: number,
   ): ITimed {
-    const course: prepareHumanKnotCourse.ICourse = prepareHumanKnotCourse(
-      points.map((p) => ({ position: [p.x, p.y, p.z], dwell: 0 })),
-      {
-        kind: "optimal",
-        segments: points.slice(1).map((): HumanKnotTiming.ILimit => limit),
-        precision: PRECISION,
-        overshoot: OVERSHOOT,
-      },
-    );
+    const on = (p: IAutoMovieVector3): boolean => Math.abs(p.y) <= touch;
+    const cuts: number[] = [0];
+    for (let k: number = 1; k + 1 < points.length; ++k)
+      if (on(points[k]!) && (!on(points[k - 1]!) || !on(points[k + 1]!)))
+        cuts.push(k);
+    cuts.push(points.length - 1);
+    const pieces: IPiece[] = [];
+    let clock: number = 0;
+    for (let i: number = 0; i + 1 < cuts.length; ++i) {
+      const knots: readonly IAutoMovieVector3[] = points.slice(
+        cuts[i]!,
+        cuts[i + 1]! + 1,
+      );
+      const course: prepareHumanKnotCourse.ICourse = prepareHumanKnotCourse(
+        knots.map((p) => ({ position: [p.x, p.y, p.z], dwell: 0 })),
+        {
+          kind: "optimal",
+          segments: knots.slice(1).map((): HumanKnotTiming.ILimit => limit),
+          precision: PRECISION,
+          overshoot: OVERSHOOT,
+        },
+      );
+      const duration: number = course.end - course.start;
+      pieces.push({ from: clock, to: clock + duration, course, surface: knots.every(on) });
+      clock += duration;
+    }
     return {
-      duration: course.end - course.start,
+      duration: clock,
+      surfaces: pieces
+        .filter((piece: IPiece): boolean => piece.surface)
+        .map((piece: IPiece): ISpan => ({ from: piece.from, to: piece.to })),
       at: (seconds: number): IAutoMovieVector3 => {
-        const p: number[] = course.position(course.start + seconds);
+        let piece: IPiece = pieces[0]!;
+        for (const next of pieces) if (next.from <= seconds) piece = next;
+        const p: number[] = piece.course.position(
+          piece.course.start + seconds - piece.from,
+        );
         return { x: p[0]!, y: p[1]!, z: p[2]! };
       },
     };
   }
+}
+
+/*
+ * One rest-to-rest piece of a timed path: its stretch of the timing, its
+ * curve, and whether its via points all lie on the surface.
+ */
+interface IPiece {
+  from: number;
+  to: number;
+  course: prepareHumanKnotCourse.ICourse;
+  surface: boolean;
 }

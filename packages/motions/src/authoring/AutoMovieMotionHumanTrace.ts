@@ -15,20 +15,24 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTrace,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmTarget } from "../compose/internal/AutoMovieMotionHumanArmTarget";
+import { AutoMovieMotionHumanVariationDraw } from "../compose/internal/AutoMovieMotionHumanVariationDraw";
 import { HumanTracePath } from "../compose/internal/HumanTracePath";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
 import type { HumanKnotTiming } from "../posture/internal/HumanKnotTiming";
 import { poseBones } from "../posture/internal/poseBones";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
+import { HumanSkill } from "../skill/internal/HumanSkill";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
  * Moves a hand surface along a path: writing, wiping, sawing, stirring, a
@@ -42,6 +46,7 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
  * `AutoMovieMotionHumanRepeat`.
  *
  * The path is the minimum-jerk path through its points, at rest at both ends
+ * and at every pen transition, so a pen-down stretch stays on its surface
  * (Flash and Hogan 1985, J Neurosci 5:1688), timed by time-optimal path
  * parameterisation under the hand's rate limits (TOPP-RA, Pham and Pham 2018,
  * IEEE T-RO 34:645; the defaults keys `trace.velocity` and
@@ -49,13 +54,38 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
  * 1984). A path in a moving frame (a partner's arm, a moving prop) is read at
  * every second, so the hand follows the frame.
  *
- * Variation: none of its own. A path is traced once, so it has no cycles to
- * vary. Its timing varies with its window, a phase length, and its points
- * with the places the law draws them from. A closed path traced over and over
- * is `AutoMovieMotionHumanRepeat.of` with a `trace` stroke, which varies each
+ * Variation: one size per pass. `along` scales the path in the frame's XZ
+ * plane by a draw of {@link AMPLITUDE} (nominal 1, a scatter that falls with
+ * skill), a polyline about its first point and a circle about its centre, so
+ * points on the surface stay on it and two passes of one performer differ in
+ * size. A circle whose radius is a site's aperture keeps the site's size. Its
+ * timing varies with its window, a phase length, and its points with the
+ * places the law draws them from. A closed path traced over and over is
+ * `AutoMovieMotionHumanRepeat.of` with a `trace` stroke, which varies each
  * cycle.
  */
 export namespace AutoMovieMotionHumanTrace {
+  /**
+   * How much a traced path's size differs from pass to pass and from person to
+   * person: the scale {@link along} draws for one pass through
+   * `AutoMovieMotionHumanVariation.quantity`, nominal 1 at every skill, with a
+   * coefficient of variation of 10 % for a novice and 5 % for an elite on the
+   * `path` axis.
+   */
+  export const AMPLITUDE: IAutoMovieMotionHumanVariation.IRange = {
+    key: "trace.amplitude",
+    novice: 1,
+    elite: 1,
+    unit: "",
+    source: {
+      type: "provisional",
+      missing:
+        "the pass-to-pass coefficient of variation of a traced path's size for novice and skilled adults (about 5 % for skilled adult handwriting, attributed to van Galen 1991; the novice's 10 % is unmeasured)",
+    },
+    axis: "path",
+    scatter: [0.1, 0.05],
+  };
+
   /**
    * A hand surface moved along a path over a window, the hand held at the turn
    * it had when the window opened.
@@ -70,18 +100,32 @@ export namespace AutoMovieMotionHumanTrace {
    *
    * Result: one primitive on the hand's arm channel (`leftArm` or `rightArm`)
    * from `from` to `to`, which places the effector on the path at every
-   * second; a `bear` contact window of no load on a site frame's entity over
-   * the window when `contact` is given; the defaults `trace.velocity` and
-   * `trace.acceleration` reported. The fingers are left to
-   * `AutoMovieMotionHumanHand.shape`.
+   * second; when `contact` is given, a `bear` contact window of no load on a
+   * site frame's entity over each stretch the path lies on the surface (its
+   * height within `contact.touch`), none while the pen is up; the defaults
+   * `trace.velocity`, `trace.acceleration` and `contact.touch` reported, and
+   * the pass's size (`trace.amplitude`) in `variations`. The fingers are left
+   * to `AutoMovieMotionHumanHand.shape`.
+   *
+   * Variation: the pass's size is drawn from {@link AMPLITUDE} and scales the
+   * path in the frame's XZ plane, a polyline about its first point and a
+   * circle about its centre; a circle sized by a site's aperture keeps it. The
+   * spread is shrunk until the largest drawn size still fits the window at the
+   * hand's rate limits, and the reach is judged at the smallest and the largest
+   * size the draw can give, so no refusal depends on the seed.
+   *
+   * Source: the minimum-jerk path (Flash and Hogan 1985), timed time-optimally
+   * (TOPP-RA, Pham and Pham 2018) and stretched uniformly over the window
+   * (Hollerbach 1984); the size's scatter is provisional (`AMPLITUDE`).
    *
    * @param context The occurrence's context.
    * @param props The phases, the effector, the path, its frame, the contact
    *   and the window.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `effector`) for an
-   *   effector that is not a hand surface: hold the prop and trace with the
-   *   hand, or use `AutoMovieMotionHumanReach.arm`. `parameter` (axis `to`)
+   *   effector that is not a hand surface: for a held prop's point, trace the
+   *   holding hand's surface; for a foot or another body part, use
+   *   `AutoMovieMotionHumanReach`. `parameter` (axis `to`)
    *   when `to` is not after `from`, or when the window is shorter than the
    *   path's time-optimal timing, with `feasible` the shortest window: lengthen
    *   the phase, or shorten the path. `parameter` (axis `path.points[i]`) for a
@@ -89,8 +133,11 @@ export namespace AutoMovieMotionHumanTrace {
    *   points: remove the repeat. `affordance` (axis `path.radius.site`) for a
    *   circle whose site states no aperture: give the radius in metres. `reach`
    *   (axis `path.points[i]`) for the first point the arm cannot reach from
-   *   where the shoulder is when the window opens, with `feasible` the
-   *   reachable distance: move the frame or the performer nearer.
+   *   where the shoulder is when the window opens, at the smallest or the
+   *   largest size the draw can give, with `feasible` the reachable distance:
+   *   move the frame or the performer nearer. A far point within about 28 %
+   *   (novice) or 14 % (elite) of the path's extent of the arm's limit is
+   *   refused this way although the nominal path would reach it.
    */
   export function along<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -110,10 +157,13 @@ export namespace AutoMovieMotionHumanTrace {
         fix: "name a closing instant after the opening one",
       });
     const points: IAutoMovieVector3[] = layout(context, props.path, props.frame);
+    const pivot: IAutoMovieVector3 =
+      props.path.type === "polyline" ? points[0]! : { x: 0, y: 0, z: 0 };
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const timed: HumanTracePath.ITimed = HumanTracePath.time(
       points,
       limits(context, uses),
+      defaulted(context, "contact.touch", uses),
     );
     if (timed.duration > to - from)
       throw new AutoMovieMotionHumanRefusal({
@@ -130,15 +180,37 @@ export namespace AutoMovieMotionHumanTrace {
         fix: "lengthen the phase the path runs over, or shorten the path",
       });
     // The time-optimal timing stretched uniformly over the window.
-    const scale: number = timed.duration / (to - from);
+    const stretch: number = timed.duration / (to - from);
+    const size: ISize = sized(
+      context,
+      props.path,
+      (to - from) / timed.duration,
+    );
     function local(seconds: number): IAutoMovieVector3 {
-      return timed.at((Math.min(to, Math.max(from, seconds)) - from) * scale);
+      return scaled(
+        timed.at((Math.min(to, Math.max(from, seconds)) - from) * stretch),
+        pivot,
+        size.scale,
+      );
     }
     const limb: "leftArm" | "rightArm" = `${side}Arm`;
     let held: IHeld | undefined;
     function hold(before: IAutoMovieMotionHumanPrimitive.Reader): IHeld {
       if (held !== undefined) return held;
-      held = holdAt(context, props.frame, side, surface, points, from, before);
+      held = holdAt(
+        context,
+        props.frame,
+        side,
+        surface,
+        size.extremes.flatMap((s: number): IAutoMovieVector3[] =>
+          points.map((p: IAutoMovieVector3): IAutoMovieVector3 =>
+            scaled(p, pivot, s),
+          ),
+        ),
+        points.length,
+        from,
+        before,
+      );
       return held;
     }
     const primitive: IAutoMovieMotionHumanPrimitive = {
@@ -147,7 +219,23 @@ export namespace AutoMovieMotionHumanTrace {
       to,
       ...(props.contact === undefined
         ? {}
-        : { contacts: contacts(props.frame, side, from, to, props.phases.duration) }),
+        : {
+            contacts: contacts(
+              props.frame,
+              side,
+              timed.surfaces.map(
+                (span: HumanTracePath.ISpan): readonly [number, number] => [
+                  span.from === 0
+                    ? from
+                    : from + (to - from) * (span.from / timed.duration),
+                  span.to === timed.duration
+                    ? to
+                    : from + (to - from) * (span.to / timed.duration),
+                ],
+              ),
+              props.phases.duration,
+            ),
+          }),
       prepare: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
         hold(before);
       },
@@ -192,6 +280,7 @@ export namespace AutoMovieMotionHumanTrace {
       defaults: uses,
       leans: [],
       attachments: [],
+      ...(size.use === undefined ? {} : { variations: [size.use] }),
     };
   }
 
@@ -200,9 +289,19 @@ export namespace AutoMovieMotionHumanTrace {
    * before a `trace` stage, and the place an aimed approach's time is read to
    * (`AutoMovieMotionHumanReach.measure`).
    *
+   * Use it to bring the hand onto a path before {@link along} or a `trace`
+   * stage: give it as the goal of the stage that precedes the path. For a
+   * repeated stroke, use `AutoMovieMotionHumanRepeat.start`.
+   *
    * The target is the first point in the path's frame, turned as the frame is.
    * A circle starting `near` starts at the point of its rim nearest the
    * performer as the action is entered.
+   *
+   * Variation: none. The start is the path's own first point; a pass's drawn
+   * size scales a polyline about that point and a circle about its centre, so
+   * a polyline starts there at every size.
+   *
+   * Source: the path's geometry.
    *
    * @param context The occurrence's context.
    * @param props The path and its frame.
@@ -228,10 +327,25 @@ export namespace AutoMovieMotionHumanTrace {
    * than its time-optimal timing at the hand's rate limits, so a window this
    * long is never refused.
    *
+   * Use it to size the phase a path runs over before laying the phases out,
+   * so the window is long enough for the path at the law's pace. For a
+   * repeated stroke, use `AutoMovieMotionHumanRepeat.length`.
+   *
    * The length is the sum of the path's straight segments, the circle's drawn
    * through its points. The speed is the law's own: a pen writing and a cloth
-   * wiping differ by an order of magnitude, so no one default fits. The rate
-   * limits are the defaults keys `trace.velocity` and `trace.acceleration`.
+   * wiping differ by an order of magnitude, so no one default fits; a law
+   * whose pace differs with skill reads it through
+   * `AutoMovieMotionHumanVariation.quantity` from its discipline's range. The
+   * rate limits are the defaults keys `trace.velocity` and
+   * `trace.acceleration`.
+   *
+   * Variation: none of its own; the pace's is the law's. The length is read at
+   * the path's nominal size: a pass drawn larger fits the window as
+   * {@link along} shrinks its spread to.
+   *
+   * Source: the time-optimal timing (TOPP-RA, Pham and Pham 2018) of the
+   * minimum-jerk path (Flash and Hogan 1985), stretched uniformly over a longer
+   * window (Hollerbach 1984).
    *
    * @param context The occurrence's context.
    * @param props The path, its frame and the pace.
@@ -256,6 +370,7 @@ export namespace AutoMovieMotionHumanTrace {
     const timed: HumanTracePath.ITimed = HumanTracePath.time(
       points,
       limits(context, []),
+      defaulted(context, "contact.touch", []),
     );
     return Math.max(HumanTracePath.length(points) / props.speed, timed.duration);
   }
@@ -325,7 +440,10 @@ function handOf(
     axis: "effector",
     value: effector.type,
     reason: `a path is traced by a hand surface, not by the ${effector.type}`,
-    fix: "trace with a hand surface, or move the body part with AutoMovieMotionHumanReach",
+    fix:
+      effector.type === "held"
+        ? "trace the holding hand's surface"
+        : "move the body part with AutoMovieMotionHumanReach",
   });
 }
 
@@ -414,8 +532,70 @@ function nearest(
 }
 
 /*
+ * One pass's size: the scale the path is drawn at, the smallest and the
+ * largest scale its draw can give, where the reach is judged, and its report
+ * entry; scale 1 and no entry for a circle sized by a site.
+ */
+interface ISize {
+  scale: number;
+  extremes: readonly number[];
+  use?: IAutoMovieMotionHumanVariation.IUse;
+}
+
+/*
+ * The pass's size: a draw of `AMPLITUDE`, its spread shrunk until the largest
+ * scale the truncated draw can give fits the window. A path scaled by `s`
+ * keeps the window's stretched timing within the rate limits while
+ * `s <= room`, since each coordinate's rate scales by `s` and its acceleration
+ * by `s` over the square of the stretch.
+ */
+function sized(
+  context: IAutoMovieMotionHumanActionContext,
+  path: IAutoMovieMotionHumanTrace.Path,
+  room: number,
+): ISize {
+  if (path.type === "circle" && typeof path.radius !== "number")
+    return { scale: 1, extremes: [1] };
+  const range: IAutoMovieMotionHumanVariation.IRange =
+    AutoMovieMotionHumanTrace.AMPLITUDE;
+  const [novice, elite] = range.scatter ?? [0, 0];
+  const share: number = range.style ?? AutoMovieMotionHumanVariation.STYLE;
+  const envelope: number =
+    HumanSkill.quantity(context.skill, range.axis ?? "path", novice, elite) *
+    AutoMovieMotionHumanVariationDraw.TRUNCATE *
+    (Math.sqrt(share) + Math.sqrt(1 - share));
+  const fit: number =
+    envelope === 0 ? 0 : Math.min(1, (room - 1) / envelope);
+  const drawn: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range });
+  const scale: number = 1 + fit * (drawn.value - 1);
+  return {
+    scale,
+    extremes: [1 - fit * envelope, 1 + fit * envelope],
+    use: { ...drawn.use, value: scale },
+  };
+}
+
+/*
+ * A path point scaled in the frame's XZ plane about a pivot, its height kept.
+ */
+function scaled(
+  point: IAutoMovieVector3,
+  pivot: IAutoMovieVector3,
+  scale: number,
+): IAutoMovieVector3 {
+  return {
+    x: pivot.x + scale * (point.x - pivot.x),
+    y: point.y,
+    z: pivot.z + scale * (point.z - pivot.z),
+  };
+}
+
+/*
  * The hand held through the path, read on the posture so far at the window's
- * opening, and the reach of every point refused from there.
+ * opening, and the reach of every point refused from there. The points are
+ * the path at each extreme size, `count` per size, so point `k` is the path's
+ * point `k % count`.
  */
 function holdAt(
   context: IAutoMovieMotionHumanActionContext,
@@ -423,6 +603,7 @@ function holdAt(
   side: AutoMovieHumanSide,
   surface: IAutoMovieMotionHumanHand.Surface,
   points: readonly IAutoMovieVector3[],
+  count: number,
   from: number,
   before: IAutoMovieMotionHumanPrimitive.Reader,
 ): IHeld {
@@ -450,7 +631,8 @@ function holdAt(
     context.body.measure.upperArm +
     context.body.measure.forearm +
     AutoMovieEngineVector3.length(offset);
-  points.forEach((point: IAutoMovieVector3, k: number): void => {
+  points.forEach((point: IAutoMovieVector3, index: number): void => {
+    const k: number = index % count;
     const distance: number = AutoMovieEngineVector3.distance(
       shoulder,
       place(frame, point),
@@ -461,8 +643,8 @@ function holdAt(
         axis: `path.points[${k}]`,
         value: distance,
         feasible: { kind: "range", minimum: 0, maximum: span, unit: "m" },
-        reason: `point ${k} lies ${(distance * 1000).toFixed(0)} mm from the ${side} shoulder, beyond the arm's ${(span * 1000).toFixed(0)} mm`,
-        fix: "move the path or the performer so every point is within the arm's reach",
+        reason: `point ${k} lies up to ${(distance * 1000).toFixed(0)} mm from the ${side} shoulder over the sizes a pass may be drawn at, beyond the arm's ${(span * 1000).toFixed(0)} mm`,
+        fix: "move the path or the performer nearer, so every point is within the arm's reach at the path's smallest and largest drawn size",
       });
   });
   return {
@@ -492,26 +674,29 @@ function place(
 }
 
 /*
- * The hand's contact window on a site frame's entity over the window, no
- * load: a path lies on a surface without bearing the body.
+ * The hand's contact windows on a site frame's entity, one over each stretch
+ * the path lies on the surface (action seconds), no load: a path lies on a
+ * surface without bearing the body. A stretch of no length opens none.
  */
 function contacts(
   frame: IAutoMovieMotionFrameTarget,
   side: AutoMovieHumanSide,
-  from: number,
-  to: number,
+  spans: readonly (readonly [number, number])[],
   duration: number,
 ): IAutoMovieMotionHumanContactWindow[] {
   if (frame.type !== "site" || frame.entity === undefined) return [];
-  return [
-    {
-      kind: "bear",
-      part: `${side}Hand`,
-      load: 0,
-      support: { kind: "prop", subject: frame.entity },
-      from: from / duration,
-      to: to / duration,
-    },
-  ];
+  const subject: string = frame.entity;
+  return spans
+    .filter(([from, to]: readonly [number, number]): boolean => to > from)
+    .map(
+      ([from, to]: readonly [number, number]): IAutoMovieMotionHumanContactWindow => ({
+        kind: "bear",
+        part: `${side}Hand`,
+        load: 0,
+        support: { kind: "prop", subject },
+        from: from / duration,
+        to: to / duration,
+      }),
+    );
 }
 

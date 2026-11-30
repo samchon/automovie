@@ -198,10 +198,21 @@ export namespace AutoMovieMotionHumanHand {
    * result depends only on where the object sits in the hand; skill and seed
    * change nothing.
    *
+   * Refusals: none. A grasp whose digit would end inside the object is
+   * reported, not refused, because the caller is choosing among grasps: that
+   * digit's `gaps` entry is negative. Reject that grasp and try another, as
+   * the grip owner's candidate search does, or move the hand out from the
+   * object; never write its `joints`.
+   *
+   * Source: Miller and Allen's auto-grasp stopping rule (2004), the fingers
+   * before the thumb after Napier (1956).
+   *
    * @param body The body.
    * @param props The hand, the grip kind, the hand's goal, the object's
    *   colliders and the start.
    * @returns The closed digit angles and each closing digit's gap, metres.
+   * @throws {Error} When the body's profile declares no capsule on a closing
+   *   digit's bone, so the digits have no colliders to close with.
    */
   export function closed(
     body: IAutoMovieMotionHumanBody,

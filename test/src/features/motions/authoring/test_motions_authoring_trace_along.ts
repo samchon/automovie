@@ -33,9 +33,11 @@ import { vclose } from "../../internal/vclose";
  * across the body at chest height ahead of the right shoulder:
  *
  * 1. Over a 1 s window the part writes the right arm alone, from the window's
- *    opening to its close, and reports the two rate-limit defaults.
+ *    opening to its close, and reports the two rate-limit defaults and the
+ *    surface tolerance.
  * 2. The right index fingertip's goal lies on the first point at the opening,
- *    on the last at the close, and on the segment at the middle.
+ *    on the last point moved by the pass's reported size (`trace.amplitude`,
+ *    about the first point) at the close, and on that segment at the middle.
  * 3. `start` is an offset of the frame at the first point, and `length` at
  *    0.05 m/s is the 0.2 m path's 4 s, a window `along` admits.
  * 4. A 10 ms window is refused on `to`, with a positive least window.
@@ -47,7 +49,7 @@ import { vclose } from "../../internal/vclose";
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the channel, the endpoints, the straight segment and each refusal axis.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the part from a performer's phases, writes its primitive at three seconds and reads the arm goal's effector point; calls each refusal path.
- * @evidence contracts/development/testing.md#independent-expectations A straight two-point path keeps every point on its segment; the window's ends are the path's ends by construction; 3 m exceeds any adult arm.
+ * @evidence contracts/development/testing.md#independent-expectations A straight two-point path keeps every point on its segment, and scaling it about its first point keeps it on its line; the window's ends are the path's ends by construction; 3 m exceeds any adult arm.
  */
 export async function test_motions_authoring_trace_along(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -98,7 +100,8 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
       primitive.channels[0] === "rightArm" &&
       primitive.from === phases.at("trace") &&
       primitive.to === phases.at("after") &&
-      part.defaults.map((u) => u.key).join() === "trace.velocity,trace.acceleration",
+      part.defaults.map((u) => u.key).join() ===
+        "trace.velocity,trace.acceleration,contact.touch",
   );
 
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -116,8 +119,15 @@ export async function test_motions_authoring_trace_along(): Promise<void> {
     return AutoMovieEngineVector3.add(origin, local);
   }
   const middle: IAutoMovieVector3 = tip((phases.at("trace") + phases.at("after")) / 2);
+  // The pass is drawn at its reported size about the first point.
+  const size: number = part.variations!.find((u) => u.key === "trace.amplitude")!.value;
   const a: IAutoMovieVector3 = world(first);
-  const b: IAutoMovieVector3 = world(last);
+  const b: IAutoMovieVector3 = world(
+    AutoMovieEngineVector3.add(
+      first,
+      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(last, first), size),
+    ),
+  );
   const run: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
   const t: number =
     AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(middle, a), run) /

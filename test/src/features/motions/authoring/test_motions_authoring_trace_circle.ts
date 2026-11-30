@@ -30,8 +30,9 @@ import { vclose } from "../../internal/vclose";
  * 1. `start` with `near` lies on the rim at the point nearest the performer:
  *    toward the entry root's horizontal direction from the centre.
  * 2. Over a 2 s window, the palm's goal at eleven evenly spaced seconds lies
- *    within 1.2 % of the radius from the rim (the sagitta of a 24-point
- *    circle), in the frame's plane.
+ *    within 1.2 % of the drawn radius from the drawn rim (the radius times the
+ *    pass's reported size, the sagitta of a 24-point circle), in the frame's
+ *    plane.
  * 3. It ends where it began.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the near start, the rim, the plane and the closure.
@@ -99,6 +100,9 @@ export async function test_motions_authoring_trace_circle(): Promise<void> {
   }
   const from: number = phases.at("stir");
   const to: number = phases.at("after");
+  // The pass is drawn at its reported size about the circle's centre.
+  const rim: number =
+    radius * part.variations!.find((u) => u.key === "trace.amplitude")!.value;
   let worst: number = 0;
   let plane: number = 0;
   for (let k: number = 0; k <= 10; ++k) {
@@ -106,12 +110,12 @@ export async function test_motions_authoring_trace_circle(): Promise<void> {
       palm(from + ((to - from) * k) / 10),
       centre,
     );
-    worst = Math.max(worst, Math.abs(Math.hypot(p.x, p.z) - radius));
+    worst = Math.max(worst, Math.abs(Math.hypot(p.x, p.z) - rim));
     plane = Math.max(plane, Math.abs(p.y));
   }
   TestValidator.predicate(
-    "the palm stays on the rim within the 24-point sagitta, in the frame's plane",
-    worst <= 0.012 * radius && nclose(plane, 0),
+    "the palm stays on the drawn rim within the 24-point sagitta, in the frame's plane",
+    worst <= 0.012 * rim && nclose(plane, 0),
   );
   TestValidator.predicate("the circle closes where it began", vclose(palm(from), palm(to)));
 }
