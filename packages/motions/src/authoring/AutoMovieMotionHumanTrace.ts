@@ -49,9 +49,11 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
  * 1984). A path in a moving frame (a partner's arm, a moving prop) is read at
  * every second, so the hand follows the frame.
  *
- * Skill and seed change nothing here: the path's shape and timing are the
- * law's. A law that varies them by performer varies the points and the window
- * it passes.
+ * Variation: none of its own. A path is traced once, so it has no cycles to
+ * vary. Its timing varies with its window, a phase length, and its points
+ * with the places the law draws them from. A closed path traced over and over
+ * is `AutoMovieMotionHumanRepeat.of` with a `trace` stroke, which varies each
+ * cycle.
  */
 export namespace AutoMovieMotionHumanTrace {
   /**
