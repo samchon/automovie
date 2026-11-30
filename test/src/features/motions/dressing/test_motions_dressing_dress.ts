@@ -1,38 +1,56 @@
 import { AutoMovieArchetypeWearable } from "@automovie/archetypes";
 import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionPropWear,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { dress } from "../../../../../packages/motions/src/dressing/internal/dress";
+import { HumanPropFrame } from "../../../../../packages/motions/src/perform/internal/HumanPropFrame";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { vclose } from "../../internal/vclose";
 
 /**
  * How far the steadying hand's surface may sit from its place on the head,
  * metres: the arm planner's fit on a live own-body target, under 2 cm.
  */
 const STEADY: number = 0.02;
+
+/** The arm planner's 1 mm linear fit tolerance, in metres. */
+const PLAYBACK_SEAT: number = 0.001;
+
+/** Gravity's up for the standing body. */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /**
  * Putting on a hat or glasses held in the right hand (`dress`): the hand lays
@@ -45,7 +63,9 @@ const STEADY: number = 0.02;
  *    `relax`, and `stroke` is decisive.
  * 2. The item is worn on the head region's bone from `stroke` (the crown's for a
  *    hat, the nose bridge's for glasses), and the right hand's grip on it ends
- *    there, so custody passes without a gap or an overlap.
+ *    there, so custody passes without a gap or an overlap. At the transfer the
+ *    upright spectacles' socket meets the bridge and stays there in playback
+ *    after the empty hand withdraws.
  * 3. At `stroke` the left hand's surface lies on its place on the head, read on
  *    the planned posture: a hat's palm on the left temple, glasses' index
  *    fingertip at the left ear, within 2 cm.
@@ -89,8 +109,8 @@ export async function test_motions_dressing_dress(): Promise<void> {
     const wrist: IAutoMovieQuaternion = AutoMovieMotionHumanHand.facing({
       side: "right",
       facing: {
-        fingers: item === "hat" ? "up" : "back",
-        palm: item === "hat" ? "in" : "up",
+        fingers: item === "hat" ? "up" : "in",
+        palm: item === "hat" ? "in" : "down",
       },
     });
     const hold = wearable.affordances!.find((a) => a.id === "hold")!;
@@ -102,10 +122,18 @@ export async function test_motions_dressing_dress(): Promise<void> {
             item: { type: "width", width: hold.aperture! },
           })
         : undefined;
-    const seated: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(contact, { x: 0, y: 0, z: 1, w: 0 }),
-      AutoMovieEngineQuaternion.inverse(wear.frame.rotation),
-    );
+    const seated: IAutoMovieQuaternion =
+      item === "glasses"
+        ? upright(AutoMovieEngineQuaternion.rotateVector(contact, UP))
+        : AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.multiply(contact, {
+              x: 0,
+              y: 0,
+              z: 1,
+              w: 0,
+            }),
+            AutoMovieEngineQuaternion.inverse(wear.frame.rotation),
+          );
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.inverse(wrist),
       seated,
@@ -175,6 +203,7 @@ export async function test_motions_dressing_dress(): Promise<void> {
         grip !== undefined &&
         grip.to === stroke,
     );
+    if (item === "glasses") assertSpectaclesSeat(context, plan, stroke);
 
     // 3. The steadying hand.
     const seconds: number = stroke * plan.duration;
@@ -195,9 +224,8 @@ export async function test_motions_dressing_dress(): Promise<void> {
     const again: IAutoMovieMotionHumanActionPlan = planItem(
       contextFor(item, "unit"),
     );
-    const other: IAutoMovieMotionHumanActionPlan = planItem(
-      contextFor(item, "other"),
-    );
+    const varied = contextFor(item, "other");
+    const other: IAutoMovieMotionHumanActionPlan = planItem(varied);
     TestValidator.equals(
       `${item}: the same seed replays`,
       JSON.stringify({ d: again.duration, e: again.events }),
@@ -210,6 +238,11 @@ export async function test_motions_dressing_dress(): Promise<void> {
           w.prop === "item" && w.from === share(other, "stroke"),
       ),
     );
+    if (item === "glasses") {
+      assertSpectaclesSeat(varied, other, share(other, "stroke"));
+      assertSpectaclesPlayback(context, "unit");
+      assertSpectaclesPlayback(varied, "other");
+    }
 
     // 5. Refusal, seed-independent.
     for (const seed of ["unit", "other"]) {
@@ -222,6 +255,157 @@ export async function test_motions_dressing_dress(): Promise<void> {
       );
     }
   }
+}
+
+function assertSpectaclesSeat(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
+  plan: IAutoMovieMotionHumanActionPlan,
+  stroke: number,
+): void {
+  const hand: IAutoMovieMotionFrameTarget.ILink = {
+    type: "link",
+    link: "rightHand",
+  };
+  const held: IAutoMovieRigidTransform = HumanPropFrame.relative(
+    AutoMovieMotionHumanFrame.at(context, { target: hand, seconds: 0 }),
+    context.prop("item").frame(0),
+  );
+  const seconds: number = stroke * plan.duration;
+  function frame(
+    target: IAutoMovieMotionFrameTarget,
+  ): IAutoMovieRigidTransform {
+    return AutoMovieMotionHumanFrame.at(context, {
+      target,
+      seconds,
+      before: (s: number) => plan.posture(s),
+    });
+  }
+  const prop: IAutoMovieRigidTransform = HumanPropFrame.compose(
+    frame(hand),
+    held,
+  );
+  const bridge: IAutoMovieRigidTransform = frame({
+    type: "site",
+    site: "noseBridge",
+  });
+  const wear = context
+    .prop("item")
+    .prop.affordances!.find((a) => a.id === "wear")!;
+  TestValidator.predicate(
+    "glasses: the holding hand seats upright glasses at the stroke",
+    vclose(socketPoint(prop, wear.frame.translation), bridge.position) &&
+      isUpright(
+        prop.rotation,
+        AutoMovieEngineQuaternion.rotateVector(bridge.rotation, UP),
+      ),
+  );
+}
+
+function assertSpectaclesPlayback(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
+  seed: string,
+): void {
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const prop: IAutoMovieMotionHumanProp = context.prop("item").prop;
+  const hold = prop.affordances!.find((a) => a.id === "hold")!;
+  const wear = prop.affordances!.find((a) => a.id === "wear")!;
+  const pinch: IAutoMovieMotionHumanHand.IPinched =
+    AutoMovieMotionHumanHand.pinch(body, {
+      side: "right",
+      item: { type: "width", width: hold.aperture! },
+    });
+  // Transfer the test's prepared grip into the real performance. The entry
+  // prop frame already puts the bridge between the posed pinching fingers.
+  const setup: IAutoMovieMotionHumanActionLaw<never> = {
+    name: "fixturePinch",
+    interrupts: {},
+    plan: (): IAutoMovieMotionHumanActionPlan => ({
+      duration: 0.25,
+      events: [],
+      contacts: context.entry.supports.map((support) => ({
+        ...support,
+        from: 0,
+        to: 1,
+      })),
+      holds: [{ side: "right", prop: "item", from: 0, fingers: pinch.joints }],
+      posture: () => context.entry.posture,
+    }),
+  };
+  const performance: AutoMovieMotionHumanPerformance =
+    new AutoMovieMotionHumanPerformance({
+      seed,
+      performers: [
+        {
+          subject: "a",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { level: "trained" },
+        },
+      ],
+      props: [prop],
+      laws: [setup],
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .registered(setup.name)
+        .act("dress", context.params).node,
+    });
+  const placed: IAutoMovieMotionHumanSegment = performance
+    .segments("a")
+    .find((segment) => segment.name === "dress")!;
+  const stroke: number =
+    placed.start + share(placed.plan, "stroke") * placed.plan.duration;
+  const relax: number =
+    placed.start + share(placed.plan, "relax") * placed.plan.duration;
+  const region = body.surfaces.regions.noseBridge;
+  for (const seconds of [stroke - 1e-6, stroke, relax]) {
+    const shown: IAutoMovieRigidTransform = performance.prop(
+      prop.subject,
+      seconds,
+    );
+    const bridge =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        region,
+        performance.bones("a", seconds).get(region.bone)!,
+      );
+    TestValidator.predicate(
+      `glasses: playback keeps the upright prop on the nose across release (${seed}, ${seconds} s)`,
+      AutoMovieEngineVector3.distance(
+        socketPoint(shown, wear.frame.translation),
+        bridge.point,
+      ) <= PLAYBACK_SEAT && isUpright(shown.rotation, bridge.normal),
+    );
+  }
+}
+
+function socketPoint(
+  frame: IAutoMovieRigidTransform,
+  local: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
+    frame.position,
+    AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
+  );
+}
+
+function isUpright(
+  rotation: IAutoMovieQuaternion,
+  forward: IAutoMovieVector3,
+): boolean {
+  return (
+    AutoMovieEngineQuaternion.angle(rotation, upright(forward)) <=
+    (AutoMovieEngineRomTolerance * Math.PI) / 180
+  );
+}
+
+function upright(forward: IAutoMovieVector3): IAutoMovieQuaternion {
+  const right: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.cross(UP, forward),
+  );
+  return AutoMovieEngineMath.quaternionFromBasis(
+    right,
+    AutoMovieEngineVector3.cross(forward, right),
+    forward,
+  );
 }
 
 function planItem(

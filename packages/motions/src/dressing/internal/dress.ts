@@ -142,11 +142,29 @@ function planDress(
         phases,
         prop: params.prop,
         side: holder,
-        target: { type: "wear", on: worn },
+        target: {
+          type: "wear",
+          on: worn,
+          ...(params.item === "glasses"
+            ? {
+                // Oppose the nose's normal and turn the spectacles upright.
+                offset: {
+                  position: { x: 0, y: 0, z: 0 },
+                  rotation: { x: 1, y: 0, z: 0, w: 0 },
+                },
+              }
+            : {}),
+        },
         via: "wear",
-        // Spectacles sit square to the face; a hat's turn about the crown is
-        // left free.
-        ...(params.item === "glasses" ? { freedom: { type: "fixed" } } : {}),
+        // Approach along the socket's inward +Y. The empty hand returns along
+        // its own clear path after release.
+        ...(params.item === "glasses"
+          ? {
+              approach: { x: 0, y: 1, z: 0 },
+              freedom: { type: "fixed" },
+              retreat: 0,
+            }
+          : {}),
         from: "start",
         at: "stroke",
         to: "end",
