@@ -20,8 +20,8 @@ import type { prepareHumanPoseResolution } from "../../posture/internal/prepareH
 import type { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
 import { AutoMovieMotionHumanArmObservation } from "./AutoMovieMotionHumanArmObservation";
+import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
 import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import { motionHumanArmAimed } from "./motionHumanArmAimed";
 
@@ -245,7 +245,8 @@ export function motionHumanArmPlannedReads(
     new Map();
   // Each instant's finger state of each planned hand, set as its base is
   // built: the hand is read by it there and shown with it
-  // (`AutoMovieMotionHumanArmPlayed`).
+  // (`AutoMovieMotionHumanArmPlayed`), shaped from the entry pose's own
+  // fingers over the reach.
   const fingers: Map<number, IAutoMovieMotionHumanPosture["joints"][]> =
     new Map();
   function base(t: number): HumanArmTrajectory.IProblem["bases"][number] {
@@ -258,18 +259,33 @@ export function motionHumanArmPlannedReads(
           a: number,
         ): IAutoMovieHumanLimbGoal => aimed(a, t),
       );
+      // On the reach the hand is shaped during its transport, by the arm's
+      // own weight (`IAutoMovieMotionHumanArmCarry.ICarry`, Jeannerod 1984):
+      // from the fingers of the rest it enters with (weight 0, read off the
+      // displayed entry pose, the predecessor's hand) to the hand this action
+      // shapes (weight 1). So the entry check, the first frame and the played
+      // digits read the hand on screen at the cut, and the fingers do not
+      // snap to the action's hand a frame later.
       const states: IAutoMovieMotionHumanPosture["joints"][] = carries.map(
         (
           c: IAutoMovieMotionHumanArmPlanned.IPlanned,
           a: number,
-        ): IAutoMovieMotionHumanPosture["joints"] =>
-          AutoMovieMotionHumanArmPlayed.grasp(
-            body,
-            at(t).pose,
-            at(t).posture,
-            c.side,
-            (): IAutoMovieMotionHumanArmAngles.IAngles => fitted(a, t),
-          ),
+        ): IAutoMovieMotionHumanPosture["joints"] => {
+          const shaped: IAutoMovieMotionHumanPosture["joints"] =
+            AutoMovieMotionHumanArmPlayed.grasp(
+              body,
+              at(t).pose,
+              at(t).posture,
+              c.side,
+              (): IAutoMovieMotionHumanArmAngles.IAngles => fitted(a, t),
+            );
+          return reaching(c, t)
+            ? AutoMovieMotionHumanArmPlayed.prepare(
+                [0, 1],
+                [{ ...c.rest.fingers }, shaped],
+              )(c.weight(t))
+            : shaped;
+        },
       );
       fingers.set(t, states);
       // On the hold the hand lies on what its goal lays it on: those
@@ -293,6 +309,22 @@ export function motionHumanArmPlannedReads(
       bases.set(t, found);
     }
     return found;
+  }
+  // Whether an arm is on its reach from the rest it enters with at a second,
+  // that rest carrying the entry pose's fingers: from the span's first
+  // instant until its hold. A hold from the first instant already has the
+  // hand on its site, shaped by it.
+  function reaching(
+    c: IAutoMovieMotionHumanArmPlanned.IPlanned,
+    t: number,
+  ): boolean {
+    return (
+      t >= span.start - 1e-9 &&
+      !holding(c, t) &&
+      t < (c.span ?? span).ready &&
+      c.rest.fingers !== undefined &&
+      Object.keys(c.rest.fingers).length !== 0
+    );
   }
   // Each arm holds over its own span where it states one (a hold handed
   // from one hand to the other), the group's otherwise.
