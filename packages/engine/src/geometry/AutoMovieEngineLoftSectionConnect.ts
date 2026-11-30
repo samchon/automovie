@@ -145,24 +145,31 @@ export namespace AutoMovieEngineLoftSectionConnect {
       const [first, last]: readonly [number, number] = bounds(span);
       if (last <= first)
         throw new Error("A present native span has invalid physical bounds.");
+      // A mixed law's opposite law is a view source, read at every station, or an endpoint bound to one of the chain's layers.
       if (span.kind === "mixed" && span.basis?.kind !== "view") {
+        const endpoint:
+          | IAutoMovieLoftSectionSource.IEndpoint
+          | IAutoMovieLoftViewSource.ISource
+          | null
+          | undefined = span.basis;
         if (
-          span.basis === null ||
-          span.basis === undefined ||
-          span.basis.kind !== "endpoint" ||
-          span.basis.field?.kind !== "basis"
+          endpoint === null ||
+          endpoint === undefined ||
+          endpoint.kind !== "endpoint" ||
+          endpoint.field?.kind !== "basis"
         )
           throw new Error(
             "The present mixed law has no complete basis endpoint.",
           );
+        const bound: IAutoMovieLoftSectionSource.IEndpoint = endpoint;
         const layer: IAutoMovieLoftChain.ILayer | undefined = chain.layers.find(
           (entry: IAutoMovieLoftChain.ILayer): boolean =>
-            entry.y === span.basis.binding.station,
+            entry.y === bound.binding.station,
         );
         if (layer !== undefined)
           AutoMovieEngineLoftSectionSource.endpoint({
             ...layer,
-            sectionSource: span.basis,
+            sectionSource: bound,
           });
       }
       if (station >= first && station <= last) return span;
