@@ -324,11 +324,73 @@ export namespace AutoMovieMotionHumanDefaults {
         "the time a person takes to lower into and rise out of a duck around the instant an overhead edge passes",
       ),
     ),
+    "trace.velocity": entry("trace.velocity", 1.5, "m/s", {
+      type: "cited",
+      citation:
+        "Sarlegna, Przybyla and Sainburg 2009, Neuroscience 164:597, table 1: peak index-fingertip velocity of reaches made as fast and as accurately as possible over 23-29 cm, 1.4-1.5 m/s; the greatest mean is each coordinate's rate limit for a traced hand surface",
+    }),
+    "trace.acceleration": entry("trace.acceleration", 16.1, "m/s^2", {
+      type: "cited",
+      citation:
+        "Sarlegna, Przybyla and Sainburg 2009, Neuroscience 164:597, table 1: peak index-fingertip acceleration of the same reaches, 13.3-16.1 m/s/s; the greatest mean is each coordinate's acceleration limit for a traced hand surface",
+    }),
+    "press.hold": entry("press.hold", 0.11625, "s", {
+      type: "cited",
+      citation:
+        "Dhakal, Feit, Kristensson and Oulasvirta 2018, CHI, Observations on Typing from 136 Million Keystrokes, table 3: keypress duration 116.25 ms (SD 23.88), key down to key up",
+    }),
     "repeat.speed": entry("repeat.speed", 2 * 0.14 * 2.1, "m/s", {
       type: "cited",
       citation:
         "Starke and Baber 2017, experiment 5: real sawing at two excursions of 14.0 cm per cycle at 2.10 Hz",
     }),
+    "ride.leanShare": entry(
+      "ride.leanShare",
+      0.5,
+      "",
+      provisional(
+        "the fraction of the inverted-pendulum lean angle seated passengers and riders show under a carrier's longitudinal acceleration, measured by trunk inclination against acceleration in a moving vehicle or on a horse",
+      ),
+    ),
+    "weapon.tail": entry(
+      "weapon.tail",
+      0.1,
+      "s",
+      provisional(
+        "the time a striking surface keeps travelling through its target after contact before the stop settles, measured on struck targets",
+      ),
+    ),
+    "weapon.dwell": entry("weapon.dwell", 0.015, "s", {
+      type: "cited",
+      citation:
+        "Pędzich, Mastalerz and Urbanik 2006, Acta Bioeng Biomech 8(1):83; Gavagan and Sayers 2017, PLoS ONE 12(8):e0182645: measured kicks and punches stay in contact for 10 to 20 ms, taken at its middle",
+    }),
+    "strike.impactSpeed.arm": entry("strike.impactSpeed.arm", 0.78, "", {
+      type: "cited",
+      citation:
+        "Liu, Zhu, Chen, Deng, Ma and Zhao 2022, Front Physiol 13:1015154: elite boxers' lead straight lands at 5.557 of a 7.162 m/s peak (juniors 4.874 of 6.317, 0.772)",
+    }),
+    "strike.impactSpeed.leg": entry("strike.impactSpeed.leg", 0.55, "", {
+      type: "cited",
+      citation:
+        "Gavagan and Sayers 2017, PLoS ONE 12(8):e0182645, table 2: the roundhouse kick's foot lands at 7.22 of a 13.24 m/s peak",
+    }),
+    "step.stanceShare": entry(
+      "step.stanceShare",
+      0.5,
+      "",
+      provisional(
+        "the share of a fighting stance's length a half-stance step-in covers, measured in striking footwork",
+      ),
+    ),
+    "step.period": entry(
+      "step.period",
+      0.35,
+      "s",
+      provisional(
+        "the period of a fighter's footwork steps, read from the 2 to 3.5 steps a second of ring footwork, and how it scales with the body (dynamic similarity would scale a period by the root of stature, which the defaults' linear body scaling cannot state)",
+      ),
+    ),
     "secondary.frequency": entry(
       "secondary.frequency",
       2,

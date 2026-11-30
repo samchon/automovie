@@ -33,12 +33,14 @@ export namespace IAutoMovieMotionHumanDefault {
    *   balance margin.
    * - `trunk.share.*`, `gaze.*`: how a trunk turn and a gaze are shared along
    *   the spine and between the eyes and the head.
+   * - `trace.*`, `press.*`: a traced hand surface's rate and acceleration
+   *   limits, and how long a pressed key is held down.
    * - `repeat.*`: a repeated stroke's speed.
    * - `ride.*`: the share of the balance angle a carried body leans by against
    *   its carrier's horizontal acceleration.
    * - `weapon.*`, `strike.*`: a strike's contact dwell, the settling time of
    *   its through-travel after contact, and its effector's speed at contact as
-   *   a share of its peak.
+   *   a share of its peak, for an arm's strike and for a leg's.
    * - `secondary.*`: a secondary motion's frequency and damping.
    */
   export type Key =
@@ -86,20 +88,32 @@ export namespace IAutoMovieMotionHumanDefault {
     | "gaze.headShare"
     | "duck.margin"
     | "duck.lead"
+    | "trace.velocity"
+    | "trace.acceleration"
+    | "press.hold"
     | "repeat.speed"
     | "ride.leanShare"
     | "weapon.tail"
     | "weapon.dwell"
-    | "strike.impactSpeed"
+    | "strike.impactSpeed.arm"
+    | "strike.impactSpeed.leg"
     | "secondary.frequency"
     | "secondary.damping";
 
   /**
    * The unit a default's value is stated in: metres, metres per second,
-   * seconds, degrees, hertz, kilograms, or empty for a share, a ratio or a
-   * ladder.
+   * metres per second squared, seconds, degrees, hertz, kilograms, or empty
+   * for a share, a ratio or a ladder.
    */
-  export type Unit = "m" | "m/s" | "s" | "degrees" | "Hz" | "kg" | "";
+  export type Unit =
+    | "m"
+    | "m/s"
+    | "m/s^2"
+    | "s"
+    | "degrees"
+    | "Hz"
+    | "kg"
+    | "";
 
   /**
    * One rung of the recourse ladder an out-of-reach goal climbs, tried in

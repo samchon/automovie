@@ -43,8 +43,38 @@ export namespace IAutoMovieMotionHumanReach {
    */
   export type Recourse = IAutoMovieMotionHumanDefault.Recourse;
 
-  /** The elbow's or knee's bend: a named preset, or a pole the joint bends toward. */
-  export type Elbow = IPreset | IPole;
+  /**
+   * The elbow's or knee's bend: a named preset, a pole the joint bends toward,
+   * or a rule that places the elbow for the hand goal.
+   */
+  export type Elbow = IPreset | IPole | IStrain | ILevel | IForearmLevel;
+
+  /**
+   * The elbow at the place of least joint strain among those the ranges of
+   * motion and the trunk allow (`AutoMovieMotionHumanBend.solve`: each joint's
+   * excursion from the hanging arm, squared over half its range).
+   */
+  export interface IStrain {
+    type: "strain";
+  }
+
+  /**
+   * The elbow on the circle the wrist leaves it at the height nearest the
+   * shoulder's, the upper arm held level, as a salute, a toast and a shading
+   * hand hold it (`AutoMovieMotionHumanBend.level`).
+   */
+  export interface ILevel {
+    type: "level";
+  }
+
+  /**
+   * The elbow at the height nearest the wrist's, the forearm held level and
+   * the elbow out to the arm's side, as a sculler draws the handles past the
+   * trunk (Nolte, Rowing Faster, 2nd ed., 2011; `AutoMovieMotionHumanBend.forearmLevel`).
+   */
+  export interface IForearmLevel {
+    type: "forearmLevel";
+  }
 
   /** A named bend preset (`IAutoMovieMotionHumanBend.Arm`). */
   export interface IPreset {
@@ -171,18 +201,53 @@ export namespace IAutoMovieMotionHumanReach {
     side: AutoMovieHumanSide;
     /** The goal struck. */
     goal: IAutoMovieMotionHumanEffectorGoal;
-    /** The speed at contact, metres per second. */
-    speed: number;
+    /** What sets the speed at contact: a stated speed, or a released prop's launch. */
+    drive: Drive;
+    /**
+     * The contact speed as a share of the strike's peak speed, in (0, 1]: a
+     * measured strike lands past its peak (0.78 for a lead straight punch,
+     * the defaults key `strike.impactSpeed`; 0.55 for a roundhouse kick). The
+     * effector then runs one minimum-jerk unit peaking at `speed / impact`
+     * before `at` and meeting the contact where its speed has fallen to that
+     * share. When absent, the speed peaks at the contact.
+     */
+    impact?: number;
     /** The direction through the contact, a unit vector in the goal's target frame. */
     through: IAutoMovieVector3;
     /** How far the effector follows through past the contact, metres. */
     follow: number;
+    /**
+     * The elbow's or knee's bend along the strike (a straight punch landing
+     * nearly extended, a hook near a right angle); the elbow's least-strain
+     * place, or the knee toward the heading, when absent.
+     */
+    bend?: Elbow;
     /** The instant the strike starts. */
     from: Instant;
     /** The instant of contact. */
     at: Instant;
     /** The instant the limb is back. */
     to: Instant;
+  }
+
+  /** What sets a strike's speed at contact. */
+  export type Drive = ISpeed | IRelease;
+
+  /** A stated speed at contact. */
+  export interface ISpeed {
+    type: "speed";
+    /** The speed at contact, metres per second; positive. */
+    speed: number;
+  }
+
+  /**
+   * A prop released at the contact (a throw, a pass): the speed at contact is
+   * the magnitude of that prop's launch velocity at the contact instant.
+   */
+  export interface IRelease {
+    type: "release";
+    /** The released prop. */
+    prop: string;
   }
 
   /**
@@ -236,6 +301,27 @@ export namespace IAutoMovieMotionHumanReach {
 
     /** The effector's straight-line travel from where the entry posture holds it to the target, metres: the reach of an aimed approach. */
     travel: number;
+  }
+
+  /**
+   * Both arms moved through their stages together, where one arm's goal may
+   * lie on the other arm (crossed arms, a hand on the other elbow).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IBoth<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The left arm; its `side` must be `left`. */
+    left: IArm<Instant>;
+    /** The right arm; its `side` must be `right`. */
+    right: IArm<Instant>;
+  }
+
+  /** What to choose a hand for: a hand goal at a second. */
+  export interface ISide {
+    /** The goal; its effector's surface is kept, its side is the one chosen. */
+    goal: IAutoMovieMotionHumanEffectorGoal;
+    /** The second the target is read at, since the action's start; 0 when absent. */
+    seconds?: number;
   }
 
   /** What a law does with a goal out of reach; the namespace states each. */
