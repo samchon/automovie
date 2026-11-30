@@ -166,11 +166,12 @@ export namespace kneel {
       context,
       context.params.manner,
     );
-    const probe: IAutoMovieMotionHumanActionPlan = stand.plan(
-      { ...context, params: { hold: 1 } },
+    const standAtDuration: ReturnType<typeof stand.prepare> = stand.prepare(
+      { ...context, params: {} },
       k,
     );
-    const standing: IAutoMovieMotionHumanPosture = probe.posture(0);
+    const standing: IAutoMovieMotionHumanPosture =
+      standAtDuration(1).posture(0);
     const yaw: number = standing.yaw;
     const solved: kneelKeys.IKeys = kneelKeys.solve(
       body,
@@ -410,10 +411,7 @@ export namespace kneel {
       display,
       k,
     );
-    const base: IAutoMovieMotionHumanActionPlan = stand.plan(
-      { ...context, params: { hold: duration } },
-      k,
-    );
+    const base: IAutoMovieMotionHumanActionPlan = standAtDuration(duration);
     // A kneel that rises leaves the body standing; one that stays down
     // leaves it kneeling (a base transition declares the base it
     // ends in).

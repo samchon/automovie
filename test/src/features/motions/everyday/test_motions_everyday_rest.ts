@@ -54,6 +54,11 @@ export async function test_motions_everyday_rest(): Promise<void> {
     AutoMovieMotionHumanStance.rest.plan(
       motionActionContext(body, { left: "side", right: "side", hold: 1 }),
     );
+  const finish = motionActionContext.display(
+    body,
+    still.posture(still.duration),
+  );
+  const start = motionActionContext.display(body, still.posture(0));
   for (const side of ["left", "right"] as const) {
     const palm: IAutoMovieMotionHumanEffectorGoal = {
       effector: { type: "hand", side, surface: "palm" },
@@ -62,8 +67,8 @@ export async function test_motions_everyday_rest(): Promise<void> {
     TestValidator.predicate(
       `${side} hand at the side stays`,
       AutoMovieEngineVector3.distance(
-        assertHumanRestContacts.surface(body, still, palm, 0),
-        assertHumanRestContacts.surface(body, still, palm, still.duration),
+        assertHumanRestContacts.surface(body, start.bones, palm),
+        assertHumanRestContacts.surface(body, finish.bones, palm),
       ) < 0.001,
     );
   }

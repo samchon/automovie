@@ -7,6 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { restCrossedArms } from "./restCrossedArms";
+
 /*
  * One hand's rest goal on the performer's own body: the hand surface laid on
  * the place, its fingers turned along the place's frame where the place names
@@ -21,8 +23,11 @@ import type {
  * - `hip`: the palm on the side of the pelvis, raised from the hip region by
  *   half the hip-to-waist height, midway to the waist, fingers forward along
  *   the iliac crest (the region's +X), elbow out (akimbo).
- * - `crossed`: each palm on the front of the other upper arm three quarters of
- *   the way to its elbow, fingers round its outside.
+ * - `crossed`: each palm on the front of the other upper arm, fingers round
+ *   its outside, the right forearm over the left, at the place
+ *   `restCrossedArms` sets with both upper arms: the left palm's on the
+ *   chest, the right palm's on the left upper arm, so only the right hand
+ *   waits on the other arm.
  * - `claspedFront`: the named `clasp` place, the right palm on the back of the
  *   left hand.
  * - `claspedBehind`: parade rest; the back of the left hand on the lower back,
@@ -33,7 +38,8 @@ import type {
  *   named `chinOnFists` place, the fists stacked.
  * - `elbowSupport`: the palm under the point of the other elbow, while that
  *   hand is at `chinRest`.
- * Parameter body: The body, whose measure places the akimbo hand.
+ * Parameter body: The body, whose measure places the akimbo hand and whose
+ * quiet stance sets the crossed arms.
  * Parameter side: The hand.
  * Parameter places: Both hands' places.
  * Returns: The goal, or nothing for a hand left at its side.
@@ -84,15 +90,8 @@ export function restGoal(
     case "crossed":
       return {
         effector: palm,
-        target: {
-          type: "segment",
-          link: `${other}UpperArm`,
-          share: 0.75,
-          face: "front",
-        },
+        target: restCrossedArms(body)[side].palm,
         align: "contact",
-        // Round the other arm's outside: the left arm's +X, the right's -X.
-        offset: { position: ORIGIN, rotation: inward },
       };
     case "claspedFront":
       return {

@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
+import { restCrossedArms } from "./restCrossedArms";
 import { restGoal } from "./restGoal";
 
 /*
@@ -33,8 +34,10 @@ import { restGoal } from "./restGoal";
  * together (Kelso, Southard and Goodman 1979, Science 203:1029), then hold for
  * `hold` seconds. Two moving hands are fitted together (`Reach.both`), which
  * orders goals that lie on the other arm or hand; one moving hand reaches alone
- * (`Reach.arm`). A hand at `side` is not moved. Over a carrier the rest is an
- * overlay on the carried body.
+ * (`Reach.arm`). Crossed arms, each palm on the other arm, are set together
+ * before either moves (`restCrossedArms`), so only the right hand's place
+ * waits on the other arm. A hand at `side` is not moved. Over a carrier the
+ * rest is an overlay on the carried body.
  *
  * Events: `reach` at the start, `placed` once both hands arrive.
  */
@@ -80,8 +83,7 @@ type Moved = Exclude<IAutoMovieMotionHumanRest.Place, "side">;
 
 /*
  * The elbow's bend preset by place (`AutoMovieMotionHumanBend`); crossed arms
- * take none, since each arm's elbow follows from the other's goal, which
- * `Reach.both` orders.
+ * bend toward the elbows `restCrossedArms` sets with their palms instead.
  */
 const ELBOW: Readonly<
   Record<Exclude<Moved, "crossed">, IAutoMovieMotionHumanBend.Arm>
@@ -157,6 +159,11 @@ function act(
         }).travel,
     ),
   );
+  // Crossed arms are set together, before either moves.
+  const crossed:
+    | Readonly<Record<AutoMovieHumanSide, restCrossedArms.IArm>>
+    | undefined =
+    places.left === "crossed" ? restCrossedArms(context.body) : undefined;
   const phases: IAutoMovieMotionHumanPhases<RestInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -180,14 +187,17 @@ function act(
     if (place !== "crossed")
       arm.elbow = { type: "preset", preset: ELBOW[place] };
     // Crossed arms lay the right forearm over the left: that touch, from
-    // either forearm, is the pose.
-    else
+    // either forearm, is the pose. Each elbow bends toward the elbow the
+    // crossed arms were set with, which lies on its solution circle.
+    else {
+      arm.elbow = { type: "pole", target: crossed![side].elbow };
       arm.rests = [
         {
           part: "lowerArm",
           on: side === "right" ? "leftLowerArm" : "rightLowerArm",
         },
       ];
+    }
     arms[side] = arm;
   }
   const reaching: IAutoMovieMotionHumanAuthoring.IPart[] =
