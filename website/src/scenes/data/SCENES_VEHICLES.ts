@@ -263,6 +263,11 @@ function twoWheelRide(
       setting: "ride",
       roles: { rider: "rider" },
       needs: [],
+      // The alternate cast does not fit the bicycle: its lowest saddle (0.62 m,
+      // 0.883 of a 0.70 m inseam) leaves f2's ball 11 mm off the pedal at
+      // bottom dead center, and f1, the alternate of an m2 rider, cannot reach
+      // the right grip while mounting, by 7.9 mm.
+      ...(bicycle ? { bodySwap: false } : {}),
     },
     id,
     [

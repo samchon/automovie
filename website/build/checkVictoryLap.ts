@@ -70,10 +70,11 @@ export namespace checkVictoryLap {
       scene.composition!,
       scene.takes[0]!,
     );
+    // The runner-up stands at the winner's right, -X, so this moves her away.
     impossible.performers.find(
       (person: IPlaygroundComposition.IPerformer): boolean =>
         person.subject === "w2",
-    )!.x += 1.2;
+    )!.x -= 1.2;
     assert.throws(() => PlaygroundPerformance.build(impossible), /lowFive/);
   }
 }
