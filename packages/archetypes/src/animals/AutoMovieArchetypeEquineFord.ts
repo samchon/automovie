@@ -271,25 +271,27 @@ function equineFord<Id extends string, D extends string>(
     );
   head(floating, carriage(float));
 
-  // Both cuts' offsets, captured once.
+  // Both cuts carry their one-sided difference for the same authored duration.
   function read(
     sample: AutoMovieArchetypeRide.ISample<Id, Dimension>,
   ): QuadrupedWorldPose.IPose {
     return world.read(sample.archetype, sample.placement);
   }
-  const into: QuadrupedWorldPose.IOffset = world.capture(
+  const into: ReturnType<typeof world.capture> = world.capture(
     read(entry.at(float)),
     read(entry.at(float - STEP)),
     swimming(float),
     swimming(float + STEP),
     STEP,
+    transition,
   );
-  const out: QuadrupedWorldPose.IOffset = world.capture(
+  const out: ReturnType<typeof world.capture> = world.capture(
     swimming(land),
     swimming(land - STEP),
     read(recovery.at(0)),
     read(recovery.at(STEP)),
     STEP,
+    transition,
   );
 
   const instants: AutoMovieArchetypeEquineFordPlan.IInstant[] = [
@@ -381,10 +383,7 @@ function equineFord<Id extends string, D extends string>(
         elapsed / transition,
       );
       return {
-        archetype: supported(
-          world.blend(into, transition, elapsed, swimming(seconds)),
-          bridged,
-        ),
+        archetype: supported(into(elapsed, swimming(seconds)), bridged),
         placement: bridged,
         phase: "floating",
       };
@@ -405,10 +404,7 @@ function equineFord<Id extends string, D extends string>(
       elapsed / transition,
     );
     return {
-      archetype: supported(
-        world.blend(out, transition, elapsed, read(grounded)),
-        bridged,
-      ),
+      archetype: supported(out(elapsed, read(grounded)), bridged),
       placement: bridged,
       phase: "landing",
     };

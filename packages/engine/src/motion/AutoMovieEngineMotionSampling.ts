@@ -27,6 +27,10 @@ import { ease as easeImplementation } from "./internal/ease";
 import { inertializeOffset as inertializeOffsetImplementation } from "./internal/inertializeOffset";
 import { inertializePose as inertializePoseImplementation } from "./internal/inertializePose";
 import { minimumJerk as minimumJerkImplementation } from "./internal/minimumJerk";
+import {
+  prepareInertialRotation as prepareInertialRotationImplementation,
+  prepareInertialTransform as prepareInertialTransformImplementation,
+} from "./internal/prepareInertialTransform";
 import { sampleMotion as sampleMotionImplementation } from "./internal/sampleMotion";
 import { samplePoseVelocity as samplePoseVelocityImplementation } from "./internal/samplePoseVelocity";
 import { sampleTimes as sampleTimesImplementation } from "./internal/sampleTimes";
@@ -335,6 +339,75 @@ export namespace AutoMovieEngineMotionSampling {
     through?: boolean,
   ): IAutoMovieInertializeOffset.IState {
     return inertializeOffsetImplementation(x0, v0, duration, elapsed, through);
+  }
+
+  /**
+   * Prepare a rigid frame to carry its motion into a new path at a cut.
+   *
+   * Capture the source's offset from the target and one-sided velocity
+   * differences, then decay them by {@link inertializeOffset}. This is the rigid
+   * counterpart of {@link inertializePose} when no clinical angles need
+   * decoding. Evaluate the returned function at the elapsed second with the
+   * target frame at that second. It reads no other times and copies the
+   * target's scale.
+   *
+   * @param source The displayed frame one step before and exactly at the cut.
+   * @param target The incoming frame at the cut and one step after it.
+   * @param step Common difference step in seconds, positive.
+   * @param duration Requested decay in seconds, positive.
+   * @param through Whether to keep bounded follow-through for the full
+   *   duration.
+   * @returns A sampler of the offset applied to a live target frame.
+   * @throws {RangeError} If the difference step or duration is not positive.
+   */
+  export function prepareInertialTransform(
+    source: readonly [before: IAutoMovieTransform, cut: IAutoMovieTransform],
+    target: readonly [cut: IAutoMovieTransform, after: IAutoMovieTransform],
+    step: number,
+    duration: number,
+    through: boolean = false,
+  ): (elapsed: number, frame: IAutoMovieTransform) => IAutoMovieTransform {
+    return prepareInertialTransformImplementation(
+      source,
+      target,
+      step,
+      duration,
+      through,
+    );
+  }
+
+  /**
+   * Prepare the angular carry into a new rotation without moving its origin.
+   *
+   * Read both motions in the same world or parent-local frame. The shorter
+   * rotation-vector offset and one-sided rate difference decay on
+   * {@link inertializeOffset}. The normalized result applies the offset before
+   * the supplied live target rotation. Use {@link prepareInertialTransform} when
+   * translation also carries.
+   *
+   * @param source Rotations one step before and exactly at the cut.
+   * @param target Rotations at the cut and one step after it.
+   * @param step Common difference step in seconds, positive.
+   * @param duration Requested decay in seconds, positive.
+   * @param through Whether to keep bounded follow-through for the full
+   *   duration.
+   * @returns A sampler of the offset applied to a live target rotation.
+   * @throws {RangeError} If the difference step or duration is not positive.
+   */
+  export function prepareInertialRotation(
+    source: readonly [before: IAutoMovieQuaternion, cut: IAutoMovieQuaternion],
+    target: readonly [cut: IAutoMovieQuaternion, after: IAutoMovieQuaternion],
+    step: number,
+    duration: number,
+    through: boolean = false,
+  ): (elapsed: number, rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion {
+    return prepareInertialRotationImplementation(
+      source,
+      target,
+      step,
+      duration,
+      through,
+    );
   }
 
   /**
