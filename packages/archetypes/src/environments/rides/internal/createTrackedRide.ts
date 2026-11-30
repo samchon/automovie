@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineMath,
+  AutoMovieEngineMotionClip,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -9,6 +10,8 @@ import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieModel,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionPose,
   IAutoMoviePropSpec,
   IAutoMovieSurface,
   IAutoMovieTrackedRide,
@@ -114,6 +117,10 @@ export function createTrackedRide(
     course.stations,
     schedule,
   );
+  const seconds: number[] = samples.map((key) => key.seconds);
+  const instants: IAutoMovieMotionEntityPlan.IInstant[] = seconds.map(
+    (time, index) => ({ name: `railKey${index + 1}`, seconds: time }),
+  );
   return (
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentContribution => {
@@ -143,38 +150,27 @@ export function createTrackedRide(
       course,
       gauge,
     );
-    const time: number[] = [];
-    const positions: number[] = [];
-    const rotations: number[] = [];
-    for (const sample of samples) {
-      const { translation, rotation }: IAutoMovieTransform = at(
-        sample.distance,
-      );
-      time.push(sample.seconds);
-      positions.push(translation.x, translation.y, translation.z);
-      rotations.push(rotation.x, rotation.y, rotation.z, rotation.w);
-    }
-
-    const clip: IAutoMovieClip = {
+    const clip: IAutoMovieClip = AutoMovieEngineMotionClip.entityPlanToClip({
       id: `${scopedCar.id}/travel`,
       name: "Tracked ride travel",
-      duration: schedule[schedule.length - 1]!.seconds,
-      loop: false,
-      tracks: [
-        {
-          channel: { kind: "node", node: scopedCar.id, path: "translation" },
-          interpolation: "linear",
-          times: time,
-          values: positions,
+      node: scopedCar.id,
+      sampleRate: null,
+      plan: {
+        from: seconds[0]!,
+        to: seconds[seconds.length - 1]!,
+        instants,
+        pose: (time: number): IAutoMovieMotionPose => {
+          const { translation, rotation }: IAutoMovieTransform = at(
+            railDistanceAt(samples, seconds, time),
+          );
+          return {
+            root: { position: translation, rotation },
+            links: {},
+            travels: {},
+          };
         },
-        {
-          channel: { kind: "node", node: scopedCar.id, path: "rotation" },
-          interpolation: "linear",
-          times: [...time],
-          values: rotations,
-        },
-      ],
-    };
+      },
+    });
     const anchors: Record<string, IAutoMovieTransform> = Object.fromEntries(
       (scopedCar.affordances ?? []).map(
         (contact: IAutoMovieAffordance): [string, IAutoMovieTransform] => [
@@ -279,6 +275,21 @@ function lowerBound(samples: readonly number[], distance: number): number {
     else hi = mid;
   }
   return lo;
+}
+
+/* Hold the first and last distances and retain each authored key exactly. */
+function railDistanceAt(
+  keys: readonly IAutoMovieTrackedRide.IMark[],
+  seconds: readonly number[],
+  time: number,
+): number {
+  const index: number = lowerBound(seconds, time);
+  if (index === keys.length) return keys[index - 1]!.distance;
+  const next: IAutoMovieTrackedRide.IMark = keys[index]!;
+  if (index === 0 || time === next.seconds) return next.distance;
+  const prior: IAutoMovieTrackedRide.IMark = keys[index - 1]!;
+  const share: number = (time - prior.seconds) / (next.seconds - prior.seconds);
+  return prior.distance + share * (next.distance - prior.distance);
 }
 
 /*

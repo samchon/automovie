@@ -3,6 +3,7 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieMotion } from "./IAutoMovieMotion";
+import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionKeyTolerance } from "./IAutoMovieMotionKeyTolerance";
 
 /** Data and callback contracts shared by the MotionToClip operations. */
@@ -55,4 +56,35 @@ export namespace IAutoMovieMotionToClip {
      */
     nodePrefix?: string;
   };
+
+  /** Bind an entity plan's root placement to a staged node's shot clock. */
+  export interface IEntityProps<Link extends string = string> {
+    /** Stable id of the resulting clip. */
+    id: string;
+
+    /** Display name of the clip, or omit to leave it unnamed. */
+    name?: string;
+
+    /** Id of the staged root node whose placement the plan drives. */
+    node: string;
+
+    /** The plan's film-second bounds, named instants and pose reader. */
+    plan: Pick<
+      IAutoMovieMotionEntityPlan<Link>,
+      "from" | "to" | "instants" | "pose"
+    >;
+
+    /**
+     * Finite shot bounds in film seconds. Keys are relative to `from`, with the
+     * first key at the later of the shot start and the plan start. The default
+     * is the plan's span. Supply a window for an unbounded plan.
+     */
+    window?: Pick<IAutoMovieMotionEntityPlan, "from" | "to">;
+
+    /**
+     * Finite positive samples per second, default 24. Use `null` to bake only
+     * the active span's endpoints and the plan's exact instants inside it.
+     */
+    sampleRate?: number | null;
+  }
 }

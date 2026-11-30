@@ -1,5 +1,6 @@
 import {
   type AutoMovieHumanoidBone,
+  type IAutoMovieClip,
   type IAutoMovieCreateDynamicActorExtendClip,
   type IAutoMovieCreateDynamicActorJabClip,
   type IAutoMovieCreateDynamicActorPoseClip,
@@ -23,6 +24,7 @@ import { createDynamicActorJabClip as createDynamicActorJabClipImplementation } 
 import { createDynamicActorPoseClip as createDynamicActorPoseClipImplementation } from "../perform/internal/createDynamicActorPoseClip";
 import { arrangeMotion as arrangeMotionImplementation } from "./internal/arrangeMotion";
 import { bindProfileGaits as bindProfileGaitsImplementation } from "./internal/bindProfileGaits";
+import { entityPlanToClip as entityPlanToClipImplementation } from "./internal/entityPlanToClip";
 import { gaitLimbFlexion as gaitLimbFlexionImplementation } from "./internal/gaitLimbFlexion";
 import { gaitMotion as gaitMotionImplementation } from "./internal/gaitMotion";
 import { gestureMotion as gestureMotionImplementation } from "./internal/gestureMotion";
@@ -57,6 +59,26 @@ export namespace AutoMovieEngineMotionClip {
     props: IAutoMovieMotionToClip.IProps,
   ): IAutoMovieMotionClipBridge {
     return motionToClipImplementation(props);
+  }
+
+  /**
+   * Bake an entity plan's world root placement to a staged node clip.
+   *
+   * The pose reader receives film seconds. Non-looping translation and rotation
+   * tracks write shot-local seconds, keeping the active span's endpoints and
+   * exact named instants alongside the regular samples. Linear position
+   * interpolation and quaternion slerp approximate the plan between keys. The
+   * first key gives the node authority when the plan enters the shot, and the
+   * last pose holds under the ordinary object-motion reader.
+   *
+   * @throws {RangeError} If the shot window has no finite positive duration,
+   *   has no overlap with the plan, cannot distinguish the key times, or the
+   *   sample rate cannot produce a bounded ordered grid.
+   */
+  export function entityPlanToClip<Link extends string>(
+    props: IAutoMovieMotionToClip.IEntityProps<Link>,
+  ): IAutoMovieClip {
+    return entityPlanToClipImplementation(props);
   }
 
   /**
