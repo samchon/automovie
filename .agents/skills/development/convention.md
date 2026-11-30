@@ -26,6 +26,8 @@ Rare curried arrows may infer the function type. Annotate their parameters and f
 
 Name object types. Give each object variant in a union a named interface with a literal discriminant. Use `type` for a new tag. Discriminate a success or failure result by a `success` boolean. When several variants share one `success` value, also tag each of them with `type`.
 
+Put each public union variant in its own file and export it from its topic. Refer to exported types by their owning declaration.
+
 ## Inputs
 
 Trust declared types. Callers match the contract, so runtime checks of a typed value only clutter the code.
