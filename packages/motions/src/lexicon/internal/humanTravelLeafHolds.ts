@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanReach,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -18,7 +19,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { motionHumanGripChoice } from "../../compose/internal/motionHumanGripChoice";
+import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
@@ -37,12 +41,19 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
  * (`AttachedBody::computeTransform`, the link's live transform times the pose
  * stored at attachment). The fit is the arm's closed form on the standing
  * posture, as an IK job reports whether its target was reached (ozz-animation's
- * `IKTwoBoneJob`): its wrist within `HOLD`, and its hand's turn from the fit at
- * the take within the turn the arm's planner holds a fixed grasp to
- * (`AutoMovieEngineRomTolerance`, `HumanArmTrajectoryTerms.TURN`). The fit
- * places the elbow by its hint alone, so it may lose the handle where the
- * planner's swivel would keep it, and the walk is then taken a little sooner;
- * it never stands where the fit cannot hold.
+ * `IKTwoBoneJob`): its wrist within `HOLD` farther from the grasp than at the
+ * take, and its hand's turn from the fit at the take within the turn the arm's
+ * planner holds a fixed grasp to (`AutoMovieEngineRomTolerance`,
+ * `HumanArmTrajectoryTerms.TURN`). The take itself is the reach's to make: a
+ * handle below or beyond the standing reach is met by the reach's own recourse,
+ * and the walk keeps the take relation, so it cannot mend a take. The swing is
+ * judged against the take, on the base the reach takes the handle from: the
+ * standing posture leant forward about the hips by the least lean that brings
+ * the grasp within the arm's reach at the take (the `lean` of
+ * `AutoMovieMotionHumanReach.measure`, laid by `HumanTrunkPose.tip`), as
+ * master's door law judged its hold on the base lowered over a low handle. The fit places the elbow by its
+ * hint alone, so it may lose the handle where the planner's swivel would keep
+ * it, and the walk is then taken a little sooner.
  *
  * The arm is fitted only at the swing's knots: the take, the rest, the
  * leaf's largest turn and the handle's farthest point from the shoulder, which
@@ -130,6 +141,39 @@ export namespace humanTravelLeafHolds {
     const projection: ReturnType<typeof prepareHumanPostureProjection> =
       prepareHumanPostureProjection(context.body);
     const forearm: number = context.body.measure.forearm;
+    // The lean the reach takes the grasp with at the take: none within the
+    // standing reach, else the least forward hinge about the hips that brings
+    // the grip socket within it.
+    const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      chosen.wrist.point,
+      AutoMovieEngineQuaternion.rotateVector(
+        chosen.wrist.rotation,
+        HumanHand.offset(context.body, props.side, "grip").point,
+      ),
+    );
+    const reach: IAutoMovieMotionHumanReach.IMeasured =
+      AutoMovieMotionHumanReach.measure(context, {
+        limb: `${props.side}Arm`,
+        side: props.side,
+        target: {
+          type: "world",
+          transform: { position: socket, rotation: chosen.wrist.rotation },
+        },
+        seconds: props.take,
+        effector: { type: "hand", side: props.side, surface: "grip" },
+      });
+    const lean: number = reach.slack < 0 ? reach.lean : 0;
+    function base(seconds: number): IAutoMovieMotionHumanPosture {
+      const standing: IAutoMovieMotionHumanPosture = props.standing.posture(
+        seconds,
+        undefined,
+        resolution,
+        projection,
+      );
+      return lean > 0
+        ? HumanTrunkPose.tip(context.body, standing, lean, 0)
+        : standing;
+    }
 
     // The arm's fit to the bound grasp at a second, on the standing posture.
     function fit(seconds: number): {
@@ -149,12 +193,7 @@ export namespace humanTravelLeafHolds {
         // `AutoMovieMotionHumanGrip.at` gives it.
         bend: { x: at.x, y: at.y - forearm, z: at.z },
       };
-      const posture: IAutoMovieMotionHumanPosture = props.standing.posture(
-        seconds,
-        undefined,
-        resolution,
-        projection,
-      );
+      const posture: IAutoMovieMotionHumanPosture = base(seconds);
       const pose: ReturnType<typeof resolveHumanPosture.seeded>["pose"] =
         resolveHumanPosture.seeded(
           context.body,
@@ -184,8 +223,15 @@ export namespace humanTravelLeafHolds {
     // The hand's far end, a hand's length out, moves by the wrist's miss and
     // the turn's arc: the planner's own reading of a turn in millimetres.
     const lever: number = context.body.measure.hand;
+    // The wrist's miss the take itself leaves, which the reach's own recourse
+    // closes and the swing is judged against.
+    const missed: number = AutoMovieEngineVector3.distance(
+      first.bone.worldPosition,
+      first.goal.point,
+    );
     // The fit's miss, metres at the hand's far end, and whether it loses the
-    // handle there.
+    // handle there: the wrist farther than `HOLD` past the take's own miss,
+    // or the hand turned off the take's attitude carried with the site.
     function miss(now: ReturnType<typeof fit>): {
       error: number;
       lost: boolean;
@@ -194,14 +240,13 @@ export namespace humanTravelLeafHolds {
         now.bone.worldPosition,
         now.goal.point,
       );
-      // The hand's turn from the take's, carried with the site.
       const turned: number = angle(
         AutoMovieEngineQuaternion.multiply(now.turn, held),
         now.bone.worldRotation,
       );
       return {
         error: off + (lever * turned * Math.PI) / 180,
-        lost: off > HOLD || turned > AutoMovieEngineRomTolerance,
+        lost: off > missed + HOLD || turned > AutoMovieEngineRomTolerance,
       };
     }
 
@@ -212,7 +257,7 @@ export namespace humanTravelLeafHolds {
     const shoulder: IAutoMovieVector3 = shoulderAt(
       context,
       props.side,
-      props.standing.posture(props.take, undefined, resolution, projection),
+      base(props.take),
       resolution,
     );
     let largest: { seconds: number; value: number } = {

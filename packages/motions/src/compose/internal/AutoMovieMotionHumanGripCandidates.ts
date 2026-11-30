@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieGripKind,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
@@ -12,11 +13,14 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanGraspHand } from "../../handling/internal/HumanGraspHand";
 import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { poseBones } from "../../posture/internal/poseBones";
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * The grasps a hand may take an affordance by: the family a grasp search
@@ -30,7 +34,9 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
  *   palm's own diagonal the part lies along, from the hypothenar to the web
  *   between the thumb and the index finger (Napier 1956; Young 2003, J. Anat.
  *   202:165; `HumanGraspHand.oblique`), every 15 degrees and the diagonal
- *   itself; 0 otherwise. Every tilt is a candidate from the start.
+ *   itself; 0 otherwise. Every tilt is a candidate from the start. A straight
+ *   bar (a declared `length`) is taken from the end on the arm's own side
+ *   (`end`), a half turn about the approach added to every tilt.
  * - `closed`: the closure (`HumanGrip.close`) at a candidate's wrist, or
  *   `null` where a closing digit ends deeper in the object than `CONTACT`; the
  *   wrapped part's line in the closed hand's rest frame, so a freedom about
@@ -90,6 +96,16 @@ export namespace AutoMovieMotionHumanGripCandidates {
     symmetry: NonNullable<IAutoMovieAffordance["symmetry"]>;
     /* The digit angles each closure starts from; the rest hand when absent. */
     from?: IAutoMovieMotionHumanPosture["joints"];
+    /*
+     * The affordance's declared length, metres: a straight bar the hand may
+     * take end for end (`end`). None for a part with no length.
+     */
+    length?: number;
+    /*
+     * The posture the hand reaches the grasp from, which sides a straight
+     * bar's grasp (`end`); the declared end when absent.
+     */
+    posture?: IAutoMovieMotionHumanPosture;
   }
 
   /* The family a search ranks. */
@@ -122,12 +138,13 @@ export namespace AutoMovieMotionHumanGripCandidates {
    * Returns: The turns, the tilts and the closure each candidate is admitted by.
    */
   export function of(body: IAutoMovieMotionHumanBody, props: IOf): IFamily {
+    const flip: number = end(body, props);
     return {
       turns: TURNS[props.symmetry],
-      tilts:
-        props.symmetry === "round" && props.grip === "power"
-          ? tilts(body, props.side)
-          : [0],
+      tilts: (props.symmetry === "round" && props.grip === "power"
+        ? tilts(body, props.side)
+        : [0]
+      ).map((tilt: number): number => tilt + flip),
       closed: (wrist: IAutoMovieMotionHumanHand.IWrist): IClosed | null => {
         const result: IAutoMovieMotionHumanGrip.ICloseResult = HumanGrip.close(
           body,
@@ -162,6 +179,57 @@ export namespace AutoMovieMotionHumanGripCandidates {
         };
       },
     };
+  }
+
+  /*
+   * The end a straight bar is taken from, as a tilt about the approach,
+   * degrees: 0 for the declared end, 180 for the other. A bar's two ends are
+   * alike, so the hand may take it either way round with the palm on the same
+   * face; the hand takes it from the arm's own side, its fingers reaching away
+   * from the shoulder and the wrist the nearer, as master's door and ride
+   * holds turned the fingers across the bar the way the body faced
+   * (`HumanMountRider.hold`'s `across`: `dot(cross(axis, normal), forward)`).
+   * The shoulder, not the heading alone, sides it, so a bar across the body's
+   * height below the shoulder (a car's low door handle, whose fingers lie
+   * vertical and square to the heading) is taken from above as well. One end
+   * is chosen, so the family's size and its ranking are unchanged.
+   * Parameter body: The body.
+   * Parameter props: The target, the hand, the bar's length and the posture.
+   * Returns: 0 or 180.
+   */
+  export function end(body: IAutoMovieMotionHumanBody, props: IOf): number {
+    if (
+      props.posture === undefined ||
+      props.length === undefined ||
+      !(props.length > 0)
+    )
+      return 0;
+    const bone: AutoMovieHumanoidBone = `${props.side}UpperArm`;
+    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([bone]);
+    const shoulder: IAutoMovieVector3 = poseBones(
+      body,
+      resolveHumanPosture.seeded(
+        body,
+        props.posture,
+        undefined,
+        {},
+        undefined,
+        requested,
+      ).pose,
+      undefined,
+      requested,
+    ).get(bone)!.worldPosition;
+    const hand: ReturnType<typeof HumanGraspHand.prepare> =
+      HumanGraspHand.prepare(body, props.side);
+    const declared: number = AutoMovieEngineVector3.distance(
+      hand(props.target, 0).point,
+      shoulder,
+    );
+    const other: number = AutoMovieEngineVector3.distance(
+      hand(props.target, 180).point,
+      shoulder,
+    );
+    return other < declared ? 180 : 0;
   }
 
   /*

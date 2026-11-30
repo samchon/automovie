@@ -268,14 +268,17 @@ export namespace AutoMovieMotionHumanReach {
       plan: AutoMovieMotionHumanArm.together(),
     };
     // The arm riding the other is fitted after it; on a cycle the left goes
-    // first, reading the right as the posture so far holds it.
+    // first, reading the right as the posture so far holds it, and rides
+    // nothing, so only the right rides the left.
     const left: IAutoMovieMotionHumanAuthoring.IPart = prefixed(
       "left.",
       (): IAutoMovieMotionHumanAuthoring.IPart =>
         planArm(
           context,
           props.left,
-          rightRides !== undefined ? undefined : leftRides,
+          leftRides !== undefined && rightRides !== undefined
+            ? null
+            : leftRides,
           group,
         ),
     );
@@ -1280,12 +1283,15 @@ function straight(metres: number): number {
 
 /*
  * An arm's part: its stages as one planned trajectory from the entry angles,
- * the recourse for every goal beyond reach, and the hand's shape.
+ * the recourse for every goal beyond reach, and the hand's shape. `on` is the
+ * other arm's bone a dependent arm rides; `null` rides nothing (the first arm
+ * of a crossed pair); `undefined` rides the performer's own segment a goal
+ * lays the hand on, if any.
  */
 function planArm(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IArm<string>,
-  on: AutoMovieHumanoidBone | undefined,
+  on: AutoMovieHumanoidBone | null | undefined,
   group?: IGroup,
 ): IAutoMovieMotionHumanAuthoring.IPart {
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
@@ -1312,16 +1318,21 @@ function planArm(
     leaned,
   } = recourse(context, props, course, uses);
   // The bone the hand's region rides: the other arm's for a dependent arm,
-  // else the performer's own segment a goal lays the hand on.
+  // none for the first arm of a crossed pair, else the performer's own
+  // segment a goal lays the hand on.
   const rides: AutoMovieHumanoidBone | undefined =
-    on ??
-    props.stages
-      .map((stage: IAutoMovieMotionHumanReach.Stage<string>) =>
-        stage.type === "goal"
-          ? motionHumanReachCourse.own(context, stage.goal.target)
-          : undefined,
-      )
-      .find((bone: AutoMovieHumanoidBone | undefined) => bone !== undefined);
+    on === null
+      ? undefined
+      : (on ??
+        props.stages
+          .map((stage: IAutoMovieMotionHumanReach.Stage<string>) =>
+            stage.type === "goal"
+              ? motionHumanReachCourse.own(context, stage.goal.target)
+              : undefined,
+          )
+          .find(
+            (bone: AutoMovieHumanoidBone | undefined) => bone !== undefined,
+          ));
   const weight: (seconds: number) => number = weighed(course);
   // What the arm keeps clear of, laid on every goal it plans.
   const kept:
