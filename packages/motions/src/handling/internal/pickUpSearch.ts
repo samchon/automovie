@@ -14,12 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanGripCandidates } from "../../compose/internal/AutoMovieMotionHumanGripCandidates";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanGrasp } from "./HumanGrasp";
 import { HumanGraspDemand } from "./HumanGraspDemand";
-import { HumanGraspHand } from "./HumanGraspHand";
 import { HumanGraspSearch } from "./HumanGraspSearch";
 import { HumanGrip } from "./HumanGrip";
 import { HumanGraspUse } from "./HumanGraspUse";
@@ -284,33 +284,17 @@ export function pickUpSearch(
  */
 export namespace pickUpSearch {
   /*
-   * The step a round grip's turns and tilts are tried at, degrees.
-   */
-  const STEP: number = 15;
-
-  /*
    * The turns about the wrapped axis a grip is taken at without a use, degrees,
-   * by its declared symmetry: any side of a round grip, in steps of `STEP`, the
-   * two sides of a half-symmetric one, and only the declared side of the rest.
+   * by its declared symmetry (`AutoMovieMotionHumanGripCandidates.TURNS`).
    */
   export const TURNS: Readonly<
     Record<NonNullable<IAutoMovieAffordance["symmetry"]>, readonly number[]>
-  > = {
-    round: Array.from(
-      { length: 360 / STEP },
-      (_: unknown, i: number): number => -180 + STEP * i,
-    ),
-    half: [0, 180],
-    none: [0],
-  };
+  > = AutoMovieMotionHumanGripCandidates.TURNS;
 
   /*
-   * The tilts a round handle is taken at in a power grip, degrees: from the
-   * untilted grasp to the palm's diagonal the handle lies along
-   * (`HumanGraspHand.oblique`, the hypothenar to the web between the thumb
-   * and the index finger; Napier 1956, Young 2003), at the round turns' own
-   * step (`TURNS`) and the diagonal itself. Every one is a candidate from the
-   * start, ranked by the fit as the turns are, so a grasp whose untilted
+   * The tilts a round handle is taken at in a power grip, degrees
+   * (`AutoMovieMotionHumanGripCandidates.tilts`): every one a candidate from
+   * the start, ranked by the fit as the turns are, so a grasp whose untilted
    * attitude the arm cannot reach loses to a tilted one it reaches.
    * Parameter body: The body.
    * Parameter side: The hand.
@@ -320,12 +304,7 @@ export namespace pickUpSearch {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): number[] {
-    const diagonal: number = HumanGraspHand.oblique(body, side);
-    const steps: number = Math.max(1, Math.ceil(Math.abs(diagonal) / STEP));
-    return Array.from(
-      { length: steps + 1 },
-      (_: unknown, i: number): number => (diagonal * i) / steps,
-    );
+    return AutoMovieMotionHumanGripCandidates.tilts(body, side);
   }
 
   /*
