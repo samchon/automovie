@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBikeGuide,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanContactWindow,
@@ -24,16 +25,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AquaticProp } from "../../sport/internal/AquaticProp";
@@ -47,14 +45,16 @@ import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
 /*
  * Wheel a bicycle by hand beside it, as a triathlete does through the
  * transition lane. The scene's course rolls the bicycle, with any stop it
- * makes. The athlete walks it with two hands, as a bicycle is walked: the
- * walking side's hand holds that side's handlebar grip and the hand nearer the
- * bicycle lies flat on the saddle's nose, so the body stands beside the
- * frame's middle and neither arm reaches across it. The station is read off
- * the body and the bicycle. Across, the body's inner side, read on its pelvis
- * and thigh colliders, stands half the saddle's width out from the saddle's
- * middle. Along, each hand reaches as far from its shoulder as the other. The
- * root then follows the bicycle's frame at that station. The path is stepped
+ * makes. The athlete walks it as a bicycle is walked beside one (Modeo, "Bike
+ * Tip: How to Walk Your Bike", 2014: "position yourself about halfway between
+ * the seat and the handlebars", the hand nearer the bicycle on the bars to
+ * "control your bike while you're walking"), mirrored by side: the hand nearer
+ * the bicycle holds the walking side's handlebar grip, its arm running forward
+ * on its own side, and the outer hand is free, keeping its entered angles. The
+ * station is read off the body and the bicycle. Across, the body's inner side,
+ * read on its pelvis and thigh colliders, stands half the saddle's width out
+ * from the saddle's middle. Along, the root stands halfway between the saddle
+ * and the grip. The root then follows the bicycle's frame at that station. The path is stepped
  * run by run between the bicycle's stops, each run closed with the feet
  * together. Steps are laid along the root's path: a normal walking step of 0.41
  * stature, lengthened to keep a running cadence where the bicycle is faster at
@@ -64,8 +64,8 @@ import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
  * has landed, so a foot stays planted while the bicycle pauses. The pelvis
  * lowers only as far as the longer leg needs to reach its foot.
  *
- * Events: `take` when the hands close on the grip and the saddle, `step{k}` at
- * each landing and `release` at the end.
+ * Events: `take` when the hand closes on the grip, `step{k}` at each landing and
+ * `release` at the end.
  */
 export const HumanBikeGuide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBikeGuide> =
   {
@@ -76,11 +76,10 @@ export const HumanBikeGuide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
   };
 
 /*
- * Plan `HumanBikeGuide`'s two-hand wheeling: the station beside the frame's
- * middle read off the body and the bicycle, the steps along the bicycle's
- * course, and each arm coursed from the entered arm to its hold, the grip's
- * first. A bicycle that names no seat, or a duration within the reach to the
- * holds, is refused.
+ * Plan `HumanBikeGuide`'s wheeling: the station beside the frame's middle read
+ * off the body and the bicycle, the steps along the bicycle's course, and the
+ * near arm coursed from the entered arm to its grip. A bicycle that names no
+ * seat, or a duration within the reach to the grip, is refused.
  */
 function planHumanBikeGuide(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBikeGuide>,
@@ -127,14 +126,13 @@ function planHumanBikeGuide(
   );
 
   // The athlete moves from the entered place to the guiding station and
-  // keeps it there. Walking a bicycle beside it, the walking side's hand holds
-  // that side's grip and the hand nearer the bicycle holds the saddle, so the
-  // body stands beside the frame's middle, between the two.
+  // keeps it there. Walking a bicycle beside it, the hand nearer the bicycle
+  // holds the walking side's grip, so the body stands beside the frame's
+  // middle (Modeo 2014: "about halfway between the seat and the handlebars").
   // - Across: the body's inner side stands at the saddle's own half width
   //   from its middle, read on the entered body's pelvis and thighs.
-  // - Along: each hand reaches as far from its shoulder as the other, read on
-  //   the entered shoulders at that height and across.
-  // Whether the arms reach is the arm course's to judge.
+  // - Along: the root stands halfway between the saddle and the grip.
+  // Whether the arm reaches is the arm course's to judge.
   const handle: IAutoMovieVector3 = (bicycle.prop.affordances ?? []).find(
     (a: IAutoMovieAffordance): boolean => a.id === grip,
   )!.frame.translation;
@@ -155,19 +153,6 @@ function planHumanBikeGuide(
     body,
     entry.pose,
   );
-  // An entered bone's place from the entered root, in the bicycle's frame.
-  function enteredOffset(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(
-      AutoMovieEngineQuaternion.rotateVector(
-        inverse,
-        AutoMovieEngineVector3.subtract(
-          posed.get(bone)!.worldPosition,
-          origin.position,
-        ),
-      ),
-      entered,
-    );
-  }
   const sideways: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     origin.rotation,
     { x: outward, y: 0, z: 0 },
@@ -212,25 +197,10 @@ function planHumanBikeGuide(
         inverse,
         AutoMovieEngineVector3.subtract(inner.point, origin.position),
       ).x);
-  const stationX: number =
-    saddle.frame.translation.x + outward * ((saddle.width ?? 0) / 2 + flank);
-  const gripShoulder: IAutoMovieVector3 = enteredOffset(`${side}UpperArm`);
-  const saddleShoulder: IAutoMovieVector3 = enteredOffset(`${other}UpperArm`);
-  const seat: IAutoMovieVector3 = saddle.frame.translation;
-  // Squared reach across and up, then the along place that equals them:
-  // (g - z)^2 + gripSquare = (s - z)^2 + saddleSquare, linear in z.
-  const gripSquare: number =
-    (handle.x - stationX - gripShoulder.x) ** 2 +
-    (handle.y - entered.y - gripShoulder.y) ** 2;
-  const saddleSquare: number =
-    (seat.x - stationX - saddleShoulder.x) ** 2 +
-    (seat.y - entered.y - saddleShoulder.y) ** 2;
-  const g: number = handle.z - gripShoulder.z;
-  const s: number = seat.z - saddleShoulder.z;
   const station: IAutoMovieVector3 = {
-    x: stationX,
+    x: saddle.frame.translation.x + outward * ((saddle.width ?? 0) / 2 + flank),
     y: entered.y,
-    z: (g * g + gripSquare - s * s - saddleSquare) / (2 * (g - s)),
+    z: (saddle.frame.translation.z + handle.z) / 2,
   };
   function held(t: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.lerp(
@@ -346,16 +316,17 @@ function planHumanBikeGuide(
       a.share - b.share,
   );
 
-  // Each print bears from its landing to its lift.
-  const contacts: IAutoMovieMotionHumanContactWindow[] = [side, other].map(
-    (hand: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-      part: `${hand}Hand`,
+  // The near hand grips from the take; each print bears from its landing to
+  // its lift.
+  const contacts: IAutoMovieMotionHumanContactWindow[] = [
+    {
+      part: `${other}Hand`,
       kind: "grip",
       from: HumanBikeGuideData.REACH / duration,
       to: 1,
       support: { kind: "prop", subject: params.on, carries: false },
-    }),
-  );
+    },
+  ];
   for (const foot of ["left", "right"] as const)
     for (const one of prints[foot])
       contacts.push({
@@ -372,24 +343,22 @@ function planHumanBikeGuide(
     right: HumanFoot.offset(body, "right", "ball"),
   };
 
-  // Each hand's hold rides the athlete's own pelvis: its place on the
+  // The near hand's hold rides the athlete's own pelvis: its place on the
   // bicycle is read once, where the hand takes it, and kept in the pelvis
   // frame, so the hand goes with the walk without reading the bicycle at a
-  // later second. Both are solved when the plan is prepared, on the bicycle
-  // as the placed performance shows it: the walking side's hand on its grip,
-  // and the hand nearer the bicycle flat on the saddle's top at its nose,
-  // the fingers toward the bars.
-  function holding(
-    world: (
-      at: IAutoMovieMotionHumanPosture,
-      rig: AquaticProp.IContacts,
-    ) => IAutoMovieHumanLimbGoal,
-  ): motionPrepared.IValue<IAutoMovieHumanLimbGoal> {
-    return motionPrepared((): IAutoMovieHumanLimbGoal => {
+  // later second. It is solved when the plan is prepared, on the bicycle as
+  // the placed performance shows it: the hand nearer the bicycle on the
+  // walking side's grip.
+  const handleGrip: AquaticProp.IGrip = AquaticProp.prepareGrip(body, other);
+  const taken: motionPrepared.IValue<IAutoMovieHumanLimbGoal> = motionPrepared(
+    (): IAutoMovieHumanLimbGoal => {
       const at: IAutoMovieMotionHumanPosture = bodyAt(HumanBikeGuideData.REACH);
-      const goal: IAutoMovieHumanLimbGoal = world(
+      const goal: IAutoMovieHumanLimbGoal = handleGrip.hold(
         at,
-        AquaticProp.at(bicycle, start + HumanBikeGuideData.REACH),
+        AquaticProp.at(bicycle, start + HumanBikeGuideData.REACH).require(
+          grip,
+          "handle",
+        ).world,
       );
       const pelvis: IAutoMovieResolvedBone = pelvisAt(at).get("hips")!;
       const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
@@ -408,48 +377,18 @@ function planHumanBikeGuide(
         bend: local(goal.bend),
         rotation: AutoMovieEngineQuaternion.multiply(inverse, goal.rotation!),
       };
-    });
-  }
-  const handleGrip: AquaticProp.IGrip = AquaticProp.prepareGrip(body, side);
-  const taken: motionPrepared.IValue<IAutoMovieHumanLimbGoal> = holding(
-    (
-      at: IAutoMovieMotionHumanPosture,
-      rig: AquaticProp.IContacts,
-    ): IAutoMovieHumanLimbGoal =>
-      handleGrip.hold(at, rig.require(grip, "handle").world),
-  );
-  const rested: motionPrepared.IValue<IAutoMovieHumanLimbGoal> = holding(
-    (
-      at: IAutoMovieMotionHumanPosture,
-      rig: AquaticProp.IContacts,
-    ): IAutoMovieHumanLimbGoal => {
-      const top: AquaticProp.IContact = rig.require(saddle.id, "seat");
-      return AutoMovieMotionHumanArmTarget.goal(
-        body,
-        other,
-        AutoMovieMotionHumanTarget.hand(
-          body,
-          at,
-          other,
-          {
-            point: top.world.translation,
-            normal: AutoMovieEngineQuaternion.rotateVector(
-              top.world.rotation,
-              UP,
-            ),
-          },
-          {
-            surface: "palm",
-            shape: "flat",
-            forward: AutoMovieEngineQuaternion.rotateVector(
-              top.world.rotation,
-              FORWARD,
-            ),
-          },
-        ),
-      );
     },
   );
+  // The outer hand is free: its arm keeps the angles it entered with, in
+  // joint space, so it goes with the body.
+  const free: IAutoMovieMotionHumanArmAngles.IAngles =
+    AutoMovieMotionHumanArm.entered(context, side);
+  const kept: IAutoMovieMotionHumanPosture["joints"] = {
+    [`${side}UpperArm`]: free.upper,
+    [`${side}LowerArm`]: free.lower,
+    [`${side}Hand`]: free.hand,
+    ...free.fingers,
+  };
   // The body at a second, without the near arm's goal.
   function bodyAt(seconds: number): IAutoMovieMotionHumanPosture {
     const t: number = Math.max(0, Math.min(duration, seconds));
@@ -518,14 +457,13 @@ function planHumanBikeGuide(
     contacts,
     posture: (seconds: number): IAutoMovieMotionHumanPosture => {
       const posture: IAutoMovieMotionHumanPosture = bodyAt(seconds);
-      posture.limbs[`${side}Arm`] = taken.read();
-      posture.limbs[`${other}Arm`] = rested.read();
-      posture.joints = { ...posture.joints, ...HumanHand.shape(other, "flat") };
+      posture.limbs[`${other}Arm`] = taken.read();
+      delete posture.limbs[`${side}Arm`];
+      posture.joints = { ...posture.joints, ...kept };
       return posture;
     },
     prepare: (): void => {
       taken.prepare();
-      rested.prepare();
     },
   };
   function pelvisAt(
@@ -539,35 +477,23 @@ function planHumanBikeGuide(
     );
   }
 
-  // Each arm reaches from the entered arm to its hold by `REACH` and holds
-  // it as one admitted course (`courseArmGoal`), the grip's first.
-  return [side, other].reduce(
-    (
-      laid: IAutoMovieMotionHumanActionPlan,
-      hand: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanActionPlan =>
-      courseArmGoal({
-        context,
-        plan: laid,
-        side: hand,
-        rest: AutoMovieMotionHumanArm.angles(entry.pose, hand),
-        span: {
-          start: 0,
-          ready: HumanBikeGuideData.REACH,
-          relax: duration,
-          end: duration,
-        },
-      }),
+  // The near arm reaches from the entered arm to its grip by `REACH` and
+  // holds it as one admitted course (`courseArmGoal`).
+  return courseArmGoal({
+    context,
     plan,
-  );
+    side: other,
+    rest: AutoMovieMotionHumanArm.angles(entry.pose, other),
+    span: {
+      start: 0,
+      ready: HumanBikeGuideData.REACH,
+      relax: duration,
+      end: duration,
+    },
+  });
 }
 
 /*
- * The world up axis, and a contact frame's own up.
+ * The world up axis.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/*
- * A contact frame's forward, toward a bicycle's bars on its saddle.
- */
-const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
