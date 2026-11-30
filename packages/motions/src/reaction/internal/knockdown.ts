@@ -1,390 +1,111 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieMotionHumanActionName,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanJoints,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanKnockdown,
-  IAutoMovieMotionHumanLean,
-  IAutoMovieMotionHumanPlayback,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieVector3,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
-import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionPrepared } from "../../compose/internal/motionPrepared";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { createHumanPostureCurve } from "../../posture/internal/createHumanPostureCurve";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
-import { KnockdownFloor } from "./KnockdownFloor";
-import { ReactionFeet } from "./ReactionFeet";
-import { ReactionSource } from "./ReactionSource";
-import { reactionFloor } from "./reactionFloor";
-import { wrapReactionDegrees } from "./wrapReactionDegrees";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
- * A knockdown: the legs give way and the body goes down away from the blow,
- * sitting onto the floor and falling back to lie supine.
+ * A knockdown: the legs give way and the body goes down backward, sitting onto
+ * the floor and falling back to lie supine.
  *
  * The collapse is a buckle, not a dive: the knees and hips fold while the
  * pelvis goes back and down behind the feet (as in the stepping-response
  * failures of Maki and McIlroy 1997, where a push too large for one step ends
- * in a fall), the seat meets the floor at 0.45 s, about the free-fall time of
- * the pelvis from its height slowed by the buckling legs, and the trunk rolls
- * back until the back rests on the floor by 1.1 s, the arms trailing. The feet
- * stay where they stood until the seat lands; then the seat stays where it
- * landed and the heels slide out as the legs straighten.
+ * in a fall). The seat meets the floor `SEATED` after the blow, about the
+ * free-fall time of the pelvis from its height slowed by the buckling legs,
+ * and the back rests on the floor by `DOWN`; both are physical times the
+ * manner never stretches. The way down is the floor transition from sitting
+ * onto the back (`AutoMovieMotionHumanBase.lieDown`, route `sit` then
+ * `supine`): the feet keep their place until the seat lands, every pose rests
+ * its lowest collider on the floor, and the plan ends lying, so the next
+ * action rises from the floor. The body then lies `hold` seconds.
  *
- * Each pose rests on the floor without penetrating it: the root's height is
- * solved so the lowest point of the body's own collision shapes touches the
- * floor. The seat and the lie are fitted to the body the same way: the knee at
- * the seat is the one that puts the feet on the floor the seat sits on, and the
- * lying arm's extension and elbow are the ones that lay the arm on the floor
- * beside the body, so any stature sits and lies on the floor exactly. The body
- * goes down away from the blow (the `from` target), turned so its back falls
- * toward that direction.
- *
- * The trunk's recline and the hip's fold at the seat are provisional readings;
- * detailed falls belong to tier 2 of the kickboxing research.
+ * Events: `seated` (also `stroke`) as the seat lands and `down` (also `relax`)
+ * as the back does. Nothing cancels it: a knocked-down performer stays down
+ * for the count. The fall's balance is judged over its physical window.
  */
-export namespace knockdown {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "knockdown";
-
-  /*
-   * A knockdown's content is a staged fall, so its balance is judged
-   * (`IAutoMovieMotionHumanActionLaw.physical`).
-   */
-  export const physical: boolean = true;
-
-  /*
-   * Cancel table: none; a knocked-down performer stays down for the count.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {};
-
-  /*
-   * A reaction interrupts whatever the body was doing, at any instant, as a
-   * reflex.
-   */
-  export const accepts: IAutoMovieMotionHumanActionLaw["accepts"] =
-    AutoMovieMotionHumanCut.table({
+export const knockdown: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanKnockdown.IParams> =
+  AutoMovieMotionHumanAuthoring.law({
+    name: "knockdown",
+    physical: true,
+    interrupts: {},
+    // A reaction interrupts whatever the body was doing, at any instant.
+    accepts: AutoMovieMotionHumanCut.table({
       rows: [{ target: "any", window: "anytime", blend: "reflex" }],
-    });
+    }),
+    plan: act,
+  });
 
-  /*
-   * Seat contact, seconds.
-   */
-  export const SEATED: number = 0.45;
+/*
+ * Seconds from the blow to the seat's contact: the pelvis's free fall from
+ * its standing height slowed by the buckling legs (provisional; missing: a
+ * measured knockdown seat-contact time).
+ */
+const SEATED: number = 0.45;
 
-  /*
-   * Back on the floor, seconds.
-   */
-  export const DOWN: number = 1.1;
+/*
+ * Seconds from the blow to the back's contact (provisional; missing: a
+ * measured time from a seated landing to lying).
+ */
+const DOWN: number = 1.1;
 
-  /*
-   * The root height that rests a posture on the floor: its lowest collision
-   * point at zero.
-   * Parameter body: The body.
-   * Parameter posture: The posture, its root height ignored.
-   * Parameter resolution: Optional exact FK reader/supplier borrowed from the
-   * current synchronous body's planning operation.
-   * Parameter projection: Optional genuine same-body ROM metadata preparation
-   * borrowed from that operation; every current joint remains projected.
-   * Returns: The root height, metres.
-   */
-  export function rest(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): number {
-    return KnockdownFloor.rest(body, posture, resolution, projection);
-  }
-
-  /*
-   * Prepare this body's exact floor rest for a support or floor interval.
-   * Parameter body: The canonical body with unchanged rig, rest geometry and
-   * profile throughout the owning plan.
-   * Returns: The native floor reader accepting each current posture and
-   * optional synchronous FK/ROM loans; root Y is ignored and height is in
-   * metres.
-   */
-  export function prepareRest(
-    body: IAutoMovieMotionHumanBody,
-  ): ReturnType<typeof KnockdownFloor.prepareRest> {
-    return KnockdownFloor.prepareRest(body);
-  }
-
-  /*
-   * A knockdown's timetable: the body rolls back from `ROLLING` of the way to
-   * its seat, lands seated `SEATED` in (the `stroke`), is down on its back
-   * `DOWN` in (`relax`), and lies `hold` seconds, one by default.
-   * Parameter hold: The seconds the body lies.
-   * Returns: The clock with `rolling`, `seated`, `stroke`, `down` and `relax`.
-   * When the lying time is negative.
-   */
-  export function timetable(hold: number | undefined): IAutoMovieMotionClock {
-    const lie: number = hold ?? 1;
-    if (lie < 0) throw new Error("A knockdown lies a non-negative time");
-    return motionClock(DOWN + lie, [
-      { name: "rolling", seconds: ROLLING * SEATED },
-      { name: "seated", seconds: SEATED },
-      { name: "stroke", seconds: SEATED },
-      { name: "down", seconds: DOWN },
-      { name: "relax", seconds: DOWN },
-    ]);
-  }
-  /*
-   * Plan a knockdown.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When the lying time is negative.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnockdown.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    const body: IAutoMovieMotionHumanBody = context.body;
-    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const clock: IAutoMovieMotionClock = timetable(context.params.hold);
-    const duration: number = clock.duration;
-    const sit: (seconds: number) => number = motionClock.prepare(
-      clock,
-      motionClock.START,
-      "seated",
-    ).progress;
-    const back: (seconds: number) => number = motionClock.prepare(
-      clock,
-      "rolling",
-      "down",
-    ).progress;
-
-    // The angles this body needs to rest on the floor, and where its ankles
-    // and hips are along its heading standing and seated: the feet stay where
-    // they stood until the seat lands, and the seat stays where it landed.
-    const fitted: KnockdownFloor.IFit = KnockdownFloor.fit(body, back(SEATED));
-    const measure: ReturnType<typeof KnockdownFloor.prepareMeasure> =
-      KnockdownFloor.prepareMeasure(body);
-    // Fold heights rest on the floor the entry stands on, which a raised deck
-    // lifts above the world's zero plane.
-    const floor: number = reactionFloor(context.entry, body);
-    function at(
-      seconds: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    ): KnockdownFloor.IMeasure {
-      return measure(
-        KnockdownFloor.fold(fitted, sit(seconds), back(seconds)),
-        resolution,
-        projection,
-      );
-    }
-    const [standing, seated]: readonly [
-      KnockdownFloor.IMeasure,
-      KnockdownFloor.IMeasure,
-    ] = ((): readonly [KnockdownFloor.IMeasure, KnockdownFloor.IMeasure] => {
-      const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-        prepareHumanPoseResolution();
-      const projection: ReturnType<typeof prepareHumanPostureProjection> =
-        prepareHumanPostureProjection(body);
-      return [
-        at(0, resolution, projection),
-        at(SEATED, resolution, projection),
-      ];
-    })();
-
-    // The heading that faces the blow, so the back falls away from it: the
-    // blow is read at the look before the start, solved once the performance
-    // is placed (`prepare`); a read before reads it there.
-    const solved: motionPrepared.IValue<number> = motionPrepared((): number => {
-      const away: IAutoMovieVector3 = AutoMovieMotionHumanTarget.away(
-        ReactionSource.at(
-          context,
-          context.params.target,
-          context.start - StrikingTarget.LOOK,
-          entry,
-          AutoMovieMotionHumanTarget.DEFAULTS.ahead,
-        ),
-        entry.root,
-        entry.yaw,
-      );
-      return (Math.atan2(-away.x, -away.z) * 180) / Math.PI;
-    });
-    function heading(): number {
-      return solved.read();
-    }
-
-    function flat(yaw: number, forward: number): IAutoMovieVector3 {
-      return HumanFrame.point(
-        { origin: { x: 0, y: 0, z: 0 }, yaw },
-        { x: 0, y: 0, z: forward },
-      );
-    }
-    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: {
-        ...AutoMovieMotionHumanBase.still(
-          duration,
-          {
-            root: entry.root,
-            yaw: entry.yaw,
-            pitch: 0,
-            roll: 0,
-            joints: {},
-            limbs: {},
-          },
-          [
-            // The feet stay planted where they stood until the seat lands.
-            ...ReactionFeet.plants(SEATED / duration),
-            {
-              part: "seat",
-              kind: "seat",
-              from: SEATED / duration,
-              to: DOWN / duration,
-              support: { kind: "ground" },
-            },
-            {
-              part: "back",
-              kind: "lie",
-              from: DOWN / duration,
-              to: 1,
-              support: { kind: "ground" },
-            },
-          ],
-        ),
-        prepare: (): void => void solved.prepare(),
-      },
-      clock,
-      primitives: [
-        // The pelvis goes back and down behind the feet until the seat
-        // lands, the body turning to face the blow; then the seat stays and
-        // the heels slide out as the back rolls down. The height rests the
-        // pose of each second on the floor.
-        {
-          channels: ["root"],
-          reads: ["root"],
-          from: 0,
-          to: duration,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-            _before?: IAutoMovieMotionHumanPrimitive.Reader,
-            resolution?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[2],
-            projection?: Parameters<
-              IAutoMovieMotionHumanActionPlan["posture"]
-            >[3],
-          ): IAutoMovieMotionHumanPosture => {
-            const turn: number = wrapReactionDegrees(heading() - entry.yaw);
-            const now: KnockdownFloor.IMeasure = at(
-              seconds,
-              resolution,
-              projection,
-            );
-            const landed: boolean = seconds >= SEATED;
-            const world: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.subtract(
-                flat(entry.yaw, standing.ankle),
-                flat(
-                  entry.yaw + turn * sit(seconds),
-                  (landed ? seated : now).ankle,
-                ),
-              ),
-              flat(entry.yaw + turn, landed ? seated.hips - now.hips : 0),
-            );
-            return AutoMovieMotionHumanRoot.place(posture, {
-              point: {
-                ...HumanFrame.local(
-                  { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-                  world,
-                ),
-                y: floor + now.floor - entry.root.y,
-              },
-              yaw: turn * sit(seconds),
-            });
-          },
-        },
-        AutoMovieMotionHumanLean.tilt({
-          from: 0,
-          to: duration,
-          angles: (seconds: number): IAutoMovieMotionHumanLean.IAngles => ({
-            pitch: KnockdownFloor.fold(fitted, sit(seconds), back(seconds))
-              .pitch,
-            roll: 0,
-          }),
-        }),
-        AutoMovieMotionHumanJoints.add({
-          channels: ["head", "leftLeg", "rightLeg", "leftArm", "rightArm"],
-          from: 0,
-          to: duration,
-          delta: (seconds: number): IAutoMovieMotionHumanJoints.Angles =>
-            KnockdownFloor.fold(fitted, sit(seconds), back(seconds)).joints,
-        }),
+/*
+ * A knockdown's act: down to sitting and onto the back over the physical
+ * fall, then the lie held.
+ * Parameter context: The authored hold.
+ * Returns: The act.
+ * When the hold is negative.
+ */
+function act(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnockdown.IParams>,
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const hold: number = HumanBound.least(
+    "hold",
+    context.params.hold ?? 1,
+    0,
+    "s",
+  );
+  const phases: IAutoMovieMotionHumanPhases<KnockdownInstant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      names: { seated: "stroke", down: "relax" },
+      phases: [
+        { name: "falling", length: SEATED, fixed: true, event: false },
+        { name: "seated", length: DOWN - SEATED, fixed: true },
+        { name: "down", length: hold, still: true },
       ],
     });
-    // The fold has reached its grounded endpoint at "down"; an authored
-    // lying hold extends only the film clock after that event.
-    const defaultSource: boolean = context.params.target === undefined;
-    // The fold turns and pitches the body about its root; the feet stay
-    // flat where they stood until the seat lands, so no heel skates.
-    const out: IAutoMovieMotionHumanActionPlan = {
-      ...ReactionFeet.hold(
-        plan,
-        context.entry,
-        body,
-        SEATED,
-        0.5 * body.measure.hipHeight,
-      ),
-      ...(defaultSource && duration > DOWN
-        ? { still: [DOWN, duration] as const }
-        : {}),
-      physicalWindow: { from: 0, to: DOWN },
-    };
-    // The default source is fixed by the entry, and both fold progress
-    // functions are identically one throughout the authored lying hold.
-    // A directed fall still observes its source at the normal query.
-    if (defaultSource && duration > DOWN) {
-      let hold: IAutoMovieMotionHumanActionPlan["posture"] | undefined;
-      HumanPreparedPlayback.attach(out, body, {
-        mode: "posture",
-        prepare: (): void => {
-          hold = createHumanPostureCurve(plan.posture(DOWN));
-        },
-        phases: [
-          {
-            from: DOWN,
-            to: duration,
-            sample: (
-              seconds,
-              channels,
-            ): IAutoMovieMotionHumanPlayback.ISample | undefined =>
-              channels === undefined && hold !== undefined
-                ? { posture: hold(seconds) }
-                : undefined,
-          },
-        ],
-      });
-    }
-    return out;
-  }
-
-  /*
-   * When the trunk starts rolling back, as a share of the time to the seat.
-   */
-  const ROLLING: number = 0.6;
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.lieDown(context, {
+      phases,
+      from: "start",
+      route: [
+        { posture: "sit", at: "seated" },
+        { posture: "supine", at: "down" },
+      ],
+    }),
+    decisive: "seated",
+    physical: { from: 0, to: phases.at("down") },
+    parts: [],
+  };
 }
+
+/*
+ * The knockdown's instants.
+ */
+type KnockdownInstant =
+  | "start"
+  | "falling"
+  | "seated"
+  | "stroke"
+  | "down"
+  | "relax"
+  | "end";

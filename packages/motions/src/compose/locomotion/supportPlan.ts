@@ -19,7 +19,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { knockdown } from "../../reaction/internal/knockdown";
+import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "./prepareSupportInterval";
 import { supportBalance } from "./supportBalance";
@@ -82,8 +82,8 @@ export function supportPlan(
     }
   const follow: ReturnType<typeof prepareSupportHelperGrip> =
     prepareSupportHelperGrip(context, contacts, duration);
-  const floor: ReturnType<typeof knockdown.prepareRest> =
-    knockdown.prepareRest(body);
+  const floor: ReturnType<typeof prepareHumanFloorRest.height> =
+    prepareHumanFloorRest.height(body);
   const intervals: ReturnType<typeof prepareSupportInterval>[] = keys
     .slice(0, Math.max(1, keys.length - 1))
     .map(

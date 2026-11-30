@@ -14,7 +14,6 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -93,8 +92,9 @@ const ELBOW: Readonly<Record<Exclude<Moved, "crossed">, IAutoMovieMotionHumanBen
 };
 
 /*
- * The hand's shape by place: open on a flat place, closed under the chin,
- * relaxed round an arm or in the other palm.
+ * The hand's shape by place, carried with the arm (`Reach.arm`'s `shape`):
+ * open on a flat place, closed under the chin, relaxed round an arm or in the
+ * other palm.
  */
 const SHAPE: Readonly<Record<Moved, IAutoMovieMotionHumanHand.Shape>> = {
   pocket: "flat",
@@ -184,16 +184,6 @@ function act(
           (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart =>
             AutoMovieMotionHumanReach.arm(context, arms[side]!),
         );
-  const shaped: IAutoMovieMotionHumanAuthoring.IPart[] = moving.map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart =>
-      AutoMovieMotionHumanHand.shape(context, {
-        phases,
-        side,
-        shape: SHAPE[places[side] as Moved],
-        from: "start",
-        to: "end",
-      }),
-  );
   return {
     phases,
     base:
@@ -201,7 +191,7 @@ function act(
         ? AutoMovieMotionHumanBase.stand(context, { phases })
         : AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "placed",
-    parts: [...reaching, ...shaped],
+    parts: reaching,
   };
 }
 

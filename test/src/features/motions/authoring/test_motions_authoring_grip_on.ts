@@ -47,9 +47,9 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *    the wear record from the `release` share and reports `place.setback`.
  * 6. Refusals by kind and axis: a placement with no release (`parameter`,
  *    `place`), a take with a release (`parameter`, `take`),
- *    a take of a body site (`parameter`, `take`), a return with no release
- *    (`parameter`, `back`) and a hand holding another prop (`affordance`,
- *    `side`).
+ *    a take of a body site (`parameter`, `take`) and a return with no release
+ *    (`parameter`, `back`); a hand entering with another prop is not refused,
+ *    since the act may let that prop go before the closure.
  * 7. Building the same grip twice gives identical parts' data, so the grip
  *    depends on nothing but its inputs.
  *
@@ -99,7 +99,9 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
   const peak: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "grip.preshapePeak",
   }).value;
-  const preshape = released.modifiers.find((m) => m.name === "grip.preshape");
+  const preshape = released.modifiers.find(
+    (m) => m.name === "grip.preshape.right",
+  );
   TestValidator.predicate(
     "the preshape opens the right hand over the approach, peaking at its default share",
     preshape !== undefined &&
@@ -337,16 +339,17 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
     { props: [carton], holds: { right: "cup" } },
   );
   TestValidator.equals(
-    "a hand holding another prop refuses on side",
+    "a hand entering with another prop may grip once the act lets it go",
     refusal(() =>
       AutoMovieMotionHumanGrip.on(busy, {
         phases: phasesOf(busy),
         target: handle,
         side: "right",
         at: "contact",
+        release: "release",
       }),
     ),
-    ["affordance", "side"],
+    null,
   );
 
   // 6. Determinism.

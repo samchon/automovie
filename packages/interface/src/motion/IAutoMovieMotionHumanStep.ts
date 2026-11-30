@@ -71,7 +71,8 @@ export namespace IAutoMovieMotionHumanStep {
      * part is ignored. Each moving foot lands this far from where the turned
      * stance would put it, and the root follows the mean of the two feet's
      * travel, so it stays over the base. It may be zero only for a step that
-     * turns or changes lead.
+     * turns, changes lead or lands a foot an interrupted step left in the air;
+     * that foot lands first, at the height the other foot bears at.
      */
     travel: IAutoMovieVector3;
 

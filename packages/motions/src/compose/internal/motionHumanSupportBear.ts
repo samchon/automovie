@@ -11,8 +11,6 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionSlot,
 } from "@automovie/interface";
 
@@ -108,6 +106,9 @@ export function motionHumanSupportBear(
       ? AutoMovieMotionHumanReach.arm(context, {
           phases: props.phases,
           side: arm,
+          // A bearing palm lies flat on its surface; a holding hand keeps
+          // its grip.
+          ...(props.effector.type === "hand" ? { shape: "flat" as const } : {}),
           stages: [
             {
               type: "goal",
@@ -131,23 +132,14 @@ export function motionHumanSupportBear(
             ],
           })
         : null;
-  const contact: IAutoMovieMotionHumanPrimitive = {
-    channels: [],
-    from,
-    to,
-    contacts: [
-      {
-        part,
-        kind: windowKind(props.effector),
-        from: from / duration,
-        to: to / duration,
-        support: supportOf(context, props.target),
-      },
-    ],
-    // It writes no channel: it only records the contact.
-    write: (
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieMotionHumanPosture => posture,
+  // The bearing writes no channel of its own: its window is held without
+  // claiming one, beside the limb's.
+  const contact: IAutoMovieMotionHumanContactWindow = {
+    part,
+    kind: windowKind(props.effector),
+    from: from / duration,
+    to: to / duration,
+    support: supportOf(context, props.target),
   };
   const site: IAutoMovieMotionFrameTarget.ISite | null = siteOf(props.target);
   const claims: IAutoMovieMotionSlot.IClaim[] =
@@ -167,13 +159,14 @@ export function motionHumanSupportBear(
           },
         ];
   return {
-    primitives: [...(limb?.primitives ?? []), contact],
+    primitives: limb?.primitives ?? [],
     modifiers: limb?.modifiers ?? [],
     events: limb?.events ?? [],
     claims: [...(limb?.claims ?? []), ...claims],
     defaults: limb?.defaults ?? [],
     leans: limb?.leans ?? [],
     attachments: limb?.attachments ?? [],
+    contacts: [...(limb?.contacts ?? []), contact],
   };
 }
 

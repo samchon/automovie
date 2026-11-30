@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPutDown,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanCustody } from "../../compose/internal/HumanCustody";
 import { admitPutDown } from "./admitPutDown";
 import { putDownPlan } from "./putDownPlan";
@@ -69,7 +69,7 @@ export namespace putDown {
         window: { start: "release", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
     walk: [
@@ -77,7 +77,7 @@ export namespace putDown {
         window: { start: "release", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
   };

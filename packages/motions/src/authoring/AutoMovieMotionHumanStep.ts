@@ -273,8 +273,11 @@ export namespace AutoMovieMotionHumanStep {
    * swings; a foot that stays or pivots bears throughout, and a dragged foot
    * bears no plant while it slides. The events `step<k>` close each step.
    *
-   * Refusals: `parameter` on a step that neither travels, turns nor changes
-   * lead (axis `travel`); a free foot without a pivot (axis `free`); a pivot
+   * An entry foot an interrupted step left in the air moves first and lands
+   * at the height the other foot bears at.
+   *
+   * Refusals: `parameter` on a step that neither travels, turns, changes
+   * lead nor lands an airborne foot (axis `travel`); a free foot without a pivot (axis `free`); a pivot
    * with travel or a lead change (axis `pivot`);
    * a first foot that is the pivot (axis `first`); a first foot that does not
    * land after it lifts (axis `to`); a follow that does not end after it

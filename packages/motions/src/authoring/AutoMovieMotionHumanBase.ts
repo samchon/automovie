@@ -738,13 +738,17 @@ export namespace AutoMovieMotionHumanBase {
         staged,
       );
       if (braced !== null)
-        return hangBraced.plan(context, props.phases.clock, braced);
+        return frictional(
+          context,
+          props,
+          hangBraced.plan(context, props.phases.clock, braced),
+        );
     }
     // The last stance holds to the phases' end as one more stance on the same
     // holds, so the support law's own clock lasts the phases.
     const rest: number = props.phases.duration - opened;
     const last: IAutoMovieMotionHumanSupport.IStance = stances.at(-1)!;
-    return support.plan({
+    return frictional(context, props, support.plan({
       ...context,
       aim: (
         target: IAutoMovieMotionTarget,
@@ -795,7 +799,7 @@ export namespace AutoMovieMotionHumanBase {
               ]
             : stances,
       },
-    }, undefined, props.braced === true);
+    }, undefined, props.braced === true));
   }
 
   /**

@@ -24,7 +24,9 @@ import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanT
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { STRIKING_DISCIPLINE, STRIKING_RANGES, STRIKING_STANCE } from "./STRIKING_DISCIPLINE";
+import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
+import { STRIKING_RANGES } from "./STRIKING_RANGES";
+import { STRIKING_STANCE } from "./STRIKING_STANCE";
 
 /*
  * The close strikes (`IAutoMovieMotionHumanCloseStrike`): an elbow, a spinning

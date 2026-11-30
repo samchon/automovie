@@ -31,7 +31,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { floorEntry } from "../../compose/floor/floorEntry";
-import { getUpPoses } from "./getUpPoses";
+import { getUpPoses } from "../../compose/floor/getUpPoses";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*

@@ -48,8 +48,10 @@ const POISE_TOLERANCE: number = 1e-4;
  *    extrapolated centre is `x + v_h / omega` at the centre's height, the
  *    vertical velocity ignored; no velocity extrapolates to the centre itself.
  * 3. `measure` agrees with `support` and `centre`; the quiet stance's static
- *    margin is positive; a forward velocity lowers the margin, and one that
- *    carries the extrapolated centre past the toes makes it negative.
+ *    margin is positive; the quiet centre stands behind the support's middle,
+ *    so a backward velocity lowers the margin, and forward velocities of 0.5,
+ *    1 and 3 m/s lower it in turn until the extrapolated centre leaves the
+ *    support past the toes.
  * 4. `poise` over a family that slides the pelvis across the feet returns a
  *    member whose centre lies within the documented 0.1 mm of the point along
  *    the axis, the same share on a second call; a point outside the family is
@@ -63,7 +65,12 @@ const POISE_TOLERANCE: number = 1e-4;
  *    point between the ankles, at the window's middle; a carried weight at
  *    two hands moves it by the summed moments of `share W / 2` each; the
  *    root is the base's before the window.
- * 7. `leanInto` refuses a force whose lean exceeds 0.4 m by 1 µm with `base`
+ * 7. `leanInto` with `by: "trunk"` leaves the root and tips the spine and the
+ *    chest each by half of `asin(|delta| / (0.678 · 0.626 · h))` (the head,
+ *    arms and trunk's mass share and centre height, Winter 2009 Table 4.1):
+ *    forward as the first angle for a forward moment, only the second angle
+ *    for a lateral force, its sign flipped by the mirrored force.
+ * 8. `leanInto` refuses a force whose lean exceeds 0.4 m by 1 µm with `base`
  *    (axis `force`) and accepts one 1 µm inside it.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the support, the centre, the margin, the poise, the keep, the lean and their refusals.
@@ -141,18 +148,16 @@ export async function test_motions_authoring_balance(): Promise<void> {
   // 3: the margin.
   const measured: IAutoMovieMotionHumanBalance.IMeasured =
     AutoMovieMotionHumanBalance.measure(context, { posture });
-  const slow: IAutoMovieMotionHumanBalance.IMeasured =
+  const margin = (z: number): number =>
     AutoMovieMotionHumanBalance.measure(context, {
       posture,
-      velocity: { x: 0, y: 0, z: 0.05 },
-    });
-  // 3 m/s over omega (about 3.4 /s) carries the centre about 0.9 m ahead,
-  // well past the toes 0.2 m ahead of the ankles.
-  const fast: IAutoMovieMotionHumanBalance.IMeasured =
-    AutoMovieMotionHumanBalance.measure(context, {
-      posture,
-      velocity: { x: 0, y: 0, z: 3 },
-    });
+      velocity: { x: 0, y: 0, z },
+    }).margin;
+  // The quiet centre stands behind the support's middle, so its nearest
+  // edge is the heels' and a backward velocity closes on it. Forward speeds
+  // of 0.5, 1 and 3 m/s over omega (about 3.1 /s) carry the extrapolated
+  // centre 0.16, 0.32 and 0.97 m ahead, past the middle toward the toes and
+  // beyond them, so the margin falls with each and ends outside.
   TestValidator.predicate(
     "measure agrees with support and centre",
     JSON.stringify(measured.support.points) === JSON.stringify(hull) &&
@@ -161,8 +166,12 @@ export async function test_motions_authoring_balance(): Promise<void> {
   );
   TestValidator.predicate("a quiet stance has a positive margin", measured.margin > 0);
   TestValidator.predicate(
-    "a forward velocity lowers the margin and a fast one leaves the support",
-    slow.margin < measured.margin && fast.margin < 0,
+    "a backward velocity closes on the heels' edge",
+    margin(-0.2) < measured.margin,
+  );
+  TestValidator.predicate(
+    "a faster forward velocity lowers the margin until it leaves the support",
+    margin(0.5) > margin(1) && margin(1) > margin(3) && margin(3) < 0,
   );
 
   // 4: poise.
@@ -339,7 +348,80 @@ export async function test_motions_authoring_balance(): Promise<void> {
     ),
   );
 
-  // 7: the lean's range, 1 µm either side. A force -F z at height h above the
+  // 7: by trunk, the head, arms and trunk tip about the hips instead: the
+  // HAT centre (0.678 of the mass, 0.626 of the hips-to-shoulders height up,
+  // Winter 2009 Table 4.1) shifted by delta takes `asin(|delta| / (0.678 ·
+  // 0.626 · h))`, half in the spine and half in the chest, forward as the
+  // first angle and toward the body's right as the second.
+  const trunkLean = (force: IAutoMovieMotionHumanBalance.Force) =>
+    act(context, [
+      AutoMovieMotionHumanBalance.leanInto(context, {
+        phases,
+        force,
+        from: "on",
+        to: "off",
+        by: "trunk",
+      }),
+    ]);
+  const hat: number =
+    0.678 * 0.626 * (body.measure.shoulderHeight - body.measure.hipHeight);
+  const tipAngle = (shift: number): number =>
+    (Math.asin(shift / hat) * 180) / Math.PI / 2;
+  const ahead: IAutoMovieVector3 = { x: 0, y: 0, z: -80 };
+  const tipped: IAutoMovieMotionHumanActionPlan = trunkLean({
+    type: "force",
+    newtons: ahead,
+    at: world(hand),
+  });
+  const aheadTau: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    AutoMovieEngineVector3.subtract(hand, mid),
+    ahead,
+  );
+  const plain: IAutoMovieMotionHumanPosture = base.posture(middle);
+  const leaned: IAutoMovieMotionHumanPosture = tipped.posture(middle);
+  const joint = (
+    p: IAutoMovieMotionHumanPosture,
+    name: "spine" | "chest",
+    i: 0 | 1,
+  ): number => p.joints[name]?.[i] ?? 0;
+  TestValidator.predicate(
+    "a trunk lean leaves the root",
+    vclose(leaned.root, plain.root, 0),
+  );
+  TestValidator.predicate(
+    "a trunk lean into a forward moment flexes the spine and the chest by half the HAT angle each",
+    (["spine", "chest"] as const).every(
+      (name) =>
+        nclose(
+          joint(leaned, name, 0),
+          joint(plain, name, 0) + tipAngle(-aheadTau.x / weight),
+          1e-9,
+        ) && nclose(joint(leaned, name, 1), joint(plain, name, 1), 1e-12),
+    ),
+  );
+  const sideways = (x: number): IAutoMovieMotionHumanPosture =>
+    trunkLean({
+      type: "force",
+      newtons: { x, y: 0, z: 0 },
+      at: world({ x: mid.x, y: hand.y, z: mid.z }),
+    }).posture(middle);
+  const toLeft: IAutoMovieMotionHumanPosture = sideways(60);
+  const toRight: IAutoMovieMotionHumanPosture = sideways(-60);
+  TestValidator.predicate(
+    "a lateral force changes only the second angle, and its mirror flips it",
+    (["spine", "chest"] as const).every(
+      (name) =>
+        nclose(joint(toLeft, name, 0), joint(plain, name, 0), 1e-12) &&
+        joint(toLeft, name, 1) !== joint(plain, name, 1) &&
+        nclose(
+          joint(toLeft, name, 1) - joint(plain, name, 1),
+          -(joint(toRight, name, 1) - joint(plain, name, 1)),
+          1e-9,
+        ),
+    ),
+  );
+
+  // 8: the lean's range, 1 µm either side. A force -F z at height h above the
   // ankles gives |delta| = F h / W.
   const height: number = hand.y - feetAt(on).y;
   const forward = (length: number): IAutoMovieMotionHumanBalance.Force => ({

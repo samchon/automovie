@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { bendLower } from "../../everyday/internal/bendLower";
 import { pickUpPosture } from "../../handling/internal/pickUpPosture";
@@ -98,7 +98,7 @@ export namespace HumanTravelLeaf {
             window: { start: 0, end: 1 },
             kind: "inertialize",
             entry: 0,
-            blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+            blend: AutoMovieMotionHumanCut.blend("deliberate"),
           },
         ],
       },

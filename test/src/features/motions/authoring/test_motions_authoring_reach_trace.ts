@@ -33,7 +33,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *
  * On an m-average performer standing facing +Z, the right palm is sent to the
  * start of an L-shaped path (0.15 m along +X, then 0.1 m along +Z) lying in a
- * level frame 0.3 m below and 0.45 m ahead of the right shoulder, settles,
+ * level frame 0.3 m below and 0.3 m ahead of the right shoulder, settles,
  * traces the path over 1.2 s and returns:
  *
  * 1. The part reports the path's timing defaults (`trace.velocity`,

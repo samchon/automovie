@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { floorEntry } from "../../compose/floor/floorEntry";
-import { knockdown } from "../../reaction/internal/knockdown";
+import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 
 /*
@@ -40,8 +40,8 @@ export function grappleMatRoll(
     seated,
     settled,
   );
-  const ground: ReturnType<typeof knockdown.prepareRest> =
-    knockdown.prepareRest(body);
+  const ground: ReturnType<typeof prepareHumanFloorRest.height> =
+    prepareHumanFloorRest.height(body);
   return {
     ...plan,
     events: [

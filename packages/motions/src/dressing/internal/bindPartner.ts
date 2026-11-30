@@ -1,51 +1,45 @@
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionEvent,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBindPartner,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionPropHold,
-  IAutoMovieMotionPropWear,
 } from "@automovie/interface";
 
-import { armPhrase } from "../../everyday/internal/armPhrase";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanBinding } from "../../law/internal/admitHumanBinding";
+import { planDressPartner } from "./dressPartner";
 
 /*
- * Bind another performer with a held restraint. The binder's hand carries the
- * restraint to the partner's region by the arm phrase that visits a target, the
- * fingers down and the palm turned in (the thumb ahead, clear of the binder's
- * own hips), and the restraint is worn on the bone under the region from the
- * phrase's stroke with the link: the partner's other region's bone, or a scene
- * target, and the slack. The performance then keeps the bound parts where they
- * were when the restraint went on (`HumanPerformanceBonds`) until a later grip
- * takes it off.
+ * Bind another performer with a held restraint: handcuffs closed on a wrist and
+ * linked to the other wrist, a rope round the ankles, a wrist tied to a
+ * chair's back rail. The binder carries the restraint to the partner's region
+ * and lays it there as a dressing does (`dressPartner`), worn on the bone under
+ * the region from its arrival, with a slack tie
+ * (`AutoMovieMotionHumanCustody.place`'s `bond`) to the link's other end: the
+ * partner's other region's bone, or a scene target. The performance then keeps
+ * the bound parts within the slack until a later grip takes the restraint off.
+ *
+ * Events: `stroke` as the restraint is worn, `relax` as the arm starts back.
+ *
+ * Refusals: `parameter` on `link.slack` for a negative slack and on
+ * `link.region` for a link to the bone the restraint is worn on; the
+ * dressing's refusals.
  */
 export const bindPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBindPartner> =
-  {
+  AutoMovieMotionHumanAuthoring.law({
     name: "bindPartner",
     interrupts: {},
     plan: planBindPartner,
-  };
+  });
 
-/*
- * Bind another performer with a held restraint. The binder's hand carries the
- * restraint to the partner's region by the arm phrase that visits a target, the
- * fingers down and the palm turned in (the thumb ahead, clear of the binder's
- * own hips), and the restraint is worn on the bone under the region from the
- * phrase's stroke with the link: the partner's other region's bone, or a scene
- * target, and the slack. The performance then keeps the bound parts where they
- * were when the restraint went on (`HumanPerformanceBonds`) until a later grip
- * takes it off.
- */
 function planBindPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBindPartner>,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanAuthoring.IAct {
   const link: IAutoMovieMotionHumanBindPartner.Link = admitHumanBinding.partner(
     context.params.link,
   );
@@ -60,76 +54,21 @@ function planBindPartner(
   const regions: IAutoMovieMotionHumanBody["surfaces"]["regions"] =
     context.performer(context.params.partner).body.surfaces.regions;
   const worn: AutoMovieHumanoidBone = regions[context.params.region].bone;
-  const other: AutoMovieHumanoidBone | undefined =
-    link.type === "region" ? regions[link.region].bone : undefined;
-  if (other === worn)
+  if (link.type === "region" && regions[link.region].bone === worn)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "link.region",
-      value: link.region!,
+      value: link.region,
       reason: "the linked region lies on the bone the restraint is worn on",
       fix: "link a region of another limb, such as the other wrist",
     });
-  // The hand carries the restraint to the region in a neutral grip: the
-  // fingers down and the palm turned in, so the thumb points ahead,
-  // clear of the binder's own hips, as cuffs and ropes are put on wrists
-  // from behind or beside, and the restraint is worn there from the
-  // phrase's stroke, when the hand arrives.
-  const side: AutoMovieHumanSide = context.params.side ?? "right";
-  const phrase: IAutoMovieMotionHumanActionPlan = armPhrase.plan({
-    ...context,
-    params: {
-      phrase: "visit",
-      target: {
-        kind: "person",
-        subject: context.params.partner,
-        region: context.params.region,
-      },
-      hand: side,
-      facing: { fingers: "down", palm: "in" },
-      held: context.params.prop,
-      ...(context.params.point === undefined
-        ? {}
-        : { point: context.params.point }),
-      ...(context.params.hold === undefined
-        ? {}
-        : { hold: context.params.hold }),
-    },
-  });
-  const on: number = phrase.events.find(
-    (event: IAutoMovieMotionEvent): boolean => event.name === "stroke",
-  )!.share;
-  const bound: IAutoMovieMotionPropWear.Link =
+  const to: IAutoMovieMotionFrameTarget =
     link.type === "region"
-      ? { type: "bone", bone: regions[link.region].bone, slack: link.slack }
-      : { type: "target", target: link.target, slack: link.slack };
-  // Worn on the partner, the restraint leaves the binder's hand: its
-  // grip ends at the stroke and its closing hold is dropped.
-  return {
-    ...phrase,
-    contacts: phrase.contacts.map(
-      (
-        window: IAutoMovieMotionHumanContactWindow,
-      ): IAutoMovieMotionHumanContactWindow =>
-        window.kind === "grip" &&
-        window.support.kind === "prop" &&
-        window.support.subject === context.params.prop
-          ? { ...window, to: Math.min(window.to, on) }
-          : window,
-    ),
-    holds: (phrase.holds ?? []).filter(
-      (hold: IAutoMovieMotionPropHold): boolean =>
-        hold.prop !== context.params.prop,
-    ),
-    wears: [
-      ...(phrase.wears ?? []),
-      {
-        prop: context.params.prop,
-        bone: worn,
-        from: on,
-        wearer: context.params.partner,
-        link: bound,
-      },
-    ],
-  };
+      ? {
+          type: "link",
+          entity: context.params.partner,
+          link: regions[link.region].bone,
+        }
+      : AutoMovieMotionHumanFrame.of(context, { target: link.target });
+  return planDressPartner(context, { to, length: link.slack });
 }

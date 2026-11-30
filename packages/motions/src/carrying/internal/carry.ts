@@ -4,6 +4,7 @@ import type {
   AutoMovieMotionHumanActionName,
   AutoMovieMotionHumanChannelClaim,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -162,6 +163,7 @@ export namespace carry {
             goal: {
               effector: { type: "hand", side: hold.side, surface: hold.surface },
               target: hold.target,
+              ...(hold.margin === undefined ? {} : { margin: hold.margin }),
             },
           },
         ],
@@ -250,6 +252,7 @@ interface IHold {
   surface: IAutoMovieMotionHumanHand.Surface;
   target: IAutoMovieMotionFrameTarget;
   shape?: IAutoMovieMotionHumanHand.Shape;
+  margin?: IAutoMovieMotionGoal.Margin;
 }
 
 /*
@@ -285,6 +288,8 @@ function places(
           surface: "grip",
           target: { type: "place", name: "hang", side: loaded },
           shape: "fist",
+          // The load pulls the arm straight: its whole length, no reserve.
+          margin: { type: "share", share: 1 },
         },
       ];
     case "twoHands": {

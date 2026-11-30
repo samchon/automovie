@@ -165,27 +165,38 @@ export function ropeTraverse(
       { at: "hookRight", holds: [...hands(), ...feet()], ...along },
     );
   // Hand over hand: the rear hand passes the front one by a step, until the
-  // front hand reaches the end.
+  // front hand reaches the end. In a monkey crawl the hooked feet follow the
+  // new rear hand after it has moved, one foot after the other, so two hands
+  // and a foot or both feet and a hand always bear.
   while (sign * (end - front()) > 1e-6) {
     const passing: AutoMovieHumanSide =
       sign * (place.right - place.left) < 0 ? "right" : "left";
     const to: number = front() + sign * step;
+    const trailing: IAutoMovieMotionHumanBase.IHold[] = feet();
     place[passing] = sign > 0 ? Math.min(end, to) : Math.max(end, to);
     stances.push({
       at: `move${stances.length}`,
-      holds: [...hands(), ...feet()],
+      holds: [...hands(), ...trailing],
       ...(monkey ? along : { prefer: TUCK }),
     });
+    if (monkey)
+      stances.push({
+        at: `hook${stances.length}`,
+        holds: [...hands(), ...feet()],
+        ...along,
+      });
   }
 
   // Each stance is reached one beat after the one before; the last at the end.
   const clock: ropeHolds.IClock = ropeHolds.clock(
     context,
-    stances.map(
-      (stance: IAutoMovieMotionHumanBase.IHangStance<string>): ropeHolds.IStep => ({
-        stance,
-        seconds: beat.value,
-      }),
+    ropeHolds.oneFootAtATime(
+      stances.map(
+        (stance: IAutoMovieMotionHumanBase.IHangStance<string>): ropeHolds.IStep => ({
+          stance,
+          seconds: beat.value,
+        }),
+      ),
     ),
   );
   return AutoMovieMotionHumanAuthoring.act(context, {

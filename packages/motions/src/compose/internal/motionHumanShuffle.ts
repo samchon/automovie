@@ -67,12 +67,17 @@ export function motionHumanShuffle<Instant extends string>(
       : "left";
   const swap: boolean = props.lead !== undefined && props.lead !== entryLead;
   const moving: boolean = AutoMovieEngineVector3.length(travel) > 0;
-  if (!moving && turn === 0 && !swap)
+  // A foot an interrupted step left in the air lands first, at the height
+  // the other foot bears at (the floor under both).
+  const airborne: AutoMovieHumanSide | undefined = (
+    ["left", "right"] as const
+  ).find((side: AutoMovieHumanSide): boolean => !context.entry.feet[side].planted);
+  if (!moving && turn === 0 && !swap && airborne === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "travel",
       value: props.travel,
-      reason: "the step neither travels, turns nor changes lead",
+      reason: "the step neither travels, turns, changes lead nor lands a foot",
       fix: "give a horizontal travel in metres, a turn or a new lead, or leave the feet to the base",
     });
   if (props.free === true && props.pivot === undefined)
@@ -94,9 +99,6 @@ export function motionHumanShuffle<Instant extends string>(
   // The foot that moves first: the foot that is not the pivot; an airborne
   // entry foot, which lands first; the old rear foot of a lead change; else
   // the foot farther along the travel.
-  const airborne: AutoMovieHumanSide | undefined = (
-    ["left", "right"] as const
-  ).find((side: AutoMovieHumanSide): boolean => !context.entry.feet[side].planted);
   if (props.first !== undefined && props.first === props.pivot)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -203,6 +205,15 @@ export function motionHumanShuffle<Instant extends string>(
           : turned(from, centre, turn, travel),
       );
     }
+    // The first step sets an airborne entry foot down at the bearing foot's
+    // height.
+    if (k === 0 && airborne !== undefined && context.entry.feet[other(airborne)].planted) {
+      const landed: IAutoMovieMotionHumanFoot.IPlacement = places[airborne][1]!;
+      places[airborne][1] = {
+        ankle: { ...landed.ankle, y: entry[other(airborne)].ankle.y },
+        rotation: landed.rotation,
+      };
+    }
   }
   function windowOf(side: AutoMovieHumanSide, k: number): readonly [number, number] | undefined {
     const shift: number = k * span;
@@ -238,8 +249,10 @@ export function motionHumanShuffle<Instant extends string>(
                   turn * s,
                   AutoMovieEngineVector3.scale(travel, s),
                 );
+                // The drop of a landing airborne foot, spread over the arc.
+                const drop: number = places[side][k + 1]!.ankle.y - places[side][k]!.ankle.y;
                 return {
-                  ankle: { ...at.ankle, y: at.ankle.y + 4 * rise * s * (1 - s) },
+                  ankle: { ...at.ankle, y: at.ankle.y + drop * s + 4 * rise * s * (1 - s) },
                   rotation: at.rotation,
                 };
               }

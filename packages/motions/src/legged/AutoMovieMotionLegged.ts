@@ -149,7 +149,10 @@ export namespace AutoMovieMotionLegged {
    * otherwise, lowest at the reference foot's touchdown; the head nods about
    * `props.neck` within half its gait's nod range, timed to the footfalls as
    * the table declares. The bob, the nod and the lift take the share of the
-   * speed against the gait's slowest, so the body stands still at a halt. Each
+   * speed against the gait's slowest, so the body stands still at a halt. The
+   * legs cap the body's height: it sinks further, in closed form, as far as the
+   * farthest foot's tip joint needs to lie within its leg's straight reach of
+   * the leg's first joint, so a planted foot is never dragged. Each
    * limb's chain is brought to its foot by FABRIK under the rig's joint limits
    * (`AutoMovieEngineMotionChain.reach`; Aristidou and Lasenby, "FABRIK: A fast,
    * iterative solver for the Inverse Kinematics problem", Graphical Models

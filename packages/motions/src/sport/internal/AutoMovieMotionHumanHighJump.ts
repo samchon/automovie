@@ -26,7 +26,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanBound } from "../../law/internal/HumanBound";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { knockdown } from "../../reaction/internal/knockdown";
+import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsMat } from "./GymnasticsMat";
@@ -268,7 +268,7 @@ export namespace AutoMovieMotionHumanHighJump {
             ...supine,
             root: {
               x: 0,
-              y: knockdown.rest(body, supine, read, projection),
+              y: prepareHumanFloorRest.height(body)(supine, read, projection),
               z: 0,
             },
           },

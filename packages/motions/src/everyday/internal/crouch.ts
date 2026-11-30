@@ -14,7 +14,6 @@ import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -129,8 +128,8 @@ const REFERENCE_HIP: number = 0.53 * 1.753;
 /*
  * A crouch's act: descend, hold, rise over a stand; the trunk owner's knee
  * crouch on the whole window, rising over the descent and falling over the
- * rise; the palms borne on the thighs while the low pose holds and opening
- * flat on the way down; a balance kept when the author asks for one.
+ * rise; the palms borne flat on the thighs while the low pose holds; a balance
+ * kept when the author asks for one.
  * Parameter context: The authored depth, heels, hold, manner and balance.
  * Returns: The act.
  * When the hold is negative, a full squat keeps its heels flat, or the
@@ -162,7 +161,7 @@ function act(
     heels,
   });
   // The palm's place on the thigh: the named place on its front, half the
-  // body's own hand length above the knee.
+  // body's own hand length above the knee; the bearing palm lies flat.
   function rest(side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart {
     return AutoMovieMotionHumanBearing.bear(context, {
       phases,
@@ -172,29 +171,11 @@ function act(
       to: "ascend",
     });
   }
-  // The hands open on the way down and are relaxed again at the end: an open
-  // hand lies on the thigh.
-  function flat(side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart {
-    return AutoMovieMotionHumanHand.shape(context, {
-      phases,
-      side,
-      shape: "flat",
-      from: "descend",
-      to: "end",
-    });
-  }
   return {
     phases,
     base: AutoMovieMotionHumanBase.stand(context, { phases }),
     decisive: "lowest",
-    parts: [
-      lower,
-      rest("left"),
-      rest("right"),
-      flat("left"),
-      flat("right"),
-      ...balanced(context, phases),
-    ],
+    parts: [lower, rest("left"), rest("right"), ...balanced(context, phases)],
   };
 }
 

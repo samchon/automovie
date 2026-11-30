@@ -4,6 +4,7 @@ import {
   AutoMovieEngineMotionGroundFit,
   AutoMovieEngineMotionStride,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
@@ -65,7 +66,7 @@ export namespace leggedPose {
   /* The FABRIK budget of a limb's reach. */
   export const SOLVER: IAutoMovieMotionChain.IFabrik = {
     type: "fabrik",
-    iterations: AutoMovieEngineMotionChain.AIM_ITERATIONS,
+    iterations: 256,
     tolerance: AutoMovieEngineMotionChain.REACH_TOLERANCE,
   };
 
@@ -187,7 +188,17 @@ export namespace leggedPose {
           "plan a course the feet can be planted along",
         );
       const n: number = effector.chain.length;
+      // The leg's straight reach from its first joint to its tip's joint:
+      // the offsets of every link after the first.
+      const length: number = chain
+        .slice(1)
+        .reduce(
+          (sum: number, link: IAutoMovieMotionChain.ILink): number =>
+            sum + AutoMovieEngineVector3.length(link.rest.position),
+          0,
+        );
       limbs.push({
+        length,
         effector,
         pair: limb.pair,
         chain,
@@ -289,18 +300,13 @@ export namespace leggedPose {
           nodAxis,
           share * nod(reading, gait, stride, phase),
         );
-      const body: IAutoMovieEntity.IPosed<Link, string> = prepared.pose({
-        root,
-        links: { ...links },
-        travels: {},
-      });
-      limbs.forEach((limb: ILimb<Link>, k: number): void => {
+      // Each foot's target and its sole's attitude.
+      const goals: IGoal[] = limbs.map((limb: ILimb<Link>): IGoal => {
         const foot: IAutoMovieMotionStride.IFoot = limb.stride.sample(seconds);
         let target: IAutoMovieVector3 = foot.position;
         if (!foot.planted) {
           // The swing's own stride gives its lift: the stance it left.
-          const left: number =
-            limb.stride.stances[foot.stance]?.index ?? 0;
+          const left: number = limb.stride.stances[foot.stance]?.index ?? 0;
           const swung: Gait =
             footfalls.strides[
               Math.min(limb.strides[left] ?? 0, footfalls.strides.length - 1)
@@ -315,20 +321,52 @@ export namespace leggedPose {
             z: target.z,
           };
         }
+        const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, foot.heading),
+          limb.attitude,
+        );
+        return {
+          target,
+          rotation,
+          // The tip's joint, where the sole held at its attitude puts it.
+          tip: AutoMovieEngineVector3.subtract(
+            target,
+            AutoMovieEngineQuaternion.rotateVector(rotation, limb.point),
+          ),
+        };
+      });
+      let body: IAutoMovieEntity.IPosed<Link, string> = prepared.pose({
+        root,
+        links: { ...links },
+        travels: {},
+      });
+      // The legs cap the body's height: it sinks as far as the farthest tip
+      // needs to lie within its leg's straight reach of the leg's first joint.
+      let drop: number = 0;
+      limbs.forEach((limb: ILimb<Link>, k: number): void => {
+        const joint: IAutoMovieVector3 = body.links[limb.chain[0]!.link as Link].position;
+        const tip: IAutoMovieVector3 = goals[k]!.tip;
+        const across: number = Math.hypot(joint.x - tip.x, joint.z - tip.z);
+        const above: number = joint.y - tip.y;
+        const needed: number =
+          across >= limb.length
+            ? above
+            : above - Math.sqrt(limb.length * limb.length - across * across);
+        if (needed > drop) drop = needed;
+      });
+      if (drop > 0) {
+        root.position = { ...root.position, y: root.position.y - drop };
+        body = prepared.pose({ root, links: { ...links }, travels: {} });
+      }
+      limbs.forEach((limb: ILimb<Link>, k: number): void => {
         const reached: IAutoMovieMotionChain.IReachResult =
           AutoMovieEngineMotionChain.reach({
             chain: limb.chain,
             base: base[k]!,
             parent: body.links[limb.parent],
             point: limb.point,
-            target,
-            rotation: AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.fromAxisAngle(
-                { x: 0, y: 1, z: 0 },
-                foot.heading,
-              ),
-              limb.attitude,
-            ),
+            target: goals[k]!.target,
+            rotation: goals[k]!.rotation,
             solver: SOLVER,
           });
         limb.chain.forEach(
@@ -399,8 +437,20 @@ export namespace leggedPose {
     return { success: false, axis, value, feasible: null, reason, fix };
   }
 
+  /* A foot's goal at one second. */
+  interface IGoal {
+    /* The sole's target, world metres. */
+    target: IAutoMovieVector3;
+    /* The tip link's world attitude, the sole flat at the foot's heading. */
+    rotation: IAutoMovieQuaternion;
+    /* Where that puts the tip link's joint, world metres. */
+    tip: IAutoMovieVector3;
+  }
+
   /* One limb, prepared once. */
   interface ILimb<Link extends string> {
+    /* The leg's straight reach from its first joint to the sole, metres. */
+    length: number;
     effector: IAutoMovieEffector<Link>;
     pair: "fore" | "hind";
     chain: IAutoMovieMotionChain.ILink[];

@@ -56,7 +56,6 @@ import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanFrameScope } from "./internal/humanFrameScope";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Moves a limb through goals, strokes and paths as one planned trajectory,
@@ -853,12 +852,6 @@ function stages(
   props.stages.forEach(
     (stage: IAutoMovieMotionHumanReach.Stage<string>, i: number): void => {
       if (stage.type === "stroke") {
-        if (limb === "leg")
-          pendingAuthoringMember(
-            "AutoMovieMotionHumanReach leg stroke stage",
-            "K3",
-            [context, stage],
-          );
         const at: number = phases.at(stage.at);
         const until: number = phases.at(stage.until);
         const last: boolean = i === props.stages.length - 1;

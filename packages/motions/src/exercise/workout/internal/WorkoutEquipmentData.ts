@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { knockdown } from "../../../reaction/internal/knockdown";
+import { prepareHumanFloorRest } from "../../../posture/internal/prepareHumanFloorRest";
 import { ExerciseKey } from "../../internal/ExerciseKey";
 
 export namespace WorkoutEquipmentData {
@@ -28,6 +28,9 @@ export namespace WorkoutEquipmentData {
    */
   export function backed(body: IAutoMovieMotionHumanBody): number {
     const lying: IAutoMovieMotionHumanPosture = flat(body);
-    return knockdown.rest(body, lying) + ExerciseKey.mean(body, lying, BACK).y;
+    return (
+      prepareHumanFloorRest.height(body)(lying) +
+      ExerciseKey.mean(body, lying, BACK).y
+    );
   }
 }

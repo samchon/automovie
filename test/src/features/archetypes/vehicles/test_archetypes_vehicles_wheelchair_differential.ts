@@ -59,15 +59,12 @@ export function test_archetypes_vehicles_wheelchair_differential(): void {
   );
 
   const planned: IAutoMovieMotionCourse.IResult =
-    AutoMovieEngineMotionCourse.plan({
-      kind: "timed",
-      samples: [
-        { seconds: 0, x: 0, z: 0 },
-        { seconds: 1, x: 0.15, z: 1 },
-        { seconds: 2, x: 0.6, z: 2 },
-        { seconds: 3, x: 1.35, z: 3 },
-      ],
-    });
+    AutoMovieEngineMotionCourse.timed([
+      { seconds: 0, x: 0, z: 0 },
+      { seconds: 1, x: 0.15, z: 1 },
+      { seconds: 2, x: 0.6, z: 2 },
+      { seconds: 3, x: 1.35, z: 3 },
+    ]);
   if (!planned.success) throw new Error(planned.reason);
   const driven: IAutoMovieMotionVehicleDrive.IResult<string> =
     AutoMovieMotionVehicle.drive({

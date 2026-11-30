@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanArmCourse } from "../internal/AutoMovieMotionHumanA
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { knockdown } from "../../reaction/internal/knockdown";
+import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { PrepareSupportIntervalData } from "./PrepareSupportIntervalData";
 import { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
 import { prepareSupportHeldLegs } from "./prepareSupportHeldLegs";
@@ -73,7 +73,7 @@ export function prepareSupportInterval(
   ) => IAutoMovieVector3 | null,
   socket?: prepareSupportHeldFrames.Socket,
   bind?: prepareSupportInterval.Material,
-  floor: ReturnType<typeof knockdown.prepareRest> = knockdown.prepareRest(body),
+  floor: ReturnType<typeof prepareHumanFloorRest.height> = prepareHumanFloorRest.height(body),
 ): IInterval {
   const blend: ReturnType<typeof supportKey.prepareBlended> =
     supportKey.prepareBlended(body, a.posture, b.posture);
@@ -623,7 +623,7 @@ interface IPosed {
   /*
    * The floor bound.
    */
-  floor: ReturnType<typeof knockdown.prepareRest>;
+  floor: ReturnType<typeof prepareHumanFloorRest.height>;
 }
 
 /*

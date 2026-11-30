@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPickUp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { pickUp } from "../../handling/internal/pickUp";
 
 /*
@@ -29,7 +29,7 @@ export const HumanCarrierCustody: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
           window: { start: "gripClosed", end: "lifted" },
           kind: "inertialize",
           entry: 0,
-          blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
           keep: ["grip"],
         },
         ...pickUp.interrupts.stand!,
@@ -41,7 +41,7 @@ export const HumanCarrierCustody: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
           window: { start: "gripClosed", end: 1 },
           kind: "inertialize",
           entry: 0,
-          blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
           keep: ["grip"],
         },
       ],
@@ -52,7 +52,7 @@ export const HumanCarrierCustody: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
           window: { start: "gripClosed", end: 1 },
           kind: "inertialize",
           entry: 0,
-          blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
           keep: ["grip"],
         },
       ],

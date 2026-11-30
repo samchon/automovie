@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanCloseStrike,
+  IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanPunch,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
@@ -23,48 +24,30 @@ export namespace AutoMovieMotionHumanStrikeLaws {
    * and returned to the guard, with the trunk turning and the feet stepping or
    * pivoting to carry the shoulder.
    *
-   * The law writes effector goals, not joint angles. The fist socket is brought
-   * from where it is at the launch onto the target region's point (another
-   * person's actual region, a prop point, a free point, or a virtual opponent
-   * at range) on a minimum-jerk delivery that aims through the target so the
-   * fist lands at 0.78 of its peak speed (Liu et al. 2022); the wrist goal is
-   * the fist point less the hand-rotated socket offset, the elbow bend hint and
-   * the shoulder carried by the trunk turn shape the arm, and the engine's limb
-   * fit solves the joints. The target is tracked online with the visuomotor
-   * latency (StrikingAim); the fist stops on the first surface of the
-   * struck body it meets (StrikingStroke), so a guard on the line is
-   * struck instead of the face it covers, and two punches thrown at once meet
-   * whichever arm or head is in the way.
+   * The hand's surface is driven onto the target and back to the guard by
+   * `AutoMovieMotionHumanWeapon.strike`, landing at 0.78 of its peak speed (Liu
+   * et al. 2022); a punch at a person stops on the first surface of the struck
+   * body it meets, so a guard on the line is struck instead of the face it
+   * covers. The other glove keeps the guard (`AutoMovieMotionHumanGuard.hold`).
    *
-   * Techniques (IBA coaching manual pp. 42 to 45 and the kickboxing research of
-   * the research): `straight` lands nearly extended (elbow 5 to 25 degrees)
-   * along the line, palm down; `hook` lands with the elbow near a right angle
-   * (70 to 100 degrees), arriving across the line, palm down; `uppercut` rises
-   * from below with the elbow at 60 to 100 degrees, palm toward the puncher. A
-   * rear-hand punch turns the trunk through to bring the rear shoulder forward
-   * and pivots the rear foot on its ball; a lead hook turns the other way. A
-   * body punch lowers the root through the knees. When the arm's band falls
-   * short, the lead foot steps in by up to one stance length, never past the
-   * room in front of the arms (StrikingRoom) and never toward a target
-   * that no place on the line brings within the band, and the rear foot drags
-   * from mid-delivery to mid-return (the IBA stepping jab), so no planted foot
-   * is left behind a travelling hip; the trunk's turn is shared by the pelvis
-   * and the lumbar and thoracic spine. Beyond that the fist extends along the
-   * line at the band's reach and falls short, the declared
-   * miss-at-maximum-reach rule.
+   * Techniques (IBA coaching manual pp. 42 to 45): `straight` lands nearly
+   * extended along the line; `hook` with the forearm level and the elbow out;
+   * `uppercut` rising with the elbow tucked; the close hand strikes land the
+   * palm's heel, the back of the fist or its little-finger edge. A rear-hand
+   * punch turns the trunk through twice the stance's turn to bring the rear
+   * shoulder forward and pivots the rear foot on its ball; a lead hook turns
+   * the other way by the stance's turn. Out of the arm's reach, the lead foot
+   * steps in by what the arm lacks, up to the stance's length, and the rear
+   * foot drags from mid-delivery to mid-return (the IBA stepping jab).
    *
-   * Timing: a lone punch takes the elite cross's 0.310 s (Cheraghi et al. 2014)
-   * scaled by its own path to the target over the rear hand's, so a jab is
-   * faster (`StrikingSkill.lone`, derived and provisional); a punch that
-   * follows another punch's contact keeps the measured combination intervals,
-   * 0.35 s between alternating hands and 0.45 s for the same hand at elite
-   * skill (Piorkowski et al. 2011), counted from that contact. The return to
-   * the guard takes one alternating interval. Skill scales them
-   * (StrikingSkill): the delivery and both intervals by the strike
-   * phase's factor, the intervals' scaling derived and provisional
-   * (`StrikingSkill.interval`), and a seeded guard drop may hold the returning
-   * glove low before it reaches the guard. A feint shows a share of the
-   * delivery without contact and returns in the same time.
+   * Timing (`STRIKING_RANGES`, read at the performer's skill): a lone punch
+   * takes the cross's 0.310 s at elite skill (Cheraghi et al. 2014) scaled by
+   * its own way to the target over the rear hand's, so a jab is faster; a
+   * punch that follows another punch's contact keeps the combination
+   * intervals, 0.35 s between alternating hands and 0.45 s for the same hand
+   * (Piorkowski et al. 2011), counted from that contact. The return to the
+   * guard takes one alternating interval at elite skill. A feint shows a share
+   * of the delivery without contact.
    */
   export const punch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPunch.IParams> =
     punchLaw;
@@ -146,41 +129,29 @@ export namespace AutoMovieMotionHumanStrikeLaws {
    * spinning elbow or backfist, or a headbutt, out to the target on the punch's
    * measured delivery and back to the guard over its hand recovery.
    *
-   * The lower body turns the pelvis and trunk to bring the striking shoulder
-   * forward, or spins the stance a whole turn on the lead ball, and shifts the
-   * pelvis along the line by what the landing needs (`CloseStrikeLegs`,
-   * `CloseStrikeReach`). The striking arm's goal is the landing's: for an
-   * elbow, the fist placed so the forearm folds behind the elbow and the
-   * elbow's bend hint the elbow joint itself; it arrives along the technique's
-   * travel from a short approach behind the landing. A spin keeps the arm at
-   * the guard while the stance turns and extends it in the last third. A
-   * headbutt leans the trunk onto the target; with a person target both hands
-   * take either side of the partner's neck before the impact and hold it to the
-   * end, as a clinch holds.
+   * An elbow drives the elbow onto the target with the forearm folded behind
+   * it (`AutoMovieMotionHumanWeapon.strike`), the trunk turning the striking
+   * shoulder forward and the rear foot pivoting on its ball. A spin turns the
+   * stance a whole turn on the lead foot's ball (`AutoMovieMotionHumanStep.shuffle`)
+   * while the striking arm keeps its guard, and strikes in the spin's last
+   * third. A headbutt leans the trunk until the head is on the target; with a
+   * person target both palms take either side of the partner's neck by half
+   * the delivery and hold it through 0.4 of the recovery, as a clinch holds.
    */
   export const closeStrike: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCloseStrike.IParams> =
     closeStrikeLaw;
 
   /*
-   * The foot strikes (`IAutoMovieMotionHumanFootStrike`): the kicking ankle
-   * from its plant through a chamber to the contact and back, the support leg
-   * planted on its ball, the pelvis turned, spun or lifted as the technique and
-   * its modifiers ask.
-   *
-   * The ankle's goal is the contact point's: the foot turned to the technique's
-   * attitude (`StrikingBody.foot`) and the ankle placed so the heel or sole
-   * lands on the target. A leg asked higher than the hip's range reaches tilts
-   * the body away through the support hip (`FootStrikeTilt`). A contact beyond
-   * the leg's reach is moved along the hip's line to the leg's full reach,
-   * where it lands short, as a capoeira kick passes the partner across the
-   * roda; a sweep that cannot reach the partner's ankle is refused with the
-   * distance. The chamber folds the knee in front of the hip (above it for an
-   * axe kick, on the far side of the travel for a hook or a crescent), and the
-   * extension aims through the target so it meets it at 0.82 of its unit, after
-   * its peak speed. The knee bends toward the line between the hip and the
-   * ankle's goal, raised.
+   * The foot strikes (`IAutoMovieMotionHumanFootStrike`): the heel or the sole
+   * driven onto the target through a chamber, the knee folded, and recoiled to
+   * the stance (`AutoMovieMotionHumanWeapon.strike`), meeting the target at
+   * 0.82 of the extension, after its peak speed (Wasik 2011). A side kick turns
+   * the body a quarter turn on the support ball, a back kick a half turn, and a
+   * spin a whole turn first, the kicking leg free; a jump flies a ballistic arc
+   * centred on the contact. Both gloves keep the guard.
    */
-  export import footStrike = footStrikeLaw;
+  export const footStrike: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFootStrike.IParams> =
+    footStrikeLaw;
 
   /*
    * Fighting-stance footwork: steps that keep the stance, the foot on the side

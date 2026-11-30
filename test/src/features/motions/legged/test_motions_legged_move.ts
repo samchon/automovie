@@ -118,7 +118,8 @@ export function test_motions_legged_move(): void {
       const d: number = Math.hypot(p.x - middle.x, p.y - middle.y, p.z - middle.z);
       if (d > slide) {
         slide = d;
-        worst = `${stance.effector} at ${second.toFixed(3)} s`;
+        const r: IAutoMovieVector3 = plan.pose(second).root.position;
+        worst = `${stance.effector} at ${second.toFixed(3)} s [${stance.start.toFixed(3)}, ${stance.end.toFixed(3)}] p=${[p.x, p.y, p.z].map((v: number): string => v.toFixed(3)).join(",")} mid=${[middle.x, middle.y, middle.z].map((v: number): string => v.toFixed(3)).join(",")} root=${[r.x, r.y, r.z].map((v: number): string => v.toFixed(3)).join(",")}`;
       }
     }
     height = Math.max(height, Math.abs(middle.y));

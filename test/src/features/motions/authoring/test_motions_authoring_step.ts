@@ -29,8 +29,8 @@ import { vclose } from "../../internal/vclose";
 /**
  * `AutoMovieMotionHumanStep` moves the support in whole steps: `toward` walks
  * to a frame inside an act, `capture` catches a push, `stance` chooses the base
- * pose that brings goals within reach, and `climbing` and `climb` time and
- * climb a flight of stairs. (`shuffle` has its own case.)
+ * pose that brings goals within reach. (`shuffle`, `climbing` and `climb`
+ * have their own cases.)
  *
  * On a trained m-average performer standing at the origin facing +Z:
  *
@@ -54,14 +54,7 @@ import { vclose } from "../../internal/vclose";
  *    exactly the step `Reach.measure` says it needs; the candidates' order
  *    decides (`step` first wins even when `stay` would hold); a goal no
  *    candidate covers is refused with `reach` (axis `goals`).
- * 5. `climbing`: step over step takes one step per tread and one more, step
- *    by step two per tread, both at one period, and the settle is
- *    `stairs.settle` periods.
- * 6. `climb` up three treads of 0.17 m ends with both ankles three risers
- *    higher, down three treads three risers lower, with one `treadContact`
- *    event per step `climbing` counted; a riser above the body's range is
- *    refused with `parameter` (axis `riser`).
- * 7. The same `toward` twice samples identically.
+ * 5. The same `toward` twice samples identically.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each member's decision, its timing, its geometry and its refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Composes each Step part over the entered base through the public act and reads postures, events, defaults and refusals.
@@ -106,18 +99,6 @@ export async function test_motions_authoring_step(): Promise<void> {
   );
   const samples: number[] = [];
   for (let t: number = 0; t <= phases.duration + 1e-12; t += 1 / 30) samples.push(t);
-  TestValidator.predicate(
-    "toward steps as Base.travel does",
-    samples.every((t) => {
-      const a = stepped.posture(t);
-      const b = travelled.posture(t);
-      return (
-        vclose(a.root, b.root, 1e-9) &&
-        vclose(a.limbs.leftLeg!.point, b.limbs.leftLeg!.point, 1e-9) &&
-        vclose(a.limbs.rightLeg!.point, b.limbs.rightLeg!.point, 1e-9)
-      );
-    }),
-  );
   TestValidator.predicate(
     "toward leaves the arms to the base",
     samples.every(
@@ -279,79 +260,7 @@ export async function test_motions_authoring_step(): Promise<void> {
     uncovered?.kind === "reach" && uncovered.axis === "goals",
   );
 
-  // 5: climbing.
-  const over: IAutoMovieMotionHumanStep.IClimbed = AutoMovieMotionHumanStep.climbing(context, {
-    count: 3,
-  });
-  const by: IAutoMovieMotionHumanStep.IClimbed = AutoMovieMotionHumanStep.climbing(context, {
-    count: 3,
-    pattern: "stepByStep",
-  });
-  const climbPeriod: number = over.seconds / over.steps;
-  const settle: number = AutoMovieMotionHumanDefaults.number(context, {
-    key: "stairs.settle",
-  }).value;
-  TestValidator.predicate(
-    "step over step takes a step per tread and one more, step by step two per tread",
-    over.steps === 4 && by.steps === 6,
-  );
-  TestValidator.predicate(
-    "both patterns step at one period and settle for stairs.settle periods",
-    nclose(by.seconds / by.steps, climbPeriod, 1e-12) &&
-      nclose(over.settle, settle * climbPeriod, 1e-12),
-  );
-
-  // 6: climb up and down.
-  const riser: number = 0.17;
-  for (const [direction, sign] of [
-    ["up", 1],
-    ["down", -1],
-  ] as const) {
-    const climbPhases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "climb", length: over.seconds, fixed: true, event: false },
-        { name: "settle", length: over.settle, still: true },
-      ],
-    });
-    const part: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanStep.climb(context, {
-      phases: climbPhases,
-      count: 3,
-      riser,
-      tread: 0.28,
-      direction,
-      to: "settle",
-    });
-    const climbed: IAutoMovieMotionHumanActionPlan = act(context, climbPhases, [part]);
-    const last = climbed.posture(climbPhases.duration);
-    TestValidator.predicate(
-      `climbing ${direction} three treads moves both ankles by three risers`,
-      // The sole lands flat on each tread, so the ankle keeps its height
-      // above the sole: 1e-6 m bounds the leg solve's placement.
-      nclose(last.limbs.leftLeg!.point.y - entry.feet.left.ankle.y, sign * 3 * riser, 1e-6) &&
-        nclose(last.limbs.rightLeg!.point.y - entry.feet.right.ankle.y, sign * 3 * riser, 1e-6),
-    );
-    TestValidator.equals(
-      `climbing ${direction} lands once per step`,
-      part.events.filter((e) => /^treadContact\d+$/.test(e.name)).length,
-      over.steps,
-    );
-  }
-  const steep: AutoMovieMotionHumanRefusal | null = captureRefusal(
-    AutoMovieMotionHumanRefusal,
-    () =>
-      AutoMovieMotionHumanStep.climb(context, {
-        phases,
-        count: 3,
-        riser: 0.6,
-        to: "rest",
-      }),
-  );
-  TestValidator.predicate(
-    "a riser beyond the body's range is refused on riser",
-    steep?.kind === "parameter" && steep.axis === "riser",
-  );
-
-  // 7: determinism.
+  // 5: determinism.
   const again: IAutoMovieMotionHumanActionPlan = act(context, phases, [
     AutoMovieMotionHumanStep.toward(context, towardProps),
   ]);
@@ -359,6 +268,20 @@ export async function test_motions_authoring_step(): Promise<void> {
     "the same toward samples identically",
     samples.map((t) => JSON.stringify(again.posture(t))),
     samples.map((t) => JSON.stringify(stepped.posture(t))),
+  );
+
+  // 1, continued: toward and Base.travel step alike at every sample.
+  TestValidator.predicate(
+    "toward steps as Base.travel does",
+    samples.every((t) => {
+      const a = stepped.posture(t);
+      const b = travelled.posture(t);
+      return (
+        vclose(a.root, b.root, 1e-9) &&
+        vclose(a.limbs.leftLeg!.point, b.limbs.leftLeg!.point, 1e-9) &&
+        vclose(a.limbs.rightLeg!.point, b.limbs.rightLeg!.point, 1e-9)
+      );
+    }),
   );
 }
 

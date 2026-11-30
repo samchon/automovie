@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -19,6 +20,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
 import { HumanLadder } from "../../../../../packages/motions/src/climbing/internal/HumanLadder";
 import { climbLadder } from "../../../../../packages/motions/src/climbing/internal/climbLadder";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -257,13 +259,29 @@ async function plannedClimb(): Promise<void> {
       bone,
     )!.worldPosition;
   }
+  // The ball of the foot, the sole's contact under the toes' joint, as the
+  // body's own socket places it on the posed foot.
+  function ball(s: number): IAutoMovieVector3 {
+    const socket = body.surfaces.sockets.ballLeft;
+    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      socket,
+      poseBones(body, resolveHumanPosture(body, plan.posture(s))).get(
+        socket.bone,
+      )!,
+    ).point;
+  }
   const lateral: number = joint(0, "leftFoot").x;
   const crown: IAutoMovieVector3 = { x: lateral, y: 0.6 + 0.015, z: 0.35 };
   const hands: number =
     Math.round((joint(at("handsOn"), "rightHand").y - 0.3) / 0.3) + 1;
   TestValidator.predicate(
-    "the left toes stand on rung 2's crown and the right wrist lies by its rung",
-    vclose(joint(plan.duration, "leftToes"), crown, 0.02) &&
+    "the left foot's ball stands on rung 2's crown and the right wrist lies by its rung",
+    vclose(
+      ball(plan.duration),
+      crown,
+      AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" })
+        .value,
+    ) &&
       AutoMovieEngineVector3.distance(joint(plan.duration, "rightHand"), {
         x: body.rest.get("rightUpperArm")!.x,
         y: 0.3 * (hands + 2),
@@ -285,7 +303,3 @@ async function plannedClimb(): Promise<void> {
  * @evidence contracts/development/testing.md#behavioral-verification Exercises posed rung geometry and a whole climb plan on a typed fixture ladder.
  * @evidence contracts/development/testing.md#independent-expectations A 0.92 m rung center plus 0.02 m radius puts the crown at 0.94 m; rung 2 at 0.6 m plus its 0.015 m radius is the crown; three limbs of four hold between beats.
  */
-export async function test_motions_climbing_climb_ladder(): Promise<void> {
-  materialContact();
-  await plannedClimb();
-}

@@ -5,6 +5,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
+  IAutoMovieSwingTwistRange,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";

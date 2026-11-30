@@ -59,13 +59,17 @@ export async function test_motions_authoring_pose_support(): Promise<void> {
   const contact: number = phases.at("contact");
   const middle: number = (start + contact) / 2;
 
+  // The round trip passes the yaw, pitch and roll chart at its pitch of -90
+  // degrees, where the angles' arcsine loses about half the digits of binary64
+  // (an error near the square root of its epsilon, 1.5e-8, in radians), so the
+  // degrees agree to 1e-6.
   let inverse: boolean = true;
   for (const yaw of [-170, -60, 0, 45, 120])
     for (const turn of [-150, -90, 0, 30, 90, 179]) {
       const read = AutoMovieMotionHumanPose.lain(
         AutoMovieMotionHumanPose.lying({ yaw, turn }),
       );
-      inverse &&= nclose(read.yaw, yaw, 1e-9) && nclose(read.turn, turn, 1e-9);
+      inverse &&= nclose(read.yaw, yaw, 1e-6) && nclose(read.turn, turn, 1e-6);
     }
   TestValidator.predicate("lain inverts lying", inverse);
 

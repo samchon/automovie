@@ -211,7 +211,6 @@ export type * from "./IAutoMovieMotionHumanWeapon";
 export type * from "./IAutoMovieMotionHumanEvaluation";
 export type * from "./IAutoMovieMotionHumanGoal";
 export type * from "./IAutoMovieMotionHumanHeld";
-export type * from "./IAutoMovieMotionHumanInterrupt";
 export type * from "./IAutoMovieMotionHumanJoints";
 export type * from "./IAutoMovieMotionHumanModifier";
 export type * from "./IAutoMovieMotionHumanLean";

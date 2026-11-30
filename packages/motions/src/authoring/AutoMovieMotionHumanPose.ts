@@ -40,9 +40,11 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
  * These commands move the body; a base (`AutoMovieMotionHumanBase`) holds what
  * carries it. Keyed values move on the minimum-jerk path through the keys at
  * their instants (Flash and Hogan 1985): continuous in position, rate and
- * acceleration at every interior key and at rest only at the first and the
- * last, so a body moving through several keys does not stop at each. A law
- * that wants a stop at a key gives two keys of the same posture.
+ * acceleration at every interior key a value passes through, so a body moving
+ * through several keys does not stop at each, and at rest at the first and
+ * the last key and wherever a value stops or turns back, so it never
+ * overshoots a key. A law that wants a stop at a key gives two keys of the
+ * same posture.
  *
  * Use it when no mechanism owner states the movement: a stage pose, a startle,
  * a body tipping off its feet. Prefer the owner that names the mechanism, since
@@ -60,7 +62,9 @@ export namespace AutoMovieMotionHumanPose {
    *
    * The root's position, the heading and tips (yaw, pitch, roll) and every
    * joint any key names move on the minimum-jerk path through the keys at
-   * their instants, at rest only at the first and the last key; a joint a key
+   * their instants, at rest at the first and the last key and wherever a value
+   * stops or turns back (a joint held over two keys, an extremum), so no value
+   * overshoots a key; a joint a key
    * leaves out is read as zero there, and a heading or tip moves the short way
    * round. Keys that state a `lying` attitude move its heading (the short way)
    * and its turn (as far as the keys say) instead, and each second's attitude
@@ -616,8 +620,10 @@ function viaSegments(
   times: readonly number[],
   coordinates: readonly (readonly number[])[],
 ): HumanQuinticSegment.ISegment[] {
-  const rates: HumanMinimumJerkSpline.IDerivatives =
-    HumanMinimumJerkSpline.derivatives(times, coordinates);
+  const rates: HumanMinimumJerkSpline.IDerivatives = restingDerivatives(
+    times,
+    coordinates,
+  );
   return times
     .slice(1)
     .map(
@@ -636,6 +642,54 @@ function viaSegments(
           end - times[i]!,
         ),
     );
+}
+
+/*
+ * The keys' velocities and accelerations, each coordinate at rest at every key
+ * where it stops or turns back: at the first and the last key, and wherever
+ * the key's value is not strictly between its neighbours' (a coordinate held
+ * over two keys, or an extremum). Between two such rest keys the coordinate
+ * follows the minimum-jerk path through the keys between them
+ * (`HumanMinimumJerkSpline`), continuous in rate and acceleration there. A
+ * held coordinate therefore stays exactly where the keys put it, and no
+ * coordinate overshoots a key it turns back at, as a shape-preserving
+ * interpolant keeps its data's monotonicity (Fritsch and Carlson 1980, SIAM J
+ * Numer Anal 17:238).
+ */
+function restingDerivatives(
+  times: readonly number[],
+  coordinates: readonly (readonly number[])[],
+): HumanMinimumJerkSpline.IDerivatives {
+  const keys: number = times.length;
+  const columns: number = coordinates[0]?.length ?? 0;
+  const velocities: number[][] = times.map((): number[] =>
+    new Array<number>(columns).fill(0),
+  );
+  const accelerations: number[][] = times.map((): number[] =>
+    new Array<number>(columns).fill(0),
+  );
+  for (let c: number = 0; c < columns; ++c) {
+    const value = (k: number): number => coordinates[k]![c]!;
+    const rests: number[] = [0];
+    for (let k: number = 1; k < keys - 1; ++k)
+      if ((value(k) - value(k - 1)) * (value(k + 1) - value(k)) <= 0) rests.push(k);
+    rests.push(keys - 1);
+    for (let r: number = 1; r < rests.length; ++r) {
+      const from: number = rests[r - 1]!;
+      const to: number = rests[r]!;
+      if (to - from < 2) continue;
+      const run: HumanMinimumJerkSpline.IDerivatives =
+        HumanMinimumJerkSpline.derivatives(
+          times.slice(from, to + 1),
+          coordinates.slice(from, to + 1).map((x: readonly number[]): number[] => [x[c]!]),
+        );
+      for (let k: number = from + 1; k < to; ++k) {
+        velocities[k]![c] = run.velocities[k - from]![0]!;
+        accelerations[k]![c] = run.accelerations[k - from]![0]!;
+      }
+    }
+  }
+  return { velocities, accelerations };
 }
 
 /*

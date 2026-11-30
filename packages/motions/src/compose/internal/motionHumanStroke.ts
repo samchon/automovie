@@ -495,7 +495,10 @@ function strokeRead(
       };
     }
     case "twist": {
-      const effector: IAutoMovieMotionHumanEffector = needed(props, stroke);
+      const effector: IAutoMovieMotionHumanEffector = handed(
+        needed(props, stroke),
+        stroke,
+      );
       const base: motionHumanReachCourse.Read = props.base ?? entry(context, sideOf(context, effector));
       const site: ILocal = local(context, effector, props.at);
       return (posture, seconds) => {
@@ -516,7 +519,10 @@ function strokeRead(
       };
     }
     case "aim": {
-      const effector: IAutoMovieMotionHumanEffector = needed(props, stroke);
+      const effector: IAutoMovieMotionHumanEffector = handed(
+        needed(props, stroke),
+        stroke,
+      );
       const base: motionHumanReachCourse.Read = props.base ?? entry(context, sideOf(context, effector));
       const point: ILocal = local(context, effector, props.at);
       const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(stroke.axis);
@@ -559,7 +565,7 @@ function strokeRead(
           fix: "lengthen the window, make fewer cycles, or shorten the path",
         });
       const start: motionHumanReachCourse.Read = props.reader({
-        effector: stroke.effector,
+        effector: handed(stroke.effector, stroke),
         target: {
           type: "offset",
           of: stroke.frame,
@@ -601,7 +607,10 @@ function strokeRead(
     case "meeting": {
       // The joined contact pumps along world up on the clock every role
       // shares (`shared`), so the partners' hands stay together.
-      const effector: IAutoMovieMotionHumanEffector = needed(props, stroke);
+      const effector: IAutoMovieMotionHumanEffector = handed(
+        needed(props, stroke),
+        stroke,
+      );
       const contact: motionHumanReachCourse.Read = props.reader({
         effector,
         target: {

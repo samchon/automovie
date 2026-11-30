@@ -52,6 +52,8 @@ const B: IAutoMovieVector3 = { x: -0.1, y: 1.3, z: 0.45 };
  *    read in.
  * 7. A count of 2.5 or 0 is refused on `count`, a window that does not move
  *    forward on `until`, and a slide with no point on `effector`.
+ * 8. A foot strokes between two goals on its own side, and a pivot by a foot
+ *    is refused on `effector`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock, the swing, the scatter, the envelope, the paths, the events, order independence and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Prepares strokes through the generator on performers' contexts and reads their clocks, reads and events.
@@ -244,6 +246,42 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
     .map((t: number) => JSON.stringify(again.hold.read(posture, t)))
     .reverse();
   TestValidator.equals("reads do not depend on order", backward, forward);
+
+  // 8. A foot strokes between goals; it does not pivot.
+  const left = { type: "foot", side: "left" } as const;
+  const kicked: IAutoMovieMotionHumanRepeat.IBetween = {
+    type: "between",
+    from: { effector: left, target: world(A) },
+    to: { effector: left, target: world(B) },
+  };
+  const footed = motionHumanStroke.arm(elite, {
+    stroke: kicked,
+    count: COUNT,
+    at: AT,
+    until: UNTIL,
+    reader: reader(elite),
+  });
+  TestValidator.predicate(
+    "a foot strokes between two goals on its own side, and does not pivot",
+    motionHumanStroke.side(elite, kicked, undefined) === "left" &&
+      [0.9, 1.6].every((t: number): boolean =>
+        vclose(
+          footed.hold.read(posture, t).point,
+          AutoMovieEngineVector3.lerp(A, B, motionHumanStroke.at(timing, t).swing),
+          1e-12,
+        ),
+      ) &&
+      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        motionHumanStroke.arm(elite, {
+          stroke: { type: "pivot", goal: world(A), about: "wrist", angle: 30 },
+          effector: left,
+          count: COUNT,
+          at: AT,
+          until: UNTIL,
+          reader: reader(elite),
+        }),
+      )?.axis === "effector",
+  );
 
   // 7. Refusals.
   const refused = (axis: string, run: () => unknown): boolean =>

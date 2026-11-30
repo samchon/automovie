@@ -1,18 +1,18 @@
 import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanGetUp,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { lieDownPoses } from "../../compose/floor/lieDownPoses";
+import { lieDownPoses } from "./lieDownPoses";
 
 /*
- * The floor rise's authored posture keys and reference duration. They live
- * below `getUp` because the support planner's assist seeds its stances with
- * them while `getUp` plans through the support planner; reading them from the
- * rise law would close a support -> assist -> rise -> support value cycle.
- * Keep this module free of planners.
+ * The floor rise's authored posture keys and reference duration. The support
+ * planner's assist and the rise transition both seed their stances with them,
+ * so they live apart from either planner; keep this module free of planners.
  */
 export namespace getUpPoses {
   /*
@@ -52,6 +52,37 @@ export namespace getUpPoses {
     },
     stood: { pitch: 0, roll: 0, joints: {} },
   };
+
+  /*
+   * The half-kneeling key with the given leading foot; the other knee bears.
+   * The same key seeds transfers onto a raised knee.
+   * Parameter lead: The leading foot's side.
+   * Returns: The key, the authored right-leading one or its mirror.
+   */
+  export function halfKneeling(
+    lead: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanLieDown.IPose {
+    return lead === "left" ? mirrored(POSES.halfKneel) : POSES.halfKneel;
+  }
+}
+
+/*
+ * A posture with its left and right sides exchanged.
+ */
+function mirrored(
+  pose: IAutoMovieMotionHumanLieDown.IPose,
+): IAutoMovieMotionHumanLieDown.IPose {
+  const joints: IAutoMovieMotionHumanJoints.Angles = {};
+  for (const [bone, angles] of Object.entries(pose.joints) as [
+    AutoMovieHumanoidBone,
+    readonly [number, number, number],
+  ][])
+    joints[
+      (bone.startsWith("left")
+        ? bone.replace(/^left/, "right")
+        : bone.replace(/^right/, "left")) as AutoMovieHumanoidBone
+    ] = angles;
+  return { ...pose, joints };
 }
 
 /*

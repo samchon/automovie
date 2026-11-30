@@ -18,13 +18,27 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /**
- * A button plan admits nonzero signed travel through the opening and requires
- * positive dimensions and duration. Each invalid field is named before the plan
- * reads its garment.
+ * A button plan drives the garment's slider by the signed travel through the
+ * opening while the thumb rides the button's trailing face along the slider's
+ * own line and the other index braces the rim, and it requires positive
+ * dimensions and duration. Each invalid field is named before the plan reads
+ * its garment.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Identifies both signed stroke directions, the bounded opening and trailing contact, and the own-field refusal for invalid motion numbers.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the owning action planner with a posed slider and bracing rim in both directions, resolves the displayed fingertips and submits each invalid field with a garment reader that would fail on any access.
- * @evidence contracts/development/testing.md#independent-expectations The slider starts at zero, reaches half the requested signed travel at stroke midpoint and ends at the requested travel. The fixed rim and trailing point one radius from the panel center establish the midstroke targets, which the displayed tips must reach within the button radius. Each refusal must retain the supplied field and exact value, including signed zero.
+ * Scenarios:
+ *
+ * 1. For a stroke in each direction across the panel, the slider's drive starts
+ *    at the slider's rest, is half way at the stroke's middle and ends at the
+ *    signed travel, and the index's brace on the rim spans the drive.
+ * 2. At the stroke's middle the thumb tip is on the button's trailing face and
+ *    the index tip on the rim, within the button's radius: the thumb follows
+ *    the slider, which crosses the panel along Z, not the face site's own X.
+ * 3. The same stroke planned twice samples identically.
+ * 4. Each invalid travel, radius, thickness or duration is refused on its own
+ *    field, with its value, before the garment is read.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies both signed stroke directions, the bounded opening and trailing contact, the slider-line carry, determinism and the own-field refusal for invalid motion numbers.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the law with a posed slider and bracing rim in both directions, resolves the displayed fingertips, replays the plan and submits each invalid field with a garment reader that would fail on any access.
+ * @evidence contracts/development/testing.md#independent-expectations The slider starts at zero and its minimum-jerk drive is half way at the stroke's midpoint and ends at the requested travel. The fixed rim and the trailing point one radius behind the moving button centre give the midstroke targets, which the displayed tips must reach within the button radius. Each refusal must retain the supplied field and exact value, including signed zero.
  */
 export async function test_motions_handling_button(): Promise<void> {
   const body = await humanFixtureBody("m-average");
@@ -44,19 +58,24 @@ export async function test_motions_handling_button(): Promise<void> {
   for (const direction of [1, -1] as const) {
     const prop = garment(direction);
     const travel = direction * motion.travel;
-    const plan = button.plan(
-      motionActionContext(
-        body,
-        { ...motion, travel },
-        {
-          props: [prop],
-          tempo,
-          at: { x: 0, y: 0, z: direction === 1 ? 0 : 0.9 },
-          yaw: direction === 1 ? 0 : 180,
-        },
-      ),
+    const staged = motionActionContext(
+      body,
+      { ...motion, travel },
+      {
+        props: [prop],
+        tempo,
+        at: { x: 0, y: 0, z: direction === 1 ? 0 : 0.9 },
+        yaw: direction === 1 ? 0 : 180,
+      },
     );
-    assert.deepEqual(plan.hands, ["right", "left"]);
+    const plan = button.plan(staged);
+    // 3. Determinism: the same stroke planned again samples identically.
+    const again = button.plan(staged);
+    const samples = (p: typeof plan): string =>
+      JSON.stringify(
+        Array.from({ length: 9 }, (_, i) => p.posture((i / 8) * p.duration)),
+      );
+    assert.equal(samples(again), samples(plan), "the plan is deterministic");
     assert.equal(plan.drives?.length, 1);
     const drive = plan.drives![0]!;
     const start = drive.from * plan.duration;

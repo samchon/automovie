@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanTiming,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
   IAutoMovieMotionManner,
@@ -14,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../compose/internal/motionClock";
+import { motionHumanTiming } from "../compose/internal/motionHumanTiming";
 import { motionManner } from "../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
@@ -240,6 +242,20 @@ export namespace AutoMovieMotionHumanPhases {
       silent,
       uses,
     });
+  }
+
+  /**
+   * The seconds of a named pause (`IAutoMovieMotionHumanTiming.Pause`), the
+   * length a screenplay names for a hold or a short phase: `none` no time,
+   * `brief` an interrupt's smooth blend, `beat` one swing of a wave, `long` a
+   * held pose. Use it as a still phase's `length` in `sequence`. Skill and seed
+   * change nothing.
+   *
+   * @param name The pause's name.
+   * @returns Its seconds.
+   */
+  export function pause(name: IAutoMovieMotionHumanTiming.Pause): number {
+    return motionHumanTiming.PAUSES[name];
   }
 
   /**

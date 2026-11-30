@@ -1,4 +1,6 @@
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -14,10 +16,12 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
 
 /** The sampling step, seconds. */
 const STEP: number = 1 / 30;
@@ -42,17 +46,18 @@ const REST: number = 0.5;
  * 1. Route and travel agree: the travel's `lastFootfall` event falls exactly
  *    `route.lastFootfall` after `from`, its `arrive` event exactly
  *    `route.seconds` after `from`, and it has `route.steps` heel strikes.
- * 2. The body holds still before `from` and after the arrival: every sample in
+ * 2. The act opens on the entry posture (no pop at its start), and the body
+ *    holds still before `from` and after the arrival: every sample in
  *    `[0, from]` equals the posture at 0 and every sample in `[from +
  *    seconds, duration]` the posture at the end, exactly; samples before 0
  *    and after the duration clamp to the ends.
  * 3. Shifting `from` by a longer wait shifts the whole walk by the same
- *    seconds: postures at `from + s` and event seconds after `from` are
- *    identical for two waits (time-shift invariance).
+ *    seconds: postures at `from + s` and event seconds after `from` agree to
+ *    binary64 rounding for two waits (time-shift invariance).
  * 4. Translating the performer and the target by one floor vector translates
  *    every root by that vector and keeps every yaw (translation invariance).
  * 5. The arrival stands on the target: the final yaw is the target's heading
- *    and the root rests over the target's floor point.
+ *    and the middle of the two soles stands on the target's floor point.
  * 6. Both feet bear from the act's start until the first toe-off and from the
  *    last heel strike to the act's end: a window open at the walk's start or
  *    end stays open to the act's.
@@ -101,7 +106,8 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
     measured.steps,
   );
 
-  // 2: still before from and after the arrival, clamped outside the act.
+  // 2: still before from and after the arrival, clamped outside the act (the
+  // opening on the entry is asserted last).
   const first: string = JSON.stringify(plan.posture(0));
   const last: string = JSON.stringify(plan.posture(plan.duration));
   const arrival: number = from + measured.seconds;
@@ -124,10 +130,17 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   // 3: time-shift invariance.
   const later: IAct = travel(context, route, measured.seconds, WAIT + 0.7);
   let shifted: boolean = true;
-  for (let s: number = 0; s <= measured.seconds; s += STEP)
+  for (let s: number = 0; s <= measured.seconds; s += STEP) {
+    const a = plan.posture(from + s);
+    const b = later.plan.posture(later.from + s);
+    // `(from + s) - from` differs from `s` by binary64 rounding (about
+    // 1e-16 s); 1e-9 bounds what that moves a walk of about 1.5 m/s.
     shifted &&=
-      JSON.stringify(plan.posture(from + s)) ===
-      JSON.stringify(later.plan.posture(later.from + s));
+      vclose(a.root, b.root, 1e-9) &&
+      nclose(a.yaw, b.yaw, 1e-9) &&
+      vclose(a.limbs.leftLeg!.point, b.limbs.leftLeg!.point, 1e-9) &&
+      vclose(a.limbs.rightLeg!.point, b.limbs.rightLeg!.point, 1e-9);
+  }
   TestValidator.predicate("a later from shifts the whole walk", shifted);
   TestValidator.predicate(
     "a later from shifts every event by the same seconds",
@@ -183,11 +196,16 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
     // the stance's foot-progression rounding.
     nclose(rest.yaw, 30, 0.5),
   );
+  const soles: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    sole(body, rest.limbs.leftLeg!, "left"),
+    sole(body, rest.limbs.rightLeg!, "right"),
+    0.5,
+  );
   TestValidator.predicate(
-    "the arrival rests over the target's floor point",
-    // The pelvis rests over the feet's midpoint, which the walk places on the
-    // target; 3 cm bounds the standing pelvis's settle over the feet.
-    Math.hypot(rest.root.x - 0.6, rest.root.z - 2) <= 0.03,
+    "the arrival stands the feet's sole midpoint on the target's floor point",
+    // The walk lands its closing footprints about the point; 2 mm bounds the
+    // closing stance's foot-progression turn about each sole.
+    Math.hypot(soles.x - 0.6, soles.z - 2) <= 0.002,
   );
 
   // 6: both feet bear before the first toe-off and after the last strike.
@@ -264,8 +282,8 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
     const bearing: number =
       (Math.atan2(point.x - p.root.x, point.z - p.root.z) * 180) / Math.PI;
     // The facing is read at each footprint and the root turns between them;
-    // 10° bounds that interpolation for a point 40 m away.
-    faces &&= Math.abs(p.yaw - bearing) <= 10;
+    // 2° bounds that interpolation for a point 40 m away.
+    faces &&= Math.abs(p.yaw - bearing) <= 2;
   }
   TestValidator.predicate("the chest keeps facing the point", faces);
 
@@ -337,6 +355,13 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   }
   TestValidator.equals("backward samples match", backward, forward);
   TestValidator.equals("shuffled samples match", shuffled, forward);
+
+  // 2, continued: the act opens on the entry, so nothing pops at its start.
+  TestValidator.predicate(
+    "the travel opens on the entry posture",
+    vclose(plan.posture(0).root, context.entry.posture.root, 1e-9) &&
+      nclose(plan.posture(0).yaw, context.entry.posture.yaw, 1e-9),
+  );
 }
 
 /** A travel act and the second its first step opens. */
@@ -415,6 +440,29 @@ function eventAt(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
     (e) => e.name === name,
   )?.share;
   return share === undefined ? NaN : share * plan.duration;
+}
+
+/**
+ * A leg goal's sole middle on the floor: the ankle plus the goal's rotation
+ * applied to the foot's sole offset.
+ *
+ * @param body The body.
+ * @param goal The leg goal.
+ * @param side The foot.
+ * @returns The sole middle, world metres.
+ */
+function sole(
+  body: IAutoMovieMotionHumanBody,
+  goal: IAutoMovieHumanLimbGoal,
+  side: "left" | "right",
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
+    goal.point,
+    AutoMovieEngineQuaternion.rotateVector(
+      goal.rotation!,
+      HumanFoot.offset(body, side, "sole"),
+    ),
+  );
 }
 
 /**

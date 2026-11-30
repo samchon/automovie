@@ -96,10 +96,14 @@ export namespace AutoMovieMotionHumanGrip {
    *   `fixed` on a body.
    * - `from`, the instant the arm leaves its entry (the action's start when
    *   absent); `at`, the instant the digits are closed on the site.
-   * - `stages`: what the hand does with the prop after the closure, as
-   *   `AutoMovieMotionHumanReach.arm` stages. A goal stage whose effector is
-   *   the gripped prop (`{ type: "held", prop, site? }`) places that prop's
-   *   point and the hand follows it rigidly through the grip just taken.
+   * - `stages`: `AutoMovieMotionHumanReach.arm` stages in clock order. A
+   *   stage timed before `at` moves the arm on its way to the grip (a ball
+   *   the hand entered with, laid above a rim and let go before the hand
+   *   takes the rim). After the closure, a goal stage whose effector is the
+   *   gripped prop (`{ type: "held", prop, site? }`) places that prop's point
+   *   and the hand follows it rigidly through the grip just taken. A hand
+   *   that enters holding another prop may grip once the act lets that prop
+   *   go; the performance refuses a hand holding two props at once.
    * - `release`, the instant the hand opens (held past the action when
    *   absent); `back`, the instant the arm is back at its entry angles after
    *   the release (it stays where it let go when absent).
@@ -146,9 +150,8 @@ export namespace AutoMovieMotionHumanGrip {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `reach` on `affordance` as `at`
    *   refuses a prop site (an affordance the prop does not declare, a prop
-   *   with no solid, a grasp a digit would close inside); `affordance` on
-   *   `side` when the hand holds another prop as the action enters: put that
-   *   prop down first or grip with the other hand; `parameter` on `take` for a
+   *   with no solid, a grasp a digit would close inside); `parameter` on
+   *   `take` for a
    *   take with a release or on a body: let the prop go through
    *   `AutoMovieMotionHumanCustody`, or grip without taking; `parameter` on
    *   `back` for a return with no release: release first; `parameter` on
@@ -1364,7 +1367,9 @@ function laid(
  * The hand's preshape on the way to a grasp: a `reach`-stage modifier that
  * opens the digits toward the open shape from the arm's leaving, fully open
  * at the peak share of the transport, and gives them back to the closure by
- * the closing instant (Jeannerod 1984).
+ * the closing instant (Jeannerod 1984). Named by its hand
+ * (`grip.preshape.<side>`), so two hands gripping in one act (a plough's two
+ * handles, a barbell) each keep their own.
  */
 function preshape(
   side: AutoMovieHumanSide,
@@ -1375,7 +1380,7 @@ function preshape(
 ): IAutoMovieMotionHumanModifier {
   const top: number = from + peak * Math.max(0, to - from);
   return {
-    name: "grip.preshape",
+    name: `grip.preshape.${side}`,
     stage: "reach",
     channels: [`${side}Hand`],
     influence: { from, to, rise: top - from, fall: to - top, peak: 1 },

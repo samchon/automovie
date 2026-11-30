@@ -26,7 +26,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { knockdown } from "../../reaction/internal/knockdown";
+import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareGymnasticsLaunch } from "./prepareGymnasticsLaunch";
 
 /*
@@ -351,7 +351,8 @@ export namespace GymnasticsFlight {
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
   ): number {
     return (
-      posture.root.y - knockdown.rest(body, posture, resolution, projection)
+      posture.root.y -
+      prepareHumanFloorRest.height(body)(posture, resolution, projection)
     );
   }
 
@@ -369,8 +370,8 @@ export namespace GymnasticsFlight {
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
   ) => number {
-    const rest: ReturnType<typeof knockdown.prepareRest> =
-      knockdown.prepareRest(body);
+    const rest: ReturnType<typeof prepareHumanFloorRest.height> =
+      prepareHumanFloorRest.height(body);
     return (
       posture: IAutoMovieMotionHumanPosture,
       resolution?: Parameters<typeof prepareHumanPoseResolution>[0],

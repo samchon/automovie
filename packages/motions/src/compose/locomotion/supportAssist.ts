@@ -20,7 +20,7 @@ import type {
 
 import { AutoMovieMotionHumanTarget } from "../internal/AutoMovieMotionHumanTarget";
 import { motionMeeting } from "../internal/motionMeeting";
-import { getUpPoses } from "../../floor/internal/getUpPoses";
+import { getUpPoses } from "../floor/getUpPoses";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { SupportAssistData } from "./SupportAssistData";

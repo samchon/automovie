@@ -85,7 +85,7 @@ export namespace AutoMovieMotionHumanTouchLaws {
    * Events: the phrase instants, with `meet` at `ready` and `rebound` at
    * `relax`; both partners share `meet`.
    */
-  export import highFive = highFiveLaw;
+  export const highFive: typeof highFiveLaw = highFiveLaw;
 
   /*
    * A kiss while standing: the lips brought to a partner's region (a cheek, the

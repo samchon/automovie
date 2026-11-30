@@ -42,11 +42,12 @@ import { vclose } from "../../internal/vclose";
  *    shoulders, each toward its body's left, opposed. Both read the same
  *    instants.
  * 2. A given hold of 2 s parts the hands exactly 2 s after the contact.
- * 3. Low five: the initiator's palm faces up and the responder's down, at the
+ * 3. Low five, 0.6 m apart (hip-height palms reach less far than waist-height
+ *    ones): the initiator's palm faces up and the responder's down, at the
  *    mean of the two hip heights.
- * 4. Hand kiss: the contact lies at the presenter's chest height, on the sphere
- *    about the kisser's hips through its mouth at rest (the bow keeps that
- *    distance).
+ * 4. Hand kiss, 1 m apart: the contact lies at the presenter's chest height,
+ *    on the sphere about the kisser's hips through its mouth at rest (the bow
+ *    keeps that distance).
  * 5. Refusals: a handshake 3 m apart is refused with `reach` on `roles`, the
  *    feasible gap at most the two floor radii of the arms' reach at the band;
  *    a role the entry does not declare with `parameter` on `roles[0].name`.
@@ -57,7 +58,7 @@ import { vclose } from "../../internal/vclose";
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the shared point, the equal share, the band heights, the facings, the bow sphere, the hold and each refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner's `share` for each role on stored bodies, with the meeting resolved by the performance's meeting over both roles.
- * @evidence contracts/development/testing.md#independent-expectations The heights are each body's measured waist, hip and chest heights; the shares are each contact's distance from its role's shoulder over upper arm, forearm and half the hand; the palms' facing is the horizontal perpendicular of the line between the shoulders; the bow sphere's radius is the hips-to-mouth distance at rest; the feasible gap is the sum of `sqrt(R^2 - dy^2)` over both arms.
+ * @evidence contracts/development/testing.md#independent-expectations The heights are each body's measured waist, hip and chest heights above its standing root; the shares are each contact's distance from its role's shoulder over upper arm, forearm and half the hand; the palms' facing is the horizontal perpendicular of the line between the shoulders; the bow sphere's radius is the hips-to-mouth distance at rest; the feasible gap is the sum of `sqrt(R^2 - dy^2)` over both arms.
  */
 export async function test_motions_authoring_meeting_kinds(): Promise<void> {
   const tall: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -178,7 +179,11 @@ export async function test_motions_authoring_meeting_kinds(): Promise<void> {
     `the contact sits at the mean waist height at equal shares (y ${point.y}, shares ${shares[0]}, ${shares[1]})`,
     nclose(
       point.y,
-      (tall.measure.waistHeight + small.measure.waistHeight) / 2,
+      (shake.first.posture.root.y +
+        tall.measure.waistHeight +
+        shake.second.posture.root.y +
+        small.measure.waistHeight) /
+        2,
       1e-9,
     ) &&
       nclose(shares[0], shares[1], 1e-9) &&
@@ -217,20 +222,24 @@ export async function test_motions_authoring_meeting_kinds(): Promise<void> {
   );
 
   // 3. Low five.
-  const low: IReads = reads("lowFive", ["initiator", "responder"], 0.9);
+  const low: IReads = reads("lowFive", ["initiator", "responder"], 0.6);
   TestValidator.predicate(
     "a low five meets palm up under palm down at the mean hip height",
     vclose(up(low.a, "initiator"), { x: 0, y: 1, z: 0 }, 1e-9) &&
       vclose(up(low.a, "responder"), { x: 0, y: -1, z: 0 }, 1e-9) &&
       nclose(
         low.a.frames.initiator!.position.y,
-        (tall.measure.hipHeight + small.measure.hipHeight) / 2,
+        (low.first.posture.root.y +
+          tall.measure.hipHeight +
+          low.second.posture.root.y +
+          small.measure.hipHeight) /
+          2,
         1e-9,
       ),
   );
 
   // 4. Hand kiss: the tall kisser bows to the small presenter's hand.
-  const kiss: IReads = reads("kissHand", ["kisser", "presenter"], 0.8);
+  const kiss: IReads = reads("kissHand", ["kisser", "presenter"], 1);
   const hips: IAutoMovieVector3 = kiss.first.bones.get("hips")!.worldPosition;
   const mouth: IAutoMovieMotionHumanBody["surfaces"]["regions"]["mouth"] =
     tall.surfaces.regions.mouth;
@@ -242,7 +251,11 @@ export async function test_motions_authoring_meeting_kinds(): Promise<void> {
   const kissed: IAutoMovieVector3 = kiss.a.frames.kisser!.position;
   TestValidator.predicate(
     "the kiss lies at the presenter's chest height on the kisser's bow sphere",
-    nclose(kissed.y, small.measure.chestHeight, 1e-9) &&
+    nclose(
+      kissed.y,
+      kiss.second.posture.root.y + small.measure.chestHeight,
+      1e-9,
+    ) &&
       nclose(
         AutoMovieEngineVector3.distance(kissed, hips),
         AutoMovieEngineVector3.distance(lips, hips),
@@ -251,12 +264,17 @@ export async function test_motions_authoring_meeting_kinds(): Promise<void> {
   );
 
   // 5. Refusals.
-  const band: number =
-    (tall.measure.waistHeight + small.measure.waistHeight) / 2;
-  const widest: number = [
+  const apart: readonly IAutoMovieMotionMeetingRole[] = [
     role("initiator", "a", tall, 0, 0),
     role("responder", "b", small, 3, 180),
-  ].reduce(
+  ];
+  const band: number =
+    (apart[0]!.posture.root.y +
+      tall.measure.waistHeight +
+      apart[1]!.posture.root.y +
+      small.measure.waistHeight) /
+    2;
+  const widest: number = apart.reduce(
     (sum: number, r: IAutoMovieMotionMeetingRole): number =>
       sum + Math.sqrt(reach(r) ** 2 - (band - shoulder(r).y) ** 2),
     0,

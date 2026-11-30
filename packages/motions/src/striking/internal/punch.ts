@@ -27,7 +27,9 @@ import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanT
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { STRIKING_DISCIPLINE, STRIKING_RANGES, STRIKING_STANCE } from "./STRIKING_DISCIPLINE";
+import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
+import { STRIKING_RANGES } from "./STRIKING_RANGES";
+import { STRIKING_STANCE } from "./STRIKING_STANCE";
 
 /*
  * The shortest delivery a combination leaves a punch, seconds, and how far a
@@ -107,6 +109,8 @@ function planPunch(
     names: { start: "launch", end: "recovered" },
   });
   const steps: boolean = reach.slack < 0 && p.feint === undefined;
+  // A foot the cut left in the air (a stepping jab's dragging rear foot).
+  const airborne: boolean = !context.entry.feet.left.planted || !context.entry.feet.right.planted;
   const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
     AutoMovieMotionHumanWeapon.strike(context, {
       phases,
@@ -150,9 +154,20 @@ function planPunch(
         fall: phases.duration - phases.at("impact"),
       }),
     );
-  // A rear-hand punch thrown in place pivots the rear foot on its ball, toes
-  // in until they point along the line, and back as the hand returns.
-  if (which === "rear" && !steps)
+  // A punch entered with a foot in the air sets it down by mid-delivery.
+  if (airborne && !steps)
+    parts.push(
+      AutoMovieMotionHumanStep.shuffle(context, {
+        phases,
+        travel: { x: 0, y: 0, z: 0 },
+        from: "start",
+        to: "drive",
+      }),
+    );
+  // A rear-hand punch thrown in place on planted feet pivots the rear foot
+  // on its ball, toes in until they point along the line, and back as the
+  // hand returns.
+  if (which === "rear" && !steps && !airborne)
     parts.push(
       AutoMovieMotionHumanFoot.pivot(context, {
         phases,

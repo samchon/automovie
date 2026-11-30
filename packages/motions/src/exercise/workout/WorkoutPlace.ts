@@ -18,7 +18,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { knockdown } from "../../reaction/internal/knockdown";
+import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { GymnasticsWheel } from "../../sport/internal/GymnasticsWheel";
 import { ExerciseKey } from "../internal/ExerciseKey";
 
@@ -138,7 +138,10 @@ export function WorkoutPlace(
       ExerciseKey.from(body, { pitch: -90 }, {}),
       yaw,
     );
-    return knockdown.rest(body, flat) + ExerciseKey.mean(body, flat, HIPS).y;
+    return (
+      prepareHumanFloorRest.height(body)(flat) +
+      ExerciseKey.mean(body, flat, HIPS).y
+    );
   }
 
   // Where the bearing bones are when the first posture rests on the
@@ -152,7 +155,7 @@ export function WorkoutPlace(
           x: hips.x - pelvis(based).x,
           y:
             raised === null
-              ? knockdown.rest(body, based)
+              ? prepareHumanFloorRest.height(body)(based)
               : raised + lain() - ExerciseKey.mean(body, based, HIPS).y,
           z: hips.z - pelvis(based).z,
         },

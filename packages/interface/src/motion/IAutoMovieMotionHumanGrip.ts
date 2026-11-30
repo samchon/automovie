@@ -71,9 +71,10 @@ export namespace IAutoMovieMotionHumanGrip {
     /** The instant the digits close on the site. */
     at: Instant;
     /**
-     * Stages after the closure, moving the held prop: a goal stage whose
-     * effector is the gripped prop (`{ type: "held", prop }`) places that
-     * prop's point, and the hand follows it rigidly; none when absent.
+     * The arm's stages in clock order: one timed before `at` moves the arm on
+     * its way to the grip; after it, a goal stage whose effector is the
+     * gripped prop (`{ type: "held", prop }`) places that prop's point, and
+     * the hand follows it rigidly; none when absent.
      */
     stages?: readonly IAutoMovieMotionHumanReach.Stage<Instant>[];
     /** The instant the hand opens; the hold continues past the action when absent. */

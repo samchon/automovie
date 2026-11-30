@@ -99,7 +99,7 @@ function act(
   };
   const hand = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
     AutoMovieMotionHumanFrame.relative(context, {
-      target: { type: "site", site: `${side}Palm` },
+      target: { type: "site", site: side === "left" ? "palmLeft" : "palmRight" },
       in: ROOT,
       seconds: 0,
     }).position;

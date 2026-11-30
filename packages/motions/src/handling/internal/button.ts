@@ -1,70 +1,182 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanDigit,
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanButton,
-  IAutoMovieMotionHumanOperateDrive,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { operateDrive } from "../../affordance/internal/operateDrive";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
-import { poseBones } from "../../posture/internal/poseBones";
-import { admitButtonMotion } from "./admitButtonMotion";
-import { manipulateFacing } from "./manipulateFacing";
-import { manipulateShape } from "./manipulateShape";
 
 /*
  * Brace a fixed garment's rim with the index finger while the opposite thumb
- * pushes its button through the opening. Register as `button`. The same stroke
- * clock moves the button mesh and places the thumb; the drive leaves the button
- * through the panel when the hands leave. A rigid straight slider and authored
- * bounding sphere approximate the closure without cloth dynamics.
+ * pushes its button through the opening. Register as `button`. The thumb
+ * drives the garment's button slider (`AutoMovieMotionHumanGrip.drive`, a
+ * slide of the authored travel), so the button mesh and the thumb ride one
+ * stroke; the bracing index holds the rim from the stroke's start to its end
+ * (`AutoMovieMotionHumanReach.arm`). A rigid straight slider and an authored
+ * bounding sphere stand in for the closure without cloth dynamics: the law
+ * admits the stroke only when the whole sphere clears both faces of the panel
+ * through the aperture.
+ *
+ * Events: `stroke` (the thumb on the button, the index on the rim), `drive`,
+ * `relax` and `driven` (the button through), then `end`.
  */
 export const button: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanButton> =
-  {
+  AutoMovieMotionHumanAuthoring.law({
     name: "button",
     interrupts: {
       any: [
         { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
       ],
     },
-    plan,
-  };
+    plan: act,
+  });
 
 /*
- * Admit the model and its passage, then plan the two reaching hands together.
+ * The button's act: the hands reach the button's trailing face and the rim,
+ * the thumb pushes the button through the opening along its slider while the
+ * index braces the rim, and both hands return.
+ * Parameter context: The garment, its sites, the stroke and the hand.
+ * Returns: The act.
  */
-function plan(
+function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanButton>,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanAuthoring.IAct {
   const p: IAutoMovieMotionHumanButton = context.params;
-  admitButtonMotion(p);
+  admitMotion(p);
+  admitGarment(context);
+  const side: AutoMovieHumanSide = p.hand ?? "right";
+  const other: AutoMovieHumanSide = side === "right" ? "left" : "right";
+  // Each hand's approach is timed by how far it travels to its site, the
+  // farther hand setting the reach and the return.
+  const reach: number = Math.max(
+    distance(context, `${side}Hand`, p.contact),
+    distance(context, `${other}Hand`, p.rim),
+  );
+  const approach: IAutoMovieMotionHumanPhases.Length = {
+    type: "aimed",
+    reach,
+    target: 2 * p.radius,
+  };
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "approach", length: approach, event: false },
+        { name: "stroke", length: p.duration },
+        { name: "relax", length: { type: "transport", reach } },
+      ],
+    });
+  const garment: string = p.garment;
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    decisive: "driven",
+    parts: [
+      AutoMovieMotionHumanGrip.drive(context, {
+        phases,
+        target: { type: "site", entity: garment, site: p.contact },
+        effector: { type: "hand", side, surface: "thumbTip" },
+        mechanism: { type: "slide", travel: p.travel },
+        at: "stroke",
+        until: "relax",
+        to: "end",
+      }),
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
+        side: other,
+        shape: "point",
+        stages: [
+          {
+            type: "goal",
+            goal: {
+              effector: { type: "hand", side: other, surface: "indexTip" },
+              target: { type: "site", entity: garment, site: p.rim },
+              align: "contact",
+            },
+            at: "stroke",
+            until: "relax",
+          },
+        ],
+        back: "end",
+      }),
+      AutoMovieMotionHumanAuthoring.part({
+        contacts: [
+          {
+            part: `${other}Hand`,
+            kind: "bear",
+            region: other === "left" ? "indexTipLeft" : "indexTipRight",
+            from: phases.at("stroke") / phases.duration,
+            to: phases.at("relax") / phases.duration,
+            support: { kind: "prop", subject: garment },
+          },
+        ],
+      }),
+    ],
+  };
+}
+
+/*
+ * Metres from a hand to a site of the garment where the action starts.
+ */
+function distance(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanButton>,
+  hand: "leftHand" | "rightHand",
+  site: string,
+): number {
+  return AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(
+      AutoMovieMotionHumanFrame.at(context, {
+        target: { type: "site", entity: context.params.garment, site },
+        seconds: 0,
+      }).position,
+      AutoMovieMotionHumanFrame.at(context, {
+        target: { type: "link", link: hand },
+        seconds: 0,
+      }).position,
+    ),
+  );
+}
+
+/*
+ * Admits a nonzero signed travel, positive dimensions in metres and a positive
+ * duration in seconds, before the garment is read.
+ * When a field is out of its domain: refused on that field.
+ */
+function admitMotion(p: IAutoMovieMotionHumanButton): void {
+  if (p.travel === 0)
+    refuseField("travel", p.travel, "a nonzero slider displacement in metres");
+  for (const [axis, expected] of [
+    ["radius", "a positive button radius in metres"],
+    ["thickness", "a positive panel thickness in metres"],
+    ["duration", "a positive push duration in seconds"],
+  ] as const)
+    if (!(p[axis] > 0)) refuseField(axis, p[axis], expected);
+}
+
+/*
+ * Admits the garment: a fixed articulated model whose stationary opening and
+ * rim and whose button sites riding one straight slider let the whole button
+ * sphere clear both faces of the panel, the thumb's site on the button's
+ * trailing face.
+ * When the garment cannot stage the stroke: refused on `garment`.
+ */
+function admitGarment(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanButton>,
+): void {
+  const p: IAutoMovieMotionHumanButton = context.params;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.garment);
   const model: IAutoMovieMotionHumanPropReader["prop"] = reader.prop;
   if (
@@ -73,17 +185,17 @@ function plan(
     model.motion !== undefined ||
     model.articulate === undefined
   )
-    throw garmentRefusal(
+    throw refuseGarment(
       p.garment,
       "buttoning needs a stationary articulated garment",
       "stage a fixed garment model with a button slider",
     );
-
-  const opening: IAutoMovieAffordance = site(model.affordances, p.opening);
-  const rim: IAutoMovieAffordance = site(model.affordances, p.rim);
-  const center: IAutoMovieAffordance = site(model.affordances, p.button);
-  const push: IAutoMovieAffordance = site(model.affordances, p.contact);
-  const slider: IAutoMovieAffordance | undefined = model.affordances?.find(
+  const affordances: readonly IAutoMovieAffordance[] = model.affordances ?? [];
+  const opening: IAutoMovieAffordance = site(affordances, p.opening);
+  const rim: IAutoMovieAffordance = site(affordances, p.rim);
+  const center: IAutoMovieAffordance = site(affordances, p.button);
+  const push: IAutoMovieAffordance = site(affordances, p.contact);
+  const slider: IAutoMovieAffordance | undefined = affordances.find(
     (candidate: IAutoMovieAffordance): boolean => candidate.id === center.rides,
   );
   if (
@@ -96,57 +208,43 @@ function plan(
     opening.rides !== undefined ||
     rim.rides !== undefined ||
     opening.kind !== "aperture" ||
-    !positive(opening.width) ||
-    !positive(opening.height)
+    !(opening.width !== undefined && opening.width > 0) ||
+    !(opening.height !== undefined && opening.height > 0)
   )
-    throw garmentRefusal(
+    throw refuseGarment(
       p.garment,
       "the opening and rim must be stationary and both button sites must ride one straight, independent geometry slider",
       "bind the button geometry and both button sites to that slider and declare the aperture's clear width and height",
     );
 
-  const moving: IAutoMovieMotionHumanOperateDrive.IPart = part(
-    context,
-    center.id,
+  // The button's sites at the stroke's two ends, in the aperture's frame: its
+  // plane local XY at Z = 0, X centred and Y up from the sill.
+  const state: Readonly<Record<string, number>> =
+    reader.state?.(context.start) ?? {};
+  const base: number = state[slider.id] ?? 0;
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    opening.frame.rotation,
   );
-  const working: IAutoMovieMotionHumanOperateDrive.IPart = part(
-    context,
-    push.id,
-  );
-  const frame: IAutoMovieRigidTransform = reader.frame(context.start);
-  const mouth: IAutoMovieMotionHumanOperateDrive.IPlace = operateDrive.place(
-    frame,
-    opening,
-  );
-  const support: IAutoMovieMotionHumanOperateDrive.IPlace = operateDrive.place(
-    frame,
-    rim,
-  );
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    AutoMovieEngineQuaternion.multiply(frame.rotation, opening.frame.rotation),
-  );
+  function posed(travel: number, id: string): IAutoMovieAffordance {
+    return site(
+      model.articulate!({ ...state, [slider!.id]: travel }).affordances ?? [],
+      id,
+    );
+  }
   function local(point: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(point, mouth.point),
+      turn,
+      AutoMovieEngineVector3.subtract(point, opening.frame.translation),
     );
   }
-  let start: IAutoMovieVector3;
-  let end: IAutoMovieVector3;
-  try {
-    start = local(moving.place(0).point);
-    end = local(moving.place(1).point);
-  } catch (error: unknown) {
-    throw garmentRefusal(
-      p.garment,
-      `the button slider refuses its travel: ${(error as Error).message}`,
-      "set the requested end inside the authored slider range",
-    );
-  }
+  const start: IAutoMovieVector3 = local(posed(base, center.id).frame.translation);
+  const end: IAutoMovieVector3 = local(
+    posed(base + p.travel, center.id).frame.translation,
+  );
 
-  // In the aperture frame the sphere meets the panel only within this
-  // expanded slab. Its planar projection must clear both sides of the hole
-  // at each end of the interval, which bounds the full straight segment.
+  // The sphere meets the panel only within the slab of the panel's half
+  // thickness plus its radius; its projection must clear the hole's sides at
+  // both faces of that slab, which bounds the whole straight passage.
   const clearance: number = p.thickness / 2 + p.radius;
   const front: IAutoMovieVector3 = start.z > end.z ? start : end;
   const back: IAutoMovieVector3 = front === start ? end : start;
@@ -166,253 +264,48 @@ function plan(
       );
     })
   )
-    throw garmentRefusal(
+    throw refuseGarment(
       p.garment,
       "the whole button does not clear both faces through the aperture",
       "align the slider with the opening, give it enough travel, or enlarge the clear opening",
     );
 
-  const face: IAutoMovieMotionHumanOperateDrive.IPlace = working.place(0);
-  const advance: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    end,
+  // The thumb's site lies on the button's trailing face, within its sphere,
+  // and faces back along the travel toward the approaching hand.
+  const face: IAutoMovieAffordance = posed(base, push.id);
+  const advance: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(end, start);
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    local(face.frame.translation),
     start,
   );
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    local(face.point),
-    start,
+  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.multiply(turn, face.frame.rotation),
+    { x: 0, y: 1, z: 0 },
   );
   if (
     AutoMovieEngineVector3.length(offset) > p.radius + 1e-9 ||
     AutoMovieEngineVector3.dot(offset, advance) >= 0 ||
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineQuaternion.rotateVector(inverse, face.normal),
-      advance,
-    ) >= 0
+    AutoMovieEngineVector3.dot(normal, advance) >= 0
   )
-    throw garmentRefusal(
+    throw refuseGarment(
       p.garment,
       "the working contact does not face the approaching hand on the trailing button surface",
       "place and orient the thumb site on the back of the button relative to its travel",
     );
-
-  const side: AutoMovieHumanSide = p.hand ?? "right";
-  const other: AutoMovieHumanSide = side === "right" ? "left" : "right";
-  const tempo: number = context.tempo ?? 1;
-  const stroke: number = tempo * p.duration;
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(context.body, context.entry.pose);
-  const motion: number = Math.max(
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
-        face.point,
-        bones.get(`${side}Hand`)!.worldPosition,
-      ),
-    ),
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
-        support.point,
-        bones.get(`${other}Hand`)!.worldPosition,
-      ),
-    ),
-  );
-  const transport: number = tempo * motionHumanTiming.transport(motion);
-  const clock: IAutoMovieMotionClock = motionClock.phrase({
-    prepare: transport,
-    attack: stroke,
-    retract: transport,
-  });
-  const ready: number = clock.at("strokeStart");
-  const done: number = clock.at("strokeEnd");
-  function target(seconds: number): IAutoMovieMotionHumanOperateDrive.IPlace {
-    return working.place(clock.progress("strokeStart", "strokeEnd", seconds));
-  }
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
-    context,
-    clock.duration,
-  );
-  const arms: IAutoMovieMotionHumanArmPlanned.ITogether =
-    AutoMovieMotionHumanArm.together(context.handover, true, tempo);
-  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base,
-    clock,
-    primitives: [
-      ...fingers(context, clock, side, "thumb", target, arms),
-      ...fingers(context, clock, other, "index", () => support, arms),
-    ],
-    contact: "strokeEnd",
-  });
-  return {
-    ...composed,
-    hands: [side, other],
-    drives: [operateDrive.drive(working, clock)],
-    contacts: [
-      ...composed.contacts,
-      {
-        part: `${other}Hand`,
-        kind: "bear",
-        region: other === "left" ? "indexTipLeft" : "indexTipRight",
-        from: ready / clock.duration,
-        to: done / clock.duration,
-        support: { kind: "prop", subject: p.garment },
-      },
-    ],
-  };
 }
 
 /*
- * Resolve the world frame and start travel of one moving button site.
- */
-function part(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanButton>,
-  point: string,
-): IAutoMovieMotionHumanOperateDrive.IPart {
-  const p: IAutoMovieMotionHumanButton = context.params;
-  const result: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
-    operateDrive.part(
-      context,
-      { kind: "prop", subject: p.garment, point },
-      p.travel,
-      "slider",
-    );
-  if (result === undefined)
-    throw garmentRefusal(
-      p.garment,
-      `${point} does not ride a button slider`,
-      "bind the button center and its thumb site to the slider",
-    );
-  return result;
-}
-/*
- * The alternatives of `FingersDigit`'s site.
- */
-type FingersDigit = "thumb" | "index";
-
-/*
- * The arm seeds a flexed fingertip; the independent digit fit closes the
- * remaining contact error.
- */
-function fingers(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanButton>,
-  clock: IAutoMovieMotionClock,
-  side: AutoMovieHumanSide,
-  digit: FingersDigit,
-  target: (seconds: number) => IAutoMovieMotionHumanOperateDrive.IPlace,
-  together: IAutoMovieMotionHumanArmPlanned.ITogether,
-): readonly IAutoMovieMotionHumanPrimitive[] {
-  const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const first: IAutoMovieMotionHumanOperateDrive.IPlace = target(0);
-  const rotation: IAutoMovieQuaternion = manipulateFacing(
-    context.entry.posture,
-    [{ site: first.point, normal: first.normal, side }],
-    side,
-  );
-  const offset: IAutoMovieVector3 = HumanHand.offset(
-    body,
-    side,
-    `${digit}Tip`,
-    "relaxed",
-  ).point;
-  const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    offset,
-  );
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    body,
-    context.entry.posture,
-    side,
-    0.1,
-  );
-  const ready: number = clock.at("strokeStart");
-  const relax: number = clock.at("strokeEnd");
-  const key: AutoMovieHumanDigit = `${side}${digit === "thumb" ? "Thumb" : "Index"}`;
-  const shape: ReturnType<typeof manipulateShape> = manipulateShape(
-    body,
-    side,
-    digit,
-    AutoMovieEngineVector3.subtract(first.point, lever),
-    rotation,
-    first.point,
-    first.normal,
-  );
-  function weight(seconds: number): number {
-    return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
-  }
-  return [
-    AutoMovieMotionHumanArm.carried({
-      body,
-      side,
-      together,
-      from: 0,
-      to: clock.duration,
-      span: { start: 0, ready, relax, end: clock.duration },
-      rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
-      // The finger solves the exact site after wrist placement. Allow the
-      // wrist proxy the keyed-contact tolerance while the arm stays clear.
-      disc: 0.002,
-      weight,
-      goal: (
-        _posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieHumanLimbGoal => ({
-        point: AutoMovieEngineVector3.subtract(target(seconds).point, lever),
-        rotation,
-        contact: offset,
-        bend,
-      }),
-    }),
-    {
-      from: 0,
-      to: clock.duration,
-      channels: [`${side}Hand`],
-      write: (
-        posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieMotionHumanPosture => {
-        const joints: IAutoMovieMotionHumanPosture["joints"] = {
-          ...posture.joints,
-        };
-        const share: number = weight(seconds);
-        for (const bone of Object.keys(shape.joints) as AutoMovieHumanoidBone[])
-          joints[bone] = blendHumanJoint(
-            body,
-            bone,
-            joints[bone] ?? [0, 0, 0],
-            shape.joints[bone]!,
-            share,
-          );
-        if (seconds < ready || seconds > relax) return { ...posture, joints };
-        const now: IAutoMovieMotionHumanOperateDrive.IPlace = target(seconds);
-        return {
-          ...posture,
-          joints,
-          digits: {
-            ...posture.digits,
-            ...shape.avoid,
-            [key]: {
-              point: now.point,
-              normal: now.normal,
-              surface: "tip",
-              contact: true,
-            },
-          },
-        };
-      },
-    },
-  ];
-}
-
-/*
- * The named authored site, with an explicit refusal if it does not exist.
+ * The named authored site, refused when the garment has none.
  */
 function site(
-  affordances: readonly IAutoMovieAffordance[] | undefined,
+  affordances: readonly IAutoMovieAffordance[],
   id: string,
 ): IAutoMovieAffordance {
-  const found: IAutoMovieAffordance | undefined = affordances?.find(
+  const found: IAutoMovieAffordance | undefined = affordances.find(
     (candidate: IAutoMovieAffordance): boolean => candidate.id === id,
   );
   if (found === undefined)
-    throw garmentRefusal(
+    throw refuseGarment(
       id,
       "the garment has no site with this id",
       "name one of its authored affordances",
@@ -421,16 +314,26 @@ function site(
 }
 
 /*
- * A finite aperture dimension stated in metres.
+ * A stroke field out of its domain, with the value as given.
  */
-function positive(value: number | undefined): value is number {
-  return value !== undefined && value > 0;
+function refuseField(
+  axis: "travel" | "radius" | "thickness" | "duration",
+  value: number,
+  expected: string,
+): never {
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis,
+    value,
+    reason: `buttoning needs ${expected}`,
+    fix: `set ${axis} to ${expected}`,
+  });
 }
 
 /*
  * A garment model or closure the law cannot stage.
  */
-function garmentRefusal(
+function refuseGarment(
   value: string,
   reason: string,
   fix: string,

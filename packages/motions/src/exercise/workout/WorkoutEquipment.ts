@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { knockdown } from "../../reaction/internal/knockdown";
+import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { GymnasticsWheel } from "../../sport/internal/GymnasticsWheel";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { ExerciseKey } from "../internal/ExerciseKey";
@@ -363,7 +363,7 @@ export namespace WorkoutEquipment {
     const thigh: number = body.measure.thigh;
     const shank: number = body.measure.shank;
     const edge: number = high(body, support);
-    const backed: number = knockdown.rest(body, lying) + pivot.y;
+    const backed: number = prepareHumanFloorRest.height(body)(lying) + pivot.y;
     const top: number = edge + backed;
     // The hip joints from the back's joint with the trunk turned down.
     function hips(angle: number): IThrustHipsResult {

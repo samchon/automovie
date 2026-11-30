@@ -52,9 +52,10 @@ const INSTANTS = ["start", "walk", "grip", "steady", "release", "end"] as const;
  *    `grip`, `steady`, `braced` and `release` at their instants' shares, with
  *    no `walk` at 0; `braced` reads as `steady` everywhere.
  * 5. The same context lays out the same instants twice.
- * 6. Under a manner of pace 2 (no variation), the moving grip and release
- *    take half their neutral seconds, while the fixed walk and the still
- *    steady hold keep 1.2 s and 2 s.
+ * 6. Under a manner of pace 2 (no variation, no Flow), the moving grip and
+ *    release take half their neutral seconds, the still steady hold too (its
+ *    hold factor is the tempo when Flow is 0), while the fixed walk keeps
+ *    1.2 s.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the running sum, the still, fixed and timed phases, the progress, the events and names, and the repeat.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the phases from a performer's context and reads their instants, progress and events.
@@ -175,7 +176,8 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
     );
   }
 
-  // A pace of 2 halves every moving phase; fixed and still ones keep theirs.
+  // A pace of 2 halves every moving phase and, with no Flow, every hold; a
+  // fixed phase keeps its seconds.
   const paced = (pace: number) =>
     AutoMovieMotionHumanPhases.sequence(trained, {
       phases: [
@@ -194,10 +196,10 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
     to: "grip" | "steady" | "release" | "end",
   ): number => phases.at(to) - phases.at(from);
   TestValidator.predicate(
-    "a pace of 2 halves the moving phases and keeps the fixed and still ones",
+    "a pace of 2 halves the moving phases and the hold and keeps the fixed one",
     nclose(span(fast, "grip", "steady"), span(neutral, "grip", "steady") / 2, 1e-12) &&
       nclose(span(fast, "release", "end"), span(neutral, "release", "end") / 2, 1e-12) &&
       nclose(span(fast, "walk", "grip"), WALK, 1e-12) &&
-      nclose(span(fast, "steady", "release"), STEADY, 1e-12),
+      nclose(span(fast, "steady", "release"), STEADY / 2, 1e-12),
   );
 }

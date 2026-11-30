@@ -27,7 +27,8 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * 1. The seat bones bearing on a chair's `seat` site from `contact` (1 s of 4 s)
  *    past the action: one `seat` contact window from share 0.25 to 1 on the
  *    chair's `seat` point, and a `seat` claim by the pelvis from 1 s without
- *    end. The part writes no channel.
+ *    end. The part writes no channel: it has no primitive, and its window is
+ *    one the part holds without a channel.
  * 2. The back bearing on a world wall frame from `contact` to `release` (3 s): a
  *    `bear` window on the ground support from 0.25 to 0.75 and no claim.
  * 3. A bearing that ends inside the action while it replaces both standing feet,
@@ -64,11 +65,11 @@ export async function test_motions_authoring_support_bear(): Promise<void> {
       from: "contact",
     });
   const window: IAutoMovieMotionHumanContactWindow | undefined =
-    seated.primitives[0]?.contacts?.[0];
+    seated.contacts?.[0];
   TestValidator.predicate(
     "seat contact and claim",
-    seated.primitives.length === 1 &&
-      seated.primitives[0]!.channels.length === 0 &&
+    seated.primitives.length === 0 &&
+      seated.contacts?.length === 1 &&
       window !== undefined &&
       window.part === "seat" &&
       window.kind === "seat" &&
@@ -100,7 +101,7 @@ export async function test_motions_authoring_support_bear(): Promise<void> {
       to: "release",
     });
   const back: IAutoMovieMotionHumanContactWindow | undefined =
-    leaning.primitives[0]?.contacts?.[0];
+    leaning.contacts?.[0];
   TestValidator.predicate(
     "back contact on the ground support, no claim",
     back !== undefined &&
@@ -155,7 +156,7 @@ export async function test_motions_authoring_support_bear(): Promise<void> {
     });
   TestValidator.predicate(
     "bearing past the action keeps a support",
-    past.primitives.length === 1,
+    past.contacts?.length === 1,
   );
 
   // 4. Prop points: a held prop no hand holds, and a worn one.

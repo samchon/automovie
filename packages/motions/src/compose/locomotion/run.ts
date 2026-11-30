@@ -52,7 +52,10 @@ export namespace run {
 
   /*
    * Cancel table: as a walk's, any step may be cut into another locomotion, and
-   * a stand once both feet are down.
+   * a stand once both feet are down. A jump and a dunk take off from the
+   * stride at any footfall, keeping the run's speed, so a run cut at a foot
+   * contact (`leftHeelStrike3`) carries into the take-off instead of stopping
+   * at its target first.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
     stand: [
@@ -80,6 +83,14 @@ export namespace run {
       },
     ],
     jump: [
+      {
+        window: { start: 0, end: 1 },
+        kind: "inertialize",
+        entry: 0,
+        blend: RunData.TAKEOFF_BLEND,
+      },
+    ],
+    dunk: [
       {
         window: { start: 0, end: 1 },
         kind: "inertialize",

@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPickUp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { pickUpPosture } from "./pickUpPosture";
 import { planPickUpGrasp } from "./planPickUpGrasp";
 
@@ -94,13 +94,13 @@ export namespace pickUp {
         window: { start: 0, end: "gripClosed" },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
       {
         window: { start: "lifted", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
         keep: ["grip"],
       },
     ],
@@ -109,7 +109,7 @@ export namespace pickUp {
         window: { start: "lifted", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
         keep: ["grip"],
       },
     ],

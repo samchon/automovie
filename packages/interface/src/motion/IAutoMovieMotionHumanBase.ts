@@ -261,6 +261,17 @@ export namespace IAutoMovieMotionHumanBase {
      * bore on before (a regrip); it stays where it bore when absent.
      */
     step?: boolean;
+
+    /**
+     * The static friction coefficient between the effector and the surface,
+     * dimensionless and positive, for a hold that bears without gripping (a
+     * sole on a wall's face). While the hold carries the body alone, the line
+     * from the effector to the hips must lean off the hold's outward normal by
+     * no more than `atan(friction)`, a static stand-in for the contact force's
+     * direction; the hang refuses a stance that leaves it. Unchecked when
+     * absent.
+     */
+    friction?: number;
   }
 
   /**

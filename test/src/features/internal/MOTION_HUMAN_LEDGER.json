@@ -117,8 +117,6 @@
   "primitives": [
     { "layer": "compose", "symbol": "AutoMovieMotionHumanBend.ARMS", "tests": ["test_human_motion_core_closed_unions"] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanGaze.RECRUITS", "tests": ["test_human_motion_core_closed_unions"] },
-    { "layer": "compose", "symbol": "AutoMovieMotionHumanInterrupt.BLEND_NAMES", "tests": ["test_human_motion_core_closed_unions"] },
-    { "layer": "compose", "symbol": "AutoMovieMotionHumanInterrupt.WINDOWS", "tests": ["test_human_motion_core_closed_unions"] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanRange.LEVEL_NAMES", "tests": ["test_human_motion_core_closed_unions"] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanRange.MOTIONS", "tests": ["test_human_motion_core_closed_unions"] },
     { "layer": "compose", "symbol": "AutoMovieMotionHumanReach.LIMBS", "tests": ["test_human_motion_core_closed_unions"] },
@@ -638,27 +636,6 @@
       "symbol": "AutoMovieMotionHumanHead.tilt",
       "tests": [
         "test_motion_compose_phrase"
-      ]
-    },
-    {
-      "layer": "compose",
-      "symbol": "AutoMovieMotionHumanInterrupt.BLENDS",
-      "tests": [
-        "test_motion_compose_tables"
-      ]
-    },
-    {
-      "layer": "compose",
-      "symbol": "AutoMovieMotionHumanInterrupt.row",
-      "tests": [
-        "test_motion_compose_interrupt"
-      ]
-    },
-    {
-      "layer": "compose",
-      "symbol": "AutoMovieMotionHumanInterrupt.table",
-      "tests": [
-        "test_motion_compose_interrupt"
       ]
     },
     {
