@@ -396,7 +396,7 @@ export function planSelectiveSetDown(
           ) > GAP &&
           planeGap(
             HumanPropFrame.compose(
-              landing(offset, candidate.wrist, 0),
+              landing(offset, candidate.wrist, 0, candidate.offset),
               candidate.offset,
             ),
             keeper.shape,
@@ -414,55 +414,71 @@ export function planSelectiveSetDown(
   }
 
   // The wrist that lands the selected item: of its faces as the second grip
-  // holds it, the one most nearly facing the table, swung by the least turn
-  // flat onto the face (`AutoMovieEngineMath.rotationBetween`), turned by the
-  // heading about the face's normal and centred on the mark.
+  // holds it, those the pads leave free (not its pinched x faces), each swung
+  // by the least turn flat onto the table (`AutoMovieEngineMath.rotationBetween`),
+  // the least of those turns first; the first whose landing keeps the
+  // retained item (`kept`, its frame in the hand) clear of the table, else
+  // the least. Turned by the heading about the face's normal, which moves no
+  // height, and centred on the mark. At the second grip the retained item is
+  // the hand's lowest, so the least turn alone would set it on the table.
   const downward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, -1);
   function landing(
     offset: IAutoMovieRigidTransform,
     holding: IAutoMovieRigidTransform,
     degrees: number,
+    kept?: IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform {
     const box: IAutoMovieRigidTransform = HumanPropFrame.compose(
       HumanPropFrame.compose(holding, offset),
       chosen.shape.transform,
     );
-    let axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      box.rotation,
-      AXES[0]!.unit,
-    );
-    let extent: number = chosen.shape.halfExtents[AXES[0]!.extent];
-    for (const candidate of AXES) {
-      const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        box.rotation,
-        candidate.unit,
+    const faces: { axis: IAutoMovieVector3; extent: number }[] = AXES.filter(
+      (candidate: IAxisEntry): boolean => candidate.extent !== "x",
+    )
+      .map((candidate: IAxisEntry) => ({
+        axis: AutoMovieEngineQuaternion.rotateVector(
+          box.rotation,
+          candidate.unit,
+        ),
+        extent: chosen.shape.halfExtents[candidate.extent],
+      }))
+      .sort(
+        (a, b): number =>
+          AutoMovieEngineVector3.dot(b.axis, downward) -
+          AutoMovieEngineVector3.dot(a.axis, downward),
       );
-      if (
-        AutoMovieEngineVector3.dot(turned, downward) >
-        AutoMovieEngineVector3.dot(axis, downward)
-      ) {
-        axis = turned;
-        extent = chosen.shape.halfExtents[candidate.extent];
-      }
-    }
-    const placed: IAutoMovieRigidTransform = HumanPropFrame.parent(
-      {
-        position: AutoMovieEngineVector3.addScaled(
-          HumanMaterialContact.world(tabletop, mark),
-          normal,
-          extent,
-        ),
-        rotation: AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.fromAxisAngle(normal, degrees),
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineMath.rotationBetween(axis, downward),
-            box.rotation,
+    function wrist(laid: {
+      axis: IAutoMovieVector3;
+      extent: number;
+    }): IAutoMovieRigidTransform {
+      const placed: IAutoMovieRigidTransform = HumanPropFrame.parent(
+        {
+          position: AutoMovieEngineVector3.addScaled(
+            HumanMaterialContact.world(tabletop, mark),
+            normal,
+            laid.extent,
           ),
-        ),
-      },
-      chosen.shape.transform,
-    );
-    return HumanPropFrame.parent(placed, offset);
+          rotation: AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.fromAxisAngle(normal, degrees),
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineMath.rotationBetween(laid.axis, downward),
+              box.rotation,
+            ),
+          ),
+        },
+        chosen.shape.transform,
+      );
+      return HumanPropFrame.parent(placed, offset);
+    }
+    if (kept !== undefined)
+      for (const laid of faces) {
+        const at: IAutoMovieRigidTransform = wrist(laid);
+        if (
+          planeGap(HumanPropFrame.compose(at, kept), keeper.shape, face!) > GAP
+        )
+          return at;
+      }
+    return wrist(faces[0]!);
   }
   const tabletop: HumanMaterialContact.IFace = face;
 
@@ -475,7 +491,7 @@ export function planSelectiveSetDown(
     return {
       first: HumanPropFrame.parent(chosen.frame, offset),
       second: palm.wrist,
-      destination: landing(offset, palm.wrist, choice.heading),
+      destination: landing(offset, palm.wrist, choice.heading, palm.offset),
     };
   }
   // Every palm grip offered keeps the retained item clear of the table at the

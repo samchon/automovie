@@ -97,7 +97,9 @@ export function createCyclingHelmet(
   builder.affordance({
     id: "hold",
     kind: "handle",
-    symmetry: "none",
+    // The wall is pinched across its thickness alike with the thumb outside
+    // or inside: a half turn about the rim's tangent is the same grasp.
+    symmetry: "half",
     frame: AutoMovieArchetypeFrame.facing(
       { x: -halfWidth + slope * rise + wall / 2, y: rise, z: 0 },
       { x: -1, y: slope, z: 0 },

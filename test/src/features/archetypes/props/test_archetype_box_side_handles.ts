@@ -13,6 +13,9 @@ import { HumanHand } from "../../../../../packages/motions/src/posture/internal/
 const BOX_DIMENSIONS = { width: 0.43, height: 0.33, depth: 0.36 };
 const RADIUS = 0.018;
 const HALF_RAIL = 0.11;
+/** The approach read before the closure, seconds, and its samples. */
+const APPROACH = 0.3;
+const APPROACH_SAMPLES = 60;
 
 /**
  * Two selectable side handles put the grip frames on real carton bars.
@@ -20,7 +23,10 @@ const HALF_RAIL = 0.11;
  * The saved default retains one body collider and both original side frames.
  * The enabled model exposes two rounded rails attached to the carton body. Both
  * named grips let an actor approach and place their displayed pads on the
- * physical rail during an ordinary pickup.
+ * physical rail during an ordinary pickup: the index and middle pads stay over
+ * 7 mm off the rail 80 ms before the closure, and, read every 5 ms over the
+ * last 0.3 s before it, neither they nor the palm enter the rail by more than 1
+ * mm.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names both construction choices, the saved geometry control, and the posed material contacts.
  * @evidence contracts/development/testing.md#behavioral-verification Builds both boxed configurations, reads the render parts and collider parts, and performs normal public pickups with both hand/side combinations on a stored body.
@@ -147,9 +153,19 @@ export function test_archetype_box_side_handles(): void {
     }
     for (const pad of ["palm", "indexPad", "middlePad"] as const) {
       const title = site + " " + pad;
+      // The palm may reach the rail before the digits close on it
+      // (`grip.closure`); the closing pads come onto it only at the closure.
+      if (pad !== "palm")
+        TestValidator.predicate(
+          title + " approaches clear of the rail",
+          gap(closed - 0.08, pad) > 0.007,
+        );
       TestValidator.predicate(
-        title + " approaches clear of the rail",
-        gap(closed - 0.08, pad) > 0.007,
+        title + " never enters the rail on the way in",
+        Array.from(
+          { length: APPROACH_SAMPLES + 1 },
+          (_, i): number => closed - (APPROACH * i) / APPROACH_SAMPLES,
+        ).every((seconds): boolean => gap(seconds, pad) > -0.001),
       );
       TestValidator.predicate(
         title + " contacts material at closure",

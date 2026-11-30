@@ -2,14 +2,17 @@ import {
   AutoMovieEngineAffordanceArticulation,
   AutoMovieEngineMotionProfile,
   AutoMovieEngineMotionSampling,
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieAffordanceKind,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
+  IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
@@ -21,6 +24,7 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
@@ -32,22 +36,26 @@ import type {
   IAutoMovieMotionProfile,
   IAutoMovieMotionPropHold,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { operateDrive } from "../affordance/internal/operateDrive";
 import { AutoMovieMotionHumanArm } from "../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanGripCandidates } from "../compose/internal/AutoMovieMotionHumanGripCandidates";
 import { AutoMovieMotionHumanGripOn } from "../compose/internal/AutoMovieMotionHumanGripOn";
 import { HumanCustody } from "../compose/internal/HumanCustody";
 import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
 import { motionHumanOperate } from "../compose/internal/motionHumanOperate";
 import { motionHumanReachCourse } from "../compose/internal/motionHumanReachCourse";
+import { HumanGrip } from "../handling/internal/HumanGrip";
 import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanPropFrame } from "../perform/internal/HumanPropFrame";
 import { HumanHand } from "../posture/internal/HumanHand";
+import { prepareHumanShapeBlend } from "../posture/internal/prepareHumanShapeBlend";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -55,6 +63,7 @@ import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { humanFrameScope } from "./internal/humanFrameScope";
 
 /**
  * A hand that grips a site: reaches it, closes the digits on it, moves it
@@ -190,9 +199,12 @@ export namespace AutoMovieMotionHumanGrip {
    *   entered with, laid above a rim and let go before the hand takes the rim).
    *   After the closure, a goal stage whose effector is the gripped prop (`{
    *   type: "held", prop, site? }`) places that prop's point and the hand
-   *   follows it rigidly through the grip just taken. A hand that enters
-   *   holding another prop may grip once the act lets that prop go; the
-   *   performance refuses a hand holding two props at once.
+   *   follows it rigidly through the grip just taken; the grasp is chosen where
+   *   the arm also holds every such place on a fixed world frame. A first such
+   *   stage that keeps the prop where it was closed on (a load phase) holds the
+   *   grasp's own goal until its instant. A hand that enters holding another
+   *   prop may grip once the act lets that prop go; the performance refuses a
+   *   hand holding two props at once.
    * - `release`, the instant the hand opens (held past the action when absent);
    *   `back`, the instant the arm is back at its entry angles after the release
    *   (it stays where it let go when absent).
@@ -356,11 +368,24 @@ export namespace AutoMovieMotionHumanGrip {
         (stage: IAutoMovieMotionHumanReach.Stage<Instant>): boolean =>
           props.phases.at(stage.at) < at,
       );
-    const after: readonly IAutoMovieMotionHumanReach.Stage<Instant>[] =
+    let after: readonly IAutoMovieMotionHumanReach.Stage<Instant>[] =
       given.filter(
         (stage: IAutoMovieMotionHumanReach.Stage<Instant>): boolean =>
           props.phases.at(stage.at) >= at,
       );
+    // A held stage that keeps the prop where the hand closed on it (a load
+    // phase) is the grasp held: the arm stays on the grasp's own goal until
+    // that stage's instant, on the body that reached it, instead of reaching
+    // for the same place again.
+    let hold: Instant | undefined;
+    while (
+      prop !== undefined &&
+      after.length !== 0 &&
+      still(context, after[0]!, prop, at)
+    ) {
+      hold = after[0]!.at;
+      after = after.slice(1);
+    }
     const later: readonly IAutoMovieMotionHumanReach.Stage<Instant>[] =
       props.place === undefined
         ? after
@@ -372,17 +397,15 @@ export namespace AutoMovieMotionHumanGrip {
               at: props.release!,
             },
           ];
+    const until: Instant | undefined =
+      later.length === 0 ? (props.release ?? hold) : hold;
     const stages: IAutoMovieMotionHumanReach.Stage<Instant>[] = [
       ...before,
       {
         type: "goal",
         goal: grasp.goal,
         at: props.at,
-        ...(later.length === 0
-          ? props.release === undefined
-            ? {}
-            : { until: props.release }
-          : {}),
+        ...(until === undefined ? {} : { until }),
       },
       ...later.map(
         (
@@ -463,7 +486,7 @@ export namespace AutoMovieMotionHumanGrip {
       AutoMovieMotionHumanAuthoring.part({
         modifiers: options?.fitDigits
           ? []
-          : [preshape(props.side, grasp.open, start, at, peak)],
+          : [preshape(context, props.side, grasp, prop, start, at, peak)],
         events: [
           { name: "grip", share: at / duration },
           ...(release === undefined
@@ -1262,6 +1285,11 @@ interface IGrasp {
   prop: IAutoMovieRigidTransform | undefined;
   open: IAutoMovieMotionHumanPosture["joints"];
   fingers: IAutoMovieMotionPropHold["fingers"];
+  /*
+   * The grasped part's colliders in the world at the closure, which the
+   * preshape keeps the digits clear of; none for a body site.
+   */
+  colliders?: readonly IAutoMovieCurlChainUntilContact.ICollider[];
   /* The defaults the grasp read (the approach's setback). */
   defaults?: readonly IAutoMovieMotionHumanDefault.IUse[];
   /* The skill readings the grasp made (the preshape's aperture margin). */
@@ -1454,6 +1482,7 @@ function affordance<Instant extends string>(
       margin.value,
     ).joints,
     fingers: held.joints,
+    colliders: chosen.colliders,
     variations: [margin.use],
   };
 }
@@ -1572,10 +1601,11 @@ function body<Instant extends string>(
 
 /**
  * The world motions of the prop just gripped to each later stage that lays it
- * on a fixed world frame: the frame the stage lays its point on, behind the
- * opposition a contact takes, less that point at the closure. The hand rides
- * each rigidly (`rigid`), so the grasp is chosen where the arm also holds the
- * hand at every one of them, as a lift's raised place.
+ * on a fixed world frame and moves it (`carriedBy`). The hand rides each
+ * rigidly (`rigid`), so the grasp is chosen where the arm also holds the hand
+ * at every one of them, as a lift's raised place. A stage that keeps the prop
+ * where it was closed on (a load phase's hold) asks nothing of the grasp beyond
+ * its closure.
  */
 function placements<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
@@ -1585,48 +1615,85 @@ function placements<Instant extends string>(
 ): IAutoMovieRigidTransform[] {
   const motions: IAutoMovieRigidTransform[] = [];
   for (const stage of props.stages ?? []) {
-    if (stage.type !== "goal" || props.phases.at(stage.at) < seconds) continue;
-    const goal: IAutoMovieMotionHumanEffectorGoal = stage.goal;
-    const effector: IAutoMovieMotionHumanEffectorGoal["effector"] =
-      goal.effector;
-    if (
-      effector.type !== "held" ||
-      effector.prop !== prop ||
-      effector.axis !== undefined ||
-      goal.target.type !== "world"
-    )
-      continue;
-    const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    if (props.phases.at(stage.at) < seconds) continue;
+    const motion: IAutoMovieRigidTransform | undefined = carriedBy(
       context,
-      {
-        target:
-          effector.site === undefined
-            ? { type: "root", entity: prop }
-            : { type: "site", entity: prop, site: effector.site },
-        seconds,
-      },
+      stage,
+      prop,
+      seconds,
     );
-    const contact: boolean = (goal.align ?? "frame") === "contact";
-    const laid: IAutoMovieRigidTransform = HumanPropFrame.compose(
-      HumanPropFrame.compose(goal.target.transform, goal.offset ?? IDENTITY),
-      contact ? OPPOSED : IDENTITY,
-    );
-    const motion: IAutoMovieRigidTransform = HumanPropFrame.compose(
-      laid,
-      HumanPropFrame.relative(point, IDENTITY),
-    );
-    // A stage that keeps the prop where it was closed on (a load phase's
-    // hold) asks nothing of the grasp beyond its closure.
-    if (
-      AutoMovieEngineVector3.length(motion.position) > STILL_PLACE ||
-      AutoMovieEngineQuaternion.angle(motion.rotation, IDENTITY.rotation) >
-        STILL_TURN
-    )
-      motions.push(motion);
+    if (motion !== undefined && !rests(motion)) motions.push(motion);
   }
   return motions;
 }
 
+/**
+ * Whether a later stage keeps the prop just gripped where the hand closed on
+ * it: a held stage on a fixed world frame whose motion of the prop is none.
+ */
+function still<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  stage: IAutoMovieMotionHumanReach.Stage<Instant>,
+  prop: string,
+  seconds: number,
+): boolean {
+  const motion: IAutoMovieRigidTransform | undefined = carriedBy(
+    context,
+    stage,
+    prop,
+    seconds,
+  );
+  return motion !== undefined && rests(motion);
+}
+
+/**
+ * The world motion a later held stage gives the prop just gripped, laying it on
+ * a fixed world frame: the frame the stage lays its point on, behind the
+ * opposition a contact takes, less that point at the closure. None for any
+ * other stage.
+ */
+function carriedBy<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  stage: IAutoMovieMotionHumanReach.Stage<Instant>,
+  prop: string,
+  seconds: number,
+): IAutoMovieRigidTransform | undefined {
+  if (stage.type !== "goal") return undefined;
+  const goal: IAutoMovieMotionHumanEffectorGoal = stage.goal;
+  const effector: IAutoMovieMotionHumanEffectorGoal["effector"] = goal.effector;
+  if (
+    effector.type !== "held" ||
+    effector.prop !== prop ||
+    effector.axis !== undefined ||
+    goal.target.type !== "world"
+  )
+    return undefined;
+  const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    context,
+    {
+      target:
+        effector.site === undefined
+          ? { type: "root", entity: prop }
+          : { type: "site", entity: prop, site: effector.site },
+      seconds,
+    },
+  );
+  const contact: boolean = (goal.align ?? "frame") === "contact";
+  const laid: IAutoMovieRigidTransform = HumanPropFrame.compose(
+    HumanPropFrame.compose(goal.target.transform, goal.offset ?? IDENTITY),
+    contact ? OPPOSED : IDENTITY,
+  );
+  return HumanPropFrame.compose(laid, HumanPropFrame.relative(point, IDENTITY));
+}
+
+/** Whether a prop's world motion leaves it where it was. */
+function rests(motion: IAutoMovieRigidTransform): boolean {
+  return (
+    AutoMovieEngineVector3.length(motion.position) <= STILL_PLACE &&
+    AutoMovieEngineQuaternion.angle(motion.rotation, IDENTITY.rotation) <=
+      STILL_TURN
+  );
+}
 /**
  * A later stage's goal on the prop just gripped, as a goal of the gripping
  * hand: the prop's point laid on the stage's frame carries the grip socket
@@ -1747,28 +1814,303 @@ function laid(
  * closing instant (Jeannerod 1984). Named by its hand (`grip.preshape.<side>`),
  * so two hands gripping in one act (a plough's two handles, a barbell) each
  * keep their own.
+ *
+ * On a part with colliders the digits never enter it before the closure, as a
+ * grasp planner opens the hand, approaches to contact and only then closes it
+ * (GraspIt! `83a6d4c`, `src/DBase/graspit_db_planner.cpp`, `testGraspDynamic`).
+ * Planned once from the arm's solved path (`clearPreshape`): the open shape
+ * opens further toward the flat hand until the digits clear the part along the
+ * approach, and the closure from it onto the closed digits is held, at each
+ * knot, to the most the hand's place there lets close clear of the part. A
+ * sample interpolates that plan.
  */
 function preshape(
+  context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  open: IAutoMovieMotionHumanPosture["joints"],
+  grasp: IGrasp,
+  prop: string | undefined,
   from: number,
   to: number,
   peak: number,
 ): IAutoMovieMotionHumanModifier {
   const top: number = from + peak * Math.max(0, to - from);
+  const open: IAutoMovieMotionHumanPosture["joints"] = grasp.open;
+  const colliders:
+    | readonly IAutoMovieCurlChainUntilContact.ICollider[]
+    | undefined = grasp.colliders;
+  if (colliders === undefined || colliders.length === 0 || !(to > top))
+    return {
+      name: `grip.preshape.${side}`,
+      stage: "reach",
+      channels: [`${side}Hand`],
+      influence: { from, to, rise: top - from, fall: to - top, peak: 1 },
+      write: (
+        write: IAutoMovieMotionHumanModifier.IWrite,
+      ): IAutoMovieMotionHumanPosture => ({
+        ...write.posture,
+        joints: { ...write.posture.joints, ...open },
+      }),
+    };
+  let plan: IClearPreshape | undefined;
+  function prepared(
+    before: IAutoMovieMotionHumanPrimitive.Reader,
+  ): IClearPreshape {
+    plan ??= clearPreshape(
+      context,
+      side,
+      open,
+      colliders!,
+      prop,
+      top,
+      to,
+      before,
+    );
+    return plan;
+  }
   return {
     name: `grip.preshape.${side}`,
     stage: "reach",
     channels: [`${side}Hand`],
-    influence: { from, to, rise: top - from, fall: to - top, peak: 1 },
+    // The plan writes the closure itself; at the closing instant it reaches
+    // the closed digits the posture already shows.
+    influence: { from, to, rise: top - from, fall: 0, peak: 1 },
+    prepare: (props: IAutoMovieMotionHumanModifier.IPrepare): void => {
+      plan = undefined;
+      prepared(props.before);
+    },
     write: (
       write: IAutoMovieMotionHumanModifier.IWrite,
-    ): IAutoMovieMotionHumanPosture => ({
-      ...write.posture,
-      joints: { ...write.posture.joints, ...open },
-    }),
+    ): IAutoMovieMotionHumanPosture => {
+      const cleared: IClearPreshape = prepared(write.before);
+      return {
+        ...write.posture,
+        joints: { ...write.posture.joints, ...cleared.at(write.seconds) },
+      };
+    },
   };
 }
+
+/** A preshape planned clear of the part: the digits at a second. */
+interface IClearPreshape {
+  at(seconds: number): IAutoMovieMotionHumanPosture["joints"];
+}
+
+/**
+ * Plan a preshape's opening and closure clear of the grasped part, on the arm's
+ * solved path (`preshape`). The hand's place and the part's colliders are read
+ * at `CLEAR_SPANS` even spans over the closure, from the peak aperture to the
+ * closing instant. The open shape is the least blend from the aperture's toward
+ * the flat hand whose digits clear the part at every one of those knots before
+ * the closing instant. At each knot the closure's share is bisected to the most
+ * that stays clear, the closing instant's held at 1; a middle knot is added
+ * wherever the bound interpolated there misses the exact one by more than
+ * `CLEAR_SHARE`, to `CLEAR_DEPTH` halvings (AutoKnots' error-bounded
+ * refinement), and the bound is made to rise only, so no digit opens again. A
+ * sample takes the closure's minimum-jerk share under that bound, interpolated
+ * between the knots.
+ */
+function clearPreshape(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  open: IAutoMovieMotionHumanPosture["joints"],
+  colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+  prop: string | undefined,
+  top: number,
+  to: number,
+  before: IAutoMovieMotionHumanPrimitive.Reader,
+): IClearPreshape {
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const wrist: AutoMovieHumanoidBone = `${side}Hand`;
+  const reads: ReadonlySet<AutoMovieHumanoidBone> =
+    new Set<AutoMovieHumanoidBone>([wrist]);
+  const digits: readonly AutoMovieHumanoidBone[] =
+    HumanGrip.CLOSING.power.flatMap(
+      (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
+        HumanGrip.bones(side, digit),
+    );
+  const shown: IAutoMovieMotionHumanPosture["joints"] = before(to).joints;
+  const closed: IAutoMovieMotionHumanPosture["joints"] = {};
+  for (const bone of digits)
+    if (shown[bone] !== undefined) closed[bone] = shown[bone]!;
+  const clearance: ReturnType<typeof HumanGrip.prepareClearance> =
+    HumanGrip.prepareClearance(body, side);
+  // The farthest a digit's surface reaches from the wrist: the hand's length,
+  // and half its breadth for the phalanges' radii and the thumb's spread.
+  const reach: number = body.measure.hand + body.measure.handBreadth / 2;
+  const reader: IAutoMovieMotionHumanPropReader | undefined =
+    prop === undefined ? undefined : context.prop(prop);
+  const closing: IAutoMovieRigidTransform | undefined = reader?.frame(
+    context.start + to,
+  );
+  // The hand where the arm shows it and the part where it is at a second.
+  interface IKnot {
+    seconds: number;
+    hand: IAutoMovieMotionHumanHand.IWrist;
+    part: readonly IAutoMovieCurlChainUntilContact.ICollider[];
+  }
+  function knot(seconds: number): IKnot {
+    const placed: IAutoMovieResolvedBone = humanFrameScope
+      .posed(body, before(seconds), reads)
+      .get(wrist)!;
+    const frame: IAutoMovieRigidTransform | undefined = reader?.frame(
+      context.start + seconds,
+    );
+    const point: IAutoMovieVector3 = placed.worldPosition;
+    const moved: readonly IAutoMovieCurlChainUntilContact.ICollider[] =
+      frame === undefined || closing === undefined
+        ? colliders
+        : colliders.map(
+            (
+              c: IAutoMovieCurlChainUntilContact.ICollider,
+            ): IAutoMovieCurlChainUntilContact.ICollider => ({
+              ...c,
+              frame: HumanPropFrame.compose(
+                frame,
+                HumanPropFrame.relative(closing, c.frame),
+              ),
+            }),
+          );
+    return {
+      seconds,
+      hand: { point, rotation: placed.worldRotation },
+      // No digit reaches past the hand's length from the wrist: a collider
+      // whose bounds lie farther cannot meet one.
+      part: moved.filter(
+        (c: IAutoMovieCurlChainUntilContact.ICollider): boolean => {
+          const box: ReturnType<
+            typeof AutoMovieEnginePhysics.physicalShapeBounds
+          > = AutoMovieEnginePhysics.physicalShapeBounds(c.frame, c.shape);
+          return (
+            Math.hypot(
+              Math.max(0, box.min.x - point.x, point.x - box.max.x),
+              Math.max(0, box.min.y - point.y, point.y - box.max.y),
+              Math.max(0, box.min.z - point.z, point.z - box.max.z),
+            ) <= reach
+          );
+        },
+      ),
+    };
+  }
+  function clear(
+    joints: IAutoMovieMotionHumanPosture["joints"],
+    at: IKnot,
+  ): boolean {
+    const floor: number = -AutoMovieMotionHumanGripCandidates.CONTACT;
+    return (
+      at.part.length === 0 ||
+      clearance(joints, at.hand, at.part, floor) >= floor
+    );
+  }
+  // The share in [0, 1] where a test monotone in it turns, to
+  // `CLEAR_HALVINGS`: the last share it admits.
+  function turn(admits: (share: number) => boolean): number {
+    if (admits(1)) return 1;
+    if (!admits(0)) return 0;
+    let low: number = 0;
+    let high: number = 1;
+    for (let i: number = 0; i < CLEAR_HALVINGS; ++i) {
+      const middle: number = (low + high) / 2;
+      if (admits(middle)) low = middle;
+      else high = middle;
+    }
+    return low;
+  }
+  const times: number[] = Array.from(
+    { length: CLEAR_SPANS + 1 },
+    (_: unknown, i: number): number => top + ((to - top) * i) / CLEAR_SPANS,
+  );
+  const coarse: IKnot[] = times.map(knot);
+
+  // Open the least toward flat that clears the part on every knot before the
+  // closing instant: the more open the clearer, so the last share that does
+  // not clear, bisected from the aperture's shape (0) to flat (1).
+  const opening: ReturnType<typeof prepareHumanShapeBlend> =
+    prepareHumanShapeBlend(open, HumanHand.shape(side, "flat"));
+  const approaching: readonly IKnot[] = coarse.slice(0, -1);
+  function clears(share: number): boolean {
+    return approaching.every((at: IKnot): boolean => clear(opening(share), at));
+  }
+  const spread: number = clears(0)
+    ? 0
+    : clears(1)
+      ? Math.min(
+          1,
+          turn((share: number): boolean => !clears(share)) +
+            2 ** -CLEAR_HALVINGS,
+        )
+      : 1;
+  const opened: IAutoMovieMotionHumanPosture["joints"] = opening(spread);
+  const closure: ReturnType<typeof prepareHumanShapeBlend> =
+    prepareHumanShapeBlend(opened, closed);
+  function limit(at: IKnot): number {
+    return at.seconds >= to
+      ? 1
+      : turn((share: number): boolean => clear(closure(share), at));
+  }
+
+  // The closure bound on the knots, a middle added wherever the bound
+  // interpolated there misses the exact one by more than `CLEAR_SHARE`.
+  const knots: [number, number][] = [[coarse[0]!.seconds, limit(coarse[0]!)]];
+  function refine(
+    a: [number, number],
+    b: [number, number],
+    depth: number,
+  ): void {
+    if (depth < CLEAR_DEPTH) {
+      const seconds: number = (a[0] + b[0]) / 2;
+      const middle: [number, number] = [seconds, limit(knot(seconds))];
+      if (Math.abs(middle[1] - (a[1] + b[1]) / 2) > CLEAR_SHARE) {
+        refine(a, middle, depth + 1);
+        refine(middle, b, depth + 1);
+        return;
+      }
+    }
+    knots.push(b);
+  }
+  for (let i: number = 1; i < coarse.length; ++i)
+    refine(
+      knots[knots.length - 1]!,
+      [coarse[i]!.seconds, limit(coarse[i]!)],
+      0,
+    );
+  // The bound only rises, so no digit opens again on its way to the closure.
+  const bound: number[] = knots.map((k: [number, number]): number => k[1]);
+  for (let i: number = bound.length - 2; i >= 0; --i)
+    bound[i] = Math.min(bound[i]!, bound[i + 1]!);
+  const instants: number[] = knots.map((k: [number, number]): number => k[0]);
+  return {
+    at: (seconds: number): IAutoMovieMotionHumanPosture["joints"] => {
+      if (seconds <= top) return opened;
+      if (seconds >= to) return closed;
+      let i: number = 0;
+      while (i < instants.length - 2 && instants[i + 1]! <= seconds) ++i;
+      const w: number =
+        (seconds - instants[i]!) /
+        Math.max(1e-12, instants[i + 1]! - instants[i]!);
+      const most: number = bound[i]! + (bound[i + 1]! - bound[i]!) * w;
+      return closure(
+        Math.min(
+          most,
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (seconds - top) / (to - top),
+          ),
+        ),
+      );
+    },
+  };
+}
+
+/** The halvings of a preshape's opening and closure shares. */
+const CLEAR_HALVINGS: number = 10;
+
+/** The spans a preshape's closure window is first read at, uniformly. */
+const CLEAR_SPANS: number = 8;
+
+/** The most halvings of a span where a preshape's closure bound bends. */
+const CLEAR_DEPTH: number = 3;
+
+/** The closure share a bound may miss between two knots before a middle one. */
+const CLEAR_SHARE: number = 0.05;
 
 /**
  * Parts combined into one: every list concatenated in order, the single fields

@@ -3,6 +3,7 @@ import {
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
   AutoMovieEngineKinematicsChains,
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -21,6 +22,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -380,6 +382,76 @@ export namespace HumanGrip {
       },
     );
     return { joints, gaps };
+  }
+
+  /*
+   * Prepare a hand's clearance from an object: the least signed distance from
+   * the phalanges of all five digits, posed by their angles at the body's own
+   * capsule radii, to the object's colliders, with the hand at a world frame.
+   * The colliders are carried into the rest hand's frame as `close` carries
+   * them, so one rest-frame placement of the digits serves every wrist; a
+   * grasp planner checks its hand for collision this way before each approach
+   * step (GraspIt! `83a6d4c`, `src/robot.cpp`, `Hand::approachToContact`).
+   * Parameter body: The body.
+   * Parameter side: The hand.
+   * Returns: The least gap, metres, negative inside, for the digit angles, the
+   * wrist and the colliders in the world; a query given `stop` returns the
+   * first gap below it instead, as soon as one is found.
+   */
+  export function prepareClearance(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+  ): (
+    joints: IAutoMovieMotionHumanPosture["joints"],
+    hand: IAutoMovieMotionHumanHand.IWrist,
+    colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+    stop?: number,
+  ) => number {
+    const names: AutoMovieHumanoidBone[] = CLOSING.power.flatMap(
+      (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
+        bones(side, digit),
+    );
+    const rest: IAutoMovieResolvedBone = poseBones(
+      body,
+      { skeleton: body.skeleton.id, root: null, joints: [] },
+      undefined,
+      new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
+    ).get(`${side}Hand`)!;
+    return (joints, hand, colliders, stop = -Infinity): number => {
+      const carry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        rest.worldRotation,
+        AutoMovieEngineQuaternion.inverse(hand.rotation),
+      );
+      const moved: IAutoMovieRigidTransform[] = colliders.map(
+        (c: IAutoMovieCurlChainUntilContact.ICollider) => ({
+          position: AutoMovieEngineVector3.add(
+            rest.worldPosition,
+            AutoMovieEngineQuaternion.rotateVector(
+              carry,
+              AutoMovieEngineVector3.subtract(c.frame.position, hand.point),
+            ),
+          ),
+          rotation: AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(carry, c.frame.rotation),
+          ),
+        }),
+      );
+      let least: number = Infinity;
+      for (const phalanx of phalanges(body, joints, names))
+        for (let i: number = 0; i < colliders.length; ++i) {
+          least = Math.min(
+            least,
+            AutoMovieEnginePhysics.physicalShapePairDistance(
+              phalanx.frame,
+              phalanx.shape,
+              moved[i]!,
+              colliders[i]!.shape,
+            ),
+          );
+          if (least < stop) return least;
+        }
+      return least;
+    };
   }
 
   /*
