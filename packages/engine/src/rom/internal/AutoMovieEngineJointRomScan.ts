@@ -16,13 +16,13 @@ import { nearestAngleAlias } from "../../math/internal/nearestAngleAlias";
 import { abductionRange } from "./abductionRange";
 import { swingConeAngle } from "./swingConeAngle";
 
-/* Swing and twist roundoff at the boundary, in degrees. */
-export const SWING_TWIST_EDGE: number = 1e-6;
-
 /*
  * Own joint ROM scanning, overshoot scoring and prepared scan readers.
  */
 export namespace AutoMovieEngineJointRomScan {
+  /* Swing and twist roundoff at the boundary, in degrees. */
+  export const SWING_TWIST_EDGE: number = 1e-6;
+
   /*
    * Measure one joint against its range of motion and report each fault to the
    * caller, building no message: the single owner of what counts as a ROM fault

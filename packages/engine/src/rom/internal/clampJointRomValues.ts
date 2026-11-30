@@ -11,7 +11,7 @@ import type {
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
 import { decomposeJointRotation } from "../../kinematics/internal/decomposeJointRotation";
 import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
-import { SWING_TWIST_EDGE } from "./AutoMovieEngineJointRomScan";
+import { AutoMovieEngineJointRomScan } from "./AutoMovieEngineJointRomScan";
 import { abductionRange } from "./abductionRange";
 import { swingConeBlend } from "./swingConeBlend";
 
@@ -142,7 +142,7 @@ function project(
       AutoMovieEngineSwingTwistRange.read(q, range);
     if (
       AutoMovieEngineSwingTwistRange.overshoot(q, constraint, range, reading) <=
-      SWING_TWIST_EDGE
+      AutoMovieEngineJointRomScan.SWING_TWIST_EDGE
     )
       return sanitized;
     const projected: IAutoMovieQuaternion =

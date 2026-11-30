@@ -14,10 +14,7 @@ import { buildBlock } from "./world/internal/buildBlock";
 import { buildRamp } from "./world/internal/buildRamp";
 import { buildTerrain } from "./world/internal/buildTerrain";
 import { checkPlacements } from "./world/internal/checkPlacements";
-import {
-  readGroundHeight,
-  readGroundSample,
-} from "./world/internal/readGroundHeight";
+import { readGroundHeight } from "./world/internal/readGroundHeight";
 import { readSurfaceHeight } from "./world/internal/readSurfaceHeight";
 import { selectGroundSurface } from "./world/internal/selectGroundSurface";
 
@@ -110,7 +107,7 @@ export namespace AutoMovieEngineWorld {
     surfaces: readonly IAutoMovieWorldSurface[],
     point: IAutoMovieGroundQueryPoint,
   ): IAutoMovieWorldGroundSample | null {
-    return readGroundSample(surfaces, point);
+    return readGroundHeight.sample(surfaces, point);
   }
 
   /**

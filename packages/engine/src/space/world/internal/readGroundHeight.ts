@@ -22,17 +22,19 @@ export function readGroundHeight(
   return surface === null ? null : readSurfaceHeight(surface, point);
 }
 
-/* A hit supplies both values from the same selected surface, as in Godot's
- * RayCast3D hit record (scene/3d/physics/ray_cast_3d.cpp). */
-export function readGroundSample(
-  surfaces: readonly IAutoMovieWorldSurface[],
-  point: IAutoMovieGroundQueryPoint,
-): IAutoMovieWorldGroundSample | null {
-  const surface: IAutoMovieWorldSurface | null = selectGroundSurface(
-    surfaces,
-    point,
-  );
-  return surface === null
-    ? null
-    : surfaceHeightAt(surface, point.x, point.z, true);
+export namespace readGroundHeight {
+  /* A hit supplies height and normal from the same selected surface, as in
+   * Godot's RayCast3D hit record (scene/3d/physics/ray_cast_3d.cpp). */
+  export function sample(
+    surfaces: readonly IAutoMovieWorldSurface[],
+    point: IAutoMovieGroundQueryPoint,
+  ): IAutoMovieWorldGroundSample | null {
+    const surface: IAutoMovieWorldSurface | null = selectGroundSurface(
+      surfaces,
+      point,
+    );
+    return surface === null
+      ? null
+      : surfaceHeightAt(surface, point.x, point.z, true);
+  }
 }
