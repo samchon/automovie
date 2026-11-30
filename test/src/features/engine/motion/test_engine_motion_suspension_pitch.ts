@@ -22,21 +22,23 @@ import { nclose } from "../../internal/nclose";
  * Scenarios:
  *
  * 1. A car braking at 6 m/s² from 1 s dives nose down toward the steady pitch
- *    `gradient × 6 / g`, following the textbook step response of an
- *    underdamped oscillator at every second, at a 1/240 s and a 0.37 s knot
- *    step alike, with the jump given as a break.
- * 2. A constant lateral acceleration from the first second holds the body at
- *    its steady roll `gradient × a / g` throughout, to the right in a left
- *    turn; a mirrored turn rolls it the other way exactly.
- * 3. A vertical acceleration ramp `a_y = 2 t` leaves the body, once the start
- *    has decayed, on the ramp's exact lag `−2 t / ω² + 4ζ / ω³`.
- * 4. After `to` the body settles under the acceleration held there; before
- *    `from` it holds its start. Reads at 24 and 60 frames per second, shuffled
- *    and repeated, agree bitwise at their shared seconds.
- * 5. The offset's positive pitch turns the forward axis down and its positive
- *    roll turns the up axis to the right.
+ *    `gradient × 6 / g`, following the textbook step response of an underdamped
+ *    oscillator at every second, at a 1/240 s and a 0.37 s knot step alike,
+ *    with the jump given as a break.
+ * 2. A constant lateral acceleration from the first second holds the body at its
+ *    steady roll `gradient × a / g` throughout, to the right in a left turn; a
+ *    mirrored turn rolls it the other way exactly.
+ * 3. A vertical acceleration ramp `a_y = 2 t` leaves the body, once the start has
+ *    decayed, on the ramp's exact lag `−2 t / ω² + 4ζ / ω³`.
+ * 4. After `to` the body settles under the acceleration held there; before `from`
+ *    it holds its start. Reads at 24 and 60 frames per second, shuffled and
+ *    repeated, agree bitwise at their shared seconds.
+ * 5. The offset's positive pitch turns the forward axis down and its positive roll
+ *    turns the up axis to the right.
  * 6. A reversed interval, a zero knot step, a zero frequency and a negative
  *    damping ratio are refused.
+ * 7. A zero-width interval reads its acceleration once and holds the settled value
+ *    across all sample times.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the G14 dive, steady roll, ramp lag, held ends, read-order independence, offset signs and each refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Calls `prepare` on literal acceleration functions and suspension modes and reads its samples directly.
@@ -114,7 +116,8 @@ export function test_engine_motion_suspension_pitch(): void {
   });
   TestValidator.predicate(
     "the body dives to the steady pitch under braking",
-    settled.sample(9.9).pitch > 1.2 && nclose(settled.sample(9.9).pitch, steady, 1e-9),
+    settled.sample(9.9).pitch > 1.2 &&
+      nclose(settled.sample(9.9).pitch, steady, 1e-9),
   );
 
   // 2. Steady roll in a turn.
@@ -213,4 +216,27 @@ export function test_engine_motion_suspension_pitch(): void {
         ...props,
       }).success === false,
     );
+
+  const readAt: number[] = [];
+  const instant: IAutoMovieMotionSuspension.IPrepared = car(
+    (seconds: number): IAutoMovieVector3 => {
+      readAt.push(seconds);
+      return { x: g / 5, y: -((2 * Math.PI * 1.4) ** 2) / 4, z: -g / 2 };
+    },
+    { from: 2, to: 2 },
+  );
+  for (const seconds of [3, 1, 2, 3]) {
+    const state: IAutoMovieMotionSuspension.ISample = instant.sample(seconds);
+    TestValidator.predicate(
+      `the single settled suspension state at ${seconds}`,
+      nclose(state.pitch, 1, 1e-12) &&
+        nclose(state.roll, 1, 1e-12) &&
+        nclose(state.heave, 0.25, 1e-12),
+    );
+  }
+  TestValidator.equals(
+    "the drive is read once at the single second",
+    readAt,
+    [2],
+  );
 }

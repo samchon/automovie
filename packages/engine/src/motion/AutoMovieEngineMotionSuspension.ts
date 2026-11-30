@@ -8,8 +8,8 @@ import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import { dampedOscillator } from "./internal/secondary/dampedOscillator";
 
 /**
- * A sprung body's pitch, roll and heave on its chassis, driven by the
- * chassis's acceleration and read as a pure function of time.
+ * A sprung body's pitch, roll and heave on its chassis, driven by the chassis's
+ * acceleration and read as a pure function of time.
  */
 export namespace AutoMovieEngineMotionSuspension {
   /** The longest default knot spacing, seconds. */
@@ -21,38 +21,36 @@ export namespace AutoMovieEngineMotionSuspension {
    * crest, with its springs' lag and overshoot.
    *
    * Each mode is a damped harmonic oscillator about its quasi-static value:
-   * `θ'' + 2ζω θ' + ω² θ = ω² θ_s(t)`. The quasi-static pitch and roll are
-   * the gradient times the acceleration in g, `m a h / k` of a body of mass
-   * `m` whose centre is `h` above the axis on springs of rate `k`
-   * (Milliken and Milliken, Race Car Vehicle Dynamics, 1995, ch. 18): pitch
-   * nose down by `−a_z`, roll to the right by `a_x`. Heave obeys
-   * `x'' + 2ζω x' + ω² x = −a_y`, so the body sinks by `a_y / ω²` while the
-   * chassis accelerates up. Gravity's own static sag is in the rest pose and
-   * is not repeated here.
+   * `θ'' + 2ζω θ' + ω² θ = ω² θ_s(t)`. The quasi-static pitch and roll are the
+   * gradient times the acceleration in g, `m a h / k` of a body of mass `m`
+   * whose centre is `h` above the axis on springs of rate `k` (Milliken and
+   * Milliken, Race Car Vehicle Dynamics, 1995, ch. 18): pitch nose down by
+   * `−a_z`, roll to the right by `a_x`. Heave obeys `x'' + 2ζω x' + ω² x =
+   * −a_y`, so the body sinks by `a_y / ω²` while the chassis accelerates up.
+   * Gravity's own static sag is in the rest pose and is not repeated here.
    *
-   * The acceleration is read on knots at most `step` apart, with every
-   * `breaks` second a knot too, and is taken as linear between knots. Each
-   * interval's line is fitted through two reads inside it, at a quarter and
-   * three quarters of its length, so a drive that jumps at a break, as a
-   * trapezoid speed profile's acceleration does, is read on the correct side
-   * and solved exactly. Each interval is advanced by the oscillator's exact
-   * triangle-hold response (Franklin, Powell and Workman, Digital Control of
-   * Dynamic Systems, 1998, ch. 6), the same solution the secondary-motion
-   * chains use, so the knot spacing adds no integration error, and the body
-   * neither drifts nor loses stability. The body starts settled at the drive's
-   * quasi-static value at `from`, holds that state before it, and after `to`
-   * settles under the drive held at its value there.
+   * The acceleration is read on knots at most `step` apart, with every `breaks`
+   * second a knot too, and is taken as linear between knots. Each interval's
+   * line is fitted through two reads inside it, at a quarter and three quarters
+   * of its length, so a drive that jumps at a break, as a trapezoid speed
+   * profile's acceleration does, is read on the correct side and solved
+   * exactly. Each interval is advanced by the oscillator's exact triangle-hold
+   * response (Franklin, Powell and Workman, Digital Control of Dynamic Systems,
+   * 1998, ch. 6), the same solution the secondary-motion chains use, so the
+   * knot spacing adds no integration error, and the body neither drifts nor
+   * loses stability. The body starts settled at the drive's quasi-static value
+   * at `from`, holds that state before it, and after `to` settles under the
+   * drive held at its value there. A zero-width interval holds the settled
+   * state at its single second.
    *
    * @param props The chassis acceleration, the three modes and the interval.
-   * @returns The prepared body, or a refusal when the interval is empty, the
-   *   knot step is not positive, or a mode has a nonpositive frequency or a
+   * @returns The prepared body, or a refusal when the interval runs backward,
+   *   the knot step is not positive, or a mode has a nonpositive frequency or a
    *   negative damping ratio.
    */
   export function prepare(
     props: IAutoMovieMotionSuspension.IProps,
-  ):
-    | IAutoMovieMotionSuspension.ISuccess
-    | IAutoMovieMotionSuspension.IFailure {
+  ): IAutoMovieMotionSuspension.ISuccess | IAutoMovieMotionSuspension.IFailure {
     const step: number = props.step ?? STEP;
     if (props.to < props.from)
       return {
@@ -60,7 +58,10 @@ export namespace AutoMovieEngineMotionSuspension {
         reason: `the interval ends at ${props.to} s before it starts at ${props.from} s`,
       };
     if (step <= 0)
-      return { success: false, reason: `the knot step ${step} s is not positive` };
+      return {
+        success: false,
+        reason: `the knot step ${step} s is not positive`,
+      };
     for (const [name, spring] of [
       ["pitch", props.pitch],
       ["roll", props.roll],
@@ -100,7 +101,8 @@ export namespace AutoMovieEngineMotionSuspension {
     if (props.to > props.from) knots.push(props.to);
     knots.sort((a: number, b: number): number => a - b);
     const times: number[] = knots.filter(
-      (second: number, i: number): boolean => i === 0 || second !== knots[i - 1],
+      (second: number, i: number): boolean =>
+        i === 0 || second !== knots[i - 1],
     );
 
     // Each interval's drive line per mode, `start + slope τ`, from two reads
@@ -108,7 +110,9 @@ export namespace AutoMovieEngineMotionSuspension {
     const lines: ILine[][] = [];
     for (let i: number = 0; i + 1 < times.length; ++i) {
       const length: number = times[i + 1]! - times[i]!;
-      const early: IAutoMovieVector3 = props.acceleration(times[i]! + length / 4);
+      const early: IAutoMovieVector3 = props.acceleration(
+        times[i]! + length / 4,
+      );
       const late: IAutoMovieVector3 = props.acceleration(
         times[i]! + (3 * length) / 4,
       );
@@ -121,10 +125,14 @@ export namespace AutoMovieEngineMotionSuspension {
         }),
       );
     }
-    const first: readonly number[] =
-      lines.length === 0
-        ? modes.map((m: IMode): number => m.drive(props.acceleration(props.from)))
-        : lines[0]!.map((line: ILine): number => line.start);
+    let first: readonly number[];
+    const opening: readonly ILine[] | undefined = lines[0];
+    if (opening !== undefined)
+      first = opening.map((line: ILine): number => line.start);
+    else {
+      const acceleration: IAutoMovieVector3 = props.acceleration(props.from);
+      first = modes.map((m: IMode): number => m.drive(acceleration));
+    }
     // The drive held after `to`: the last line's value at its end.
     const held: readonly number[] =
       lines.length === 0
@@ -132,7 +140,8 @@ export namespace AutoMovieEngineMotionSuspension {
         : lines[lines.length - 1]!.map(
             (line: ILine): number =>
               line.start +
-              line.slope * (times[times.length - 1]! - times[times.length - 2]!),
+              line.slope *
+                (times[times.length - 1]! - times[times.length - 2]!),
           );
     const states: dampedOscillator.IState[][] = [
       modes.map(
@@ -144,7 +153,12 @@ export namespace AutoMovieEngineMotionSuspension {
       states.push(
         modes.map(
           (m: IMode, j: number): dampedOscillator.IState =>
-            advance(states[i]![j]!, lines[i]![j]!, m, times[i + 1]! - times[i]!),
+            advance(
+              states[i]![j]!,
+              lines[i]![j]!,
+              m,
+              times[i + 1]! - times[i]!,
+            ),
         ),
       );
 
