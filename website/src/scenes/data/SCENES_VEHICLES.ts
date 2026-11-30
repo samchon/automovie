@@ -64,9 +64,10 @@ const DOOR_OPEN: number = 1.6;
 
 /**
  * Film seconds by which the driver's door stands open, the clock this scene
- * kept before: the hand on the handle by 0.6 s, then a 2.55 s swing to 45°. The
- * driver stands in the leaf's sweep, its handle passing behind them at 45°, so
- * a one-second swing outruns the fastest walk round it.
+ * kept before: the swing starts as the driver's hand closes on the handle and
+ * reaches 45° by 3.15 s. The driver stands in the leaf's sweep, its handle
+ * passing behind them at 45°, so a one-second swing outruns the fastest walk
+ * round it.
  */
 const DRIVER_DOOR_OPEN: number = 3.15;
 
@@ -104,12 +105,15 @@ function carRide(): IScene {
       }),
     );
   }
-  // The hand reaches the handle by 0.6 s and swings the door open to 45° by
-  // its rider's `open`.
-  function door(open: number): IPlaygroundComposition.IJointKey[] {
+  // The door stays shut until its swing starts and stands open at 45° by its
+  // rider's `open`.
+  function door(
+    swing: IPlaygroundComposition.Seconds,
+    open: number,
+  ): IPlaygroundComposition.IJointKey[] {
     return [
       { seconds: 0, value: 0 },
-      { seconds: 0.6, value: 0 },
+      { seconds: swing, value: 0 },
       { seconds: open, value: 45 },
       { seconds: inside(0), value: 45 },
       { seconds: inside(DOOR_CLOSE), value: 0 },
@@ -118,8 +122,15 @@ function carRide(): IScene {
   const car: IPlaygroundComposition.IObject = {
     ...object("car", "createCar", "sedan", 0, 0),
     joints: {
-      driverDoor: door(DRIVER_DOOR_OPEN),
-      passengerDoor: door(DOOR_OPEN),
+      // The driver's door swings once the driver's hand has closed on its
+      // handle (`gripClosed`), as the doors shut once both are in; a slower
+      // performer's grip closes later, so a door keyed at a fixed second
+      // would leave before the hand holds it.
+      driverDoor: door(
+        [{ of: "drv:openDoor", event: "gripClosed" }],
+        DRIVER_DOOR_OPEN,
+      ),
+      passengerDoor: door(0.6, DOOR_OPEN),
     },
     course: {
       ...TWO_WHEELS,
@@ -195,11 +206,15 @@ function carRide(): IScene {
                 }),
           }) as const;
         return person(subject, body, start.x, start.z, approach, [
-          act("openDoor", {
-            door: "car",
-            handle: role + "DoorHandle",
-            duration: open,
-          }),
+          act(
+            "openDoor",
+            {
+              door: "car",
+              handle: role + "DoorHandle",
+              duration: open,
+            },
+            { anchor: `${subject}:openDoor` },
+          ),
           act("walk", { to: to(0.75 * side, -0.2), face: enter }),
           act(
             "getIn",
