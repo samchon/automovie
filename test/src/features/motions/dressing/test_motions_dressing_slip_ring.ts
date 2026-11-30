@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSlipRing,
@@ -21,6 +22,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -66,6 +68,11 @@ export async function test_motions_dressing_slip_ring(): Promise<void> {
   const presenting: IAutoMovieMotionHumanPosture = present.posture(
     share(present, "ready") * present.duration,
   );
+  // This fixture holds the presentation still. Like Godot's skeleton pose
+  // reader, retain its admitted bones and return fresh requested frames.
+  const displayed = body.poseResolution.read(
+    resolveHumanPosture(body, presenting),
+  );
   const partner: motionActionContext.IPartner = {
     subject: "b",
     body,
@@ -79,7 +86,7 @@ export async function test_motions_dressing_slip_ring(): Promise<void> {
     seed: string = "unit",
     holds: Partial<Record<"left" | "right", string>> = { right: "ring" },
   ): IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing> {
-    return motionActionContext(body, params, {
+    const context = motionActionContext(body, params, {
       seed,
       props: [ring()],
       partners: [partner],
@@ -91,6 +98,15 @@ export async function test_motions_dressing_slip_ring(): Promise<void> {
         },
       },
     });
+    const fixed: IAutoMovieMotionHumanPerformerReader = {
+      ...context.performer(partner.subject),
+      bones: (_seconds, requested) => displayed.map(requested),
+    };
+    return {
+      ...context,
+      performer: (subject) =>
+        subject === partner.subject ? fixed : context.performer(subject),
+    };
   }
   const params: IAutoMovieMotionHumanSlipRing = {
     prop: "ring",

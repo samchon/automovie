@@ -173,7 +173,10 @@ export async function test_motions_dressing_dress(): Promise<void> {
 
   for (const item of ["hat", "glasses"] as const) {
     const context = contextFor(item, "unit");
-    const plan: IAutoMovieMotionHumanActionPlan = planItem(context);
+    const plan: IAutoMovieMotionHumanActionPlan =
+      item === "glasses"
+        ? assertSpectaclesPlayback(context, "unit")
+        : planItem(context);
 
     // 1. Events.
     const stroke: number = share(plan, "stroke");
@@ -241,7 +244,6 @@ export async function test_motions_dressing_dress(): Promise<void> {
     );
     if (item === "glasses") {
       assertSpectaclesSeat(varied, other, share(other, "stroke"));
-      assertSpectaclesPlayback(context, "unit");
     }
 
     // 5. Refusal, seed-independent.
@@ -304,7 +306,7 @@ function assertSpectaclesSeat(
 function assertSpectaclesPlayback(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
   seed: string,
-): void {
+): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const prop: IAutoMovieMotionHumanProp = context.prop("item").prop;
   const hold = prop.affordances!.find((a) => a.id === "hold")!;
@@ -375,6 +377,7 @@ function assertSpectaclesPlayback(
       ) <= PLAYBACK_SEAT && isUpright(shown.rotation, bridge.normal),
     );
   }
+  return placed.plan;
 }
 
 function socketPoint(

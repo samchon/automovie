@@ -2,12 +2,12 @@ import type {
   IAutoMovieComposition,
   IAutoMovieIntent,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanDress,
+  AutoMovieMotionHumanGetDressed,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { composeHumanAdjustCuff } from "../../../../../packages/motions/src/dressing/internal/composeHumanAdjustCuff";
-import { composeHumanStraightenPartnerTie } from "../../../../../packages/motions/src/dressing/internal/composeHumanStraightenPartnerTie";
-import { composeHumanStraightenTie } from "../../../../../packages/motions/src/dressing/internal/composeHumanStraightenTie";
 
 /**
  * Check which touch each cuff and tie composer appends.
@@ -20,7 +20,7 @@ import { composeHumanStraightenTie } from "../../../../../packages/motions/src/d
  *    the left palm on partner `b` 's sternum for a partner's tie.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases identify subject, hand, surface, motion and cuff hold duration.
- * @evidence contracts/development/testing.md#behavioral-verification The helper calls each append one touch, and the test inspects the complete appended request.
+ * @evidence contracts/development/testing.md#behavioral-verification Each public composer appends one touch, and the test inspects the complete appended request.
  * @evidence contracts/development/testing.md#independent-expectations Each expected intent is written from the declared subject and hand and the composer-specific touch settings.
  */
 export function test_motions_dressing_compose_touches(): void {
@@ -31,9 +31,12 @@ export function test_motions_dressing_compose_touches(): void {
     throw new Error(`An anchored node carries no intent of its own`);
   }
   const cuff: IAutoMovieIntent = intent(
-    composeHumanAdjustCuff(AutoMovieMotionHumanChain.subject("a"), {
-      cuff: "left",
-    }).node,
+    AutoMovieMotionHumanGetDressed.adjustCuff(
+      AutoMovieMotionHumanChain.subject("a"),
+      {
+        cuff: "left",
+      },
+    ).node,
   );
   TestValidator.equals(
     "the cuff",
@@ -51,8 +54,10 @@ export function test_motions_dressing_compose_touches(): void {
     ],
   );
   const own: IAutoMovieIntent = intent(
-    composeHumanStraightenTie(AutoMovieMotionHumanChain.subject("a"), "right")
-      .node,
+    AutoMovieMotionHumanDress.composeHumanStraightenTie(
+      AutoMovieMotionHumanChain.subject("a"),
+      "right",
+    ).node,
   );
   TestValidator.equals(
     "the own tie",
@@ -71,10 +76,10 @@ export function test_motions_dressing_compose_touches(): void {
     ],
   );
   const partner: IAutoMovieIntent = intent(
-    composeHumanStraightenPartnerTie(AutoMovieMotionHumanChain.subject("a"), {
-      partner: "b",
-      side: "left",
-    }).node,
+    AutoMovieMotionHumanGetDressed.straightenPartnerTie(
+      AutoMovieMotionHumanChain.subject("a"),
+      { partner: "b", side: "left" },
+    ).node,
   );
   TestValidator.equals(
     "the partner's tie",

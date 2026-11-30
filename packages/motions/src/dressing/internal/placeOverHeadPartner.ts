@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPartnerClear } from "../../compose/internal/AutoMovieMotionHumanPartnerClear";
+import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { touchHoldRests } from "../../touch/internal/touchHoldRests";
 
 /*
@@ -31,14 +32,21 @@ export function placeOverHeadPartner(
   partner: IAutoMovieMotionHumanPerformerReader,
   start: number,
 ): IAutoMovieMotionHumanActionPlan {
-  const shoulders: ReturnType<typeof touchHoldRests>[] = (
-    ["shoulderLeft", "shoulderRight"] as const
-  ).map(
-    (
-      region: PlaceOverHeadPartnerShouldersRegion,
-    ): ReturnType<typeof touchHoldRests> =>
+  const regions = ["shoulderLeft", "shoulderRight"] as const;
+  const shoulders: ReturnType<typeof touchHoldRests>[] = regions.map(
+    (region): ReturnType<typeof touchHoldRests> =>
       touchHoldRests(partner.body, region, body.measure.hand),
   );
+  // The resting surface can ride a bone without a collider. Read those
+  // carriers together with the collision bones in one displayed pose.
+  const collision = HumanColliders.bones(partner.body);
+  const demand = new Set(collision);
+  for (const region of regions) {
+    const carrier = partner.body.surfaces.regions[region]?.bone;
+    if (carrier !== undefined) demand.add(carrier);
+  }
+  const place: ReturnType<typeof HumanColliders.preparePlaced> =
+    HumanColliders.preparePlaced(partner.body, collision);
   return {
     ...plan,
     posture: (
@@ -59,9 +67,8 @@ export function placeOverHeadPartner(
       )
         return shown;
       const now: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
-        partner.bones(start + seconds);
-      const segments: IAutoMovieMotionHumanColliders.IPlaced[] =
-        AutoMovieMotionHumanPartnerClear.at(partner, start + seconds);
+        partner.bones(start + seconds, demand);
+      const segments: IAutoMovieMotionHumanColliders.IPlaced[] = place(now);
       const lies: ReturnType<ReturnType<typeof touchHoldRests>>[] =
         shoulders.map(
           (
@@ -75,12 +82,10 @@ export function placeOverHeadPartner(
           (lie: ReturnType<ReturnType<typeof touchHoldRests>>): boolean =>
             lie(segment),
         );
-      const clear: IAutoMovieMotionHumanColliders.IPlaced[] = segments.filter(
-        (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-          !resting(segment),
-      );
-      const rests: IAutoMovieMotionHumanColliders.IPlaced[] =
-        segments.filter(resting);
+      const clear: IAutoMovieMotionHumanColliders.IPlaced[] = [];
+      const rests: IAutoMovieMotionHumanColliders.IPlaced[] = [];
+      for (const segment of segments)
+        (resting(segment) ? rests : clear).push(segment);
       return AutoMovieMotionHumanPartnerClear.onto(
         AutoMovieMotionHumanPartnerClear.onto(shown, "leftArm", clear, rests),
         "rightArm",
@@ -90,8 +95,3 @@ export function placeOverHeadPartner(
     },
   };
 }
-
-/*
- * The alternatives of `PlaceOverHeadPartnerShouldersRegion`'s site.
- */
-type PlaceOverHeadPartnerShouldersRegion = "shoulderLeft" | "shoulderRight";
