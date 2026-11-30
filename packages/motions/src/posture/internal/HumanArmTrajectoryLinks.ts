@@ -1,5 +1,4 @@
 import {
-  AutoMovieEnginePhysics,
   type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -33,52 +32,103 @@ export function HumanArmTrajectoryLinks(
     c.linkPlacements?.get(placed);
   if (cached?.frame === frame) return cached.links;
 
-  const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
-    c.setups[a]!.body.tangle;
   const solids: Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> =
     HumanArmTrajectoryLinks.shapes(frame, placed);
-  const links: Map<number, HumanArmTrajectoryLinks.ILink> = new Map();
-  for (let probe: number = G.SURFACE; probe < placed.probes.length; ++probe) {
-    const part: number = frame.segments[probe - G.SURFACE]!;
-    let link: HumanArmTrajectoryLinks.ILink | undefined = links.get(part);
-    if (link === undefined) {
-      link = {
-        part,
-        owner: frame.owners[probe - G.SURFACE]!,
-        probes: [],
-        centre: { x: 0, y: 0, z: 0 },
-        radius: 0,
-        offset: model.parts[part]!.offset,
-        solids: solids.get(part) ?? [],
-      };
-      links.set(part, link);
-    }
-    link.probes.push(probe);
-  }
-  for (const link of links.values()) {
+  // Each part's probes, segment and offset belong to the frame, grouped once
+  // (`grouped`); a placement reads only the sphere about its probes. A
+  // placement without its collider probes has no parts.
+  const result: HumanArmTrajectoryLinks.ILink[] = (
+    placed.probes.length > G.SURFACE
+      ? grouped(frame, c.setups[a]!.body.tangle)
+      : []
+  ).map((group: IGroup): HumanArmTrajectoryLinks.ILink => {
     let x: number = 0;
     let y: number = 0;
     let z: number = 0;
-    for (const probe of link.probes) {
+    for (const probe of group.probes) {
       const p: IAutoMovieVector3 = placed.probes[probe]![0];
       x += p.x;
       y += p.y;
       z += p.z;
     }
-    const count: number = link.probes.length;
-    link.centre = { x: x / count, y: y / count, z: z / count };
-    for (const probe of link.probes) {
-      const p: IAutoMovieVector3 = placed.probes[probe]![0];
-      link.radius = Math.max(
-        link.radius,
-        AutoMovieEngineVector3.distance(p, link.centre),
+    const count: number = group.probes.length;
+    const centre: IAutoMovieVector3 = {
+      x: x / count,
+      y: y / count,
+      z: z / count,
+    };
+    let radius: number = 0;
+    for (const probe of group.probes)
+      radius = Math.max(
+        radius,
+        AutoMovieEngineVector3.distance(placed.probes[probe]![0], centre),
       );
-    }
-  }
-  const result: HumanArmTrajectoryLinks.ILink[] = [...links.values()];
+    return {
+      part: group.part,
+      owner: group.owner,
+      probes: group.probes,
+      centre,
+      radius,
+      offset: group.offset,
+      solids: solids.get(group.part) ?? [],
+    };
+  });
   c.linkPlacements?.set(placed, { frame, links: result });
   return result;
 }
+
+/*
+ * An audit part's collider probes in a frame, as every placement there groups
+ * them: its probes in order, the segment they ride and how far they lie outside
+ * the part's shapes. A frame's structure is fixed once it is built, so the
+ * grouping is made once per frame and every placement reads it, as Godot keeps
+ * a skeleton's process order until its structure changes and walks it on every
+ * pose update (`Skeleton3D::_update_process_order`, godotengine/godot
+ * scene/3d/skeleton_3d.cpp lines 251-293 at commit
+ * 7c97c297793ce4711679491d34693a5719a79ebe, MIT).
+ */
+interface IGroup {
+  part: number;
+  owner: HumanArmTrajectoryLinks.Owner;
+  probes: number[];
+  offset: number;
+}
+
+/*
+ * A frame's parts, in the order their probes first appear.
+ */
+function grouped(
+  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+  model: IAutoMovieMotionHumanAuditTangleModel.IModel,
+): readonly IGroup[] {
+  const known: readonly IGroup[] | undefined = GROUPS.get(frame);
+  if (known !== undefined) return known;
+  const groups: Map<number, IGroup> = new Map();
+  frame.segments.forEach((part: number, i: number): void => {
+    let group: IGroup | undefined = groups.get(part);
+    if (group === undefined) {
+      group = {
+        part,
+        owner: frame.owners[i]!,
+        probes: [],
+        offset: model.parts[part]!.offset,
+      };
+      groups.set(part, group);
+    }
+    group.probes.push(G.SURFACE + i);
+  });
+  const out: readonly IGroup[] = [...groups.values()];
+  GROUPS.set(frame, out);
+  return out;
+}
+
+/*
+ * Each frame's grouping, made once.
+ */
+const GROUPS: WeakMap<
+  IAutoMovieMotionHumanArmGeometry.IFrame,
+  readonly IGroup[]
+> = new WeakMap();
 
 /*
  * An arm's audit parts as link pairs read them (`HumanAuditModel.certify`):
@@ -234,54 +284,5 @@ export namespace HumanArmTrajectoryLinks {
         return { points, radius };
       },
     );
-  }
-  /*
-   * Certify the real solids over one relative rigid frame step. The pivot
-   * translates affinely and the part follows its shortest endpoint rotation.
-   * A point at radius `r` from that pivot strays from its synchronous chord
-   * by at most `r angle² / 8` (Schulman et al. 2014, §4.2 equation 21).
-   * Widen each solid's endpoint hull by its own bound and set aside the audit
-   * probe offset. The signed lower bound requires separated GJK cores. A
-   * margin already met by the initial zero core bound cannot stop the search
-   * before that separation is established (`physicalShapeGjk`).
-   * Parameter start: The original solids at the first frame.
-   * Parameter swept: The corresponding endpoint hulls in the encounter frame.
-   * Parameter pivot: The first frame's pivot, in the original solids' frame.
-   * Parameter angle: The part's rotation relative to the obstacle, radians.
-   * Parameter obstacle: The stationary obstacle in the encounter frame.
-   * Parameter offset: The audit's maximum probe distance beyond the solids.
-   * Parameter floor: The strongest existing signed allowance of the part.
-   * Returns: Whether all of the part's widened solids keep that allowance.
-   * ://doi.org/10.1177/0278364914528132
-   * @see https://doi.org/10.1177/0278364914528132
-   */
-  export function certifiesTurn(
-    start: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[],
-    swept: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[],
-    pivot: IAutoMovieVector3,
-    angle: number,
-    obstacle: AutoMovieEnginePhysicsGjkTypes.ISolid,
-    offset: number,
-    floor: number,
-  ): boolean {
-    if (start.length === 0 || start.length !== swept.length) return false;
-    const margin: number = floor + offset;
-    for (let i: number = 0; i < swept.length; ++i) {
-      const solid: AutoMovieEnginePhysicsGjkTypes.ISolid = swept[i]!;
-      const first: AutoMovieEnginePhysicsGjkTypes.ISolid = start[i]!;
-      let reach: number = 0;
-      for (const point of first.points)
-        reach = Math.max(reach, AutoMovieEngineVector3.distance(point, pivot));
-      const radius: number =
-        solid.radius + ((reach + first.radius) * angle * angle) / 8;
-      const bound: AutoMovieEnginePhysicsGjkTypes.IBound =
-        AutoMovieEnginePhysics.physicalShapeGjk(
-          { points: solid.points, radius },
-          obstacle,
-          margin > -(radius + obstacle.radius) ? margin : undefined,
-        );
-      if (bound.lower < margin) return false;
-    }
-    return true;
   }
 }

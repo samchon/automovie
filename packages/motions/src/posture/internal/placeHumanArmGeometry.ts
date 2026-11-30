@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -35,35 +38,40 @@ export function placeHumanArmGeometry(
   );
   const m: IAutoMovieMotionHumanArmGeometry.ISetup["body"]["measure"] =
     setup.body.measure;
-  return {
-    probes: [
-      [AutoMovieEngineVector3.lerp(pu, pl, 0.5), m.upperArmRadius],
-      [AutoMovieEngineVector3.lerp(pu, pl, 0.8), (m.upperArmRadius + m.forearmRadius) / 2],
-      [pl, m.forearmRadius],
-      [AutoMovieEngineVector3.lerp(pl, ph, 1 / 3), m.forearmRadius * 0.9],
-      [AutoMovieEngineVector3.lerp(pl, ph, 2 / 3), m.forearmRadius * 0.8],
-      [ph, m.forearmRadius * 0.7],
-      [AutoMovieEngineVector3.lerp(ph, tip, 0.5), m.forearmRadius * 0.6],
-      [tip, m.forearmRadius * 0.4],
-      ...(surface
-        ? at.surface.map(
-            (
-              s: IAutoMovieVector3,
-              i: number,
-            ): readonly [IAutoMovieVector3, number] => {
-              const owner: PlaceHumanArmGeometryOwner = at.owners[i]!;
-              const origin: IAutoMovieVector3 =
-                owner === "upper" ? pu : owner === "lower" ? pl : ph;
-              const rotation: IAutoMovieQuaternion =
-                owner === "upper" ? wu : owner === "lower" ? wl : wh;
-              return [
-                AutoMovieEngineVector3.add(origin, AutoMovieEngineQuaternion.rotateVector(rotation, s)),
-                0,
-              ];
-            },
-          )
-        : []),
+  const probes: (readonly [IAutoMovieVector3, number])[] = [
+    [AutoMovieEngineVector3.lerp(pu, pl, 0.5), m.upperArmRadius],
+    [
+      AutoMovieEngineVector3.lerp(pu, pl, 0.8),
+      (m.upperArmRadius + m.forearmRadius) / 2,
     ],
+    [pl, m.forearmRadius],
+    [AutoMovieEngineVector3.lerp(pl, ph, 1 / 3), m.forearmRadius * 0.9],
+    [AutoMovieEngineVector3.lerp(pl, ph, 2 / 3), m.forearmRadius * 0.8],
+    [ph, m.forearmRadius * 0.7],
+    [AutoMovieEngineVector3.lerp(ph, tip, 0.5), m.forearmRadius * 0.6],
+    [tip, m.forearmRadius * 0.4],
+  ];
+  if (surface)
+    for (let i: number = 0; i < at.surface.length; ++i) {
+      const owner: PlaceHumanArmGeometryOwner = at.owners[i]!;
+      const origin: IAutoMovieVector3 =
+        owner === "upper" ? pu : owner === "lower" ? pl : ph;
+      const rotation: IAutoMovieQuaternion =
+        owner === "upper" ? wu : owner === "lower" ? wl : wh;
+      // The rotated offset is a fresh vector (`rotateVector`), so the joint
+      // is added into it, `origin + offset` as `AutoMovieEngineVector3.add`
+      // reads it, with no second record per probe.
+      const p: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        at.surface[i]!,
+      );
+      p.x = origin.x + p.x;
+      p.y = origin.y + p.y;
+      p.z = origin.z + p.z;
+      probes.push([p, 0]);
+    }
+  return {
+    probes,
     shoulder: pu,
     elbow: pl,
     upper: wu,
