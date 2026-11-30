@@ -21,10 +21,13 @@ import * as path from "node:path";
  * 1. A decoded file capture returns frame three with its decoder ticks, frame four
  *    as a digest mismatch, and truncates at the two-row limit. A wrong stream
  *    or record digest rejects, a duplicate still is ambiguous and an incomplete
- *    record rejects.
+ *    record rejects. Looking up frame five and then returning to frame three
+ *    keeps frame three's decoder timestamp, original bytes and record
+ *    identity.
  * 2. A drawn capture read through injected Render operations matches the requested
  *    projection key, skips a still drawn through another camera and reports an
- *    empty inspection for a plain request.
+ *    empty inspection for a plain request. A nearby pose carries no native
+ *    address.
  * 3. The same drawn still recorded under a labelling request reports that
  *    inspection, so it cannot pass as a delivery-mode frame.
  *
@@ -102,6 +105,28 @@ export async function test_cli_capture_read_retained_frames(): Promise<void> {
       frame: 4,
       reason: "The stored PNG does not match its byte digest.",
     });
+    const missing = await AutoMovieCliCapture.readRetainedFrames({
+      ...request,
+      fromFrame: 5,
+      endFrame: 6,
+    });
+    assert.deepEqual(missing.frames, [
+      {
+        success: false,
+        frame: 5,
+        reason: "No still matched the view, pass and source.",
+      },
+    ]);
+    const returned = await AutoMovieCliCapture.readRetainedFrames({
+      ...request,
+      fromFrame: 3,
+      endFrame: 4,
+    });
+    assert.deepEqual(returned.frames, [frame]);
+    assert.deepEqual(
+      await fs.readFile(path.join(root, "record.json")),
+      recordBytes,
+    );
     await assert.rejects(
       AutoMovieCliCapture.readRetainedFrames({
         ...request,
@@ -203,6 +228,11 @@ export async function test_cli_capture_read_retained_frames(): Promise<void> {
       };
     }
     function drawn(query: string): Buffer {
+      const stills = [
+        { scale: 1, frame: null, seconds: 0.3000002, file: "pose-3000002.png" },
+        { scale: 1, frame: 3, seconds: 0.3, file: "frame-3.png" },
+        { scale: 2, frame: 3, seconds: 0.3, file: "frame-3.png" },
+      ];
       return Buffer.from(
         JSON.stringify({
           state: "complete",
@@ -210,12 +240,12 @@ export async function test_cli_capture_read_retained_frames(): Promise<void> {
           request: AutoMovieRenderCapture.formatPlanRequest(
             AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(query)),
           ),
-          rows: [1, 2].map((scale: number) => ({
+          rows: stills.map(({ scale, frame, seconds, file }) => ({
             success: true,
-            time: { seconds: 0.3, frame: 3 },
+            time: { seconds, frame },
             view: "film",
             pass: "beauty",
-            file: "frame-3.png",
+            file,
             fileSha256: hash(png),
             camera: JSON.stringify({
               view: "film",
@@ -256,6 +286,7 @@ export async function test_cli_capture_read_retained_frames(): Promise<void> {
     }
     const plain = (await lookupDrawn("subject=test")).frames[0]!;
     assert(plain.success);
+    assert.equal(plain.frame, 3);
     assert.equal(plain.inspection, "");
     assert.equal(hash(plain.bytes), hash(png));
 

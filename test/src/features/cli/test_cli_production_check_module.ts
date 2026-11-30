@@ -1,3 +1,4 @@
+import type { IAutoMovieProductionCheck } from "@automovie/interface";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { type SpawnSyncReturns, spawnSync } from "node:child_process";
@@ -24,6 +25,9 @@ import { repositoryRoot } from "../internal/repositoryRoot";
  *    and cached sources that a fresh read cannot establish.
  * 5. Native JSON imports retain their file evidence through Node's shared cache
  *    record, and prior cache records refuse verification.
+ * 6. A named passage check uses both conditions on the receiving hand at the
+ *    observed instant. A changed witness invalidates the receipt and prevents
+ *    the required stage from passing until qualifying contact exists.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the authoring entry, required gate, source identity and the shared native JSON cache cases.
  * @evidence contracts/development/testing.md#behavioral-verification Bundles the CLI entry and launches it in a task-owned type-module production. Native imports and CommonJS require share a JSON record. The check sees fresh JSON changes and refuses previously loaded bytes. Separate preload hooks exercise source transformations and ordinary cached modules.
@@ -121,6 +125,78 @@ export async function test_cli_production_check_module(): Promise<void> {
       definition("const adjustment: number = 0;"),
     );
     expect(verify("--run", "--require", "handoff"), 0, "passed");
+
+    const passage: string = path.join(executable, "passage.ts");
+    const observations: string = path.join(executable, "played-passage.json");
+    const receiving = {
+      seconds: 0.75,
+      subject: "receiver",
+      hand: "right",
+      prop: "mug",
+      holds: true,
+      gap: 0.001,
+    };
+    await fs.writeFile(observations, JSON.stringify([receiving]));
+    await fs.writeFile(
+      passage,
+      `import played from "./played-passage.json" with { type: "json" };
+export default [{
+  id: "chair",
+  checks: [{
+    id: "contact", title: "Read receiving contact",
+    scope: "receiver right hand, mug at 0.75 s",
+    kind: "measure", inputs: ["src/executable/played-passage.json"],
+    unit: "m", maximum: 0.002,
+    measure() {
+      const contact = played.find((row) =>
+        row.seconds === 0.75 && row.subject === "receiver" &&
+        row.hand === "right" && row.prop === "mug" && row.holds);
+      if (contact === undefined) throw new Error("Missing played receiving contact");
+      return contact.gap;
+    },
+  }, {
+    id: "later", title: "Check the following passage", scope: "next passage",
+    kind: "measure", inputs: ["src/executable/played-passage.json"],
+    unit: "m", minimum: 0,
+    measure() { throw new Error("The next passage was opened"); },
+  }],
+  required: { handoff: ["contact"] },
+}];
+`,
+    );
+    const contact: readonly string[] = [
+      "--module",
+      passage,
+      "--only",
+      "contact",
+    ];
+    const observed: SpawnSyncReturns<string> = verify(...contact, "--run");
+    expect(observed, 0, "passed");
+    const report: IAutoMovieProductionCheck.IReport = JSON.parse(
+      observed.stdout,
+    );
+    assert.equal(report.items.length, 1);
+    assert.equal(report.items[0]?.scope, "receiver right hand, mug at 0.75 s");
+    assert.match(report.items[0]!.message, /0\.001 m/u);
+
+    await fs.writeFile(
+      observations,
+      JSON.stringify([
+        { ...receiving, seconds: 0.5 },
+        { ...receiving, hand: "left" },
+        { ...receiving, holds: false },
+      ]),
+    );
+    expect(verify(...contact, "--require", "handoff"), 1, "stale");
+    const missing: SpawnSyncReturns<string> = verify(
+      ...contact,
+      "--run",
+      "--require",
+      "handoff",
+    );
+    expect(missing, 1, "failed");
+    assert.match(missing.stdout, /Missing played receiving contact/u);
+    assert.doesNotMatch(missing.stdout, /0\.001 m/u);
 
     const jsonModule: string = path.join(executable, "native-shape.json");
     await fs.writeFile(jsonModule, '{"adjustment":0}\n');
