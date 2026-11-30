@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 import { HUMAN_ARM_COORDINATE_RATES as RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { HumanArmConnect } from "./HumanArmConnect";
 import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmMotionBound as Bound } from "./HumanArmMotionBound";
 import { HumanArmSeedHold } from "./HumanArmSeedHold";
 import { HumanArmSeedSpace as Space } from "./HumanArmSeedSpace";
 import type { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
@@ -174,8 +175,12 @@ export namespace HumanArmSeed {
 /*
  * Search in joint space and time. A state approaching a hold uses the
  * allowances at that frame, with task points enforced at the goal itself.
- * Where the sampler finds no path, TrajOpt's straight line is its initial
- * iterate (Schulman et al. 2014, IJRR 33:1251, section VIII-A).
+ * A motion's states are read with the margins their readings leave, and a
+ * state the margin of a reading beside it covers is valid unread
+ * (`HumanArmMotionBound`), so the search and its result are the ones every
+ * state's reading gives. Where the sampler finds no path, TrajOpt's straight
+ * line is its initial iterate (Schulman et al. 2014, IJRR 33:1251, section
+ * VIII-A).
  */
 function path(
   space: Space.ISpace,
@@ -189,6 +194,16 @@ function path(
   const dims: number = from.length * G.DIMENSIONS;
   const start: number[] = [...from.flat(), 0];
   const goal: number[] = [...to.flat(), 1];
+  const configuration = (q: readonly number[]): Bound.IState => ({
+    k: nearest(scene.times, begin + q[dims]! * (end - begin)),
+    q: Space.split(q.slice(0, dims)),
+    tasks: hold && q[dims]! >= 1,
+  });
+
+  // A motion's state is compared with the readings on both sides of it: its
+  // chains are read once, for the last state compared.
+  let compared: readonly number[] | undefined;
+  let state: Bound.IState | undefined;
   return (
     HumanArmConnect.connect({
       start,
@@ -204,6 +219,18 @@ function path(
           false,
           hold && q[dims]! >= 1,
         ).value <= M.TOLERANCE,
+      reading: (q: readonly number[]): HumanArmConnect.Cover | null => {
+        const read: Bound.IRead | null = Bound.read(scene, configuration(q));
+        return read === null
+          ? null
+          : (other: readonly number[]): boolean => {
+              if (other !== compared || state === undefined) {
+                compared = other;
+                state = configuration(other);
+              }
+              return Bound.covers(scene, read, state);
+            };
+      },
       seconds: Math.abs(end - begin),
       velocities: from.flatMap((): readonly number[] => RATES),
     }) ?? [start, goal]

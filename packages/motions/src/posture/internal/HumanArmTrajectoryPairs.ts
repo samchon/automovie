@@ -12,6 +12,7 @@ import type {
 import type { HumanArmGeometry as G } from "./HumanArmGeometry";
 import { HumanArmShapeBox } from "./HumanArmShapeBox";
 import { HumanArmShapes as S } from "./HumanArmShapes";
+import { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
@@ -170,6 +171,8 @@ export namespace HumanArmTrajectoryPairs {
    * in reach is read when absent.
    * Parameter stop: A predicate on an established depth that can only stay true as
    * the pair grows deeper, for a reader that needs one rejecting witness.
+   * Parameter excess: Receives every bound the reading settles a probe by
+   * (`HumanArmTrajectoryExcess`), complete where `stop` never fires.
    * Returns: The pairs by part and shape, through the first such witness if any.
    * ://doi.org/10.1177/0278364914528132
    * @see https://doi.org/10.1177/0278364914528132
@@ -181,12 +184,14 @@ export namespace HumanArmTrajectoryPairs {
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     cut: number = Infinity,
     stop?: (short: number) => boolean,
+    excess?: HumanArmTrajectoryExcess.IExcess,
   ): Map<number, IPair> {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
     const out: Map<number, IPair> = new Map();
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
     for (const link of HumanArmTrajectoryLinks(c, a, k, placed)) {
+      const bucket: number = HumanArmTrajectoryExcess.bucket(a, link.owner);
       for (const shape of c.reachable[a]![k]!) {
         const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
         if (frame.related[link.part]?.[s.part] === true) continue;
@@ -196,13 +201,14 @@ export namespace HumanArmTrajectoryPairs {
         if (HumanArmTrajectoryOverlap.exact(c, a, k, s)) continue;
 
         // The part's screen: its probes' sphere against the shape's.
-        if (
+        const apart: number =
           AutoMovieEngineVector3.distance(link.centre, s.centre) -
-            link.radius -
-            s.radius >=
-          T.REACH
-        )
+          link.radius -
+          s.radius;
+        if (apart >= T.REACH) {
+          HumanArmTrajectoryExcess.note(excess, bucket, -1000 * apart);
           continue;
+        }
 
         // A part of -1 is the arm's own segment's; one number keys the pair.
         const key: number = (link.part + 1) * frame.shapes.length + shape;
@@ -225,6 +231,11 @@ export namespace HumanArmTrajectoryPairs {
               short,
               rested: false,
             });
+            HumanArmTrajectoryExcess.note(
+              excess,
+              bucket,
+              -1000 * Math.max(least, apart),
+            );
             if (stop?.(short)) return out;
             continue;
           }
@@ -254,13 +265,16 @@ export namespace HumanArmTrajectoryPairs {
                 r));
           if (known !== undefined && bound <= known.short) continue;
           if (bound < -cut && !rested) {
+            HumanArmTrajectoryExcess.note(excess, bucket, bound);
             if (known === undefined) {
               out.set(key, { probe, shape, short: bound, rested: false });
               if (stop?.(bound)) return out;
             }
             continue;
           }
-          const short: number = 1000 * (allowance - (query(p, p) - r));
+          const gap: number = query(p, p) - r;
+          const short: number = 1000 * (allowance - gap);
+          HumanArmTrajectoryExcess.exact(excess, bucket, short, gap);
           if (known === undefined || short > known.short) {
             out.set(key, { probe, shape, short, rested });
             if (stop?.(short)) return out;

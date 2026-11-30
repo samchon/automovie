@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import type { HumanArmTrajectoryExcess } from "./HumanArmTrajectoryExcess";
 import { HumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
 import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
@@ -23,6 +24,9 @@ import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
  * distance) are read: true for the hold itself; false for a path planner's
  * approach state read at the hold's waypoint, which keeps its contact
  * allowances but not the task points that bind only the hold.
+ * Parameter excess: Receives every bound the pair readings settle a probe or a
+ * corner by (`HumanArmTrajectoryExcess`), the margin a reading leaves for
+ * conservative advancement (`HumanArmMotionBound`).
  * Returns: The largest excess, millimetres or coordinate units, and what it is.
  */
 export function HumanArmTrajectoryInvalid(
@@ -31,6 +35,7 @@ export function HumanArmTrajectoryInvalid(
   q: readonly (readonly number[])[],
   forwardCertified: boolean = false,
   tasks: boolean = true,
+  excess?: HumanArmTrajectoryExcess.IExcess,
 ): IOfResult {
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = q.map(
     (
@@ -72,33 +77,37 @@ export function HumanArmTrajectoryInvalid(
     if (!forwardCertified)
       // Only a pair its bounds cannot show clear is read exactly: a
       // validity reads past the bound alone (`HumanArmTrajectoryPairs.CUT`).
-      for (const pair of P.deepest(c, a, k, placed[a]!, 0).values())
+      for (const pair of P.deepest(
+        c,
+        a,
+        k,
+        placed[a]!,
+        0,
+        undefined,
+        excess,
+      ).values())
         note(
           pair.short - T.SKIN,
           () =>
             `${nameArmTrajectoryPair(c, a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
         );
-    for (const pair of P.embedded(c, a, k, placed[a]!, 0).values())
+    for (const pair of P.embedded(c, a, k, placed[a]!, 0, excess).values())
       note(
         pair.short - T.SKIN,
         () =>
           `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone}`,
       );
-    c.free[a]!.forEach((d: number): void => {
-      const b: [number, number] | null | undefined = c.bounds[a]![d];
-      if (b !== null && b !== undefined)
-        note(
-          Math.max(b[0] - v[d]!, v[d]! - b[1]),
-          () => `coordinate ${d} out of its range`,
-        );
-    });
-    note(
-      Math.hypot(v[0]!, v[1]!) - HumanArmTrajectoryInvalid.swing(c, a),
-      () => "the swing out of its chart",
-    );
+    HumanArmTrajectoryInvalid.coordinates(c, a, v, note);
   });
   if (q.length === 2)
-    for (const pair of P.crossing(c, k, placed[0]!, placed[1]!, 0).values())
+    for (const pair of P.crossing(
+      c,
+      k,
+      placed[0]!,
+      placed[1]!,
+      0,
+      excess,
+    ).values())
       note(
         pair.short - T.SKIN,
         () =>
@@ -115,6 +124,36 @@ export function HumanArmTrajectoryInvalid(
  * waypoint.
  */
 export namespace HumanArmTrajectoryInvalid {
+  /*
+   * The coordinate terms of the reading, in its order: each free coordinate's
+   * excess over its hard range, then the chart's swing past its disc. They
+   * read the coordinates alone, so a state certified clear by its motion from
+   * another reading (`HumanArmMotionBound`) still reads them itself.
+   * Parameter c: The context.
+   * Parameter a: The arm.
+   * Parameter v: Its coordinates.
+   * Parameter note: Receives each term, coordinate units, and what it is.
+   */
+  export function coordinates(
+    c: Pick<M.IContext, "free" | "bounds" | "rest" | "back">,
+    a: number,
+    v: readonly number[],
+    note: (value: number, what: () => string) => void,
+  ): void {
+    c.free[a]!.forEach((d: number): void => {
+      const b: [number, number] | null | undefined = c.bounds[a]![d];
+      if (b !== null && b !== undefined)
+        note(
+          Math.max(b[0] - v[d]!, v[d]! - b[1]),
+          () => `coordinate ${d} out of its range`,
+        );
+    });
+    note(
+      Math.hypot(v[0]!, v[1]!) - swing(c, a),
+      () => "the swing out of its chart",
+    );
+  }
+
   /*
    * The radius of an arm's chart disc in coordinate units: the chart's unit
    * disc, widened to the rest and the back arm's own swing.

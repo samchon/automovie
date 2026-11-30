@@ -93,6 +93,16 @@ export namespace HumanArmConnect {
     valid: (q: readonly number[]) => boolean;
 
     /*
+     * The same validity read with the margin it leaves, for conservative
+     * advancement along a motion (`HumanArmMotionBound`): null where the
+     * configuration is invalid, exactly where `valid` is false; otherwise
+     * whether another configuration is valid by this reading alone, true only
+     * where it is (false asks for its own reading). Absent, every state of a
+     * motion is read.
+     */
+    reading?: (q: readonly number[]) => HumanArmConnect.Cover | null;
+
+    /*
      * The seconds one unit of the time coordinate spans.
      */
     seconds: number;
@@ -103,6 +113,11 @@ export namespace HumanArmConnect {
      */
     velocities: readonly number[];
   }
+
+  /*
+   * Whether a configuration is valid by a reading of another alone.
+   */
+  export type Cover = (other: readonly number[]) => boolean;
 
   /*
    * The path from the start to the goal.
@@ -253,20 +268,95 @@ export namespace HumanArmConnect {
         ),
         Math.ceil(Math.abs(a[dims]! - b[dims]!) / (LONGEST_VALID * span)),
       );
+    // Each reading of a state the planner keeps (a motion's end, a tree's
+    // state, a state `valid` read), with the state as it was read: a state
+    // changed in place since is read again.
+    const readings: WeakMap<readonly number[], IReading> = new WeakMap();
+    const known = (q: readonly number[]): IReading | undefined => {
+      const kept: IReading | undefined = readings.get(q);
+      return kept !== undefined &&
+        kept.state.every((v: number, i: number): boolean => v === q[i])
+        ? kept
+        : undefined;
+    };
+    const read = (
+      q: readonly number[],
+      reading: NonNullable<IQuery["reading"]>,
+    ): Cover | null => {
+      const kept: IReading | undefined = known(q);
+      if (kept !== undefined) return kept.cover;
+      const cover: Cover | null = reading(q);
+      readings.set(q, { state: [...q], cover });
+      return cover;
+    };
+    const reading: IQuery["reading"] = query.reading;
     const checkMotion: Motion = (
       a: readonly number[],
       b: readonly number[],
     ): boolean => {
-      if (!query.valid(b)) return false;
+      if (reading === undefined) {
+        if (!query.valid(b)) return false;
+        const nd: number = segments(a, b);
+        if (nd < 2) return true;
+        const queue: [number, number][] = [[1, nd - 1]];
+        for (let next: number = 0; next < queue.length; ++next) {
+          const [first, second]: [number, number] = queue[next]!;
+          const mid: number = Math.floor((first + second) / 2);
+          if (!query.valid(lerp(a, b, mid / nd))) return false;
+          if (first < mid) queue.push([first, mid - 1]);
+          if (second > mid) queue.push([mid + 1, second]);
+        }
+        return true;
+      }
+
+      // The same states in the same order, each interval carrying the
+      // nearest states read on either side of it: a midpoint either of them
+      // certifies by its margin (conservative advancement) is valid unread,
+      // and the motion is valid exactly where every state is.
+      const end: Cover | null = read(b, reading);
+      if (end === null) return false;
       const nd: number = segments(a, b);
       if (nd < 2) return true;
-      const queue: [number, number][] = [[1, nd - 1]];
+      const queue: IInterval[] = [
+        {
+          first: 1,
+          second: nd - 1,
+          before: known(a)?.cover ?? undefined,
+          from: 0,
+          after: end,
+          to: nd,
+        },
+      ];
       for (let next: number = 0; next < queue.length; ++next) {
-        const [first, second]: [number, number] = queue[next]!;
+        const { first, second, before, from, after, to }: IInterval =
+          queue[next]!;
         const mid: number = Math.floor((first + second) / 2);
-        if (!query.valid(lerp(a, b, mid / nd))) return false;
-        if (first < mid) queue.push([first, mid - 1]);
-        if (second > mid) queue.push([mid + 1, second]);
+        const state: number[] = lerp(a, b, mid / nd);
+        const [near, far]: [Cover | undefined, Cover | undefined] =
+          mid - from <= to - mid ? [before, after] : [after, before];
+        let cover: Cover | null | undefined;
+        if (near?.(state) !== true && far?.(state) !== true) {
+          cover = reading(state);
+          if (cover === null) return false;
+        }
+        if (first < mid)
+          queue.push({
+            first,
+            second: mid - 1,
+            before,
+            from,
+            after: cover ?? after,
+            to: cover === undefined ? to : mid,
+          });
+        if (second > mid)
+          queue.push({
+            first: mid + 1,
+            second,
+            before: cover ?? before,
+            from: cover === undefined ? from : mid,
+            after,
+            to,
+          });
       }
       return true;
     };
@@ -274,7 +364,10 @@ export namespace HumanArmConnect {
       distance,
       interpolate: lerp,
       checkMotion,
-      valid: query.valid,
+      valid:
+        reading === undefined
+          ? query.valid
+          : (q: readonly number[]): boolean => read(q, reading) !== null,
       // `sampleUniform` within the space's own bounds: a disc's pair
       // uniformly within the disc (r = R sqrt(u), theta = 2 pi v), every other
       // coordinate within its range, then the time.
@@ -450,6 +543,57 @@ export namespace HumanArmConnect {
      * time coordinate.
      */
     velocities: number[];
+  }
+
+  /*
+   * A state's reading and the state as it was read.
+   */
+  interface IReading {
+    /*
+     * The state's coordinates when read.
+     */
+    state: number[];
+
+    /*
+     * Its reading: null where invalid.
+     */
+    cover: Cover | null;
+  }
+
+  /*
+   * An interval of a motion's states still to check, by index, and the
+   * nearest states read on either side of it.
+   */
+  interface IInterval {
+    /*
+     * Its first state.
+     */
+    first: number;
+
+    /*
+     * Its last state.
+     */
+    second: number;
+
+    /*
+     * The reading of the nearest state read before it, if any.
+     */
+    before: Cover | undefined;
+
+    /*
+     * That state's index.
+     */
+    from: number;
+
+    /*
+     * The reading of the nearest state read after it.
+     */
+    after: Cover | undefined;
+
+    /*
+     * That state's index.
+     */
+    to: number;
   }
 
   /*
