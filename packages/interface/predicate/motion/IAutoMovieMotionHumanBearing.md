@@ -11,6 +11,21 @@ One bearing is one effector on one frame target over a window of phase instants,
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 Only what a law must decide is a field. The limb's path, the palm's free turn and the claim's role follow from the effector, and the window's end and the replaced supports default to bearing past the action and releasing nothing, so a plain seat names only its effector, target, phases and opening instant.
+
+# src/motion/IAutoMovieMotionHumanBearing.ts#IAutoMovieMotionHumanBearing.ICompress
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Each field states its part in a chest's yield: the act's phases, the performer's own chest site with its outward +Y, the partner's pressing contact read live, the deepest yield in metres, and the window.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The yield is the contact's penetration along the site's inward normal, so the casualty reads the rescuer and no law writes a depth curve. It is the posture's `compression`, not a spine angle, because in CPR only the chest wall moves.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Two frame targets, one depth and two instants; the limit is the defaults table's, not a field.
+
 # src/motion/IAutoMovieMotionHumanBearing.ts#IAutoMovieMotionHumanBearing.CoupleRole
 
 ## @evidence contracts/development/common.md#meaningful-documentation

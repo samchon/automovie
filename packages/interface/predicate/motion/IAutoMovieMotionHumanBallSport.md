@@ -1,63 +1,31 @@
-# src/motion/IAutoMovieMotionHumanBallSport.ts#IAutoMovieMotionHumanBallSport.IDribblePush
+# src/motion/IAutoMovieMotionHumanBallSport.ts#IAutoMovieMotionHumanBallSport.IDribble
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The parameter record gives the grounded carrier, ball subject, optional side, outgoing world velocity and placement of a later touch.
+The parameter record names the held ball, the dribbling hand and the number of bounces, each with its default, and the namespace states the carrier it rides, where the hand takes the ball back and that the push velocity is solved, not authored.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The missing incoming field selects a sphere already held by the chosen hand. A provided incoming reference requires both a push anchor and the elapsed seconds from launch. The emitted flight remains owned by the staged prop solver, which validates the referenced approach and the final boundary.
+A dribble is named as a player names it: the ball, the hand, how many bounces. The push velocity follows from where the hand takes the ball back and the ball's restitution (`AutoMovieMotionHumanCustody.launch` with a rebound aim), so a production never solves a bounce.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The subject and side reuse canonical identifiers. The vector uses the same world frame as the prop flight. The carrier still determines travel and support, and the flight owner decides the bounce and custody.
+One required subject and two optional choices. The cadence and the hand's places are the law's cited ranges, and the carrier owns the travel.
 
-# src/motion/IAutoMovieMotionHumanBallSport.ts#IAutoMovieMotionHumanBallSport.IDribblePush.ball
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Names the live portable sphere that the law reads and launches.
-
-# src/motion/IAutoMovieMotionHumanBallSport.ts#IAutoMovieMotionHumanBallSport.IDribblePush.hand
+# src/motion/IAutoMovieMotionHumanBallSport.ts#IAutoMovieMotionHumanBallSport.IDribble.ball
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Identifies the hand that opens its grip or follows the rising ball. The selected side defaults to the right.
+Names the portable sphere held in the dribbling hand as the dribble enters, which must declare a restitution.
 
-# src/motion/IAutoMovieMotionHumanBallSport.ts#IAutoMovieMotionHumanBallSport.IDribblePush.velocity
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-Every component is finite in world metres per second. Negative y makes each publication a downward push.
-
-# src/motion/IAutoMovieMotionHumanBallSport.ts#IAutoMovieMotionHumanBallSport.IDribblePush.incoming
+# src/motion/IAutoMovieMotionHumanBallSport.ts#IAutoMovieMotionHumanBallSport.IDribble.hand
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-An incoming reference places a touch on the named rising flight. Omitting it enters the push from an existing hold.
+The hand that pushes and takes the ball back; right when absent.
 
-# src/motion/IAutoMovieMotionHumanBallSport.ts#IAutoMovieMotionHumanBallSport.IDribbleIncoming
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The anchor names the source push and the positive offset gives the touch relative to that push's actual release.
-
-## @evidence contracts/development/design.md#principled-representation
-
-The anchor and offset identify one planned arrival without saving a sampled ball frame. The action resolves it against the native trajectory.
-
-## @evidence contracts/development/design.md#minimal-and-owned-surface
-
-The same placed anchor and seconds used by other staging actions identify the source and time. The prop reader owns the actual incoming frame.
-
-# src/motion/IAutoMovieMotionHumanBallSport.ts#IAutoMovieMotionHumanBallSport.IDribbleIncoming.from
+# src/motion/IAutoMovieMotionHumanBallSport.ts#IAutoMovieMotionHumanBallSport.IDribble.count
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The named anchor belongs to this performer's preceding push of the same sphere.
-
-# src/motion/IAutoMovieMotionHumanBallSport.ts#IAutoMovieMotionHumanBallSport.IDribbleIncoming.seconds
-
-## @evidence contracts/development/common.md#meaningful-documentation
-
-The positive offset measures seconds from the earlier release to the palm touch.
+The whole number of bounces, at least 1, four when absent; the hand holds the ball after the last.

@@ -1,0 +1,391 @@
+import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBalance,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
+import { TestValidator } from "@nestia/e2e";
+
+import { captureRefusal } from "../../internal/captureRefusal";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
+
+/** The shift range of `keep` and `leanInto`, metres (`HumanBalance.RANGE`, documented on both members). */
+const RANGE: number = 0.4;
+
+/** `poise`'s documented tolerance along its axis, metres. */
+const POISE_TOLERANCE: number = 1e-4;
+
+/**
+ * `AutoMovieMotionHumanBalance` reads a posture's support, centre and margin,
+ * poises a family of postures over a point, keeps the centre over the support
+ * and leans into a sustained force.
+ *
+ * On a trained m-average performer standing at the origin facing +Z in its
+ * quiet entry posture, with phases `lead` 0.3 s, `on` 1.2 s and `off` 0.3 s:
+ *
+ * Scenarios:
+ *
+ * 1. `support` is a convex polygon (every turn has the same sign) that
+ *    contains the point between the two ankles, and its corners lie within
+ *    the 6 mm bearing band of the lowest corner.
+ * 2. `centre`: omega is `sqrt(g / l)` with `l` the centre's height above the
+ *    support's mean corner height, recomputed from `support`; the
+ *    extrapolated centre is `x + v_h / omega` at the centre's height, the
+ *    vertical velocity ignored; no velocity extrapolates to the centre itself.
+ * 3. `measure` agrees with `support` and `centre`; the quiet stance's static
+ *    margin is positive; a forward velocity lowers the margin, and one that
+ *    carries the extrapolated centre past the toes makes it negative.
+ * 4. `poise` over a family that slides the pelvis across the feet returns a
+ *    member whose centre lies within the documented 0.1 mm of the point along
+ *    the axis, the same share on a second call; a point outside the family is
+ *    refused with `base` (axis `posture`).
+ * 5. `keep` on a balanced stance changes nothing (the centre is already over
+ *    the support): the root equals the base's at every sample; a null
+ *    declared window keeps nothing; a body entered with its centre far past
+ *    its feet is refused with `base` (axis `by`), feasible from `-0.4` m.
+ * 6. `leanInto` a horizontal force at hand height moves the root by the
+ *    closed-form moment balance `W dz = -tau_x`, `W dx = tau_z` about the
+ *    point between the ankles, at the window's middle; a carried weight at
+ *    two hands moves it by the summed moments of `share W / 2` each; the
+ *    root is the base's before the window.
+ * 7. `leanInto` refuses a force whose lean exceeds 0.4 m by 1 µm with `base`
+ *    (axis `force`) and accepts one 1 µm inside it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the support, the centre, the margin, the poise, the keep, the lean and their refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the Balance readers on postures and composes keep and leanInto over the entered base through the public act.
+ * @evidence contracts/development/testing.md#independent-expectations Omega and the extrapolation are recomputed from the support, the lean is the static moment balance computed in the test, and the poise is checked through the public centre reader.
+ */
+export async function test_motions_authoring_balance(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
+  const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const g: number = AutoMovieEngineGravity.STANDARD;
+  const weight: number = body.massModel.mass * g;
+
+  // 1: the support polygon.
+  const hull: IAutoMovieVector3[] = AutoMovieMotionHumanBalance.support(context, {
+    posture,
+  }).points;
+  const turns: number[] = hull.map((a, i) => {
+    const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
+    const c: IAutoMovieVector3 = hull[(i + 2) % hull.length]!;
+    return (b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x);
+  });
+  const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    context.entry.feet.left.ankle,
+    context.entry.feet.right.ankle,
+    0.5,
+  );
+  const lowest: number = Math.min(...hull.map((p) => p.y));
+  TestValidator.predicate(
+    "the support is convex",
+    hull.length >= 3 &&
+      (turns.every((t) => t > 0) || turns.every((t) => t < 0)),
+  );
+  TestValidator.predicate(
+    "the support contains the point between the ankles",
+    inside(hull, ankles),
+  );
+  TestValidator.predicate(
+    "the support's corners lie in the bearing band",
+    hull.every((p) => p.y - lowest <= 0.006 + 1e-12),
+  );
+
+  // 2: the centre and its extrapolation.
+  const still: IAutoMovieMotionHumanBalance.ICentred =
+    AutoMovieMotionHumanBalance.centre(context, { posture });
+  const floor: number = hull.reduce((s, p) => s + p.y, 0) / hull.length;
+  const omega: number = Math.sqrt(g / (still.centre.y - floor));
+  const velocity: IAutoMovieVector3 = { x: 0.2, y: -0.5, z: 0.6 };
+  const moving: IAutoMovieMotionHumanBalance.ICentred =
+    AutoMovieMotionHumanBalance.centre(context, { posture, velocity });
+  TestValidator.predicate(
+    "omega is the inverted pendulum's over the support",
+    nclose(still.omega, omega, 1e-12),
+  );
+  TestValidator.predicate(
+    "no velocity extrapolates to the centre",
+    vclose(still.extrapolated, still.centre, 0),
+  );
+  TestValidator.predicate(
+    "the extrapolation adds the horizontal velocity over omega",
+    vclose(
+      moving.extrapolated,
+      {
+        x: still.centre.x + velocity.x / omega,
+        y: still.centre.y,
+        z: still.centre.z + velocity.z / omega,
+      },
+      1e-12,
+    ),
+  );
+
+  // 3: the margin.
+  const measured: IAutoMovieMotionHumanBalance.IMeasured =
+    AutoMovieMotionHumanBalance.measure(context, { posture });
+  const slow: IAutoMovieMotionHumanBalance.IMeasured =
+    AutoMovieMotionHumanBalance.measure(context, {
+      posture,
+      velocity: { x: 0, y: 0, z: 0.05 },
+    });
+  // 3 m/s over omega (about 3.4 /s) carries the centre about 0.9 m ahead,
+  // well past the toes 0.2 m ahead of the ankles.
+  const fast: IAutoMovieMotionHumanBalance.IMeasured =
+    AutoMovieMotionHumanBalance.measure(context, {
+      posture,
+      velocity: { x: 0, y: 0, z: 3 },
+    });
+  TestValidator.predicate(
+    "measure agrees with support and centre",
+    JSON.stringify(measured.support.points) === JSON.stringify(hull) &&
+      vclose(measured.centre, still.centre, 0) &&
+      measured.omega === still.omega,
+  );
+  TestValidator.predicate("a quiet stance has a positive margin", measured.margin > 0);
+  TestValidator.predicate(
+    "a forward velocity lowers the margin and a fast one leaves the support",
+    slow.margin < measured.margin && fast.margin < 0,
+  );
+
+  // 4: poise.
+  const family = (share: number): IAutoMovieMotionHumanPosture => ({
+    ...posture,
+    root: { ...posture.root, x: posture.root.x + (share - 0.5) * 0.2 },
+  });
+  const axis: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+  const over: IAutoMovieVector3 = {
+    ...still.centre,
+    x: still.centre.x + 0.02,
+  };
+  const poised: IAutoMovieMotionHumanBalance.IPoised =
+    AutoMovieMotionHumanBalance.poise(context, { posture: family, over, axis });
+  const poisedCentre: IAutoMovieVector3 = AutoMovieMotionHumanBalance.centre(
+    context,
+    { posture: poised.posture },
+  ).centre;
+  TestValidator.predicate(
+    "the poised member's centre lies over the point",
+    Math.abs(poisedCentre.x - over.x) <= POISE_TOLERANCE,
+  );
+  TestValidator.equals(
+    "poise is deterministic",
+    AutoMovieMotionHumanBalance.poise(context, { posture: family, over, axis }).share,
+    poised.share,
+  );
+  const unpoised: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () =>
+      AutoMovieMotionHumanBalance.poise(context, {
+        posture: family,
+        over: { ...over, x: still.centre.x + 2 },
+        axis,
+      }),
+  );
+  TestValidator.predicate(
+    "a point outside the family is refused",
+    unpoised?.kind === "base" && unpoised.axis === "posture",
+  );
+
+  // 5: keep.
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "lead", length: 0.3, still: true, event: false },
+      { name: "on", length: 1.2, still: true },
+      { name: "off", length: 0.3, still: true },
+    ],
+  });
+  const on: number = phases.at("on");
+  const off: number = phases.at("off");
+  const middle: number = (on + off) / 2;
+  const act = (
+    actContext: IAutoMovieMotionHumanActionContext,
+    parts: IAutoMovieMotionHumanAuthoring.IPart[],
+  ): IAutoMovieMotionHumanActionPlan =>
+    AutoMovieMotionHumanAuthoring.act(actContext, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(actContext, { phases }),
+      parts,
+    });
+  const base: IAutoMovieMotionHumanActionPlan = act(context, []);
+  const kept: IAutoMovieMotionHumanActionPlan = act(context, [
+    AutoMovieMotionHumanBalance.keep(context, { phases, from: "on", to: "off" }),
+  ]);
+  let unchanged: boolean = true;
+  for (let t: number = 0; t <= phases.duration + 1e-12; t += 0.1)
+    unchanged &&= vclose(kept.posture(t).root, base.posture(t).root, 1e-9);
+  TestValidator.predicate("keeping a balanced stance changes nothing", unchanged);
+  TestValidator.predicate(
+    "a null declared window keeps nothing",
+    AutoMovieMotionHumanBalance.keep(context, { window: null }).modifiers.length === 0,
+  );
+  const toppled: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    {
+      posture: {
+        ...posture,
+        root: { ...posture.root, z: posture.root.z + 1.2 },
+      },
+    },
+  );
+  const offSupport: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () =>
+      act(toppled, [
+        AutoMovieMotionHumanBalance.keep(toppled, {
+          phases,
+          from: "on",
+          to: "off",
+        }),
+      ]),
+  );
+  TestValidator.predicate(
+    "a centre far past the feet is refused on by",
+    offSupport?.kind === "base" &&
+      offSupport.axis === "by" &&
+      offSupport.feasible?.kind === "range" &&
+      offSupport.feasible.minimum === -RANGE,
+  );
+
+  // 6: leanInto, closed-form moment balance about the ankles' midpoint.
+  const lean = (force: IAutoMovieMotionHumanBalance.Force) =>
+    act(context, [
+      AutoMovieMotionHumanBalance.leanInto(context, {
+        phases,
+        force,
+        from: "on",
+        to: "off",
+      }),
+    ]);
+  const feetAt = (t: number): IAutoMovieVector3 => {
+    const p: IAutoMovieMotionHumanPosture = base.posture(t);
+    return AutoMovieEngineVector3.lerp(p.limbs.leftLeg!.point, p.limbs.rightLeg!.point, 0.5);
+  };
+  const hand: IAutoMovieVector3 = { x: 0, y: 1.0, z: 0.4 };
+  const push: IAutoMovieVector3 = { x: 30, y: 0, z: -80 };
+  const pushed: IAutoMovieMotionHumanActionPlan = lean({
+    type: "force",
+    newtons: push,
+    at: world(hand),
+  });
+  const mid: IAutoMovieVector3 = feetAt(middle);
+  const tau: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    AutoMovieEngineVector3.subtract(hand, mid),
+    push,
+  );
+  TestValidator.predicate(
+    "a force at the hand leans the root by the moment balance",
+    vclose(
+      pushed.posture(middle).root,
+      AutoMovieEngineVector3.add(base.posture(middle).root, {
+        x: tau.z / weight,
+        y: 0,
+        z: -tau.x / weight,
+      }),
+      1e-9,
+    ),
+  );
+  TestValidator.predicate(
+    "before the window the root is the base's",
+    vclose(pushed.posture(on / 2).root, base.posture(on / 2).root, 0),
+  );
+  const hands: IAutoMovieVector3[] = [
+    { x: 0.2, y: 0.9, z: 0.35 },
+    { x: -0.2, y: 0.9, z: 0.35 },
+  ];
+  const share: number = 0.1;
+  const carried: IAutoMovieMotionHumanActionPlan = lean({
+    type: "weight",
+    share,
+    at: hands.map(world),
+  });
+  const each: IAutoMovieVector3 = { x: 0, y: -(share * weight) / 2, z: 0 };
+  const moment: IAutoMovieVector3 = hands.reduce(
+    (sum: IAutoMovieVector3, at: IAutoMovieVector3) =>
+      AutoMovieEngineVector3.add(
+        sum,
+        AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(at, mid), each),
+      ),
+    { x: 0, y: 0, z: 0 },
+  );
+  TestValidator.predicate(
+    "a carried weight leans the root by the summed moments",
+    vclose(
+      carried.posture(middle).root,
+      AutoMovieEngineVector3.add(base.posture(middle).root, {
+        x: moment.z / weight,
+        y: 0,
+        z: -moment.x / weight,
+      }),
+      1e-9,
+    ),
+  );
+
+  // 7: the lean's range, 1 µm either side. A force -F z at height h above the
+  // ankles gives |delta| = F h / W.
+  const height: number = hand.y - feetAt(on).y;
+  const forward = (length: number): IAutoMovieMotionHumanBalance.Force => ({
+    type: "force",
+    newtons: { x: 0, y: 0, z: -(length * weight) / height },
+    at: world({ x: feetAt(on).x, y: hand.y, z: feetAt(on).z }),
+  });
+  const tooFar: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => lean(forward(RANGE + 1e-6)),
+  );
+  TestValidator.predicate(
+    "a lean beyond the range is refused on force",
+    tooFar?.kind === "base" && tooFar.axis === "force",
+  );
+  TestValidator.predicate(
+    "a lean just inside the range is accepted",
+    captureRefusal(AutoMovieMotionHumanRefusal, () => lean(forward(RANGE - 1e-6))) ===
+      null,
+  );
+}
+
+/**
+ * A world frame at a point, unrotated.
+ *
+ * @param position The point, metres.
+ * @returns The frame target.
+ */
+function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+  return {
+    type: "world",
+    transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+}
+
+/**
+ * Whether a point lies inside a convex polygon on the floor (x, z).
+ *
+ * @param hull The polygon's corners in order.
+ * @param point The point.
+ * @returns Whether every edge has the point on the same side.
+ */
+function inside(hull: readonly IAutoMovieVector3[], point: IAutoMovieVector3): boolean {
+  const sides: number[] = hull.map((a, i) => {
+    const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
+    return (b.x - a.x) * (point.z - a.z) - (b.z - a.z) * (point.x - a.x);
+  });
+  return sides.every((s) => s > 0) || sides.every((s) => s < 0);
+}

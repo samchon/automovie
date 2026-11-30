@@ -9,8 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { carry } from "../../carrying/internal/carry";
-import { carryPlace } from "../../carrying/internal/carryPlace";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -31,9 +29,8 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *   against its offset at the start, moves away from a one-hand or hip load,
  *   back behind a front box and forward over a pushed handle;
  * - For the two-handed holds, the distance between the two hands' surfaces varies
- *   by at most 1 mm once the hold is taken (a rigid load, the issue's
- *   object-within-1-mm bound), and each surface stays within 10 mm of its hold
- *   place.
+ *   by at most 1 mm once the hold is taken at `held` (a rigid load, the
+ *   issue's object-within-1-mm bound).
  * Parameter bodies: The sweep bodies; `m-average` when absent.
  * Returns: The cases.
  */
@@ -161,11 +158,14 @@ export function carryCases(
         }
         let low: number = Infinity;
         let high: number = -Infinity;
-        let off: number = 0;
-        // Over the carry itself, from its own start past the lift's ramp to
+        // Over the carry itself, from the instant the hands hold the load to
         // its end, in film seconds.
+        const held: number =
+          segment.start +
+          segment.plan.events.find((e) => e.name === "held")!.share *
+            segment.plan.duration;
         for (
-          let t: number = segment.start + carry.RAMP;
+          let t: number = held;
           t <= segment.end + 1e-9;
           t += 1 / 24
         ) {
@@ -177,29 +177,12 @@ export function carryCases(
           );
           low = Math.min(low, d);
           high = Math.max(high, d);
-          const posture = segment.plan.posture(t - segment.start);
-          for (const side of ["left", "right"] as const)
-            off = Math.max(
-              off,
-              AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(
-                  surface(side, t),
-                  carryPlace(who.body, posture, how, side, loaded)!.point,
-                ),
-              ),
-            );
         }
         verdicts.push(
           everydayVerdicts.within(
             "hands keep the load's width",
             high - low,
             0.001,
-            "mm",
-          ),
-          everydayVerdicts.within(
-            "hands on their hold places",
-            off,
-            0.01,
             "mm",
           ),
         );

@@ -40,7 +40,7 @@ import { nclose } from "../../internal/nclose";
  *    sustained forces on the partner over that window, along the pull, and the
  *    puller's `balance`-stage lean; a window out of order is refused on `to`, a
  *    pull of 0 on `force`, a vertical direction on `direction`.
- * 6. A performer pulled by 40 N at its sternum from the start resists:
+ * 6. A performer pulled by 10 N at its sternum from the start resists:
  *    `braced` at one pendulum time; pulled by 2000 N it is drawn: `kuzushi`
  *    where `response` reads the break, and a stated resist is refused on
  *    `outcome`. With no pull it is refused on `outcome`.
@@ -271,7 +271,9 @@ export async function test_motions_authoring_force(): Promise<void> {
     AutoMovieMotionHumanPhases.sequence(puller, {
       phases: [{ name: "answer", length: 2, fixed: true }],
     });
-  const light: IAutoMovieMotionHumanActionContext = pulledBy(40);
+  // 10 N at the sternum shifts the centre of pressure about 1.5 cm, well
+  // inside the heels behind the ankles.
+  const light: IAutoMovieMotionHumanActionContext = pulledBy(10);
   const lightRead: IAutoMovieMotionHumanForce.IResponse =
     AutoMovieMotionHumanForce.response(light, { from: 0 });
   const resisting: IAutoMovieMotionHumanAuthoring.IPart =

@@ -25,7 +25,7 @@ import { stand } from "../../compose/locomotion/stand";
 import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
@@ -117,7 +117,7 @@ export namespace rise {
         window: { start: 0, end: "seatOff" },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
     stand: [
@@ -128,7 +128,7 @@ export namespace rise {
         window: { start: "standing", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
   };

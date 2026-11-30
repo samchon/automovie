@@ -38,11 +38,10 @@ import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanPinch } from "../posture/internal/HumanPinch";
 import { HumanTyping } from "../posture/internal/HumanTyping";
-import { poseBones } from "../posture/internal/poseBones";
-import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { humanFrameScope } from "./internal/humanFrameScope";
 
 /**
  * The hand's shapes and its digits: a named shape held over a window, the
@@ -873,10 +872,7 @@ function solidsOf(
         placed(
           HumanColliderPlacement(
             context.body,
-            poseBones(
-              context.body,
-              resolveHumanPosture(context.body, before(seconds)),
-            ),
+            humanFrameScope.posed(context.body, before(seconds)),
           ).filter(
             (part: HumanColliderPlacement.IPlaced): boolean => !own.has(part.bone),
           ),

@@ -335,7 +335,7 @@ export namespace AutoMovieArchetypeCourse {
    *   positive or falls where the support does not stop.
    */
   export function plan(archetype: string, course: ICourse): IPlan {
-    return ArchetypeCourseLegs.plan(archetype, course).plan;
+    return ArchetypeCourseLegs.plan(archetype, course);
   }
 
   /**

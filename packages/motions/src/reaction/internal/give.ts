@@ -1,40 +1,20 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieMotionHumanActionKey,
-  IAutoMovieMotionClock,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGive,
-  IAutoMovieMotionHumanJoints,
-  IAutoMovieMotionHumanLean,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
-import { ReactionSource } from "./ReactionSource";
 
 /*
  * Giving way to a contact: the head turned aside by a slap, or the trunk
@@ -43,268 +23,207 @@ import { ReactionSource } from "./ReactionSource";
  * not cost the feet their place; a push that does is `stagger`. A leg giving
  * way to a low kick is not a give: use `stagger` or a short `step`.
  *
- * The contact comes from a target (the striking hand, the grabbing arm), read
- * one look before the start. The head turns about the neck to the side away
- * from it, by `TURN` at full intensity with a slight tilt the same way; the
- * trunk leans from the hips and shifts away from it, or toward it when it
- * pulls. The movement starts at the action's start, peaks after `RISE` and
- * returns over `RETURN`. Sync the action's start to the contact of the action
- * it answers.
- *
- * It rides whatever base the body is on (standing, seated) and claims the head,
- * or the root and the trunk; the feet and the arms stay as they were.
+ * The contact is a frame target (the striking hand, the grabbing arm) read at
+ * the start (`AutoMovieMotionHumanFrame.of`); sync the action's start to the
+ * contact of the action it answers. The head turns to the side away from it
+ * (toward it for a pull) by looking at a point `TURN` off the facing at eye
+ * height (`AutoMovieMotionHumanLook.at`, the eyes and the head) and rolls
+ * `TILT` the same way (`AutoMovieMotionHumanLook.tilt`); or the body above the
+ * hips tilts about the hip joints by `LEAN` and the hips travel `SHIFT` of the
+ * stature away from it (`AutoMovieMotionHumanTrunk.lean`). Each size is times
+ * the intensity. The movement peaks after `RISE`, holds the first part of
+ * `RETURN` and recovers over its second. It rides whatever base the body is on
+ * (`Base.entered`); the feet and the arms stay as they were.
  *
  * Every size and time is provisional: the research located no study of a
  * slapped head's rotation, and the stage-combat convention (the receiver turns
  * the head with the hand's passage) gives the direction only.
+ *
+ * Events: `strokeStart` at the start, `stroke` at the peak, `relax` as the
+ * return opens.
  */
-export namespace give {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionKey = "give";
+export const give: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGive.IParams> =
+  AutoMovieMotionHumanAuthoring.law({
+    name: "give",
+    // Anything may follow from the peak on, a stagger or a knockdown at any
+    // time.
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "any", window: "fromStroke", blend: "smooth" },
+        { target: "stagger", window: "anytime", blend: "reflex" },
+        { target: "knockdown", window: "anytime", blend: "reflex" },
+      ],
+    }),
+    // A reaction interrupts whatever the body was doing, at any instant.
+    accepts: {
+      any: [
+        AutoMovieMotionHumanCut.row({
+          target: "any",
+          window: "anytime",
+          blend: "reflex",
+        }),
+      ],
+    },
+    plan: act,
+  });
 
-  /*
-   * Cancel table: anything may follow from the peak on, a stagger or a
-   * knockdown at any time.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      any: ["fromStroke", "smooth"],
-      stagger: ["anytime", "reflex"],
-      knockdown: ["anytime", "reflex"],
+/*
+ * The head's turn off the facing at full intensity, degrees (provisional),
+ * inside the neck's rotation of about 80 degrees each way.
+ */
+const TURN: number = 45;
+
+/*
+ * The head's roll with the turn at full intensity, degrees (provisional).
+ */
+const TILT: number = 8;
+
+/*
+ * Seconds to the peak (provisional).
+ */
+const RISE: number = 0.12;
+
+/*
+ * Seconds held at the peak and seconds of the return (provisional).
+ */
+const RETURN: readonly [number, number] = [0.15, 0.45];
+
+/*
+ * The trunk's tilt at full intensity, degrees: a quarter of the 45 degree
+ * forward pitch at which a reacher steps instead (provisional).
+ */
+const LEAN: number = 11.25;
+
+/*
+ * The hips' travel at full intensity, a share of the stature (provisional).
+ */
+const SHIFT: number = 0.03;
+
+/*
+ * Metres to the point the turned head looks at: far enough that the eyes'
+ * convergence plays no part.
+ */
+const FAR: number = 2;
+
+/*
+ * A give's act: the rise, the hold and the return, the head turned and
+ * rolled or the trunk tilted and shifted away from the contact.
+ * Parameter context: The authored contact, part, way and intensity.
+ * Returns: The act.
+ * When the intensity lies outside (0, 1].
+ */
+function act(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const p: IAutoMovieMotionHumanGive.IParams = context.params;
+  const intensity: number = HumanBound.within(
+    "intensity",
+    p.intensity ?? 1,
+    0,
+    1,
+    "",
+    "minimum",
+  );
+  const phases: IAutoMovieMotionHumanPhases<GiveInstant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "strokeStart", length: RISE },
+        { name: "stroke", length: RETURN[0], still: true },
+        { name: "relax", length: RETURN[1] },
+      ],
     });
-
-  /*
-   * A reaction interrupts whatever the body was doing, at any instant, as a
-   * reflex.
-   */
-  export const accepts: IAutoMovieMotionHumanActionLaw["accepts"] = {
-    any: [AutoMovieMotionHumanInterrupt.row("anytime", "reflex")],
+  const window = {
+    from: "start",
+    to: "end",
+    rise: phases.at("stroke"),
+    fall: phases.at("end") - phases.at("relax"),
+  } as const;
+  const contact: IAutoMovieMotionFrameTarget | undefined =
+    p.target === undefined
+      ? undefined
+      : AutoMovieMotionHumanFrame.of(context, { target: p.target });
+  const pull: boolean = p.way === "toward";
+  const parts: IAutoMovieMotionHumanAuthoring.IPart[] =
+    (p.part ?? "head") === "head"
+      ? head(context, phases, window, contact, pull, intensity)
+      : [
+          AutoMovieMotionHumanTrunk.lean(context, {
+            phases,
+            ...window,
+            toward:
+              contact === undefined
+                ? { type: "heading", azimuth: pull ? 0 : 180 }
+                : { type: "target", target: contact, away: !pull },
+            angle: LEAN * intensity,
+            share: "hips",
+            shift: SHIFT * context.body.measure.stature * intensity,
+          }),
+        ];
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    decisive: "strokeStart",
+    parts,
   };
-  /*
-   * The head's turn at full intensity, degrees (provisional), inside the neck's
-   * rotation of about 80 degrees each way.
-   */
-  export const TURN: number = 45;
-
-  /*
-   * The head's tilt with the turn at full intensity, degrees (provisional).
-   */
-  export const TILT: number = 8;
-
-  /*
-   * Seconds to the peak (provisional).
-   */
-  export const RISE: number = 0.12;
-
-  /*
-   * Seconds held at the peak and seconds of the return (provisional).
-   */
-  export const RETURN: readonly [number, number] = [0.15, 0.45];
-
-  /*
-   * The trunk's shift at full intensity, a share of the stature (provisional).
-   */
-  export const SHIFT: number = 0.03;
-
-  /*
-   * A give's timetable: the body gives over `RISE` to the `stroke`, holds the
-   * first part of `RETURN` and recovers over its second; its intensity lies in
-   * (0, 1].
-   * Parameter intensity: The give's intensity.
-   * Returns: The phrase clock.
-   * When the intensity lies outside (0, 1].
-   */
-  export function timetable(intensity: number): IAutoMovieMotionClock {
-    HumanBound.within("intensity", intensity, 0, 1, "", "minimum");
-    return motionClock.phrase({
-      prepare: 0,
-      attack: RISE,
-      hold: RETURN[0],
-      retract: RETURN[1],
-    });
-  }
-  /*
-   * Plan the reaction.
-   * Parameter context: The action's context.
-   * Returns: The plan, whose decisive instant is its start.
-   * When the intensity lies outside (0, 1].
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    const p: IAutoMovieMotionHumanGive.IParams = context.params;
-    const intensity: number = p.intensity ?? 1;
-    const clock: IAutoMovieMotionClock = timetable(intensity);
-    const body: IAutoMovieMotionHumanBody = context.body;
-    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const rise: readonly [string, string] = [motionClock.START, "stroke"];
-    const fall: readonly [string, string] = ["relax", motionClock.END];
-
-    // Away from the contact in the performer's floor frame: `x` left, `z`
-    // forward; reversed for a pull.
-    // The head's actual place and, for a head reaction, the neck's sign.
-    /*
-     * The observation transfers only the actual direction and chosen angles.
-     */
-    type IReaction = IReaction2 | IReaction3;
-    const reaction: IReaction = ((): IReaction => {
-      const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-        prepareHumanPoseResolution();
-      const headAt: ReturnType<typeof HumanTrunk.prepareResolve> =
-        HumanTrunk.prepareResolve(body, HumanBoneGroups.HEAD);
-      const trunk: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        headAt(entry, resolution);
-      const head: IAutoMovieVector3 = trunk.get("head")!.worldPosition;
-      const away: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        HumanFrame.local(
-          { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-          AutoMovieMotionHumanTarget.away(
-            ReactionSource.at(
-              context,
-              p.target,
-              context.start - StrikingTarget.LOOK,
-              entry,
-              AutoMovieMotionHumanTarget.DEFAULTS.ahead,
-            ),
-            head,
-            entry.yaw,
-          ),
-        ),
-        p.way === "toward" ? -1 : 1,
-      );
-      return (p.part ?? "head") === "head"
-        ? {
-            part: "head",
-            away,
-            angles: turned(
-              context,
-              trunk,
-              away.x >= 0 ? 1 : -1,
-              intensity,
-              resolution,
-              headAt,
-            ),
-          }
-        : { part: "trunk", away };
-    })();
-    const primitive: IAutoMovieMotionHumanPrimitive =
-      reaction.part === "head"
-        ? AutoMovieMotionHumanJoints.pulse(clock, rise, fall, reaction.angles)
-        : AutoMovieMotionHumanLean.sway({
-            body,
-            from: 0,
-            to: clock.duration,
-            angles: (seconds: number): IAutoMovieMotionHumanLean.IAngles => {
-              const share: number =
-                intensity *
-                AutoMovieMotionHumanRange.lean("light") *
-                clock.envelope(rise, fall, seconds);
-              return {
-                pitch: share * reaction.away.z,
-                roll: -share * reaction.away.x,
-              };
-            },
-            shift: (seconds: number): IAutoMovieVector3 =>
-              AutoMovieEngineVector3.scale(
-                reaction.away,
-                intensity *
-                  AutoMovieMotionHumanRange.shift(body, SHIFT) *
-                  clock.envelope(rise, fall, seconds),
-              ),
-          });
-    // The decisive instant is the start: the phrase's `ready`, which no
-    // preparation delays.
-    return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.under(context, clock.duration),
-      clock,
-      primitives: [primitive],
-      contact: "ready",
-    });
-  }
-
-  /*
-   * The neck and head angles that turn and tilt the head to a side: 1 for the
-   * performer's left, -1 for the right.
-   */
-  function turned(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
-    trunk: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    side: TurnedSide,
-    intensity: number,
-    resolution: ReturnType<typeof prepareHumanPoseResolution>,
-    headAt: ReturnType<typeof HumanTrunk.prepareResolve>,
-  ): IAutoMovieMotionHumanJoints.Angles {
-    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const left: IAutoMovieVector3 = HumanFrame.point(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-      { x: 1, y: 0, z: 0 },
-    );
-
-    // Which sign of a neck angle moves the head's forward, or its up, to the left.
-    function sign(axis: TurnedSignAxis, probe: IAutoMovieVector3): number {
-      const held: readonly [number, number, number] = entry.joints.neck ?? [
-        0, 0, 0,
-      ];
-      const tried: [number, number, number] = [held[0], held[1], held[2]];
-      tried[axis] += 10;
-      const moved: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        headAt(entry, resolution, { ...entry.joints, neck: tried }).get("head")!
-          .worldRotation,
-        probe,
-      );
-      const rest: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        trunk.get("head")!.worldRotation,
-        probe,
-      );
-      return AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(moved, rest),
-        left,
-      ) >= 0
-        ? 1
-        : -1;
-    }
-    const twist: IAutoMovieMotionHumanJoints.Angles =
-      AutoMovieMotionHumanHead.share(
-        2,
-        side * sign(2, { x: 0, y: 0, z: 1 }) * TURN * intensity,
-      );
-    const tilt: IAutoMovieMotionHumanJoints.Angles =
-      AutoMovieMotionHumanHead.share(
-        1,
-        side * sign(1, { x: 0, y: 1, z: 0 }) * TILT * intensity,
-      );
-    return {
-      neck: [0, tilt.neck?.[1] ?? 0, twist.neck?.[2] ?? 0],
-      head: [0, tilt.head?.[1] ?? 0, twist.head?.[2] ?? 0],
-    };
-  }
 }
 
 /*
- * The alternatives of `TurnedSignAxis`'s site.
+ * The head's give: a look at a point `TURN` off the facing at eye height on
+ * the side away from the contact (toward it for a pull), and a roll the same
+ * way. A contact straight ahead, or none, turns the head to the left.
  */
-type TurnedSignAxis = 1 | 2;
-
-/*
- * The alternatives of `TurnedSide`'s site.
- */
-type TurnedSide = 1 | -1;
-
-/*
- * The record of `IReaction3`'s site.
- */
-interface IReaction3 {
-  part: "trunk";
-  away: IAutoMovieVector3;
+function head(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
+  phases: IAutoMovieMotionHumanPhases<GiveInstant>,
+  window: { from: "start"; to: "end"; rise: number; fall: number },
+  contact: IAutoMovieMotionFrameTarget | undefined,
+  pull: boolean,
+  intensity: number,
+): IAutoMovieMotionHumanAuthoring.IPart[] {
+  const across: number =
+    contact === undefined
+      ? 0
+      : AutoMovieMotionHumanFrame.relative(context, {
+          target: contact,
+          in: { type: "root" },
+          seconds: 0,
+        }).position.x;
+  const side: number = (across > 0) !== pull ? -1 : 1;
+  const eyes: number =
+    AutoMovieMotionHumanFrame.relative(context, {
+      target: { type: "site", site: "face" },
+      in: { type: "root" },
+      seconds: 0,
+    }).position.y;
+  const turn: number = (TURN * intensity * Math.PI) / 180;
+  return [
+    AutoMovieMotionHumanLook.at(context, {
+      phases,
+      ...window,
+      recruit: "head",
+      track: "frozen",
+      target: {
+        type: "offset",
+        of: { type: "root" },
+        transform: {
+          position: {
+            x: side * FAR * Math.sin(turn),
+            y: eyes,
+            z: FAR * Math.cos(turn),
+          },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+    }),
+    AutoMovieMotionHumanLook.tilt(context, {
+      phases,
+      ...window,
+      roll: side * TILT * intensity,
+    }),
+  ];
 }
 
 /*
- * The record of `IReaction2`'s site.
+ * The give's instants.
  */
-interface IReaction2 {
-  part: "head";
-  away: IAutoMovieVector3;
-  angles: IAutoMovieMotionHumanJoints.Angles;
-}
+type GiveInstant = "start" | "strokeStart" | "stroke" | "relax" | "end";

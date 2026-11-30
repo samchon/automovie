@@ -273,7 +273,8 @@ export namespace AutoMovieMotionHumanStep {
    * bears no plant while it slides. The events `step<k>` close each step.
    *
    * Refusals: `parameter` on a step that neither travels, turns nor changes
-   * lead (axis `travel`); a pivot with travel or a lead change (axis `pivot`);
+   * lead (axis `travel`); a free foot without a pivot (axis `free`); a pivot
+   * with travel or a lead change (axis `pivot`);
    * a first foot that is the pivot (axis `first`); a first foot that does not
    * land after it lifts (axis `to`); a follow that does not end after it
    * starts (axis `follow.to`); a trailing step that lifts before the first
@@ -475,7 +476,10 @@ function limbOf(
       if (holds.left === effector.prop) return "leftArm";
       if (holds.right === effector.prop) return "rightArm";
       break;
-    default:
+    case "head":
+    case "pelvis":
+    case "back":
+    case "worn":
       break;
   }
   throw new AutoMovieMotionHumanRefusal({

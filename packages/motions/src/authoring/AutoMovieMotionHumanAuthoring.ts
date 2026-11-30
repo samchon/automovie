@@ -76,7 +76,11 @@ export namespace AutoMovieMotionHumanAuthoring {
    *
    * An authoring command returns its part through `part` rather than as a
    * literal, so a field the part gains later reaches every command already
-   * written. A law does not call it: it asks the owners' commands for parts.
+   * written. A law asks the owners' commands for its movement, and calls
+   * `part` itself only to report what it read directly: the defaults
+   * (`AutoMovieMotionHumanDefaults.number`, such as an admission bound) or
+   * the skill ranges (`AutoMovieMotionHumanVariation.quantity`) it used
+   * outside any command, as `part({ defaults })` or `part({ variations })`.
    *
    * Variation: none; the part is the fields as given.
    *
@@ -141,12 +145,14 @@ export namespace AutoMovieMotionHumanAuthoring {
    *
    * The plan gathers the parts in list order:
    *
-   * - events: the phases', then the parts'; its contact is the decisive
-   *   instant;
-   * - contact windows: the base's, each foot, leg, hand or arm window giving
-   *   way over the seconds a primitive claims that limb's leg or arm channel
-   *   (the moving part reports its own contacts there), then the
-   *   primitives', then the parts' own;
+   * - events: the phases', then the base's whose names the phases do not
+   *   give (a travelling base's footfalls), then the parts'; its contact is
+   *   the decisive instant, which may name any of them;
+   * - contact windows: the base's, each foot, leg, hand or arm window that
+   *   pins its limb (not a grip or a strike) giving way over the seconds a
+   *   primitive claims that limb's leg or arm channel (the moving part
+   *   reports its own contacts there), then the primitives', then the parts'
+   *   own;
    * - slot claims and attachments: the parts'; each launch resolves once on
    *   the composed posture, modifiers included;
    * - defaults: the base's, then the parts'; variations: the base's, the
@@ -325,8 +331,17 @@ export namespace AutoMovieMotionHumanAuthoring {
       ends = part.ends;
     });
 
+    // The base's own events (a travelling base's footfalls, a hang's stance
+    // changes) follow the phases', each name the phases already give once.
+    const phased: IAutoMovieMotionEvent[] = props.phases.events();
+    const named: ReadonlySet<string> = new Set(
+      phased.map((event: IAutoMovieMotionEvent): string => event.name),
+    );
     const events: IAutoMovieMotionEvent[] = [
-      ...props.phases.events(),
+      ...phased,
+      ...props.base.events.filter(
+        (event: IAutoMovieMotionEvent): boolean => !named.has(event.name),
+      ),
       ...parts.flatMap(
         (
           part: IAutoMovieMotionHumanAuthoring.IPart,
@@ -756,10 +771,12 @@ const NONE: ReadonlySet<string> = new Set<string>();
 
 /*
  * The base's contact windows less the seconds a primitive moves their limb: a
- * foot or leg window gives way where a primitive claims that leg, a hand or
- * arm window where one claims that arm, so a part that lifts a foot or moves a
- * hand reports its own contacts there and the base's stand-in no longer does.
- * Every other window is kept whole. Windows are shares of `duration`, the
+ * foot or leg window that pins the limb (a plant, a pivot, a bearing, lying)
+ * gives way where a primitive claims that leg, a hand or arm one where one
+ * claims that arm, so a part that lifts a foot or moves a planted hand
+ * reports its own contacts there and the base's stand-in no longer does. A
+ * grip, which travels with the hand, a strike and every other window are kept
+ * whole. Windows are shares of `duration`, the
  * primitives' windows seconds.
  */
 function released(
@@ -772,8 +789,12 @@ function released(
     (
       window: IAutoMovieMotionHumanContactWindow,
     ): IAutoMovieMotionHumanContactWindow[] => {
+      // A grip travels with the moving hand and a strike is the movement's
+      // own, so only a window that pins the limb in place gives way.
       const channel: AutoMovieMotionHumanChannel | undefined =
-        LIMB[window.part];
+        window.kind === "grip" || window.kind === "strike"
+          ? undefined
+          : LIMB[window.part];
       if (channel === undefined) return [window];
       // The claimed spans in shares, sorted, then cut out of the window.
       const claimed: [number, number][] = primitives

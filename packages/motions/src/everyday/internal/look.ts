@@ -10,11 +10,11 @@
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 
@@ -54,7 +54,7 @@ export const look: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLook.IPar
           window: { start: 0, end: 1 },
           kind: "inertialize",
           entry: 0,
-          blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
         },
       ],
       look: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],

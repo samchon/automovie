@@ -257,16 +257,12 @@ export namespace AutoMovieMotionHumanBalance {
       | IAutoMovieMotionHumanBalance.IKeep<Instant>
       | IAutoMovieMotionHumanBalance.IKeepWindow,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    const declared: IAutoMovieMotionHumanBalance.Window | undefined =
-      props.window;
-    if (declared === null) return EMPTY;
+    if (props.window === null) return EMPTY;
     const instants: IAutoMovieMotionHumanBalance.IKeep<Instant> | undefined =
-      declared === undefined
-        ? (props as IAutoMovieMotionHumanBalance.IKeep<Instant>)
-        : undefined;
+      betweenInstants(props) ? props : undefined;
     const window: IAutoMovieMotionHumanBalance.IWindow =
       instants === undefined
-        ? declared!
+        ? props.window!
         : {
             from: instants.phases.at(instants.from),
             to: instants.phases.at(instants.to),
@@ -343,12 +339,22 @@ export namespace AutoMovieMotionHumanBalance {
    * `W delta_z = -tau_x` and `W delta_x = tau_z`, where `W` is the body
    * weight and `tau = r x F` the force's moment about the point between the
    * feet on the floor: the horizontal moment balance of a rigid body on its
-   * ankles. The lean ramps in and out over the phases' default ramps. No
-   * event, no defaults. Skill and seed change nothing here.
+   * ankles. With `by` `root` (the default) the hips carry the whole body by
+   * `delta`. With `by` `trunk` the head, arms and trunk tip about the hips
+   * instead, by the least angle whose centre shift, `HAT_MASS` of the body's
+   * mass moved `HAT_CENTRE` of the hips-to-shoulders height up the trunk,
+   * equals `delta`: `asin(|delta| / (HAT_MASS · HAT_CENTRE · h))`, shared
+   * evenly between the spine and the chest, forward or sideways as `delta`
+   * points in the body's frame (the trunk leans away from a bag held at the
+   * side, Zhang, Ye and Wang 2010). The lean ramps in and out over the
+   * phases' default ramps. No event, no defaults. Skill and seed change
+   * nothing here.
    *
    * Source: static moment balance about the ankles (Winter, Biomechanics and
    * Motor Control of Human Movement, 4th ed.); segment masses for the carried
-   * weight (Winter's tables).
+   * weight and the head, arms and trunk (Winter's Table 4.1); the trunk's
+   * lateral lean under a one-hand load (Zhang, Ye and Wang 2010, Comput
+   * Methods Biomech Biomed Engin 13:339).
    *
    * @param context The occurrence's context.
    * @param props The phases, the force and the window.
@@ -363,6 +369,7 @@ export namespace AutoMovieMotionHumanBalance {
     props: IAutoMovieMotionHumanBalance.ILeanInto<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
     const from: number = props.phases.at(props.from);
+    const trunk: boolean = props.by === "trunk";
     const weight: number =
       context.body.massModel.mass * AutoMovieEngineGravity.STANDARD;
     const lean = (
@@ -393,7 +400,7 @@ export namespace AutoMovieMotionHumanBalance {
         {
           name: `balance.leanInto ${props.force.type} ${props.from}-${props.to}`,
           stage: "balance",
-          channels: ["root"],
+          channels: trunk ? ["trunk"] : ["root"],
           influence: props.phases.influence({ from: props.from, to: props.to }),
           prepare: (prepare: IAutoMovieMotionHumanModifier.IPrepare): void => {
             const delta: IAutoMovieVector3 = lean(
@@ -425,16 +432,77 @@ export namespace AutoMovieMotionHumanBalance {
               write.seconds,
               write.before,
             );
-            return {
-              ...write.posture,
-              root: AutoMovieEngineVector3.add(write.posture.root, delta),
-            };
+            return trunk
+              ? tipped(context, write.posture, delta)
+              : {
+                  ...write.posture,
+                  root: AutoMovieEngineVector3.add(write.posture.root, delta),
+                };
           },
         },
       ],
     };
   }
 }
+
+/*
+ * A posture with its head, arms and trunk tipped about the hips so their
+ * centre moves the whole body's by `delta` (world, horizontal): the angle's
+ * sine is the HAT centre's shift over its height above the hips, split
+ * evenly between the spine and the chest. Forward flexion is a joint's first
+ * angle and a lean to the body's right its second.
+ */
+function tipped(
+  context: IAutoMovieMotionHumanActionContext,
+  posture: IAutoMovieMotionHumanPosture,
+  delta: IAutoMovieVector3,
+): IAutoMovieMotionHumanPosture {
+  const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
+    context.body.measure;
+  const height: number = HAT_CENTRE * (m.shoulderHeight - m.hipHeight);
+  const yaw: number = (posture.yaw * Math.PI) / 180;
+  // The body's forward and left on the floor at its heading.
+  const ahead: number = delta.x * Math.sin(yaw) + delta.z * Math.cos(yaw);
+  const left: number = delta.x * Math.cos(yaw) - delta.z * Math.sin(yaw);
+  function angle(shift: number): number {
+    const sine: number = shift / (HAT_MASS * height);
+    return (Math.asin(Math.max(-1, Math.min(1, sine))) * 180) / Math.PI;
+  }
+  const add: readonly [number, number, number] = [
+    angle(ahead) / 2,
+    angle(-left) / 2,
+    0,
+  ];
+  function sum(
+    held: readonly [number, number, number] | undefined,
+  ): readonly [number, number, number] {
+    return [
+      (held?.[0] ?? 0) + add[0],
+      (held?.[1] ?? 0) + add[1],
+      (held?.[2] ?? 0) + add[2],
+    ];
+  }
+  return {
+    ...posture,
+    joints: {
+      ...posture.joints,
+      spine: sum(posture.joints.spine),
+      chest: sum(posture.joints.chest),
+    },
+  };
+}
+
+/*
+ * The head, arms and trunk's share of the body's mass (Winter 2009,
+ * Biomechanics and Motor Control of Human Movement, 4th ed., Table 4.1).
+ */
+const HAT_MASS: number = 0.678;
+
+/*
+ * Where the head, arms and trunk's centre of mass lies from the hips to the
+ * shoulders, as a share (Winter 2009, Table 4.1).
+ */
+const HAT_CENTRE: number = 0.626;
 
 /*
  * The fields of a part no Balance command fills.
@@ -448,6 +516,17 @@ const EMPTY: IAutoMovieMotionHumanAuthoring.IPart = {
   leans: [],
   attachments: [],
 };
+
+/*
+ * Whether a keep names two instants rather than a declared window.
+ */
+function betweenInstants<Instant extends string>(
+  props:
+    | IAutoMovieMotionHumanBalance.IKeep<Instant>
+    | IAutoMovieMotionHumanBalance.IKeepWindow,
+): props is IAutoMovieMotionHumanBalance.IKeep<Instant> {
+  return props.window === undefined;
+}
 
 /*
  * How far along its axis `poise` may leave the centre from the point, metres:

@@ -87,31 +87,25 @@ export namespace IAutoMovieMotionHumanBallSport {
   }
 
   /**
-   * One downward basketball push over a ground walk or run. An absent incoming
-   * reference opens the ball's sole holding hand. An incoming reference places
-   * a palm on a ball rising from a preceding push.
+   * A basketball dribble over a ground walk or run: the hand that holds the
+   * ball pushes it down, the floor bounces it back, and the same hand takes it
+   * at the top of its rise beside the hip and pushes again, `count` times,
+   * holding it after the last bounce. Each push's velocity is solved from where
+   * the hand will take the ball back and the ball's restitution, so nothing of
+   * the flight is authored.
    */
-  export interface IDribblePush {
-    /** Subject id of the portable spherical court ball. */
+  export interface IDribble {
+    /**
+     * Subject id of the portable spherical court ball, held in `hand` as the
+     * dribble enters; it must declare a restitution.
+     */
     ball: string;
 
-    /** The opening hand or the hand that meets the ball. Defaults to right. */
+    /** The dribbling hand; right when absent. */
     hand?: AutoMovieHumanSide;
 
-    /** Outgoing velocity in world metres per second, with a negative y. */
-    velocity: IAutoMovieVector3;
-
-    /** A rising incoming flight. Omit to start from the holding hand. */
-    incoming?: IDribbleIncoming;
-  }
-
-  /** Placed time and ownership of a rising ball between pushes. */
-  export interface IDribbleIncoming {
-    /** Anchor of this performer's earlier push of the same ball. */
-    from: string;
-
-    /** Positive seconds from the anchored launch to the palm touch. */
-    seconds: number;
+    /** How many bounces, a whole number of at least 1; 4 when absent. */
+    count?: number;
   }
 
   /** The supported legacy, court and volleyball phrases. */

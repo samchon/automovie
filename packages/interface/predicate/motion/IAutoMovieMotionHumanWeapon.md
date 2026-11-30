@@ -334,7 +334,7 @@ The comment names the striking limb.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The comment lists the surfaces of a limb an author may name and the default.
+The comment lists the surfaces of a limb an author may name, a held weapon's site on an arm among them, and the default.
 
 # src/motion/IAutoMovieMotionHumanWeapon.ts#IAutoMovieMotionHumanWeapon.IStrike.target
 

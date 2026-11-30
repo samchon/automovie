@@ -132,9 +132,11 @@ export namespace AutoMovieMotionHumanCustody {
    * (its own +Y kept on the world's up by the least turn of the hand about its
    * grip, its yaw left where the hand puts it; `hand` when absent).
    *
-   * Result: a primitive on each hand's digits over the window (the grip held as
-   * the action entered it), a grip contact window per hand, and a hold on each
-   * hand that continues past the action. With `upright`, a `contact`-stage
+   * Result: a grip contact window per hand over the window, held without
+   * claiming the hand's channel (the digits keep the grip the action entered
+   * with unless another part of the act writes them, as a trigger's press
+   * does), and a hold on each hand that continues past the action. With
+   * `upright`, a `contact`-stage
    * modifier on each arm, which corrects a goal-led arm only.
    *
    * Refusals: `affordance` (axis `prop`) when a hand does not hold the prop;
@@ -164,15 +166,13 @@ export namespace AutoMovieMotionHumanCustody {
           held: IAutoMovieMotionHumanHeld.IHeld,
         ): IAutoMovieMotionHumanAuthoring.IPart =>
           part({
-            primitives: [
-              keep(held.side, from, to, [
-                HumanCustody.grip(
-                  held.side,
-                  props.prop,
-                  from / duration,
-                  to / duration,
-                ),
-              ]),
+            contacts: [
+              HumanCustody.grip(
+                held.side,
+                props.prop,
+                from / duration,
+                to / duration,
+              ),
             ],
             modifiers:
               props.orientation === "upright"
@@ -328,11 +328,7 @@ export namespace AutoMovieMotionHumanCustody {
         to: props.to,
       }),
       part({
-        primitives: [
-          keep(held.side, 0, at, [
-            HumanCustody.grip(held.side, props.prop, 0, at / duration),
-          ]),
-        ],
+        contacts: [HumanCustody.grip(held.side, props.prop, 0, at / duration)],
         defaults: uses,
         attachments: HumanCustody.placed(
           context,
@@ -469,11 +465,7 @@ export namespace AutoMovieMotionHumanCustody {
             }),
           ]),
       part({
-        primitives: [
-          keep(props.side, 0, until, [
-            HumanCustody.grip(props.side, prop, 0, until / duration),
-          ]),
-        ],
+        contacts: [HumanCustody.grip(props.side, prop, 0, until / duration)],
         modifiers:
           props.orientation === "upright"
             ? [upright(context, held, "custody.give", 0, until)]
@@ -671,11 +663,7 @@ export namespace AutoMovieMotionHumanCustody {
             }),
           ]),
       part({
-        primitives: [
-          keep(props.lead, 0, duration, [
-            HumanCustody.grip(props.lead, props.prop, 0, 1),
-          ]),
-        ],
+        contacts: [HumanCustody.grip(props.lead, props.prop, 0, 1)],
         modifiers:
           props.orientation === "upright"
             ? [upright(context, held, "custody.move", 0, duration)]
@@ -725,11 +713,11 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * Result: for a twist, a primitive on the arm from `from` to the action's
    * end; for a shift or a roll, a primitive keeping the arm still over the same
-   * span; a primitive on the hand's digits through the action carrying the grip
-   * window (with the in-hand motion for a shift or a roll); a hold from the
+   * span; the hand's grip window through the action, claiming no channel
+   * (with the in-hand motion for a shift or a roll); a hold from the
    * action's end. A pass instead gives the receiving hand's grip
-   * (`AutoMovieMotionHumanGrip.on` with `take`), the giving hand's digits and
-   * grip window until the overlap ends, the giving arm's turn when one is
+   * (`AutoMovieMotionHumanGrip.on` with `take`), the giving hand's grip
+   * window until the overlap ends, the giving arm's turn when one is
    * asked, and reports `handover.overlap`.
    *
    * Refusals: `affordance` (axis `prop`) when the hand does not hold the prop;
@@ -862,8 +850,8 @@ export namespace AutoMovieMotionHumanCustody {
             limbs: { ...posture.limbs, [arm]: goal(seconds) },
           }),
         },
-        keep(props.side, 0, duration, [window]),
       ],
+      contacts: [window],
       attachments: [
         { type: "hold", ...motionHumanHeld.hold(context, held), from: 1 },
       ],
@@ -1195,28 +1183,6 @@ const IDENTITY: IAutoMovieRigidTransform = {
 };
 
 /*
- * A primitive that claims a holding hand's digits over a window and keeps them
- * as the posture beneath has them (the grip the action entered with), carrying
- * the hand's grip contact window.
- */
-function keep(
-  side: AutoMovieHumanSide,
-  from: number,
-  to: number,
-  contacts: readonly IAutoMovieMotionHumanContactWindow[],
-): IAutoMovieMotionHumanPrimitive {
-  return {
-    channels: [`${side}Hand`],
-    from,
-    to,
-    contacts,
-    write: (
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieMotionHumanPosture => posture,
-  };
-}
-
-/*
  * A `contact`-stage modifier that keeps a held prop upright on a goal-led arm
  * over a window: the least turn of the hand about its grip that brings the
  * prop's +Y onto the world's up (`HumanCustody.upright`).
@@ -1354,9 +1320,9 @@ function passed<Instant extends string>(
                 }),
               },
             ]),
-        keep(props.side, 0, release, [
-          HumanCustody.grip(props.side, props.prop, 0, release / duration),
-        ]),
+      ],
+      contacts: [
+        HumanCustody.grip(props.side, props.prop, 0, release / duration),
       ],
       defaults: uses,
     }),
@@ -1565,6 +1531,7 @@ interface IPartFields {
   defaults?: readonly IAutoMovieMotionHumanDefault.IUse[];
   attachments?: readonly IAutoMovieMotionHumanAuthoring.Attachment[];
   variations?: readonly IAutoMovieMotionHumanVariation.IUse[];
+  contacts?: readonly IAutoMovieMotionHumanContactWindow[];
 }
 
 /*
@@ -1658,6 +1625,7 @@ function part(fields: IPartFields): IAutoMovieMotionHumanAuthoring.IPart {
     ...(fields.variations === undefined
       ? {}
       : { variations: fields.variations }),
+    ...(fields.contacts === undefined ? {} : { contacts: fields.contacts }),
   };
 }
 
@@ -1683,5 +1651,14 @@ function merge(
       (p: Part): NonNullable<Part["variations"]> => p.variations ?? [],
     ),
     cues: parts.flatMap((p: Part): NonNullable<Part["cues"]> => p.cues ?? []),
+    contacts: parts.flatMap(
+      (p: Part): NonNullable<Part["contacts"]> => p.contacts ?? [],
+    ),
+    limits: parts.flatMap(
+      (p: Part): NonNullable<Part["limits"]> => p.limits ?? [],
+    ),
+    forces: parts.flatMap(
+      (p: Part): NonNullable<Part["forces"]> => p.forces ?? [],
+    ),
   };
 }

@@ -47,7 +47,6 @@ import { HumanGymnastics } from "./HumanGymnastics";
 import { HumanHandToFaceRows } from "./HumanHandToFaceRows";
 import { HumanManipulate } from "./HumanManipulate";
 import { HumanPrecisionSport } from "./HumanPrecisionSport";
-import { HumanSportSwing } from "./HumanSportSwing";
 import { HumanRegrasp } from "./HumanRegrasp";
 import { HumanRestRows } from "./HumanRestRows";
 import { HumanSelfActionRows } from "./HumanSelfActionRows";
@@ -113,14 +112,8 @@ export const HUMAN_LEXICON_HAND_LAWS: Pick<
     HumanAssistedTransfer,
   },
   // Every bat, racket, club, stick and bare-hand stroke at a real ball, as
-  // the family's parameters declare (`IAutoMovieMotionHumanLexiconSportSwingParams`),
-  // and three blade-work rows kept only for the scenes that still call them.
-  sportSwing: {
-    bunt: HumanSportSwing.bunt,
-    putt: HumanSportSwing.putt,
-    spike: HumanSportSwing.spike,
-    ...HumanPrecisionSport,
-  },
+  // the family's parameters declare (`IAutoMovieMotionHumanLexiconPrecisionSportParams`).
+  sportSwing: { ...HumanPrecisionSport },
   sportThrow: {
     pitch: HumanSportThrow.pitch,
     underarmPitch: HumanSportThrow.underarmPitch,

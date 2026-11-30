@@ -13,10 +13,10 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 
@@ -64,7 +64,7 @@ export const crouch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCrouch.
           window: { start: 0, end: 1 },
           kind: "inertialize",
           entry: 0,
-          blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
         },
       ],
       crouch: [
@@ -306,7 +306,7 @@ function lowest(): IAutoMovieMotionHumanInterruptRow {
     window: { start: "lowest", end: "ascend" },
     kind: "inertialize",
     entry: 0,
-    blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+    blend: AutoMovieMotionHumanCut.blend("deliberate"),
   };
 }
 

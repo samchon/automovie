@@ -4,6 +4,7 @@ import {
   AutoMovieEngineRandom,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionGround,
   IAutoMovieRandom,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -253,6 +254,23 @@ export namespace AutoMovieArchetypeSea {
         );
         return { x: rise * headingX, z: rise * headingZ };
       },
+    };
+  }
+
+  /**
+   * The sea at a film second as the surface a vehicle law floats a hull on
+   * (`AutoMovieMotionVehicle.drive`'s `surface`): its height under a world plan
+   * position is the elevation above still water, the still water at world
+   * height 0.
+   *
+   * @param sea The sea.
+   * @param seconds The film second.
+   * @returns The surface then.
+   */
+  export function surface(sea: ISea, seconds: number): IAutoMovieMotionGround {
+    return {
+      height: (x: number, z: number): number =>
+        sea.elevation(x, z, seconds),
     };
   }
 

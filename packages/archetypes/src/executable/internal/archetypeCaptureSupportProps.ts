@@ -4,42 +4,24 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
 import type { AutoMovieArchetypeCourse } from "../../core/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
-import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 
 /*
- * Rowing, seeded-sea and two-body towing consumers for visual inspection. The
- * straight tandem limbers are an authored kinematic demonstration, not a
- * historical train or ground-contact simulation; axle support lets its rigid
- * body pitch to the unchanged hook heights. The straight path makes both wheel
- * travel distances equal. The leader's wheels do not carry its pintle, so
- * towing reads its unchanged rest model along the course; each displayed leader
- * receives its wheel pose only at the requested second.
- * Returns: Named calm/sea rides and three supported towing branches: tandem
- * limbers, a reverse field gun and a four-wheel wagon with its drawbar
- * hinge.
+ * Two-body towing consumers for visual inspection. The straight tandem limbers
+ * are an authored kinematic demonstration, not a historical train or
+ * ground-contact simulation; axle support lets its rigid body pitch to the
+ * unchanged hook heights. The straight path makes both wheel travel distances
+ * equal. The leader's wheels do not carry its pintle, so towing reads its
+ * unchanged rest model along the course; each displayed leader receives its
+ * wheel pose only at the requested second.
+ * Returns: Three supported towing branches: tandem limbers, a reverse field
+ * gun and a four-wheel wagon with its drawbar hinge.
  */
 export function archetypeCaptureSupportProps(): Readonly<
   Record<string, archetypeCaptureCatalog.ISubject>
 > {
-  const boat: ReturnType<typeof AutoMovieArchetypeBoat.create> =
-    AutoMovieArchetypeBoat.create({ kind: "rowboat" }, 17);
-  const waterCourse: AutoMovieArchetypeCourse.ICourse = {
-    start: { x: 0, z: 0, heading: 0 },
-    legs: [{ kind: "straight", length: 12 }],
-    cruise: 1.5,
-    startSpeed: 1.5,
-    endSpeed: 1.5,
-  };
-  const calm: ReturnType<typeof AutoMovieArchetypeBoat.row> =
-    AutoMovieArchetypeBoat.row(boat, waterCourse);
-  const sea: ReturnType<typeof AutoMovieArchetypeBoat.row> =
-    AutoMovieArchetypeBoat.row(boat, waterCourse, {
-      sea: { height: 0.4, heading: 35, seed: 1050 },
-    });
   const leading: ReturnType<typeof AutoMovieArchetypeCart.create> =
     AutoMovieArchetypeCart.create({
       kind: "limber",
@@ -72,18 +54,8 @@ export function archetypeCaptureSupportProps(): Readonly<
       rolling(trailing, state.progress),
   });
   return {
-    "rowboat-underway-calm": archetypeCaptureSubject.moving(
-      "rowboat",
-      calm,
-      boat,
-    ),
     "towing-limbered-gun": limberedGun(leader),
     "towing-limbered-wagon": limberedWagon(leader),
-    "rowboat-underway-sea": archetypeCaptureSubject.moving(
-      "rowboat",
-      sea,
-      boat,
-    ),
     "towing-limbers": {
       duration: leader.duration,
       instants: leader.instants,

@@ -83,10 +83,13 @@ export namespace IAutoMovieMotionHumanClearance {
   > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
-    /** The parts kept clear; only their free joints move. */
+    /**
+     * The parts kept clear, none of them an arm's bone; only their free joints
+     * move (the spine's chain for the trunk, the neck and the head, the hip's
+     * for a leg). An arm and its held prop keep clear through
+     * `IAutoMovieMotionHumanReach.IArm.keep`.
+     */
     parts: readonly AutoMovieHumanoidBone[];
-    /** Held props kept clear too, through their holding hands; none when absent. */
-    held?: readonly string[];
     /** What they are kept clear of. */
     subjects: readonly Subject[];
     /**

@@ -17,18 +17,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { swungArms } from "../../carrier/internal/swungArms";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanTrunkPose } from "../../posture/internal/HumanTrunkPose";
+import { HumanTrunkPose } from "../internal/HumanTrunkPose";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { AutoMovieMotionHumanBase } from "../internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLean } from "../internal/AutoMovieMotionHumanLean";
-import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
 import { motionClock } from "../internal/motionClock";
 import { stand } from "../locomotion/stand";
 import { standUpright } from "../locomotion/standUpright";
@@ -448,11 +448,21 @@ export namespace climbStairsStep {
       },
     );
 
-    const planned: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, standing, contacts),
-      clock,
-      primitives: [legs],
-    });
+    // The steps over the standing entry: the plants are the part's own, so
+    // the legs' claim leaves them whole, and the steps' instants are its
+    // events.
+    const planned: IAutoMovieMotionHumanActionPlan =
+      AutoMovieMotionHumanAuthoring.act(context, {
+        phases: p.phases,
+        base: AutoMovieMotionHumanBase.still(duration, standing),
+        parts: [
+          AutoMovieMotionHumanAuthoring.part({
+            primitives: [legs],
+            contacts,
+            events: clock.events(),
+          }),
+        ],
+      });
     const railed: IAutoMovieMotionHumanActionPlan =
       p.rail === undefined
         ? planned

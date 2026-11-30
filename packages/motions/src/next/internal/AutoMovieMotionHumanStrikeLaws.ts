@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanCloseStrike,
   IAutoMovieMotionHumanPunch,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
@@ -157,7 +158,8 @@ export namespace AutoMovieMotionHumanStrikeLaws {
    * take either side of the partner's neck before the impact and hold it to the
    * end, as a clinch holds.
    */
-  export import closeStrike = closeStrikeLaw;
+  export const closeStrike: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCloseStrike.IParams> =
+    closeStrikeLaw;
 
   /*
    * The foot strikes (`IAutoMovieMotionHumanFootStrike`): the kicking ankle

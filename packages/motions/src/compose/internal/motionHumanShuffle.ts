@@ -74,6 +74,14 @@ export function motionHumanShuffle<Instant extends string>(
       reason: "the step neither travels, turns nor changes lead",
       fix: "give a horizontal travel in metres, a turn or a new lead, or leave the feet to the base",
     });
+  if (props.free === true && props.pivot === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "free",
+      value: true,
+      reason: "only a step that turns on a pivot foot can leave the other foot free",
+      fix: "name the pivot foot, or let the step move both feet",
+    });
   if (props.pivot !== undefined && (moving || swap))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -261,8 +269,11 @@ export function motionHumanShuffle<Instant extends string>(
     }
     return true;
   }
+  // A free foot is another part's: neither written nor planted here.
+  const free: AutoMovieHumanSide | undefined =
+    props.free === true && props.pivot !== undefined ? other(props.pivot) : undefined;
   function leg(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive[] {
-    if (windowOf(side, 0) === undefined) return [];
+    if (side === free || windowOf(side, 0) === undefined) return [];
     const primitive: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.place({
       body: context.body,
       side,
@@ -306,6 +317,7 @@ export function motionHumanShuffle<Instant extends string>(
   // through a pivot.
   const ground = { kind: "ground" } as const;
   function plants(side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] {
+    if (side === free) return [];
     const out: IAutoMovieMotionHumanContactWindow[] = [];
     let open: number = 0;
     for (let k: number = 0; k < count && side !== props.pivot; ++k) {

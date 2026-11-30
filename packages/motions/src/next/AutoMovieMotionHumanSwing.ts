@@ -1,9 +1,5 @@
 import { HumanPrecisionSport as HumanPrecisionSportSource } from "../lexicon/internal/HumanPrecisionSport";
-import { HumanSportSwing as HumanSportSwingSource } from "../lexicon/internal/HumanSportSwing";
 import { PrecisionStrokeForms as PrecisionStrokeFormsSource } from "../lexicon/internal/PrecisionStrokeForms";
-import { HUMAN_SWING_BUNT } from "../lexicon/presets/HUMAN_SWING_BUNT";
-import { HUMAN_SWING_PUTT } from "../lexicon/presets/HUMAN_SWING_PUTT";
-import { HUMAN_SWING_SPIKE } from "../lexicon/presets/HUMAN_SWING_SPIKE";
 import { AutoMovieMotionHumanBaseball as baseballLaw } from "../sport/internal/AutoMovieMotionHumanBaseball";
 import { AutoMovieMotionHumanRacket as racketLaw } from "../sport/internal/AutoMovieMotionHumanRacket";
 
@@ -20,17 +16,8 @@ import { AutoMovieMotionHumanRacket as racketLaw } from "../sport/internal/AutoM
  * - `racket`: Racket stroke dispatch and the original solo racket or golf
  *   positions.
  *
- * Presets, kept only for the scenes that still call the three blade-work rows
- * (`SportSwing`); use the precision strokes instead:
- *
- * - `BUNT`: the bunt's guard and grip; use `PrecisionSport.baseballBunt`.
- * - `PUTT`: the putt's line and grip; use `PrecisionSport.golfPutt`.
- * - `SPIKE`: the spike's line; use `PrecisionSport.volleyballSpike`.
- *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `SportSwing`: The bunt, putt and spike as blade-work rows, kept only for
- *   the scenes that still call them; their successors are precision strokes.
  * - `PrecisionSport`: Bound sporting strokes for baseball (the hit, the checked
  *   swing and the bunt), cricket, tennis (forehand, both backhands, volley and
  *   smash), golf, pool and volleyball.
@@ -102,33 +89,6 @@ export namespace AutoMovieMotionHumanSwing {
    * racket's frame and targets a timed contact.
    */
   export import racket = racketLaw;
-
-  /**
-   * The bunt's guard and grip, spread into the guard's parameters. Kept only
-   * for the scenes that still call `bunt`; use `PrecisionSport.baseballBunt`.
-   */
-  export const BUNT: typeof HUMAN_SWING_BUNT = HUMAN_SWING_BUNT;
-
-  /**
-   * The putt's line and grip, spread into the cut's parameters. Kept only for
-   * the scenes that still call `putt`; use `PrecisionSport.golfPutt`.
-   */
-  export const PUTT: typeof HUMAN_SWING_PUTT = HUMAN_SWING_PUTT;
-
-  /**
-   * The spike's line, spread into the cut's parameters. Kept only for the
-   * scenes that still call `spike`; use `PrecisionSport.volleyballSpike`.
-   */
-  export const SPIKE: typeof HUMAN_SWING_SPIKE = HUMAN_SWING_SPIKE;
-
-  /**
-   * The bunt, putt and spike as blade-work rows, kept only for the scenes that
-   * still call them. Each has a precision stroke as its successor
-   * (`baseballBunt`, `golfPutt`, `volleyballSpike`), which meets the real ball
-   * with the implement; the scenes' rewrite retires these rows with their
-   * calls.
-   */
-  export import SportSwing = HumanSportSwingSource;
 
   /**
    * Bound sporting strokes for baseball, cricket, tennis, golf, pool and

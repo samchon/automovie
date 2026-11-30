@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanTrace,
   IAutoMovieVector3,
@@ -57,12 +58,7 @@ export async function test_motions_authoring_reach_trace(): Promise<void> {
     body,
     {},
   );
-  const phases = AutoMovieMotionHumanPhases.of(context, {
-    reach: 0.6,
-    settle: 0.1,
-    trace: 1.2,
-    back: 0.6,
-  });
+  const phases = laid(context, 1.2);
   const shoulder: IAutoMovieVector3 = poseBones(body, context.entry.pose).get(
     "rightUpperArm",
   )!.worldPosition;
@@ -142,12 +138,7 @@ export async function test_motions_authoring_reach_trace(): Promise<void> {
       AutoMovieEngineVector3.distance(palm(phases.at("back")), end) < 0.01,
   );
 
-  const hurried = AutoMovieMotionHumanPhases.of(context, {
-    reach: 0.6,
-    settle: 0.1,
-    trace: 0.02,
-    back: 0.6,
-  });
+  const hurried = laid(context, 0.02);
   TestValidator.predicate(
     "a window shorter than the path's timing is refused",
     refused(
@@ -169,6 +160,26 @@ export async function test_motions_authoring_reach_trace(): Promise<void> {
       "stages[0].effector",
     ),
   );
+}
+
+/*
+ * The act's phases, each held at its authored length: the reach onto the
+ * path, a settle, the trace over `trace` seconds and the return.
+ */
+function laid(
+  context: IAutoMovieMotionHumanActionContext,
+  trace: number,
+): IAutoMovieMotionHumanPhases<
+  "reach" | "settle" | "trace" | "back" | "start" | "end"
+> {
+  return AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "reach", length: 0.6, fixed: true, event: false },
+      { name: "settle", length: 0.1, fixed: true },
+      { name: "trace", length: trace, fixed: true },
+      { name: "back", length: 0.6, fixed: true },
+    ],
+  });
 }
 
 function refused(run: () => unknown, kind: string, axis: string): boolean {

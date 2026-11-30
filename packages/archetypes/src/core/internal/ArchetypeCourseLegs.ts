@@ -1,8 +1,5 @@
 import { AutoMovieEngineMotionCourse } from "@automovie/engine";
-import type {
-  IAutoMovieMotionCourse,
-  IAutoMovieSpeedProfile,
-} from "@automovie/interface";
+import type { IAutoMovieMotionCourse } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCourse } from "../AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeRefusal } from "../AutoMovieArchetypeRefusal";
@@ -12,8 +9,7 @@ import { AutoMovieArchetypeRefusal } from "../AutoMovieArchetypeRefusal";
  * failure turned into the archetype's refusal with the same axis, value,
  * feasible range, reason and fix.
  *
- * `AutoMovieArchetypeCourse.plan` reads the plan, and `AutoMovieArchetypeBoat.row`
- * also reads its travelled distance to locate catches.
+ * `AutoMovieArchetypeCourse.plan` reads the plan.
  */
 export namespace ArchetypeCourseLegs {
   /*
@@ -21,22 +17,15 @@ export namespace ArchetypeCourseLegs {
    * documents it.
    * Parameter archetype: The name a refusal carries.
    * Parameter course: The course.
-   * Returns: The plan and its travelled distance reader in metres at a course
-   * second.
+   * Returns: The plan.
    */
   export function plan(
     archetype: string,
     course: AutoMovieArchetypeCourse.ICourse,
-  ): IPlanResult {
-    const planned: IAutoMovieMotionCourse.IPlan = admit(
-      archetype,
-      AutoMovieEngineMotionCourse.plan(course),
-    );
-    // A course of legs always has its speed profile.
-    const profile: IAutoMovieSpeedProfile.IProfile = planned.profile!;
+  ): AutoMovieArchetypeCourse.IPlan {
     return {
-      plan: { ...planned, course },
-      distanceAt: (seconds: number): number => profile.at(seconds).distance,
+      ...admit(archetype, AutoMovieEngineMotionCourse.plan(course)),
+      course,
     };
   }
 
@@ -68,14 +57,5 @@ export namespace ArchetypeCourseLegs {
       reason: result.reason,
       fix: result.fix,
     });
-  }
-
-  /** The result of `plan`. */
-  export interface IPlanResult {
-    /** The planned course, ready to sample. */
-    plan: AutoMovieArchetypeCourse.IPlan;
-
-    /** The distance travelled along the course by a course second, metres. */
-    distanceAt: (seconds: number) => number;
   }
 }

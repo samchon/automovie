@@ -48,7 +48,6 @@ import { HumanFrame } from "../posture/internal/HumanFrame";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanTrunkPose } from "../compose/internal/HumanTrunkPose";
 import { poseBones } from "../posture/internal/poseBones";
-import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFoot } from "./AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -56,6 +55,7 @@ import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
@@ -2294,12 +2294,8 @@ function limbGoal(
   const middle: AutoMovieHumanoidBone = arm
     ? `${side}LowerArm`
     : `${side}LowerLeg`;
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    context.body,
-    resolveHumanPosture(context.body, posture),
-    undefined,
-    new Set([end, middle]),
-  );
+  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    humanFrameScope.posed(context.body, posture, new Set([end, middle]));
   return {
     point: bones.get(end)!.worldPosition,
     rotation: bones.get(end)!.worldRotation,

@@ -66,13 +66,18 @@ const FULL: IAutoMovieMotionInfluence = {
  * 8. A base planting the left foot and seating the pelvis over the whole 2 s
  *    gives way where a primitive claims the left leg from 0.5 to 1 s: the
  *    plan reports the plant over shares 0 to 0.25 and 0.5 to 1, the seat
- *    whole; a head primitive leaves both whole.
+ *    whole; a head primitive leaves both whole; a left-hand grip on a cup
+ *    stays whole under a left-arm primitive, since the grip moves with the
+ *    hand.
  * 9. Four layer modifiers that each read the posture before them at the
  *    second they write and add 1 give 24 on the plateau, and one read of the
  *    plan writes each of them exactly once: the posture before a modifier is
  *    the kept prefix, not the modifiers before it run again.
  * 10. An act yielding only the left arm reports that as the plan's yields;
  *     one that declares none leaves the law's to stand (no plan yields).
+ * 11. A travelling base's footfall `leftHeelStrike1` at share 0.5 reaches the
+ *     plan's events after the phases' (an `act` event the base repeats is
+ *     listed once), and may be the act's decisive instant.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name stage order, weighting, list order, commutation, channel masking, preparation and the channel claims.
  * @evidence contracts/development/testing.md#behavioral-verification Composes acts from probe primitives and modifiers and reads their plans' postures, preparation calls and channels.
@@ -239,6 +244,22 @@ export async function test_motions_authoring_act_stack(): Promise<void> {
     lifted(primitive()),
     [PLANT, SEAT],
   );
+  const GRIP: IAutoMovieMotionHumanContactWindow = {
+    part: "leftHand",
+    kind: "grip",
+    from: 0,
+    to: 1,
+    support: { kind: "prop", subject: "cup" },
+  };
+  TestValidator.equals(
+    "a grip stays whole under a primitive moving its arm",
+    AutoMovieMotionHumanAuthoring.act(context, {
+      phases,
+      base: syntheticHumanPlan({ duration: 2, contacts: [GRIP] }),
+      parts: [part([{ ...leg(), channels: ["leftArm"], from: 0.5, to: 1 }], [])],
+    }).contacts,
+    [GRIP],
+  );
 
   const writes: number[] = [0, 0, 0, 0];
   const reading: IAutoMovieMotionHumanModifier[] = writes.map(
@@ -281,6 +302,33 @@ export async function test_motions_authoring_act_stack(): Promise<void> {
         .yields,
     ],
     [["leftArm"], undefined],
+  );
+
+  const named: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "act", length: 2, fixed: true }],
+    });
+  const travelling: IAutoMovieMotionHumanActionPlan = {
+    ...base,
+    events: [
+      { name: "act", share: 0 },
+      { name: "leftHeelStrike1", share: 0.5 },
+    ],
+  };
+  const stepped: IAutoMovieMotionHumanActionPlan =
+    AutoMovieMotionHumanAuthoring.act(context, {
+      phases: named,
+      base: travelling,
+      parts: [],
+      decisive: "leftHeelStrike1",
+    });
+  TestValidator.equals(
+    "the base's events follow the phases', each name once, and may be decisive",
+    [
+      stepped.events.map((event) => event.name),
+      stepped.contact,
+    ],
+    [["act", "leftHeelStrike1"], "leftHeelStrike1"],
   );
 }
 

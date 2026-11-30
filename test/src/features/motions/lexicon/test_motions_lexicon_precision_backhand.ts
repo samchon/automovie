@@ -21,9 +21,9 @@ import { vclose } from "../../internal/vclose";
  *    equals the left-handed two-handed stroke's.
  * 3. The tennis backhand, two-handed backhand, volley and smash, and the baseball
  *    checked swing and bunt, are precision rows of the sport-swing family
- *    beside the forehand, the golf drive and putt and the volleyball spike. Nine
- *    rows that were sword cuts under sport names are gone; the bunt, putt and
- *    spike rows stay only for the scenes that still call them.
+ *    beside the forehand, the golf drive and putt and the volleyball spike. The
+ *    twelve rows that were sword cuts under sport names, the bunt, putt and
+ *    spike among them, are gone.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the mirror, the four tennis rows and the retired sword-cut rows.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the stroke family's handedness and working axis, and the shipped lexicon family's rows.
@@ -80,12 +80,11 @@ export function test_motions_lexicon_precision_backhand(): void {
     "volleyballSpike",
     "baseballCheckSwing",
     "baseballBunt",
-    // Kept only for the scenes that still call them.
+  ];
+  const retired: readonly string[] = [
     "bunt",
     "putt",
     "spike",
-  ];
-  const retired: readonly string[] = [
     "batSwing",
     "checkSwing",
     "forehand",
@@ -97,7 +96,7 @@ export function test_motions_lexicon_precision_backhand(): void {
     "golfSwing",
   ];
   TestValidator.predicate(
-    "the sport-swing family plays the precision strokes, keeps three rows for their scenes and retires the other sword cuts",
+    "the sport-swing family plays the precision strokes and retires every sword cut under a sport name",
     present.every((name: string): boolean => family[name] !== undefined) &&
       retired.every((name: string): boolean => family[name] === undefined),
   );

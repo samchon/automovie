@@ -96,9 +96,9 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
     "the arm and the hand are written",
     channels.includes("rightArm") && channels.includes("rightHand"),
   );
-  const peak: number = AutoMovieMotionHumanDefaults.value(context, {
+  const peak: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "grip.preshapePeak",
-  }).value as number;
+  }).value;
   const preshape = released.modifiers.find((m) => m.name === "grip.preshape");
   TestValidator.predicate(
     "the preshape opens the right hand over the approach, peaking at its default share",

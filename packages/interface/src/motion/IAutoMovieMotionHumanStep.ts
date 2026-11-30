@@ -118,6 +118,14 @@ export namespace IAutoMovieMotionHumanStep {
     pivot?: "left" | "right";
 
     /**
+     * With a `pivot`, leaves the other foot to another part (a kick's leg in
+     * the air while the body turns on the support foot): the step writes only
+     * the pivot foot and the root, and publishes no plant for the other foot.
+     * Both feet when absent.
+     */
+    free?: boolean;
+
+    /**
      * The lead to finish with, on the last step: when it differs from the
      * entry's, each foot of the last step lands on the mirror, across the
      * facing through the stance's middle, of where the other foot stood, so

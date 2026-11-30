@@ -28,6 +28,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
 import { stand as standLaw } from "../compose/locomotion/stand";
 import { support } from "../compose/locomotion/support";
 import { AutoMovieMotionHumanBase as HeldBase } from "../compose/internal/AutoMovieMotionHumanBase";
@@ -954,6 +955,59 @@ export namespace AutoMovieMotionHumanBase {
           evaluation,
         ),
     };
+  }
+
+  /**
+   * A transition onto the floor: the body goes down from standing, kneeling
+   * or crouched over the hands through floor postures at the act's instants,
+   * and lies or sits in the last one to the act's end.
+   *
+   * Use it as the base of an act that gets down: lying on the back, face down
+   * or on a side, or sitting on the floor with the legs long, crossed or
+   * folded to one side. Name the route the way people get down (VanSant 1988,
+   * Phys Ther 68:185, codes the components of the reverse rise): to lie on
+   * the back sit down onto the floor and roll back (`sit`, `supine`); to lie
+   * face down kneel, go onto hands and knees and lower forward (`kneel`,
+   * `quadruped`, `prone`); to lie on a side lie on the back, then roll onto it.
+   * A body already lying is turned over by `AutoMovieMotionHumanPose.keys`
+   * with lying keys, not by this transition.
+   *
+   * Inputs: `phases`; `from`, the instant the body starts down; `route`, the
+   * floor postures in order, each with the instant it is reached at; the last
+   * is the position held.
+   *
+   * Result: the whole posture at every second. Each floor posture is a set of
+   * joint angles and a whole-body tilt, passed through in joint space on
+   * minimum-jerk progress between the instants. At every second the lowest
+   * collider rests on the floor. Entered standing, the feet keep their place
+   * while the body goes down to the first posture, each fitted to its own
+   * bearing sole socket; the pelvis then stays over the first landing, or its
+   * entry place when already low. Rolling onto a side turns about the long
+   * axis with the lower heel held. A folded sitting folds its legs over the
+   * last stage. The contact windows are the lying or sitting supports from
+   * the arrival on, the feet pivoting until the first stage's release, and
+   * the leaning hand of a side sitting. The plan's `base` is lying, or seated
+   * for a sitting position. No event, no defaults.
+   *
+   * Refusals: `parameter` (axis `route`) for an empty route or one that ends
+   * in a posture on the way (`sit`, `kneel`, `quadruped`); `base` (axis
+   * `base`) when the body enters lying, seated or hanging.
+   *
+   * Variation: none of its own; the phases time the stages.
+   *
+   * Source: the floor-rise components (VanSant 1988); minimum-jerk motion
+   * (Flash and Hogan 1985); the postures' angles are provisional.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the start and the route.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` or `base`, as above.
+   */
+  export function lieDown<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.ILieDown<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return motionHumanLieDown(context, props);
   }
 }
 

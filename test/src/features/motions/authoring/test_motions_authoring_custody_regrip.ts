@@ -44,8 +44,8 @@ import { vclose } from "../../internal/vclose";
  *    degrees about the site's +X as the held key shows it, right-handed, and
  *    its wrist point has turned about the pivot by the same turn.
  * 3. Midway between, the turn is 45 degrees (minimum-jerk at one half).
- * 4. The hand's digits are claimed through the action with a grip window on the
- *    key, and the hold continues from the action's end.
+ * 4. A grip window on the key runs through the action without claiming the
+ *    hand's channel, and the hold continues from the action's end.
  * 5. A twist of 170 degrees is refused `reach` on `move.angle`; a window from
  *    `release` to `contact` is refused `parameter` on `to`.
  * 6. A shift to a site of another entity is refused `affordance` on `move.site`; a
@@ -153,12 +153,14 @@ export async function test_motions_authoring_custody_regrip(): Promise<void> {
       vclose(goal.point, expected.position, 1e-9),
     );
   }
-  const digits = part.primitives.find((p) => p.channels[0] === "rightHand")!;
+  const window = part.contacts![0]!;
   TestValidator.predicate(
-    "digits through the action",
-    digits.from === 0 &&
-      digits.to === phases.duration &&
-      digits.contacts![0]!.kind === "grip",
+    "the grip window runs through the action and the hand's channel stays free",
+    part.primitives.every((p) => !p.channels.includes("rightHand")) &&
+      window.part === "rightHand" &&
+      window.kind === "grip" &&
+      window.from === 0 &&
+      window.to === 1,
   );
   const hold = part.attachments[0]!;
   TestValidator.predicate(

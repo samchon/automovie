@@ -33,8 +33,7 @@ import { turnedHandFrame } from "./turnedHandFrame";
  * none is admitted, the chosen landing's refusal stands.
  * Parameter speed: The striking part's peak speed at contact, metres a second, at
  * novice and at elite skill, read on the performer's `speed` skill:
- * `SPEED.cut` for a blade, or a row's own measured band for an implement
- * (`HumanSportSwing.BAT_SPEED` and its siblings).
+ * `SPEED.cut` for a blade, or a row's own measured band for an implement.
  * Returns: The cut's law, named `swordCut` at every speed, so a row of it is of
  * the cut's family.
  */

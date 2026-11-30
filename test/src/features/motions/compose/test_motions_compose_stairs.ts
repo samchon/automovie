@@ -327,8 +327,8 @@ namespace part_climb_stairs_flight {
 }
 
 /**
- * `climbStairs`'s unit contract: its plants, pelvis, toes, weight and rail
- * line.
+ * The stair solver's unit contract behind `AutoMovieMotionHumanStep.climb`:
+ * its plants, pelvis, toes and flight.
  *
  * Its parts, each documented with its own scenarios:
  *
@@ -342,7 +342,7 @@ namespace part_climb_stairs_flight {
  * @evidence contracts/development/testing.md#behavioral-verification Calls the individual stair law helpers on a fixed flight, both limb plants, an authored rail and matching crutch and stair phase records.
  * @evidence contracts/development/testing.md#independent-expectations Fixed riser and tread coordinates supply pelvis and plant reference positions. Toe pivot keeps its ball, the rail samples match its given knots and the two clocks reach the same whole-tread count.
  */
-export async function test_motions_terrain_climb_stairs(): Promise<void> {
+export async function test_motions_compose_stairs(): Promise<void> {
   const { surfaces } = await humanFixture("m-average");
   part_climb_stairs_pelvis.verify();
   part_climb_stairs_plants.verify();

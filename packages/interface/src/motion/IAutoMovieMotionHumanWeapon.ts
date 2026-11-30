@@ -247,7 +247,8 @@ export namespace IAutoMovieMotionHumanWeapon {
    *   the surface (a non-negative Y in the target's frame): point it into the
    *   surface; -Y is straight on.
    * - `parameter` (axis `effector`) for an effector that is not on the
-   *   striking limb.
+   *   striking limb, and for a held weapon with a `stop`, whose weapon is
+   *   offered only as a limb's capsules: use `land` for a held weapon's blow.
    * - Every refusal of `AutoMovieMotionHumanReach.strike` for the path, such
    *   as `reach` (axis `goal.target`) when the target lies beyond the limb at
    *   `at`: step in first with `AutoMovieMotionHumanStep`, or strike from
@@ -295,8 +296,9 @@ export namespace IAutoMovieMotionHumanWeapon {
 
     /**
      * The striking surface on `limb`: a hand surface (the fist, the palm heel,
-     * the knife edge), the foot's ball, heel or instep, a knee, an elbow or a
-     * forearm. The hand's palm (or the foot's sole) when absent.
+     * the knife edge), the foot's ball, heel or instep, a knee, an elbow, a
+     * forearm, or for an arm a held weapon's site (`IHeld`: a blade's point, a
+     * stick's tip). The hand's palm (or the foot's sole) when absent.
      */
     effector?: IAutoMovieMotionHumanEffector;
 

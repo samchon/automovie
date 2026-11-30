@@ -1,18 +1,14 @@
-import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
-import type { IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMovieVehicle } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-import { AutoMovieArchetypeSea } from "../core/AutoMovieArchetypeSea";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
+import { BoatOars } from "./internal/BoatOars";
 import { BoatRecipe } from "./internal/BoatRecipe";
-import { rowBoat } from "./internal/rowBoat";
 
 /** The canonical producer and authoring contract for boats. */
 export namespace AutoMovieArchetypeBoat {
@@ -23,8 +19,9 @@ export namespace AutoMovieArchetypeBoat {
    * local `+Z`. Canoe thwarts face forward. Rowing thwarts face aft, and the
    * rowboat's `sternSeat` faces forward. The `floor`, `gunwale`, `bow`, and
    * `stern` mark surfaces and edges for standing and boarding. A rowboat has
-   * two built-in oars with lock, lift, and hand sites. Use {@link row} to pose
-   * those oars along a course.
+   * two built-in oars with lock, lift, and hand sites. {@link vehicle} gives
+   * the hull and oars that a vehicle law (`AutoMovieMotionVehicle.drive`)
+   * floats and rows along a course.
    *
    * @param params Saved boat kind, scene ID, and the applicable catalogue
    *   choices and fixed dimensions. A `launch` uses its dedicated hull.
@@ -351,145 +348,79 @@ export namespace AutoMovieArchetypeBoat {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = BoatRecipe.BANDS;
   /**
-   * A rowboat rowed along a course: its root on the path, its oars swept
-   * through the stroke cycle and lifted out of the water on the recovery, at a
-   * stroke rate the speed sets, on still water or a seeded sea.
+   * The boat's hull and oars as a vehicle law reads them
+   * (`AutoMovieMotionVehicle.drive` over the boat's entity, floated on a
+   * surface such as `AutoMovieArchetypeSea.surface`).
    *
-   * Each stroke is World Rowing's cycle (2015 media guide glossary, p. 12,
+   * The hull floats on its reference waterline: its support points are the
+   * waterline's ends on the centre line and its beam at midships, at the
+   * origin's height. A rowboat's oars sweep on their oarlocks and lift on their
+   * oars through World Rowing's cycle (2015 media guide glossary, p. 12,
    * https://d2cx26qpfwuhvu.cloudfront.net/worldrowing/wp-content/uploads/2020/12/04181521/GlossaryofRowingTerms_Neutral.pdf):
-   * the catch puts the blade in the water, the drive pulls it from the catch to
-   * the finish in the water, the finish takes it out, and the recovery carries
-   * it clear back to the catch. The boat covers `STROKE` metres a stroke, so
-   * the stroke rate is the speed over that, and the drive takes Kleshnev's
-   * share of the cycle at that rate. The oars sweep their measured arc, easing
-   * in and out of each end; through the drive the blade sinks from the water's
-   * surface at the catch to its working depth and rises back to the surface at
-   * the finish, and through the recovery it lifts a set clearance above the
-   * water and comes down again. The ride's instants add `catch<k>` at each
-   * stroke's catch, so a rower's hands follow the handles as a cyclist's feet
-   * follow the pedals.
+   * the boat covers `STROKE` metres a stroke, the oars sweep `BoatOars.ARC`,
+   * the blade enters over `SLIP.catch` and leaves over `SLIP.finish`, lifts to
+   * the water at its drawn touch and clear of it on the recovery, and the drive
+   * takes Kleshnev's share of the cycle (`drive`). Its pinned oars do not
+   * feather. A canoe and a launch have no oars.
    *
-   * Use `AutoMovieArchetypeBoat.bind` to give a native ride one film start and
-   * pass its paired root and socket readers to the prop adapter. Both hold the
-   * initial pose before the start. On still water they also hold the final pose
-   * strictly after the course ends.
-   *
-   * @param boat The rowboat.
-   * @param course The course its root follows, or its plan.
-   * @param options `sea`, a sea the boat rides on (`AutoMovieArchetypeSea`);
-   *   still water when absent.
-   * @returns The ride.
-   * @throws {AutoMovieArchetypeRefusal} When the boat has no oars, or as
-   *   `AutoMovieArchetypeCourse.plan` does for a malformed course.
+   * @param boat The boat.
+   * @returns The boat's vehicle sheet.
    */
-  export function row(
+  export function vehicle(
     boat: AutoMovieArchetype<Affordance, Dimension>,
-    course: AutoMovieArchetypeCourse.ICourse | AutoMovieArchetypeCourse.IPlan,
-    options: AutoMovieArchetypeBoat.IOptions = {},
-  ): AutoMovieArchetypeBoat.IRowRide {
-    return rowBoat(boat, course, options);
-  }
-
-  /** Settings used by the native rowboat operation. */
-  export interface IOptions {
-    /** The sea the boat rides on; absence selects still water. */
-    sea?: AutoMovieArchetypeSea.IOptions;
-  }
-  /** A rowboat's ride with what `bind` reads of a native rowing course. */
-  export interface IRowRide extends AutoMovieArchetypeRide.IRide<
-    AutoMovieArchetypeBoat.Affordance,
-    AutoMovieArchetypeBoat.Dimension
-  > {
-    /**
-     * Course-time samplers for a generated course with model projection. Omit
-     * the binding step when this field is undefined.
-     */
-    readonly rowing: IRowing | undefined;
-  }
-
-  /** The full samplers of a native rowing course and its end hold. */
-  export interface IRowing {
-    /** The boat at rest. */
-    readonly boat: AutoMovieArchetype<
-      AutoMovieArchetypeBoat.Affordance,
-      AutoMovieArchetypeBoat.Dimension
-    >;
-
-    /** The floated root placement at a course second. */
-    readonly placement: (seconds: number) => IAutoMovieTransform;
-
-    /** A socket's world frame at a course second. */
-    readonly frame: AutoMovieArchetypeRide.IRide<
-      AutoMovieArchetypeBoat.Affordance,
-      AutoMovieArchetypeBoat.Dimension
-    >["frame"];
-
-    /** The course's duration, seconds. */
-    readonly duration: number;
-
-    /** Whether the boat holds its final pose after the course: still water. */
-    readonly stillEnd: boolean;
+  ): IAutoMovieVehicle.IHull<Affordance> {
+    const d: Readonly<Partial<Record<Dimension, number>>> = boat.dimensions;
+    const half: number = d.length! / 2;
+    const beam: number = d.beam! / 2;
+    const hull: IAutoMovieVehicle.IHull<Affordance> = {
+      type: "hull",
+      samples: [
+        { x: 0, y: 0, z: half },
+        { x: 0, y: 0, z: -half },
+        { x: beam, y: 0, z: 0 },
+        { x: -beam, y: 0, z: 0 },
+      ],
+    };
+    if (
+      boat.affordances.every(
+        (site: { id: string }): boolean => site.id !== "leftOarlock",
+      )
+    )
+      return hull;
+    const g: BoatOars.IGeometry = BoatOars.geometry(d);
+    return {
+      ...hull,
+      oars: {
+        sweep: ["leftOarlock", "rightOarlock"],
+        lift: ["leftOar", "rightOar"],
+        stroke: BoatRecipe.STROKE,
+        catch: BoatOars.ARC.catch,
+        finish: BoatOars.ARC.finish,
+        touch: g.touch,
+        clear: g.clear,
+        slip: { ...SLIP },
+        rhythm: {
+          slope: BoatRecipe.RHYTHM.slope,
+          intercept: BoatRecipe.RHYTHM.intercept,
+          minimum: BoatRecipe.RATES[0],
+          maximum: BoatRecipe.RATES[1],
+        },
+      },
+    };
   }
 
   /**
-   * Bind a native rowing course to the film second it starts. The boat holds
-   * its initial pose until then. On still water it also holds its final
-   * placement and every socket strictly beyond the course. Pass the two
-   * returned callbacks directly to the prop adapter.
-   *
-   * @param ride The result of rowing a native course with this producer.
-   * @param start Film second corresponding to course second zero.
-   * @returns The independently callable root and socket readers in film
-   *   seconds.
-   * @throws {RangeError} If the ride has no native rowing samplers.
+   * The sweep the blade travels entering the water after the catch and leaving
+   * it before the finish, degrees: 7.7 and 14.1, the men's single sculls' catch
+   * and finish slips below 196 N and 98 N of gate force (Holt et al. 2020,
+   * Frontiers in Sports and Active Living 2:589013, Table 1), the source of
+   * `BoatOars.ARC`. Those are sliding-seat boats; a fixed thwart's slips no
+   * source read gives, so on a rowboat this is a provisional value.
    */
-  export function bind(
-    ride: IRowRide,
-    start: number,
-  ): AutoMovieEngineRigidCarrierSample.IBinding {
-    const source: IRowing | undefined = ride.rowing;
-    if (source === undefined)
-      throw new RangeError("A bound rowboat needs a native course.");
-    function clock(seconds: number): number {
-      return Math.max(0, seconds - start);
-    }
-    const holds: AutoMovieEngineRigidCarrierSample.IHold[] = [
-      {
-        from: -Infinity,
-        to: start,
-        contains: (seconds: number): boolean => clock(seconds) === 0,
-      },
-    ];
-    if (source.stillEnd)
-      holds.push({
-        from: start + source.duration,
-        to: Infinity,
-        contains: (seconds: number): boolean =>
-          clock(seconds) > source.duration,
-      });
-    return AutoMovieEngineRigidCarrierSample.bind(
-      source.boat,
-      (
-        seconds: number,
-      ): ReturnType<AutoMovieEngineRigidCarrierSample.IBinding["motion"]> => {
-        const placement: IAutoMovieTransform = source.placement(clock(seconds));
-        return {
-          position: placement.translation,
-          rotation: placement.rotation,
-        };
-      },
-      (id: string, seconds: number): IAutoMovieTransform => {
-        const affordance: AutoMovieArchetypeBoat.Affordance | undefined =
-          AutoMovieArchetypeBoat.AFFORDANCES.find(
-            (known: AutoMovieArchetypeBoat.Affordance): boolean => known === id,
-          );
-        if (affordance === undefined)
-          throw new RangeError(`A boat has no affordance "${id}".`);
-        return source.frame(affordance, clock(seconds));
-      },
-      holds,
-    );
-  }
+  export const SLIP: Readonly<IAutoMovieVehicle.ISlip> = {
+    catch: 7.7,
+    finish: 14.1,
+  };
 
   /**
    * The distance the boat covers each stroke, metres, a provisional value: no

@@ -249,12 +249,13 @@ function tripled(
     points += full ? 2 : 1;
     // 5. Position-Change-Size.
     points += i > maxComf ? i - maxComf : minComf - i;
-  } else if (pitches[k]! === pitches[k + 2]! && e !== g)
+  } else if (pitches[k] === pitches[k + 2] && e !== g)
     // Changing fingers on a repeated note with one intervening note: a half
     // change of zero size.
     points += 1;
   // 7. Three-Four-Five.
-  if ([e, f, g].sort().join("") === "345") points += 1;
+  if ([e, f, g].sort((a: number, b: number): number => a - b).join("") === "345")
+    points += 1;
   return points;
 }
 

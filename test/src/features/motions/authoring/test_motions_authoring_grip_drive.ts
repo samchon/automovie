@@ -155,7 +155,7 @@ export async function test_motions_authoring_grip_drive(): Promise<void> {
     TestValidator.equals(
       `${mechanism.type} lasts its defaults key`,
       AutoMovieMotionHumanGrip.duration(context, { mechanism }),
-      AutoMovieMotionHumanDefaults.value(context, { key: `drive.${mechanism.type}` })
+      AutoMovieMotionHumanDefaults.number(context, { key: `drive.${mechanism.type}` })
         .value,
     );
 

@@ -27,16 +27,17 @@ import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
 /**
- * A carry keeps a held prop in its hand over a window, claims that hand's
- * digits, and, kept upright, turns a goal-led hand the least about its grip so
- * the prop's own up meets the world's.
+ * A carry keeps a held prop in its hand over a window without claiming that
+ * hand's channel, and, kept upright, turns a goal-led hand the least about its
+ * grip so the prop's own up meets the world's.
  *
- * On an m-average performer holding a tray in the right hand at an offset
- * tilted 25 degrees about the hand's X, over a reach's phases (approach 0.6 s,
- * hold 0.5 s, release 0.4 s) carried from `approach` to `release`:
+ * Scenarios, on an m-average performer holding a tray in the right hand at an
+ * offset tilted 25 degrees about the hand's X, over a reach's phases
+ * (approach 0.6 s, hold 0.5 s, release 0.4 s) carried from `approach` to
+ * `release`:
  *
- * 1. The part holds one primitive on `rightHand` over exactly the window, with a
- *    grip window on the tray at the window's shares of the action.
+ * 1. The part writes no channel and holds one grip window of the right hand
+ *    on the tray at exactly the window's shares of the action.
  * 2. It leaves one hold on the right hand from the window's opening share.
  * 3. Turned with the hand it has no modifier; kept upright it has one
  *    `contact`-stage modifier on `rightArm` over the window.
@@ -80,18 +81,13 @@ export async function test_motions_authoring_custody_carry(): Promise<void> {
 
   const turned: IAutoMovieMotionHumanAuthoring.IPart =
     AutoMovieMotionHumanCustody.carry(context, props);
-  TestValidator.equals("one primitive", turned.primitives.length, 1);
-  const primitive = turned.primitives[0]!;
-  TestValidator.equals("hand claimed", primitive.channels, ["rightHand"]);
-  TestValidator.predicate(
-    "window",
-    primitive.from === from && primitive.to === to,
-  );
-  const window = primitive.contacts![0]!;
+  TestValidator.equals("no channel claimed", turned.primitives.length, 0);
+  TestValidator.equals("one grip window", (turned.contacts ?? []).length, 1);
+  const window = turned.contacts![0]!;
   TestValidator.equals(
     "grip on tray",
-    [window.kind, window.support],
-    ["grip", { kind: "prop", subject: "tray" }],
+    [window.part, window.kind, window.support],
+    ["rightHand", "grip", { kind: "prop", subject: "tray" }],
   );
   TestValidator.predicate(
     "grip shares",

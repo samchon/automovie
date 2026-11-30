@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,7 +24,6 @@ import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { AutoMovieMotionHumanBase as HeldBase } from "../internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLeg } from "../internal/AutoMovieMotionHumanLeg";
-import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
 import { hangHands } from "./hangHands";
 
 /*
@@ -278,19 +276,15 @@ export namespace hangBraced {
       void resolution;
       return lowered;
     }
-    const writer: IAutoMovieMotionHumanPrimitive = {
-      channels: ["root", "leftLeg", "rightLeg", "leftArm", "rightArm"],
-      reads: ["root", "trunk", "leftLeg", "rightLeg", "leftArm", "rightArm"],
-      from: 0,
-      to: duration,
-      write: (_posture, seconds, _before, resolution) => posture(seconds, resolution),
-    };
+    // Every second's posture is whole: the entry's trunk and digits with the
+    // root and the four limbs placed, so it is the plan's posture outright.
     return {
-      ...composeMotionHumanAction({
-        base: HeldBase.still(duration, entry, windows(stances, duration)),
-        clock,
-        primitives: [writer],
-      }),
+      ...HeldBase.still(duration, entry, windows(stances, duration)),
+      posture: (
+        seconds: number,
+        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
+        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+      ): IAutoMovieMotionHumanPosture => posture(seconds, resolution),
       defaults: [clearance.use, back.use],
     };
   }

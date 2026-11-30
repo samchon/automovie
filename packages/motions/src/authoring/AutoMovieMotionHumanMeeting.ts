@@ -16,11 +16,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  motionHumanMeetingCue,
-  motionHumanMeetingShare,
-  motionHumanMeetingWait,
-} from "../compose/internal/motionHumanMeetingShare";
+import { motionHumanMeetingCue } from "../compose/internal/motionHumanMeetingCue";
+import { motionHumanMeetingShare } from "../compose/internal/motionHumanMeetingShare";
+import { motionHumanMeetingWait } from "../compose/internal/motionHumanMeetingWait";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../posture/internal/HumanFrame";
 import { HumanHoldMesh } from "../posture/internal/HumanHoldMesh";

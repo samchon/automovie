@@ -13,8 +13,8 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarry,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanCut,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionManner,
@@ -25,23 +25,12 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { loadedWalkPace } from "./loadedWalkPace";
-
-/*
- * The cancel row into standing, putting down or handing over: from the last
- * footfall, inertialized over 0.3 s. Declared before the law, which reads it
- * as it loads.
- */
-const ROW: IAutoMovieMotionHumanInterruptRow = {
-  window: { start: "lastFootfall", end: 1 },
-  kind: "inertialize",
-  entry: 0,
-  blend: 0.3,
-};
 
 /*
  * Walking to a floor point while carrying a load or pushing a wheeled one: a
@@ -68,11 +57,14 @@ const ROW: IAutoMovieMotionHumanInterruptRow = {
  *   height in pushing).
  *
  * The body leans into the load (`AutoMovieMotionHumanBalance.leanInto`): a
- * held load hangs its mass from the holding hands, a pushed cart resists at
- * its handle by its rolling resistance (`carry.rolling`) times its weight.
+ * held load hangs its mass from the holding hands and the trunk tips away from
+ * it about the hips, sideways from a bag or a child, back from a box; a pushed
+ * cart resists at its handle by its rolling resistance (`carry.rolling`)
+ * times its weight, which tips the trunk forward into the push.
  * The holds ride the body's root frame, so a box keeps its width. The load is
  * not a prop yet, so no grip window is declared. Events: `held`, when the
- * loaded hands have their holds, and `lastFootfall`, the walk's closing step. An overlay may take the head and, under a one-hand or
+ * loaded hands have their holds, and the walk's own (its footfalls, the
+ * closing step `lastFootfall`, `arrive`). An overlay may take the head and, under a one-hand or
  * hip load, the free arm and hand (the plan's `yields`).
  *
  * Not yet: shoulder straps, backpacks, overhead and head loads, a level tray,
@@ -90,11 +82,16 @@ export namespace carry {
    * Cancel table: a carry ends into standing, putting down or handing over at
    * its last footfall.
    */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    stand: [ROW],
-    putDown: [ROW],
-    handOver: [ROW],
-  };
+  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
+    AutoMovieMotionHumanCut.table({
+      rows: (["stand", "putDown", "handOver"] as const).map(
+        (target: "stand" | "putDown" | "handOver"): IAutoMovieMotionHumanCut.IRow => ({
+          target,
+          window: { start: "lastFootfall", end: 1 },
+          blend: 0.3,
+        }),
+      ),
+    });
 
   /*
    * Plan a carry.
@@ -141,17 +138,13 @@ export namespace carry {
     };
     const routed: IAutoMovieMotionHumanBase.IRouted =
       AutoMovieMotionHumanBase.route(context, route);
+    // The hold grows in over the ramp, never past half the walk's steps.
     const ramp: number = Math.min(read("carry.ramp"), routed.lastFootfall / 2);
     const phases: IAutoMovieMotionHumanPhases<Instant> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [
           { name: "lift", length: ramp, fixed: true, event: false },
-          { name: "held", length: routed.lastFootfall - ramp, fixed: true },
-          {
-            name: "lastFootfall",
-            length: routed.seconds - routed.lastFootfall,
-            fixed: true,
-          },
+          { name: "held", length: routed.seconds - ramp, fixed: true },
         ],
       });
 
@@ -200,7 +193,7 @@ export namespace carry {
                 context.body.profile.mass *
                 AutoMovieEngineGravity.STANDARD,
             },
-            at: { type: "root" },
+            at: between(holds),
           }
         : {
             type: "weight",
@@ -213,6 +206,7 @@ export namespace carry {
         force,
         from: "start",
         to: "end",
+        by: "trunk",
       });
 
     // The head and an arm no load holds are the walk's to yield, as a walk's
@@ -221,17 +215,15 @@ export namespace carry {
       how === "oneHand" || how === "hip"
         ? [loaded === "left" ? "right" : "left"]
         : [];
-    return {
-      ...AutoMovieMotionHumanAuthoring.act(context, {
+    return AutoMovieMotionHumanAuthoring.act(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.travel(context, {
+        ...route,
         phases,
-        base: AutoMovieMotionHumanBase.travel(context, {
-          ...route,
-          phases,
-          from: "start",
-          to: "end",
-        }),
-        parts: [reach, lean, AutoMovieMotionHumanAuthoring.part({ defaults: uses })],
+        from: "start",
+        to: "end",
       }),
+      parts: [reach, lean, AutoMovieMotionHumanAuthoring.part({ defaults: uses })],
       yields: [
         "head",
         ...free.flatMap(
@@ -241,14 +233,14 @@ export namespace carry {
           ],
         ),
       ],
-    };
+    });
   }
 }
 
 /*
  * The carry's instants.
  */
-type Instant = "start" | "lift" | "held" | "lastFootfall" | "end";
+type Instant = "start" | "lift" | "held" | "end";
 
 /*
  * One loaded hand's hold.
@@ -352,6 +344,31 @@ function places(
       ];
     }
   }
+}
+
+/*
+ * The point midway between two handholds in the body's root frame: where a
+ * handle bar held in both hands takes the cart's resistance.
+ */
+function between(holds: readonly IHold[]): IAutoMovieMotionFrameTarget {
+  const at: IAutoMovieVector3[] = holds.map(
+    (hold: IHold): IAutoMovieVector3 =>
+      hold.target.type === "offset"
+        ? hold.target.transform.position
+        : { x: 0, y: 0, z: 0 },
+  );
+  return {
+    type: "offset",
+    of: { type: "root" },
+    transform: {
+      position: {
+        x: at.reduce((sum: number, p: IAutoMovieVector3): number => sum + p.x, 0) / at.length,
+        y: at.reduce((sum: number, p: IAutoMovieVector3): number => sum + p.y, 0) / at.length,
+        z: at.reduce((sum: number, p: IAutoMovieVector3): number => sum + p.z, 0) / at.length,
+      },
+      rotation: IDENTITY,
+    },
+  };
 }
 
 /*

@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanTrace,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -24,10 +26,9 @@ import { HumanTracePath } from "../compose/internal/HumanTracePath";
 import { motionHumanTrace } from "../compose/internal/motionHumanTrace";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
-import { poseBones } from "../posture/internal/poseBones";
-import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { humanFrameScope } from "./internal/humanFrameScope";
 
 /**
  * Moves a hand surface along a path: writing, wiping, sawing, stirring, a
@@ -387,10 +388,8 @@ function holdAt(
   before: IAutoMovieMotionHumanPrimitive.Reader,
 ): IHeld {
   const posture: IAutoMovieMotionHumanPosture = before(from);
-  const bones: ReturnType<typeof poseBones> = poseBones(
-    context.body,
-    resolveHumanPosture(context.body, posture),
-  );
+  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    humanFrameScope.posed(context.body, posture);
   const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
     target,
     seconds: from,

@@ -1,36 +1,81 @@
-import type { IAutoMovieMotionClock } from "@automovie/interface";
-import {
-  give
-} from "../../../../../packages/motions/src/reaction/internal/give";
+import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGive,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { give } from "../../../../../packages/motions/src/reaction/internal/give";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { throwsError } from "../../internal/throwsError";
 
 /**
- * Check the give clock and admissible intensity.
+ * The give law's timetable, its head turned away from the contact, and its
+ * admissible intensity.
  *
- * Scenarios:
+ * Scenarios, on a standing performer:
  *
- * 1. At normal intensity, reach the stroke at 0.12 s, relax at 0.27 s and
- *    finish at 0.72 s.
- * 2. Refuse intensity zero and intensity 1.5.
+ * 1. A give peaks at 0.12 s, relaxes at 0.27 s and ends at 0.72 s, for the
+ *    head and for the trunk alike.
+ * 2. A slap from the performer's left turns the head to the right at the
+ *    peak, and one from the right turns it to the left (mirror relation).
+ * 3. Intensities 0 and 1.5 are refused on `intensity`.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the timetable cues and rejected intensities.
- * @evidence contracts/development/testing.md#behavioral-verification The timetable asserts the three transition seconds and rejects intensity outside its interval.
- * @evidence contracts/development/testing.md#independent-expectations The fixed rise, hold and recovery of 0.12, 0.15 and 0.45 s give the expected cumulative times.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the timetable cues, the turn's side and the rejected intensities.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans the give law through its public plan and reads its events, duration, head yaw and refusals.
+ * @evidence contracts/development/testing.md#independent-expectations The rise, hold and return of 0.12, 0.15 and 0.45 s give the cumulative times; a turn away from a contact on one side has the opposite yaw of the contact's side.
  */
-export function test_motions_reaction_give(): void {
-  const clock: IAutoMovieMotionClock = give.timetable(0.8);
+export async function test_motions_reaction_give(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  function plan(params: IAutoMovieMotionHumanGive.IParams): IAutoMovieMotionHumanActionPlan {
+    return give.plan(motionActionContext(body, params, { seed: "give" }));
+  }
+  function seconds(planned: IAutoMovieMotionHumanActionPlan, name: string): number {
+    const event: IAutoMovieMotionEvent | undefined = planned.events.find(
+      (e: IAutoMovieMotionEvent): boolean => e.name === name,
+    );
+    return event === undefined ? NaN : event.share * planned.duration;
+  }
+  for (const part of ["head", "trunk"] as const) {
+    const planned: IAutoMovieMotionHumanActionPlan = plan({ part });
+    TestValidator.predicate(
+      `the ${part}'s give and its return`,
+      nclose(seconds(planned, "stroke"), 0.12) &&
+        nclose(seconds(planned, "relax"), 0.27) &&
+        nclose(planned.duration, 0.72),
+    );
+  }
+  // The head's twist at the peak, from a slap on each side at head height.
+  function twist(x: number): number {
+    const planned: IAutoMovieMotionHumanActionPlan = plan({
+      target: {
+        kind: "point",
+        frame: "world",
+        at: { x, y: body.measure.stature * 0.93, z: 0.3 },
+      },
+    });
+    const peak = planned.posture(0.2);
+    return (peak.joints.neck?.[2] ?? 0) + (peak.joints.head?.[2] ?? 0);
+  }
+  const fromLeft: number = twist(0.5);
+  const fromRight: number = twist(-0.5);
   TestValidator.predicate(
-    "the give and its return",
-    nclose(clock.at("stroke"), 0.12, 1e-12) &&
-      nclose(clock.at("relax"), 0.27, 1e-12) &&
-      nclose(clock.duration, 0.72, 1e-12),
+    "a slap turns the head away from its side, mirrored",
+    fromLeft !== 0 &&
+      Math.sign(fromLeft) === -Math.sign(fromRight) &&
+      nclose(Math.abs(fromLeft), Math.abs(fromRight), 1),
   );
-  TestValidator.predicate(
-    "out of range",
-    throwsError(() => give.timetable(1.5)) &&
-      throwsError(() => give.timetable(0)),
-  );
+  function refusal(make: () => unknown): AutoMovieMotionHumanRefusal | undefined {
+    try {
+      make();
+    } catch (error: unknown) {
+      if (error instanceof AutoMovieMotionHumanRefusal) return error;
+    }
+    return undefined;
+  }
+  TestValidator.equals("intensity 0", refusal(() => plan({ intensity: 0 }))?.axis, "intensity");
+  TestValidator.equals("intensity 1.5", refusal(() => plan({ intensity: 1.5 }))?.axis, "intensity");
 }

@@ -428,15 +428,25 @@ export namespace AutoMovieMotionHumanArmPlanned {
       }
       laid = lay(chosen);
     } else {
-      // Only the latest reading is kept: the search reads each choice once,
-      // and the choice it takes, read again, is often that latest one; a
-      // kept reading of every choice would hold every course it laid.
-      let latest: { key: string; trial: ITrial } | undefined;
+      // Three readings are kept, the only ones the plan reads again: the
+      // latest, the preferred values (read first, and taken again where no
+      // other value admits) and the latest admitted choice (the search's
+      // answer, which its bisection reads before the refused points it ends
+      // on). A kept reading of every choice would hold every course it laid.
+      const kept: Map<string, ITrial> = new Map();
+      const preferredKey: string = JSON.stringify([
+        ...motionHumanArmPlannedChoice.preferred(families),
+      ]);
+      let latestKey: string | undefined;
+      let admittedKey: string | undefined;
+      const keyOf = (choice: ReadonlyMap<string, readonly number[]>): string =>
+        JSON.stringify([...choice]);
       const trial = (
         choice: ReadonlyMap<string, readonly number[]>,
       ): ITrial => {
-        const key: string = JSON.stringify([...choice]);
-        if (latest?.key === key) return latest.trial;
+        const key: string = keyOf(choice);
+        const known: ITrial | undefined = kept.get(key);
+        if (known !== undefined) return known;
         let found: ITrial;
         const reading: IChosen = readAt(choice);
         try {
@@ -448,7 +458,11 @@ export namespace AutoMovieMotionHumanArmPlanned {
           if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
           found = { chosen: reading, laid: undefined, refused: error };
         }
-        latest = { key, trial: found };
+        latestKey = key;
+        kept.set(key, found);
+        for (const held of [...kept.keys()])
+          if (held !== latestKey && held !== preferredKey && held !== admittedKey)
+            kept.delete(held);
         return found;
       };
       // The course is admitted where it is laid admitted, or where its
@@ -518,8 +532,11 @@ export namespace AutoMovieMotionHumanArmPlanned {
             )
           : motionHumanArmPlannedChoice(
               families,
-              (choice: ReadonlyMap<string, readonly number[]>): boolean =>
-                admitted(trial(choice)),
+              (choice: ReadonlyMap<string, readonly number[]>): boolean => {
+                const admits: boolean = admitted(trial(choice));
+                if (admits) admittedKey = keyOf(choice);
+                return admits;
+              },
             ).values;
       for (const [key, family] of families) family.choose(values.get(key)!);
       const taken: ITrial = trial(values);

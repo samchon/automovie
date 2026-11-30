@@ -72,11 +72,11 @@ The part, the subject as given and the distance.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-A margin kept over a window of the act's instants by moving only the named parts' free joints, with held props carried through their holding hands and the defaults' margins when none is stated.
+A margin kept over a window of the act's instants by moving only the named non-arm parts' free joints, with the defaults' margins when none is stated. An arm and its held prop are cleared by the arm planner (`IAutoMovieMotionHumanReach.IArm.keep`), so the keep has no field for them.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The phases, the parts, the held props, the subjects, the margin and the two instants.
+The phases, the parts, the subjects, the margin and the two instants.
 
 # src/motion/IAutoMovieMotionHumanClearance.ts#IAutoMovieMotionHumanClearance.IPoint
 

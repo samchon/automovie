@@ -67,3 +67,13 @@ A law that declares a physical balance window passes it on whole: its part, weig
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 One field, the existing `Window`; the never-present `phases` keeps the two keep forms apart.
+
+# src/motion/IAutoMovieMotionHumanBalance.ts#IAutoMovieMotionHumanBalance.ILeanInto
+
+## @evidence contracts/development/design.md#principled-representation
+
+A lean into a force is the force, the window and what leans. The same moment balance about the ankles is met by carrying the whole body over the floor (a push, a pull, a ladder steadied) or by tipping the head, arms and trunk about the hips (a bag held at the side leans the trunk away, Zhang, Ye and Wang 2010), so the strategy is one closed choice on the same force rather than a second command.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The phases, the force and two instants, plus one optional choice with a stated default (`root`).

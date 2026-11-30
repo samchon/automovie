@@ -22,6 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChain } from "../compose/internal/motionHumanChain";
+import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import { motionHumanClearanceSubjects } from "../compose/internal/motionHumanClearanceSubjects";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../posture/internal/HumanBoneGroups";
@@ -143,17 +144,22 @@ export namespace AutoMovieMotionHumanClearance {
    * it is, so the modifier changes nothing where nothing is broken. Skill and
    * seed change nothing.
    *
+   * The modifier declares the channels its chains write (`trunk` for the
+   * spine, `head` for the neck and the head, a leg for its thigh and below),
+   * and each second resolves and poses only the bones it measures and moves,
+   * so its cost grows with the kept parts, not with the body.
+   *
    * An arm is not kept clear here: a modifier after the arm's plan could not
-   * reach the planned trajectory, so the arm keeps its clearance through the
-   * planner, by `AutoMovieMotionHumanReach.arm`'s `keep`, which also clears a
-   * held prop.
+   * reach the planned trajectory, so the arm and the prop it holds keep their
+   * clearance through the planner, by `AutoMovieMotionHumanReach.arm`'s
+   * `keep`.
    *
    * Refuses with `parameter` (axis `parts`) for an arm's bone or a bone with
-   * no free chain (the hips) or no collider, and (axis `held`) for a held
-   * prop; with `participant` (axis `subjects`) as `query` does; and with
-   * `reach` (axis `parts`) at a second where no pose within the joint ranges
-   * keeps the margin, or where only moving a leg held by its goal (a planted
-   * or placed foot) would, which would break the act's contact.
+   * no free chain (the hips) or no collider; with `participant` (axis
+   * `subjects`) as `query` does; and with `reach` (axis `parts`) at a second
+   * where no pose within the joint ranges keeps the margin, or where only
+   * moving a leg held by its goal (a planted or placed foot) would, which
+   * would break the act's contact.
    *
    * @param context The occurrence's context.
    * @param props The phases, the parts, the subjects, the margin and the window.
@@ -173,14 +179,6 @@ export namespace AutoMovieMotionHumanClearance {
         value: arm,
         reason: `the ${arm} moves on the arm planner's trajectory, which a clearance modifier after it cannot reach`,
         fix: "keep the arm clear through `Reach.arm`'s `keep`",
-      });
-    if (props.held !== undefined && props.held.length !== 0)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "held",
-        value: props.held[0]!,
-        reason: `${props.held[0]} rides the hand that holds it, on the arm planner's trajectory, which a clearance modifier after it cannot reach`,
-        fix: "keep the held prop clear through `Reach.arm`'s `keep` with `held`",
       });
     const carriers: ReadonlySet<AutoMovieHumanoidBone> = HumanColliders.bones(
       context.body,
@@ -217,11 +215,33 @@ export namespace AutoMovieMotionHumanClearance {
         return {
           part,
           prepared: motionHumanChain.prepare(context.body, bones),
-          channel: leg === null ? (part === "head" || part === "neck" ? "head" : "trunk") : `${side!}Leg`,
           limb: leg === null ? undefined : `${side!}Leg`,
         };
       },
     );
+    // The bones measured each second: the parts and the own bones they keep
+    // clear of. The bones posed: those, and every chain with its parent.
+    const measured: ReadonlySet<AutoMovieHumanoidBone> =
+      new Set<AutoMovieHumanoidBone>([
+        ...props.parts,
+        ...props.subjects.flatMap(
+          (
+            subject: IAutoMovieMotionHumanClearance.Subject,
+          ): readonly AutoMovieHumanoidBone[] =>
+            subject.type === "own" ? subject.bones : [],
+        ),
+      ]);
+    const scope: IKeptScope = {
+      requested: new Set<AutoMovieHumanoidBone>([
+        ...measured,
+        ...chains.flatMap(
+          (chain: IKeptChain): AutoMovieHumanoidBone[] => [
+            ...chain.prepared.requested,
+          ],
+        ),
+      ]),
+      place: HumanColliders.preparePlaced(context.body, measured),
+    };
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     function margin(key: IAutoMovieMotionHumanDefault.Key): number {
       const numbered: IAutoMovieMotionHumanDefault.INumbered =
@@ -254,7 +274,12 @@ export namespace AutoMovieMotionHumanClearance {
       name: `clearance.keep ${props.parts.join(" ")}`,
       stage: "clear",
       channels: [
-        ...new Set(chains.map((chain: IKeptChain): AutoMovieMotionHumanChannel => chain.channel)),
+        ...new Set<AutoMovieMotionHumanChannel>(
+          chains.flatMap(
+            (chain: IKeptChain): AutoMovieMotionHumanChannel[] =>
+              chain.prepared.bones.map(motionHumanChannel),
+          ),
+        ),
       ],
       influence: {
         from: props.phases.at(props.from),
@@ -266,7 +291,15 @@ export namespace AutoMovieMotionHumanClearance {
       write: (
         write: IAutoMovieMotionHumanModifier.IWrite,
       ): IAutoMovieMotionHumanPosture =>
-        kept(context, props.subjects, margins, chains, write.posture, write.seconds),
+        kept(
+          context,
+          props.subjects,
+          margins,
+          chains,
+          scope,
+          write.posture,
+          write.seconds,
+        ),
     };
     return AutoMovieMotionHumanAuthoring.part({
       modifiers: [modifier],
@@ -282,14 +315,22 @@ export namespace AutoMovieMotionHumanClearance {
 }
 
 /*
- * A kept part: its bone, its chain of free joints, the channel the chain
- * writes and, for a leg, the limb whose goal holds it.
+ * A kept part: its bone, its chain of free joints and, for a leg, the limb
+ * whose goal holds it.
  */
 interface IKeptChain {
   part: AutoMovieHumanoidBone;
   prepared: motionHumanChain.IPrepared;
-  channel: AutoMovieMotionHumanChannel;
   limb: AutoMovieHumanLimb | undefined;
+}
+
+/*
+ * What `keep` reads each second, prepared once: the bones it resolves and
+ * poses, and the placer of the measured bones' colliders.
+ */
+interface IKeptScope {
+  requested: ReadonlySet<AutoMovieHumanoidBone>;
+  place: ReturnType<typeof HumanColliders.preparePlaced>;
 }
 
 /*
@@ -316,6 +357,7 @@ function kept(
   subjects: readonly IAutoMovieMotionHumanClearance.Subject[],
   margins: readonly number[],
   chains: readonly IKeptChain[],
+  scope: IKeptScope,
   posture: IAutoMovieMotionHumanPosture,
   seconds: number,
 ): IAutoMovieMotionHumanPosture {
@@ -332,16 +374,22 @@ function kept(
     );
   let now: IAutoMovieMotionHumanPosture = posture;
   for (let round: number = 0; ; ++round) {
-    const own: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(
+    // Only the bones measured and moved are fitted and posed.
+    const own: readonly IAutoMovieMotionHumanColliders.IPlaced[] = scope.place(
+      poseBones(
         context.body,
-        poseBones(
+        resolveHumanPosture.seeded(
           context.body,
-          resolveHumanPosture(context.body, now),
+          now,
           undefined,
-          HumanColliders.bones(context.body),
-        ),
-      );
+          {},
+          undefined,
+          scope.requested,
+        ).pose,
+        undefined,
+        scope.requested,
+      ),
+    );
     let worst:
       | {
           chain: IKeptChain;

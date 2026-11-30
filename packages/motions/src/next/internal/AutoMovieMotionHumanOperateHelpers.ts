@@ -127,16 +127,10 @@ export namespace AutoMovieMotionHumanOperateHelpers {
    * Keep both of a walker's hands on a moving implement's two handles, as a
    * ploughman holds a walking plough.
    *
-   * The base walk owns the steps and the handles stay on the posed implement.
-   * The overlay acquires both handles and releases them over equal authored
-   * intervals, each hand's goal on its handle's actual moving frame by the
-   * shared rider hold (`HumanMountRider.hold`, `HumanRideHands`), the same fit
-   * the lead and the driving lines use, and both arms laid on one planned
-   * course (`courseArmGoal`) so neither changes branch as the handles move.
-   *
-   * The author gives the total `seconds`; the hands take the handles and let go
-   * in `transition` seconds each, together less than `seconds`; no natural
-   * value is defined (provisional).
+   * An overlay on the walk, which keeps the steps: each hand grips its handle
+   * where the implement has it at every second (`AutoMovieMotionHumanGrip.on`)
+   * over the first `transition` seconds, holds it, and lets go over the last
+   * `transition` seconds of `duration`.
    */
   export const holdHandles: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHoldHandles> =
     HumanHoldHandlesLaw;

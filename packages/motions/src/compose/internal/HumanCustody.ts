@@ -152,28 +152,42 @@ export namespace HumanCustody {
   }
 
   /*
-   * A slack tie from a worn prop to another bone, as the performance keeps it:
-   * the tie's far end must be a performer's bone.
+   * A slack tie from a worn prop, as the performance keeps it: to the
+   * wearer's bone (a link target), to a prop's site (a chair's back rail) or
+   * to a world point.
    *
    * Throws a `parameter` refusal on `bond.to` for any other frame.
    */
   export function link(
     bond: IAutoMovieMotionHumanCustody.IBond,
   ): IAutoMovieMotionPropWear.Link {
-    if (bond.to.type !== "link")
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "bond.to",
-        value: bond.to.type,
-        feasible: { kind: "alternatives", values: ["link"] },
-        reason: "a worn prop is tied only to a performer's bone",
-        fix: "tie the prop to a bone with a link target",
-      });
-    return {
-      type: "bone",
-      bone: bond.to.link as AutoMovieHumanoidBone,
-      slack: bond.length,
-    };
+    const to: IAutoMovieMotionFrameTarget = bond.to;
+    if (to.type === "link")
+      return {
+        type: "bone",
+        bone: to.link as AutoMovieHumanoidBone,
+        slack: bond.length,
+      };
+    if (to.type === "site" && to.entity !== undefined)
+      return {
+        type: "target",
+        target: { kind: "prop", subject: to.entity, point: to.site },
+        slack: bond.length,
+      };
+    if (to.type === "world")
+      return {
+        type: "target",
+        target: { kind: "point", at: to.transform.position, frame: "world" },
+        slack: bond.length,
+      };
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "bond.to",
+      value: to.type,
+      feasible: { kind: "alternatives", values: ["link", "site", "world"] },
+      reason: "a worn prop is tied to a bone, a prop's site or a world point",
+      fix: "tie the prop to a bone with a link target, a prop's site or a world point",
+    });
   }
 
   /*

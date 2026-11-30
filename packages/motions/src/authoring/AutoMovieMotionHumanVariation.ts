@@ -283,12 +283,18 @@ export namespace AutoMovieMotionHumanVariation {
     );
     const u: number =
       context.random(`variation/${props.key}/choice`).float(0) * total;
+    // The first option whose running weight passes the draw; the last when
+    // rounding leaves the draw at the total.
     let below: number = 0;
-    const picked: IAutoMovieMotionHumanVariation.IOption =
-      props.options.find(
-        (o: IAutoMovieMotionHumanVariation.IOption): boolean =>
-          u < (below += o.weight),
-      ) ?? props.options.at(-1)!;
+    let picked: IAutoMovieMotionHumanVariation.IOption =
+      props.options[props.options.length - 1]!;
+    for (const option of props.options) {
+      below += option.weight;
+      if (u < below) {
+        picked = option;
+        break;
+      }
+    }
     return {
       value: picked.value,
       use: { key: props.key, value: picked.value, source: props.source },

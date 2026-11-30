@@ -249,8 +249,8 @@ export namespace AutoMovieMotionHumanOperate {
   /**
    * Keeping both of a walker's hands on a moving implement's two handles, as a
    * ploughman holds a walking plough. Perform it over a walk: the walk owns the
-   * steps, and the hands take the handles and let them go over equal authored
-   * intervals.
+   * steps, and each hand grips its moving handle over the first `transition`
+   * seconds and lets go over the last.
    */
   export import holdHandles = AutoMovieMotionHumanOperateHelpers.holdHandles;
 

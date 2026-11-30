@@ -1,8 +1,6 @@
-import {
-  climbStairsPrints
-} from "../../../../../packages/motions/src/compose/stairs/climbStairsPrints";
 import { TestValidator } from "@nestia/e2e";
 
+import { climbStairsPrints } from "../../../../../packages/motions/src/compose/stairs/climbStairsPrints";
 import { nclose } from "../../internal/nclose";
 
 /** Sixteen rounding units cover the tread offsets at the largest expected span. */
@@ -23,7 +21,7 @@ const ROUNDING: number = 16 * Number.EPSILON * 1.5;
  * @evidence contracts/development/testing.md#behavioral-verification Calls the footprint helper for two approach directions and both regular and final landing cases.
  * @evidence contracts/development/testing.md#independent-expectations On a 0.25 m tread a 0.125 m sole plus twice 0.0625 m clearance fits exactly at center. An oversized sole chooses the respective edge and can extend on the last landing.
  */
-export function test_motions_terrain_climb_stairs_heel(): void {
+export function test_motions_compose_stairs_heel(): void {
   const flight: climbStairsPrints.IRun = { first: 0.5, count: 3, tread: 0.25 };
   const margin: number = 0.0625;
   TestValidator.predicate(

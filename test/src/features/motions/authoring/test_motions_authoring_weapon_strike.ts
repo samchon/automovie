@@ -56,7 +56,8 @@ const PEAK: IAutoMovieMotionHumanVariation.IRange = {
  * 3. A `miss` names `passed` instead of `contact`, and a `feint` names `shown`;
  *    neither offers a weapon.
  * 4. Refusals: instants out of order (`from`), a left-hand surface on the right
- *    arm (`effector`), a direction out of the surface (`through`), a feint
+ *    arm and a held weapon with a `stop` (`effector`), a direction out of the
+ *    surface (`through`), a feint
  *    share of 1 (`outcome.share`), a miss clearance of 0 (`outcome.clearance`)
  *    and an impact share of 1.5 (`impact`).
  * 5. The same props give the same events and the same arm posture at three
@@ -169,6 +170,11 @@ export async function test_motions_authoring_weapon_strike(): Promise<void> {
       "effector",
       () =>
         strike({ type: "land" }, { effector: { type: "hand", side: "left" } }),
+    ],
+    [
+      "effector",
+      () =>
+        strike({ type: "stop" }, { effector: { type: "held", prop: "stick" } }),
     ],
     ["through", () => strike({ type: "land" }, { through: { x: 0, y: 1, z: 0 } })],
     ["outcome.share", () => strike({ type: "feint", share: 1 })],

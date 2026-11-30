@@ -383,10 +383,19 @@ export namespace AutoMovieMotionHumanWeapon {
         value: effector.type,
         feasible: {
           kind: "alternatives",
-          values: leg ? ["foot", "knee"] : ["hand", "elbow", "forearm"],
+          values: leg ? ["foot", "knee"] : ["hand", "elbow", "forearm", "held"],
         },
         reason: `the ${limb} strikes with its own surfaces, not a ${effector.type}${"side" in effector ? ` on the ${effector.side}` : ""}`,
         fix: `name a surface of the ${limb}`,
+      });
+    if (props.outcome.type === "stop" && effector.type === "held")
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "effector",
+        value: effector.type,
+        feasible: { kind: "alternatives", values: ["hand", "elbow", "forearm"] },
+        reason: "a stopped strike offers its limb's capsules as the weapon, and a held weapon has none yet",
+        fix: "use land, whose contact is authored, for a held weapon's blow",
       });
     const through: IAutoMovieVector3 = props.through ?? STRAIGHT;
     if (!(AutoMovieEngineVector3.length(through) > 0 && through.y < 0))
@@ -694,6 +703,8 @@ function carries(
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanEffector,
 ): boolean {
+  // A held weapon's site strikes from the arm that holds it.
+  if (effector.type === "held") return !leg;
   if (!("side" in effector) || effector.side !== side) return false;
   return leg
     ? effector.type === "foot" || effector.type === "knee"

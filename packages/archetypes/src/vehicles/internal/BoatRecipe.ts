@@ -184,6 +184,16 @@ export namespace BoatRecipe {
   export const RATES: readonly [number, number] = [26, 36.5];
 
   /*
+   * Kleshnev's rhythm, the drive's share of the stroke cycle linear in the
+   * stroke rate, 0.84 r + 25.1 percent (ISBS 1996, p. 321): the share per stroke
+   * a minute and the share at none.
+   */
+  export const RHYTHM: Readonly<{ slope: number; intercept: number }> = {
+    slope: 0.0084,
+    intercept: 0.251,
+  };
+
+  /*
    * The stroke rate at a speed.
    *
    * @param speed The boat's speed, metres per second.
@@ -202,6 +212,6 @@ export namespace BoatRecipe {
    */
   export function drive(strokes: number): number {
     const r: number = Math.min(Math.max(strokes, RATES[0]), RATES[1]);
-    return (0.84 * r + 25.1) / 100;
+    return RHYTHM.slope * r + RHYTHM.intercept;
   }
 }

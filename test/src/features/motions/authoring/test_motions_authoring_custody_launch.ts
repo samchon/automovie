@@ -27,12 +27,12 @@ import { vclose } from "../../internal/vclose";
  * A launch ends the hand's grip at the release and records the prop leaving
  * from where the hand shows it, on the parabola that reaches the aim.
  *
- * On an m-average performer holding a ball in the right hand, over a reach's
- * phases (approach 0.5 s, hold 0.2 s, release 0.4 s) released at `contact`, the
- * posture read as the entry's:
+ * Scenarios, on an m-average performer holding a ball in the right hand, over
+ * a reach's phases (approach 0.5 s, hold 0.2 s, release 0.4 s) released at
+ * `contact`, the posture read as the entry's:
  *
- * 1. The part's primitive claims `rightHand` from the start to the release, and
- *    its grip window on the ball ends at the release's share.
+ * 1. The part claims no channel; its right hand's grip window on the ball runs
+ *    from the start to the release's share.
  * 2. Aimed at a world point 6 m ahead and 1 m up, reached in 0.8 s, the record
  *    leaves at the release second from the ball's displayed point, and its
  *    velocity carries the ball to the target in 0.8 s under gravity: point +
@@ -94,16 +94,13 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
         seconds: 0.8,
       },
     });
-  const primitive = aimed.primitives[0]!;
+  const window = aimed.contacts![0]!;
   TestValidator.predicate(
-    "hand to the release",
-    primitive.channels[0] === "rightHand" &&
-      primitive.from === 0 &&
-      primitive.to === release,
-  );
-  TestValidator.predicate(
-    "grip ends at the release",
-    primitive.contacts![0]!.to === release / phases.duration,
+    "the right hand's grip window, claiming no channel, ends at the release",
+    aimed.primitives.length === 0 &&
+      window.part === "rightHand" &&
+      window.from === 0 &&
+      window.to === release / phases.duration,
   );
   const record: IAutoMovieMotionPropLaunch = launched(aimed).resolve(reader);
   TestValidator.predicate("release second", record.seconds === release);

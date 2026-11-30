@@ -418,4 +418,50 @@ export namespace IAutoMovieMotionHumanBase {
     /** Seconds from the first step to the last heel strike. */
     lastFootfall: number;
   }
+
+  /**
+   * A floor posture a lie down passes through or ends in: one of the lying
+   * and sitting positions, or a posture on the way (`sit` on the floor with
+   * the knees up, `kneel`, `quadruped` on hands and knees).
+   */
+  export type FloorPosture =
+    | IAutoMovieMotionHumanLieDown.Position
+    | "sit"
+    | "kneel"
+    | "quadruped";
+
+  /**
+   * One stage of a lie down: the floor posture the body arrives in at an
+   * instant.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IFloorStage<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The floor posture. */
+    posture: FloorPosture;
+
+    /** The instant the body arrives in it. */
+    at: Instant;
+  }
+
+  /**
+   * A lie down onto the floor, from standing, kneeling or crouched over the
+   * hands (`AutoMovieMotionHumanBase.lieDown`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ILieDown<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases; the base lasts as long as they do. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The instant the body starts down from its entry. */
+    from: Instant;
+
+    /**
+     * The floor postures in order, at least one, at rising instants after
+     * `from`; the last is the position the body lies or sits in, held to the
+     * act's end.
+     */
+    route: readonly IFloorStage<Instant>[];
+  }
 }
