@@ -53,22 +53,18 @@ export function wardrobeSleeve(
     middle.rotation,
     { x: 0, y: 0, z: 1 },
   );
+  const clearance: number = Math.max(
+    2 * context.body.measure.upperArmRadius,
+    0.55 * context.body.measure.hand,
+  );
   if (
     depth <= 0 ||
     AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.scale(delta, -1 / depth),
       openingOut,
     ) <= 0.999 ||
-    opening.width! <
-      Math.max(
-        2 * context.body.measure.upperArmRadius,
-        0.55 * context.body.measure.hand,
-      ) ||
-    opening.height! <
-      Math.max(
-        2 * context.body.measure.upperArmRadius,
-        0.55 * context.body.measure.hand,
-      )
+    opening.width! < clearance ||
+    opening.height! < clearance
   )
     throw wardrobeHands.refusal(
       "opening",
@@ -92,16 +88,18 @@ export function wardrobeSleeve(
     },
   );
   // A square sleeve leaves the hand's roll around the passage axis free.
+  const fingers: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    openingOut,
+    -1,
+  );
+  const turn = AutoMovieEngineQuaternion.prepareAxisAngle(openingOut);
   const rotations: IAutoMovieQuaternion[] = [
     0, 45, -45, 90, -90, 135, -135, 180,
   ].map(
     (angle: number): IAutoMovieQuaternion =>
       HumanHand.rotation(side, {
-        fingers: AutoMovieEngineVector3.scale(openingOut, -1),
-        palm: AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.fromAxisAngle(openingOut, angle),
-          facing,
-        ),
+        fingers,
+        palm: AutoMovieEngineQuaternion.rotateVector(turn(angle), facing),
       }),
   );
   // One roll serves both ends: the hand keeps its turn about the sleeve's
@@ -116,23 +114,21 @@ export function wardrobeSleeve(
     rotations,
     "the hand cannot pass this sleeve within its posed reach",
   );
-  function endpoint(position: IAutoMovieVector3): IAutoMovieRigidTransform {
-    return { position, rotation };
-  }
-  const crossing: number = CLEAR / (2 * CLEAR + depth);
-  let earlier: number = 0;
-  let later: number = 1;
-  // Invert the monotonic timing curve at the actual axial distance to the opening.
-  for (let step: number = 0; step < 14; ++step) {
-    const middle: number = (earlier + later) / 2;
-    if (AutoMovieEngineMotionSampling.minimumJerkShare(middle) < crossing)
-      earlier = middle;
-    else later = middle;
-  }
+  // Godot's Plane::intersects_segment uses the projected endpoint distances.
+  // The outlet may sit slightly off the opening's normal within its fit limit.
+  const crossing: number =
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(before, middle.position),
+      openingOut,
+    ) /
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(before, after),
+      openingOut,
+    );
   return {
-    before: endpoint(before),
-    after: endpoint(after),
-    passage: (earlier + later) / 2,
+    before: { position: before, rotation },
+    after: { position: after, rotation },
+    passage: AutoMovieEngineMotionSampling.minimumJerkTime(crossing),
   };
 }
 
@@ -153,7 +149,7 @@ export namespace wardrobeSleeve {
      */
     after: IAutoMovieRigidTransform;
     /*
-     * Time share at which the wrist crosses the opening plane.
+     * Time share at which the hand's grip point crosses the opening plane.
      */
     passage: number;
   }
