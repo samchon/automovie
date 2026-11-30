@@ -18,19 +18,27 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionPose,
   IAutoMovieMotionSlot,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieSite,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalShapeRay } from "../physics/AutoMovieEnginePhysicalShapeRay";
+import { physicalShapeBoundsImplementation } from "../physics/internal/physicalShapeBoundsImplementation";
+import { physicalShapeQueryImplementation } from "../physics/internal/physicalShapeQueryImplementation";
 import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
 import { AutoMovieEngineAffordanceArticulation } from "../validation/AutoMovieEngineAffordanceArticulation";
 import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
@@ -161,9 +169,9 @@ export namespace AutoMovieEngineEntity {
    * moves rigidly with that link, and every other part stays where the model
    * has it.
    *
-   * A body part's transform becomes `L(pose) · L(rest)⁻¹ · T`, where `L` is
-   * its link's frame with the root at the origin, `T` the part's transform in
-   * the model (identity when absent) and the rest the pose with every joint at
+   * A body part's transform becomes `L(pose) · L(rest)⁻¹ · T`, where `L` is its
+   * link's frame with the root at the origin, `T` the part's transform in the
+   * model (identity when absent) and the rest the pose with every joint at
    * rest; its scale is kept. The pose's `root` is not applied, so the caller
    * places the drawn model, as a ride's sample places its archetype. The rest
    * frames are solved once per prepared entity and kept.
@@ -198,11 +206,13 @@ export namespace AutoMovieEngineEntity {
       rest = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
       RESTS.set(prepared, rest);
     }
-    const now: Readonly<Record<Link, IAutoMovieRigidTransform>> = prepared.pose({
-      root: ORIGIN,
-      links: pose.links,
-      travels: pose.travels,
-    }).links;
+    const now: Readonly<Record<Link, IAutoMovieRigidTransform>> = prepared.pose(
+      {
+        root: ORIGIN,
+        links: pose.links,
+        travels: pose.travels,
+      },
+    ).links;
     const carriers: Map<string, Link> = new Map();
     for (const body of prepared.entity.bodies)
       for (const part of body.parts) carriers.set(part, body.link);
@@ -231,7 +241,10 @@ export namespace AutoMovieEngineEntity {
                 to.position,
                 AutoMovieEngineQuaternion.rotateVector(
                   turn,
-                  AutoMovieEngineVector3.subtract(own.translation, from.position),
+                  AutoMovieEngineVector3.subtract(
+                    own.translation,
+                    from.position,
+                  ),
                 ),
               ),
               rotation: AutoMovieEngineQuaternion.multiply(turn, own.rotation),
@@ -422,10 +435,13 @@ export namespace AutoMovieEngineEntity {
    * The reader of a planned entity: its root, links and sites at film seconds,
    * its cycles, and proof of rest before the plan begins.
    *
-   * Frames are the prepared entity posed at the plan's pose of the second.
-   * `rate` answers the root's analytic derivatives where the plan has them and
-   * null otherwise, so `AutoMovieEngineMotionFrame.sample` differentiates links
-   * and sites centrally. The plan states no claims: `claims` is empty, and the
+   * Frames are the prepared entity posed at the plan's pose of the second. A
+   * segment face reads the link's own collider at the requested station. Its +Y
+   * is the outward surface normal and its +Z follows the link's axis along the
+   * surface when the two directions are independent. `rate` answers the root's
+   * analytic derivatives where the plan has them and null otherwise, so
+   * `AutoMovieEngineMotionFrame.sample` differentiates links and sites
+   * centrally. The plan states no claims: `claims` is empty, and the
    * performance's ledger answers for occupancy. Rest is proven through any
    * second before `from`, where the plan holds its first pose.
    *
@@ -440,6 +456,21 @@ export namespace AutoMovieEngineEntity {
     const prepared: IAutoMovieEntity.IPrepared<Link, string> = prepare(
       plan.entity,
     );
+    const children: Map<string, Link[]> = new Map();
+    for (const bone of plan.entity.rig.bones) {
+      if (bone.parent === null) continue;
+      const siblings: Link[] = children.get(bone.parent) ?? [];
+      siblings.push(bone.bone);
+      children.set(bone.parent, siblings);
+    }
+    const faces: Map<string, ISegmentColliders> = new Map();
+    for (const body of plan.entity.bodies) {
+      if (children.get(body.link)?.length !== 1) continue;
+      const colliders: ISegmentColliders | undefined = prepareSegmentColliders(
+        body.shapes,
+      );
+      if (colliders !== undefined) faces.set(body.link, colliders);
+    }
     function posed(seconds: number): IAutoMovieEntity.IPosed<Link, string> {
       return prepared.pose(plan.pose(seconds));
     }
@@ -470,41 +501,41 @@ export namespace AutoMovieEngineEntity {
       segment: (
         link: string,
         share: number,
-        face: "front" | "back" | "left" | "right" | undefined,
+        face: IAutoMovieMotionFrameTarget.ISegment["face"],
         seconds: number,
       ): IAutoMovieRigidTransform => {
-        // A face needs the link's collider surface, which a planned
-        // entity's reader does not read; only the axis is answered.
-        if (face !== undefined)
+        const ownChildren: readonly Link[] = children.get(link) ?? [];
+        if (ownChildren.length !== 1)
           throw new RangeError(
-            `Entity ${plan.entity.id} reads no collider surface for ${link}'s ${face}`,
-          );
-        const children: readonly string[] = plan.entity.rig.bones
-          .filter(
-            (bone: IAutoMovieArticulatedRig.IBone<Link>): boolean =>
-              bone.parent === link,
-          )
-          .map(
-            (bone: IAutoMovieArticulatedRig.IBone<Link>): string => bone.bone,
-          );
-        if (children.length !== 1)
-          throw new RangeError(
-            `Entity ${plan.entity.id}'s link ${link} has ${children.length} children, not one to run toward`,
+            `Entity ${plan.entity.id}'s link ${link} has ${ownChildren.length} children, not one to run toward`,
           );
         const frames: Readonly<
           Record<string, IAutoMovieRigidTransform | undefined>
         > = posed(seconds).links;
         const from: IAutoMovieRigidTransform | undefined = frames[link];
-        const to: IAutoMovieRigidTransform = frames[children[0]!]!;
+        const to: IAutoMovieRigidTransform = frames[ownChildren[0]!]!;
         if (from === undefined)
           throw new RangeError(`Entity ${plan.entity.id} has no link ${link}`);
+        const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          to.position,
+          from.position,
+        );
+        if (face !== undefined) {
+          const colliders: ISegmentColliders | undefined = faces.get(link);
+          const surface: IAutoMovieRigidTransform | undefined =
+            colliders === undefined
+              ? undefined
+              : readSegmentFace(colliders, from, axis, share, face);
+          if (surface === undefined)
+            throw new RangeError(
+              `Entity ${plan.entity.id} reads no ${face} collider surface on ${link} at ${share}`,
+            );
+          return surface;
+        }
         return {
           position: AutoMovieEngineVector3.add(
             from.position,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.subtract(to.position, from.position),
-              share,
-            ),
+            AutoMovieEngineVector3.scale(axis, share),
           ),
           rotation: from.rotation,
         };
@@ -530,6 +561,138 @@ export namespace AutoMovieEngineEntity {
 }
 
 type Rotation = Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">;
+
+/* The link-local bounds and distance field retained by the plan's reader. */
+interface ISegmentColliders extends IAutoMoviePhysicalShapeBounds.IResult {
+  read(point: IAutoMovieVector3): { distance: number };
+}
+
+function prepareSegmentColliders(
+  shapes: readonly IAutoMoviePhysicalShape[],
+): ISegmentColliders | undefined {
+  const reads: ReturnType<typeof physicalShapeQueryImplementation.prepare>[] =
+    [];
+  const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
+  const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
+  for (const source of shapes) {
+    if (
+      source.kind !== "box" &&
+      source.kind !== "capsule" &&
+      source.kind !== "hull" &&
+      source.kind !== "sphere"
+    )
+      continue;
+    // Distance readers retain geometry. Copy the admitted body collider so its
+    // local pose and the extent used for tracing come from the same snapshot.
+    const shape: IAutoMoviePhysicalShape = structuredClone(source);
+    try {
+      const bounds: IAutoMoviePhysicalShapeBounds.IResult =
+        physicalShapeBoundsImplementation.physicalShapeBounds(ORIGIN, shape);
+      const axes = ["x", "y", "z"] as const;
+      if (
+        axes.some(
+          (axis): boolean =>
+            !Number.isFinite(bounds.min[axis]) ||
+            !Number.isFinite(bounds.max[axis]) ||
+            bounds.min[axis] >= bounds.max[axis],
+        )
+      )
+        continue;
+      reads.push(physicalShapeQueryImplementation.prepare(ORIGIN, shape));
+      for (const axis of axes) {
+        min[axis] = Math.min(min[axis], bounds.min[axis]);
+        max[axis] = Math.max(max[axis], bounds.max[axis]);
+      }
+    } catch (error) {
+      // An unusable collider cannot supply a face. The link's axis remains
+      // readable, as do any other usable colliders on the same link.
+      if (!(error instanceof RangeError)) throw error;
+    }
+  }
+  if (reads.length === 0) return undefined;
+  return {
+    min,
+    max,
+    read: (point: IAutoMovieVector3): { distance: number } => {
+      let distance: number = Infinity;
+      for (const read of reads)
+        distance = Math.min(distance, read(point, point));
+      return { distance };
+    },
+  };
+}
+
+const FACE_DIRECTIONS: Record<
+  NonNullable<IAutoMovieMotionFrameTarget.ISegment["face"]>,
+  IAutoMovieVector3
+> = {
+  front: { x: 0, y: 0, z: 1 },
+  back: { x: 0, y: 0, z: -1 },
+  left: { x: 1, y: 0, z: 0 },
+  right: { x: -1, y: 0, z: 0 },
+};
+
+/* Trace the station in link coordinates, then place its surface frame. */
+function readSegmentFace(
+  colliders: ISegmentColliders,
+  frame: IAutoMovieRigidTransform,
+  worldAxis: IAutoMovieVector3,
+  share: number,
+  face: NonNullable<IAutoMovieMotionFrameTarget.ISegment["face"]>,
+): IAutoMovieRigidTransform | undefined {
+  // GodotPhysicsDirectSpaceState3D::intersect_ray also finds the hit in the
+  // collider's local coordinates before returning a world point and normal.
+  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.inverse(frame.rotation),
+    worldAxis,
+  );
+  const station: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, share);
+  const outward: IAutoMovieVector3 = FACE_DIRECTIONS[face];
+  const edge: IAutoMovieVector3 =
+    face === "front" || face === "left" ? colliders.max : colliders.min;
+  const reach: number = AutoMovieEngineVector3.dot(
+    outward,
+    AutoMovieEngineVector3.subtract(edge, station),
+  );
+  if (!Number.isFinite(reach) || reach < 0) return undefined;
+  const hit = AutoMovieEnginePhysicalShapeRay.cast(
+    colliders.read,
+    AutoMovieEngineVector3.addScaled(station, outward, reach),
+    AutoMovieEngineVector3.scale(outward, -1),
+    reach,
+  );
+  if (
+    hit === undefined ||
+    !(AutoMovieEngineVector3.dot(hit.normal, outward) > 0)
+  )
+    return undefined;
+  const y: IAutoMovieVector3 = hit.normal;
+  let along: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    axis,
+    y,
+    -AutoMovieEngineVector3.dot(axis, y),
+  );
+  if (AutoMovieEngineVector3.length(along) <= 1e-10) {
+    const reference: IAutoMovieVector3 =
+      Math.abs(y.y) < Math.abs(y.z)
+        ? { x: 0, y: 1, z: 0 }
+        : FACE_DIRECTIONS.front;
+    along = AutoMovieEngineVector3.addScaled(
+      reference,
+      y,
+      -AutoMovieEngineVector3.dot(reference, y),
+    );
+  }
+  const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(along);
+  return compose(frame, {
+    position: hit.point,
+    rotation: AutoMovieEngineMath.quaternionFromBasis(
+      AutoMovieEngineVector3.cross(y, z),
+      y,
+      z,
+    ),
+  });
+}
 
 function admitBodies<Link extends string>(
   bodies: readonly IAutoMovieLinkBody<Link>[],

@@ -10,6 +10,7 @@ export * from "./AutoMovieEnginePhysicalBalance";
 export * from "./AutoMovieEnginePhysicalBalanceTypes";
 export * from "./AutoMovieEnginePhysicalCoupledTargetError";
 export * from "./AutoMovieEnginePhysicalPlayback";
+export * from "./AutoMovieEnginePhysicalShapeRay";
 export * from "./AutoMovieEnginePhysicalSimulation";
 export * from "./AutoMovieEnginePhysicalTracking";
 export * from "./AutoMovieEnginePhysicsCache";

@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionPose,
+  IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -19,7 +20,14 @@ import { TestValidator } from "@nestia/e2e";
 
 import { vclose } from "../../internal/vclose";
 
-type Link = "chassis" | "column" | "knuckle" | "wheel" | "door" | "seatback";
+type Link =
+  | "chassis"
+  | "column"
+  | "knuckle"
+  | "wheel"
+  | "door"
+  | "doorTip"
+  | "seatback";
 type Site = "rim" | "handle" | "seat";
 
 /**
@@ -47,6 +55,11 @@ type Site = "rim" | "handle" | "seat";
  *    root's analytic rate (and null elsewhere, so the engine frame
  *    differentiates a site centrally: the handle moves at the plan's 1 m/s),
  *    its cycle by name, and proves rest only through the plan's start.
+ * 6. A collider tilted 30 degrees about the door's long axis intersects the middle
+ *    station's front ray at its depth divided by cos 30 degrees. The hit and
+ *    its outward normal follow the animated door and the placed car. A valid
+ *    station beyond the panel misses, and a reader keeps its original collider
+ *    extent if the author's record is edited later.
  */
 export function test_engine_entity_pose(): void {
   // 1. Door and handle.
@@ -231,8 +244,8 @@ export function test_engine_entity_pose(): void {
       !reader.restsThrough(2),
   );
 
-  // A segment runs from a link toward its only child; a branching link or a
-  // face is refused.
+  // A segment runs from a link toward its only child. Branching links and
+  // faces without a collider are refused.
   const knuckle3: IAutoMovieRigidTransform = reader.link("knuckle", 3);
   const segment: IAutoMovieRigidTransform =
     AutoMovieEngineMotionFrame.transform(
@@ -255,6 +268,98 @@ export function test_engine_entity_pose(): void {
   TestValidator.predicate(
     "segment along a single child, refusals otherwise",
     vclose(segment.position, knuckle3.position) && refusedBranch && refusedFace,
+  );
+
+  // 6. The tilted face on a posed door.
+  const door: IAutoMovieEntity<Link, Site> = entity();
+  door.rig.bones.push({
+    bone: "doorTip",
+    parent: "door",
+    rest: {
+      translation: { x: 1, y: 0, z: 0 },
+      rotation: IDENTITY,
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    joint: { type: "fixed" },
+  });
+  const panel: IAutoMoviePhysicalShape.IBox = {
+    id: "panel",
+    material: "door",
+    kind: "box",
+    halfExtents: { x: 0.25, y: 0.4, z: 0.2 },
+    transform: {
+      position: { x: 0.5, y: 0, z: 0.1 },
+      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        { x: 1, y: 0, z: 0 },
+        30,
+      ),
+    },
+  };
+  door.bodies[1]!.shapes.push(panel);
+  const faced: IAutoMovieMotionEntityReader = AutoMovieEngineEntity.reader({
+    ...plan,
+    entity: door,
+    pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
+      ...pose({ door: seconds <= 1 ? 0 : 90 }),
+      root: {
+        position: { x: 10, y: 0, z: 20 },
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          90,
+        ),
+      },
+    }),
+  });
+  // The reader's collider frame and bounds must come from one owned snapshot.
+  panel.halfExtents.z = 0.5;
+  panel.transform.position.z = 0.3;
+  const cosine: number = Math.sqrt(3) / 2;
+  const depth: number = 0.1 + 0.2 / cosine;
+  for (const { seconds, point, normal, along } of [
+    {
+      seconds: 1,
+      point: { x: 10 + depth, y: 1, z: 19.5 },
+      normal: { x: cosine, y: -0.5, z: 0 },
+      along: { x: 0, y: 0, z: -1 },
+    },
+    {
+      seconds: 2,
+      point: { x: 9.5, y: 1, z: 20 - depth },
+      normal: { x: 0, y: -0.5, z: -cosine },
+      along: { x: -1, y: 0, z: 0 },
+    },
+  ]) {
+    const frame: IAutoMovieRigidTransform =
+      AutoMovieEngineMotionFrame.transform(
+        { ...scope, reader: (): IAutoMovieMotionEntityReader => faced },
+        { type: "segment", link: "door", share: 0.5, face: "front" },
+        seconds,
+      );
+    TestValidator.predicate(
+      `tilted door face at ${seconds} s`,
+      vclose(frame.position, point, 2e-5) &&
+        vclose(
+          AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+            x: 0,
+            y: 1,
+            z: 0,
+          }),
+          normal,
+          1e-6,
+        ) &&
+        vclose(
+          AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+            x: 0,
+            y: 0,
+            z: 1,
+          }),
+          along,
+          1e-6,
+        ),
+    );
+  }
+  TestValidator.error("a station beyond the collider has no face", () =>
+    faced.segment("door", 0.1, "front", 2),
   );
 }
 

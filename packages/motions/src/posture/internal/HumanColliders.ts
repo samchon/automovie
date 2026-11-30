@@ -1,6 +1,6 @@
 import {
+  AutoMovieEnginePhysicalShapeRay,
   AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -136,17 +136,27 @@ export namespace HumanColliders {
         from: IAutoMovieVector3,
         direction: IAutoMovieVector3,
         reach: number,
-      ): IAutoMovieMotionHumanColliders.IHit | undefined =>
-        castOn(segment, from, direction, reach),
+      ): IAutoMovieMotionHumanColliders.IHit | undefined => {
+        const hit = AutoMovieEnginePhysicalShapeRay.cast(
+          (
+            point: IAutoMovieVector3,
+          ): IAutoMovieMotionHumanColliders.IDistance => segment(point, point),
+          from,
+          direction,
+          reach,
+        );
+        return hit === undefined
+          ? undefined
+          : { point: hit.point, normal: hit.normal, bone: hit.sample.bone };
+      },
     };
   }
   /*
    * The first point of a posed body's colliders along a ray, by sphere tracing:
    * the signed distance at a point is how far the ray may advance without
-   * passing a surface, so each step moves by it until the distance falls within
-   * `CAST_TOLERANCE`. The normal is the distance's gradient there, by central
-   * differences over `CAST_PROBE`. A ray that starts inside the body hits at
-   * its start. A hand surface laid on the trunk takes its place and facing from
+   * passing a surface. The engine's shared ray traces those steps and reads the
+   * distance gradient at a hit. A ray that starts inside the body hits at its
+   * start. A hand surface laid on the trunk takes its place and facing from
    * this, on the colliders themselves.
    * Parameter body: The body.
    * Parameter bones: The posed bones to test, world frame; a segment whose bone is
@@ -154,8 +164,8 @@ export namespace HumanColliders {
    * Parameter from: The ray's start, world metres.
    * Parameter direction: Where it runs; any non-zero vector.
    * Parameter reach: How far it runs, metres.
-   * Returns: The hit, or `undefined` when the ray passes the body within
-   * `reach` or only grazes it for `CAST_STEPS` steps.
+   * Returns: The hit, or `undefined` when the ray misses within its reach or
+   * exhausts the trace step budget.
    * When no tested segment has a shape.
    */
   export function cast(
@@ -273,54 +283,6 @@ export namespace HumanColliders {
   ): IAutoMovieMotionHumanColliders.IBall {
     return HumanColliderBound(shape);
   }
-
-  /*
-   * Trace each actual ray against a caller-owned, unchanged segment geometry
-   * reader.
-   */
-  function castOn(
-    segment: ReturnType<typeof reading>["segment"],
-    from: IAutoMovieVector3,
-    direction: IAutoMovieVector3,
-    reach: number,
-  ): IAutoMovieMotionHumanColliders.IHit | undefined {
-    const along: IAutoMovieVector3 =
-      AutoMovieEngineVector3.normalize(direction);
-    function atPoint(
-      point: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanColliders.IDistance {
-      return segment(point, point);
-    }
-    let travelled: number = 0;
-    for (let i: number = 0; i < CAST_STEPS; i++) {
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-        from,
-        along,
-        travelled,
-      );
-      const near: IAutoMovieMotionHumanColliders.IDistance = atPoint(point);
-      if (near.distance <= CAST_TOLERANCE) {
-        function slope(axis: IAutoMovieVector3): number {
-          return (
-            atPoint(AutoMovieEngineVector3.add(point, axis)).distance -
-            atPoint(AutoMovieEngineVector3.subtract(point, axis)).distance
-          );
-        }
-        return {
-          point,
-          normal: AutoMovieEngineVector3.normalize({
-            x: slope(CAST_X),
-            y: slope(CAST_Y),
-            z: slope(CAST_Z),
-          }),
-          bone: near.bone,
-        };
-      }
-      travelled += near.distance;
-      if (travelled > reach) return undefined;
-    }
-    return undefined;
-  }
 }
 
 /*
@@ -338,26 +300,3 @@ type IReadingResult = {
     reach: number,
   ) => IAutoMovieMotionHumanColliders.IHit | undefined;
 };
-
-/*
- * How near a traced ray must come to a surface to have hit it, metres.
- */
-const CAST_TOLERANCE: number = 1e-5;
-
-/*
- * The half step of the central differences a hit's normal is read by, metres.
- */
-const CAST_PROBE: number = 1e-4;
-
-/*
- * The most steps a ray is traced for; a ray that needs more only grazes the
- * body.
- */
-const CAST_STEPS: number = 64;
-
-/*
- * The original positive central-difference axes, never mutated or returned.
- */
-const CAST_X: IAutoMovieVector3 = { x: CAST_PROBE, y: 0, z: 0 };
-const CAST_Y: IAutoMovieVector3 = { x: 0, y: CAST_PROBE, z: 0 };
-const CAST_Z: IAutoMovieVector3 = { x: 0, y: 0, z: CAST_PROBE };
