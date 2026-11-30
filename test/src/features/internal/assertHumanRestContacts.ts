@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineQuaternion,
+  AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanRest,
   IAutoMovieVector3,
@@ -18,7 +19,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuditSkin } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditSkin";
 import { restGoal } from "../../../../packages/motions/src/everyday/internal/restGoal";
+import { HumanColliders } from "../../../../packages/motions/src/posture/internal/HumanColliders";
 import { HumanHand } from "../../../../packages/motions/src/posture/internal/HumanHand";
 import { motionActionContext } from "./motionActionContext";
 import { nclose } from "./nclose";
@@ -29,9 +32,12 @@ const TOLERANCE: number = 0.015;
 /**
  * A held contact as read on the displayed rest posture: each laid hand surface
  * within `TOLERANCE` of its place at `placed` and halfway through the hold. A
- * crossed palm's place is the front of the other upper arm as displayed
- * (`upperArmFront`), since the law states that place on its own frame; any
- * other place is its goal frame read by the frame owner.
+ * crossed palm's place is the other upper arm's surface as displayed
+ * (`upperArmSurface`), since the law states that place on its own frame, and
+ * crossed forearms' colliders stay within the tangle audit's skin
+ * (`AutoMovieMotionHumanAuditSkin.BUILT`) of each other at every 30th of a
+ * second of the hold; any other place is its goal frame read by the frame
+ * owner.
  */
 export function assertHumanRestContacts(
   body: IAutoMovieMotionHumanBody,
@@ -74,18 +80,10 @@ export function assertHumanRestContacts(
         // displayed rather than on the law's own goal frame.
         const place: IAutoMovieVector3 =
           (side === "left" ? left : right) === "crossed"
-            ? assertHumanRestContacts.upperArmFront(
+            ? assertHumanRestContacts.upperArmSurface(
                 body,
                 bones,
                 side === "left" ? "right" : "left",
-                AutoMovieEngineQuaternion.rotateVector(
-                  AutoMovieMotionHumanFrame.at(context, {
-                    target: { type: "root" },
-                    seconds,
-                    before,
-                  }).rotation,
-                  { x: 0, y: 0, z: 1 },
-                ),
                 laid,
               )
             : AutoMovieMotionHumanFrame.at(context, {
@@ -98,6 +96,25 @@ export function assertHumanRestContacts(
           failures.push(
             `${left}/${right} ${side} misses its place by ${(gap * 1000).toFixed(1)} mm at ${seconds.toFixed(2)} s`,
           );
+      }
+    }
+    if (left !== "crossed") continue;
+    // The forearms lie one on the other through the hold, touching within
+    // the skin the tangle audit allows, never through each other.
+    const frames: number = Math.ceil((plan.duration - placed) * 30);
+    for (let i: number = 0; i <= frames; ++i) {
+      const seconds: number = placed + ((plan.duration - placed) * i) / frames;
+      const gap: number = assertHumanRestContacts.apart(
+        body,
+        motionActionContext.display(body, plan.posture(seconds)).bones,
+        "leftLowerArm",
+        "rightLowerArm",
+      );
+      if (gap < -AutoMovieMotionHumanAuditSkin.BUILT) {
+        failures.push(
+          `crossed forearms lie ${(-gap * 1000).toFixed(1)} mm in each other at ${seconds.toFixed(3)} s`,
+        );
+        break;
       }
     }
   }
@@ -124,16 +141,15 @@ export namespace assertHumanRestContacts {
   }
 
   /**
-   * The front of an upper arm level with a point, on the displayed bones, world
-   * metres: the point's nearest place on the axis from the shoulder to the
-   * elbow, moved the body's measured upper-arm radius along the heading made
-   * square to that axis.
+   * The point of an upper arm's measured surface nearest a point, on the
+   * displayed bones, world metres: the point's nearest place on the axis from
+   * the shoulder to the elbow, moved the body's measured upper-arm radius
+   * toward the point.
    */
-  export function upperArmFront(
+  export function upperArmSurface(
     body: IAutoMovieMotionHumanBody,
     bones: ReturnType<typeof motionActionContext.display>["bones"],
     side: AutoMovieHumanSide,
-    ahead: IAutoMovieVector3,
     point: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     const shoulder: IAutoMovieVector3 = bones.get(
@@ -148,33 +164,60 @@ export namespace assertHumanRestContacts {
       span,
       1 / length,
     );
-    const along: number = Math.max(
-      0,
-      Math.min(
-        length,
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(point, shoulder),
-          axis,
-        ),
-      ),
-    );
-    const front: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        ahead,
-        AutoMovieEngineVector3.scale(
-          axis,
-          AutoMovieEngineVector3.dot(ahead, axis),
+    const on: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      shoulder,
+      axis,
+      Math.max(
+        0,
+        Math.min(
+          length,
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(point, shoulder),
+            axis,
+          ),
         ),
       ),
     );
     return AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.addScaled(shoulder, axis, along),
-      front,
+      on,
+      AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.subtract(point, on),
+      ),
       body.measure.upperArmRadius,
     );
   }
-}
 
+  /**
+   * The least signed distance between two bones' colliders on the displayed
+   * bones, metres, negative where they overlap.
+   */
+  export function apart(
+    body: IAutoMovieMotionHumanBody,
+    bones: ReturnType<typeof motionActionContext.display>["bones"],
+    first: string,
+    second: string,
+  ): number {
+    const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
+      HumanColliders.placed(body, bones);
+    let least: number = Infinity;
+    for (const a of placed)
+      if (a.bone === first)
+        for (const b of placed)
+          if (b.bone === second)
+            for (const p of a.shapes)
+              for (const q of b.shapes)
+                least = Math.min(
+                  least,
+                  AutoMovieEnginePhysics.physicalShapePairDistance(
+                    a.pose,
+                    p,
+                    b.pose,
+                    q,
+                  ),
+                );
+    return least;
+  }
+}
 function instant(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
   const event: IAutoMovieMotionEvent | undefined = plan.events.find(
     (e: IAutoMovieMotionEvent): boolean => e.name === name,
