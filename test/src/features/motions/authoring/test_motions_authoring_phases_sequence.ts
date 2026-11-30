@@ -1,8 +1,10 @@
 import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanVariation,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -42,20 +44,22 @@ const INSTANTS = ["start", "walk", "grip", "steady", "release", "end"] as const;
  *    `start` and `walk` at 0, `grip` at 1.2, `steady` at 1.2 plus the grip's
  *    aimed time, `release` 2 s later and `end` after the release's transport
  *    time.
- * 2. With the grip and the release moving and the walk fixed, at a novice's
- *    and an elite's skill alike, the instants lie in order, the walk and the
- *    steady hold keep their 1.2 s and 2 s, and the grip and the release take
- *    the performer's own aimed and free-space times.
- * 3. Progress between two named instants is minimum-jerk: 0 at the opening, 1
- *    at the close and one half at the midpoint.
- * 4. With the walk silent and `steady` also named `braced`, the events are
- *    `grip`, `steady`, `braced` and `release` at their instants' shares, with
- *    no `walk` at 0; `braced` reads as `steady` everywhere.
+ * 2. With the grip and the release moving and the walk fixed, at a novice's and an
+ *    elite's skill alike, the instants lie in order, the walk and the steady
+ *    hold keep their 1.2 s and 2 s, and the grip and the release take the
+ *    performer's own aimed and free-space times.
+ * 3. Progress between two named instants is minimum-jerk: 0 at the opening, 1 at
+ *    the close and one half at the midpoint.
+ * 4. With the walk silent and `steady` also named `braced`, the events are `grip`,
+ *    `steady`, `braced` and `release` at their instants' shares, with no `walk`
+ *    at 0; `braced` reads as `steady` everywhere.
  * 5. The same context lays out the same instants twice.
- * 6. Under a manner of pace 2 (no variation, no Flow), the moving grip and
- *    release take half their neutral seconds, the still steady hold too (its
- *    hold factor is the tempo when Flow is 0), while the fixed walk keeps
- *    1.2 s; a phase given as a skill range halves as well.
+ * 6. Under a manner of pace 2 (no variation, no Flow), the moving grip and release
+ *    take half their neutral seconds, the still steady hold too (its hold
+ *    factor is the tempo when Flow is 0), while the fixed walk keeps 1.2 s; a
+ *    phase given as a skill range halves as well.
+ * 7. A zero-length touch and its release keep distinct events at second 1 of a
+ *    four-second action. The touch is complete at that exact second.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the running sum, the still, fixed and timed phases, the progress, the events and names, and the repeat.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the phases from a performer's context and reads their instants, progress and events.
@@ -197,8 +201,16 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
   ): number => phases.at(to) - phases.at(from);
   TestValidator.predicate(
     "a pace of 2 halves the moving phases and the hold and keeps the fixed one",
-    nclose(span(fast, "grip", "steady"), span(neutral, "grip", "steady") / 2, 1e-12) &&
-      nclose(span(fast, "release", "end"), span(neutral, "release", "end") / 2, 1e-12) &&
+    nclose(
+      span(fast, "grip", "steady"),
+      span(neutral, "grip", "steady") / 2,
+      1e-12,
+    ) &&
+      nclose(
+        span(fast, "release", "end"),
+        span(neutral, "release", "end") / 2,
+        1e-12,
+      ) &&
       nclose(span(fast, "walk", "grip"), WALK, 1e-12) &&
       nclose(span(fast, "steady", "release"), STEADY / 2, 1e-12),
   );
@@ -226,5 +238,28 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
   TestValidator.predicate(
     "a pace of 2 halves a ranged phase",
     nclose(ranged(2), ranged(1) / 2, 1e-12),
+  );
+
+  const touch = AutoMovieMotionHumanPhases.sequence(trained, {
+    phases: [
+      { name: "reach", length: 1, fixed: true, event: false },
+      { name: "touch", length: 0, fixed: true },
+      { name: "release", length: 3, fixed: true },
+    ],
+  });
+  TestValidator.equals(
+    "coincident events keep their authored order",
+    touch.events(),
+    [
+      { name: "touch", share: 0.25 },
+      { name: "release", share: 0.25 },
+    ],
+  );
+  TestValidator.predicate(
+    "the touch is complete at its exact and repeated second",
+    touch.share("touch", "release", 1.25) === 1 &&
+      touch.share("touch", "release", 1) === 1 &&
+      touch.share("touch", "release", 0.75) === 0 &&
+      touch.share("touch", "release", 1) === 1,
   );
 }
