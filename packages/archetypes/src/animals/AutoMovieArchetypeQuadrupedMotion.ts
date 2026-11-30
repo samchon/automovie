@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineMotionStride,
+} from "@automovie/engine";
 
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
@@ -45,15 +48,20 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
     const head: AutoMovieArchetypeQuadrupedGait.IGait["nod"] =
       AutoMovieArchetypeQuadrupedGait.of(species, stride.gait).nod;
     const half: number = head.range / 2;
-    if (head.timing === "support")
-      return -half * Math.cos(4 * Math.PI * (phase - duty));
-    if (head.timing === "bob") return -half * Math.cos(4 * Math.PI * phase);
-    const leading: number = AutoMovieArchetypeQuadrupedGait.phase(
-      species,
-      stride,
-      stride.lead === "left" ? "leftFore" : "rightFore",
+    const reference: number =
+      head.timing === "support" || head.timing === "bob"
+        ? duty
+        : AutoMovieArchetypeQuadrupedGait.phase(
+            species,
+            stride,
+            stride.lead === "left" ? "leftFore" : "rightFore",
+          );
+    return AutoMovieEngineMotionStride.headPitch(
+      head.timing,
+      half,
+      phase,
+      reference,
     );
-    return half * Math.cos(2 * Math.PI * (phase - leading));
   }
 
   /** The result of `swing`. */

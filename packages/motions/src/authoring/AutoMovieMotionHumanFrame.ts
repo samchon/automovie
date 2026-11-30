@@ -104,9 +104,11 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IAt,
   ): IAutoMovieRigidTransform {
+    const target: IAutoMovieMotionFrameTarget = props.target;
+    if (target.type === "world") return target.transform;
     return AutoMovieEngineMotionFrame.transform(
       scoped(context, props.before, props.delay),
-      entity(context, props.target, context.start + props.seconds, props.before),
+      entity(context, target, context.start + props.seconds, props.before),
       context.start + props.seconds,
     );
   }

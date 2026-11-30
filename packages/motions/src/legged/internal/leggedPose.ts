@@ -632,26 +632,22 @@ export namespace leggedPose {
     };
   }
 
-  /*
-   * The head's pitch, degrees, positive nose-down, within half the gait's nod
-   * range, by its timing.
-   */
+  /* Read pitch against this stride's published footfalls. */
   function nod<Gait extends string, Effector extends string>(
     gait: IGait,
     stride: IAutoMovieMotionLegged.IStride<Gait, Effector>,
     phase: number,
     leading: number,
   ): number {
-    if (gait.nodTiming === "support")
-      return (
-        -gait.nodHalf *
-        Math.cos(4 * Math.PI * (phase - stride.footfalls[0]!.duty))
-      );
-    if (gait.nodTiming === "bob")
-      return -gait.nodHalf * Math.cos(4 * Math.PI * phase);
-    return (
-      gait.nodHalf *
-      Math.cos(2 * Math.PI * (phase - stride.footfalls[leading]!.touchdown))
+    let reference: number = 0;
+    if (gait.nodTiming === "support") reference = stride.footfalls[0]!.duty;
+    else if (gait.nodTiming !== "bob")
+      reference = stride.footfalls[leading]!.touchdown;
+    return AutoMovieEngineMotionStride.headPitch(
+      gait.nodTiming,
+      gait.nodHalf,
+      phase,
+      reference,
     );
   }
 

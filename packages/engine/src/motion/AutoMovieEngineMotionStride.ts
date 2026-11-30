@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGaitTable,
   IAutoMovieMotionGround,
   IAutoMovieMotionStride,
   IAutoMovieTransform,
@@ -14,6 +15,29 @@ import { spatialFrame } from "./internal/spatial/spatialFrame";
  * how it swings between plants.
  */
 export namespace AutoMovieEngineMotionStride {
+  /**
+   * Read the head's signed pitch at a stride phase. Support and bob timing give
+   * two beats per stride, while lead timing gives one.
+   *
+   * @param timing The gait's head pitch timing.
+   * @param halfRange Half the gait's pitch range, in degrees.
+   * @param phase Turns of the caller's stride clock.
+   * @param reference Lift-off phase for support or leading touchdown phase for
+   *   lead. Bob starts at the clock's own origin.
+   * @returns Pitch in degrees, positive nose-down.
+   */
+  export function headPitch(
+    timing: IAutoMovieGaitTable.INod["timing"],
+    halfRange: number,
+    phase: number,
+    reference: number,
+  ): number {
+    if (timing === "support")
+      return -halfRange * Math.cos(4 * Math.PI * (phase - reference));
+    if (timing === "bob") return -halfRange * Math.cos(4 * Math.PI * phase);
+    return halfRange * Math.cos(2 * Math.PI * (phase - reference));
+  }
+
   /**
    * Plan one limb's stances and swings over a window, as a pure function of
    * time.

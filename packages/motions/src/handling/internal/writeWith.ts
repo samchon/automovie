@@ -301,23 +301,26 @@ export namespace writeWith {
     // with its lever fixed, from the steadying grip.
     function apart(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
       const fixed: IAutoMovieVector3 = grip(steady, b);
+      const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        a,
+        stroke.lever,
+      );
       function at(point: IAutoMovieVector3): IAutoMovieVector3 {
         return flat(
           AutoMovieEngineVector3.subtract(
-            grip({ point, lever: stroke.lever }, a),
+            AutoMovieEngineVector3.subtract(point, lever),
             fixed,
           ),
         );
       }
       let least: number = Infinity;
+      let next: IAutoMovieVector3 | undefined;
       for (let i: number = 0; i < path.length; ++i) {
-        const p: IAutoMovieVector3 = at(path[i]!);
+        const p: IAutoMovieVector3 = next ?? at(path[i]!);
         least = Math.min(least, AutoMovieEngineVector3.length(p));
         if (i + 1 === path.length) break;
-        const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          at(path[i + 1]!),
-          p,
-        );
+        next = at(path[i + 1]!);
+        const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(next, p);
         const dd: number = AutoMovieEngineVector3.dot(d, d);
         if (dd <= 0) continue;
         const u: number = Math.max(

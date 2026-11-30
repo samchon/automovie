@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanWrite,
   IAutoMovieQuaternion,
@@ -18,6 +19,8 @@ import {
 import { strict as assert } from "node:assert";
 
 import { writeAdmission } from "../../../../../packages/motions/src/handling/internal/writeAdmission";
+import { writeWith } from "../../../../../packages/motions/src/handling/internal/writeWith";
+import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -31,10 +34,11 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * 2. Display the nib at the endpoints, corner and midpoints of a 30 mm by 10 mm
  *    stroke using the same film seconds in shuffled order.
  * 3. Refuse the first unreachable vertex of a stroke that begins in reach.
+ * 4. Separate two tools at the interior of a stroke on level and tilted surfaces.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes the admission conditions and the two-edge stroke's landmark checks.
  * @evidence contracts/development/testing.md#behavioral-verification Exercises writing admission and reads the displayed nib through the authored write plan on a stored body.
- * @evidence contracts/development/testing.md#independent-expectations Computes stroke landmarks and bounds the refused vertex's distance using the triangle inequality.
+ * @evidence contracts/development/testing.md#independent-expectations Computes stroke landmarks, bounds the refused distance by the triangle inequality and finds the minimum tool separation angle from the symmetric midpoint geometry.
  */
 export async function test_motions_handling_write(): Promise<void> {
   const nib: Pick<IAutoMovieAffordance, "id" | "kind"> = {
@@ -68,6 +72,7 @@ export async function test_motions_handling_write(): Promise<void> {
 async function checkStroke(): Promise<void> {
   const body: Awaited<ReturnType<typeof humanFixtureBody>> =
     await humanFixtureBody("m-average");
+  checkSplay(body);
   const entry: ReturnType<typeof motionActionContext> = motionActionContext(
     body,
     {},
@@ -202,6 +207,59 @@ async function checkStroke(): Promise<void> {
       AutoMovieEngineVector3.distance(nib(displayed), expected) <= 2e-5,
       `the displayed nib meets the landmark at stroke share ${share}`,
     );
+  }
+}
+
+/* Symmetric turns separate the grips most tightly inside the single segment. */
+function checkSplay(body: IAutoMovieMotionHumanBody): void {
+  const offset: number = 0.06;
+  const length: number = 0.2;
+  const gap: number = body.measure.hand + 2 * HumanArmTrajectoryTerms.DEPTH;
+  const angle: number = Math.asin((gap - offset) / (2 * length));
+  const step: number = Math.PI / 2 ** 25;
+  const origin: IAutoMovieVector3 = { x: 0.7, y: 1.2, z: 0.3 };
+  for (const facing of [
+    AutoMovieEngineQuaternion.identity(),
+    AutoMovieEngineQuaternion.fromEuler({ x: 35, y: -24, z: 16, order: "XYZ" }),
+  ]) {
+    function place(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        origin,
+        AutoMovieEngineQuaternion.rotateVector(facing, point),
+      );
+    }
+    const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      facing,
+      { x: 0, y: 0, z: length },
+    );
+    const first: IAutoMovieVector3 = place({ x: 0, y: 0, z: -0.1 });
+    const steady: IAutoMovieVector3 = place({ x: offset, y: 0, z: 0 });
+    const turns: writeWith.ISplay = writeWith.splay(
+      body,
+      facing,
+      { point: first, lever },
+      { point: steady, lever },
+      [first, place({ x: 0, y: 0, z: 0.1 })],
+    );
+    const strokeGrip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      origin,
+      AutoMovieEngineQuaternion.rotateVector(turns.stroke, lever),
+    );
+    const steadyGrip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      steady,
+      AutoMovieEngineQuaternion.rotateVector(turns.steady, lever),
+    );
+    // The closest grips are at the middle, with gap offset + 2 * length * sin(angle).
+    const distance: number = AutoMovieEngineVector3.distance(
+      strokeGrip,
+      steadyGrip,
+    );
+    assert.ok(
+      distance >= gap - 1e-12 && distance <= gap + 2 * length * step + 1e-12,
+    );
+    const { x, y, z } = turns.stroke;
+    const turned: number = 2 * Math.asin(Math.hypot(x, y, z));
+    assert.ok(turned >= angle - 1e-12 && turned <= angle + step + 1e-12);
   }
 }
 

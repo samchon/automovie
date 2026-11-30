@@ -38,12 +38,31 @@ import { vclose } from "../../internal/vclose";
  *    under the mount at the middle of that stance's part inside the window.
  * 6. A duty factor of 0 or 1, a touchdown share of 1, a negative lift and a
  *    window that ends before it starts are refused.
+ * 7. The head pitches at lift-off, the gait clock's origin or the leading
+ *    touchdown, at the timing's own sign and number of beats.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the stance windows, the neutral point, the swing's quintic and lift, curved and sloped carriers, the mirror, translation and order properties, a stopped cycle and every refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls `plan` on literal carriers, constant-frequency planned cycles and grounds and reads the returned stances and samples directly.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls `plan` on literal carriers, constant-frequency planned cycles and grounds and reads the returned stances and samples directly. Reads `headPitch` at phases chosen independently of the stride plan.
  * @evidence contracts/development/testing.md#independent-expectations Stance times come from the cycle's literal frequency and start, plants from the hand-written carrier at each middle second, the 0.45 m lead from `v T_s / 2`, and the swing from the minimum-jerk polynomial and `sin(π u)` written out in the test.
  */
 export function test_engine_motion_stride_plan(): void {
+  const pitch = AutoMovieEngineMotionStride.headPitch;
+  TestValidator.predicate(
+    "support pitch peaks nose-up at lift-off and repeats twice per stride",
+    pitch("support", 12, 3.1875, 0.1875) === -12 &&
+      pitch("support", 12, 3.4375, 0.1875) === 12 &&
+      nclose(pitch("support", 12, 3.25, 0.1875), -12 * Math.SQRT1_2, 1e-12),
+  );
+  TestValidator.predicate(
+    "bob pitch follows the clock origin twice per stride",
+    pitch("bob", 12, 0, 0.125) === -12 && pitch("bob", 12, 0.25, 0.125) === 12,
+  );
+  TestValidator.predicate(
+    "lead pitch peaks nose-down at the leading touchdown once per stride",
+    pitch("lead", 12, -1.3125, 0.6875) === 12 &&
+      pitch("lead", 12, -0.8125, 0.6875) === -12,
+  );
+
   const speed: number = 1.5;
   // A 1 Hz stride cycle that started 10 s before the window: turns = t + 10,
   // so stance index K touches down at film second K − 10 + 0.25.
