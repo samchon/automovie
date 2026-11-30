@@ -6,14 +6,13 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanBody,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_LEXICON } from "../../../../../packages/motions/src/lexicon/internal/HUMAN_LEXICON";
-import { humanFixture } from "../../internal/fixtures/humanFixture";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionUnit } from "../../internal/motionActionUnit";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -34,12 +33,7 @@ import { vclose } from "../../internal/vclose";
  * @evidence contracts/development/testing.md#independent-expectations The exact event time fixes the join. Left and right placement and velocity remain continuous, the landed foot keeps support, and repeated seeks return the same pose.
  */
 export async function test_motions_striking_punch_impact_cut(): Promise<void> {
-  const fixture: Awaited<ReturnType<typeof humanFixture>> =
-    await humanFixture("m-average");
-  const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
-    fixture.skeleton,
-    fixture.profile,
-  );
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const target: IAutoMovieMotionTarget = {
     kind: "point",
     frame: "world",

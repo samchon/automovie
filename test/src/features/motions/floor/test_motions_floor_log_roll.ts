@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanBody,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
@@ -19,7 +18,7 @@ import { logRoll } from "../../../../../packages/motions/src/floor/internal/logR
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import { humanFixture } from "../../internal/fixtures/humanFixture";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
@@ -44,12 +43,7 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations The advance is the ellipse perimeter computed here from the body's chest axes and the floor is y = 0.
  */
 export async function test_motions_floor_log_roll(): Promise<void> {
-  const fixture: Awaited<ReturnType<typeof humanFixture>> =
-    await humanFixture("f-small");
-  const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
-    fixture.skeleton,
-    fixture.profile,
-  );
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
   const yaw: number = 31;
   const entry: IAutoMovieMotionHumanPosture = {
     ...lieDown.POSES.supine,

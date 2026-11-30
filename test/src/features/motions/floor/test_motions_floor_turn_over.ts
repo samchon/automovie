@@ -6,10 +6,7 @@ import type {
   IAutoMovieResolvedBone,
   AutoMovieHumanoidBone,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanBody,
-  AutoMovieMotionHumanPose,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanPose } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { lieDown } from "../../../../../packages/motions/src/floor/internal/lieDown";
@@ -17,7 +14,7 @@ import { turnOver } from "../../../../../packages/motions/src/floor/internal/tur
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import { humanFixture } from "../../internal/fixtures/humanFixture";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
@@ -40,12 +37,7 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations The expected turns are the named positions' angles, the floor is y = 0 and the pelvis is where the entry put it.
  */
 export async function test_motions_floor_turn_over(): Promise<void> {
-  const fixture: Awaited<ReturnType<typeof humanFixture>> =
-    await humanFixture("m-average");
-  const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
-    fixture.skeleton,
-    fixture.profile,
-  );
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   function lying(turn: number): IAutoMovieMotionHumanPosture {
     return {
       ...lieDown.POSES.supine,

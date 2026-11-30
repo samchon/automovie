@@ -51,7 +51,11 @@ export function compileEnvironmentExample(
       performers: [
         {
           subject,
-          body: AutoMovieMotionHumanBody.create(rig, body.profile),
+          body: AutoMovieMotionHumanBody.create(
+            rig,
+            body.profile,
+            body.anthropometry,
+          ),
           at: { x: 0, y: 0, z: 0 },
           yaw: 0,
           proficiency: { level: "trained" },

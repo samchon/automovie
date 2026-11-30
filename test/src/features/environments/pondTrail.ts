@@ -113,7 +113,11 @@ export function pondTrail(): compileEnvironmentExample.IInput {
     performers: [
       {
         subject: walker.node,
-        body: AutoMovieMotionHumanBody.create(model.skeleton, model.profile),
+        body: AutoMovieMotionHumanBody.create(
+          model.skeleton,
+          model.profile,
+          model.anthropometry,
+        ),
         at: walker.position,
         yaw: walker.facingDeg,
         proficiency: { level: "trained" },

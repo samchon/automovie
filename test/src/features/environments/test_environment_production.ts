@@ -143,6 +143,7 @@ export function test_environment_production(): void {
   const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
     compiled.body.skeleton,
     compiled.body.profile,
+    compiled.body.anthropometry,
   );
   const readHand: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
     body,

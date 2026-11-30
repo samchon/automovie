@@ -200,6 +200,7 @@ export function hillsideStop(): compileEnvironmentExample.IInput {
   const person: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
     model.skeleton,
     model.profile,
+    model.anthropometry,
   );
   const doorId: string = "hill/station/ground/entry";
   const door = environment.runtime.props.find(
