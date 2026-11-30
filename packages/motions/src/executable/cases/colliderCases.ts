@@ -63,6 +63,7 @@ export function* colliderCases(
     const drawing: AutoMovieRenderHumanPolygon.IDrawing =
       AutoMovieRenderHumanPolygon.build(
         AutoMovieHumanCanonicalBody.display(body),
+        { profile: body.profile },
       );
     const meshes: IMesh[] = [];
     for (const joint of body.joints) {

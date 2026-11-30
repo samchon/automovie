@@ -14,7 +14,7 @@ Import Human input and vocabulary types from `@automovie/interface`. Pass `IAuto
 
 ## Polygon man
 
-Use `AutoMovieHumanCanonicalBody.display` to supply the rest or posed body to `AutoMovieRenderHumanPolygon.build` from `@automovie/render`. Apply `AutoMovieHumanCanonicalBody.REFLECTION` to the returned figure's parent to place the drawing in canonical world coordinates.
+Use `AutoMovieHumanCanonicalBody.display` to supply the rest or posed body to `AutoMovieRenderHumanPolygon.build` from `@automovie/render`. Pass the body's contact profile as `{ profile: body.profile }`. The drawing then declares the pairs of its own parts that the profile excludes: parts of one segment, the two segments a joint connects and the pairs the profile lists. The placed-scene collision check skips those pairs and still compares every other pair, so a hand inside the chest is still found. Apply `AutoMovieHumanCanonicalBody.REFLECTION` to the returned figure's parent to place the drawing in canonical world coordinates.
 
 ## Inspection
 

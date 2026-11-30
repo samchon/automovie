@@ -4,7 +4,7 @@
 
 `@automovie/human` owns the canonical skeleton, joint placements, contact profile, polygon display input, F1 skin and typia schemas. Author anatomical nodes and frames here. Add shared operations and their tests to `engine`. [Construction](../../.agents/skills/human/construction.md#body-construction) · [Package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
-Send the rest or posed body from `AutoMovieHumanCanonicalBody.display` to `AutoMovieRenderHumanPolygon.build`. Use `REFLECTION` to place it in canonical world coordinates. Keep construction and capture helpers out of the public entry and exclude `src/capture` and `src/executable` from the package. `test_human_sdk_boundary` checks the entry.
+Send the rest or posed body from `AutoMovieHumanCanonicalBody.display` to `AutoMovieRenderHumanPolygon.build`. Pass `{ profile: body.profile }` so the placed-scene collision check skips the pairs of the figure's own parts that its profile excludes. Use `REFLECTION` to place it in canonical world coordinates. Keep construction and capture helpers out of the public entry and exclude `src/capture` and `src/executable` from the package. `test_human_sdk_boundary` checks the entry.
 
 ## Inspect and verify
 

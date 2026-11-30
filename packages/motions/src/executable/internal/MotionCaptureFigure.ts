@@ -48,16 +48,19 @@ export class MotionCaptureFigure {
           }),
         ),
       },
-      color === undefined
-        ? {}
-        : {
-            partColors: Object.fromEntries(
-              bones.map((bone: IAutoMovieHumanBindBone): [string, number] => [
-                bone.bone,
-                color,
-              ]),
-            ),
-          },
+      {
+        profile: body.profile,
+        ...(color === undefined
+          ? {}
+          : {
+              partColors: Object.fromEntries(
+                bones.map((bone: IAutoMovieHumanBindBone): [string, number] => [
+                  bone.bone,
+                  color,
+                ]),
+              ),
+            }),
+      },
     );
     this.object = new THREE.Group();
     this.object.matrixAutoUpdate = false;
