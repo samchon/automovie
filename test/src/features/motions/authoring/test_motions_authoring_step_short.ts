@@ -8,9 +8,9 @@ import type {
   IAutoMovieResolvedBone,
   AutoMovieHumanoidBone,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanActions } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { walk as walkLaw } from "../../../../../packages/motions/src/compose/locomotion/walk";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
@@ -116,7 +116,7 @@ function walk(body: IAutoMovieMotionHumanBody, distance: number): IWalk {
     face: 0,
   };
   const plan: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanActions.walk.plan(motionActionContext(body, params));
+    walkLaw.plan(motionActionContext(body, params));
   const first: number = plan.posture(0).root.y;
   const out: IWalk = { dip: 0, lowest: Infinity, planted: 0, flatToed: Infinity };
   for (let t: number = 0; t <= plan.duration; t += STEP) {
