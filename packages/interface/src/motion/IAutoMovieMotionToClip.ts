@@ -1,3 +1,4 @@
+import type { IAutoMovieNode } from "../core/IAutoMovieNode";
 import type { IAutoMovieRestFrame } from "../pose/IAutoMovieRestFrame";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
@@ -86,5 +87,32 @@ export namespace IAutoMovieMotionToClip {
      * the active span's endpoints and the plan's exact instants inside it.
      */
     sampleRate?: number | null;
+
+    /** Omit for a root-only clip. */
+    links?: never;
+  }
+
+  /** Bind selected entity links to an admitted rigid prop articulation. */
+  export interface IEntityArticulatedProps<
+    Link extends string = string,
+  > extends Omit<IEntityProps<Link>, "plan" | "links"> {
+    /** The entity plan whose posed rig supplies the linked frames. */
+    plan: IAutoMovieMotionEntityPlan<Link>;
+
+    /** Unique links and their declared nodes, including each driven parent. */
+    links: readonly IEntityLinkBinding<Link>[];
+  }
+
+  /** A planned link's address within a staged prop's declared articulation. */
+  export interface IEntityLinkBinding<Link extends string = string> {
+    /** Link id in the entity's rig. */
+    link: Link;
+
+    /**
+     * The authored prop joint and its parent-relative rest transform. The bake
+     * scopes its id to the root placement. A null parent attaches to that
+     * placement. The placement and articulation use unit scale.
+     */
+    node: IAutoMovieNode;
   }
 }

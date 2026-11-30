@@ -69,14 +69,20 @@ export namespace AutoMovieEngineMotionClip {
    * exact named instants alongside the regular samples. Linear position
    * interpolation and quaternion slerp approximate the plan between keys. The
    * first key gives the node authority when the plan enters the shot, and the
-   * last pose holds under the ordinary object-motion reader.
+   * last pose holds under the ordinary object-motion reader. With link
+   * bindings, the plan's posed rig also drives declared prop joints with
+   * translation and rotation relative to their staged parents. Sample a
+   * continuous joint densely enough to resolve its turn between keys.
    *
    * @throws {RangeError} If the shot window has no finite positive duration,
    *   has no overlap with the plan, cannot distinguish the key times, or the
-   *   sample rate cannot produce a bounded ordered grid.
+   *   sample rate cannot produce a bounded ordered grid. Bindings must name
+   *   unique rig links and unit-scale joint nodes with matching parents.
    */
   export function entityPlanToClip<Link extends string>(
-    props: IAutoMovieMotionToClip.IEntityProps<Link>,
+    props:
+      | IAutoMovieMotionToClip.IEntityProps<Link>
+      | IAutoMovieMotionToClip.IEntityArticulatedProps<Link>,
   ): IAutoMovieClip {
     return entityPlanToClipImplementation(props);
   }
