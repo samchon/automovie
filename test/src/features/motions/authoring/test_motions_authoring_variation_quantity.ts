@@ -53,6 +53,9 @@ const SEEDS: readonly string[] = Array.from(
  *    that order of frequency over 600 seeds, the first within 8 points of
  *    51 %, and repeats for one seed.
  * 8. The report entry carries the key, the value and the range's source.
+ * 9. A performer's draw does not depend on how many draws other performers
+ *    or other keys took first: performer a's amplitude read alone equals the
+ *    one read after performer b drew five quantities and a drew a choice.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the interpolation, the bounded scatter, determinism, the style and the report.
  * @evidence contracts/development/testing.md#behavioral-verification Reads quantities through performers' contexts at several skills, seeds, actions and instances.
@@ -163,7 +166,9 @@ export async function test_motions_authoring_variation_quantity(): Promise<void>
       cycle(trait, 1) === cycle(trait, 0),
   );
 
-  // A choice draws its options in proportion to their weights.
+  // A choice draws its options in proportion to their weights. At n = 600 the
+  // binomial deviation of a 51 % share is sqrt(0.51 * 0.49 / 600), about 2
+  // points, so the 8-point band is about four deviations.
   const nods: IAutoMovieMotionHumanVariation.IChoice = {
     key: "nod.cycles",
     options: [
@@ -193,4 +198,28 @@ export async function test_motions_authoring_variation_quantity(): Promise<void>
     value: read.value,
     source: { type: "cited", citation: "a test range" },
   });
+
+  // Draws are keyed, not sequenced: other performers' and keys' draws taken
+  // first leave a performer's value as it was.
+  const alone: number = AutoMovieMotionHumanVariation.quantity(
+    context(0.5, "order", "wave", 1, "a"),
+    { range: AMPLITUDE },
+  ).value;
+  for (let i: number = 0; i < 5; ++i)
+    AutoMovieMotionHumanVariation.quantity(
+      context(0.5, "order", "wave", 1, "b"),
+      { range: AMPLITUDE, repeat: i },
+    );
+  AutoMovieMotionHumanVariation.choice(
+    context(0.5, "order", "wave", 1, "a"),
+    nods,
+  );
+  TestValidator.equals(
+    "a performer's draw is independent of the draws taken before it",
+    AutoMovieMotionHumanVariation.quantity(
+      context(0.5, "order", "wave", 1, "a"),
+      { range: AMPLITUDE },
+    ).value,
+    alone,
+  );
 }

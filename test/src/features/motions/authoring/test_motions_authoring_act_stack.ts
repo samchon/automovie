@@ -3,6 +3,7 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
@@ -18,6 +19,13 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
+
+/**
+ * Degrees two plateau angles may differ by: the blend interpolates each joint
+ * through quaternions, whose round trip from Euler angles rounds near 1e-12
+ * degrees, so the closed-form sums hold to well within 1e-9.
+ */
+const EXACT: number = 1e-9;
 
 /** The window every modifier spans unless a scenario says otherwise, seconds. */
 const FULL: IAutoMovieMotionInfluence = {
@@ -52,6 +60,13 @@ const FULL: IAutoMovieMotionInfluence = {
  *    `before` reads the posture so far: the layer's reads the aim's 35 on the
  *    plateau.
  * 6. The plan's channels are the primitives' and the modifiers'.
+ * 7. Composing and sampling an act leaves the base as it was: its posture at
+ *    0.5, 1 and 1.5 s reads the same before and after, and its channels and
+ *    events are the same lists.
+ * 8. A base planting the left foot and seating the pelvis over the whole 2 s
+ *    gives way where a primitive claims the left leg from 0.5 to 1 s: the
+ *    plan reports the plant over shares 0 to 0.25 and 0.5 to 1, the seat
+ *    whole; a head primitive leaves both whole.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name stage order, weighting, list order, commutation, channel masking, preparation and the channel claims.
  * @evidence contracts/development/testing.md#behavioral-verification Composes acts from probe primitives and modifiers and reads their plans' postures, preparation calls and channels.
@@ -91,7 +106,7 @@ export async function test_motions_authoring_act_stack(): Promise<void> {
   );
   TestValidator.predicate(
     "the stages run in their order, not the list's",
-    nclose(neck(act(layered, aimed), 1), 40),
+    nclose(neck(act(layered, aimed), 1), 40, EXACT),
   );
 
   const halved: IAutoMovieMotionHumanModifier = {
@@ -101,7 +116,7 @@ export async function test_motions_authoring_act_stack(): Promise<void> {
   const weighed: IAutoMovieMotionHumanActionPlan = act(layered, halved);
   TestValidator.predicate(
     "each modifier moves the posture so far by its weight",
-    nclose(neck(weighed, 1), 35) && neck(weighed, 0.1) === 20,
+    nclose(neck(weighed, 1), 35, EXACT) && neck(weighed, 0.1) === 20,
   );
 
   const set: IAutoMovieMotionHumanModifier = probe("set", "layer", "head", {
@@ -112,7 +127,8 @@ export async function test_motions_authoring_act_stack(): Promise<void> {
   });
   TestValidator.predicate(
     "within a stage the list order holds",
-    nclose(neck(act(set, add), 1), 6) && nclose(neck(act(add, set), 1), 5),
+    nclose(neck(act(set, add), 1), 6, EXACT) &&
+      nclose(neck(act(add, set), 1), 5, EXACT),
   );
 
   const arm: IAutoMovieMotionHumanModifier = probe(
@@ -126,7 +142,7 @@ export async function test_motions_authoring_act_stack(): Promise<void> {
   TestValidator.predicate(
     "disjoint channels commute and a write outside the channels is ignored",
     JSON.stringify(one) === JSON.stringify(two) &&
-      nclose(one.joints.leftLowerArm![0], 45) &&
+      nclose(one.joints.leftLowerArm![0], 45, EXACT) &&
       one.root.y === base.posture(1).root.y,
   );
 
@@ -154,7 +170,7 @@ export async function test_motions_authoring_act_stack(): Promise<void> {
     "each modifier is prepared once in run order on the posture so far",
     JSON.stringify(calls) === JSON.stringify(["aim", "layer"]) &&
       read !== undefined &&
-      nclose(read, 25),
+      nclose(read, 25, EXACT),
   );
 
   TestValidator.equals(
@@ -162,6 +178,74 @@ export async function test_motions_authoring_act_stack(): Promise<void> {
     act(arm).channels,
     ["head", "leftArm"] satisfies AutoMovieMotionHumanChannel[],
   );
+
+  const SAMPLES: readonly number[] = [0.5, 1, 1.5];
+  const snapshot = (): string =>
+    JSON.stringify({
+      postures: SAMPLES.map((s: number): IAutoMovieMotionHumanPosture =>
+        base.posture(s),
+      ),
+      channels: base.channels,
+      events: base.events,
+    });
+  const before: string = snapshot();
+  const composed: IAutoMovieMotionHumanActionPlan = act(layered, halved, arm);
+  SAMPLES.forEach((s: number): IAutoMovieMotionHumanPosture => composed.posture(s));
+  TestValidator.equals("composing leaves the base as it was", snapshot(), before);
+
+  const PLANT: IAutoMovieMotionHumanContactWindow = {
+    part: "leftFoot",
+    kind: "plant",
+    from: 0,
+    to: 1,
+    support: { kind: "ground" },
+  };
+  const SEAT: IAutoMovieMotionHumanContactWindow = {
+    part: "seat",
+    kind: "seat",
+    from: 0,
+    to: 1,
+    support: { kind: "ground" },
+  };
+  const planted: IAutoMovieMotionHumanActionPlan = syntheticHumanPlan({
+    duration: 2,
+    contacts: [PLANT, SEAT],
+  });
+  const lifted = (
+    primitive: IAutoMovieMotionHumanPrimitive,
+  ): readonly IAutoMovieMotionHumanContactWindow[] =>
+    AutoMovieMotionHumanAuthoring.act(context, {
+      phases,
+      base: planted,
+      parts: [part([primitive], [])],
+    }).contacts;
+  TestValidator.equals(
+    "a base's foot plant gives way where a primitive moves that leg",
+    lifted({ ...leg(), from: 0.5, to: 1 }),
+    [
+      { ...PLANT, from: 0, to: 0.25 },
+      { ...PLANT, from: 0.5, to: 1 },
+      SEAT,
+    ],
+  );
+  TestValidator.equals(
+    "a head primitive leaves the base's windows whole",
+    lifted(primitive()),
+    [PLANT, SEAT],
+  );
+}
+
+/*
+ * A left-leg primitive over the whole action that holds the leg as it is.
+ */
+function leg(): IAutoMovieMotionHumanPrimitive {
+  return {
+    channels: ["leftLeg"],
+    from: 0,
+    to: 2,
+    write: (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture =>
+      posture,
+  };
 }
 
 /*

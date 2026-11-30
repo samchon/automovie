@@ -5,6 +5,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanCut } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 
 /**
@@ -23,6 +24,12 @@ import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src
  * 4. A window share of 1.2 is refused on `window.end`, a window closing
  *    before it opens on `window.end`, an entry of -0.1 on `entry` and a
  *    negative blend on `blend`.
+ * 5. A named row (`fromStroke`, `deliberate`, kind and entry left out) is the
+ *    inertialized row from the `stroke` instant to the end, entered at 0, its
+ *    blend the `cut.deliberate` default; each named window opens where its
+ *    name says and every named blend is its default's seconds, slowest last.
+ *
+ * Determinism: rows are declarations; no seed or skill is read.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the row, the grouping, the overlap rule and each refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Builds rows and tables and reads their output and refusals.
@@ -109,4 +116,53 @@ export function test_motions_authoring_cut(): void {
     "entry",
     "blend",
   ]);
+
+  TestValidator.equals(
+    "a named row resolves to the plain row",
+    AutoMovieMotionHumanCut.row({
+      target: "walk",
+      window: "fromStroke",
+      blend: "deliberate",
+    }),
+    {
+      window: { start: "stroke", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: AutoMovieMotionHumanDefaults.ENTRIES["cut.deliberate"].value as number,
+    },
+  );
+  const WINDOWS: readonly IAutoMovieMotionHumanCut.Window[] = [
+    "anytime",
+    "fromStroke",
+    "fromStrokeEnd",
+    "fromRelax",
+  ];
+  TestValidator.equals(
+    "each named window opens where its name says",
+    WINDOWS.map(
+      (window: IAutoMovieMotionHumanCut.Window) =>
+        AutoMovieMotionHumanCut.row({ target: "any", window }).window,
+    ),
+    [
+      { start: 0, end: 1 },
+      { start: "stroke", end: 1 },
+      { start: "strokeEnd", end: 1 },
+      { start: "relax", end: 1 },
+    ],
+  );
+  const BLENDS: readonly IAutoMovieMotionHumanCut.Blend[] = [
+    "reflex",
+    "quick",
+    "smooth",
+    "deliberate",
+  ];
+  const seconds: number[] = BLENDS.map(AutoMovieMotionHumanCut.blend);
+  TestValidator.predicate(
+    "every named blend is its default's seconds, slowest last",
+    BLENDS.every(
+      (name: IAutoMovieMotionHumanCut.Blend, i: number): boolean =>
+        seconds[i] === AutoMovieMotionHumanDefaults.ENTRIES[`cut.${name}`].value,
+    ) &&
+      seconds.every((s: number, i: number): boolean => i === 0 || s > seconds[i - 1]!),
+  );
 }

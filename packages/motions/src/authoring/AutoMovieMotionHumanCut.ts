@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 
 /**
  * Declares where a law's action may be cut into another: the legal window in
@@ -18,17 +19,36 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
  *
  * Use `row` for each declared cut and `table` to collect a law's rows into
  * its `interrupts` (`IAutoMovieMotionHumanAuthoring.ILaw`). A row names its
- * window by shares of the source in [0, 1] or by the source's event names
- * (the phases' instants, such as `release`), and its entry by a share or a
- * target event name. Variation: none; a cut is a declaration.
+ * window by shares of the source in [0, 1], by the source's event names (the
+ * phases' instants, such as `release`) or by a named window (`fromStroke`),
+ * its entry by a share or a target event name, and its blend in seconds or by
+ * name (`deliberate`), whose seconds are a default (`blend`). Most rows are an
+ * inertialized cut entering the target at its start, so `kind` and `entry`
+ * may be left out. Variation: none; a cut is a declaration.
  */
 export namespace AutoMovieMotionHumanCut {
   /**
+   * The seconds of a named blend: the default `cut.<name>`
+   * (`AutoMovieMotionHumanDefaults.ENTRIES`), read as stated, since a cut
+   * table is declared once for the law, outside any occurrence.
+   *
+   * @param name The blend's name.
+   * @returns Its seconds.
+   */
+  export function blend(name: IAutoMovieMotionHumanCut.Blend): number {
+    return AutoMovieMotionHumanDefaults.ENTRIES[`cut.${name}`].value as number;
+  }
+
+  /**
    * One declared cut, as the vocabulary reads it.
    *
-   * @param props The target action and the row: its window, kind, entry,
-   *   what it keeps and the blend (0.2 s for an inertialized cut when
-   *   absent).
+   * A named window opens at the source's start (`anytime`) or at its
+   * `stroke`, `strokeEnd` or `relax` instant and stays open to its end; a
+   * named blend reads its seconds through {@link blend}.
+   *
+   * @param props The target action and the row: its window, kind
+   *   (`inertialize` when absent), entry (0 when absent), what it keeps and
+   *   the blend (0.2 s for an inertialized cut when absent).
    * @returns The interrupt row, without the target.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on a window share or an
    *   entry share outside [0, 1] (axis `window.start`, `window.end` or
@@ -39,38 +59,48 @@ export namespace AutoMovieMotionHumanCut {
   export function row(
     props: IAutoMovieMotionHumanCut.IRow,
   ): IAutoMovieMotionHumanInterruptRow {
-    share("window.start", props.window.start);
-    share("window.end", props.window.end);
-    share("entry", props.entry);
+    const window: IAutoMovieMotionHumanInterruptRow.IWindow =
+      typeof props.window === "string" ? WINDOWS[props.window] : props.window;
+    const entry: number | string = props.entry ?? 0;
+    share("window.start", window.start);
+    share("window.end", window.end);
+    share("entry", entry);
     if (
-      typeof props.window.start === "number" &&
-      typeof props.window.end === "number" &&
-      props.window.end < props.window.start
+      typeof window.start === "number" &&
+      typeof window.end === "number" &&
+      window.end < window.start
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "window.end",
-        value: props.window.end,
+        value: window.end,
         feasible: {
           kind: "range",
-          minimum: props.window.start,
+          minimum: window.start,
           maximum: 1,
           unit: "",
         },
-        reason: `the window closes at ${props.window.end}, before it opens at ${props.window.start}`,
+        reason: `the window closes at ${window.end}, before it opens at ${window.start}`,
         fix: "close the window at or after its start",
       });
-    if (props.blend !== undefined && !(props.blend >= 0))
+    const seconds: number | undefined =
+      typeof props.blend === "string" ? blend(props.blend) : props.blend;
+    if (seconds !== undefined && !(seconds >= 0))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "blend",
-        value: props.blend,
+        value: seconds,
         feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
-        reason: `a blend of ${props.blend} s`,
+        reason: `a blend of ${seconds} s`,
         fix: "give the blend 0 or more seconds",
       });
-    const { target: _, ...interrupt } = props;
-    return interrupt;
+    return {
+      window,
+      kind: props.kind ?? "inertialize",
+      entry,
+      ...(props.keep === undefined ? {} : { keep: props.keep }),
+      ...(seconds === undefined ? {} : { blend: seconds }),
+    };
   }
 
   /**
@@ -117,6 +147,19 @@ export namespace AutoMovieMotionHumanCut {
     return rows;
   }
 }
+
+/*
+ * The named windows: from the source's start or one of its phrase instants to
+ * its end.
+ */
+const WINDOWS: Readonly<
+  Record<IAutoMovieMotionHumanCut.Window, IAutoMovieMotionHumanInterruptRow.IWindow>
+> = {
+  anytime: { start: 0, end: 1 },
+  fromStroke: { start: "stroke", end: 1 },
+  fromStrokeEnd: { start: "strokeEnd", end: 1 },
+  fromRelax: { start: "relax", end: 1 },
+};
 
 /*
  * Refuses a share outside [0, 1] on its axis; an event name passes.

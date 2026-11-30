@@ -31,6 +31,12 @@ export namespace IAutoMovieMotionHumanDefault {
    *   between holds on a rigid frame draws back off it and how far the hips
    *   hang behind its grip plane; and a fixed ladder's first grip height, the
    *   heading and toe distance a climber may start from.
+   * - `rope.*`: a hand's move along a rope and a move's time; a foot lock's
+   *   depth below the hands and its feet's offset; how far behind the rear hand
+   *   a monkey crawl hooks its feet; a descent's speed, and where and how wide
+   *   its feet land.
+   * - `cover.*`: how far a peek's head crosses past a wall's end and how long
+   *   it holds there.
    * - `drive.*`: an operated part's press, turn, slide and swing.
    * - `step.*`, `balance.*`: a step's length, its first share, its foot
    *   clearance, a footwork step's share of the stance and its period, and the
@@ -84,6 +90,16 @@ export namespace IAutoMovieMotionHumanDefault {
     | "ladder.gripDrop"
     | "ladder.facing"
     | "ladder.near"
+    | "rope.step"
+    | "rope.beat"
+    | "rope.lock"
+    | "rope.split"
+    | "rope.hooked"
+    | "rope.descent"
+    | "rope.standOff"
+    | "rope.stance"
+    | "cover.exposure"
+    | "cover.hold"
     | "drive.press"
     | "drive.turn"
     | "drive.slide"
@@ -125,7 +141,11 @@ export namespace IAutoMovieMotionHumanDefault {
     | "strike.impactSpeed.arm"
     | "strike.impactSpeed.leg"
     | "secondary.frequency"
-    | "secondary.damping";
+    | "secondary.damping"
+    | "cut.reflex"
+    | "cut.quick"
+    | "cut.smooth"
+    | "cut.deliberate";
 
   /**
    * The unit a default's value is stated in: metres, metres per second,

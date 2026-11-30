@@ -143,7 +143,10 @@ export namespace AutoMovieMotionHumanAuthoring {
    *
    * - events: the phases', then the parts'; its contact is the decisive
    *   instant;
-   * - contact windows: the primitives', then the parts' own;
+   * - contact windows: the base's, each foot, leg, hand or arm window giving
+   *   way over the seconds a primitive claims that limb's leg or arm channel
+   *   (the moving part reports its own contacts there), then the
+   *   primitives', then the parts' own;
    * - slot claims and attachments: the parts'; each launch resolves once on
    *   the composed posture, modifiers included;
    * - defaults: the base's, then the parts'; variations: the base's, the
@@ -348,14 +351,16 @@ export namespace AutoMovieMotionHumanAuthoring {
         fix: "name the decisive instant by one of the act's events",
       });
 
+    const primitives: IAutoMovieMotionHumanPrimitive[] = parts.flatMap(
+      (
+        part: IAutoMovieMotionHumanAuthoring.IPart,
+      ): readonly IAutoMovieMotionHumanPrimitive[] => part.primitives,
+    );
+    // The composer lists the base's windows first, then the primitives'.
     const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
       base: props.base,
       clock: props.phases.clock,
-      primitives: parts.flatMap(
-        (
-          part: IAutoMovieMotionHumanAuthoring.IPart,
-        ): readonly IAutoMovieMotionHumanPrimitive[] => part.primitives,
-      ),
+      primitives,
     });
     const claims: IAutoMovieMotionSlot.IClaim[] = parts.flatMap(
       (
@@ -417,9 +422,15 @@ export namespace AutoMovieMotionHumanAuthoring {
     const wields: IAutoMovieMotionWieldedTool | undefined =
       props.base.wields ??
       records<IAutoMovieMotionHumanAuthoring.ITool>(attachments, "tool")[0];
-    // Windows the parts hold without a channel follow the primitives'.
+    // The base's windows give way where a primitive moves their limb; the
+    // primitives' follow, then the windows the parts hold without a channel.
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
-      ...composed.contacts,
+      ...released(
+        composed.contacts.slice(0, props.base.contacts.length),
+        primitives,
+        composed.duration,
+      ),
+      ...composed.contacts.slice(props.base.contacts.length),
       ...parts.flatMap(
         (
           part: IAutoMovieMotionHumanAuthoring.IPart,
@@ -483,9 +494,15 @@ export namespace AutoMovieMotionHumanAuthoring {
  * committed stop reaches each weapon's own contacts and prepares every
  * modifier again.
  *
- * A modifier's reader of the posture so far reapplies every modifier before
- * it, so one read costs O(n²) modifier writes in the act's modifiers, few in
- * any act today.
+ * One read of the posture writes each modifier weighing that second once:
+ * within the read, the posture after each prefix of the run order is kept per
+ * second, so a modifier reading the posture before it at the read's second (or
+ * at any second the read has already reached) takes the kept prefix instead
+ * of running the modifiers before it again. The keep lasts for that one read,
+ * since a modifier carries no state from one second to the next. A read that
+ * leaves out modifiers (a weapon's free course), a read capped to earlier
+ * stages for another performer, or a read with borrowed pose metadata runs
+ * the stack without the keep.
  */
 function stacked(
   plan: IAutoMovieMotionHumanActionPlan,
@@ -517,6 +534,68 @@ function stacked(
     ),
   );
   type Reader = IAutoMovieMotionHumanPrimitive.Reader;
+  // A modifier's write at a second on the posture so far, under its stage.
+  const write = (
+    modifier: IAutoMovieMotionHumanModifier,
+    so: IAutoMovieMotionHumanPosture,
+    t: number,
+    evaluation: IAutoMovieMotionHumanEvaluation | undefined,
+  ): IAutoMovieMotionHumanPosture =>
+    motionHumanStageCap.writing(modifier.stage, () =>
+      modifier.write({
+        posture: so,
+        seconds: t,
+        before: beforeOf.get(modifier)!,
+        ...(evaluation === undefined ? {} : { evaluation }),
+      }),
+    );
+  // A modifier's blend of its target into the posture so far, on its channels.
+  const blend = (
+    before: IAutoMovieMotionHumanPosture,
+    target: IAutoMovieMotionHumanPosture,
+    channels: readonly AutoMovieMotionHumanChannel[],
+    weight: number,
+  ): IAutoMovieMotionHumanPosture =>
+    blends.get(channels)!(before, mixHumanPosture(before, target, weight));
+  // The postures after each prefix of the run order, by second, kept for one
+  // outermost read; absent between reads.
+  let kept: Map<number, (IAutoMovieMotionHumanPosture | undefined)[]> | undefined;
+  // The posture after the first `count` modifiers at a clamped second, every
+  // channel, through the keep.
+  function prefix(
+    count: number,
+    t: number,
+    evaluation: IAutoMovieMotionHumanEvaluation | undefined,
+  ): IAutoMovieMotionHumanPosture {
+    let postures: (IAutoMovieMotionHumanPosture | undefined)[] | undefined =
+      kept!.get(t);
+    if (postures === undefined) {
+      postures = new Array<IAutoMovieMotionHumanPosture | undefined>(
+        ordered.length + 1,
+      );
+      kept!.set(t, postures);
+    }
+    let from: number = count;
+    while (from > 0 && postures[from] === undefined) --from;
+    let posture: IAutoMovieMotionHumanPosture | undefined = postures[from];
+    if (posture === undefined) {
+      posture = plan.posture(t, undefined, undefined, undefined, evaluation);
+      postures[0] = posture;
+    }
+    for (let i: number = from; i < count; ++i) {
+      const modifier: IAutoMovieMotionHumanModifier = ordered[i]!;
+      const w: number = AutoMovieEngineMotionStack.weight(modifier.influence, t);
+      if (w > 0)
+        posture = blend(
+          posture,
+          write(modifier, posture, t, evaluation),
+          modifier.channels,
+          w,
+        );
+      postures[i + 1] = posture;
+    }
+    return posture;
+  }
   // The posture after the first `count` modifiers less the skipped ones, at
   // any second.
   function after(count: number, skip: ReadonlySet<string> = NONE): Reader {
@@ -537,7 +616,8 @@ function stacked(
       // modifier of another performer reading this one sees only the stages
       // before its own (`motionHumanStageCap`).
       const t: number = Math.min(plan.duration, Math.max(0, seconds));
-      const live: IAutoMovieMotionHumanModifier[] = motionHumanStageCap.capped()
+      const capped: boolean = motionHumanStageCap.capped();
+      const live: IAutoMovieMotionHumanModifier[] = capped
         ? running.filter((modifier: IAutoMovieMotionHumanModifier): boolean =>
             motionHumanStageCap.admits(modifier.stage),
           )
@@ -546,49 +626,54 @@ function stacked(
         (modifier: IAutoMovieMotionHumanModifier): boolean =>
           AutoMovieEngineMotionStack.weight(modifier.influence, t) > 0,
       );
+      // A second no modifier weighs reads only the demanded channels of the
+      // composed posture.
+      if (!active)
+        return plan.posture(t, channels, resolution, projection, evaluation);
+      // A full run-order prefix reads through the keep, opened by the
+      // outermost read and dropped when it returns.
+      if (
+        live === running &&
+        running.length === count &&
+        resolution === undefined &&
+        projection === undefined
+      ) {
+        if (kept !== undefined) return prefix(count, t, evaluation);
+        kept = new Map();
+        try {
+          return prefix(count, t, evaluation);
+        } finally {
+          kept = undefined;
+        }
+      }
       // A modifier reads the whole posture so far, so a second it weighs
       // reads every channel of the composed posture.
-      const posture: IAutoMovieMotionHumanPosture = plan.posture(
-        t,
-        active ? undefined : channels,
-        resolution,
-        projection,
-        evaluation,
-      );
-      if (!active) return posture;
       return AutoMovieEngineMotionStack.apply({
         modifiers: live,
-        posture,
+        posture: plan.posture(t, undefined, resolution, projection, evaluation),
         seconds: t,
         write: (
           modifier: IAutoMovieMotionHumanModifier,
           _: number,
           so: IAutoMovieMotionHumanPosture,
-        ): IAutoMovieMotionHumanPosture =>
-          motionHumanStageCap.writing(modifier.stage, () =>
-            modifier.write({
-              posture: so,
-              seconds: t,
-              before: befores[ordered.indexOf(modifier)]!,
-              ...(evaluation === undefined ? {} : { evaluation }),
-            }),
-          ),
-        blend: (
-          before: IAutoMovieMotionHumanPosture,
-          target: IAutoMovieMotionHumanPosture,
-          channels: readonly AutoMovieMotionHumanChannel[],
-          weight: number,
-        ): IAutoMovieMotionHumanPosture =>
-          blends.get(channels)!(
-            before,
-            mixHumanPosture(before, target, weight),
-          ),
+        ): IAutoMovieMotionHumanPosture => write(modifier, so, t, evaluation),
+        blend,
       });
     };
     return reader;
   }
   const befores: Reader[] = ordered.map(
     (_: IAutoMovieMotionHumanModifier, index: number): Reader => after(index),
+  );
+  // Each modifier's reader of the posture before it, looked up per write
+  // without scanning the run order.
+  const beforeOf: ReadonlyMap<IAutoMovieMotionHumanModifier, Reader> = new Map(
+    ordered.map(
+      (
+        modifier: IAutoMovieMotionHumanModifier,
+        index: number,
+      ): [IAutoMovieMotionHumanModifier, Reader] => [modifier, befores[index]!],
+    ),
   );
   const prepare = (): void =>
     ordered.forEach(
@@ -666,6 +751,73 @@ function stacked(
  * No modifier skipped.
  */
 const NONE: ReadonlySet<string> = new Set<string>();
+
+/*
+ * The base's contact windows less the seconds a primitive moves their limb: a
+ * foot or leg window gives way where a primitive claims that leg, a hand or
+ * arm window where one claims that arm, so a part that lifts a foot or moves a
+ * hand reports its own contacts there and the base's stand-in no longer does.
+ * Every other window is kept whole. Windows are shares of `duration`, the
+ * primitives' windows seconds.
+ */
+function released(
+  windows: readonly IAutoMovieMotionHumanContactWindow[],
+  primitives: readonly IAutoMovieMotionHumanPrimitive[],
+  duration: number,
+): IAutoMovieMotionHumanContactWindow[] {
+  if (primitives.length === 0 || duration <= 0) return [...windows];
+  return windows.flatMap(
+    (
+      window: IAutoMovieMotionHumanContactWindow,
+    ): IAutoMovieMotionHumanContactWindow[] => {
+      const channel: AutoMovieMotionHumanChannel | undefined =
+        LIMB[window.part];
+      if (channel === undefined) return [window];
+      // The claimed spans in shares, sorted, then cut out of the window.
+      const claimed: [number, number][] = primitives
+        .filter((p: IAutoMovieMotionHumanPrimitive): boolean =>
+          p.channels.includes(channel),
+        )
+        .map((p: IAutoMovieMotionHumanPrimitive): [number, number] => [
+          p.from / duration,
+          p.to / duration,
+        ])
+        .sort((a: [number, number], b: [number, number]): number => a[0] - b[0]);
+      const kept: IAutoMovieMotionHumanContactWindow[] = [];
+      let from: number = window.from;
+      for (const [a, b] of claimed) {
+        if (b <= from || a >= window.to) continue;
+        if (a - from > 1e-9) kept.push({ ...window, from, to: a });
+        from = Math.max(from, b);
+      }
+      if (window.to - from > 1e-9) kept.push({ ...window, from, to: window.to });
+      return kept;
+    },
+  );
+}
+
+/*
+ * The channel whose primitive moves a contact's body part, for the parts a
+ * limb carries; the trunk's, the seat's and the head's contacts stay whole.
+ */
+const LIMB: Readonly<
+  Partial<
+    Record<IAutoMovieMotionHumanContactWindow["part"], AutoMovieMotionHumanChannel>
+  >
+> = {
+  leftFoot: "leftLeg",
+  rightFoot: "rightLeg",
+  leftLowerLeg: "leftLeg",
+  rightLowerLeg: "rightLeg",
+  leftUpperLeg: "leftLeg",
+  rightUpperLeg: "rightLeg",
+  leftHand: "leftArm",
+  rightHand: "rightArm",
+  leftLowerArm: "leftArm",
+  rightLowerArm: "rightArm",
+  leftUpperArm: "leftArm",
+  rightUpperArm: "rightArm",
+};
 
 /*
  * The parts' forces on other performers in list order, refused when a window

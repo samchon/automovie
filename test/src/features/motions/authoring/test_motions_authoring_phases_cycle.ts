@@ -72,6 +72,7 @@ export async function test_motions_authoring_phases_cycle(): Promise<void> {
     root: () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
     link: () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
     site: () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
+    segment: () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
     rate: () => null,
     cycle: (name: string): IAutoMovieMotionCycle | undefined =>
       name === "stride" ? stride : name === "halt" ? halt : undefined,

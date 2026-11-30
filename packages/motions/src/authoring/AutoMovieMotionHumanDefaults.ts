@@ -267,6 +267,65 @@ export namespace AutoMovieMotionHumanDefaults {
       "m",
       provisional("the farthest the toes may stand from a fixed ladder's rungs when mounting it"),
     ),
+    "rope.step": entry(
+      "rope.step",
+      0.45,
+      "",
+      provisional("one hand's move along a rope in a hand-over-hand pull, in arm lengths"),
+    ),
+    "rope.beat": entry(
+      "rope.beat",
+      0.6,
+      "s",
+      provisional("the time one hand or foot move on a rope takes, a rope-climb cadence"),
+    ),
+    "rope.lock": entry(
+      "rope.lock",
+      1.5,
+      "",
+      provisional("how far below the lower hand a J-hook or S-wrap foot lock holds the rope, in hip heights"),
+    ),
+    "rope.split": entry(
+      "rope.split",
+      0.04,
+      "m",
+      provisional("each locked foot's offset from the rope, the rope between the feet"),
+    ),
+    "rope.hooked": entry(
+      "rope.hooked",
+      1.2,
+      "",
+      provisional("how far behind the rear hand a monkey crawl hooks its feet over a level rope, in hip heights, a commando-crawl body length"),
+    ),
+    "rope.descent": entry(
+      "rope.descent",
+      1,
+      "m/s",
+      provisional("the fastest controlled descent of an upright rope when none is asked"),
+    ),
+    "rope.standOff": entry(
+      "rope.standOff",
+      0.3,
+      "m",
+      provisional("how far behind the rope a descent's feet land"),
+    ),
+    "rope.stance": entry(
+      "rope.stance",
+      0.12,
+      "m",
+      provisional("the half spacing of the feet landing from a rope"),
+    ),
+    "cover.exposure": entry(
+      "cover.exposure",
+      0.12,
+      "m",
+      provisional("how far a trained quick peek's head crosses past a wall's end, one eye past the corner"),
+    ),
+    "cover.hold": entry("cover.hold", 0.33, "s", {
+      type: "cited",
+      citation:
+        "Rayner 1998, Psychol Bull 124:372, table 1: one fixation of scene perception lasts about 330 ms, so a peek's look stays well under a second",
+    }),
     "drive.press": entry(
       "drive.press",
       0.3,
@@ -527,6 +586,34 @@ export namespace AutoMovieMotionHumanDefaults {
       0.3,
       "",
       provisional("the damping ratio of a hanging attachment's swing"),
+    ),
+    "cut.reflex": entry(
+      "cut.reflex",
+      0.08,
+      "s",
+      provisional(
+        "the blend of a cut a blow forces, overriding what the body was doing",
+      ),
+    ),
+    "cut.quick": entry(
+      "cut.quick",
+      0.1,
+      "s",
+      provisional("the blend of a cut into a defence"),
+    ),
+    "cut.smooth": entry(
+      "cut.smooth",
+      0.15,
+      "s",
+      provisional("the blend of a voluntary cut from one gesture into another"),
+    ),
+    "cut.deliberate": entry(
+      "cut.deliberate",
+      0.3,
+      "s",
+      provisional(
+        "the blend of a cut that changes the whole body's action (sitting down, standing up, setting off, putting a task down)",
+      ),
     ),
   };
 

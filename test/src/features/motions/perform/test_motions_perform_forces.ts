@@ -50,6 +50,8 @@ const GROWING: IAutoMovieMotionHumanForce.ISustainedInput = {
  *    refused as `participant` on `forces`.
  * 5. A force on a subject the performance does not perform is refused as
  *    `participant` on `forces[0].subject`, naming the performer and action.
+ * 6. Resolving the same performance twice delivers the same forces to each
+ *    placement, in the same order.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the two placements, the film-second window, the clipping, the rule's clock and each refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Resolves a probe placement through the delivery and reads the forces each placement receives and the refusals.
@@ -124,6 +126,28 @@ export function test_motions_perform_forces(): void {
       ["participant", "forces[0].subject", "tori", "throw"],
     ],
   );
+
+  const delivered = (): string => {
+    const placements: (readonly IAutoMovieMotionHumanForce[])[] = [];
+    HumanPerformanceForces.resolve(input, (exerted) => {
+      placements.push(exerted);
+      return state([PULL, GROWING]);
+    });
+    return JSON.stringify(
+      placements.map((forces: readonly IAutoMovieMotionHumanForce[]) =>
+        (forces as readonly IAutoMovieMotionHumanSustainedForce[]).map(
+          (f: IAutoMovieMotionHumanSustainedForce) => [
+            f.subject,
+            f.at,
+            f.from,
+            f.to,
+            HumanForce.at(f, (f.from + f.to) / 2),
+          ],
+        ),
+      ),
+    );
+  };
+  TestValidator.equals("the delivery replays", delivered(), delivered());
 }
 
 /*
