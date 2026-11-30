@@ -12,7 +12,7 @@ Work from evidence and fix by cause.
 - Work in implementation batches. After each batch, run focused checks, research findings and design the next batch. Each worker follows the same cycle.
 - Run full test suites only in CI.
 
-Compute values where and when needed. Prefer closed forms and simulate only physical phases.
+Compute values where and when needed. [Prepare motion once and sample by time](.agents/skills/motion/laws/transitions.md#pose-by-time). Prefer closed forms and enable simulation only for phases that need it.
 
 Keep deliverables and the checkout clean.
 

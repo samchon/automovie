@@ -2,7 +2,7 @@
 
 ## Pose by time
 
-Prepare a law once from its bound inputs and evaluate its pose by time.
+Prepare a law once from its bound inputs. In `prepare(input) → timeFn(t)`, preparation binds the inputs and plans the motion. Sampling evaluates that plan at `t`. Prepare again when a bound input changes.
 
 ### Preparation
 
@@ -13,6 +13,8 @@ The law names the act's events and selects where each part applies. Pass the sha
 For a fitted path, retain knots at its branch times and add others only to meet the required error bound (AutoKnots, Vitenti et al. 2024). Use Brent's method for a bracketed one-dimensional extremum. Join minimum-jerk segments with matched position, rate and acceleration (Flash and Hogan 1985). Use TOPP-RA when the path needs retiming to meet rate and acceleration limits (Pham and Pham 2018).
 
 Retain exact event states and any curves or solver trajectories needed between events. Carry the displayed predecessor state through dependent phases, cuts and layers.
+
+Reuse a prepared pose for a hold when the base, goals, contacts and collision conditions are fixed in its working frame. Reuse a prepared curve for a repeat when those conditions recur at the same phase. Verify pose, rates and contacts at joins. Keep each event at its exact authored time.
 
 ### Sampling
 

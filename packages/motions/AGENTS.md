@@ -18,6 +18,6 @@ Read human defaults through `Defaults.value` and cite overrides through `Default
 
 ## Prepare and verify
 
-Prefer closed forms. Prepare once, and use AutoKnots for needed refinement. Sample poses by time in any order. Make simulation and diagnostics opt-in.
+Prepare once from bound inputs. Sample poses from the prepared plan in any time order. Prefer closed forms and use AutoKnots for needed refinement. Make simulation and diagnostics opt-in.
 
 Test shared mechanics and refusals at the owner. Test a template's timing, contacts and outcomes through its public entry. [Motion verification](../../.agents/skills/motion/laws/verification.md) · [Validation](../../.agents/skills/development/validation.md).
