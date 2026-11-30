@@ -34,6 +34,12 @@ export namespace AutoMovieEngineSwingTwistRegion {
   /**
    * Build the region of a constraint on a joint's frame.
    *
+   * The region depends only on the constraint record, the joint's axes record
+   * and its rest-frame record, so it is built once for each such triple of
+   * records and the same read-only region is returned for every later call with
+   * them. Records with equal values but distinct identities build their own,
+   * equal region. Do not modify a record after preparing a region from it.
+   *
    * @param constraint The constraint.
    * @param joint The joint's axes and rest frame.
    * @returns The region.
@@ -42,10 +48,47 @@ export namespace AutoMovieEngineSwingTwistRegion {
     constraint: IAutoMovieJointConstraint,
     joint: IAutoMovieJointRotationFrame,
   ): IAutoMovieSwingTwistRegion {
+    // Jolt's `ShapeSettings::Create` builds a shape once per settings record
+    // and keeps it (`mCachedResult`; JoltPhysics 7f019b7,
+    // Jolt/Physics/Collision/Shape/ConvexHullShape.cpp:37). The region is that
+    // shape of these three records: a fit that reads its swivel refusals
+    // reads one region hundreds of times (`swingTwistRefusedArcs`), and each
+    // build scans every ray. The keys are weak, so a region lives no longer
+    // than its records.
+    let byAxes:
+      | WeakMap<object, WeakMap<object, IAutoMovieSwingTwistRegion>>
+      | undefined = BUILT.get(constraint);
+    if (byAxes === undefined) BUILT.set(constraint, (byAxes = new WeakMap()));
+    let byFrame: WeakMap<object, IAutoMovieSwingTwistRegion> | undefined =
+      byAxes.get(joint.axes);
+    if (byFrame === undefined)
+      byAxes.set(joint.axes, (byFrame = new WeakMap()));
+    const frame: object = joint.frame ?? NO_FRAME;
+    const built: IAutoMovieSwingTwistRegion | undefined = byFrame.get(frame);
+    if (built !== undefined) return built;
     const table: Float64Array = build(constraint, joint);
-    return { constraint, table, greatest: Math.max(...table) };
+    const region: IAutoMovieSwingTwistRegion = {
+      constraint,
+      table,
+      greatest: Math.max(...table),
+    };
+    byFrame.set(frame, region);
+    return region;
   }
 }
+
+/*
+ * The regions built so far, by constraint, axes and rest-frame record.
+ */
+const BUILT: WeakMap<
+  object,
+  WeakMap<object, WeakMap<object, IAutoMovieSwingTwistRegion>>
+> = new WeakMap();
+
+/*
+ * The key of a joint without a rest frame.
+ */
+const NO_FRAME: object = {};
 
 /*
  * The fastest the region's radius may change with the azimuth, degrees per

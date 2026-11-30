@@ -178,71 +178,108 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     theirs: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     read?: IEnteringRead,
   ): IAutoMovieMotionHumanAuditTangle.IPair[] {
-    const out: IAutoMovieMotionHumanAuditTangle.IPair[] = [];
-    const near: IAutoMovieVector3[] = mine.map(
+    return enteringPrepared(
+      enteringFrame(m, mine),
+      enteringFrame(o, theirs),
+      read,
+    );
+  }
+
+  /* A placed body's bounds and lazily prepared depths for cross-body queries. */
+  export interface IEnteringFrame {
+    readonly model: IAutoMovieMotionHumanAuditTangleModel.IModel;
+    readonly placed: readonly IAutoMovieMotionHumanColliders.IPlaced[];
+    readonly centres: readonly IAutoMovieVector3[];
+    target(index: number): ReturnType<typeof prepareMotionHumanAuditDepths>;
+  }
+
+  /*
+   * Prepare bounds once per placement, as FCL computes an object's world AABB
+   * in CollisionObject::computeAABB and reuses it through getAABB. Prepare a
+   * segment's depth reader only when a query reaches it.
+   */
+  export function enteringFrame(
+    model: IAutoMovieMotionHumanAuditTangleModel.IModel,
+    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+  ): IEnteringFrame {
+    const centres: IAutoMovieVector3[] = placed.map(
       (
         p: IAutoMovieMotionHumanColliders.IPlaced,
         i: number,
-      ): IAutoMovieVector3 => M.centre(p, m.parts[i]!),
+      ): IAutoMovieVector3 => M.centre(p, model.parts[i]!),
     );
-    const far: IAutoMovieVector3[] = theirs.map(
-      (
-        p: IAutoMovieMotionHumanColliders.IPlaced,
-        j: number,
-      ): IAutoMovieVector3 => M.centre(p, o.parts[j]!),
-    );
-
-    // Each of the other body's segments is prepared once for this placement,
-    // where a pair first reaches it.
     const targets: NonNullable<Parameters<typeof M.beyond>[4]> = [];
-    type Depths = ReturnType<typeof prepareMotionHumanAuditDepths>;
-    function target(j: number): Depths {
-      const known: Depths | undefined = targets[j];
-      if (known !== undefined) return known;
-      const made: Depths = prepareMotionHumanAuditDepths(theirs[j]!);
-      targets[j] = made;
-      return made;
-    }
-    for (let i: number = 0; i < mine.length; i++)
-      for (let j: number = 0; j < theirs.length; j++) {
-        const index: number = i * theirs.length + j;
-        if (read !== undefined && !read.due(index)) continue;
+    return {
+      model,
+      placed,
+      centres,
+      target: (
+        index: number,
+      ): ReturnType<typeof prepareMotionHumanAuditDepths> =>
+        (targets[index] ??= prepareMotionHumanAuditDepths(placed[index]!)),
+    };
+  }
 
-        // Bounding spheres apart: the gap itself is the margin (`within`).
-        const reach: number = m.parts[i]!.radius + o.parts[j]!.radius;
-        const apart: number = AutoMovieEngineVector3.distance(
-          near[i]!,
-          far[j]!,
-        );
-        if (apart >= reach) {
-          read?.heard(index, apart - reach, true, 0);
-          continue;
-        }
-        const clear: number = HumanLinkCertificate.clearance(
-          mine[i]!,
-          m.parts[i]!,
-          theirs[j]!,
-          o.parts[j]!,
-        );
-        if (clear > 0) {
-          read?.heard(index, clear, true, 0);
-          continue;
-        }
-        const reading: IEnteringReading = across(
-          m.parts[i]!.probes,
-          mine[i]!,
-          target(j),
-        );
-        read?.heard(index, reading.base, false, reading.depth);
-        if (reading.depth > NANOMETRE)
+  /* Read the due pairs of two prepared frames in their original order. */
+  export function enteringPrepared(
+    from: IEnteringFrame,
+    to: IEnteringFrame,
+    read?: IEnteringRead,
+  ): IAutoMovieMotionHumanAuditTangle.IPair[] {
+    const out: IAutoMovieMotionHumanAuditTangle.IPair[] = [];
+    for (let i: number = 0; i < from.placed.length; i++)
+      for (let j: number = 0; j < to.placed.length; j++) {
+        const index: number = i * to.placed.length + j;
+        if (read !== undefined && !read.due(index)) continue;
+        const depth: number = enteringPair(from, i, to, j, read);
+        if (depth > NANOMETRE)
           out.push({
-            a: mine[i]!.bone,
-            b: theirs[j]!.bone,
-            depth: reading.depth,
+            a: from.placed[i]!.bone,
+            b: to.placed[j]!.bone,
+            depth,
             seconds: 0,
           });
       }
     return out;
+  }
+
+  /*
+   * Read an addressed pair directly, like Bullet's contactPairTest. The
+   * sphere and link certificates and the probe depth are shared with the grid.
+   */
+  export function enteringPair(
+    from: IEnteringFrame,
+    i: number,
+    to: IEnteringFrame,
+    j: number,
+    read?: IEnteringRead,
+  ): number {
+    const index: number = i * to.placed.length + j;
+    const a: IAutoMovieMotionHumanAuditTangleModel.IPart = from.model.parts[i]!;
+    const b: IAutoMovieMotionHumanAuditTangleModel.IPart = to.model.parts[j]!;
+    const reach: number = a.radius + b.radius;
+    const apart: number = AutoMovieEngineVector3.distance(
+      from.centres[i]!,
+      to.centres[j]!,
+    );
+    if (apart >= reach) {
+      read?.heard(index, apart - reach, true, 0);
+      return 0;
+    }
+    const mine: IAutoMovieMotionHumanColliders.IPlaced = from.placed[i]!;
+    const clear: number = HumanLinkCertificate.clearance(
+      mine,
+      a,
+      to.placed[j]!,
+      b,
+    );
+    if (clear > 0) {
+      read?.heard(index, clear, true, 0);
+      return 0;
+    }
+    const reading: IEnteringReading = across(a.probes, mine, to.target(j));
+    read?.heard(index, reading.base, false, reading.depth);
+    return reading.depth;
   }
 
   /*

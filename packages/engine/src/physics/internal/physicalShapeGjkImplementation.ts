@@ -175,24 +175,54 @@ function physicalShapeGjkCast(
  * origin, which in exact arithmetic it always does: the simplices are subsets
  * of the cores' finitely many vertex differences and `|v|` strictly falls, so
  * the iteration ends, each step costing a scan of both cores' points.
+ *
+ * A caller that queries the same pair again passes the `axis` an earlier
+ * reading of it returned (Jolt's `ioV`, `GJKClosestPoint.h`
+ * `GetClosestPoints`). The first support is read along it: the support of the
+ * cores' difference along any direction bounds their distance from below, and
+ * where that alone shows the cores apart and settles the `floor` the reading
+ * ends there, one support of each core instead of an iteration from an
+ * arbitrary vertex pair. Otherwise that support point, a point of the
+ * difference, starts the simplex.
  * Parameter a: One solid.
  * Parameter b: The other.
  * Parameter floor: The distance the caller asks whether the solids keep, metres;
  * the iteration stops once that is settled. Absent, it runs to `GAP`.
+ * Parameter axis: A direction from the second solid toward the first, any
+ * nonzero length, prepared by the caller; absent or zero, the iteration starts
+ * from the two first points.
  * Returns: The bounds, metres: `lower` is negative infinity where the cores
- * meet.
+ * meet. Where they are apart, `axis` is the direction the reading ended on.
  */
 function physicalShapeGjk(
   a: AutoMovieEnginePhysicsGjkTypes.ISolid,
   b: AutoMovieEnginePhysicsGjkTypes.ISolid,
   floor?: number,
+  axis?: IAutoMovieVector3,
 ): AutoMovieEnginePhysicsGjkTypes.IBound {
   const radius: number = a.radius + b.radius;
-  const simplex: IAutoMovieVector3[] = [
-    AutoMovieEngineVector3.subtract(a.points[0]!, b.points[0]!),
-  ];
-  let v: IAutoMovieVector3 = simplex[0]!;
+  let v: IAutoMovieVector3;
   let lower: number = 0;
+  if (axis === undefined || (axis.x === 0 && axis.y === 0 && axis.z === 0))
+    v = AutoMovieEngineVector3.subtract(a.points[0]!, b.points[0]!);
+  else {
+    // JoltPhysics 7f019b7, Jolt/Geometry/GJKClosestPoint.h, GetClosestPoints:
+    // the support along the prepared axis, and its early out once the
+    // separation along it exceeds the caller's limit (`dot * dot > v_len_sq *
+    // inMaxDistSq`), here the floor. Jolt returns the axis unchanged there.
+    v = AutoMovieEngineVector3.subtract(
+      support(a.points, -axis.x, -axis.y, -axis.z),
+      support(b.points, axis.x, axis.y, axis.z),
+    );
+    lower = Math.max(
+      0,
+      AutoMovieEngineVector3.dot(axis, v) /
+        Math.sqrt(AutoMovieEngineVector3.dot(axis, axis)),
+    );
+    if (floor !== undefined && lower > 0 && lower - radius >= floor)
+      return finish(lower, AutoMovieEngineVector3.length(v), radius, axis);
+  }
+  const simplex: IAutoMovieVector3[] = [v];
   let squared: number = AutoMovieEngineVector3.dot(v, v);
   for (;;) {
     const upper: number = Math.sqrt(squared);
@@ -208,12 +238,12 @@ function physicalShapeGjk(
       (floor !== undefined &&
         (lower - radius >= floor || upper - radius < floor))
     )
-      return finish(lower, upper, radius);
+      return finish(lower, upper, radius, v);
     simplex.push(w);
     const next: IAutoMovieVector3 | undefined = nearest(simplex);
     if (next === undefined) return { lower: -Infinity, upper: -radius };
     const after: number = AutoMovieEngineVector3.dot(next, next);
-    if (after >= squared) return finish(lower, upper, radius);
+    if (after >= squared) return finish(lower, upper, radius, v);
     v = next;
     squared = after;
   }
@@ -305,10 +335,12 @@ function finish(
   lower: number,
   upper: number,
   radius: number,
+  axis: IAutoMovieVector3,
 ): AutoMovieEnginePhysicsGjkTypes.IBound {
   return {
     lower: lower > 0 ? lower - radius : -Infinity,
     upper: upper - radius,
+    axis,
   };
 }
 

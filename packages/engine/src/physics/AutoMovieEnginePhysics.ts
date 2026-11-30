@@ -345,9 +345,8 @@ export namespace AutoMovieEnginePhysics {
    * face's normal inside a face, the arc between two faces' normals on a ridge,
    * and the spherical polygon of the faces about a corner. On a sphere's or a
    * capsule's rounded surface it is the one radial normal. A rigid flat face
-   * rests on the solid at the point only in such a plane, so this is the
-   * normal a flat face laid there takes with the least turn from the preferred
-   * one.
+   * rests on the solid at the point only in such a plane, so this is the normal
+   * a flat face laid there takes with the least turn from the preferred one.
    *
    * The preferred direction is returned unchanged where it already lies in the
    * cone. Otherwise the cone's element of greatest dot product with it is
@@ -572,18 +571,30 @@ export namespace AutoMovieEnginePhysics {
    * Bound the signed distance between two convex solids using GJK support
    * points.
    *
+   * To read the same pair again, for example at the next instant of a sweep,
+   * prepare the `axis` one reading returned and pass it to the later ones. The
+   * first support is then read along it, and a pair it already shows apart
+   * beyond `floor` is settled by that one support of each solid (the warm start
+   * of Jolt's `GJKClosestPoint::GetClosestPoints`). The bounds stay valid for
+   * any axis; a different axis can end on different, equally valid bounds, so
+   * derive it from prepared readings, never from the order of queries.
+   *
    * @param a One solid.
    * @param b The other solid.
    * @param floor Optional distance at which the query may stop once decided.
+   * @param axis Optional direction from `b` toward `a` to start from, any
+   *   nonzero length, such as an earlier result's `axis`.
    * @returns Signed distance bounds; the lower bound is negative infinity when
-   *   the cores meet.
+   *   the cores meet. Where they are apart, `axis` is the direction the query
+   *   ended on.
    */
   export function physicalShapeGjk(
     a: AutoMovieEnginePhysicsGjkTypes.ISolid,
     b: AutoMovieEnginePhysicsGjkTypes.ISolid,
     floor?: number,
+    axis?: IAutoMovieVector3,
   ): AutoMovieEnginePhysicsGjkTypes.IBound {
-    return physicalShapeGjkImplementation.physicalShapeGjk(a, b, floor);
+    return physicalShapeGjkImplementation.physicalShapeGjk(a, b, floor, axis);
   }
   /**
    * Closest distance and a witness on the second support-mapped solid. Uses the

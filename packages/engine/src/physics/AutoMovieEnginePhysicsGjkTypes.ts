@@ -16,10 +16,21 @@ export namespace AutoMovieEnginePhysicsGjkTypes {
 
   /** Bounds on two solids' signed distance. */
   export interface IBound {
-    /** A lower bound, metres; negative infinity where the cores meet, so no bound below is known. */
+    /**
+     * A lower bound, metres; negative infinity where the cores meet, so no
+     * bound below is known.
+     */
     lower: number;
 
     /** An upper bound, metres. */
     upper: number;
+
+    /**
+     * Where the cores are apart, the direction from the second solid toward the
+     * first that the query ended on, any length. Prepare it from one reading of
+     * a pair and pass it as the `axis` of later readings of the same pair.
+     * Absent where the cores meet.
+     */
+    axis?: IAutoMovieVector3;
   }
 }

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieClosestSegmentPoints,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeNearest,
   IAutoMoviePhysicalShapePairContact,
   IAutoMovieQuaternion,
@@ -12,9 +13,11 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { closestPointsBetweenSegments } from "../../math/internal/closestPointsBetweenSegments";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
+import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
 import { physicalShapeNearest } from "./physicalShapeNearest";
 import { physicalShapePairDistanceWires } from "./physicalShapePairDistanceWires";
 import { physicalShapePenetration } from "./physicalShapePenetration";
+import { segmentBoxBound } from "./segmentBoxBound";
 
 /*
  * The contact between two convex colliders: their signed distance, the unit
@@ -67,6 +70,7 @@ export function physicalShapePairContact(
     const { centre, rotation }: IFrame = frame(pose, shape);
     const wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires =
       physicalShapePairDistanceWires(shape);
+    let bounds: IAutoMoviePhysicalShapeBounds.IResult | undefined;
     for (const [a, b] of wires.segments) {
       const from: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         centre,
@@ -79,6 +83,19 @@ export function physicalShapePairContact(
               centre,
               AutoMovieEngineQuaternion.rotateVector(rotation, b),
             );
+
+      // A wire whose box lies no nearer the other shape's bounds than the
+      // best contact found would be passed over below, so it is not read
+      // (FCL's distance broad phase, `segmentBoxBound`); the wires keep
+      // their order, so the contact is the same to the bit.
+      if (best !== null) {
+        bounds ??= physicalShapeBoundsImplementation.physicalShapeBounds(
+          otherPose,
+          other,
+        );
+        if (segmentBoxBound(bounds, from, to) - wires.radius >= best.distance)
+          continue;
+      }
       const near: IAutoMoviePhysicalShapeNearest.IResult = physicalShapeNearest(
         otherPose,
         other,

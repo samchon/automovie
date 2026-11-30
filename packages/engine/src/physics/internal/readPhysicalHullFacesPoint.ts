@@ -42,7 +42,15 @@ export function readPhysicalHullFacesPoint(
   details: boolean,
 ): IAutoMoviePhysicalHullNearest.IResult | number {
   const flat: IAutoMoviePhysicalHullFaces.IFlat = pack(hull);
-  return nearest(hull, flat, new Float64Array(hull.faces.length), p, details);
+
+  // Jolt's GJKClosestPoint keeps its working arrays as members every query
+  // reuses (`mY`, `mP`, `mQ`; JoltPhysics 7f019b7,
+  // Jolt/Geometry/GJKClosestPoint.h:939-941). The plane distances are written
+  // for every face before any is read, and nothing here calls back out, so
+  // one buffer serves every direct read.
+  if (SCRATCH.length < hull.faces.length)
+    SCRATCH = new Float64Array(2 * hull.faces.length);
+  return nearest(hull, flat, SCRATCH, p, details);
 }
 
 /** Scoped scalar preparation over the same supporting faces. */
@@ -92,7 +100,7 @@ function nearest(
   details: boolean,
 ): IAutoMoviePhysicalHullNearest.IResult | number {
   const planes: number[] = flat.planes;
-  const count: number = distances.length;
+  const count: number = hull.faces.length;
   const px: number = p.x;
   const py: number = p.y;
   const pz: number = p.z;
@@ -191,3 +199,8 @@ function nearest(
         : outward,
   };
 }
+
+/*
+ * The plane distances of a direct read, grown to the largest hull read.
+ */
+let SCRATCH: Float64Array = new Float64Array(64);

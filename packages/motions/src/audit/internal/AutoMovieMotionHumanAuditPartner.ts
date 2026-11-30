@@ -7,13 +7,11 @@ import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditPartner,
   IAutoMovieMotionHumanAuditTangleModel,
-  IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
 
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { AutoMovieMotionHumanAuditTangleMargin as Margin } from "./AutoMovieMotionHumanAuditTangleMargin";
-import { AutoMovieMotionHumanAuditTangleModel as TangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
 
 /*
  * How deep two people's bodies pass into one another: the hand that sinks into
@@ -97,15 +95,24 @@ export namespace AutoMovieMotionHumanAuditPartner {
       (person: IAutoMovieMotionHumanAuditPartner.IPerson): IPerson => {
         const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
           person.body.tangle;
-        const frames: IAutoMovieMotionHumanColliders.IPlaced[][] = times.map(
-          (t: number): IAutoMovieMotionHumanColliders.IPlaced[] =>
-            HumanColliders.placed(person.body, motion.bones(person.subject, t)),
+        const frames: Margin.IEnteringFrame[] = times.map(
+          (t: number): Margin.IEnteringFrame =>
+            Margin.enteringFrame(
+              model,
+              HumanColliders.placed(
+                person.body,
+                motion.bones(person.subject, t),
+              ),
+            ),
         );
         return {
           person,
           model,
           frames,
-          travelled: Margin.travel(model, frames),
+          travelled: Margin.travel(
+            model,
+            frames.map((frame) => frame.placed),
+          ),
         };
       },
     );
@@ -125,10 +132,8 @@ export namespace AutoMovieMotionHumanAuditPartner {
     for (let k: number = 0; k < times.length; k++)
       for (const { from, to, due, recorded } of directions) {
         const count: number = to.model.parts.length;
-        for (const pair of Margin.entering(
-          from.model,
+        for (const pair of Margin.enteringPrepared(
           from.frames[k]!,
-          to.model,
           to.frames[k]!,
           {
             due: (index: number): boolean => k >= due[index]!,
@@ -224,19 +229,20 @@ function between(
   limit: number,
   keep: Keep,
 ): void {
-  // The two people's placed segments at an instant inside the grid, placed
-  // once per instant.
-  const inside: Map<number, IAutoMovieMotionHumanColliders.IPlaced[][]> =
-    new Map();
-  function at(seconds: number): IAutoMovieMotionHumanColliders.IPlaced[][] {
-    const known: IAutoMovieMotionHumanColliders.IPlaced[][] | undefined =
-      inside.get(seconds);
+  // The two people's geometry at one instant, shared across pair queries and
+  // both directions. Depth readers are prepared only for segments queried.
+  const inside: Map<number, Margin.IEnteringFrame[]> = new Map();
+  function at(seconds: number): Margin.IEnteringFrame[] {
+    const known: Margin.IEnteringFrame[] | undefined = inside.get(seconds);
     if (known !== undefined) return known;
-    const made: IAutoMovieMotionHumanColliders.IPlaced[][] = people.map(
-      (p: IPerson): IAutoMovieMotionHumanColliders.IPlaced[] =>
-        HumanColliders.placed(
-          p.person.body,
-          motion.bones(p.person.subject, seconds),
+    const made: Margin.IEnteringFrame[] = people.map(
+      (p: IPerson): Margin.IEnteringFrame =>
+        Margin.enteringFrame(
+          p.model,
+          HumanColliders.placed(
+            p.person.body,
+            motion.bones(p.person.subject, seconds),
+          ),
         ),
     );
     inside.set(seconds, made);
@@ -244,12 +250,12 @@ function between(
   }
   // Each person's segments' chord travel between two placements of the two.
   function chords(
-    pa: readonly (readonly IAutoMovieMotionHumanColliders.IPlaced[])[],
-    pb: readonly (readonly IAutoMovieMotionHumanColliders.IPlaced[])[],
+    pa: readonly Margin.IEnteringFrame[],
+    pb: readonly Margin.IEnteringFrame[],
   ): Float64Array[] {
     return people.map(
       (p: IPerson, n: number): Float64Array =>
-        Margin.travel(p.model, [pa[n]!, pb[n]!])[1]!,
+        Margin.travel(p.model, [pa[n]!.placed, pb[n]!.placed])[1]!,
     );
   }
   // Each person's segments' travel from `a` to `b`, placed at `pa` and
@@ -261,8 +267,8 @@ function between(
   function span(
     a: number,
     b: number,
-    pa: IAutoMovieMotionHumanColliders.IPlaced[][],
-    pb: IAutoMovieMotionHumanColliders.IPlaced[][],
+    pa: readonly Margin.IEnteringFrame[],
+    pb: readonly Margin.IEnteringFrame[],
   ): Float64Array[] {
     const key: string = `${a}|${b}`;
     const known: Float64Array[] | undefined = refined.get(key);
@@ -274,13 +280,13 @@ function between(
   function refine(
     a: number,
     b: number,
-    pa: IAutoMovieMotionHumanColliders.IPlaced[][],
-    pb: IAutoMovieMotionHumanColliders.IPlaced[][],
+    pa: readonly Margin.IEnteringFrame[],
+    pb: readonly Margin.IEnteringFrame[],
   ): Float64Array[] {
     const whole: Float64Array[] = chords(pa, pb);
     const middle: number = (a + b) / 2;
     if (middle <= a || middle >= b) return whole;
-    const pm: IAutoMovieMotionHumanColliders.IPlaced[][] = at(middle);
+    const pm: Margin.IEnteringFrame[] = at(middle);
     const left: Float64Array[] = chords(pa, pm);
     const right: Float64Array[] = chords(pm, pb);
     const bent: boolean = whole.some(
@@ -313,46 +319,32 @@ function between(
     const f: number = people.indexOf(from);
     const o: number = people.indexOf(to);
     const count: number = to.model.parts.length;
-    // The depths of the pairs in `due` at one placement of the two people.
-    function read(
-      mine: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-      theirs: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-      due: ReadonlySet<number>,
-    ): Map<number, number> {
-      const depths: Map<number, number> = new Map();
-      Margin.entering(from.model, mine, to.model, theirs, {
-        due: (index: number): boolean => due.has(index),
-        heard: (
-          index: number,
-          _base: number,
-          _apart: boolean,
-          depth: number,
-        ): void => {
-          depths.set(index, depth);
-        },
-      });
-      return depths;
-    }
     // Halve one pair's interval from `a` to `b`, read at depths `da` and
     // `db` on the two people's placements `pa` and `pb`.
     function halve(
-      index: number,
+      i: number,
+      j: number,
       a: number,
       b: number,
       da: number,
       db: number,
-      pa: IAutoMovieMotionHumanColliders.IPlaced[][],
-      pb: IAutoMovieMotionHumanColliders.IPlaced[][],
+      pa: readonly Margin.IEnteringFrame[],
+      pb: readonly Margin.IEnteringFrame[],
     ): void {
       // The halving ends where the middle can no longer be told from an end.
       const middle: number = (a + b) / 2;
       if (middle <= a || middle >= b) return;
-      const i: number = Math.floor(index / count);
-      const j: number = index % count;
-      const pm: IAutoMovieMotionHumanColliders.IPlaced[][] = at(middle);
-      const dm: number = read(pm[f]!, pm[o]!, new Set([index])).get(index) ?? 0;
+      const pm: Margin.IEnteringFrame[] = at(middle);
+      const dm: number = Margin.enteringPair(pm[f]!, i, pm[o]!, j);
       if (dm > Margin.NANOMETRE)
-        keep(from, to, pm[f]![i]!.bone, pm[o]![j]!.bone, dm, middle);
+        keep(
+          from,
+          to,
+          pm[f]!.placed[i]!.bone,
+          pm[o]!.placed[j]!.bone,
+          dm,
+          middle,
+        );
       if (dm > limit) return;
       for (const [x, y, dx, dy, px, py] of [
         [a, middle, da, dm, pa, pm],
@@ -364,55 +356,48 @@ function between(
           (gap(px, i, j) + gap(py, i, j) - travel) / 2 < 0 &&
           (dx + dy + travel) / 2 > limit
         )
-          halve(index, x, y, dx, dy, px, py);
+          halve(i, j, x, y, dx, dy, px, py);
       }
     }
     // The gap between two segments' bounding spheres on a placement of the
     // two people: it moves no faster than their travel.
     function gap(
-      placed: readonly (readonly IAutoMovieMotionHumanColliders.IPlaced[])[],
+      placed: readonly Margin.IEnteringFrame[],
       i: number,
       j: number,
     ): number {
       return (
         AutoMovieEngineVector3.distance(
-          TangleModel.centre(placed[f]![i]!, from.model.parts[i]!),
-          TangleModel.centre(placed[o]![j]!, to.model.parts[j]!),
+          placed[f]!.centres[i]!,
+          placed[o]!.centres[j]!,
         ) -
         from.model.parts[i]!.radius -
         to.model.parts[j]!.radius
       );
     }
     for (let k: number = 0; k + 1 < times.length; k++) {
-      const pa: IAutoMovieMotionHumanColliders.IPlaced[][] = [
+      const pa: Margin.IEnteringFrame[] = [
         people[0]!.frames[k]!,
         people[1]!.frames[k]!,
       ];
-      const pb: IAutoMovieMotionHumanColliders.IPlaced[][] = [
+      const pb: Margin.IEnteringFrame[] = [
         people[0]!.frames[k + 1]!,
         people[1]!.frames[k + 1]!,
       ];
       // The pairs whose bounding spheres may meet over the interval: their
       // gap moves no faster than the two segments' travel, so it stays
       // above half the two ends' gaps less the travel.
-      const near: Map<number, number> = new Map();
       const moved: Float64Array[] = spanned(k);
       for (let i: number = 0; i < from.model.parts.length; i++)
         for (let j: number = 0; j < count; j++) {
           const travel: number = moved[f]![i]! + moved[o]![j]!;
-          if ((gap(pa, i, j) + gap(pb, i, j) - travel) / 2 < 0)
-            near.set(i * count + j, travel);
+          if ((gap(pa, i, j) + gap(pb, i, j) - travel) / 2 < 0) {
+            const a: number = Margin.enteringPair(pa[f]!, i, pa[o]!, j);
+            const b: number = Margin.enteringPair(pb[f]!, i, pb[o]!, j);
+            if ((a + b + travel) / 2 > limit)
+              halve(i, j, times[k]!, times[k + 1]!, a, b, pa, pb);
+          }
         }
-      if (near.size === 0) continue;
-      const due: ReadonlySet<number> = new Set(near.keys());
-      const da: Map<number, number> = read(pa[f]!, pa[o]!, due);
-      const db: Map<number, number> = read(pb[f]!, pb[o]!, due);
-      for (const [index, travel] of near) {
-        const a: number = da.get(index) ?? 0;
-        const b: number = db.get(index) ?? 0;
-        if ((a + b + travel) / 2 > limit)
-          halve(index, times[k]!, times[k + 1]!, a, b, pa, pb);
-      }
     }
   }
 }
@@ -437,7 +422,7 @@ type Keep = (
 interface IPerson {
   person: IAutoMovieMotionHumanAuditPartner.IPerson;
   model: IAutoMovieMotionHumanAuditTangleModel.IModel;
-  frames: IAutoMovieMotionHumanColliders.IPlaced[][];
+  frames: Margin.IEnteringFrame[];
   travelled: Float64Array[];
 }
 

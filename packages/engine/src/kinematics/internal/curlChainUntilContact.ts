@@ -3,6 +3,7 @@ import type {
   IAutoMovieCurlChainUntilContact,
   IAutoMovieJointPose,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -11,7 +12,9 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { bracketedCrossing } from "../../math/internal/bracketedCrossing";
+import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { physicalShapeHull } from "../../physics/internal/physicalShapeHull";
+import { segmentBoxBound } from "../../physics/internal/segmentBoxBound";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import { curlColliderGap } from "./curlColliderGap";
@@ -65,6 +68,9 @@ import { resolvePose } from "./resolvePose";
  * distance falls no faster than the point it is read at moves. The scan meets
  * the same first non-positive step as one that reads every step, and the step
  * before it is read for the bracket, so the angles are the same to the bit.
+ * Within a reading, a collider whose bounding box lies no nearer the phalanx's
+ * box than the least gap already read is not read either, which leaves that
+ * least gap the same to the bit.
  *
  * The search is deterministic: a fixed step, a fixed bracket resolution and a
  * fixed chain and joint order. A step larger than the thinnest part of an
@@ -88,6 +94,28 @@ export namespace curlChainUntilContact {
     for (const collider of input.colliders) validate(collider.shape);
     const distances: ReturnType<typeof curlColliderGap>[] =
       input.colliders.map(curlColliderGap);
+
+    // FCL's distance broad phase (`segmentBoxBound`): a collider whose box
+    // lies no nearer a phalanx's box than the least gap found so far cannot
+    // lower it, so its exact distance is not read, and the nearest box is
+    // read first. The gap read is the least of those read, the same value to
+    // the bit. A collider with a rest overlap reads a composite of several
+    // distances (`curlColliderGap`) and is always read.
+    const count: number = input.colliders.length;
+    const boxes: (IAutoMoviePhysicalShapeBounds.IResult | null)[] =
+      input.colliders.map(
+        (
+          collider: IAutoMovieCurlChainUntilContact.ICollider,
+        ): IAutoMoviePhysicalShapeBounds.IResult | null =>
+          collider.restOverlap === undefined ||
+          collider.shape.kind !== "capsule"
+            ? AutoMovieEnginePhysics.physicalShapeBounds(
+                collider.frame,
+                collider.shape,
+              )
+            : null,
+      );
+    const bounds: Float64Array = new Float64Array(count);
     const operation: ReturnType<
       typeof AutoMovieEngineKinematics.preparePoseResolution
     > = AutoMovieEngineKinematics.preparePoseResolution();
@@ -196,11 +224,30 @@ export namespace curlChainUntilContact {
               : (resolved.get(next)?.worldPosition ?? from.worldPosition);
           // Each phalanx stops at its own capsule's surface.
           const radius: number = chain.radii[i]!;
-          for (const distance of distances)
+          const a: IAutoMovieVector3 = from.worldPosition;
+          let first: number = -1;
+          let nearest: number = Infinity;
+          for (let c: number = 0; c < count; c++) {
+            const box: IAutoMoviePhysicalShapeBounds.IResult | null = boxes[c]!;
+            const bound: number =
+              box === null ? -Infinity : segmentBoxBound(box, a, to) - radius;
+            bounds[c] = bound;
+            if (bound < nearest) {
+              nearest = bound;
+              first = c;
+            }
+          }
+          if (first >= 0)
             least = Math.min(
               least,
-              distance(chain.bones[i]!, from.worldPosition, to, radius),
+              distances[first]!(chain.bones[i]!, a, to, radius),
             );
+          for (let c: number = 0; c < count; c++)
+            if (c !== first && bounds[c]! < least)
+              least = Math.min(
+                least,
+                distances[c]!(chain.bones[i]!, a, to, radius),
+              );
           if (reaches[k] === undefined) {
             pivot ??= from.worldPosition;
             far = Math.max(
