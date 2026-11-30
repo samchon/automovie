@@ -30,7 +30,9 @@ import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
  * the earliest film second of the contact (the meeting window's `from`), and
  * the roles part after the kind's dwell (`hold` when given); the returned
  * `at` is since this action's start. A role the acting performer does not
- * play, or one the context cannot find, is refused as a participant.
+ * play, or one the context cannot find, is refused as a participant, and so
+ * is a meeting its partner planned whose contact falls before this action
+ * starts.
  */
 export function motionHumanMeetingShare(
   context: IAutoMovieMotionHumanActionContext,
@@ -93,6 +95,22 @@ export function motionHumanMeetingShare(
       fix: "name a performer of this performance in each of the meeting's roles",
     });
   }
+  // A role reads the meeting its partner planned at the partner's own start;
+  // a contact that falls before this action starts cannot be met by it.
+  if (meeting.instants.stroke < context.start)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "participant",
+      axis: "roles",
+      value: meeting.instants.stroke,
+      feasible: {
+        kind: "range",
+        minimum: context.start,
+        maximum: null,
+        unit: "s",
+      },
+      reason: `the ${props.kind}'s contact falls at ${meeting.instants.stroke.toFixed(3)} s, as its partner planned it, ${(context.start - meeting.instants.stroke).toFixed(3)} s before ${context.subject}'s action starts at ${context.start.toFixed(3)} s`,
+      fix: "start this action earlier, or have the partner's action wait for it (sync it on this performer's preceding action)",
+    });
   const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
     { x: 0, y: 1, z: 0 },
     meeting.frame.yaw,

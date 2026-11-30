@@ -12,6 +12,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanMeeting } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { motionMeeting } from "../../../../../packages/motions/src/compose/internal/motionMeeting";
 import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -37,6 +38,9 @@ import { nclose } from "../../internal/nclose";
  *    between its elite 0.06 s and novice 0.1 s.
  * 3. `at` 0, before the natural contact, and `hold` 0.4: the meeting keeps its
  *    natural contact second (the share without `at`) and parts 0.4 s later.
+ * 4. A role whose action starts at 5 s reads a meeting its partner planned from
+ *    0 s, whose contact falls before 5 s: it is refused as `participant` on
+ *    `roles`, its value the contact's second.
  */
 export async function test_motions_authoring_meeting_share_window(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -132,5 +136,43 @@ export async function test_motions_authoring_meeting_share_window(): Promise<voi
     natural > 0 &&
       nclose(early.meeting.instants.stroke, natural, 1e-12) &&
       nclose(early.meeting.instants.relax, natural + 0.4, 1e-12),
+  );
+
+  // 4. A contact before this action starts.
+  const late: IAutoMovieMotionHumanActionContext<object> = motionActionContext(
+    body,
+    {},
+    {
+      subject: "a",
+      posture: initiator.entry!.posture,
+      start: 5,
+      meeting: (
+        kind: IAutoMovieMotionMeetingKind,
+        _role: string,
+        _partner?: unknown,
+        window?: IAutoMovieMotionMeeting.IWindow,
+      ): IAutoMovieMotionMeeting =>
+        motionMeeting(kind, [initiator, responder], { start: 0 }, window),
+    },
+  );
+  let refused: unknown;
+  try {
+    AutoMovieMotionHumanMeeting.share(late, {
+      kind: "fistBump",
+      roles: [
+        { name: "initiator", subject: "a", side: "right" },
+        { name: "responder", subject: "b", side: "right" },
+      ],
+    });
+  } catch (error: unknown) {
+    refused = error;
+  }
+  TestValidator.predicate(
+    "a contact before this action starts is refused",
+    refused instanceof AutoMovieMotionHumanRefusal &&
+      refused.kind === "participant" &&
+      refused.axis === "roles" &&
+      typeof refused.value === "number" &&
+      nclose(refused.value, natural, 1e-12),
   );
 }
