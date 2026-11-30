@@ -48,16 +48,27 @@ interface ICarRider {
   /** The heading of the approach, degrees. */
   approach: number;
 
+  /** Film seconds by which its door stands open at 45°. */
+  open: number;
+
   /** The heading at the door before getting in, degrees. */
   enter: number;
 }
 
 /**
- * Film seconds by which each front door stands open: the hand on the handle by
- * 0.6 s, then a one-second swing to 45° (an authored pace for a door opened in
- * passing).
+ * Film seconds by which the passenger's door stands open: the hand on the
+ * handle by 0.6 s, then a one-second swing to 45° (an authored pace for a door
+ * opened in passing).
  */
 const DOOR_OPEN: number = 1.6;
+
+/**
+ * Film seconds by which the driver's door stands open, the clock this scene
+ * kept before: the hand on the handle by 0.6 s, then a 2.55 s swing to 45°. The
+ * driver stands in the leaf's sweep, its handle passing behind them at 45°, so
+ * a one-second swing outruns the fastest walk round it.
+ */
+const DRIVER_DOOR_OPEN: number = 3.15;
 
 /**
  * Seconds a car door takes to swing shut once its occupant is in (the authored
@@ -93,18 +104,23 @@ function carRide(): IScene {
       }),
     );
   }
-  // The hand reaches the handle by 0.6 s and swings the door open in one
-  // second, as a driver opens a door in passing.
-  const door: IPlaygroundComposition.IJointKey[] = [
-    { seconds: 0, value: 0 },
-    { seconds: 0.6, value: 0 },
-    { seconds: DOOR_OPEN, value: 45 },
-    { seconds: inside(0), value: 45 },
-    { seconds: inside(DOOR_CLOSE), value: 0 },
-  ];
+  // The hand reaches the handle by 0.6 s and swings the door open to 45° by
+  // its rider's `open`.
+  function door(open: number): IPlaygroundComposition.IJointKey[] {
+    return [
+      { seconds: 0, value: 0 },
+      { seconds: 0.6, value: 0 },
+      { seconds: open, value: 45 },
+      { seconds: inside(0), value: 45 },
+      { seconds: inside(DOOR_CLOSE), value: 0 },
+    ];
+  }
   const car: IPlaygroundComposition.IObject = {
     ...object("car", "createCar", "sedan", 0, 0),
-    joints: { driverDoor: door, passengerDoor: door },
+    joints: {
+      driverDoor: door(DRIVER_DOOR_OPEN),
+      passengerDoor: door(DOOR_OPEN),
+    },
     course: {
       ...TWO_WHEELS,
       at: inside(DOOR_CLOSE),
@@ -125,6 +141,7 @@ function carRide(): IScene {
       start: { x: 1.27, z: -0.08 },
       approach: 270,
       enter: 90,
+      open: DRIVER_DOOR_OPEN,
     },
     {
       subject: "pas",
@@ -134,6 +151,7 @@ function carRide(): IScene {
       start: { x: -1.15, z: -0.2 },
       approach: 90,
       enter: 270,
+      open: DOOR_OPEN,
     },
   ];
   return scene(
@@ -156,6 +174,7 @@ function carRide(): IScene {
         start,
         approach,
         enter,
+        open,
       }: ICarRider): SceneBuild.Performer => {
         const ride = (duration: number) =>
           ({
@@ -179,7 +198,7 @@ function carRide(): IScene {
           act("openDoor", {
             door: "car",
             handle: role + "DoorHandle",
-            duration: DOOR_OPEN,
+            duration: open,
           }),
           act("walk", { to: to(0.75 * side, -0.2), face: enter }),
           act(
