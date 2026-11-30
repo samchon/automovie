@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineCompositionPose,
   AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -16,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
+import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
 import { HumanGrasp } from "./HumanGrasp";
 import { HumanPrehension } from "./HumanPrehension";
@@ -25,10 +27,12 @@ import { handshake } from "./handshake";
  * The meeting of a handover (`motionMeeting`): one record for the
  * giver and the receiver, the single owner of where the object's receiving grip
  * is handed over and of each partner's seat. The place is the mutual goal of
- * both acting shoulders (`resolveMutualGoal` with the handshake's
- * comfortable reach) at the exchange height (`HumanHandover.EXCHANGE`); a
- * seated pair whose arms alone cannot meet leans its trunks forward over the
- * seat by the least common share of each one's room that lets them
+ * both acting shoulders (`resolveMutualGoal` with the handshake's comfortable
+ * reach, the receiver's to the receiving grip and the giver's to the palm that
+ * holds the prop and goes with it) at the exchange height
+ * (`HumanHandover.EXCHANGE`); a seated pair whose arms alone cannot meet leans
+ * its trunks forward over the seat by the least common share of each one's
+ * room that lets them
  * (`HumanSeatedReach.goal`, Chan and Dubey 1995), and a pair even the full lean
  * cannot bring together is refused with the mutual goal's own error.
  */
@@ -96,6 +100,20 @@ export namespace HumanHandoverMeeting {
     // below them. Any other is handed with its middle there.
     const exchanged: number =
       (exchange * (sternum(input.giver) + sternum(input.receiver))) / 2;
+    // The receiver's palm comes to the receiving grip, but the giver's holds
+    // the prop elsewhere and goes with it, the prop offered unturned
+    // (`HumanHandover.plan` moves the giver's hand by the grip's shift). So the
+    // giver's reach bounds that palm, a fixed offset from the grip: the
+    // mutual goal reads the giver's shoulder moved back by it.
+    const held: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      HumanHand.frame(
+        input.giver.body,
+        input.giver.bones,
+        input.giver.side,
+        "palm",
+      ).point,
+      atStart.point,
+    );
     return {
       height:
         atStart.grip === "hook"
@@ -104,7 +122,10 @@ export namespace HumanHandoverMeeting {
       a: handshake.arm(
         input.giver.body,
         input.giver.side,
-        input.giver.bones.get(`${input.giver.side}UpperArm`)!.worldPosition,
+        AutoMovieEngineVector3.subtract(
+          input.giver.bones.get(`${input.giver.side}UpperArm`)!.worldPosition,
+          held,
+        ),
       ),
       b: handshake.arm(
         input.receiver.body,

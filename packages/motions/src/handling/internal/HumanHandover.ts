@@ -41,7 +41,8 @@ import { HumanPrehension } from "./HumanPrehension";
  *
  * - Where: the object's receiving grip lands on the mutual goal of the giver's
  *   and the receiver's acting shoulders (`resolveMutualGoal` with the
- *   handshake's comfortable reach): handovers take place midway between the
+ *   handshake's comfortable reach, the giver's measured to the palm holding
+ *   the prop, which goes with it): handovers take place midway between the
  *   partners (Hansen et al. 2017, reviewed by Kopnarski et al. 2023), with the
  *   object's middle at EXCHANGE of the partners' mean sternum height,
  *   moved only as far as both arms' reach demands
