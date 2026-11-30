@@ -367,7 +367,7 @@ export function test_motions_lexicon_carried(): void {
         (w: IAutoMovieMotionHumanContactWindow): string =>
           `${w.part}:${w.support?.kind === "person" ? w.support.region : ""}`,
       )
-      .sort();
+      .sort((a: string, b: string): number => a.localeCompare(b));
   const fireman: IAutoMovieMotionHumanActionPlan = laws.bearing.plan(
     bearerContext<IAutoMovieMotionHumanCarried.IBearing>({
       carry: "overShoulder",
