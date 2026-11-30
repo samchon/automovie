@@ -32,9 +32,9 @@ import type {
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -176,6 +176,15 @@ export function planHumanHeldSupport(
     `${other}UpperArm`,
     `${other}LowerArm`,
   ]);
+  // A digit of the support hand, which its closure moves.
+  function supportDigit(bone: string): boolean {
+    return (
+      bone !== supportBone &&
+      AutoMovieMotionHumanAuditTangleModel.group(
+        bone as AutoMovieHumanoidBone,
+      ) === supportBone
+    );
+  }
   const demand: ReadonlySet<AutoMovieHumanoidBone> = new Set([supportBone]);
   const supportFit: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
     body,
@@ -214,6 +223,25 @@ export function planHumanHeldSupport(
         palmPoint(target),
       );
       if (gap > AutoMovieMotionHumanAuditSkin.BUILT) continue;
+
+      // The arm's own segments (the palm, the forearm and the upper arm) lie
+      // where the fit placed them whatever the digits close to, so an arm
+      // already passing into the body is refused here, before its digits are
+      // closed, exactly as the whole reading below would refuse it. GraspIt
+      // orders its search the same way: a placed hand failing the collision
+      // test is rejected before its closure and quality are computed
+      // (`SearchEnergy::analyzeState`, graspit 83a6d4c,
+      // src/EGPlanner/energy/searchEnergy.cpp).
+      const shownBones: ReturnType<typeof poseBones> = poseBones(body, pose);
+      if (
+        AutoMovieMotionHumanAuditTangle.pose(body, shownBones).some(
+          (pair): boolean =>
+            pair.depth > AutoMovieMotionHumanAuditSkin.BUILT &&
+            ((supportArm.has(pair.a) && !supportDigit(pair.b)) ||
+              (supportArm.has(pair.b) && !supportDigit(pair.a))),
+        )
+      )
+        continue;
       const miss: number =
         AutoMovieEngineVector3.distance(reached.point, target.point) +
         ((AutoMovieEngineQuaternion.angle(reached.rotation, target.rotation) *

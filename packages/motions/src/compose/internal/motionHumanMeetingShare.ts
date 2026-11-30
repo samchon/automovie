@@ -26,11 +26,11 @@ import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
  * the roles stand at the action's start, the same whichever role plans
  * first. Each role's frame stands at its contact's point, faces the
  * meeting's heading and turns its +Y onto the role's outward normal when the
- * meeting states one (the shortest arc,
- * after the heading). A given t pins the contact's film second (the
- * meeting's window); the returned t is since this action's start. A role
- * the acting performer does not play, or one the context cannot find, is
- * refused as a participant.
+ * meeting states one (the shortest arc, after the heading). A given `at` is
+ * the earliest film second of the contact (the meeting window's `from`), and
+ * the roles part after the kind's dwell (`hold` when given); the returned
+ * `at` is since this action's start. A role the acting performer does not
+ * play, or one the context cannot find, is refused as a participant.
  */
 export function motionHumanMeetingShare(
   context: IAutoMovieMotionHumanActionContext,
@@ -69,11 +69,15 @@ export function motionHumanMeetingShare(
   );
   let meeting: IAutoMovieMotionMeeting;
   try {
+    // A given second only starts the meeting (the window's `from`); the
+    // kind's timing parts the roles after its dwell, the given hold or the
+    // entry's. A window `to` would overwrite that dwell with the second the
+    // contact is left (`motionMeeting`).
     meeting = context.meeting(
       kind,
       props.roles[own]!.name,
       partners,
-      props.at === undefined ? undefined : { from: props.at, to: props.at },
+      props.at === undefined ? undefined : { from: props.at },
     );
   } catch (error: unknown) {
     if (error instanceof AutoMovieMotionHumanRefusal) throw error;

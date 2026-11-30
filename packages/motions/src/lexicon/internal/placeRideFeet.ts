@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   type AutoMovieEngineRigidCarrierSample,
   AutoMovieEngineVector3,
@@ -27,9 +28,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { ankleRidePedalFoot } from "./ankleRidePedalFoot";
 
 /*
  * Fit explicitly staged feet to the moving support and verify the displayed
@@ -303,7 +306,29 @@ export namespace placeRideFeet {
         context.start,
         support.state?.(context.start) ?? {},
       )?.point;
-      if (began !== undefined) pedals.push({ side, id, began });
+      if (began === undefined) continue;
+      // The ride keeps the foot where it entered on the part, so the ball
+      // must already bear on it: within the bearing tolerance, as `admit`
+      // holds a placed sole.
+      const gap: number = AutoMovieEngineVector3.distance(
+        enteringBall(context, side),
+        began,
+      );
+      if (gap > HumanFoot.BEARING)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "feet",
+          value: gap,
+          feasible: {
+            kind: "range",
+            minimum: 0,
+            maximum: HumanFoot.BEARING,
+            unit: "m",
+          },
+          reason: `the ${side} foot's ball rests ${(1000 * gap).toFixed(1)} mm off ${id} of ${on} when the ride begins, and the ride would keep it there`,
+          fix: "sit with the ball of that foot on its rest first, on a seat whose rests that leg reaches",
+        });
+      pedals.push({ side, id, began });
     }
     return { pedals, placed, retained };
   }
@@ -435,6 +460,124 @@ export namespace placeRideFeet {
   }
 
   /*
+   * What `reach` reads of a ride: its pedals, how far each turned ankle lies
+   * from its hip at a ride second as the seat carries them (cheap, for the
+   * search), and the posture the ride samples (exact, for the verdict).
+   */
+  export interface IReach {
+    /*
+     * The ride's context.
+     */
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>;
+
+    /*
+     * Feet resting on a moving part.
+     */
+    pedals: readonly IRidePedal[];
+
+    /*
+     * Each pedal foot's turn at a ride second, in the order of `pedals`, with
+     * its ankle's distance from the hip and the straight leg's shortfall.
+     */
+    turns(at: number): readonly ankleRidePedalFoot.ITurn[];
+
+    /*
+     * The posture the ride samples at a ride second.
+     */
+    posture(at: number): IAutoMovieMotionHumanPosture;
+  }
+
+  /*
+   * Refuse a pedal the leg cannot reach, never stretched.
+   *
+   * The turned ankle never lies beyond the bent reach (`ankleRidePedalFoot`)
+   * unless the foot is pointed as far as it goes and still falls short, so
+   * only a stretch above the bent reach can stretch the leg. The ride is read
+   * on a 24 per second grid (the rate `admit` reads), one read of the support
+   * for every pedal at each instant, and each local high above the bent reach
+   * is located by Brent's method (`bracketedMinimum`) within its two
+   * neighbouring cells. A stretch the grid misses would have to rise from the
+   * bent reach to the straight leg and the bearing tolerance (about 26 mm for
+   * an adult leg) within half a cell: a crank of 0.17 m turning at 200 rpm
+   * rises at most 16 mm there.
+   *
+   * Where the farthest high leaves the ankle beyond the straight leg, the
+   * posture the ride samples there decides: the posed ankle goal farther from
+   * its hip joint than the thigh and shank by more than the bearing tolerance
+   * (`HumanFoot.BEARING`, as `admit` holds a placed sole) is refused with
+   * `reach` on `feet`, naming the shortfall. The test is the two-bone chain's
+   * (ozz-animation `IKTwoBoneJob`, `SoftenTarget`: a target beyond the chain's
+   * length is unreached).
+   * Parameter props: The ride's pedals, its cheap turn reader and its posture.
+   */
+  export function reach(props: IReach): void {
+    const { context, pedals } = props;
+    const duration: number = context.params.duration;
+    const count: number = Math.max(1, Math.ceil(duration * 24));
+    const times: number[] = Array.from(
+      { length: count + 1 },
+      (_: unknown, i: number): number => (duration * i) / count,
+    );
+    const grid: (readonly ankleRidePedalFoot.ITurn[])[] = times.map(
+      (at: number): readonly ankleRidePedalFoot.ITurn[] => props.turns(at),
+    );
+    pedals.forEach((pedal: IRidePedal, p: number): void => {
+      function distance(i: number): number {
+        return grid[i]![p]!.distance;
+      }
+      let worst: { at: number; distance: number } | undefined;
+      for (let i: number = 0; i <= count; ++i) {
+        if (
+          distance(i) <= grid[i]![p]!.reach ||
+          (i > 0 && distance(i - 1) > distance(i)) ||
+          (i < count && distance(i + 1) > distance(i))
+        )
+          continue;
+        const found: AutoMovieEngineMath.IBracketedMinimumResult =
+          AutoMovieEngineMath.bracketedMinimum(
+            (at: number): number => -props.turns(at)[p]!.distance,
+            times[Math.max(0, i - 1)]!,
+            times[Math.min(count, i + 1)]!,
+            1e-4,
+          );
+        const peak: { at: number; distance: number } =
+          -found.value > distance(i)
+            ? { at: found.at, distance: -found.value }
+            : { at: times[i]!, distance: distance(i) };
+        if (worst === undefined || peak.distance > worst.distance) worst = peak;
+      }
+      if (worst === undefined) return;
+      const modelled: ankleRidePedalFoot.ITurn = props.turns(worst.at)[p]!;
+      if (modelled.shortfall <= HumanFoot.BEARING) return;
+      const posed: IAutoMovieMotionHumanPosture = props.posture(worst.at);
+      const hip: IAutoMovieVector3 = hipJoints(
+        context.body,
+        posed.root,
+        humanPostureHeading(posed),
+        posed.joints.hips,
+      )[pedal.side];
+      const ankle: IAutoMovieVector3 =
+        posed.limbs[pedal.side === "left" ? "leftLeg" : "rightLeg"]!.point;
+      const far: number = AutoMovieEngineVector3.distance(ankle, hip);
+      const shortfall: number = far - modelled.length;
+      if (shortfall <= HumanFoot.BEARING) return;
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "feet",
+        value: far,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: modelled.length + HumanFoot.BEARING,
+          unit: "m",
+        },
+        reason: `the ${pedal.side} leg reaches ${modelled.length.toFixed(3)} m from the hip to the ankle, and on ${pedal.id} at ${worst.at.toFixed(2)} s the ankle lies ${far.toFixed(3)} m from it with the foot pointed down as far as it goes: ${(1000 * shortfall).toFixed(1)} mm short`,
+        fix: "lower the seat or bring the pedal nearer, or seat a rider whose legs reach it",
+      });
+    });
+  }
+
+  /*
    * Resolve an explicitly acquired support to its live pedal or tread surface.
    */
   function placedRideFoot(
@@ -488,6 +631,27 @@ export namespace placeRideFeet {
       },
     };
   }
+}
+
+/*
+ * The ball of a foot as the ride's entry displays it, world metres.
+ */
+function enteringBall(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
+  side: AutoMovieHumanSide,
+): IAutoMovieVector3 {
+  const socket: IAutoMovieHumanoidSurfaces.IFrame =
+    context.body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"];
+  const bone: IAutoMovieResolvedBone = poseBones(
+    context.body,
+    context.entry.pose,
+    undefined,
+    new Set<AutoMovieHumanoidBone>([socket.bone]),
+  ).get(socket.bone)!;
+  return AutoMovieEngineVector3.add(
+    bone.worldPosition,
+    AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, socket.point),
+  );
 }
 
 /*

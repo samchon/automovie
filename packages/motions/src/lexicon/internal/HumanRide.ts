@@ -31,6 +31,7 @@ import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { RideRestingHands } from "./RideRestingHands";
 import { WorkingSeatRidePlan } from "./WorkingSeatRidePlan";
+import { ankleRidePedalFoot } from "./ankleRidePedalFoot";
 import { humanRidePosting } from "./humanRidePosting";
 import { humanRideReach } from "./humanRideReach";
 import { humanRideWindows } from "./humanRideWindows";
@@ -454,6 +455,73 @@ export namespace HumanRide {
         postureWithFrame: (at: number): WorkingSeatRidePlan.IWritten =>
           written(at, WorkingSeatRidePlan.withFrame),
       };
+      // A pedal the leg cannot reach is refused, never stretched
+      // (`placeRideFeet.reach`). Its search reads the seat's own geometry in
+      // the frame the support stood in when the ride began: a free seat's
+      // lean bends the spine above the hips, so only the part's stray, the
+      // seat's and a posting lift move a pedal relative to its hip there. The
+      // verdict reads the posture the ride samples, which also carries a
+      // working seat's pelvic swing and an articulated saddle.
+      if (pedals.length !== 0) {
+        const level: IAutoMovieQuaternion = humanPostureHeading(seated);
+        const sittingHips: Record<AutoMovieHumanSide, IAutoMovieVector3> =
+          hipJoints(context.body, seated.root, level, seated.joints.hips);
+        placeRideFeet.reach({
+          context,
+          pedals,
+          turns: (at: number): ankleRidePedalFoot.ITurn[] => {
+            const film: number =
+              context.start + Math.min(seconds, Math.max(0, at));
+            const now: IAutoMovieRigidTransform = support.frame(film);
+            const back: IAutoMovieQuaternion =
+              AutoMovieEngineQuaternion.inverse(
+                AutoMovieEngineQuaternion.multiply(now.rotation, turned),
+              );
+            const seat: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+              sat === undefined || saddle === undefined
+                ? { x: 0, y: 0, z: 0 }
+                : strayed(saddle, sat, film, now),
+              AutoMovieEngineVector3.scale(
+                AutoMovieEngineQuaternion.rotateVector(now.rotation, {
+                  x: 0,
+                  y: 1,
+                  z: 0,
+                }),
+                posting.lift(at),
+              ),
+            );
+            return pedals.map(
+              (pedal: placeRideFeet.IRidePedal): ankleRidePedalFoot.ITurn => {
+                const goal: IAutoMovieHumanLimbGoal =
+                  seated.limbs[`${pedal.side}Leg`]!;
+                return ankleRidePedalFoot.turn(
+                  context.body,
+                  pedal.side,
+                  {
+                    ...goal,
+                    point: AutoMovieEngineVector3.add(
+                      goal.point,
+                      AutoMovieEngineQuaternion.rotateVector(
+                        back,
+                        AutoMovieEngineVector3.subtract(
+                          strayed(pedal.id, pedal.began, film, now),
+                          seat,
+                        ),
+                      ),
+                    ),
+                  },
+                  sittingHips[pedal.side],
+                  level,
+                  HumanMountRider.KNEE,
+                  HumanMountRider.ANKLING,
+                );
+              },
+            );
+          },
+          posture: (at: number): IAutoMovieMotionHumanPosture =>
+            written(at, WorkingSeatRidePlan.postureOnly),
+        });
+      }
       if (placed.length !== 0)
         placeRideFeet.admit(
           context,

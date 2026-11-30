@@ -17,6 +17,16 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
  * leg's reach of the hip with the knee `knee` bent, no further than `ankling`:
  * a cyclist's ankle through the bottom of the stroke (`HumanMountRider.ankled`,
  * which supplies the rider's bounds).
+ *
+ * The turn is solved in closed form. Turning the foot by `t` about its across
+ * axis `a` through the ball keeps the ball and swings the ankle, so with `d`
+ * the hip-to-ball vector and `w` the ankle-to-ball vector the squared reach is
+ * `|d - R(t) w|^2 = K - 2 (P cos t + Q sin t)` by Rodrigues' rotation formula,
+ * where `P = d.w - (d.a)(a.w)`, `Q = d.(a x w)` and `K = |d|^2 + |w|^2 -
+ * 2 (d.a)(a.w)`. The foot turns the way the reach first shortens (the sign of
+ * `Q`), and the least turn that brings the ankle to the bent reach is
+ * `phi - acos(E / M)`, with `M cos phi = P`, `M sin phi = |Q|` and
+ * `E = (K - reach^2) / 2`.
  * Parameter body: The body.
  * Parameter side: The foot.
  * Parameter goal: The foot's goal on its pedal.
@@ -37,68 +47,167 @@ export function ankleRidePedalFoot(
   knee: number,
   ankling: number,
 ): IAutoMovieHumanLimbGoal {
-  const reach: number =
-    (body.measure.thigh + body.measure.shank) *
-    Math.cos((knee * Math.PI) / 360);
-  const rotation: IAutoMovieQuaternion = goal.rotation ?? level;
+  const turn: ankleRidePedalFoot.ITurn = ankleRidePedalFoot.turn(
+    body,
+    side,
+    goal,
+    hip,
+    level,
+    knee,
+    ankling,
+  );
+  return turn.placement.point === goal.point
+    ? goal
+    : { ...goal, ...turn.placement };
+}
 
-  // A foot on a pedal bears on its ball, whether or not its goal says what it turns about.
-  const contact: IAutoMovieVector3 =
-    goal.contact ?? HumanFoot.offset(body, side, "ball");
-  const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    goal.point,
-    AutoMovieEngineQuaternion.rotateVector(rotation, contact),
-  );
-  const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    {
-      x: 1,
-      y: 0,
-      z: 0,
-    },
-  );
-  const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-    AutoMovieEngineQuaternion.prepareAxisAngle(across);
-  function placement(degrees: number): Placement {
-    const pitched: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      turn(degrees),
+export namespace ankleRidePedalFoot {
+  /*
+   * How a pedalling foot turns and where its ankle then lies.
+   */
+  export interface ITurn {
+    /*
+     * The turn about the ball, degrees, signed about the foot's across axis; 0
+     * when the leg reaches the goal as it is.
+     */
+    degrees: number;
+
+    /*
+     * The ankle point, the foot's turn and its contact after the turn.
+     */
+    placement: Required<Pick<IAutoMovieHumanLimbGoal, Placement>>;
+
+    /*
+     * How far the turned ankle lies beyond the straight leg (thigh and shank,
+     * hip to ankle), metres; 0 when the leg reaches it. Only a foot turned the
+     * whole `ankling` can fall short.
+     */
+    shortfall: number;
+
+    /*
+     * The turned ankle's distance from the hip, metres.
+     */
+    distance: number;
+
+    /*
+     * The straight leg's length, hip to ankle, metres.
+     */
+    length: number;
+
+    /*
+     * The bent leg's reach the turn brings the ankle within, metres: the
+     * straight leg with the knee kept `knee` bent.
+     */
+    reach: number;
+  }
+
+  /*
+   * The turn `ankleRidePedalFoot` gives a foot goal, with the shortfall of the
+   * straight leg it leaves (the reach test of a two-bone chain: the target lies
+   * beyond the chain's length, as `IKTwoBoneJob` reports it unreached).
+   * Parameter body: The body.
+   * Parameter side: The foot.
+   * Parameter goal: The foot's goal on its pedal.
+   * Parameter hip: The hip joint, world metres.
+   * Parameter level: The rotation of a foot whose goal leaves its turn free.
+   * Parameter knee: The knee flexion the leg keeps, degrees.
+   * Parameter ankling: The furthest the foot points down, degrees.
+   * Returns: The turn, the turned placement and the shortfall.
+   */
+  export function turn(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    goal: IAutoMovieHumanLimbGoal,
+    hip: IAutoMovieVector3,
+    level: IAutoMovieQuaternion,
+    knee: number,
+    ankling: number,
+  ): ITurn {
+    const length: number = body.measure.thigh + body.measure.shank;
+    const reach: number = length * Math.cos((knee * Math.PI) / 360);
+    const rotation: IAutoMovieQuaternion = goal.rotation ?? level;
+
+    // A foot on a pedal bears on its ball, whether or not its goal says what
+    // it turns about.
+    const contact: IAutoMovieVector3 =
+      goal.contact ?? HumanFoot.offset(body, side, "ball");
+    const w: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       rotation,
+      contact,
     );
-    return {
-      rotation: pitched,
-      point: AutoMovieEngineVector3.subtract(
-        ball,
-        AutoMovieEngineQuaternion.rotateVector(pitched, contact),
-      ),
-    };
-  }
-  function turnedBy(degrees: number): IAutoMovieHumanLimbGoal {
-    return { ...goal, contact, ...placement(degrees) };
-  }
-  function far(degrees: number): number {
-    return AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(placement(degrees).point, hip),
+    const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(goal.point, w);
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
     );
+    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ball, hip);
+    const aw: number = AutoMovieEngineVector3.dot(across, w);
+    const da: number = AutoMovieEngineVector3.dot(d, across);
+    const P: number = AutoMovieEngineVector3.dot(d, w) - da * aw;
+    const Q: number = AutoMovieEngineVector3.dot(
+      d,
+      AutoMovieEngineVector3.cross(across, w),
+    );
+    const K: number =
+      AutoMovieEngineVector3.dot(d, d) +
+      AutoMovieEngineVector3.dot(w, w) -
+      2 * da * aw;
+    // The squared hip-to-ankle distance after a turn of `t` radians toward
+    // the shortening side.
+    const sign: number = Q > 0 ? 1 : -1;
+    const q: number = Math.abs(Q);
+    function squared(t: number): number {
+      return K - 2 * (P * Math.cos(t) + q * Math.sin(t));
+    }
+    function result(degrees: number): ITurn {
+      const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.fromAxisAngle(across, degrees),
+        rotation,
+      );
+      const distance: number = Math.sqrt(
+        Math.max(0, squared((Math.abs(degrees) * Math.PI) / 180)),
+      );
+      return {
+        degrees,
+        placement: {
+          point: AutoMovieEngineVector3.subtract(
+            ball,
+            AutoMovieEngineQuaternion.rotateVector(turned, contact),
+          ),
+          rotation: turned,
+          contact,
+        },
+        shortfall: Math.max(0, distance - length),
+        distance,
+        length,
+        reach,
+      };
+    }
+    const reach2: number = reach * reach;
+    if (squared(0) <= reach2) {
+      const distance: number = Math.sqrt(Math.max(0, squared(0)));
+      return {
+        degrees: 0,
+        placement: { point: goal.point, rotation, contact },
+        shortfall: Math.max(0, distance - length),
+        distance,
+        length,
+        reach,
+      };
+    }
+    const most: number = (ankling * Math.PI) / 180;
+    if (squared(most) > reach2) return result(sign * ankling);
+
+    // The first turn whose ankle comes to the bent reach: the reach shortens
+    // from no turn until `phi`, and the bent reach falls inside that stretch.
+    const M: number = Math.hypot(P, q);
+    const phi: number = Math.atan2(q, P);
+    const E: number = (K - reach2) / 2;
+    const t: number = phi - Math.acos(Math.min(1, Math.max(-1, E / M)));
+    return result((sign * Math.min(most, Math.max(0, t)) * 180) / Math.PI);
   }
-  if (far(0) <= reach) return goal;
-  const sign: number = far(1) < far(-1) ? 1 : -1;
-  if (far(sign * ankling) > reach) return turnedBy(sign * ankling);
-  let low: number = 0;
-  let high: number = ankling;
-  for (let i: number = 0; i < 24; ++i) {
-    const middle: number = (low + high) / 2;
-    if (far(sign * middle) > reach) low = middle;
-    else high = middle;
-  }
-  return turnedBy(sign * high);
 }
 
 /*
- * The alternatives of `Placement2`'s site.
+ * The alternatives of `Placement`'s site.
  */
-type Placement2 = "point" | "rotation";
-
-/*
- * A foot's ankle point and turn.
- */
-type Placement = Required<Pick<IAutoMovieHumanLimbGoal, Placement2>>;
+type Placement = "point" | "rotation" | "contact";
