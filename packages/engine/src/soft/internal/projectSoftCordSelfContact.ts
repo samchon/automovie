@@ -53,33 +53,50 @@ export function projectSoftCordSelfContact(
   for (let s: number = 0; s < segments; ++s)
     longest = Math.max(longest, distance(predicted, s, s + 1));
   const cell: number = longest + reach;
-  function key(x: number, y: number, z: number): string {
-    return `${x},${y},${z}`;
-  }
   function index(s: number, axis: number): number {
     return Math.floor(
       (predicted[s * 3 + axis] + predicted[(s + 1) * 3 + axis]) / 2 / cell,
     );
   }
-  const grid: Map<string, number[]> = new Map();
+  // Numeric coordinate keys, as in Godot 7c97c2977's Vector3i-keyed probe
+  // grid (`LightmapGI::_gen_new_positions_from_octree`, MIT). Three maps keep
+  // the full coordinates without a string allocation or a packed-key limit.
+  const grid: Map<number, Map<number, Map<number, number[]>>> = new Map();
   for (let s: number = 0; s < segments; ++s) {
-    const k: string = key(index(s, 0), index(s, 1), index(s, 2));
-    const list: number[] | undefined = grid.get(k);
-    if (list === undefined) grid.set(k, [s]);
+    const x: number = index(s, 0);
+    const y: number = index(s, 1);
+    const z: number = index(s, 2);
+    let plane: Map<number, Map<number, number[]>> | undefined = grid.get(x);
+    if (plane === undefined) grid.set(x, (plane = new Map()));
+    let row: Map<number, number[]> | undefined = plane.get(y);
+    if (row === undefined) plane.set(y, (row = new Map()));
+    const list: number[] | undefined = row.get(z);
+    if (list === undefined) row.set(z, [s]);
     else list.push(s);
   }
 
   let contacts: number = 0;
+  const candidates: number[] = [];
   for (let a: number = 0; a < segments; ++a) {
-    const candidates: number[] = [];
+    candidates.length = 0;
     const cx: number = index(a, 0);
     const cy: number = index(a, 1);
     const cz: number = index(a, 2);
-    for (let x: number = -1; x <= 1; ++x)
-      for (let y: number = -1; y <= 1; ++y)
-        for (let z: number = -1; z <= 1; ++z)
-          for (const b of grid.get(key(cx + x, cy + y, cz + z)) ?? [])
-            if (b >= a + 2) candidates.push(b);
+    for (let x: number = -1; x <= 1; ++x) {
+      const plane: Map<number, Map<number, number[]>> | undefined = grid.get(
+        cx + x,
+      );
+      if (plane === undefined) continue;
+      for (let y: number = -1; y <= 1; ++y) {
+        const row: Map<number, number[]> | undefined = plane.get(cy + y);
+        if (row === undefined) continue;
+        for (let z: number = -1; z <= 1; ++z) {
+          const bucket: number[] | undefined = row.get(cz + z);
+          if (bucket === undefined) continue;
+          for (const b of bucket) if (b >= a + 2) candidates.push(b);
+        }
+      }
+    }
     candidates.sort((l: number, r: number): number => l - r);
     for (const b of candidates) if (separate(props, a, b, reach)) ++contacts;
   }
@@ -114,13 +131,12 @@ function separate(props: IPair, a: number, b: number, reach: number): boolean {
       buffer[(first + 1) * 3 + axis] * share
     );
   }
-  const d: number[] = [0, 1, 2].map(
-    (axis: number): number =>
-      point(predicted, a, s, axis) - point(predicted, b, t, axis),
-  );
-  const length: number = Math.hypot(d[0]!, d[1]!, d[2]!);
+  const dx: number = point(predicted, a, s, 0) - point(predicted, b, t, 0);
+  const dy: number = point(predicted, a, s, 1) - point(predicted, b, t, 1);
+  const dz: number = point(predicted, a, s, 2) - point(predicted, b, t, 2);
+  const length: number = Math.hypot(dx, dy, dz);
   if (length >= reach || length === 0) return false;
-  const n: number[] = d.map((v: number): number => v / length);
+  const n: number[] = [dx / length, dy / length, dz / length];
 
   // The four particles with their gradient weights along n.
   const ids: readonly number[] = [a, a + 1, b, b + 1];
@@ -174,29 +190,30 @@ function closest(
   a: number,
   b: number,
 ): [number, number] {
-  const d1: number[] = [0, 1, 2].map(
-    (k: number): number => x[(a + 1) * 3 + k] - x[a * 3 + k],
-  );
-  const d2: number[] = [0, 1, 2].map(
-    (k: number): number => x[(b + 1) * 3 + k] - x[b * 3 + k],
-  );
-  const r: number[] = [0, 1, 2].map(
-    (k: number): number => x[a * 3 + k] - x[b * 3 + k],
-  );
-  function dot(u: number[], v: number[]): number {
-    return u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!;
-  }
-  const aa: number = dot(d1, d1);
-  const ee: number = dot(d2, d2);
-  const f: number = dot(d2, r);
+  // FCL ae86ecde7880 (`closestPtSegmentSegment`, BSD-3-Clause) forms three
+  // fixed-size vectors. Read their components from the packed particle buffer.
+  const fromA: number = a * 3;
+  const fromB: number = b * 3;
+  const ax: number = x[fromA + 3] - x[fromA];
+  const ay: number = x[fromA + 4] - x[fromA + 1];
+  const az: number = x[fromA + 5] - x[fromA + 2];
+  const bx: number = x[fromB + 3] - x[fromB];
+  const by: number = x[fromB + 4] - x[fromB + 1];
+  const bz: number = x[fromB + 5] - x[fromB + 2];
+  const rx: number = x[fromA] - x[fromB];
+  const ry: number = x[fromA + 1] - x[fromB + 1];
+  const rz: number = x[fromA + 2] - x[fromB + 2];
+  const aa: number = ax * ax + ay * ay + az * az;
+  const ee: number = bx * bx + by * by + bz * bz;
+  const f: number = bx * rx + by * ry + bz * rz;
   function clamp(v: number): number {
     return Math.max(0, Math.min(1, v));
   }
   if (aa === 0 && ee === 0) return [0, 0];
   if (aa === 0) return [0, clamp(f / ee)];
-  const c: number = dot(d1, r);
+  const c: number = ax * rx + ay * ry + az * rz;
   if (ee === 0) return [clamp(-c / aa), 0];
-  const bb: number = dot(d1, d2);
+  const bb: number = ax * bx + ay * by + az * bz;
   const denom: number = aa * ee - bb * bb;
   let s: number = denom !== 0 ? clamp((bb * f - c * ee) / denom) : 0;
   let t: number = (bb * s + f) / ee;
