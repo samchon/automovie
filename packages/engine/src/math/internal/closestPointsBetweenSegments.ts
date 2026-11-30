@@ -54,10 +54,6 @@ export function closestPointsBetweenSegments(
   const rx: number = rawR.x,
     ry: number = rawR.y,
     rz: number = rawR.z;
-  // The three differences are the operations that can overflow binary64.
-  if ([ux, uy, uz, vx, vy, vz, rx, ry, rz].some(overflowsBinary64))
-    throw new Error("Segment proximity coordinates or differences overflow.");
-
   const scale: number = Math.max(
     Math.abs(ux),
     Math.abs(uy),
@@ -69,6 +65,14 @@ export function closestPointsBetweenSegments(
     Math.abs(ry),
     Math.abs(rz),
   );
+  // The differences also determine the scale. Inspect them separately only
+  // when a NaN could hide an overflow in another component.
+  if (
+    scale === Infinity ||
+    (Number.isNaN(scale) &&
+      [ux, uy, uz, vx, vy, vz, rx, ry, rz].some(overflowsBinary64))
+  )
+    throw new Error("Segment proximity coordinates or differences overflow.");
   if (scale === 0) return { pointA: { ...a }, pointB: { ...c }, distance: 0 };
   function scaled(p: IAutoMovieVector3): IAutoMovieVector3 {
     return {
@@ -103,6 +107,8 @@ export function closestPointsBetweenSegments(
       residual.z = r.z + u.z * alongA - v.z * alongB;
     }
     function offer(alongA: number, alongB: number): void {
+      // Clamped boundaries can offer the same pair as the current minimum.
+      if (alongA === s && alongB === t) return;
       readResidual(alongA, alongB);
       const distance: number = Math.hypot(residual.x, residual.y, residual.z);
       if (

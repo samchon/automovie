@@ -289,6 +289,7 @@ export function speedProfile(
  * As in Godot's Curve3D::_find_interval, bisect prepared endpoints. Keep only
  * phases that reach a new maximum: a hold repeats an endpoint, and roundoff
  * can make a nominally empty cruise end before its acceleration phase.
+ * Direct numeric probes avoid the measured cost of a per-probe callback.
  */
 function preparePhaseSearch(
   phases: readonly IAutoMovieSpeedProfile.IPhase[],
