@@ -157,6 +157,9 @@ function equineFord<Id extends string, D extends string>(
   );
   const float: number = entry.duration;
   const land: number = float + swim.length / swim.speed;
+  // The event and its phase boundary share the same represented film second.
+  const swimAt: number = float + transition;
+  const climbAt: number = land + transition;
   const end: IAutoMovieTransform = entry.plan.at(float).placement;
   const ahead: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(end, "z");
   const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
@@ -300,9 +303,9 @@ function equineFord<Id extends string, D extends string>(
         instant.seconds < float,
     ),
     { seconds: float, label: "float" },
-    { seconds: float + transition, label: "swim" },
+    { seconds: swimAt, label: "swim" },
     { seconds: land, label: "land" },
-    { seconds: land + transition, label: "climb" },
+    { seconds: climbAt, label: "climb" },
     ...recovery.instants
       .map(
         (
@@ -314,7 +317,7 @@ function equineFord<Id extends string, D extends string>(
       )
       .filter(
         (instant: AutoMovieArchetypeEquineFordPlan.IInstant): boolean =>
-          instant.seconds > land + transition,
+          instant.seconds > climbAt,
       ),
   ];
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS)
@@ -339,7 +342,7 @@ function equineFord<Id extends string, D extends string>(
 
   return {
     duration: land + recovery.duration,
-    events: { float, swim: float + transition, land, climb: land + transition },
+    events: { float, swim: swimAt, land, climb: climbAt },
     instants,
     sample,
   };
@@ -362,7 +365,7 @@ function equineFord<Id extends string, D extends string>(
     if (seconds < land) {
       const elapsed: number = seconds - float;
       const placement: IAutoMovieTransform = carriage(seconds);
-      if (elapsed >= transition) {
+      if (seconds >= swimAt) {
         const archetype: AutoMovieArchetype<Id, Dimension> = world.emit(
           swimming(seconds),
           placement,
@@ -392,7 +395,7 @@ function equineFord<Id extends string, D extends string>(
       seconds - land,
     );
     const elapsed: number = seconds - land;
-    if (elapsed >= transition)
+    if (seconds >= climbAt)
       return {
         archetype: grounded.archetype,
         placement: grounded.placement,

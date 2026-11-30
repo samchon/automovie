@@ -21,10 +21,12 @@ import { vclose } from "../../internal/vclose";
  *
  * 1. The wade and climb each travel eight metres at the swim's 1.2 m/s on a broad
  *    bed. The 4.8-metre swim lasts four seconds and each handoff owns its
- *    start, finishing after half a second.
+ *    start, finishing after 0.6 seconds.
  * 2. At both handoffs the placement follows the course's authored heading and
  *    speed. The displayed part frames at repeated and reverse-order samples
  *    agree, including the four phase boundaries.
+ * 3. When the swim lasts only as long as the first handoff, the swim and land
+ *    events share a second and landing owns that time in every seek order.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the known distances, clocks, heading, and half-open handoffs.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the published events, placements, and displayed part frames from the public Ford sampler at its exact cuts and out of order.
@@ -34,47 +36,47 @@ export function test_archetype_equine_ford_transition(): void {
   const gaitDistance: number = 8;
   const swimDistance: number = 4.8;
   const speed: number = 1.2;
-  const duration: number = 0.5;
+  const duration: number = 0.6;
   const heading: number = 37;
+  const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
+    AutoMovieArchetypeHorse.create({ tack: "bare" }, 1);
+  const params: AutoMovieArchetypeEquineFordPlan.IParams = {
+    water: 1.85,
+    footing: {
+      planes: [
+        {
+          id: "bed",
+          origin: { x: 0, y: 0, z: 0 },
+          x: [-50, 50],
+          z: [-25, 50],
+          slope: { x: 0, z: 0 },
+        },
+      ],
+    },
+    start: { x: 0, z: 0, heading },
+    entry: {
+      legs: [{ kind: "straight", length: gaitDistance }],
+      cruise: speed,
+      speed,
+      gait: "walk",
+    },
+    swim: {
+      length: swimDistance,
+      speed,
+      cycle: 1.1,
+      immersion: 0.12,
+      neck: 25,
+    },
+    recovery: {
+      legs: [{ kind: "straight", length: gaitDistance }],
+      cruise: speed,
+      speed,
+      gait: "walk",
+    },
+    transition: duration,
+  };
   const clip: ReturnType<typeof AutoMovieArchetypeEquineFord.create> =
-    AutoMovieArchetypeEquineFord.create(
-      AutoMovieArchetypeHorse.create({ tack: "bare" }, 1),
-      {
-        water: 1.85,
-        footing: {
-          planes: [
-            {
-              id: "bed",
-              origin: { x: 0, y: 0, z: 0 },
-              x: [-50, 50],
-              z: [-25, 50],
-              slope: { x: 0, z: 0 },
-            },
-          ],
-        },
-        start: { x: 0, z: 0, heading },
-        entry: {
-          legs: [{ kind: "straight", length: gaitDistance }],
-          cruise: speed,
-          speed,
-          gait: "walk",
-        },
-        swim: {
-          length: swimDistance,
-          speed,
-          cycle: 1.1,
-          immersion: 0.12,
-          neck: 25,
-        },
-        recovery: {
-          legs: [{ kind: "straight", length: gaitDistance }],
-          cruise: speed,
-          speed,
-          gait: "walk",
-        },
-        transition: duration,
-      },
-    );
+    AutoMovieArchetypeEquineFord.create(horse, params);
   const float: number = gaitDistance / speed;
   const land: number = float + swimDistance / speed;
   const expected: Readonly<
@@ -148,6 +150,37 @@ export function test_archetype_equine_ford_transition(): void {
         }),
     );
   }
+
+  const coincident: typeof clip = AutoMovieArchetypeEquineFord.create(horse, {
+    ...params,
+    swim: { ...params.swim, length: speed * duration },
+  });
+  const shared: number = coincident.events.land;
+  TestValidator.equals(
+    "swim and land share one film second",
+    coincident.events.swim,
+    shared,
+  );
+  TestValidator.equals(
+    "both markers are kept at the coincident time",
+    coincident.instants
+      .filter(
+        ({ seconds, label }): boolean =>
+          seconds === shared && (label === "swim" || label === "land"),
+      )
+      .map(({ label }): string => label),
+    ["swim", "land"],
+  );
+  TestValidator.equals(
+    "landing owns the exact coincident time through shuffled reads",
+    [
+      coincident.sample(coincident.events.climb).phase,
+      coincident.sample(shared).phase,
+      coincident.sample(shared - before).phase,
+      coincident.sample(shared).phase,
+    ],
+    ["climbing", "landing", "floating", "landing"],
+  );
 
   function displayed(seconds: number): IAutoMovieTransform[] {
     const sample: ReturnType<typeof clip.sample> = clip.sample(seconds);
