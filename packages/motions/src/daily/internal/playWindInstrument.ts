@@ -87,24 +87,9 @@ function act(
       ? { type: "range", range: PLAY }
       : HumanBound.above("hold", p.hold, 0, "s");
   // The lift's length: authored, or timed by how far the mouthpiece travels.
-  const socket: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "site", entity: p.prop, site: "mouthpiece" },
-    seconds: 0,
-  }).position;
-  const lips: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "site", site: "mouth" },
-    seconds: 0,
-  }).position;
   const lift: IAutoMovieMotionHumanPhases.Length =
     p.prepare === undefined
-      ? {
-          type: "transport",
-          reach: Math.hypot(
-            lips.x - socket.x,
-            lips.y - socket.y,
-            lips.z - socket.z,
-          ),
-        }
+      ? { type: "transport", reach: liftTravel(context, p.prop) }
       : HumanBound.above("prepare", p.prepare, 0, "s");
   const lower: IAutoMovieMotionHumanPhases.Length =
     p.retract === undefined
@@ -164,6 +149,22 @@ function act(
       }),
     ],
   };
+}
+
+/* Distance from the entered mouthpiece to the lips for the default lift. */
+function liftTravel(
+  context: IAutoMovieMotionHumanActionContext,
+  prop: string,
+): number {
+  const socket: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+    target: { type: "site", entity: prop, site: "mouthpiece" },
+    seconds: 0,
+  }).position;
+  const lips: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+    target: { type: "site", site: "mouth" },
+    seconds: 0,
+  }).position;
+  return Math.hypot(lips.x - socket.x, lips.y - socket.y, lips.z - socket.z);
 }
 
 /*
