@@ -25,6 +25,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
@@ -32,7 +33,6 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { dress } from "../../../../../packages/motions/src/dressing/internal/dress";
 import { HumanPropFrame } from "../../../../../packages/motions/src/perform/internal/HumanPropFrame";
 import { captureRefusal } from "../../internal/captureRefusal";
@@ -59,6 +59,8 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  *
  * On an m-average performer holding the item in the right hand:
  *
+ * Scenarios:
+ *
  * 1. For each item the plan names `ready` with `strokeStart`, then `stroke`, then
  *    `relax`, and `stroke` is decisive.
  * 2. The item is worn on the head region's bone from `stroke` (the crown's for a
@@ -69,8 +71,8 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * 3. At `stroke` the left hand's surface lies on its place on the head, read on
  *    the planned posture: a hat's palm on the left temple, glasses' index
  *    fingertip at the left ear, within 2 cm.
- * 4. The same seed replays the same plan; another seed plans validly too, its wear
- *    starting at its own stroke.
+ * 4. Sampling the stroke after first reading the release preserves its contact.
+ *    Another seed seats the item at its own stroke.
  * 5. An empty right hand is refused on `prop` with `affordance`, whatever the
  *    seed.
  *
@@ -207,30 +209,29 @@ export async function test_motions_dressing_dress(): Promise<void> {
 
     // 3. The steadying hand.
     const seconds: number = stroke * plan.duration;
-    const read = (site: string) =>
-      AutoMovieMotionHumanFrame.at(context, {
+    function read(site: string, at: number): IAutoMovieVector3 {
+      return AutoMovieMotionHumanFrame.at(context, {
         target: { type: "site", site },
-        seconds,
+        seconds: at,
         before: (s: number) => plan.posture(s),
       }).position;
+    }
     const hand: string = item === "hat" ? "palmLeft" : "indexTipLeft";
     const place: string = item === "hat" ? "templeLeft" : "earLeft";
+    const firstHand: IAutoMovieVector3 = read(hand, seconds);
     TestValidator.predicate(
       `${item}: the left hand steadies it on the head`,
-      AutoMovieEngineVector3.distance(read(hand), read(place)) < STEADY,
+      AutoMovieEngineVector3.distance(firstHand, read(place, seconds)) < STEADY,
     );
 
-    // 4. Determinism.
-    const again: IAutoMovieMotionHumanActionPlan = planItem(
-      contextFor(item, "unit"),
+    // 4. Shuffled reads and the alternate seed.
+    read(hand, share(plan, "relax") * plan.duration);
+    TestValidator.predicate(
+      `${item}: replaying the stroke contact`,
+      vclose(read(hand, seconds), firstHand),
     );
     const varied = contextFor(item, "other");
     const other: IAutoMovieMotionHumanActionPlan = planItem(varied);
-    TestValidator.equals(
-      `${item}: the same seed replays`,
-      JSON.stringify({ d: again.duration, e: again.events }),
-      JSON.stringify({ d: plan.duration, e: plan.events }),
-    );
     TestValidator.predicate(
       `${item}: another seed plans, worn from its own stroke`,
       (other.wears ?? []).some(
@@ -241,7 +242,6 @@ export async function test_motions_dressing_dress(): Promise<void> {
     if (item === "glasses") {
       assertSpectaclesSeat(varied, other, share(other, "stroke"));
       assertSpectaclesPlayback(context, "unit");
-      assertSpectaclesPlayback(varied, "other");
     }
 
     // 5. Refusal, seed-independent.

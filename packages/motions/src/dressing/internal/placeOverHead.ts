@@ -24,8 +24,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -170,6 +170,14 @@ function planPlaceOverHead(
     }),
   );
   const inner: number = (opening.width ?? 0) / 2;
+  const front: IAutoMovieVector3 = site("front").frame.translation;
+  // The gripping hand lies its grip depth below the handle. Its fingers
+  // clear the partner's chest by the audit's skin as the loop is worn.
+  const clearance: number =
+    AutoMovieEngineVector3.distance(
+      HumanHand.offset(body, side, "grip").point,
+      HumanHand.offset(body, side, "palm").point,
+    ) + AutoMovieMotionHumanAuditSkin.BUILT;
   function along(
     from: IAutoMovieRigidTransform,
     handGap?: placeOverHeadPath.IProps["handGap"],
@@ -177,20 +185,13 @@ function planPlaceOverHead(
     return placeOverHeadPath.prepare({
       start: from,
       wear,
-      front: site("front").frame.translation,
+      front,
       centre,
       halfBreadth: inner,
       body: partner.body,
       bones,
       ...(handGap === undefined ? {} : { handGap }),
-      // The gripping hand lies its grip's depth below the handle it holds
-      // (the grip socket's distance from the palm), and its fingers clear the
-      // partner's chest by the audit's skin as the loop is worn.
-      clearance:
-        AutoMovieEngineVector3.distance(
-          HumanHand.offset(body, side, "grip").point,
-          HumanHand.offset(body, side, "palm").point,
-        ) + AutoMovieMotionHumanAuditSkin.BUILT,
+      clearance,
     });
   }
   // The holding hand first presents the loop level before the chest,
@@ -235,19 +236,21 @@ function planPlaceOverHead(
     });
 
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  function bend(arm: AutoMovieHumanSide): IAutoMovieVector3 {
-    return AutoMovieMotionHumanBend.hang(body, entry, arm);
-  }
-  function holding(
-    frame: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanArmTarget.ITarget {
-    return HumanWornItem.holding(body, side, held, frame, bend(side));
-  }
-  function grasping(
-    frame: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanArmTarget.ITarget {
-    return HumanWornItem.grasping(body, other, frame, taken, bend(other));
-  }
+  // Like Godot AnimationMixer's track cache, bind fixed targets before sampling.
+  const holding: ReturnType<typeof HumanWornItem.prepareHolding> =
+    HumanWornItem.prepareHolding(
+      body,
+      side,
+      held,
+      AutoMovieMotionHumanBend.hang(body, entry, side),
+    );
+  const grasping: ReturnType<typeof HumanWornItem.prepareGrasping> =
+    HumanWornItem.prepareGrasping(
+      body,
+      other,
+      taken,
+      AutoMovieMotionHumanBend.hang(body, entry, other),
+    );
 
   // The hands' highest places, above the crown, within each arm's reach.
   const pose: ReturnType<typeof poseBones> = poseBones(

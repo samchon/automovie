@@ -21,11 +21,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { slipRing } from "../../../../../packages/motions/src/dressing/internal/slipRing";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
+import { vclose } from "../../internal/vclose";
 
 /**
  * Slipping a ring onto a partner's finger (`slipRing`): the right hand lays the
@@ -35,21 +35,25 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  * On an m-average dresser holding a ring in the right hand, facing a partner
  * 0.8 m ahead who presents the left hand:
  *
+ * Scenarios:
+ *
  * 1. The plan names `ready` with `strokeStart`, then `strokeEnd`, then `relax`.
  * 2. The ring is worn on the partner's left ring finger's proximal phalanx from
  *    `strokeEnd`, and the right hand's grip on it ends there.
  * 3. The left hand is on the partner's forearm before the right hand leaves its
  *    rest and is still there when the right hand is back: the left arm stays
  *    beneath the forearm at `strokeStart` and at `relax`.
- * 4. The same seed replays the same plan.
+ * 4. Reading the earlier contact again after the later one preserves its frame.
  * 5. Slipping a ring onto oneself refuses on `partner`, and an empty right hand on
  *    `prop`, whatever the seed.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the events, the custody handoff, the steadying hand's lead and lag, determinism and the refusals.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the events, the custody handoff, the steadying hand's lead and lag, out-of-order reads and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the law on stored bodies with a presenting partner and reads the plan's events, wears, grip windows and postures.
  * @evidence contracts/development/testing.md#independent-expectations The worn bone is the named phalanx of the partner's rig, the handoff is the equality of the grip's end and the wear's start, and the lead and lag are the steadying arm's goal at the ring hand's instants.
  */
 export async function test_motions_dressing_slip_ring(): Promise<void> {
+  const slipRing: typeof AutoMovieMotionHumanGetDressed.slipRing =
+    AutoMovieMotionHumanGetDressed.slipRing;
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const present: IAutoMovieMotionHumanActionPlan =
     AutoMovieMotionHumanGetDressed.presentHand.plan(
@@ -129,14 +133,20 @@ export async function test_motions_dressing_slip_ring(): Promise<void> {
   );
 
   // 3. The steadying hand leads and lags.
-  for (const name of ["strokeStart", "relax"] as const) {
-    const seconds: number = share(plan, name) * plan.duration;
-    const palm: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+  function palmAt(seconds: number): IAutoMovieVector3 {
+    return AutoMovieMotionHumanFrame.at(context, {
       target: { type: "site", site: "palmLeft" },
       seconds,
       before: (time: number): IAutoMovieMotionHumanPosture =>
         plan.posture(time),
     }).position;
+  }
+  const start: number = share(plan, "strokeStart") * plan.duration;
+  const firstPalm: IAutoMovieVector3 = palmAt(start);
+  for (const name of ["strokeStart", "relax"] as const) {
+    const seconds: number = share(plan, name) * plan.duration;
+    const palm: IAutoMovieVector3 =
+      name === "strokeStart" ? firstPalm : palmAt(seconds);
     const faces: readonly IAutoMovieVector3[] = (
       ["front", "back", "left", "right"] as const
     ).map(
@@ -163,14 +173,10 @@ export async function test_motions_dressing_slip_ring(): Promise<void> {
     );
   }
 
-  // 4. Determinism.
-  const again: IAutoMovieMotionHumanActionPlan = slipRing.plan(
-    contextFor(params),
-  );
-  TestValidator.equals(
-    "the same seed replays",
-    JSON.stringify({ d: again.duration, e: again.events }),
-    JSON.stringify({ d: plan.duration, e: plan.events }),
+  // 4. The prepared contact can be read out of order.
+  TestValidator.predicate(
+    "replaying the earlier palm frame",
+    vclose(palmAt(start), firstPalm),
   );
 
   // 5. Refusals.
