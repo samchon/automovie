@@ -6,11 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { floorEntry } from "../../compose/floor/floorEntry";
 import { kneel } from "../../everyday/internal/kneel";
-import { crawl } from "./crawl";
+import { CrawlData } from "./CrawlData";
 import { crawlDown } from "./crawlDown";
 import { crawlFeet } from "./crawlFeet";
-import { floorEntry } from "../../compose/floor/floorEntry";
 
 /*
  * The way down from standing onto all fours (`crawlDown`), or none when the
@@ -43,7 +43,8 @@ export function crawlWayDown(
         body,
         standing,
         entry: context.entry.pose,
-        sit: ((kneel.PHASES.lower + kneel.PHASES.sit) * period) / crawl.CYCLE,
+        sit:
+          ((kneel.PHASES.lower + kneel.PHASES.sit) * period) / CrawlData.CYCLE,
         kneeling: (
           posture: IAutoMovieMotionHumanPosture,
           back: number,

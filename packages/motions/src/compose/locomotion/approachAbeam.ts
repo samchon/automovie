@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
  * A waypoint that takes a straight leg round a point it would pass too near
- * (`approach`): abeam the point at the passing distance, on the side of the leg
+ * (`walkApproach`): abeam the point at the passing distance, on the side of the leg
  * the point already lies away from, or none when the leg passes clear or the
  * point lies beyond either end.
  * Parameter from: The leg's start, floor metres.

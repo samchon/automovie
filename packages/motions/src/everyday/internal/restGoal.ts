@@ -132,10 +132,8 @@ export function restGoal(
       return {
         effector: palm,
         target: {
-          type: "segment",
-          link: `${other}LowerArm`,
-          share: 0,
-          face: "back",
+          type: "site",
+          site: other === "left" ? "elbowLeft" : "elbowRight",
         },
         align: "contact",
       };

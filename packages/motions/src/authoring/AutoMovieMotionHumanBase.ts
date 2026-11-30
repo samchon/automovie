@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanGait,
@@ -33,6 +34,7 @@ import type {
 
 import { crabWalkClock } from "../compose/floor/crabWalkClock";
 import { motionHumanCrabWalk } from "../compose/floor/motionHumanCrabWalk";
+import { motionHumanCrawl } from "../compose/floor/motionHumanCrawl";
 import { motionHumanGetUp } from "../compose/floor/motionHumanGetUp";
 import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
 import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
@@ -1194,6 +1196,46 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.IRoll<Instant>,
   ): IAutoMovieMotionHumanActionPlan {
     return motionHumanRoll.plan(context, props);
+  }
+
+  /**
+   * Prepares a complete crawl along the performer's entry heading.
+   *
+   * Start standing, kneeling or crouched. `kind: "knees"` is the default and
+   * travels on the hands, knees and tucked toes. `"bear"` holds the knees above
+   * the floor and travels on the hands and toes. Both move in diagonal pairs
+   * and end kneeling or crouched respectively. `"inchworm"` folds onto the
+   * hands, alternates planting the hands out and the feet in, and ends
+   * standing. Use {@link crabWalk} to travel chest-up.
+   *
+   * `count` defaults to three cycles and rounds to the nearest whole number.
+   * The rounded count must be at least one. The diagonal cycle is provisionally
+   * 1.2 seconds for a 0.93 m hip, scaled by the square root of relative hip
+   * height. `manner` changes the tempo, and skill and seed vary the tempo when
+   * requested. The crawl pattern determines the footprints and `count` fixes
+   * the cycles. Use `balance` to request a correction between named instants.
+   *
+   * The plan supplies duration, posture and contact windows. It names `down`
+   * and numbered liftoff and touchdown events for each limb. An inchworm also
+   * names its plank and folded stances and final rise. Return this complete
+   * plan from an action law's `plan`.
+   *
+   * The diagonal gait follows Patrick, Noah and Yang (2009).
+   *
+   * @param context The occurrence with its entry posture and prepared body.
+   * @param props The crawl kind, cycle count, manner and optional balance.
+   * @returns The entire crawl plan, including its final base.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` for an entry outside
+   *   standing, kneeling and crouched. Start on one of those bases. `parameter`
+   *   on `count` if it rounds below one. Give at least one cycle. The inchworm
+   *   also refuses a stance the body cannot bear on. Use a body that can fit
+   *   the placed supports.
+   */
+  export function crawl(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCrawl.IParams,
+  ): IAutoMovieMotionHumanActionPlan {
+    return motionHumanCrawl({ ...context, params: props });
   }
 
   /**

@@ -11,9 +11,9 @@ import type { IAutoMovieSkeletonTopology } from "./IAutoMovieSkeletonTopology";
 
 /**
  * Sequential digit closing against placed physical colliders.
- * curlChainUntilContact checks positive steps, one positive radius per bone
- * and collider dimensions;
- * callers supply nonempty ordered chains, finite frames and matching topology.
+ * curlChainUntilContact checks positive steps, one positive radius per bone and
+ * collider dimensions; callers supply nonempty ordered chains, finite frames
+ * and matching topology.
  */
 export namespace IAutoMovieCurlChainUntilContact {
   /** The curl request. */
@@ -82,6 +82,27 @@ export namespace IAutoMovieCurlChainUntilContact {
 
     /** The shape owner's world frame. */
     frame: IColliderFrame;
+
+    /**
+     * The measured neutral overlap of two adjacent proximal capsules, when
+     * present.
+     */
+    restOverlap?: IRestOverlap;
+  }
+
+  /** The overlap one capsule shares with a named chain bone in the neutral rig. */
+  export interface IRestOverlap {
+    /** The one chain bone eligible for this overlap. */
+    bone: AutoMovieHumanoidBone;
+
+    /** Maximum depth within the common root region, metres and positive. */
+    depth: number;
+
+    /** Share of the chain bone's core, measured from its root, that may overlap. */
+    chainShare: number;
+
+    /** Share of this collider's core, from its end nearest the owning joint. */
+    colliderShare: number;
   }
 
   /** The frame object of {@link ICollider}. */

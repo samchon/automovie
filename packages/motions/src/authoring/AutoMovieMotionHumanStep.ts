@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanApproach,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
@@ -23,6 +24,7 @@ import { HumanSupportCarry } from "../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
 import { motionHumanShuffle } from "../compose/internal/motionHumanShuffle";
 import { motionHumanStepping } from "../compose/internal/motionHumanStepping";
+import { walkApproach } from "../compose/locomotion/walkApproach";
 import { walkLevelSupport } from "../compose/locomotion/walkLevelSupport";
 import { walkLocomote } from "../compose/locomotion/walkLocomote";
 import { walkPlayback } from "../compose/locomotion/walkPlayback";
@@ -52,10 +54,10 @@ export namespace AutoMovieMotionHumanStep {
    * carriage. Use {@link toward} for a few steps within an otherwise fixed act,
    * or `AutoMovieMotionHumanBase.travel` to place travel on an act's phased
    * clock. The command returns a complete `IAutoMovieMotionHumanActionPlan`.
-   * Return it directly from an `IAutoMovieMotionHumanActionLaw.plan`; a plan
-   * passed to `AutoMovieMotionHumanAuthoring.law` returns an act instead. Use
-   * the stock `AutoMovieMotionHumanGait.walk` or `.run` law when the performer
-   * should inherit its existing pace and style controls.
+   * Return it directly from `IAutoMovieMotionHumanActionLaw.plan`. For a law
+   * composed of phases, a base and parts, use `AutoMovieMotionHumanAuthoring.law`.
+   * Use `AutoMovieMotionHumanGait.walk` or `.run` to inherit the stock pace and
+   * style controls.
    *
    * The destination and waypoints are in world metres. With `on`, they
    * are read where that support stands at the action's start and the feet
@@ -127,6 +129,43 @@ export namespace AutoMovieMotionHumanStep {
       HumanSupportCarry.on(context, planned, support),
       context.body,
     );
+  }
+
+  /**
+   * Prepares a walk that stops a chest-relative gap from a target.
+   *
+   * Use it to approach a person, a prop or a point. Use {@link gait} when a
+   * floor destination is already known or {@link toward} for steps on an
+   * existing act's clock. The gap is horizontal world metres or a named
+   * interpersonal band, `personal` when absent. A person can be approached from
+   * a named side in their own frame. `avoid` names people to pass around in the
+   * order given. The default pace is `normal`. Manner and effort vary pace,
+   * stride and carriage, and the performer's skill and seed vary free step
+   * timing without changing the stop gap.
+   *
+   * The target is read as perceived when the action starts. `track: true`
+   * follows a person composed earlier to where they stop, keeping turns in
+   * their path and waiting when needed to arrive 0.42 s after their measured
+   * stop. `track: "pace"` matches their speed along the same route before
+   * closing the distance as the walker can. Tracking follows Rio, Rhea and
+   * Warren (2014). Passing clearance follows Gerin-Lajoie, Richards and
+   * McFadyen (2005).
+   *
+   * @param context The action's occurrence and entering stance.
+   * @param props The target, stop, route and walk options.
+   * @returns A complete plan with toe-offs, heel strikes, `lastFootfall`,
+   *   `arrive`, contact windows and a `depart` event if the walk waits.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at` for a target
+   *   closer than the gap, or on `from` or `track` for a non-person target. Ask
+   *   for a shorter gap, or omit the side or tracking. A blocked stop or walk
+   *   refuses with `reach` on `path`; choose a clear route or side. Compose a
+   *   tracked person before the performer that follows them.
+   */
+  export function approach(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanApproach.IParams,
+  ): IAutoMovieMotionHumanActionPlan {
+    return walkApproach.plan({ ...context, params: props });
   }
 
   /**

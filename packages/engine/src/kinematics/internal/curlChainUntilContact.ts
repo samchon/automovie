@@ -11,10 +11,10 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { bracketedCrossing } from "../../math/internal/bracketedCrossing";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { physicalShapeHull } from "../../physics/internal/physicalShapeHull";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
+import { curlColliderGap } from "./curlColliderGap";
 import type { prepareSkeletonPoseResolution } from "./prepareSkeletonPoseResolution";
 import { resolvePose } from "./resolvePose";
 
@@ -86,19 +86,8 @@ export namespace curlChainUntilContact {
     const step: number = input.step ?? 1;
     if (step <= 0) throw new Error("A curl step must be positive");
     for (const collider of input.colliders) validate(collider.shape);
-    const distances: ReturnType<
-      typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-    >[] = input.colliders.map(
-      (
-        collider: IAutoMovieCurlChainUntilContact.ICollider,
-      ): ReturnType<
-        typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-      > =>
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-          collider.frame,
-          collider.shape,
-        ),
-    );
+    const distances: ReturnType<typeof curlColliderGap>[] =
+      input.colliders.map(curlColliderGap);
     const operation: ReturnType<
       typeof AutoMovieEngineKinematics.preparePoseResolution
     > = AutoMovieEngineKinematics.preparePoseResolution();
@@ -208,7 +197,10 @@ export namespace curlChainUntilContact {
           // Each phalanx stops at its own capsule's surface.
           const radius: number = chain.radii[i]!;
           for (const distance of distances)
-            least = Math.min(least, distance(from.worldPosition, to) - radius);
+            least = Math.min(
+              least,
+              distance(chain.bones[i]!, from.worldPosition, to, radius),
+            );
           if (reaches[k] === undefined) {
             pivot ??= from.worldPosition;
             far = Math.max(

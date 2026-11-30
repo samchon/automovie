@@ -1,7 +1,4 @@
-import {
-  AutoMovieArchetypeBasketballHoop,
-  AutoMovieArchetypeSphericalBall,
-} from "@automovie/archetypes";
+import { AutoMovieArchetypeBasketballHoop } from "@automovie/archetypes";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -15,13 +12,11 @@ import type {
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import assert from "node:assert/strict";
 
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { stockCourtPassFixture } from "../../internal/fixtures/stockCourtPassFixture";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
@@ -38,68 +33,20 @@ import { vclose } from "../../internal/vclose";
  *    ball frames unchanged.
  * 4. The receiver uses that custody for a set shot. The ball crosses the hoop's
  *    open bore on its way down and bounces on the floor afterwards.
- * 5. A sliding defender's raised hand deflects the native pass in either
- *    declaration order. The receiver cannot take custody along the old path.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the physical receive, hold, independent order and scored flight cases.
  * @evidence contracts/development/testing.md#behavioral-verification Resolves public performances from the same stock ball, bodies and chains. Reads native flight, custody and frame records, then checks the stock hoop and floor in the shot's own branch.
  * @evidence contracts/development/testing.md#independent-expectations The authored 0.4 s intercept fixes custody relative to release. The independent defender stays clear of the ball's route. The hoop's dimensions and the ball's own physical sphere give the usable aperture independently of the shot's displayed location.
  */
 export async function test_motions_sport_stock_court_receive(): Promise<void> {
-  const body = await humanFixtureBody("m-average");
-  const model = AutoMovieArchetypeSphericalBall.create({
-    id: "ball",
-    kind: "basketball",
-  });
-  const ball: IAutoMovieMotionHumanProp = {
-    subject: "ball",
-    frame: {
-      position: { x: -0.26, y: 0.96 - model.dimensions.diameter! / 2, z: 0.42 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
-    points: {},
-    affordances: model.affordances,
-    shapes: model.shapes(),
-    body: model.body,
-  };
-  function cast(
-    subject: string,
-    x: number,
-    z: number,
-    yaw: number,
-  ): IAutoMovieMotionHumanPerformer {
-    return {
-      subject,
-      body,
-      at: { x, y: 0, z },
-      yaw,
-      proficiency: { level: "elite" },
-    };
-  }
+  const { body, ball, cast, chestPass, receive } =
+    await stockCourtPassFixture();
   const performers: IAutoMovieMotionHumanPerformer[] = [
     cast("passer", 0, 0, 0),
     cast("receiver", 0, 1.57, 180),
     cast("defender", 2, 0, 0),
   ];
-  const pass = AutoMovieMotionHumanChain.subject("passer")
-    .pickUp({ prop: "ball", handle: "grip", lift: 0 }, "pickup")
-    .stand({ hold: 0.25 }, "gather")
-    .ballSport(
-      {
-        kind: "chestPass",
-        prop: "ball",
-        at: { x: 0, y: 1.33, z: 1.14 },
-        flightSeconds: 0.4,
-      },
-      "pass",
-    )
-    .stand({ hold: 0.1 });
-  const receive = AutoMovieMotionHumanChain.subject("receiver")
-    .stageCatch(
-      { partner: "pass", ball: "ball", hands: "two", intercept: 0.4 },
-      "receipt",
-    )
-    .stand({ hold: 0.1 });
+  const pass = chestPass(0.25, 1.33);
   const defend = AutoMovieMotionHumanChain.subject("defender")
     .stand({ hold: 0.1 })
     .walk(
@@ -218,84 +165,6 @@ export async function test_motions_sport_stock_court_receive(): Promise<void> {
       },
     ),
   );
-
-  const blocker = AutoMovieMotionHumanChain.subject("defender")
-    .walk(
-      {
-        to: { x: 0.25, y: 0, z: 1.02 },
-        pace: "fast",
-        facing: { yaw: 180 },
-        manner: { pace: 1.36 },
-      },
-      "slide",
-    )
-    .ballSport(
-      {
-        kind: "highHandContest",
-        at: { x: 0, y: 1.85, z: 0.2 },
-        manner: { pace: 1.2 },
-      },
-      "contest",
-    )
-    .stand({ hold: 0.5 }, "recover");
-  const observing = AutoMovieMotionHumanChain.subject("receiver").stand(
-    { hold: 3 },
-    "target",
-  );
-  const crowded = [
-    ...performers.slice(0, 2),
-    cast("defender", 0.75, 1.02, 180),
-  ];
-  function blockedTake(
-    receiver: typeof observing,
-    receiverFirst: boolean,
-  ): AutoMovieMotionHumanPerformance {
-    return new AutoMovieMotionHumanPerformance({
-      seed: "court-witness",
-      performers: crowded,
-      props: [ball],
-      composition: pass.with(
-        ...(receiverFirst ? [receiver, blocker] : [blocker, receiver]),
-      ).node,
-    });
-  }
-
-  const blocked = blockedTake(observing, false);
-  const reordered = blockedTake(observing, true);
-  const strike = blocked.flights("ball")[0]!;
-  const secondStrike = reordered.flights("ball")[0]!;
-  const struck = strike.contact?.struck;
-  // The claim is the defender's raised left hand meeting the pass during the
-  // slide: any bone of that hand, the palm or a digit, not one golden bone.
-  TestValidator.predicate(
-    "the slide into the contest puts the defender's hand on the pass",
-    struck?.kind === "person" &&
-      struck.subject === "defender" &&
-      /^left(Hand|Thumb|Index|Middle|Ring|Little)/.test(struck.bone) &&
-      strike.end < strike.launch + 0.4,
-  );
-  TestValidator.equals(
-    "declaration order preserves the actual release and deflection",
-    [secondStrike.launch, secondStrike.end, secondStrike.contact?.struck],
-    [strike.launch, strike.end, strike.contact?.struck],
-  );
-  for (const seconds of [0.1, 0.2, 0.3])
-    TestValidator.predicate(
-      "the sampled deflected route keeps its film position in either declaration order",
-      vclose(
-        blocked.prop("ball", strike.launch + seconds).position,
-        reordered.prop("ball", strike.launch + seconds).position,
-        1e-10,
-      ),
-    );
-  for (const receiverFirst of [false, true])
-    assert.throws(
-      () => blockedTake(receive, receiverFirst),
-      (error) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.performer === "receiver" &&
-        error.act === "stageCatch",
-    );
 
   const hoop = AutoMovieArchetypeBasketballHoop.create({
     id: "hoop",

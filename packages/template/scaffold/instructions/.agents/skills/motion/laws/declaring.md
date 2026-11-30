@@ -35,6 +35,10 @@ Take each value from a parameter the scene decides, an owner's default or the st
 
 The plan reports every default it consumed. Read that report after the first run, and record each provisional entry it used as an open measurement in the subject record.
 
+## Registering a complete gait
+
+When the act is a walk or run with its own gait, return `AutoMovieMotionHumanStep.gait(context, props)` directly from a typed `IAutoMovieMotionHumanActionLaw.plan`. This command supplies the complete plan, including its foot events and contacts. Set `gait.called` to keep the planned step period. A cadence track can still apply its own phase correction. Register and call the gait as described under [placement and checks](#placement-and-checks).
+
 ## A missing mechanism
 
 When no owner provides what the beat needs, the gap belongs to the installed packages. Report it as a package defect under [refusals](../compose/refusals.md#when-no-repair-holds), with the beat and the act that needs it. Keep the beat pending rather than writing the mechanism in the production.

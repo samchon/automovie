@@ -20,6 +20,7 @@ import { HumanPerformanceSite } from "./HumanPerformanceSite";
 import type { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanSegmentShown } from "./HumanSegmentShown";
+import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
 
 /*
  * The reader of a prop a placed action's context gives
@@ -87,6 +88,43 @@ export function HumanPerformancePlaceProp(
     ): IAutoMovieMotionHumanProp.IPosed | undefined {
       return HumanPerformanceObject.driven(self, prop, seconds);
     }
+    function flightApproach(
+      seconds: number,
+      before: number,
+    ): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined {
+      // A sweep reads placed colliders. While placing an interception, put
+      // pending paths through its horizon on the same clock before the sweep.
+      // The action being solved and a partner waiting on it keep their placed
+      // poses under the schedule's existing cycle rule.
+      if (self.demand !== undefined && !self.flying.has(subject))
+        for (const [other, actor] of self.people)
+          if (other !== own)
+            placeDemandedHumanPerformer(
+              self,
+              actor,
+              other,
+              seconds,
+              (): string => named(subject, "prop"),
+              self.meeting?.(other) !== undefined,
+            );
+
+      // The interception places its own catching hands. Its approaching ball
+      // leaves them out of the colliders from launch through interception.
+      return HumanPropFlight.approach(
+        self,
+        subject,
+        seconds,
+        before,
+        (catching?.prop === subject ? catching.hands : []).map(
+          (side: AutoMovieHumanSide): HumanPropCatchHands.IApproach => ({
+            subject: own,
+            side,
+            from: -Infinity,
+            until: seconds,
+          }),
+        ),
+      );
+    }
     return {
       prop,
       frame,
@@ -105,27 +143,7 @@ export function HumanPerformancePlaceProp(
         HumanPerformanceRest(self, subject, seconds),
       launchAt: (seconds: number): IAutoMovieMotionPropLaunch | undefined =>
         HumanPropFlight.active(self, subject, seconds)?.published,
-      // The hands the action declares it takes this prop with are its own to
-      // place: left out of the flight from its launch (a sweep starts there)
-      // through the interception (`IAutoMovieMotionHumanPropReader`).
-      flightApproach: (
-        seconds: number,
-        before: number,
-      ): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =>
-        HumanPropFlight.approach(
-          self,
-          subject,
-          seconds,
-          before,
-          (catching?.prop === subject ? catching.hands : []).map(
-            (side: AutoMovieHumanSide): HumanPropCatchHands.IApproach => ({
-              subject: own,
-              side,
-              from: -Infinity,
-              until: seconds,
-            }),
-          ),
-        ),
+      flightApproach,
       mountAt: (
         seconds: number,
       ):

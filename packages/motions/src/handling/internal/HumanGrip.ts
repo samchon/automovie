@@ -27,6 +27,7 @@ import type {
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import { humanGripRestOverlap } from "./humanGripRestOverlap";
 
 /*
  * A hand closing on an object: which digits close for a grip kind, each digit's
@@ -48,6 +49,8 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
  * The digits curl one at a time in closing order, each against the object and
  * the phalanges of every digit already closed, so no finger folds through a
  * neighbour; another hand's phalanges (`others`) are obstacles to every digit.
+ * The adjacent knuckle capsules keep their anatomical overlap from the neutral
+ * hand. A hook that starts obstructed may spread the closing finger within ROM.
  *
  * The curl runs on the hand alone, from its rest or from the open shape a law
  * passes (an offered hand opens its thumb before it closes), with the object
@@ -151,7 +154,11 @@ export namespace HumanGrip {
           z: 0,
         }),
       ),
-      radii: [capsule(list[0]!).radius, capsule(list[1]!).radius, distal.radius],
+      radii: [
+        capsule(list[0]!).radius,
+        capsule(list[1]!).radius,
+        distal.radius,
+      ],
     };
   }
 
@@ -182,16 +189,21 @@ export namespace HumanGrip {
     others: readonly IAutoMovieCurlChainUntilContact.ICollider[] = [],
   ): IAutoMovieMotionHumanGrip.ICloseResult {
     // Carry the object into the rest hand's frame: rest = R0 R^-1 (world - W) + P0.
-    const rest: IAutoMovieResolvedBone = poseBones(
-      body,
-      {
-        skeleton: body.skeleton.id,
-        root: null,
-        joints: [],
-      },
-      undefined,
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-    ).get(`${side}Hand`)!;
+    const neutral: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      poseBones(
+        body,
+        {
+          skeleton: body.skeleton.id,
+          root: null,
+          joints: [],
+        },
+        undefined,
+        new Set<AutoMovieHumanoidBone>([
+          `${side}Hand`,
+          ...WRAPPING.flatMap((digit) => bones(side, digit).slice(0, 2)),
+        ]),
+      );
+    const rest: IAutoMovieResolvedBone = neutral.get(`${side}Hand`)!;
     const carry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       rest.worldRotation,
       AutoMovieEngineQuaternion.inverse(hand.rotation),
@@ -223,8 +235,9 @@ export namespace HumanGrip {
       ...tucked,
     ];
     const chains: IAutoMovieCurlChainUntilContact.IChain[] = digits.map(
-      (d: IAutoMovieMotionHumanGrip.Digit): IAutoMovieCurlChainUntilContact.IChain =>
-        chain(body, side, d),
+      (
+        d: IAutoMovieMotionHumanGrip.Digit,
+      ): IAutoMovieCurlChainUntilContact.IChain => chain(body, side, d),
     );
     // Another hand's phalanges, carried into this rest hand's frame as the
     // object is, so no digit closes into them.
@@ -252,9 +265,7 @@ export namespace HumanGrip {
       rest.worldPosition,
       Math.max(
         ...chains.flatMap(
-          (c: IAutoMovieCurlChainUntilContact.IChain): number[] => [
-            ...c.radii,
-          ],
+          (c: IAutoMovieCurlChainUntilContact.IChain): number[] => [...c.radii],
         ),
       ),
       body.measure.hand,
@@ -319,27 +330,55 @@ export namespace HumanGrip {
     // folds through a neighbour (a ring finger through the middle finger's
     // base, a tucked finger through a closed one).
     const gaps: Partial<Record<IAutoMovieMotionHumanGrip.Digit, number>> = {};
-    digits.forEach((digit: IAutoMovieMotionHumanGrip.Digit, i: number): void => {
-      const placed: IAutoMovieCurlChainUntilContact.ICollider[] = phalanges(
-        body,
-        joints,
-        digits
-          .slice(0, i)
-          .flatMap(
-            (d: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-              bones(side, d),
-          ),
-      );
-      let result: IAutoMovieCurlChainUntilContact.IResult = curl(
-        joints,
-        chains[i]!,
-        placed,
-      );
-      if (digit === "Thumb" && line !== undefined && result.chains[0]!.gap < 0)
-        result = curl(clearThumb(body, side, joints), chains[i]!, placed);
-      read(result.pose);
-      if (i < closing.length) gaps[digit] = result.chains[0]!.gap;
-    });
+    digits.forEach(
+      (digit: IAutoMovieMotionHumanGrip.Digit, i: number): void => {
+        const curled: IAutoMovieCurlChainUntilContact.IChain = chains[i]!;
+        const index: number = WRAPPING.indexOf(digit);
+        const previous: IAutoMovieCurlChainUntilContact.IChain | undefined =
+          index > 0 && digits[i - 1] === WRAPPING[index - 1]
+            ? chains[i - 1]
+            : undefined;
+        const overlap:
+          | IAutoMovieCurlChainUntilContact.IRestOverlap
+          | undefined =
+          previous === undefined
+            ? undefined
+            : humanGripRestOverlap(neutral, curled, previous);
+        const placed: IAutoMovieCurlChainUntilContact.ICollider[] = phalanges(
+          body,
+          joints,
+          digits
+            .slice(0, i)
+            .flatMap(
+              (d: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
+                bones(side, d),
+            ),
+          previous?.bones[0],
+          overlap,
+        );
+        let result: IAutoMovieCurlChainUntilContact.IResult = curl(
+          joints,
+          curled,
+          placed,
+        );
+        if (
+          digit === "Thumb" &&
+          line !== undefined &&
+          result.chains[0]!.gap < 0
+        )
+          result = curl(clearThumb(body, side, joints), curled, placed);
+        if (
+          kind === "hook" &&
+          overlap !== undefined &&
+          result.chains[0]!.gap < 0
+        )
+          result = spreadHook(body, joints, overlap.bone, result, (start) =>
+            curl(start, curled, placed),
+          );
+        read(result.pose);
+        if (i < closing.length) gaps[digit] = result.chains[0]!.gap;
+      },
+    );
     return { joints, gaps };
   }
 
@@ -553,6 +592,8 @@ function phalanges(
   body: IAutoMovieMotionHumanBody,
   joints: IAutoMovieMotionHumanPosture["joints"],
   names: readonly AutoMovieHumanoidBone[],
+  neighbour?: AutoMovieHumanoidBone,
+  overlap?: IAutoMovieCurlChainUntilContact.IRestOverlap,
 ): IAutoMovieCurlChainUntilContact.ICollider[] {
   const resolved: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     poseBones(
@@ -586,9 +627,49 @@ function phalanges(
             position: placed.worldPosition,
             rotation: placed.worldRotation,
           },
+          ...(name === neighbour &&
+          overlap !== undefined &&
+          shape === segment.shapes.find((shape) => shape.kind === "capsule")
+            ? { restOverlap: overlap }
+            : {}),
         });
   }
   return out;
+}
+
+/* A hook starts with the least change in knuckle abduction that permits
+ * closure against the same contacts. Its trial spacing matches the curl's
+ * one-degree flexion scan, including both ROM endpoints.
+ */
+function spreadHook(
+  body: IAutoMovieMotionHumanBody,
+  joints: IAutoMovieMotionHumanPosture["joints"],
+  bone: AutoMovieHumanoidBone,
+  original: IAutoMovieCurlChainUntilContact.IResult,
+  curl: (
+    start: IAutoMovieMotionHumanPosture["joints"],
+  ) => IAutoMovieCurlChainUntilContact.IResult,
+): IAutoMovieCurlChainUntilContact.IResult {
+  const range = AutoMovieEngineKinematics.getConstraint(
+    bone,
+    body.bones.get(bone)?.constraint ?? null,
+  )?.abduction;
+  if (range == null) return original;
+  const [flexion, abduction, twist] = joints[bone] ?? [0, 0, 0];
+  for (let step: number = 1; ; ++step) {
+    const above: number = Math.min(range.max, abduction + step);
+    const below: number = Math.max(range.min, abduction - step);
+    for (const trial of [above, below]) {
+      if (trial === abduction || Math.abs(trial - abduction) <= step - 1)
+        continue;
+      const result: IAutoMovieCurlChainUntilContact.IResult = curl({
+        ...joints,
+        [bone]: [flexion, trial, twist],
+      });
+      if (result.chains[0]!.gap >= 0) return result;
+    }
+    if (above === range.max && below === range.min) return original;
+  }
 }
 
 function barLine(

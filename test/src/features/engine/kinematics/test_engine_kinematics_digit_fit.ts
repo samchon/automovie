@@ -3,11 +3,13 @@ import {
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
   AutoMovieEngineKinematicsChains,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieCurlChainUntilContact,
   IAutoMovieFitDigitToTarget,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
@@ -34,16 +36,18 @@ import { throwsError } from "../../internal/throwsError";
  * 1. From rest, the fit reaches T within 1e-5 m and reports that residual.
  * 2. No joints and a zero rate are refused.
  * 3. With no collider the curl flexes every joint, the gap positive.
- * 4. A 0.2 m sphere centred on the finger's base keeps the chain where it is,
- *    and the gap is the proximal phalanx's own: its segment starts at the
- *    centre, so it lies 0.2 m inside, less that phalanx's radius (10 mm, wider
- *    than the 8 and 6 mm of the phalanges after it); a zero step is refused.
+ * 4. A 0.2 m sphere centred on the finger's base keeps the chain where it is, and
+ *    the gap is the proximal phalanx's own: its segment starts at the centre,
+ *    so it lies 0.2 m inside, less that phalanx's radius (10 mm, wider than the
+ *    8 and 6 mm of the phalanges after it); a zero step is refused.
  * 5. A chain without one positive radius per bone is refused.
  * 6. A thicker chain stops earlier on a small sphere in its path: each phalanx
  *    closes on its own radius.
  * 7. A 0.5 mm pin where the fingertip passes at 60 degrees of proximal flexion,
  *    far beyond the steps the curl skips unread from rest, still stops the
  *    proximal joint short of 60 degrees with the chain touching it.
+ * 8. A 5 mm proximal overlap cannot admit either a deeper overlap or one that
+ *    extends beyond the neutral footprint along two parallel cores.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers reaching, free curl, contact-limited curl and malformed joint or rate controls.
  * @evidence contracts/development/testing.md#behavioral-verification Resolves a real stock digit fixture, then calls the fitting and curl operations directly. It compares the target residual and probes a collider at the finger base.
@@ -200,7 +204,10 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
   );
 
   // 5.
-  for (const radii of [[0.01, 0.008], [0.01, 0, 0.006]])
+  for (const radii of [
+    [0.01, 0.008],
+    [0.01, 0, 0.006],
+  ])
     TestValidator.predicate(
       `radii ${JSON.stringify(radii)}`,
       throwsError(
@@ -261,7 +268,10 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
   }
   const thin: readonly number[] = curled([0.008, 0.008, 0.008]);
   const thick: readonly number[] = curled([0.012, 0.012, 0.012]);
-  TestValidator.predicate("a thicker chain stops earlier", thick[0]! < thin[0]!);
+  TestValidator.predicate(
+    "a thicker chain stops earlier",
+    thick[0]! < thin[0]!,
+  );
 
   // 7. A step is skipped unread only where the gap already read clears it, so
   // a thin pin far along the fingertip's path still stops the finger.
@@ -310,5 +320,71 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
       pinned.flexion[0]! < 60 &&
       pinned.gap > 0 &&
       pinned.gap <= 1e-6,
+  );
+
+  // 8. An overlapping pair of parallel cores has the same depth everywhere.
+  const proximal: IAutoMovieResolvedBone = world(rest, bones[0]!);
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    world(rest, bones[1]!).worldPosition,
+    base,
+  );
+  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.cross(axis, { x: 0, y: 1, z: 0 }),
+  );
+  const orientation = AutoMovieEngineMath.rotationBetween(
+    { x: 0, y: 1, z: 0 },
+    axis,
+  );
+  const single: IAutoMovieCurlChainUntilContact.IChain = {
+    bones: [bones[0]!],
+    tip: AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(proximal.worldRotation),
+      axis,
+    ),
+    radii: [0.01],
+  };
+  function adjacent(separation: number, direction: 1 | -1): number {
+    return AutoMovieEngineKinematicsChains.curlChainUntilContact({
+      skeleton,
+      pose: rest,
+      chains: [single],
+      colliders: [
+        {
+          shape: {
+            id: "adjacent",
+            material: "default",
+            transform: {
+              position: AutoMovieEngineVector3.scale(axis, direction / 2),
+              rotation: orientation,
+            },
+            kind: "capsule",
+            radius: 0.01,
+            halfLength: AutoMovieEngineVector3.length(axis) / 2,
+          },
+          frame: {
+            position: AutoMovieEngineVector3.addScaled(
+              base,
+              normal,
+              separation,
+            ),
+            rotation: AutoMovieEngineQuaternion.identity(),
+          },
+          restOverlap: {
+            bone: bones[0]!,
+            depth: 0.005,
+            chainShare: 0.5,
+            colliderShare: 0.5,
+          },
+        },
+      ],
+      jointAxes,
+      restFrames: AutoMovieEngineHumanoidRestFrame,
+    }).chains[0]!.gap;
+  }
+  TestValidator.predicate(
+    "common roots may overlap only up to their depth and footprint",
+    adjacent(0.015, -1) > 0 &&
+      Math.abs(adjacent(0.012, -1) + 0.003) <= 1e-8 &&
+      Math.abs(adjacent(0.015, 1) + 0.005) <= 1e-8,
   );
 }

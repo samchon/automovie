@@ -1,17 +1,26 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanFloor,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { crawlCourse } from "../../../../../packages/motions/src/floor/internal/crawlCourse";
 import { crawlDownTiming } from "../../../../../packages/motions/src/floor/internal/crawlDownTiming";
 import { crawlUnder } from "../../../../../packages/motions/src/floor/internal/crawlUnder";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -186,8 +195,8 @@ namespace part_crawl_under {
 }
 
 /**
- * Check ground-crawl plants, lowering time and palm placement below the
- * shoulders.
+ * Check ground-crawl plants, lowering time, palm placement and the published
+ * base command.
  *
  * Scenarios:
  *
@@ -195,6 +204,9 @@ namespace part_crawl_under {
  *    touchdown and the terminal plant. The knee midpoint rises 0.02 m.
  * 2. With lowering keys at x = 0, 0.1 and 0.3 m, report 0, 0.8 and 2.4 s.
  * 3. Set mirrored palms at floor height, x = +/-0.17 m and z = 0.09 m.
+ * 4. A one-cycle bear crawl ends crouched with diagonal hand and toe plants. Its
+ *    plan publishes the requested hips balance. The stock law produces the same
+ *    event records. A leaning entry is refused at `base`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the swing, lowering and shoulder-relative placement cases.
  * @evidence contracts/development/testing.md#behavioral-verification The fixtures exercise the crawl's course, lowering timing and mirrored palm projection.
@@ -204,4 +216,48 @@ export async function test_motions_floor_crawl(): Promise<void> {
   part_crawl_course.verify();
   await part_crawl_down_timing.verify();
   part_crawl_under.verify();
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const props: IAutoMovieMotionHumanCrawl.IParams = {
+    kind: "bear",
+    count: 1,
+    balance: { by: "hips", from: { event: "start" }, to: { event: "down" } },
+  };
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams> =
+    motionActionContext(body, props);
+  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.crawl(
+    { ...context, params: {} },
+    props,
+  );
+  const stock: IAutoMovieMotionHumanActionPlan =
+    AutoMovieMotionHumanFloor.crawl.plan(context);
+  TestValidator.equals("stock event records", stock.events, base.events);
+  TestValidator.equals("arrival base", "crouched", base.base?.kind);
+  TestValidator.equals("hips balance", "hips", base.balanceWindow?.by);
+  TestValidator.predicate(
+    "the bear crawl plants four limbs and bears on neither knee",
+    base.contacts.length === 8 &&
+      base.contacts.every((contact) => contact.kind === "plant"),
+  );
+  const pair: IAutoMovieMotionEvent[] = base.events.filter(
+    (event: IAutoMovieMotionEvent): boolean =>
+      event.name === "leftHandLiftoff1" || event.name === "rightKneeLiftoff1",
+  );
+  TestValidator.predicate(
+    "the diagonal pair leaves together",
+    pair.length === 2 && nclose(pair[0]!.share, pair[1]!.share, 1e-12),
+  );
+  try {
+    AutoMovieMotionHumanBase.crawl(
+      { ...context, entry: { ...context.entry, base: { kind: "leaning" } } },
+      props,
+    );
+    throw new Error("Crawl accepted a leaning entry.");
+  } catch (error) {
+    TestValidator.predicate(
+      "the wrong entry is refused at the base",
+      error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "base" &&
+        error.axis === "base",
+    );
+  }
 }

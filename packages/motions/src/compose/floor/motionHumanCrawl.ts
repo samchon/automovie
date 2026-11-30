@@ -1,0 +1,350 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionClock,
+  IAutoMovieMotionClockInstant,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanCrawl,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionManner,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
+import { stand } from "../../compose/locomotion/stand";
+import { supportBalance } from "../../compose/locomotion/supportBalance";
+import { prepareBearingTrunkBalance } from "../../everyday/internal/prepareBearingTrunkBalance";
+import { CrawlData } from "../../floor/internal/CrawlData";
+import { crawlContacts } from "../../floor/internal/crawlContacts";
+import { crawlCorrected } from "../../floor/internal/crawlCorrected";
+import { crawlCourse } from "../../floor/internal/crawlCourse";
+import { crawlCrawling } from "../../floor/internal/crawlCrawling";
+import { crawlDown } from "../../floor/internal/crawlDown";
+import { crawlFeet } from "../../floor/internal/crawlFeet";
+import { crawlFootPlacing } from "../../floor/internal/crawlFootPlacing";
+import { crawlFrame } from "../../floor/internal/crawlFrame";
+import { crawlInchworm } from "../../floor/internal/crawlInchworm";
+import { crawlKneeling } from "../../floor/internal/crawlKneeling";
+import { crawlLanded } from "../../floor/internal/crawlLanded";
+import { crawlNominal } from "../../floor/internal/crawlNominal";
+import { crawlPitch } from "../../floor/internal/crawlPitch";
+import { crawlPosed } from "../../floor/internal/crawlPosed";
+import { crawlPrint } from "../../floor/internal/crawlPrint";
+import { crawlSolvedPitch } from "../../floor/internal/crawlSolvedPitch";
+import { crawlUnder } from "../../floor/internal/crawlUnder";
+import { crawlWayDown } from "../../floor/internal/crawlWayDown";
+import { crawlWhole } from "../../floor/internal/crawlWhole";
+import { prepareDryKneeSupport } from "../../floor/internal/prepareDryKneeSupport";
+import { HumanBound } from "../../law/internal/HumanBound";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { floorEntry } from "./floorEntry";
+
+/*
+ * Prepare a prone crawl from standing or an existing floor base. Knees and
+ * bear share the diagonal contact and travel course. Inchworm uses successive
+ * fitted support stances to fold, walk the hands out and feet in, and stand.
+ */
+export function motionHumanCrawl(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
+): IAutoMovieMotionHumanActionPlan {
+  if (context.params.kind === "inchworm")
+    return supportBalance(context, crawlInchworm.plan(context));
+  const bear: boolean = context.params.kind === "bear";
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
+  const cycles: number = HumanBound.whole("count", context.params.count ?? 3);
+  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
+    context,
+    context.params.manner,
+  );
+
+  // Entered on the knees or crouched over the hands, the crawl measures
+  // from a stance over the entry's hips and gets down from the entry.
+  const { standing, entered }: floorEntry.IStart = floorEntry.start(
+    context,
+    "crawl",
+    "hips",
+    (): IAutoMovieMotionHumanPosture =>
+      stand.plan({ ...context, params: { hold: 1 } }).posture(0),
+  );
+  const yaw: number = standing.yaw;
+  const measured: IAutoMovieMotionHumanFrame = {
+    origin: { ...standing.root, y: 0 },
+    yaw,
+  };
+  const forward: IAutoMovieVector3 = HumanFrame.forward(yaw);
+
+  // Each wrist over its flat palm on the floor, floor frame from the palm;
+  // the body tilted by a pitch, and the root under its hip joints.
+  const sides: readonly ["left", "right"] = ["left", "right"] as const;
+  const wrists: Record<AutoMovieHumanSide, IAutoMovieVector3> =
+    crawlFrame.wrists(body, standing, forward);
+  const laid: ReturnType<typeof crawlFrame.prepareLaid> =
+    crawlFrame.prepareLaid(body, forward);
+  const posed: (
+    share: number,
+    degrees: number,
+    hike?: number,
+  ) => IAutoMovieMotionHumanPosture = crawlPosed({ body, yaw });
+  function rootFor(
+    tilted: IAutoMovieMotionHumanPosture,
+    hips: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    return crawlFrame.rootFor(body, tilted, hips);
+  }
+
+  // The trunk's pitch: the one that puts the posed shoulders an arm at
+  // `CrawlData.ARM` of its length over the wrists, the hip joints a thigh over the
+  // knees, which a bear crawl holds `CrawlData.HOVER` off the floor.
+  const knee: number = m.shankRadius + (bear ? CrawlData.HOVER : 0);
+  const hipY: number = knee + m.thigh;
+  const shoulderY: number =
+    (wrists.left.y + wrists.right.y) / 2 +
+    CrawlData.ARM * (m.upperArm + m.forearm);
+  const solved: ReturnType<typeof crawlPitch> = crawlSolvedPitch({
+    body,
+    measured,
+    hipY,
+    shoulderY,
+    posed,
+  });
+  const pitch: number = solved.pitch;
+  const bones: ReturnType<typeof crawlPitch>["bones"] = solved.bones;
+  function local(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+    return HumanFrame.local(measured, bones.get(bone)!.worldPosition);
+  }
+
+  // Nominal limb places relative to the hips' travel, floor frame: each
+  // palm where its wrist stands under the shoulder, each knee under its
+  // hip joint.
+  const under: (side: AutoMovieHumanSide) => IAutoMovieVector3 = crawlUnder({
+    local,
+    wrists,
+  });
+  const nominal: Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3> =
+    crawlNominal({ under, local, knee });
+
+  // The gait: the cycle, the stride, the swing.
+  const period: number =
+    CrawlData.CYCLE * Math.sqrt(m.hipHeight / 0.93) * modifiers.tempo;
+  const stride: number = CrawlData.STRIDE * m.thigh;
+  const speed: number = stride / period;
+  const swing: number = (1 - CrawlData.DUTY) * period;
+  const limbs: IAutoMovieMotionHumanCrawl.Limb[] = [
+    "leftHand",
+    "rightHand",
+    "leftKnee",
+    "rightKnee",
+  ];
+
+  // A limb's floor point: footprint j sits a stride ahead of j - 1, centred
+  // on its stance, the first ones side by side where the limbs land. A
+  // stance runs from the swing's end, `CrawlData.PHASES + 1 - CrawlData.DUTY`, for `CrawlData.DUTY` of
+  // the cycle, so its middle is `CrawlData.DUTY / 2` before the next swing's start.
+  function centred(limb: IAutoMovieMotionHumanCrawl.Limb, j: number): number {
+    return j + CrawlData.PHASES[limb] - CrawlData.DUTY / 2;
+  }
+  const landed: number = crawlLanded({ limbs, centred });
+
+  // Each foot tucked on its toes behind its knee, solved once and carried
+  // with the knee, the crawl standing where the tucked balls are the
+  // standing ones, so the feet stay where they stood as the body gets down.
+  const { frame, tucks }: ReturnType<typeof crawlFeet.planted> =
+    crawlFeet.planted(
+      body,
+      standing,
+      measured,
+      { left: nominal.leftKnee, right: nominal.rightKnee },
+      stride * landed,
+    );
+
+  // Only the contact point changes as each tucked foot follows its knee.
+  const placing: (
+    side: AutoMovieHumanSide,
+  ) => ReturnType<typeof HumanFoot.prepareAt> = crawlFootPlacing({
+    body,
+    tucks,
+  });
+  const placements: Record<AutoMovieHumanSide, ReturnType<typeof placing>> = {
+    left: placing("left"),
+    right: placing("right"),
+  };
+  const footContacts: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+    left: HumanFoot.offset(body, "left", "mtp"),
+    right: HumanFoot.offset(body, "right", "mtp"),
+  };
+  const print: (
+    limb: IAutoMovieMotionHumanCrawl.Limb,
+    j: number,
+  ) => IAutoMovieVector3 = crawlPrint({
+    frame,
+    nominal,
+    stride,
+    landed,
+    centred,
+  });
+
+  // The posture on hands and knees with each limb at a place and the hips'
+  // middle `level` metres along, each hip joint a thigh from its knee
+  // (`crawlFrame.over`); on the way down the hips sit `back` behind and
+  // the trunk leans by `lean` of its pitch.
+  const separation: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(
+      local("leftUpperLeg"),
+      local("rightUpperLeg"),
+    ),
+  );
+  const kneeling: (
+    posture: IAutoMovieMotionHumanPosture,
+    at: (limb: IAutoMovieMotionHumanCrawl.Limb) => IAutoMovieVector3,
+    level: number,
+    back: number,
+    lean: number,
+    palms?: boolean,
+  ) => IAutoMovieMotionHumanPosture = crawlKneeling({
+    m,
+    frame,
+    forward,
+    nominal,
+    separation,
+    pitch,
+    posed,
+    rootFor,
+    sides,
+    tucks,
+    placements,
+    footContacts,
+    laid,
+  });
+
+  // From standing the supports take the body in turn, each foot rolling
+  // onto its tucked place; the sit lowers the hips onto the knees and back
+  // over the heels, the kneel's lowering and sitting back.
+  const down: crawlDown.IDown | null = crawlWayDown({
+    entered,
+    body,
+    standing,
+    context,
+    period,
+    kneeling,
+    print,
+    pitch,
+    tucks,
+    bear,
+  });
+  const downAt: number = down?.seconds ?? CrawlData.DOWN;
+  const handsDown: number = down?.hands ?? CrawlData.DOWN;
+
+  // The clock: getting down, the cycles, a settle.
+  const instants: IAutoMovieMotionClockInstant[] = [
+    { name: "down", seconds: downAt },
+  ];
+  function lift(limb: IAutoMovieMotionHumanCrawl.Limb, k: number): number {
+    return downAt + (k - 1 + CrawlData.PHASES[limb]) * period;
+  }
+  for (const limb of limbs)
+    for (let k: number = 1; k <= cycles; k++)
+      instants.push(
+        { name: `${limb}Liftoff${k}`, seconds: lift(limb, k) },
+        { name: `${limb}Touchdown${k}`, seconds: lift(limb, k) + swing },
+      );
+  const duration: number = downAt + cycles * period + 0.3;
+  const clock: IAutoMovieMotionClock = motionClock(duration, instants);
+  const requested: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
+    context.params,
+    {},
+    context.start,
+    clock,
+    context.instant,
+  );
+  const window: IAutoMovieMotionHumanBalance.Window =
+    requested?.by === "hips"
+      ? down === null
+        ? null
+        : HumanPhysics.during(requested, 0, down.seconds)
+      : requested;
+  const place: (
+    limb: IAutoMovieMotionHumanCrawl.Limb,
+    seconds: number,
+  ) => IAutoMovieVector3 = crawlCourse({
+    limbs,
+    cycles,
+    print,
+    lift,
+    swing,
+    handLift: CrawlData.LIFT,
+    kneeLift: CrawlData.KNEE_LIFT,
+  });
+  // The hips travel at a constant speed once down.
+  const crawling: (
+    posture: IAutoMovieMotionHumanPosture,
+    seconds: number,
+  ) => IAutoMovieMotionHumanPosture = crawlCrawling({
+    kneeling,
+    place,
+    speed,
+    cycles,
+    period,
+    downAt,
+  });
+
+  const whole: IAutoMovieMotionHumanPrimitive = crawlWhole({
+    duration,
+    down,
+    downAt,
+    window,
+    crawling,
+    body,
+    entered,
+    clock,
+    standing,
+  });
+  const kneesDown: number =
+    down?.knees ??
+    (context.entry.base.kind === "kneeling" ? 0 : CrawlData.DOWN);
+  const contacts: IAutoMovieMotionHumanContactWindow[] = crawlContacts({
+    cycles,
+    handsDown,
+    lift,
+    swing,
+    duration,
+    kneesDown,
+    bear,
+    support: {
+      left: HumanSupportFrame.contact(context, "leftFoot"),
+      right: HumanSupportFrame.contact(context, "rightFoot"),
+    },
+  });
+
+  const adjust: ReturnType<typeof prepareBearingTrunkBalance> =
+    prepareBearingTrunkBalance(body, window, duration, contacts);
+  // A crawl ends on the hands and the knees, or crouched over the hands
+  // and the feet, and the next act is entered on that base.
+  return prepareDryKneeSupport(context, {
+    ...composeMotionHumanAction({
+      base: AutoMovieMotionHumanBase.still(duration, standing, contacts),
+      clock,
+      contact: "down",
+      primitives: [
+        window?.by !== "trunk"
+          ? whole
+          : crawlCorrected(window, whole, adjust, standing),
+      ],
+    }),
+    ...HumanPhysics.declared(context.params, window),
+    base: { kind: bear ? "crouched" : "kneeling" },
+  });
+}

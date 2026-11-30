@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { crawl } from "./crawl";
-import { crawlDown } from "./crawlDown";
 import { floorEntry } from "../../compose/floor/floorEntry";
+import { HumanPhysics } from "../../law/internal/HumanPhysics";
+import { CrawlData } from "./CrawlData";
+import { crawlDown } from "./crawlDown";
 
 /*
  * The crawl's one primitive over every channel: the way down (`crawlDown`)
@@ -67,7 +67,7 @@ export function crawlWhole(
         : floorEntry.down(
             body,
             entered,
-            crawl.DOWN,
+            CrawlData.DOWN,
             (seconds: number): number =>
               clock.progress("start", "down", seconds),
             crawling,

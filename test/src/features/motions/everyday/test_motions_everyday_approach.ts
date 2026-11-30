@@ -1,8 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  approachAbeam
-} from "../../../../../packages/motions/src/everyday/internal/approachAbeam";
 import { TestValidator } from "@nestia/e2e";
+
+import { approachAbeam } from "../../../../../packages/motions/src/compose/locomotion/approachAbeam";
 
 /**
  * `approachAbeam` is the waypoint a straight approach passes an obstacle
