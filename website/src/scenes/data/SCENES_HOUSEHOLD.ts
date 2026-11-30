@@ -9,15 +9,6 @@ const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 /** Height of the fixed kitchen and laundry worktops, metres. */
 const TOP: number = SceneBuild.COUNTER_TOP;
 
-/** A high chair's seat above the floor, metres (`createHighChair`). */
-const CHAIR_SEAT: number = 0.54;
-
-/** A held infant's gentle rocking: 3 cm either way, 50 times a minute. */
-const ROCK: { amplitude: number; frequency: number } = {
-  amplitude: 0.03,
-  frequency: 50 / 60,
-};
-
 /** Refer to a placed object's own contact site. */
 function site(subject: string, point: string): SceneBuild.PropTarget {
   return { kind: "prop", subject, point };
@@ -48,7 +39,7 @@ function washerDoor(
 }
 
 /**
- * The played household sequences, with real object handoffs.
+ * Three played household sequences with real object handoffs.
  *
  * Charades supplies the everyday task taxonomy and ParaHome shows connected
  * stages and operated household fixtures. The floor pass is a straight
@@ -164,64 +155,15 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
   ),
   scene(
     {
-      id: "feeding-the-baby",
-      title: "Feeding the baby",
-      summary:
-        "A parent takes a bottle from the counter, lifts the baby from the high chair and feeds it in the cradle hold, rocking gently, then burps it at her shoulder with steady pats and rocks it before settling it back in the chair.",
-      setting: "everyday",
-      roles: { par: "parent" },
-      needs: [],
-    },
-    "feeding-the-baby",
-    // Bottle-feeding as the American Academy of Pediatrics advises it: the
-    // bottle held at the baby's mouth, never propped, then a burp at the
-    // shoulder with gentle repeated pats (HealthyChildren.org; KidsHealth).
-    // The rocking runs 50 times a minute, the faster of the rates a rocking
-    // study found more calming, 3 cm either way.
-    [
-      person("par", "f1", 0, 0.55, 180, [
-        act("pickUp", { prop: "bottle", handle: "grip", hand: "left" }),
-        act("pickUp", { prop: "baby", handle: "seat", hand: "right" }),
-        act("feedInfant", {
-          prop: "baby",
-          bottle: "bottle",
-          hold: 6,
-          rock: ROCK,
-        }),
-        act("putDown", {
-          prop: "bottle",
-          hand: "left",
-          to: { x: -0.4, y: TOP, z: 0.55 },
-        }),
-        act("burpInfant", { prop: "baby", hold: 5, pats: 1.5 }),
-        act("cradleInfant", { prop: "baby", hold: 4, rock: ROCK }),
-        act("putDown", { prop: "baby", to: { x: 0, y: CHAIR_SEAT, z: 0.02 } }),
-      ]),
-    ],
-    [
-      object("chair", "createHighChair", undefined, 0, 0, 0),
-      object("baby", "createInfant", undefined, 0, 0.02, 0, CHAIR_SEAT),
-      // The counter at her left, its front toward her.
-      fixture("counter", "createTable", "counter", -0.66, 0.55, 90),
-      object("bottle", "createFeedingBottle", undefined, -0.4, 0.55, 0, TOP),
-    ],
-  ),
-  scene(
-    {
       id: "mop-the-floor",
       title: "Mop the floor",
       summary:
-        "A resident takes the mop by its shaft, pushes it ahead across the floor in one long pass, and parks it at the end.",
+        "A resident takes the mop by its shaft, walks through one floor pass, and parks it at the end.",
       setting: "everyday",
       roles: { resident: "resident" },
       needs: [],
     },
     "mop-the-floor",
-    // The push method: the mop driven ahead in straight passes, the lighter of
-    // the two methods cleaners were measured with (less perceived exertion
-    // and local muscle load than the figure-of-eight; Hagner and Hagberg
-    // 1989, Ergonomics 32:401). The figure-of-eight stroke stepping backward
-    // waits on a two-handed floor-tool law (S3-G6).
     [
       person("resident", "f1", 0, 0, 0, [
         act("pushPull", {
@@ -230,7 +172,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           left: "upperGrip",
           right: "lowerGrip",
           load: "light",
-          to: to(0, 1.2),
+          to: to(0, 0.38),
         }),
         act("stand", { hold: 0.35 }),
       ]),

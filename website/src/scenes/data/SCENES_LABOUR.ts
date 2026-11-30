@@ -1,8 +1,7 @@
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, at, object, person, scene, seat, to }: typeof SceneBuild =
-  SceneBuild;
+const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
 /**
  * A work point the hands go to, world metres.
@@ -27,82 +26,8 @@ const PAN: SceneBuild.PropTarget = {
   point: "inside",
 };
 
-/** A dining table's top above the floor, metres: the middle of its band. */
-const DINING_TOP: number = 0.736;
-
-/** The work scenes of the lexicon's labour rows: a kitchen and a yard, and table service. */
+/** The work scenes of the lexicon's labour rows: a kitchen and a yard. */
 export const SCENES_LABOUR: readonly IScene[] = [
-  scene(
-    {
-      id: "wine-service",
-      title: "Wine service",
-      summary:
-        "A waiter takes a bottle of red by its body and pours a glass for a seated guest from her right, the bottle held over the rim without touching it; he sets the bottle down and she thanks him with a nod.",
-      setting: "work",
-      roles: { wai: "waiter", gue: "guest" },
-      needs: [],
-    },
-    "wine-service",
-    // Table service as restaurant trainers teach it: pour from the guest's
-    // right, the bottle held low on its body, never by the neck, and kept off
-    // the glass's rim while the glass stays on the table (WebstaurantStore;
-    // Culinary Agents; The Globe and Mail). A 150 ml glass, inside the 125 to
-    // 175 ml of house standards (Toast: about four glasses a bottle). The
-    // finishing twist of the bottle waits on S3-G46.
-    [
-      person("gue", "f1", 0, -0.85, 0, [
-        act("sit", { seat: seat("chair"), hold: 6 }),
-        act("gestureNod", { count: 1 }),
-      ]),
-      person("wai", "m2", -0.6, -0.72, 0, [
-        act("stand", { hold: 1 }),
-        act("pickUp", { prop: "bottle", handle: "body", hand: "right" }),
-        act("pour", {
-          source: "bottle",
-          target: "glass",
-          hand: "right",
-          tilt: 60,
-          gap: 0.06,
-          timing: { approach: 1, tip: 0.6, flow: 1.6, right: 0.5, retreat: 1 },
-          sourceMl: 750,
-          targetMl: 0,
-          capacityMl: 350,
-          transferMl: 150,
-        }),
-        act("putDown", {
-          prop: "bottle",
-          to: { x: -0.48, y: DINING_TOP, z: -0.38 },
-        }),
-        act("step", { direction: "back", steps: 1 }),
-      ]),
-    ],
-    [
-      object("table", "createTable", "dining", 0, 0),
-      object("chair", "createSeat", "dining", 0, -0.6, 0),
-      // The glass stays on the table through the pour: a fixed recipient.
-      {
-        ...object(
-          "glass",
-          "createDrinkware",
-          "wineGlass",
-          -0.25,
-          -0.28,
-          0,
-          DINING_TOP,
-        ),
-        fixed: true,
-      },
-      object(
-        "bottle",
-        "createDrinkware",
-        "wineBottle",
-        -0.48,
-        -0.38,
-        0,
-        DINING_TOP,
-      ),
-    ],
-  ),
   scene(
     {
       id: "kitchen-and-yard",

@@ -4,10 +4,10 @@ import { SceneBuild } from "./SceneBuild";
 const { act, at, person, scene, to }: typeof SceneBuild = SceneBuild;
 
 /**
- * The scenes that show how actions compose: one performed over another on other
- * parts of the body (`over`), an action cut short and redirected (`until`), and
- * one timed to another performer's instant (`sync`), with the lexicon's uneven
- * gaits and a confrontation on the street.
+ * The scenes that show how actions compose: one performed over another on
+ * other parts of the body (`over`), an action cut short and redirected
+ * (`until`), and one timed to another performer's instant (`sync`), with the
+ * lexicon's uneven gaits and a confrontation on the street.
  */
 export const SCENES_COMPOSITION: readonly IScene[] = [
   scene(
@@ -44,7 +44,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
       id: "change-of-mind",
       title: "Change of mind",
       summary:
-        "A walker stops halfway, pats his pockets and runs back; a jogger slows to a walk for breath, watches him and jogs on.",
+        "A walker turns back and runs; a jogger stops for breath, watches him and jogs on.",
       setting: "street",
       roles: { max: "walker", noa: "jogger" },
       needs: [],
@@ -53,38 +53,23 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
     "change-of-mind",
     [
       person("max", "m2", -3, 0, 90, [
-        act(
-          "walk",
-          { to: to(3, 0) },
-          {
-            until: { type: "share", share: 0.5 },
-          },
-        ),
-        // He stops, pats his pockets, has forgotten something and runs back.
-        // A walk cut short ends in a stand (its declared window), and the pat
-        // follows from standing.
-        act("stand", { hold: 0.3 }),
-        act("touch", {
-          target: { kind: "self", region: "hipLeft" },
-          other: { kind: "self", region: "hipRight" },
-          kind: "pat",
-          count: 2,
+        act("walk", { to: to(3, 0) }, {
+          until: { type: "share", share: 0.5 },
         }),
         act("run", { to: to(-3, -1), pace: "jog" }),
         act("look", { target: at("noa", "face"), cue: "seen" }),
+        act("checkWatch"),
         act("walk", { to: to(-3, -4.2) }),
       ]),
       person("noa", "f2", 3, 2, 270, [
-        act(
-          "run",
-          { to: to(-3, 2), pace: "jog" },
-          {
-            until: { type: "share", share: 0.4 },
-          },
-        ),
+        act("run", { to: to(-3, 2), pace: "jog" }, {
+          until: { type: "share", share: 0.4 },
+        }),
         act("walk", { to: to(0, 4) }),
         act("handsOnHips", { hold: 1.6 }),
+        act("neckRoll", { count: 1 }),
         act("look", { target: at("max", "face"), cue: "seen", duration: 1.2 }),
+        act("checkWatch"),
         act("run", { to: to(-3.5, 4), pace: "jog" }),
       ]),
     ],
@@ -94,7 +79,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
       id: "snap-and-flinch",
       title: "Snap and flinch",
       summary:
-        "One friend snaps their fingers behind another's ear, who flinches a tenth of a second after the snap, the head first.",
+        "One friend snaps their fingers behind another's ear, who flinches at the very instant of the snap.",
       setting: "everyday",
       roles: { ola: "prankster", pip: "friend" },
       needs: [],
@@ -107,12 +92,10 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
       ]),
       person("pip", "m1", 0, 0.3, 0, [
         act("stand", { hold: 0.4 }),
-        // The startle's onset follows the sound: head movement within 60–120
-        // ms of an auditory stimulus (startle response literature).
         act(
           "startle",
           { target: at("ola", "handBackRight") },
-          { sync: { of: "snap", event: "strokeEnd", offset: 0.09 } },
+          { sync: { of: "snap", event: "strokeEnd" } },
         ),
       ]),
     ],
@@ -163,6 +146,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act("dontKnow"),
         act("walk", { to: to(1, 3.7) }),
         act("look", { target: at("uma", "face"), cue: "seen", duration: 1.2 }),
+        act("shakeFist"),
       ]),
       person("uma", "f2", 1, 1.6, 0, [
         act("stand", { hold: 3 }),
@@ -177,7 +161,9 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           { kind: "shakeHead" },
           { sync: { of: "no-point", event: "strokeEnd" } },
         ),
-        act("armsCrossed", { hold: 2 }),
+        act("halt"),
+        act("sway"),
+        act("gesture", { kind: "wave" }),
       ]),
     ],
   ),

@@ -5,9 +5,9 @@ const { planned }: typeof SceneBuild = SceneBuild;
 
 /**
  * The scenes the follow-up programme (#3503) plans, each with the issues it
- * waits on: crowds and troops (#3452), film props (#3468) and the motion
- * capabilities composition alone cannot express (#3414). Each becomes a
- * composed record when its pieces land.
+ * waits on: crowds and troops (#3452), film props (#3468) and
+ * the motion capabilities composition alone cannot express (#3414). Each
+ * becomes a composed record when its pieces land.
  */
 export const SCENES_PLANNED: readonly IScene[] = [
   planned(
@@ -332,14 +332,13 @@ export const SCENES_PLANNED: readonly IScene[] = [
       id: "lifts-and-carries",
       title: "Lifts and carries",
       summary:
-        "A dance waist lift, a casualty walked between two helpers, and a four-hand seat carry by two bearers.",
+        "A dance lift, a fireman's carry lifted in, a hand to help someone up, a support walk.",
       setting: "partner",
       needs: [3437, 3440],
     },
     {
-      cast: "a dancing pair; two helpers and a casualty; two bearers and a casualty",
-      pieces:
-        "coupled meetings in which one body bears another, each travelling with its bearers' walk: the waist lift, the supported walk and a hand seat of four interlocked hands",
+      cast: "pairs",
+      pieces: "coupled meetings in which one body bears another",
     },
   ),
   planned(

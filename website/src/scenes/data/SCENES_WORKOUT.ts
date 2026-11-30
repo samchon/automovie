@@ -15,77 +15,6 @@ const BOX: { x: number; z: number; height: number; side: number } = {
   side: 0.61,
 };
 
-/**
- * A dumbbell's handle above a flat bench's seat, metres: the seat's 0.44 m
- * and the head's radius. A 10 kg fixed dumbbell's two steel heads are each a
- * cylinder `SQUAT` (0.8) of its radius thick at 7850 kg/m3, so 5 kg gives a
- * radius of (5 / (7850 * 0.8 * pi))^(1/3), 0.063 m.
- */
-const DUMBBELL_ON_BENCH: number = 0.44 + 0.063;
-
-/**
- * A barbell's middle above the floor, metres: half a 0.45 m bumper plate,
- * the standard competition disc the bar rests on.
- */
-const BAR_ON_FLOOR: number = 0.225;
-
-/**
- * A member's station at the dumbbell corner: a flat bench at the right hand
- * with a 10 kg dumbbell lying across it, its grip toward the member.
- *
- * @param member The member's id.
- * @param x The member's floor point, metres.
- * @returns The bench and the dumbbell.
- */
-function dumbbellStation(member: string, x: number): ReturnType<typeof object>[] {
-  return [
-    {
-      ...object(`${member}-bench`, "createBench", "flat", x - 0.36, 0.75, 0, 0, {
-        height: 0.44,
-      }),
-      fixed: true,
-    },
-    object(
-      `${member}-dumbbell`,
-      "createDumbbell",
-      "fixed",
-      x - 0.36,
-      0.25,
-      0,
-      DUMBBELL_ON_BENCH,
-      { mass: 10 },
-    ),
-  ];
-}
-
-/**
- * Take a dumbbell off the station's bench in the right hand.
- *
- * @param member The member's id.
- * @returns The pick up, which lowers the body to the bench and stands it up.
- */
-function takeDumbbell(member: string): SceneBuild.Action[] {
-  return [
-    act("pickUp", { prop: `${member}-dumbbell`, handle: "grip", lift: 0.12 }),
-  ];
-}
-
-/**
- * Take a barbell off the floor: the right hand grasps it and lifts it clear,
- * and the workout's `load` then lays the left hand on its other handle.
- *
- * @param bar The barbell's id.
- * @returns The pick up.
- */
-function takeBar(bar: string): SceneBuild.Action[] {
-  return [act("pickUp", { prop: bar, handle: "gripRight", lift: 0.1 })];
-}
-
-/** A barbell held in both hands, the right on its right handle. */
-function barLoad(bar: string): { prop: string; hand: "right"; other: string; handle: string } {
-  return { prop: bar, hand: "right", other: "gripLeft", handle: "gripRight" };
-}
-
 /** The gym scenes of the lexicon's gym, workout and carry rows: free weights, barbell lifts, legs, push-ups, the mat, the bar, cardio, a sled and a cool-down. */
 export const SCENES_WORKOUT: readonly IScene[] = [
   scene(
@@ -93,7 +22,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       id: "dumbbell-corner",
       title: "Dumbbell corner",
       summary:
-        "Three members each take a dumbbell from a bench: one-arm curls and overhead extensions, lateral and front raises, shrugs and one-arm rows.",
+        "Three people work mimed dumbbells: curls and extensions, raises, shrugs and rows.",
       setting: "gym",
       roles: { ann: "member", bud: "member", cid: "member" },
       needs: [],
@@ -101,64 +30,65 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     "dumbbell-corner",
     [
       person("ann", "f1", -1.8, 0, 0, [
-        ...takeDumbbell("ann"),
-        act("curl", { count: 3, load: { prop: "ann-dumbbell" } }),
-        act("tricepsExtension", { count: 2, load: { prop: "ann-dumbbell" } }),
+        act("curl", { count: 2 }),
+        act("fanSelf"),
+        act("tricepsExtension", { count: 2 }),
       ]),
       person("bud", "m1", 0, 0, 0, [
-        ...takeDumbbell("bud"),
-        act("lateralRaise", { count: 2, load: { prop: "bud-dumbbell" } }),
-        act("frontRaise", { count: 2, load: { prop: "bud-dumbbell" } }),
+        act("lateralRaise", { count: 2 }),
+        act("selfAction", { kind: "shoulderRoll" }),
+        act("frontRaise", { count: 2 }),
       ]),
       person("cid", "m2", 1.8, 0, 0, [
-        ...takeDumbbell("cid"),
-        act("shrug", { count: 3, load: { prop: "cid-dumbbell" } }),
-        act("bentOverRow", { count: 3, load: { prop: "cid-dumbbell" } }),
+        act("shrug", { count: 3 }),
+        act("bentOverRow", { count: 2 }),
+        act("selfAction", { kind: "neckRoll" }),
       ]),
-    ],
-    [
-      ...dumbbellStation("ann", -1.8),
-      ...dumbbellStation("bud", 0),
-      ...dumbbellStation("cid", 1.8),
     ],
   ),
   scene(
     {
       id: "barbell-platform",
-      title: "Weightlifting platform",
+      title: "Barbell platform",
       summary:
-        "Two weightlifters snatch in turn: each pulls the bar from the platform in one movement to arm's length overhead and stands up with it.",
+        "Four lifters run squats, hinges, a clean and a snatch, and presses.",
       setting: "gym",
-      roles: { fox: "weightlifter", eva: "weightlifter" },
+      roles: { dax: "lifter", eva: "lifter", fox: "lifter", gia: "lifter" },
       needs: [],
       skill: "elite",
-      view: "side",
     },
     "barbell-platform",
     [
-      person("fox", "m1", -1.2, 0, 0, [
-        ...takeBar("fox-bar"),
-        act("snatch", { count: 1, load: barLoad("fox-bar") }),
+      person("dax", "m2", -2.4, 0, 0, [
+        act("frontSquat", { count: 2 }),
+        act("gobletSquat", { count: 2 }),
       ]),
-      person("eva", "f1", 1.2, 0, 0, [
-        act("stand", { hold: 1.5 }),
-        ...takeBar("eva-bar"),
-        // The clean's load misses its second handle (G-S2-78) and the jerk
-        // has no row (G-S2-72), so both lifters snatch until they land.
-        act("snatch", { count: 1, load: barLoad("eva-bar") }),
+      person("eva", "f1", -0.8, 0, 0, [
+        act("romanianDeadlift", { count: 2 }),
+        act("goodMorning", { count: 2 }),
+      ]),
+      person("fox", "m1", 0.8, 0, 0, [
+        act("powerClean", { count: 1 }),
+        act("selfAction", { kind: "shoulderRoll", count: 1 }),
+        act("snatch", { count: 1 }),
+        act("selfAction", { kind: "fistPump", count: 1 }),
+      ]),
+      person("gia", "f2", 2.4, 0, 0, [
+        act("overheadPress", { count: 2 }),
+        act("benchPress", {
+          count: 2,
+          on: { prop: "bench", affordance: "surface" },
+        }),
       ]),
     ],
-    [
-      object("fox-bar", "createBarbell", "mens", -1.2, 0.3, 0, BAR_ON_FLOOR),
-      object("eva-bar", "createBarbell", "mens", 1.2, 0.3, 0, BAR_ON_FLOOR),
-    ],
+    [object("bench", "createBench", "flat", 2.4, 0.9, 0)],
   ),
   scene(
     {
       id: "leg-day",
       title: "Leg day",
       summary:
-        "Four people train legs: split squats and a wall sit, calf raises and squats, step-ups and a box jump, hip thrusts and lunges.",
+        "Four people train legs: squats, a wall sit, step-ups, a box jump, hip thrusts and lunges.",
       setting: "gym",
       roles: { hap: "member", ike: "member", jem: "member", kai: "member" },
       needs: [],
@@ -167,7 +97,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     [
       person("hap", "m1", -2.4, 0, 0, [
         act("splitSquat", { count: 2 }),
-        act("wallSit", { hold: 3, on: { prop: "wall", affordance: "face" } }),
+        act("wallSit", { hold: 1.5, on: { prop: "wall", affordance: "face" } }),
+        act("quadStretch", { hold: 0.5 }),
       ]),
       person("ike", "f2", -0.8, 0, 0, [
         act("calfRaise", { count: 3 }),
@@ -177,6 +108,14 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("stepUp", {
           count: 3,
           on: { prop: "box", affordance: "surface" },
+        }),
+        act("highKnees", {
+          count: 4,
+          tempo: {
+            eccentricSeconds: 0.35,
+            bottomPauseSeconds: 0,
+            concentricSeconds: 0.35,
+          },
         }),
         act("stand", { hold: 0.3 }),
         act("boxJump", {
@@ -214,17 +153,17 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       id: "push-up-ladder",
       title: "Body-weight circuit",
       summary:
-        "Four people train with body weight: push-up variations, a pike push-up and a plank, and burpees.",
+        "Four people train with body weight: push-up variations, a plank, burpees and high knees.",
       setting: "gym",
       roles: { lia: "member", mo: "member", nat: "member", oz: "member" },
       needs: [],
-      view: "side",
     },
     "push-up-ladder",
     [
       person("lia", "f1", -2.4, 0, 0, [
         act("pushUp", { count: 2 }),
         act("widePushUp", { count: 1 }),
+        act("selfAction", { kind: "shoulderRoll" }),
       ]),
       person("mo", "m1", -0.8, 0, 0, [
         act("inclinePushUp", {
@@ -235,12 +174,33 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           count: 1,
           on: { prop: "bench", affordance: "surface" },
         }),
+        act("shoulderStretch", { hold: 0.3 }),
       ]),
       person("nat", "f2", 0.8, 0, 0, [
         act("pikePushUp", { count: 1 }),
-        act("plank", { hold: 3 }),
+        act("plank", { hold: 2 }),
+        act("selfAction", { kind: "neckRoll", count: 3 }),
       ]),
-      person("oz", "m2", 2.4, 0, 0, [act("burpee", { count: 3 })]),
+      person("oz", "m2", 2.4, 0, 0, [
+        act("highKnees", {
+          count: 4,
+          tempo: {
+            eccentricSeconds: 0.35,
+            bottomPauseSeconds: 0,
+            concentricSeconds: 0.35,
+          },
+        }),
+        act("burpee", { count: 4 }),
+        act("handsOnHips", { hold: 1.2 }),
+        act("highKnees", {
+          count: 4,
+          tempo: {
+            eccentricSeconds: 0.35,
+            bottomPauseSeconds: 0,
+            concentricSeconds: 0.35,
+          },
+        }),
+      ]),
     ],
     [object("bench", "createBench", "flat", -0.8, 1.1, 90)],
   ),
@@ -249,7 +209,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       id: "mat-work",
       title: "Mat work",
       summary:
-        "Three people work the floor: sit-ups and leg raises, bicycle crunches, a bear crawl and an inchworm.",
+        "Three people work the floor: sit-ups, crunches and twists, a bear crawl and an inchworm.",
       setting: "gym",
       roles: { pam: "member", quin: "member", rio: "member" },
       needs: [],
@@ -258,9 +218,12 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     [
       person("pam", "f1", -1.5, 0, 0, [
         act("sitUp", { count: 2, manner: { pace: 1.1 } }),
-        act("lyingLegRaise", { count: 2, manner: { pace: 1.1 } }),
+        act("lyingLegRaise", { count: 1, manner: { pace: 1.1 } }),
       ]),
-      person("quin", "m1", 0, 0, 0, [act("bicycleCrunch", { count: 4 })]),
+      person("quin", "m1", 0, 0, 0, [
+        act("bicycleCrunch", { count: 4 }),
+        act("russianTwist", { count: 2, hold: 0.2 }),
+      ]),
       person("rio", "m2", 1.5, -1, 0, [
         act("bearCrawl", { count: 2 }),
         act("inchworm", { count: 1 }),
@@ -276,13 +239,13 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { sol: "member", tai: "member" },
       needs: [],
-      view: "side",
     },
     "bar-work",
     [
       person("sol", "m1", -0.8, 0, 0, [
-        act("deadHang", { hold: 1.5, on: { prop: "barS", affordance: "bar" } }),
+        act("deadHang", { hold: 1, on: { prop: "barS", affordance: "bar" } }),
         act("chinUp", { count: 3, on: { prop: "barS", affordance: "bar" } }),
+        act("selfAction", { kind: "shoulderRoll" }),
       ]),
       person("tai", "f1", 0.8, 0, 0, [
         act("kneeRaise", {
@@ -307,49 +270,59 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       id: "cardio-corner",
       title: "Cardio corner",
       summary:
-        "Three people do cardio: strokes on a rowing machine, a skipping rope's basic bounce and a stationary bike.",
+        "Four people warm up: rowing and cycling, skipping rope, dance steps and strides.",
       setting: "gym",
-      roles: { uli: "member", val: "member", wil: "member" },
+      roles: { uli: "member", val: "member", wil: "member", xen: "member" },
       needs: [],
     },
     "cardio-corner",
     [
       person("uli", "m1", -2.4, 0, 0, [
-        act("rowing", {
-          count: 6,
-          on: { prop: "rower", affordance: "seat" },
-        }),
-      ]),
-      // A basic bounce at two turns a second: a period of 0.5 s with the
-      // feet off the floor for 0.15 s of it, a low hop.
-      person("val", "f2", -0.4, 0, 0, [
-        act("ropeSkip", { periodSeconds: 0.5, flightSeconds: 0.15 }),
-        act("ropeSkip", { periodSeconds: 0.5, flightSeconds: 0.15 }),
-        act("ropeSkip", { periodSeconds: 0.5, flightSeconds: 0.15 }),
-        act("ropeSkip", { periodSeconds: 0.5, flightSeconds: 0.15 }),
-        act("ropeSkip", { periodSeconds: 0.5, flightSeconds: 0.15 }),
-        act("ropeSkip", { periodSeconds: 0.5, flightSeconds: 0.15 }),
-        act("ropeSkip", { periodSeconds: 0.5, flightSeconds: 0.15 }),
-        act("ropeSkip", { periodSeconds: 0.5, flightSeconds: 0.15 }),
-      ]),
-      person("wil", "f1", 1.6, 0, 0, [
+        act("rowing", { count: 2 }),
         act("cycling", {
-          count: 8,
+          count: 3,
           on: { prop: "bike", affordance: "saddle" },
         }),
       ]),
+      person("val", "f2", -0.8, 0, 0, [
+        act("jumpRope", { count: 16 }),
+        act("highKnees", {
+          count: 4,
+          tempo: {
+            eccentricSeconds: 0.35,
+            bottomPauseSeconds: 0,
+            concentricSeconds: 0.35,
+          },
+        }),
+        act("jumpRope", { count: 16 }),
+      ]),
+      person("wil", "f1", 0.8, 0, 0, [
+        act("stepTouch"),
+        act("boxStep", { count: 12 }),
+        act("stepTouch", { count: 7, side: "left" }),
+      ]),
+      person("xen", "m2", 2.4, -3, 0, [
+        act("strides", { to: to(2.4, 4) }),
+        act("buttKicks", { count: 4 }),
+        act("strides", { to: to(2.4, -3) }),
+        act("aSkip", {
+          count: 6,
+          tempo: {
+            eccentricSeconds: 0.35,
+            bottomPauseSeconds: 0,
+            concentricSeconds: 0.35,
+          },
+        }),
+      ]),
     ],
-    [
-      object("rower", "createRowingMachine", undefined, -2.4, 0.9),
-      object("bike", "createExerciseBike", undefined, 1.6, 0.9),
-    ],
+    [object("bike", "createBicycle", undefined, -2.4, 0.9)],
   ),
   scene(
     {
       id: "sled-and-carry",
-      title: "Sled and carry",
+      title: "Barrow and carry",
       summary:
-        "One athlete leans into a sled and drives it up the lane; another walks a farmer's carry up and back.",
+        "One athlete pushes a wheelbarrow up the lane; another carries mimed weights up and back.",
       setting: "gym",
       roles: { yul: "athlete", zed: "athlete" },
       needs: [],
@@ -358,18 +331,23 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     "sled-and-carry",
     [
       person("yul", "m2", -1, -2.2, 0, [
-        act("sledPush", { sled: "sled", to: to(-1, 1.8) }),
-        act("walk", { to: to(-1, -1.6) }),
+        act("sledPush", {
+          sled: "barrow",
+          to: to(-1, 2),
+          left: "leftHandle",
+          right: "rightHandle",
+        }),
+        act("selfAction", { kind: "shoulderRoll" }),
+        act("walk", { to: to(-1, -2) }),
         act("handsOnHips", { hold: 1 }),
       ]),
-      // The carry is walked without the bells until a held pair can ride
-      // the walk (#3528, as farmers-carry shows).
       person("zed", "f1", 1, -2, 0, [
         act("farmersWalk", { to: to(1, 2) }),
         act("farmersWalk", { to: to(1, -2) }),
+        act("selfAction", { kind: "shoulderRoll" }),
       ]),
     ],
-    [object("sled", "createSled", undefined, -1, -1.85)],
+    [object("barrow", "createWheelbarrow", undefined, -1, -1.2)],
   ),
   scene(
     {
@@ -413,30 +391,33 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       id: "cool-down",
       title: "Cool-down",
       summary:
-        "Four people cool down with a child's pose and rest, a sun salutation and triangle, and seated and standing stretches, the holds shortened for the film.",
+        "Four people cool down with yoga poses, a sun salutation and seated and standing stretches.",
       setting: "gym",
       roles: { ama: "member", bex: "member", cas: "member", dov: "member" },
       needs: [],
     },
     "cool-down",
     [
+      // The yoga rows fix holds of ten and twenty seconds, so the poses are
+      // their own laws with a cool-down's short holds.
       person("ama", "f1", -3.6, 0, 0, [
+        act("crouch", { depth: "partial", hold: 1 }),
         act("kneel", { kind: "sitBack", hold: 2.5 }),
-        act("lieDown", { kind: "supine", hold: 2 }),
+        act("lieDown", { kind: "supine", hold: 1 }),
       ]),
       person("bex", "m1", -1.2, 0, 0, [
         act("sunSalutation"),
-        act("triangle", { hold: 2 }),
+        act("triangle", { hold: 1.5 }),
       ]),
       person("cas", "f2", 1.2, 0, 0, [
-        act("quadStretch", { hold: 1.5 }),
-        act("neckStretch", { hold: 1 }),
-        act("chestStretch", { hold: 1 }),
+        act("quadStretch", { hold: 0.5 }),
+        act("neckStretch", { hold: 0.5 }),
+        act("chestStretch", { hold: 0.3 }),
         act("lungeTwist", { count: 2 }),
       ]),
       person("dov", "m2", 3.6, 0, 0, [
-        act("seatedFold", { hold: 2, manner: { pace: 1.15 } }),
-        act("hurdlerStretch", { hold: 2, manner: { pace: 1.15 } }),
+        act("seatedFold", { hold: 1.5, manner: { pace: 1.15 } }),
+        act("hurdlerStretch", { hold: 1.5, manner: { pace: 1.15 } }),
       ]),
     ],
   ),
@@ -445,7 +426,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       id: "partner-stretch",
       title: "Partner stretch",
       summary:
-        "A contract-relax hamstring stretch: one lies on the back with the right leg raised straight, and the partner comes in and holds the raised calf through the contraction and the stretch.",
+        "A hamstring stretch with a partner: one lies on the back with the right leg raised straight, and the partner walks up and holds the raised calf.",
       setting: "gym",
       roles: { fly: "stretched", gia: "partner" },
       needs: [],

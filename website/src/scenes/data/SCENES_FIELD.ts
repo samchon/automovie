@@ -220,7 +220,7 @@ export const SCENES_FIELD: readonly IScene[] = [
       id: "vault-hall",
       title: "Vault hall",
       summary:
-        "One gymnast salutes and vaults a front handspring over the vaulting table onto the landing mat; the other tumbles a round-off and a front handspring on the floor.",
+        "One gymnast tumbles a floor line; the other vaults the box twice onto a mat.",
       setting: "sport",
       roles: { eun: "gymnast", flo: "gymnast" },
       needs: [],
@@ -230,22 +230,25 @@ export const SCENES_FIELD: readonly IScene[] = [
     [
       person("eun", "f1", -3, -3.5, 90, [
         act("gesture", { kind: "raiseHand" }),
+        act("cartwheelRight"),
         act("roundOffRight"),
         act("stand", { hold: 0.3 }),
         act("frontHandspring"),
-        act("gesture", { kind: "raiseHand" }),
+        act("handstand"),
+        act("gesture", { kind: "cheer" }),
       ]),
-      // The table at its women's height. The vault law lunges onto it from
-      // standing: its run-up, hurdle and springboard are not yet written.
       person("flo", "f2", -1.5, 1, 90, [
         act("gesture", { kind: "raiseHand" }),
-        act("handspringVault", { on: "table", landOn: "mat" }),
+        act("handspringVault", { on: "box", landOn: "mat" }),
+        act("jog", { to: to(-0.3, 2.2) }),
+        act("jog", { to: to(-1.5, 1), face: 90 }),
+        act("handspringVault", { on: "box", landOn: "mat" }),
         act("gesture", { kind: "raiseHand" }),
       ]),
     ],
     [
-      { ...object("table", "createVaultingTable", "women", 0, 1, 90), fixed: true },
-      object("mat", "createExerciseMat", "gym", 1.6, 1, 90),
+      object("box", "createPlyoBox", "wood", 0, 1, 90),
+      object("mat", "createExerciseMat", "gym", 1.4, 1, 90),
     ],
   ),
   scene(
@@ -253,31 +256,44 @@ export const SCENES_FIELD: readonly IScene[] = [
       id: "swim-strokes",
       title: "Swim strokes",
       summary:
-        "Side by side in medley order, three swimmers each swim one stroke the length of the pool: backstroke, breaststroke and front crawl, while a fourth treads water at the wall.",
+        "Five swimmers switch between breaststroke, backstroke, crawl, treading water and floating.",
       setting: "sport",
       roles: {
-        ivo: "backstroke",
-        jul: "breaststroke",
-        kip: "front crawl",
+        hed: "swimmer",
+        ivo: "swimmer",
+        jul: "swimmer",
+        kip: "swimmer",
         lum: "swimmer",
       },
       needs: [],
     },
     "swim-strokes",
     [
-      // The medley order is butterfly, backstroke, breaststroke, freestyle
-      // (World Aquatics SW 9.1); the butterfly lane waits for its stroke.
+      person("hed", "f1", -1.2, -4.5, 0, [
+        act("breaststroke", { count: 6, water: SWIM_POOL.water }),
+        act("treadWater", { count: 3, water: SWIM_POOL.water }),
+        act("backstroke", { count: 3, water: SWIM_POOL.water }),
+      ]),
       person("ivo", "m1", 0, 4.5, 0, [
-        act("backstroke", { count: 8, water: SWIM_POOL.water }),
+        act("backstroke", { count: 6, water: SWIM_POOL.water }),
+        act("treadWater", { count: 2, water: SWIM_POOL.water }),
+        act("frontCrawl", { count: 3, water: SWIM_POOL.water }),
       ]),
       person("jul", "f2", 1.2, -4.5, 0, [
-        act("breaststroke", { count: 6, water: SWIM_POOL.water }),
+        act("treadWater", { count: 2, water: SWIM_POOL.water }),
+        act("floating", { count: 3, water: SWIM_POOL.water }),
+        act("treadWater", { count: 2, water: SWIM_POOL.water }),
+        act("breaststroke", { count: 4, water: SWIM_POOL.water }),
       ]),
       person("kip", "m2", 2.4, -4.5, 0, [
-        act("frontCrawl", { count: 8, water: SWIM_POOL.water }),
+        act("frontCrawl", { count: 6, water: SWIM_POOL.water }),
+        act("treadWater", { count: 2, water: SWIM_POOL.water }),
+        act("backstroke", { count: 3, water: SWIM_POOL.water }),
       ]),
       person("lum", "f1", 3.6, -4.5, 0, [
-        act("treadWater", { count: 10, water: SWIM_POOL.water }),
+        act("treadWater", { count: 3, water: SWIM_POOL.water }),
+        act("frontCrawl", { count: 5, water: SWIM_POOL.water }),
+        act("treadWater", { count: 5, water: SWIM_POOL.water }),
       ]),
     ],
     [

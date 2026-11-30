@@ -1,293 +1,301 @@
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { SceneTakes } from "./SceneTakes";
 
-const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+const { person, to }: typeof SceneBuild = SceneBuild;
 
-/** A track lane's width, metres. */
-const LANE: number = 1.22;
-
-/**
- * A drill's tempo as one contact's two halves, seconds: a sprint drill takes
- * about two contacts a second on each leg.
- */
-const DRILL_TEMPO: {
-  eccentricSeconds: number;
-  bottomPauseSeconds: number;
-  concentricSeconds: number;
-} = { eccentricSeconds: 0.25, bottomPauseSeconds: 0, concentricSeconds: 0.25 };
-
-/** A group-exercise class's tempo, beats a minute (step training, 118 to 128). */
-const CLASS_BPM: number = 128;
-
-/** World-space centre and dimensions of the pool lanes, in metres. */
-const POOL: Readonly<{
-  x: number;
-  z: number;
-  water: number;
-  length: number;
-  edgeWidth: number;
-  freeboard: number;
-}> = { x: 0, z: 1, water: 1.1, length: 13, edgeWidth: 2.5, freeboard: 0.3 };
-
-/**
- * One sprinter's dynamic warm-up in a lane: jog out and back, leg swings, the
- * A- and B-skip, high knees, butt kicks and a stride down the straight.
- *
- * @param x The lane's middle, metres.
- * @param wait Seconds the sprinter waits first, so the squad runs a beat apart.
- * @returns The drills.
- */
-function warmUp(x: number, wait: number): SceneBuild.Action[] {
-  return [
-    act("stand", { hold: wait }),
-    act("jog", { to: to(x, 6), face: 180 }),
-    act("jog", { to: to(x, 0.3), face: 0 }),
-    act("legSwings", { count: 2 }),
-    act("aSkip", { count: 6, tempo: DRILL_TEMPO }),
-    act("bSkip", { count: 4 }),
-    act("highKnees", { count: 8, tempo: DRILL_TEMPO }),
-    act("buttKicks", { count: 6 }),
-    act("strides", { to: to(x, 14) }),
-  ];
+/** A composition of people only. */
+function scene(
+  seed: string,
+  performers: SceneBuild.Performer[],
+): SceneBuild.Composition {
+  return { version: 1, seed, performers, mutuals: [] };
 }
 
-/**
- * One phrase of the dance class: eight counts at the class tempo.
- *
- * @param kind The step.
- * @returns The phrase.
- */
-function phrase(
-  kind: "bounce" | "stepTouch" | "sway" | "boxStep",
-): SceneBuild.Action {
-  return act("dance", { kind, bpm: CLASS_BPM, count: 8 });
-}
+const WARM_UP: SceneBuild.Composition = scene("warm-up", [
+  person("jo", "m1", -2.4, 0, 0, [
+    { name: "run", params: { to: to(-2.4, 4), pace: "jog" } },
+    { name: "run", params: { to: to(-2.4, 0.5), pace: "jog" } },
+    { name: "buttKicks", params: { count: 4 } },
+    {
+      name: "exercise",
+      params: {
+        kind: "highKnees",
+        count: 4,
+        tempo: {
+          eccentricSeconds: 0.6,
+          bottomPauseSeconds: 0,
+          concentricSeconds: 0.6,
+        },
+      },
+    },
+  ]),
+  person("kim", "f1", -0.8, 1.5, 180, [
+    {
+      name: "exercise",
+      params: {
+        kind: "squat",
+        count: 3,
+        depth: "parallel",
+        tempo: {
+          eccentricSeconds: 1,
+          bottomPauseSeconds: 0,
+          concentricSeconds: 0.8,
+        },
+      },
+    },
+    {
+      name: "exercise",
+      params: {
+        kind: "lunge",
+        side: "left",
+        count: 2,
+        tempo: {
+          eccentricSeconds: 1,
+          bottomPauseSeconds: 0,
+          concentricSeconds: 0.8,
+        },
+      },
+    },
+    {
+      name: "exercise",
+      params: {
+        kind: "lunge",
+        side: "right",
+        count: 2,
+        tempo: {
+          eccentricSeconds: 1,
+          bottomPauseSeconds: 0,
+          concentricSeconds: 0.8,
+        },
+      },
+    },
+  ]),
+  person("lou", "m2", 0.8, 1.5, 180, [
+    {
+      name: "exercise",
+      params: {
+        kind: "jumpingJack",
+        count: 4,
+        tempo: {
+          eccentricSeconds: 0.5,
+          bottomPauseSeconds: 0,
+          concentricSeconds: 0.5,
+        },
+      },
+    },
+    { name: "stand", params: { hold: 0.4 } },
+    { name: "jump", params: { to: to(0.8, 1.1) } },
+    {
+      name: "exercise",
+      params: {
+        kind: "highKnees",
+        count: 3,
+        tempo: {
+          eccentricSeconds: 0.6,
+          bottomPauseSeconds: 0,
+          concentricSeconds: 0.6,
+        },
+      },
+    },
+    {
+      name: "exercise",
+      params: {
+        kind: "jumpingJack",
+        count: 3,
+        tempo: {
+          eccentricSeconds: 0.5,
+          bottomPauseSeconds: 0,
+          concentricSeconds: 0.5,
+        },
+      },
+    },
+  ]),
+  person("mo", "f2", 2.4, 1.5, 180, [
+    {
+      name: "stretch",
+      params: { kind: "quadriceps", side: "left", hold: 1.5 },
+    },
+    {
+      name: "stretch",
+      params: { kind: "overheadSide", side: "right", hold: 1.5 },
+    },
+    {
+      name: "exercise",
+      params: {
+        kind: "highKnees",
+        count: 4,
+        tempo: {
+          eccentricSeconds: 0.6,
+          bottomPauseSeconds: 0,
+          concentricSeconds: 0.6,
+        },
+      },
+    },
+  ]),
+]);
+
+const DANCE_CIRCLE: SceneBuild.Composition = scene("dance-circle", [
+  person("ny", "f1", 0, 0, 0, [
+    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6 } },
+    { name: "dance", params: { kind: "stepTouch", bpm: 112, count: 6 } },
+    { name: "dance", params: { kind: "sway", bpm: 112, count: 6 } },
+    { name: "dance", params: { kind: "boxStep", bpm: 112, count: 6 } },
+  ]),
+  person("ol", "m1", 1.04, 1.8, 240, [
+    { name: "dance", params: { kind: "sway", bpm: 112, count: 6 } },
+    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6 } },
+    { name: "dance", params: { kind: "stepTouch", bpm: 112, count: 6 } },
+    { name: "dance", params: { kind: "boxStep", bpm: 112, count: 6 } },
+  ]),
+  person("pia", "f2", -1.04, 1.8, 120, [
+    { name: "dance", params: { kind: "stepTouch", bpm: 112, count: 6 } },
+    { name: "dance", params: { kind: "sway", bpm: 112, count: 6 } },
+    { name: "dance", params: { kind: "bounce", bpm: 112, count: 6 } },
+    { name: "dance", params: { kind: "boxStep", bpm: 112, count: 6 } },
+  ]),
+]);
+
+const COURT: SceneBuild.Composition = scene("court", [
+  person("quin", "m2", -2.2, 0, 0, [
+    { name: "ballSport", params: { kind: "dribble", count: 8 } },
+    { name: "ballSport", params: { kind: "throwIn" } },
+    { name: "ballSport", params: { kind: "dribble", count: 8 } },
+    { name: "ballSport", params: { kind: "throwIn" } },
+  ]),
+  person("rae", "f1", -0.7, 0, 0, [
+    ...[0, 1, 2, 3].flatMap((): SceneBuild.Action[] => [
+      { name: "ballSport", params: { kind: "set" } },
+      { name: "ballSport", params: { kind: "dig" } },
+    ]),
+    { name: "ballSport", params: { kind: "set" } },
+  ]),
+  person("sol", "m1", 0.8, 0, 0, [
+    { name: "baseball", params: { kind: "catcherCrouch", hold: 2 } },
+    { name: "baseball", params: { kind: "groundBall", hold: 1.8 } },
+    { name: "baseball", params: { kind: "catcherCrouch", hold: 2 } },
+    { name: "baseball", params: { kind: "groundBall", hold: 1.8 } },
+  ]),
+  person("tam", "f2", 2.3, 0, 0, [
+    { name: "racket", params: { kind: "readyPosition", hold: 1.35 } },
+    { name: "racket", params: { kind: "splitStep", hold: 1.35 } },
+    { name: "racket", params: { kind: "readyPosition", hold: 1.35 } },
+    { name: "racket", params: { kind: "splitStep", hold: 1.35 } },
+    { name: "athletics", params: { hold: 2 } },
+  ]),
+]);
+
+const GYMNASTICS: SceneBuild.Composition = scene("gymnastics-floor", [
+  person("uma", "f1", -1, 0, 0, [
+    { name: "gymnastics", params: { hold: 1.5 } },
+    { name: "cartwheelRight", params: {} },
+    { name: "stand", params: { hold: 0.3 } },
+    { name: "forwardRoll", params: {} },
+    { name: "kneel", params: { kind: "both", hold: 0.5 } },
+  ]),
+  person("vic", "m1", 1, 0, 0, [
+    { name: "forwardRoll", params: {} },
+    { name: "backwardRoll", params: {} },
+    { name: "gymnastics", params: { hold: 1 } },
+    { name: "crawl", params: { count: 2 } },
+  ]),
+]);
+
+const POOL: SceneBuild.Composition = scene("pool", [
+  person("wil", "m2", -0.8, 0, 0, [
+    { name: "swim", params: { kind: "frontCrawl", count: 6 } },
+    { name: "swim", params: { kind: "treadWater", count: 1 } },
+    { name: "swim", params: { kind: "backstroke", count: 4 } },
+  ]),
+  person("xia", "f2", 0.8, 0, 0, [
+    { name: "swim", params: { kind: "treadWater", count: 2 } },
+    { name: "swim", params: { kind: "breaststroke", count: 5 } },
+    { name: "swim", params: { kind: "frontCrawl", count: 4 } },
+  ]),
+]);
 
 /** The sport scenes master's vocabulary plays. */
 export const SCENES_SPORT: readonly IScene[] = [
-  scene(
-    {
-      id: "warm-up",
-      title: "Sprinters' warm-up",
-      summary:
-        "Four sprinters warm up in their lanes: a jog out and back, leg swings, A- and B-skips, high knees, butt kicks and a stride.",
-      setting: "sport",
-      roles: { jo: "sprinter", kim: "sprinter", lou: "sprinter", mo: "sprinter" },
-      needs: [],
-      featured: 3,
-      distance: 14,
-    },
-    "warm-up",
-    [
-      person("jo", "m1", -1.5 * LANE, 0, 0, warmUp(-1.5 * LANE, 0)),
-      person("kim", "f1", -0.5 * LANE, 0, 0, warmUp(-0.5 * LANE, 0.4)),
-      person("lou", "m2", 0.5 * LANE, 0, 0, warmUp(0.5 * LANE, 0.8)),
-      person("mo", "f2", 1.5 * LANE, 0, 0, warmUp(1.5 * LANE, 1.2)),
+  {
+    id: "warm-up",
+    title: "Park warm-up",
+    summary:
+      "Four people warm up: jogging, squats and lunges, jumping jacks, stretches and high knees.",
+    setting: "sport",
+    cast: [
+      { subject: "jo", role: "jogger" },
+      { subject: "kim", role: "squats" },
+      { subject: "lou", role: "jumping jacks" },
+      { subject: "mo", role: "stretches" },
     ],
-  ),
-  scene(
-    {
-      id: "dance-circle",
-      title: "Dance-fitness class",
-      summary:
-        "An instructor leads two members through eight-count phrases at 128 beats a minute: bounce, step-touch, box step and sway.",
-      setting: "sport",
-      roles: { ny: "instructor", ol: "member", pia: "member" },
-      needs: [],
-      featured: 4,
-    },
-    "dance-circle",
-    [
-      person("ny", "f1", 0, 2, 180, [
-        phrase("bounce"),
-        phrase("stepTouch"),
-        phrase("boxStep"),
-        phrase("sway"),
-      ]),
-      ...(
-        [
-          ["ol", "m1", -0.8],
-          ["pia", "f2", 0.8],
-        ] as const
-      ).map(
-        ([subject, body, x]): SceneBuild.Performer =>
-          person(subject, body, x, 0, 0, [
-            phrase("bounce"),
-            phrase("stepTouch"),
-            phrase("boxStep"),
-            phrase("sway"),
-          ]),
-      ),
+    composition: WARM_UP,
+    takes: SceneTakes.of(WARM_UP),
+    camera: { view: "three-quarter" },
+    needs: [],
+    featured: 3,
+  },
+  {
+    id: "dance-circle",
+    title: "Dance circle",
+    summary:
+      "Three dancers in a circle bounce, sway and step-touch in turn, then box-step together.",
+    setting: "sport",
+    cast: [
+      { subject: "ny", role: "dancer" },
+      { subject: "ol", role: "dancer" },
+      { subject: "pia", role: "dancer" },
     ],
-  ),
-  scene(
-    {
-      id: "court-drills",
-      title: "Passing station",
-      summary:
-        "Two basketball players drill passes: a chest pass caught into the shot pocket, a bounce pass back, then defensive slides.",
-      setting: "sport",
-      roles: { quin: "guard", rae: "wing" },
-      needs: [],
-      view: "side",
-    },
-    "court-drills",
-    [
-      person("quin", "m2", 0, 0, 0, [
-        act("pickUp", { prop: "ball", handle: "grip", lift: 0.15 }),
-        act(
-          "ballSport",
-          {
-            kind: "chestPass",
-            prop: "ball",
-            at: { x: 0, y: 1.3, z: 2.25 },
-            flightSeconds: 0.42,
-          },
-          { anchor: "cd-chest" },
-        ),
-        act(
-          "stageCatch",
-          { partner: "cd-bounce", ball: "ball" },
-          { sync: { of: "cd-bounce" } },
-        ),
-        act("defensiveSlide"),
-      ]),
-      person("rae", "f1", 0, 2.8, 180, [
-        act("gesture", { kind: "raiseHand", hand: "left" }),
-        act(
-          "stageCatch",
-          { partner: "cd-chest", ball: "ball", intercept: 0.42 },
-          { sync: { of: "cd-chest" } },
-        ),
-        act(
-          "ballSport",
-          {
-            kind: "bouncePass",
-            prop: "ball",
-            at: { x: 0, y: 0, z: 1.2 },
-            flightSeconds: 0.28,
-          },
-          { anchor: "cd-bounce" },
-        ),
-        act("defensiveSlide"),
-      ]),
+    composition: DANCE_CIRCLE,
+    takes: SceneTakes.of(DANCE_CIRCLE),
+    camera: { view: "three-quarter" },
+    needs: [],
+    featured: 4,
+  },
+  {
+    id: "court-drills",
+    title: "Court drills",
+    summary:
+      "Four players drill side by side: dribbles, sets and digs, fielding and tennis footwork.",
+    setting: "sport",
+    cast: [
+      { subject: "quin", role: "basketball and football" },
+      { subject: "rae", role: "volleyball" },
+      { subject: "sol", role: "baseball" },
+      { subject: "tam", role: "tennis and athletics" },
     ],
-    [object("ball", "createSphericalBall", "basketball", 0, 0.49)],
-  ),
-  scene(
-    {
-      id: "gymnastics-floor",
-      title: "Floor passes",
-      summary:
-        "Two gymnasts salute and tumble a pass each: a round-off into a back salto, and a front handspring into a front salto.",
-      setting: "sport",
-      roles: { uma: "gymnast", vic: "gymnast" },
-      needs: [],
-      view: "side",
-    },
-    "gymnastics-floor",
-    [
-      person("uma", "f1", -3, -1.5, 90, [
-        act("gesture", { kind: "raiseHand" }),
-        act("roundOffRight"),
-        act("backSalto", { to: to(-0.8, -1.5) }),
-        act("gesture", { kind: "raiseHand" }),
-      ]),
-      person("vic", "m1", -3, 1.5, 90, [
-        act("stand", { hold: 1 }),
-        act("gesture", { kind: "raiseHand" }),
-        act("frontHandspring"),
-        act("frontSalto", { to: to(0.8, 1.5) }),
-        act("gesture", { kind: "raiseHand" }),
-      ]),
+    composition: COURT,
+    takes: SceneTakes.of(COURT),
+    camera: { view: "front" },
+    needs: [],
+  },
+  {
+    id: "gymnastics-floor",
+    title: "Gymnastics floor",
+    summary:
+      "Two gymnasts work the floor with holds, rolls, a cartwheel, a kneel and a crawl.",
+    setting: "sport",
+    cast: [
+      { subject: "uma", role: "gymnast" },
+      { subject: "vic", role: "gymnast" },
     ],
-  ),
-  scene(
-    {
-      id: "pool",
-      title: "Pool lanes",
-      summary:
-        "Two swimmers train in their lanes: front crawl into backstroke, and breaststroke into front crawl, treading water between.",
-      setting: "sport",
-      roles: { wil: "swimmer", xia: "swimmer" },
-      needs: [],
-    },
-    "pool",
-    [
-      person("wil", "m2", -1.25, -4.5, 0, [
-        act("frontCrawl", { count: 6, water: POOL.water }),
-        act("treadWater", { count: 1, water: POOL.water }),
-        act("backstroke", { count: 4, water: POOL.water }),
-      ]),
-      person("xia", "f2", 1.25, -4.5, 0, [
-        act("treadWater", { count: 1, water: POOL.water }),
-        act("breaststroke", { count: 5, water: POOL.water }),
-        act("frontCrawl", { count: 4, water: POOL.water }),
-      ]),
+    composition: GYMNASTICS,
+    takes: SceneTakes.of(GYMNASTICS),
+    camera: { view: "side" },
+    needs: [],
+  },
+  {
+    id: "pool",
+    title: "Pool lanes",
+    summary:
+      "Two swimmers switch strokes: crawl to backstroke, and breaststroke to crawl.",
+    setting: "sport",
+    cast: [
+      { subject: "wil", role: "swimmer" },
+      { subject: "xia", role: "swimmer" },
     ],
-    [
-      object("water", "createPoolWater", undefined, POOL.x, POOL.z, 0, POOL.water, {
-        width: 2 * POOL.edgeWidth,
-        length: POOL.length,
-      }),
-      ...([-1, 1] as const).flatMap(
-        (end: -1 | 1): ReturnType<typeof object>[] =>
-          [-0.5, 0.5].map(
-            (lane: number): ReturnType<typeof object> =>
-              object(
-                `deck-${end < 0 ? "south" : "north"}-${lane < 0 ? 1 : 2}`,
-                "createPoolEdge",
-                "deckEdge",
-                POOL.x + lane * POOL.edgeWidth,
-                POOL.z + (end * POOL.length) / 2,
-                end < 0 ? 0 : 180,
-                POOL.water + POOL.freeboard,
-                { width: POOL.edgeWidth, freeboard: POOL.freeboard },
-              ),
-          ),
-      ),
-    ],
-  ),
-  scene(
-    {
-      id: "water-polo",
-      title: "Water polo",
-      summary:
-        "In deep water an attacker eggbeaters high, rises on the kick and shoots overhead for the top corner while a defender raises a hand into the lane and the goalkeeper lunges up to block.",
-      setting: "sport",
-      roles: { ata: "attacker", def: "defender", kee: "goalkeeper" },
-      needs: [],
-    },
-    "water-polo",
-    [
-      person("ata", "m1", 0, 0.5, 0, [
-        act("aquatic", {
-          kind: "waterPolo",
-          role: "attack",
-          water: POOL.water,
-          prop: "ball",
-          at: { x: 0.9, y: POOL.water + 0.65, z: 6.3 },
-        }),
-      ]),
-      person("def", "m2", 0.35, 1.7, 180, [
-        act("aquatic", { kind: "waterPolo", role: "defend", water: POOL.water }),
-      ]),
-      person("kee", "f1", 0, 5.6, 180, [
-        act("aquatic", { kind: "waterPolo", role: "keeper", water: POOL.water }),
-      ]),
-    ],
-    [
-      object("polo-water", "createPoolWater", undefined, 0, 1, 0, POOL.water, {
-        width: 2 * POOL.edgeWidth,
-        length: POOL.length,
-      }),
-      { ...object("goal", "createWaterPoloGoal", undefined, 0, 6.4, 180, POOL.water), fixed: true },
-      // The ball starts in the attacker's shooting hand.
-      SceneBuild.worn("ball", "createWaterPoloBall", undefined, "ata", "rightHand", {
-        x: 0,
-        y: 0.1,
-        z: 0.08,
-      }),
-    ],
-  ),
+    composition: POOL,
+    takes: SceneTakes.of(POOL),
+    camera: { view: "three-quarter" },
+    needs: [],
+  },
 ];

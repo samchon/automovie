@@ -31,25 +31,12 @@ function point(
 /** The bench top's upward normal. */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/**
- * The notice board's face, ahead and to the speaker's left, its normal turned
- * back toward him.
- */
-const SIGN: SceneBuild.PointTarget = point(1.1, 1.5, 1.6, {
-  x: -0.57,
-  y: 0,
-  z: -0.82,
-});
-
-/** Where the saw cuts, just behind the bench's front edge. */
-const CUT: SceneBuild.PointTarget = point(-0.1, SceneBuild.COUNTER_TOP, 0.4);
-
 /** The nail the carpenter drives, on the bench top ahead of the right hand. */
 const NAIL: SceneBuild.PointTarget = point(-0.1, SceneBuild.COUNTER_TOP, 0.4);
 
 /**
- * The upper-body lexicon families in four everyday sequences: a speaker's
- * explanation, a cut sawn at a bench, a hat chosen and worn, and a nail
+ * The seven upper-body lexicon families in four everyday sequences: a speaker's
+ * explanation, a worker's break at a bench, a hat chosen and worn, and a nail
  * driven with a held hammer. Open targets are finite world points, and prop
  * rows follow the pick-up that establishes their hold.
  */
@@ -59,23 +46,20 @@ export const SCENES_UPPER: readonly IScene[] = [
       id: "upper-explanation",
       title: "A short explanation",
       summary:
-        "A speaker greets the room, offers an idea on open palms, looks to the notice board and points at it, counts three points off on his fingers, checks for agreement with a nod and closes with a thumbs up.",
+        "A speaker waves, opens his palms, points, counts to three, nods and gives a thumbs up.",
       setting: "everyday",
       roles: { sam: "speaker" },
       needs: [],
     },
     "upper-explanation",
-    // McNeill's gesture types in an explanation: an emblem greeting, a
-    // metaphoric offer on open palms, a one-handed deictic point with the
-    // gaze leading it, and a count on the fingers. The beats and iconic
-    // shaping that would follow wait on rows of their own (S3-G12).
     [
       person("sam", "m1", 0, 0, 0, [
         act("gestureWave", { count: 2 }),
         act("gesturePalmsUp", { hold: 0.3 }),
-        act("look", { target: SIGN, duration: 0.5 }),
-        act("pointAt", { target: SIGN, hand: "left" }),
-        act("look", { target: point(0, 1.6, 2.5), duration: 0.5 }),
+        act("pointAt", {
+          target: point(-0.18, 1.35, 0.45, { x: 0, y: 0, z: -1 }),
+          hand: "right",
+        }),
         act("countOne"),
         act("countTwo"),
         act("countThree"),
@@ -84,65 +68,49 @@ export const SCENES_UPPER: readonly IScene[] = [
         act("restSide", { hold: 0.8 }),
       ]),
     ],
-    [object("board", "createBoard", "noticeBoard", 1.1, 1.6, 214)],
   ),
   scene(
     {
-      id: "upper-saw",
-      title: "Sawing at the bench",
+      id: "upper-bench-break",
+      title: "A pause at the bench",
       summary:
-        "A carpenter takes up a hand saw, sights the cut, saws across the work in steady strokes, then lays the saw down and checks the cut.",
+        "A worker wipes the bench, rolls her neck and shoulders and pats the bench to end her break.",
       setting: "work",
-      roles: { lee: "carpenter" },
+      roles: { lee: "worker" },
       needs: [],
     },
-    "upper-saw",
-    // The stroke is `toolSaw`'s, which waits on the full-blade stroke at the
-    // trade's rate and a stated crosscut angle (S3-G8). The free hand holding
-    // the work down beside the cut (Art of Manliness, "Toolmanship") waits on
-    // the tool law yielding the free arm (S3-G5).
+    "upper-bench-break",
     [
-      person("lee", "f1", 0, 0.12, 0, [
-        act("pickUp", {
-          prop: "saw",
-          handle: "grip",
+      person("lee", "f1", 0, 0, 0, [
+        act("wipeAcross", {
+          target: point(-0.18, SceneBuild.COUNTER_TOP, 0.3, UP),
           hand: "right",
-          use: { tip: "face", line: "forearm" },
         }),
-        act("look", { target: CUT, duration: 0.6 }),
-        act("toolSaw", { prop: "saw", hand: "right", on: CUT, count: 8 }),
-        act("look", { target: CUT, duration: 0.8 }),
-        act("putDown", {
-          prop: "saw",
-          to: { x: -0.18, y: SceneBuild.COUNTER_TOP, z: 0.42 },
+        act("touchTap", {
+          target: point(-0.18, SceneBuild.COUNTER_TOP, 0.3, UP),
+          effector: "palm",
+          hand: "right",
+          count: 2,
+          hold: 0.2,
         }),
-        act("gestureRubHands"),
+        act("faceWipeMouth", { hand: "right", count: 1 }),
+        act("selfNeckRoll", { count: 2 }),
+        act("selfShoulderRoll", { count: 2 }),
+        act("handOnHip", { hand: "left" }),
+        act("patOn", {
+          target: point(-0.18, SceneBuild.COUNTER_TOP, 0.3, UP),
+          hand: "right",
+        }),
       ]),
     ],
-    [
-      object("bench", "createTable", "counter", 0, 0.65, 180),
-
-      // The saw's +Y working line lies forward on the bench.
-      {
-        ...object(
-          "saw",
-          "createHandSaw",
-          undefined,
-          -0.18,
-          0.42,
-          0,
-          SceneBuild.COUNTER_TOP,
-        ),
-        rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-      },
-    ],
+    [object("bench", "createTable", "counter", 0, 0.53, 180)],
   ),
   scene(
     {
       id: "upper-hat",
       title: "Choosing a hat",
       summary:
-        "A guest studies a hat, puts it on, turns her head each way in a standing mirror and gives a victory sign.",
+        "A guest studies a hat, puts it on, checks it in a mirror and gives a victory sign.",
       setting: "everyday",
       roles: { tai: "guest" },
       needs: [],
@@ -165,11 +133,8 @@ export const SCENES_UPPER: readonly IScene[] = [
         }),
         act("dressHat", { prop: "hat", hand: "left" }),
 
-        // She checks the hat in the mirror ahead: face on, then each profile.
-        act("look", { target: point(0, 1.6, 1.3), duration: 1 }),
-        act("look", { target: point(0.3, 1.6, 1.3), duration: 0.7 }),
-        act("look", { target: point(-0.3, 1.6, 1.3), duration: 0.7 }),
-        act("look", { target: point(0, 1.6, 1.3), duration: 0.5 }),
+        // A mirror would stand ahead of her: she checks the hat in it.
+        act("look", { target: point(0, 1.6, 1.2), duration: 1 }),
         act("handOnHip", { hand: "left" }),
         act("gestureChinLift"),
         act("gestureBow", { depth: 20 }),
@@ -181,7 +146,6 @@ export const SCENES_UPPER: readonly IScene[] = [
     [
       // Keep the existing dressing scene's left-hand counter and hat placement.
       object("counter", "createTable", "counter", 0.6, 0.53, 180),
-      object("mirror", "createMirror", "cheval", 0, 1.3, 180),
       object(
         "hat",
         "createHat",
@@ -198,7 +162,7 @@ export const SCENES_UPPER: readonly IScene[] = [
       id: "upper-hammer",
       title: "Driving a nail",
       summary:
-        "A carpenter sets a nail with two light taps, drives it home in five blows, feels the head and lays the hammer down.",
+        "A carpenter sets a nail with two taps, drives it with seven blows and lays the hammer down.",
       setting: "work",
       roles: { pat: "carpenter" },
       needs: [],
@@ -212,23 +176,28 @@ export const SCENES_UPPER: readonly IScene[] = [
           hand: "right",
           use: { tip: "face", line: "square" },
         }),
-        // Set the nail with light taps until it stands on its own, then drive
-        // it with several moderate blows rather than a few hard ones (Bob
-        // Vila; University of Hawaii OER, "Hammers"). The off hand's pinch on
-        // the nail and its brace on the board, and the wrist taps against the
-        // elbow-driven blows, wait on S3-G7 and S3-G5.
         act("toolHammer", {
           prop: "hammer",
           hand: "right",
           on: NAIL,
           count: 2,
         }),
-        act("look", { target: NAIL, duration: 0.5 }),
-        act("toolHammer", { prop: "hammer", hand: "right", on: NAIL, count: 5 }),
         act("look", { target: NAIL, duration: 0.8 }),
+        act("toolHammer", {
+          prop: "hammer",
+          hand: "right",
+          on: NAIL,
+          count: 7,
+        }),
         act("rubOn", {
           target: point(-0.1, SceneBuild.COUNTER_TOP, 0.4, UP),
           hand: "left",
+        }),
+        act("toolHammer", {
+          prop: "hammer",
+          hand: "right",
+          on: NAIL,
+          count: 2,
         }),
         act("putDown", {
           prop: "hammer",

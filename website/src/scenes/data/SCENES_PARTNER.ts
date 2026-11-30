@@ -26,15 +26,6 @@ const SQUADRON: readonly ITrooper[] = [0, 1].flatMap(
     ),
 );
 
-/** Seconds the riding pupil takes to mount before the horse walks on. */
-const LESSON_MOUNT: number = 5;
-
-/**
- * The longest the lesson's ride can last before the horse's halt cuts it,
- * seconds: an upper bound the cut always falls inside.
- */
-const LESSON_RIDE: number = 60;
-
 /** Seconds the troopers take to mount before the squadron moves off. */
 const CHARGE_MOUNT: number = 5;
 
@@ -128,81 +119,27 @@ const SAW_A: { x: number; z: number } = { x: -1.03, z: 0.42 };
  */
 const HAMMER_B: { x: number; z: number } = { x: -0.23, z: 0.42 };
 
-/**
- * A waltz beat, seconds: 29 bars a minute, the middle of the WDSF's 28–30, in
- * 3/4 time, so 87 beats a minute.
- */
-const WALTZ_BEAT: number = 60 / 87;
-
-/** A waltz bar, seconds: three beats. */
-const WALTZ_BAR: number = 3 * WALTZ_BEAT;
-
-/** The couple's shared pivot, world metres: midway between the partners. */
-const WALTZ_PIVOT: { x: number; y: number; z: number } = {
-  x: 0,
-  y: 0,
-  z: 0.225,
+/** The residential rise and tread of `createKerb`'s step, in metres. */
+const GOODNIGHT_STEP: { height: number; depth: number } = {
+  height: 0.196,
+  depth: 0.254,
 };
-
-/**
- * Seconds the couple holds the closed hold before the first step: off the
- * beat grid, so the first box's beat one falls after its start.
- */
-const WALTZ_HOLD: number = 0.5;
-
-/**
- * The band's beats, the cue track every box locks its footfalls to: one instant
- * a beat from the first beat on, long enough for the whole dance.
- */
-const WALTZ_BEATS: { name: string; seconds: number }[] = Array.from(
-  { length: 48 },
-  (_: unknown, k: number) => ({ name: "beat", seconds: (k + 1) * WALTZ_BEAT }),
-);
-
-/**
- * Left box turns of the waltz on the band's beat about the couple's pivot, two
- * bars a box: the lead steps forward on the left foot, the follower back on the
- * right. Boxes danced back to back are one action, since a locked step that
- * starts exactly on a beat finds that beat behind its start.
- *
- * @param side The foot that steps first.
- * @param reverse Whether the dancer steps back on beat one.
- * @param boxes How many boxes, each six beats.
- * @param turn The turn to the left over the boxes, degrees.
- * @returns The boxes.
- */
-function waltzBox(
-  side: "left" | "right",
-  reverse: boolean,
-  boxes: number,
-  turn: number,
-): ReturnType<typeof act> {
-  return act("dance", {
-    kind: "boxStep",
-    count: 6 * boxes,
-    side,
-    lock: { of: "waltz" },
-    waltz: { turn, pivot: WALTZ_PIVOT, ...(reverse ? { reverse } : {}) },
-  });
-}
 
 /** The partner, riding and work scenes composed from the lexicon of #3392. */
 export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "shoulder-greeting",
-      title: "Meeting a friend",
+      title: "Shoulder greeting",
       summary:
-        "Two friends wave across a square, shake hands, hug for three seconds and part with a hand on each other's shoulder.",
+        "Two friends wave, shake hands, chat and clasp each other's shoulder.",
       setting: "partner",
-      roles: { a: "friend", b: "friend" },
+      roles: { a: "guest", b: "guest" },
       needs: [],
     },
     "shoulder-greeting",
     [
-      // Seen from public distance, 6 m off (Hall), the approach ends at the
-      // 0.9 m of a handshake inside the personal zone.
-      person("a", "m1", 0, -6, 0, [
+      person("a", "m1", 0, -4, 0, [
         act(
           "look",
           {
@@ -211,41 +148,38 @@ export const SCENES_PARTNER: readonly IScene[] = [
               frame: "world",
               at: { x: 0, y: 1.7, z: 0.45 },
             },
-            recruit: "trunk",
-            cue: "seen",
             duration: 0.8,
           },
           { anchor: "greet-seen" },
         ),
-        act("gesture", { kind: "wave", count: 3 }, { anchor: "greet-wave" }),
+        act("gesture", { kind: "wave" }, { anchor: "greet-wave" }),
         act("walk", { to: to(0, -0.45), face: 0 }),
         act("handshake", { partner: "b" }, { anchor: "greet-shake" }),
-        // In from the handshake's reach to the hug's, chest to chest.
-        act("approach", { target: at("b", "sternum"), at: 0.3 }),
+        act("gesture", { kind: "palmsUp" }),
+        act("gesture", { kind: "nod" }),
       ]),
       person("b", "m1", 0, 0.45, 180, [
-        act("look", { target: at("a", "face"), cue: "seen", duration: 0.6 }),
+        act("look", { target: at("a", "face"), duration: 0.6 }),
         act(
           "gesture",
-          { kind: "wave", hand: "left", count: 3 },
-          { sync: { of: "greet-wave", event: "strokeStart", offset: 0.25 } },
+          { kind: "wave", hand: "left" },
+          { sync: { of: "greet-wave", event: "strokeStart", offset: 0.1 } },
         ),
+        act("gesture", { kind: "beckon" }),
         act("handshake", { partner: "a" }, { sync: { of: "greet-shake" } }),
+        act("gesture", { kind: "shrug" }),
+        act("gesture", { kind: "nod" }),
       ]),
     ],
     [],
-    // A greeting hug lasts about three seconds (Nagy 2011, 188 Olympic hugs).
-    [
-      mutual("hug", { one: "a", other: "b" }, { hold: 3 }),
-      mutual("shoulderClasp", { one: "a", other: "b" }, { hold: 1 }),
-    ],
+    [mutual("shoulderClasp", { one: "a", other: "b" }, { hold: 1 })],
   ),
   scene(
     {
       id: "partner-dance",
-      title: "A social waltz",
+      title: "Partner dance",
       summary:
-        "A couple in closed hold dances two left box turns, she turns under his raised arm, and they dance one more box before she curtsies and he bows.",
+        "A couple spins, she turns under his arm, they walk a promenade and she closes in.",
       setting: "partner",
       roles: { lea: "lead", fol: "follower" },
       needs: [],
@@ -254,39 +188,51 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "dance",
     [
       person("lea", "m1", 0, 0, 0, [
-        act("closedHold", { hold: WALTZ_HOLD }),
-        waltzBox("left", false, 2, 90),
+        act("closedHold", { hold: 0.4 }),
+        act("spin"),
         act(
           "gesture",
-          { kind: "raiseHand", hand: "left", hold: 2 * WALTZ_BAR },
+          {
+            kind: "raiseHand",
+            hand: "left",
+            hold: 0.6,
+            effort: { time: -0.5 },
+          },
           { anchor: "dance-arch" },
         ),
-        waltzBox("left", false, 1, 90),
-        act("gesture", { kind: "bow", depth: 15 }),
+        act("danceLead", { to: to(0, 2.2) }, { anchor: "dance-walk" }),
+        act("handOnHeart"),
+        act("gesture", { kind: "nod" }),
       ]),
-      person("fol", "f1", 0, WALTZ_PIVOT.z * 2, 180, [
-        act("closedHold", { hold: WALTZ_HOLD }),
-        waltzBox("right", true, 2, 90),
+      person("fol", "f1", 0, 0.45, 180, [
+        act("closedHold", { hold: 0.4 }),
+        act("spin"),
         act(
           "underarmTurn",
           {},
           { sync: { of: "dance-arch", event: "strokeStart" } },
         ),
-        waltzBox("right", true, 1, 90),
-        act("curtsy", { side: "right" }),
+        act("step", { direction: "left", steps: 1 }),
+        act(
+          "walk",
+          { to: to(-0.5, 2), face: 0 },
+          { sync: { of: "dance-walk", event: "start" } },
+        ),
+        act("approach", {
+          target: at("lea", "upperArmRight"),
+          from: "right",
+          at: 0.2,
+        }),
+        act("danceHold", { target: at("lea", "shoulderRight") }),
       ]),
     ],
-    [],
-    [],
-    [],
-    { waltz: WALTZ_BEATS },
   ),
   scene(
     {
       id: "goodnight",
       title: "Goodnight",
       summary:
-        "A parent walks up the path to his grown child at her door, kisses her forehead and they hug goodnight.",
+        "A parent steps up to the door, kisses his grown child's forehead and they wave goodnight.",
       setting: "partner",
       roles: { par: "parent", kid: "grown child" },
       needs: [],
@@ -294,38 +240,78 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "goodnight",
     [
       person("par", "m1", 0, -3.4, 0, [
-        // Up the path to her at the door, within the hug's reach.
-        act("walk", { to: to(0, 0.45), face: 0 }, { anchor: "goodnight-walk" }),
+        act("walk", { to: to(0, 0) }),
+        act("climbStairs", {
+          count: 1,
+          riser: GOODNIGHT_STEP.height,
+          tread: GOODNIGHT_STEP.depth,
+          start: 0.05,
+          on: "entryStep",
+        }),
         act("foreheadKiss", { partner: "kid" }),
+        act(
+          "look",
+          {
+            recruit: "trunk",
+            cue: "seen",
+            target: {
+              kind: "point",
+              frame: "world",
+              at: { x: 0.8, y: 1.75, z: 0.54 },
+            },
+          },
+          { anchor: "goodnight-turned" },
+        ),
+        act("checkWatch"),
+        act("look", {
+          target: {
+            kind: "point",
+            frame: "world",
+            at: { x: 0, y: 1.6, z: 0.9 },
+          },
+          duration: 1,
+        }),
+        act("gesture", { kind: "wave" }, { anchor: "goodnight-wave" }),
       ]),
       person("kid", "f2", 0, 0.9, 180, [
         act("look", { target: at("par", "face"), cue: "seen", duration: 1 }),
+        act("gesture", { kind: "wave" }),
+        act("stand", { hold: 2.5, sway: 0 }),
+        act(
+          "flickOff",
+          { target: at("par", "shoulderLeft") },
+          {
+            sync: { of: "goodnight-turned", event: "end" },
+          },
+        ),
         act(
           "gesture",
-          { kind: "wave" },
-          // After her one-second look at him coming up the path.
-          { sync: { of: "goodnight-walk", event: "start", offset: 1.2 } },
+          { kind: "wave", hand: "left" },
+          {
+            sync: {
+              of: "goodnight-wave",
+              event: "strokeStart",
+              offset: 0.3,
+            },
+          },
         ),
-        act("stand", { hold: 2.5, sway: 0 }),
       ]),
     ],
-    [object("door", "createDoor", "hinged", 0, 1.25)],
-    // A goodnight hug of about three seconds (Nagy 2011).
-    [mutual("hug", { one: "par", other: "kid" }, { hold: 3 })],
+    [object("entryStep", "createKerb", "step", 0, 0.31, 0, 0, GOODNIGHT_STEP)],
   ),
   scene(
     {
-      id: "faint-in-the-heat",
-      title: "Feeling faint",
+      id: "carried-off",
+      title: "Carried off",
       summary:
-        "A guest feels faint in the heat and lies down; a helper kneels beside her until she comes round and then helps her up.",
+        "A guest wilts in the heat, and a firefighter hurries over and carries her off.",
       setting: "partner",
-      roles: { hlp: "helper", gst: "guest" },
+      roles: { fir: "firefighter", gst: "guest" },
       needs: [],
     },
-    "faint-in-the-heat",
+    "carried-off",
     [
-      person("hlp", "m2", 0, -4.5, 0, [
+      person("fir", "m2", 0, -4.5, 0, [
         act(
           "look",
           {
@@ -339,30 +325,37 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           { anchor: "faint-seen" },
         ),
-        act("hurry", { to: to(0.45, -0.1), face: 0 }),
-        // First aid checks breathing by looking along the chest for up to
-        // ten seconds (NHS), shortened to the beat the picture needs.
-        act("kneel", { kind: "both", hold: 0, rise: false }),
-        act("look", { target: at("gst", "sternum"), duration: 3 }),
-        act("look", { target: at("gst", "face"), duration: 2 }),
+        act("hurry", { to: to(0, 0) }),
+        act("comfort", { target: at("gst", "shoulderLeft") }),
+        act(
+          "walk",
+          { to: to(0, -5.5) },
+          {
+            anchor: "carry",
+            over: [
+              act("bearing", { carry: "overShoulder", of: "gst", hold: 6.5 }),
+            ],
+          },
+        ),
       ]),
       person("gst", "f1", 0, 0.35, 180, [
         act("fanSelf"),
         act("gesture", { kind: "touchFace", region: "forehead" }),
-        // A person who feels faint is laid on the back (British Red Cross).
-        act("lieDown", { kind: "supine", hold: 5 }),
-        act("look", { target: at("hlp", "face"), duration: 2 }),
+        act("wince"),
+        act(
+          "borne",
+          { partner: "fir", carry: "overShoulder", hold: 6.5, lift: 1 },
+          { sync: { of: "carry" } },
+        ),
       ]),
     ],
-    [],
-    [mutual("helpUp", { helper: "hlp", helped: "gst" }, { hand: "right" })],
   ),
   scene(
     {
       id: "judo-randori",
       title: "Judo randori",
       summary:
-        "Two judoka make the standing bow face to face, take their grips, and one throws the other with a shoulder throw.",
+        "Two judoka bow, loosen up and square off, and one throws the other with a shoulder throw.",
       setting: "partner",
       roles: { tor: "tori", uke: "uke" },
       needs: [],
@@ -372,20 +365,19 @@ export const SCENES_PARTNER: readonly IScene[] = [
     },
     "judo",
     [
-      // The standing bow (ritsurei) at about 30°, on the exact marks the
-      // staged grip needs: a walk in from the contest marks ends whole steps
-      // off them, beyond the sleeve's reach.
       person("tor", "m2", 0, -0.27, 8, [
-        act("gesture", { kind: "bow", depth: 30 }, { anchor: "judo-rei" }),
-        act("stand", { hold: 0.6, sway: 0 }),
+        act("gesture", { kind: "bow", depth: 30 }),
+        act("selfAction", { kind: "shoulderRoll" }),
+        act("selfAction", { kind: "neckRoll" }),
+        act("gesture", { kind: "squareShoulders" }),
+        act("stand", { hold: 1.5, sway: 0 }),
       ]),
       person("uke", "m1", 0.09, 0.27, 188, [
-        act(
-          "gesture",
-          { kind: "bow", depth: 30 },
-          { sync: { of: "judo-rei" } },
-        ),
-        act("stand", { hold: 0.6, sway: 0 }),
+        act("gesture", { kind: "bow", depth: 30 }),
+        act("selfAction", { kind: "neckRoll" }),
+        act("selfAction", { kind: "shoulderRoll" }),
+        act("gesture", { kind: "squareShoulders" }),
+        act("stand", { hold: 1.5, sway: 0 }),
       ]),
     ],
     // The tiles' tops are flush with the exchange's ground support plane.
@@ -420,7 +412,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       id: "wrestling-reset",
       title: "Wrestling reset",
       summary:
-        "One wrestler walks up to the other at the centre, they shake hands and drop into their stance; one shoots a single leg and is stopped.",
+        "Two wrestlers shake hands and crouch; one shoots a single leg and is stopped.",
       setting: "partner",
       roles: { red: "initiator", blue: "defender" },
       needs: [],
@@ -431,13 +423,15 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "exercise-grapple-singleLeg",
     [
       person("red", "m1", 0, -2, 0, [
+        act("bounce", { count: 7 }),
         act("walk", { to: to(0, -0.21), face: 0 }),
         act("handshake", { partner: "blue" }, { anchor: "wr-shake" }),
         act("crouch", { hold: 0.6 }),
         act("stand", { hold: 0.3, sway: 0 }),
       ]),
-      // On the exact mark the staged single leg needs.
       person("blue", "m2", -0.46, 0.82, 165, [
+        act("selfAction", { kind: "shoulderRoll" }),
+        act("selfAction", { kind: "neckRoll" }),
         act("handshake", { partner: "red" }, { sync: { of: "wr-shake" } }),
         act("crouch", { hold: 0.6 }),
         act("stand", { hold: 0.3, sway: 0 }),
@@ -486,7 +480,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           {
             anchor: "carry",
             over: [
-              act("bearing", { of: "hur", carry: "overShoulder", hold: 5.8 }),
+              act("bearing", { carry: "overShoulder", of: "hur", hold: 5.8 }),
             ],
           },
         ),
@@ -518,58 +512,50 @@ export const SCENES_PARTNER: readonly IScene[] = [
   ),
   scene(
     {
-      id: "riding-lesson",
-      title: "Walk, trot and canter",
+      id: "ride-out",
+      title: "Ride out",
       summary:
-        "A rider mounts from the near side, rides the horse on at the walk, the trot and the canter down the arena, comes back to the walk and halt, and dismounts.",
+        "A rider mounts a standing horse, looks out, waves, points ahead and cheers.",
       setting: "ride",
       roles: { rid: "rider" },
       needs: [],
       view: "side",
     },
-    "riding-lesson",
+    "ride",
     [
-      // At the horse's near (left) side, where a horse is mounted from.
       person("rid", "f1", 0, -0.6, 90, [
         act("sit", { seat: seat("horse") }),
         act(
           "ride",
+          { on: "horse", duration: 10 },
           {
-            on: "horse",
-            duration: LESSON_RIDE,
-            seat: "saddle",
-            feet: { left: "leftStirrup", right: "rightStirrup" },
-            hands: { left: "leftRein", right: "rightRein" },
-          },
-          {
-            until: { type: "anchor-event", of: "horse:course", event: "stop" },
+            over: [
+              act("look", {
+                target: {
+                  kind: "point",
+                  frame: "world",
+                  at: { x: 3, y: 2, z: 3 },
+                },
+                recruit: "head",
+                duration: 1.5,
+              }),
+              act("gesture", { kind: "wave", count: 3 }),
+              act("gesture", {
+                kind: "point",
+                target: {
+                  kind: "point",
+                  frame: "world",
+                  at: { x: 6, y: 1.5, z: -1 },
+                },
+                hold: 0.8,
+              }),
+              act("gesture", { kind: "cheer" }),
+            ],
           },
         ),
-        act("rise"),
       ]),
     ],
-    [
-      {
-        ...object("horse", "createHorse", undefined, 0, 0, 90),
-        course: {
-          at: LESSON_MOUNT,
-          // Each leg ends at its gait's speed: walk, trot, canter, trot, walk,
-          // halt. The horse takes the gait its speed calls for.
-          legs: [
-            { kind: "straight", length: 10 },
-            { kind: "straight", length: 22 },
-            { kind: "straight", length: 28 },
-            { kind: "straight", length: 10 },
-            { kind: "straight", length: 8 },
-            { kind: "straight", length: 3 },
-          ],
-          cruise: 5,
-          speeds: [1.6, 3.4, 5, 3.4, 1.6, 0],
-          acceleration: 1.2,
-          deceleration: 1.2,
-        },
-      },
-    ],
+    [object("horse", "createHorse", undefined, 0, 0, 90)],
   ),
   scene(
     {
@@ -753,6 +739,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       person("w4", "f2", -2.5, 1, 0, [
         act("carry", { to: to(-2.5, 1.8), kind: "twoHands" }),
         act("carryOnHip", { to: to(-2.5, 2.5) }),
+        act("toss", { target: at("w3", "sternum") }),
         act("walk", { to: to(-2.5, 1.3) }),
         act("haul", { to: to(-2.5, 2.2) }),
         act("gesture", { kind: "touchFace", region: "forehead" }),

@@ -2,79 +2,85 @@ import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SceneTakes } from "./SceneTakes";
 
-const { act, at, person, scene, to }: typeof SceneBuild = SceneBuild;
+const { at, to }: typeof SceneBuild = SceneBuild;
 
-/**
- * A greeting in the order Kendon and Ferber (1973) describe it: sighting, a
- * distant salutation, the approach, a close salutation, then a step back to
- * personal distance (Hall's 0.46 to 1.2 m) for the talk. The handshake is the
- * greeting form of the `handshake` law (Tagne et al. 2016, two pumps), its
- * eye contact held throughout (Chaplin et al. 2000, J Pers Soc Psychol
- * 79:110). A third friend is sighted, waves from social distance and joins.
- */
-const MEETING: IScene = scene(
-  {
-    id: "meeting",
-    title: "Meeting in a square",
-    summary:
-      "Two friends spot each other across a square, wave, close the distance and shake hands; a third waves from the edge of the square and joins the talk.",
-    setting: "everyday",
-    roles: { ana: "friend", ben: "friend", cal: "friend" },
-    needs: [],
-    featured: 1,
-  },
-  "meeting",
-  [
-    person("ana", "f1", 0, -1.6, 0, [
-      // Sighting and the distant salutation.
-      act("stand", { hold: 1 }),
-      act("look", { target: at("ben", "face"), cue: "seen", duration: 0.8 }),
-      act("gesture", { kind: "wave" }, { anchor: "mt-wave" }),
-      // The approach, then the close salutation.
-      act("walk", { to: to(0, 1.25) }),
-      act("stand", { hold: 0.4 }),
-      act("handshake", { partner: "ben" }, { anchor: "mt-shake" }),
-      // One step back, out of the handshake's reach to a talking distance.
-      act("step", { direction: "back", steps: 1 }),
-      act("gesture", { kind: "palmsUp" }),
-      act(
-        "look",
-        { target: at("cal", "face"), cue: "signal", duration: 1 },
-        { anchor: "mt-look" },
-      ),
-      act("gesture", { kind: "nod" }),
-      act("stand", { hold: 0.6 }),
-    ]),
-    // Each synced action follows a stand long enough for the sync to cut it,
-    // so the performer waits in a living stance rather than a frozen one.
-    person("ben", "m1", 0, 2.2, 180, [
-      act("look", { target: at("ana", "face"), cue: "seen", duration: 0.8 }),
-      act("stand", { hold: 4 }),
-      act(
-        "gesture",
-        { kind: "wave" },
-        { sync: { of: "mt-wave", event: "start", offset: 0.4 } },
-      ),
-      act("stand", { hold: 5 }),
-      act(
-        "handshake",
-        { partner: "ana" },
-        { sync: { of: "mt-shake", event: "clasp", align: "clasp" } },
-      ),
-      act("gesture", { kind: "nod" }),
-      act("look", { target: at("cal", "face"), cue: "signal", duration: 1 }),
-      act("gesture", { kind: "raiseHand" }),
-      act("gesture", { kind: "palmsUp" }),
-      act("gesture", { kind: "nod" }),
-    ]),
-    person("cal", "m2", 2.4, -1.5, 0, [
-      act("checkPhone", { hold: 1.5 }),
-      act("approach", { target: at("ben", "face"), at: "social" }),
-      act("stand", { hold: 7 }),
-      act(
-        "gesture",
-        { kind: "wave" },
+const MEETING: SceneBuild.Composition = {
+  version: 1,
+  seed: "meeting",
+  performers: [
+    {
+      subject: "ana",
+      body: "f1",
+      x: 0,
+      z: -0.6,
+      yaw: 0,
+      proficiency: "trained",
+      actions: [
+        { name: "walk", params: { to: to(0, 1.25) } },
+        { name: "stand", params: { hold: 0.6 } },
         {
+          name: "handshake",
+          params: { partner: "ben" },
+          anchor: "mt-shake",
+        },
+        { name: "gesture", params: { kind: "palmsUp" } },
+        { name: "highFive", params: { partner: "ben" } },
+        {
+          name: "look",
+          params: { target: at("cal", "face"), cue: "signal", duration: 1 },
+          anchor: "mt-look",
+        },
+        { name: "gesture", params: { kind: "wave" } },
+        { name: "gesture", params: { kind: "nod" } },
+        { name: "gesture", params: { kind: "palmsUp" } },
+        { name: "stand", params: { hold: 0.6 } },
+      ],
+    },
+    {
+      subject: "ben",
+      body: "m1",
+      x: 0,
+      z: 2.2,
+      yaw: 180,
+      proficiency: "trained",
+      actions: [
+        { name: "look", params: { target: at("ana", "face"), duration: 0.8 } },
+        { name: "gesture", params: { kind: "nod" } },
+        { name: "stand", params: { hold: 2 } },
+        {
+          name: "handshake",
+          params: { partner: "ana" },
+          sync: { of: "mt-shake", event: "clasp", align: "clasp" },
+        },
+        { name: "gesture", params: { kind: "nod" } },
+        { name: "highFive", params: { partner: "ana" } },
+        { name: "gesture", params: { kind: "shrug" } },
+        {
+          name: "look",
+          params: { target: at("cal", "face"), cue: "signal", duration: 1 },
+        },
+        { name: "gesture", params: { kind: "raiseHand" } },
+        { name: "gesture", params: { kind: "nod" } },
+        { name: "gesture", params: { kind: "shrug" } },
+      ],
+    },
+    {
+      subject: "cal",
+      body: "m2",
+      x: 2.4,
+      z: -1.5,
+      yaw: 0,
+      proficiency: "trained",
+      actions: [
+        { name: "checkPhone", params: { hold: 1.5 } },
+        {
+          name: "approach",
+          params: { target: at("ben", "face"), at: "social" },
+        },
+        { name: "stand", params: { hold: 3 } },
+        {
+          name: "gesture",
+          params: { kind: "wave" },
           sync: {
             of: "mt-look",
             event: "start",
@@ -82,13 +88,17 @@ const MEETING: IScene = scene(
             offset: -0.2,
           },
         },
-      ),
-      act("rest", { left: "pocket", right: "hip", hold: 1.4 }),
-      act("gesture", { kind: "palmsUp" }),
-      act("gesture", { kind: "nod" }),
-    ]),
+        {
+          name: "rest",
+          params: { left: "pocket", right: "hip", hold: 1.4 },
+        },
+        { name: "gesture", params: { kind: "palmsUp" } },
+        { name: "gesture", params: { kind: "nod" } },
+      ],
+    },
   ],
-);
+  mutuals: [],
+};
 
 const FALL: SceneBuild.Composition = {
   version: 1,
@@ -166,50 +176,25 @@ const LINEUP: SceneBuild.Composition = {
   mutuals: [],
 };
 
-/**
- * A pedestrian reading her phone as she walks, after Schabrun et al. 2014
- * ("Texting and walking", PLoS One 9:e84312): slower, the head flexed over
- * the screen and the steps less straight. She looks up late at a man coming
- * the other way, stops short, steps aside with a raised hand for sorry and
- * walks on; he has slowed and holds his line.
- */
-const TEXTING_WALK: IScene = scene(
-  {
-    id: "texting-walk",
-    title: "Walking and reading",
-    summary:
-      "A woman walks along reading her phone, head down and slow, looks up at the last moment at a man coming the other way, stops short, steps aside with a raised hand for sorry, and walks on.",
-    setting: "everyday",
-    roles: { tex: "pedestrian on her phone", pas: "passer-by" },
-    needs: [],
-  },
-  "texting-walk",
-  [
-    person("tex", "f2", 0, -2.4, 0, [
-      act("readingWalk", { to: to(0, 1.1) }),
-      act("look", {
-        target: { kind: "point", at: { x: 0.1, y: 1.6, z: 2.4 }, frame: "world" },
-        cue: "seen",
-        duration: 0.6,
-      }),
-      act("wince"),
-      act("step", { direction: "left", steps: 1 }),
-      act("gesture", { kind: "raiseHand" }),
-      act("readingWalk", { to: to(0.5, 4.2) }),
-    ]),
-    person("pas", "m1", -0.05, 4.4, 180, [
-      act("walk", { to: to(-0.05, 2.4), pace: "slow" }),
-      act("stand", { hold: 2.6 }),
-      act("gesture", { kind: "nod" }),
-      act("walk", { to: to(-0.05, -2.2) }),
-    ]),
-  ],
-);
-
 /** The everyday scenes master's vocabulary plays. */
 export const SCENES_EVERYDAY: readonly IScene[] = [
-  MEETING,
-  TEXTING_WALK,
+  {
+    id: "meeting",
+    title: "Meeting in a square",
+    summary:
+      "Two friends shake hands and high-five; a third walks over, waves and joins the chat.",
+    setting: "everyday",
+    cast: [
+      { subject: "ana", role: "friend" },
+      { subject: "ben", role: "friend" },
+      { subject: "cal", role: "passer-by" },
+    ],
+    composition: MEETING,
+    takes: SceneTakes.of(MEETING),
+    camera: { view: "three-quarter" },
+    needs: [],
+    featured: 1,
+  },
   {
     id: "fall-and-rise",
     title: "A fall",

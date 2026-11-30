@@ -11,7 +11,7 @@ export const LANDING_RAIL: readonly string[] = [
   "frontSalto",
   "backSalto",
   "warriorTwo",
-  "spike",
+  "burpee",
   "dodge",
   "kettlebellSwing",
   "goalkeeperDiveLeft",
