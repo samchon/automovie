@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionCourse } from "@automovie/interface";
 
-import { MotionCourseFailure } from "./motionCourseFailure";
+import { MotionCourseFailure } from "./MotionCourseFailure";
 
 /*
  * Run a planner and turn its first defect (`refuseCourse`) into the failure

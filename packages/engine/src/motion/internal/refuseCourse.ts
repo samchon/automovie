@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionCourse } from "@automovie/interface";
 
-import { MotionCourseFailure } from "./motionCourseFailure";
+import { MotionCourseFailure } from "./MotionCourseFailure";
 
 /*
  * Raise a course defect, which `catchCourse` turns into the plan's failure at
