@@ -9,13 +9,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSupportCarry,
   IAutoMovieMotionHumanWalkFacing,
-  IAutoMovieMotionHumanWalkGait,
-  IAutoMovieMotionHumanWalkParams,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -23,13 +18,11 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { walk } from "../../compose/locomotion/walk";
 import { walkPaced } from "../../compose/locomotion/walkPaced";
 import type { walkStation } from "../../compose/locomotion/walkStation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { humanTravelLeafHolds } from "./humanTravelLeafHolds";
@@ -220,12 +213,20 @@ export namespace humanTravelLeafWalk {
         entry.posture.yaw,
       ),
     };
-    const walked: walkStation.IPlan = levelled(context, {
-      to: last.at,
-      ...(way.length === 0 ? {} : { via: way }),
-      facing,
-      armSwing: 0,
-    });
+    // The walk keeps the level its entry stands on (`walkLevelSupport`), a
+    // raised sill included.
+    const walked: walkStation.IPlan = AutoMovieMotionHumanStep.gait(
+      {
+        ...context,
+        params: {
+          to: last.at,
+          ...(way.length === 0 ? {} : { via: way }),
+          facing,
+          armSwing: 0,
+        },
+      },
+      { gait: walk.walking(walk.FROUDE.normal) },
+    );
 
     // The person drives the door, so the walk keeps pace with it, not behind
     // it: at each second the body has gone the share of its way the stance
@@ -338,120 +339,6 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const HIPS: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
   ["hips"],
 );
-
-/*
- * The walk planned on the level the entry's feet stand on. The floor gait
- * plans on the ground at height zero, so a person standing on a raised floor
- * the performance does not model (a sill above the street, a stage) is
- * lowered by that floor's height, walked there, and raised back, postures and
- * ground contacts alike, as `walkLevelSupport` does for a fixed level prop: the
- * entry's loaded soles give the height (`HumanSupportFrame.floor`), less the
- * height a flat foot's sole sockets stand above its floor.
- */
-function levelled(
-  context: IAutoMovieMotionHumanActionContext,
-  params: IAutoMovieMotionHumanWalkParams,
-): walkStation.IPlan {
-  const gait: IAutoMovieMotionHumanWalkGait = walk.walking(walk.FROUDE.normal);
-  const entry: IAutoMovieMotionHumanEntryState = context.entry;
-  const flat: number = Math.min(
-    ...HumanFoot.SOCKETS.map(
-      (socket: IAutoMovieMotionHumanFoot.Socket): number =>
-        HumanFoot.point(context.body, "left", socket, {
-          ankle: { x: 0, y: context.body.measure.ankleHeight, z: 0 },
-          rotation: HumanFoot.rotation(0, 0),
-        }).y,
-    ),
-  );
-  const height: number = HumanSupportFrame.floor(context.body, entry) - flat;
-  if (Math.abs(height) < 0.01)
-    return AutoMovieMotionHumanStep.gait({ ...context, params }, { gait });
-  function shift(dy: number): IAutoMovieMotionHumanSupportCarry.ICarry {
-    return {
-      point: (p: IAutoMovieVector3): IAutoMovieVector3 => ({
-        ...p,
-        y: p.y + dy,
-      }),
-      turn: AutoMovieEngineQuaternion.identity(),
-      yaw: 0,
-    };
-  }
-  const lower: IAutoMovieMotionHumanSupportCarry.ICarry = shift(-height);
-  const raise: IAutoMovieMotionHumanSupportCarry.ICarry = shift(height);
-  const local: walkStation.IPlan = AutoMovieMotionHumanStep.gait(
-    {
-      ...context,
-      params: {
-        ...params,
-        to: lower.point(params.to),
-        ...(params.via === undefined
-          ? {}
-          : { via: params.via.map(lower.point) }),
-      },
-      entry: {
-        ...entry,
-        posture: HumanSupportCarry.posture(lower, entry.posture),
-        pose:
-          entry.pose.root === undefined || entry.pose.root === null
-            ? entry.pose
-            : {
-                ...entry.pose,
-                root: {
-                  ...entry.pose.root,
-                  translation: lower.point(entry.pose.root.translation),
-                },
-              },
-        feet: {
-          left: {
-            ...entry.feet.left,
-            ankle: lower.point(entry.feet.left.ankle),
-          },
-          right: {
-            ...entry.feet.right,
-            ankle: lower.point(entry.feet.right.ankle),
-          },
-        },
-        supports: entry.supports.map(
-          (
-            contact: IAutoMovieMotionHumanEntryState.ISupport,
-          ): IAutoMovieMotionHumanEntryState.ISupport =>
-            contact.support.kind === "ground" &&
-            contact.support.height !== undefined
-              ? {
-                  ...contact,
-                  support: {
-                    kind: "ground",
-                    height: contact.support.height - height,
-                  },
-                }
-              : contact,
-        ),
-      },
-    },
-    { gait },
-  );
-  return {
-    ...local,
-    contacts: local.contacts.map(
-      (
-        window: IAutoMovieMotionHumanContactWindow,
-      ): IAutoMovieMotionHumanContactWindow =>
-        window.support.kind === "ground"
-          ? {
-              ...window,
-              support: {
-                kind: "ground",
-                height: height + (window.support.height ?? 0),
-              },
-            }
-          : window,
-    ),
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture =>
-      HumanSupportCarry.posture(raise, local.posture(...args)),
-  };
-}
 
 /*
  * A paced walk laid over the act: its postures held on its last one after it

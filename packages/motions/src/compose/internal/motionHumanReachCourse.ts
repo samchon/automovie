@@ -427,10 +427,9 @@ export namespace motionHumanReachCourse {
 
   /*
    * Whether a target lies on a performer, the acting one's own body included,
-   * whose pose moves it on its own. A goal leaving its tracking unstated reads
-   * such a target at every second, as it reads one on a prop that moves on
-   * its own (`effectorFrame`); the reach's recourse also reads this to pass
-   * over goals on the acting body, which the posture beneath them moves.
+   * whose pose moves it on its own. The reach's recourse reads this to pass
+   * over goals on the acting body, which the posture beneath them moves; a
+   * goal's reading follows `tracked`.
    * Parameter context: The occurrence's context.
    * Parameter target: The target.
    * Returns: Whether it is live.
@@ -444,6 +443,25 @@ export namespace motionHumanReachCourse {
       entity !== undefined &&
       (entity === context.subject || performs(context, entity))
     );
+  }
+
+  /*
+   * Whether a target is read at every second when its tracking is unstated
+   * (`IAutoMovieMotionGoal.track`): one on an entity that moves on its own,
+   * a performer (`live`) or a prop with its own motion
+   * (`IAutoMovieMotionHumanProp.motion`: a vehicle on its course, a lift, a
+   * scene-animated door), whatever is laid on it, a grip on its handle, a
+   * palm on its panel, a foot on its deck or a path traced on it. Any other
+   * target is read once, at the opening of the window that holds it.
+   * Parameter context: The occurrence's context.
+   * Parameter target: The target.
+   * Returns: Whether it is read at every second.
+   */
+  export function tracked(
+    context: IAutoMovieMotionHumanActionContext,
+    target: IAutoMovieMotionFrameTarget,
+  ): boolean {
+    return live(context, target) || moving(context, target);
   }
 
   /*
@@ -498,8 +516,7 @@ function effectorFrame(
   const goal: IAutoMovieMotionHumanEffectorGoal = props.goal;
   const live: boolean =
     goal.track === undefined
-      ? motionHumanReachCourse.live(context, goal.target) ||
-        followsPropMotion(context, goal)
+      ? motionHumanReachCourse.tracked(context, goal.target)
       : goal.track === "live";
   const partner: string | undefined = motionHumanReachCourse.partner(
     context,
@@ -570,20 +587,17 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /*
- * Whether a goal's target lies on a prop that moves on its own
- * (`IAutoMovieMotionHumanProp.motion`: a vehicle on its course, a lift, a
- * scene-animated door), which a goal leaving its tracking unstated reads at
- * every second (`IAutoMovieMotionGoal.track`), whatever effector it lays on
- * it: a grip on the handle, a palm on the panel, a foot on the deck. Its
- * authored motion supplies the frame before any grip or carry can supply one
- * (`HumanPerformanceHold`) and prevents a rest certificate
- * (`HumanPerformanceRest`). The goal's bound offset stays local to the target.
+ * Whether a target lies on a prop that moves on its own
+ * (`IAutoMovieMotionHumanProp.motion`). Its authored motion supplies the frame
+ * before any grip or carry can supply one (`HumanPerformanceHold`) and
+ * prevents a rest certificate (`HumanPerformanceRest`), so a goal's bound
+ * offset stays local to the target and is carried by that motion.
  */
-function followsPropMotion(
+function moving(
   context: IAutoMovieMotionHumanActionContext,
-  goal: IAutoMovieMotionHumanEffectorGoal,
+  target: IAutoMovieMotionFrameTarget,
 ): boolean {
-  const entity: string | undefined = entityOf(context, goal.target);
+  const entity: string | undefined = entityOf(context, target);
   if (entity === undefined) return false;
   try {
     return context.prop(entity).prop.motion !== undefined;

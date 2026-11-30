@@ -55,17 +55,18 @@ export namespace AutoMovieMotionHumanStep {
    * or `AutoMovieMotionHumanBase.travel` to place travel on an act's phased
    * clock. The command returns a complete `IAutoMovieMotionHumanActionPlan`.
    * Return it directly from `IAutoMovieMotionHumanActionLaw.plan`. For a law
-   * composed of phases, a base and parts, use `AutoMovieMotionHumanAuthoring.law`.
-   * Use `AutoMovieMotionHumanGait.walk` or `.run` to inherit the stock pace and
-   * style controls.
+   * composed of phases, a base and parts, use
+   * `AutoMovieMotionHumanAuthoring.law`. Use `AutoMovieMotionHumanGait.walk` or
+   * `.run` to inherit the stock pace and style controls.
    *
-   * The destination and waypoints are in world metres. With `on`, they
-   * are read where that support stands at the action's start and the feet
-   * travel with the support. Specify the gait speed as a dimensionless Froude
-   * number and the step length and swing lift in hip heights. Specify
-   * `armSwing` in [0, 2], `stride` in [0.6, 1.3] and `elbows` in degrees in
-   * [0, 30]; the defaults are 1, 1 and 0 respectively. The plan's toe-offs,
-   * heel strikes and contact windows keep
+   * The destination and waypoints are in world metres. With `on`, they are read
+   * where that support stands at the action's start and the feet travel with
+   * the support. Without it, the walk keeps the level of the ground its entry
+   * stands on, a raised floor the performance does not model included. Specify
+   * the gait speed as a dimensionless Froude number and the step length and
+   * swing lift in hip heights. Specify `armSwing` in [0, 2], `stride` in [0.6,
+   * 1.3] and `elbows` in degrees in [0, 30]; the defaults are 1, 1 and 0
+   * respectively. The plan's toe-offs, heel strikes and contact windows keep
    * one clock with the displayed posture. Skill and seed vary the free step
    * timing. Set `gait.called` to keep the planned step period unless a cadence
    * track supplies its own phase correction. In a neutral straight gait, that
@@ -99,9 +100,9 @@ export namespace AutoMovieMotionHumanStep {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on a scale outside its
    *   stated range or on an infeasible cadence. Use valid scales or a beat
    *   track the gait can follow. `reach` on `path` when a route is blocked.
-   *   Pass through a larger opening or go around the obstacle. `base` on
-   *   `on` when a support moves faster than the approach. Slow the support or
-   *   use a faster gait.
+   *   Pass through a larger opening or go around the obstacle. `base` on `on`
+   *   when a support moves faster than the approach. Slow the support or use a
+   *   faster gait.
    */
   export function gait(
     context: IAutoMovieMotionHumanActionContext<
@@ -110,7 +111,10 @@ export namespace AutoMovieMotionHumanStep {
     props: IAutoMovieMotionHumanStep.IGait,
   ): IAutoMovieMotionHumanActionPlan {
     const support: string | undefined = props.on?.prop;
-    if (support === undefined) return walkLocomote(context, props.gait);
+    if (support === undefined)
+      return walkLevelSupport(context, undefined, (given) =>
+        walkLocomote(given, props.gait),
+      );
     const planned: IAutoMovieMotionHumanActionPlan = walkLevelSupport(
       { ...context, entry: HumanSupportCarry.entry(context, support) },
       support,
@@ -172,23 +176,23 @@ export namespace AutoMovieMotionHumanStep {
    * Walks to a root frame in whole steps between two instants of the act and
    * stands on its arrival, facing the frame's heading.
    *
-   * Use it for a few steps inside an act whose base is otherwise in place: to
-   * a counter before a reach, back from a door, to the stance
-   * {@link stance} chose. For the act's whole base crossing the floor, use
-   * `AutoMovieMotionHumanBase.travel`; for fighting footwork,
-   * {@link shuffle}; for one push's catch, {@link capture}.
+   * Use it for a few steps inside an act whose base is otherwise in place: to a
+   * counter before a reach, back from a door, to the stance {@link stance}
+   * chose. For the act's whole base crossing the floor, use
+   * `AutoMovieMotionHumanBase.travel`; for fighting footwork, {@link shuffle};
+   * for one push's catch, {@link capture}.
    *
-   * The target is read once, at `from`; its position is where the root
-   * arrives on the floor and its heading (+Z) the facing. The steps are the
-   * walk planner's from the act's entry: a normal step of `step.length` of
-   * stature, the first and last shortened, each foot rolling over its heel,
-   * flat foot and forefoot with its contact fixed on the floor and swinging
-   * clear between footprints, the weight on the landing foot before the
-   * trailing foot lifts. The part claims the root and both legs from `from` to
-   * the act's end and holds the arrival stance after the last step; the arms
-   * stay free for other parts. Its contacts are each foot's plants and its
-   * events the walk's numbered toe-offs and heel strikes, shifted into the
-   * window. Skill and seed vary the step timing as the walk does.
+   * The target is read once, at `from`; its position is where the root arrives
+   * on the floor and its heading (+Z) the facing. The steps are the walk
+   * planner's from the act's entry: a normal step of `step.length` of stature,
+   * the first and last shortened, each foot rolling over its heel, flat foot
+   * and forefoot with its contact fixed on the floor and swinging clear between
+   * footprints, the weight on the landing foot before the trailing foot lifts.
+   * The part claims the root and both legs from `from` to the act's end and
+   * holds the arrival stance after the last step; the arms stay free for other
+   * parts. Its contacts are each foot's plants and its events the walk's
+   * numbered toe-offs and heel strikes, shifted into the window. Skill and seed
+   * vary the step timing as the walk does.
    *
    * Source: step length as a share of stature (Grieve and Gear 1966; Murray,
    * Drought and Kory 1964); the stance rockers (Perry and Burnfield, Gait
@@ -197,10 +201,10 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context.
    * @param props The phases, the target and the window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `target` when the entry
-   *   has no planted foot (fix: enter standing); `parameter` on `to` when the
-   *   steps outlast the window, with the earliest feasible second (fix:
-   *   lengthen the window or step nearer).
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `target` when the entry has
+   *   no planted foot (fix: enter standing); `parameter` on `to` when the steps
+   *   outlast the window, with the earliest feasible second (fix: lengthen the
+   *   window or step nearer).
    */
   export function toward<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -213,25 +217,25 @@ export namespace AutoMovieMotionHumanStep {
 
   /**
    * Catches a push with capture steps: when the impulse carries the
-   * extrapolated centre of mass outside the support, the feet step to where
-   * it can be caught; when the base absorbs it, nothing moves.
+   * extrapolated centre of mass outside the support, the feet step to where it
+   * can be caught; when the base absorbs it, nothing moves.
    *
-   * Use it for a shove, a bump in a crowd or a lurch the body recovers from
-   * on its feet. For a push the body cannot recover from, a fall law; to keep
-   * the centre over the feet without stepping, `AutoMovieMotionHumanBalance`.
+   * Use it for a shove, a bump in a crowd or a lurch the body recovers from on
+   * its feet. For a push the body cannot recover from, a fall law; to keep the
+   * centre over the feet without stepping, `AutoMovieMotionHumanBalance`.
    *
-   * The impulse (newton-seconds, world) acts at `at` on the entry stance,
-   * which must stand on both feet. The engine's balance outcome reads it on
-   * the body's own mass, centre and support: the extrapolated centre
-   * `x + v / omega` against the support and the capture point, the step
-   * length `step.length`, the margin `balance.margin` and a reach of the
-   * walk's longest step. Each capture step swings one foot from `at` on, one
-   * per `step.period`, the foot nearer the first landing first and then
-   * alternating, on a minimum-jerk parabola clearing `step.clearance`; the
-   * root follows the mean of the ankles and keeps its height. The events
+   * The impulse (newton-seconds, world) acts at `at` on the entry stance, which
+   * must stand on both feet. The engine's balance outcome reads it on the
+   * body's own mass, centre and support: the extrapolated centre `x + v /
+   * omega` against the support and the capture point, the step length
+   * `step.length`, the margin `balance.margin` and a reach of the walk's
+   * longest step. Each capture step swings one foot from `at` on, one per
+   * `step.period`, the foot nearer the first landing first and then
+   * alternating, on a minimum-jerk parabola clearing `step.clearance`; the root
+   * follows the mean of the ankles and keeps its height. The events
    * `capture<k>` mark each landing; the contacts are each foot's plants. The
-   * defaults read are reported. Skill and seed change nothing here: the
-   * outcome is the push's.
+   * defaults read are reported. Skill and seed change nothing here: the outcome
+   * is the push's.
    *
    * Source: the extrapolated centre of mass and the margin of stability (Hof,
    * Gazendam and Sinke 2005); the capture point (Pratt et al. 2006).
@@ -241,8 +245,8 @@ export namespace AutoMovieMotionHumanStep {
    * @returns The part: no primitive when the base absorbs the push.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `impulse` when the entry
    *   does not stand on both feet, or when the push is beyond capture
-   *   (feasible: the impulse the steps catch; fix: a fall, or a smaller
-   *   push); `parameter` on `at` when the steps outlast the act.
+   *   (feasible: the impulse the steps catch; fix: a fall, or a smaller push);
+   *   `parameter` on `at` when the steps outlast the act.
    */
   export function capture<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -270,22 +274,22 @@ export namespace AutoMovieMotionHumanStep {
   }
 
   /**
-   * Chooses the base pose for a set of goals: the first candidate, in the
-   * order given, whose stance brings every goal within reach.
+   * Chooses the base pose for a set of goals: the first candidate, in the order
+   * given, whose stance brings every goal within reach.
    *
    * Use it before a reach whose goals may lie beyond the standing body (a
    * shelf, a far handle, a pair of goals apart). Then walk to the chosen root
-   * with {@link toward} when the candidate is `step`. For one goal's reach
-   * with a lean, `AutoMovieMotionHumanReach.measure` alone.
+   * with {@link toward} when the candidate is `step`. For one goal's reach with
+   * a lean, `AutoMovieMotionHumanReach.measure` alone.
    *
    * Each goal is measured from the entry at the act's start
-   * (`AutoMovieMotionHumanReach.measure`): a hand, held prop or arm effector
-   * on its arm, a foot or knee on its leg. `stay` holds when no goal needs a
-   * step (a lean may close it); its root is the entry's. `step` is one
-   * adjustment step of at most `step.length`: the root moves along the
-   * goals' needed steps, weighted by each, far enough that every goal's
-   * needed step is covered along its own direction; its heading is the
-   * entry's. Skill and seed change nothing here.
+   * (`AutoMovieMotionHumanReach.measure`): a hand, held prop or arm effector on
+   * its arm, a foot or knee on its leg. `stay` holds when no goal needs a step
+   * (a lean may close it); its root is the entry's. `step` is one adjustment
+   * step of at most `step.length`: the root moves along the goals' needed
+   * steps, weighted by each, far enough that every goal's needed step is
+   * covered along its own direction; its heading is the entry's. Skill and seed
+   * change nothing here.
    *
    * Source: base pose selection for reaching (Vahrenkamp, Asfour and Dillmann
    * 2013); step length as a share of stature (Grieve and Gear 1966).
@@ -302,10 +306,8 @@ export namespace AutoMovieMotionHumanStep {
     props: IAutoMovieMotionHumanStep.IStanceProps,
   ): IAutoMovieMotionHumanStep.IStance {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      entry.yaw,
-    );
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, entry.yaw);
     const needs: INeed[] = props.goals.map(
       (goal: IAutoMovieMotionHumanEffectorGoal): INeed => {
         const limb: IAutoMovieMotionHumanReach.Limb = limbOf(
@@ -331,7 +333,9 @@ export namespace AutoMovieMotionHumanStep {
         return {
           step: measured.step,
           direction:
-            length === 0 ? { x: 0, y: 0, z: 0 } : { x: dx / length, y: 0, z: dz / length },
+            length === 0
+              ? { x: 0, y: 0, z: 0 }
+              : { x: dx / length, y: 0, z: dz / length },
         };
       },
     );
@@ -352,12 +356,19 @@ export namespace AutoMovieMotionHumanStep {
       const norm: number = Math.hypot(sum.x, sum.z);
       if (norm === 0)
         return { candidate, root: { position: entry.root, rotation } };
-      const along: IAutoMovieVector3 = { x: sum.x / norm, y: 0, z: sum.z / norm };
+      const along: IAutoMovieVector3 = {
+        x: sum.x / norm,
+        y: 0,
+        z: sum.z / norm,
+      };
       let distance: number = 0;
       let covered: boolean = true;
       for (const need of needs) {
         if (need.step === 0) continue;
-        const cosine: number = AutoMovieEngineVector3.dot(along, need.direction);
+        const cosine: number = AutoMovieEngineVector3.dot(
+          along,
+          need.direction,
+        );
         if (cosine <= 0) {
           covered = false;
           break;
@@ -368,7 +379,11 @@ export namespace AutoMovieMotionHumanStep {
         return {
           candidate,
           root: {
-            position: AutoMovieEngineVector3.addScaled(entry.root, along, distance),
+            position: AutoMovieEngineVector3.addScaled(
+              entry.root,
+              along,
+              distance,
+            ),
             rotation,
           },
         };
@@ -394,33 +409,33 @@ export namespace AutoMovieMotionHumanStep {
    * mid-delivery to mid-return. For travel to a place in walking steps use
    * {@link toward}.
    *
-   * Result: every step moves the stance rigidly: each foot's place turned
-   * about the pivot's ball (or the middle of the ankles) by `turn` and moved
-   * by `travel`; on a last step that changes `lead`, each foot lands on the
-   * mirror, across the facing through the stance's middle, of the other
-   * foot's place. A moving foot goes from place to place on minimum-jerk
-   * progress over its window, repeated `count` times back to back, and holds
-   * its last place to the end of the act. A stepping foot is lifted on a
-   * parabola peaking at `step.clearance`; a dragged foot slides on the floor;
-   * a pivot foot turns about its ball. The root is carried by the mean of the
-   * two ankles' displacement and turned with the stance, a `warp`-stage
-   * modifier added over whatever places it (the entry, a flight's arc), so
-   * the pelvis stays over the base. Each foot's plants are contact windows between its
-   * swings; a foot that stays or pivots bears throughout, and a dragged foot
-   * bears no plant while it slides. The events `step<k>` close each step.
+   * Result: every step moves the stance rigidly: each foot's place turned about
+   * the pivot's ball (or the middle of the ankles) by `turn` and moved by
+   * `travel`; on a last step that changes `lead`, each foot lands on the
+   * mirror, across the facing through the stance's middle, of the other foot's
+   * place. A moving foot goes from place to place on minimum-jerk progress over
+   * its window, repeated `count` times back to back, and holds its last place
+   * to the end of the act. A stepping foot is lifted on a parabola peaking at
+   * `step.clearance`; a dragged foot slides on the floor; a pivot foot turns
+   * about its ball. The root is carried by the mean of the two ankles'
+   * displacement and turned with the stance, a `warp`-stage modifier added over
+   * whatever places it (the entry, a flight's arc), so the pelvis stays over
+   * the base. Each foot's plants are contact windows between its swings; a foot
+   * that stays or pivots bears throughout, and a dragged foot bears no plant
+   * while it slides. The events `step<k>` close each step.
    *
-   * An entry foot an interrupted step left in the air moves first and lands
-   * at the height the other foot bears at.
+   * An entry foot an interrupted step left in the air moves first and lands at
+   * the height the other foot bears at.
    *
-   * Refusals: `parameter` on a step that neither travels, turns, changes
-   * lead nor lands an airborne foot (axis `travel`); a free foot without a pivot (axis `free`); a pivot
-   * with travel or a lead change (axis `pivot`);
-   * a first foot that is the pivot (axis `first`); a first foot that does not
-   * land after it lifts (axis `to`); a follow that does not end after it
-   * starts (axis `follow.to`); a trailing step that lifts before the first
-   * foot lands or a drag that starts before the first foot lifts (axis
-   * `follow.from`); a count that is not a whole number of at least 1, or steps
-   * that outlast the phases (axis `count`).
+   * Refusals: `parameter` on a step that neither travels, turns, changes lead
+   * nor lands an airborne foot (axis `travel`); a free foot without a pivot
+   * (axis `free`); a pivot with travel or a lead change (axis `pivot`); a first
+   * foot that is the pivot (axis `first`); a first foot that does not land
+   * after it lifts (axis `to`); a follow that does not end after it starts
+   * (axis `follow.to`); a trailing step that lifts before the first foot lands
+   * or a drag that starts before the first foot lifts (axis `follow.from`); a
+   * count that is not a whole number of at least 1, or steps that outlast the
+   * phases (axis `count`).
    *
    * Variation: none of its own; the phases time the windows.
    *
@@ -455,20 +470,20 @@ export namespace AutoMovieMotionHumanStep {
   }
 
   /**
-   * How long a flight of stairs takes to climb at the body's stair cadence:
-   * the steps the pattern takes and their seconds, and the settle on the last
+   * How long a flight of stairs takes to climb at the body's stair cadence: the
+   * steps the pattern takes and their seconds, and the settle on the last
    * tread.
    *
-   * Use it to lay out the phases of an act that climbs with {@link climb}:
-   * the climb's phase lasts `seconds` and the settle after it `settle`.
+   * Use it to lay out the phases of an act that climbs with {@link climb}: the
+   * climb's phase lasts `seconds` and the settle after it `settle`.
    *
-   * Result: step over step takes one step per tread and a last step that
-   * brings the trailing foot to the last tread; step by step takes two steps
-   * per tread. Each step lasts `60 / 90` seconds at the reference hip height,
-   * 90 steps a minute (Mian, Narici, Minetti and Baltzopoulos 2007, Gait
-   * Posture 26:463), scaled by the square root of the hip height (dynamic
-   * similarity, Alexander 1984). The settle is `stairs.settle` steps. Skill
-   * and seed change nothing here; the phases' manner varies the timing.
+   * Result: step over step takes one step per tread and a last step that brings
+   * the trailing foot to the last tread; step by step takes two steps per
+   * tread. Each step lasts `60 / 90` seconds at the reference hip height, 90
+   * steps a minute (Mian, Narici, Minetti and Baltzopoulos 2007, Gait Posture
+   * 26:463), scaled by the square root of the hip height (dynamic similarity,
+   * Alexander 1984). The settle is `stairs.settle` steps. Skill and seed change
+   * nothing here; the phases' manner varies the timing.
    *
    * @param context The occurrence's context, whose body is measured.
    * @param props The tread count and the pattern.
@@ -493,46 +508,46 @@ export namespace AutoMovieMotionHumanStep {
   }
 
   /**
-   * Climbs a flight of stairs up or down from the act's start, ending with
-   * both feet on the last tread.
+   * Climbs a flight of stairs up or down from the act's start, ending with both
+   * feet on the last tread.
    *
-   * Use it for a staircase, a step up onto a platform or the treads of a
-   * moving escalator. Time its phases with {@link climbing}. For a ladder,
+   * Use it for a staircase, a step up onto a platform or the treads of a moving
+   * escalator. Time its phases with {@link climbing}. For a ladder,
    * `AutoMovieMotionHumanBase.hang`; for level ground, {@link toward}.
    *
    * Inputs: the flight lies ahead along the entry heading, its first nosing
    * `start` metres ahead of the toes (`stairs.start` when absent), `count`
-   * treads of `riser` and `tread` metres (0.17 and 0.28 when absent, inside
-   * the 2010 ADA ranges of 504.2), rising for `up` and falling below the floor
-   * for `down`. `pattern` steps one foot per tread (`stepOverStep`, the
-   * default) or both feet on each (`stepByStep`), the `lead` foot first. `on`
-   * names the prop the treads belong to; `rail` the hand and the bar it
-   * takes. Each step takes its share of the time from the start to `to`.
-   * The feet hold on the last tread after it.
+   * treads of `riser` and `tread` metres (0.17 and 0.28 when absent, inside the
+   * 2010 ADA ranges of 504.2), rising for `up` and falling below the floor for
+   * `down`. `pattern` steps one foot per tread (`stepOverStep`, the default) or
+   * both feet on each (`stepByStep`), the `lead` foot first. `on` names the
+   * prop the treads belong to; `rail` the hand and the bar it takes. Each step
+   * takes its share of the time from the start to `to`. The feet hold on the
+   * last tread after it.
    *
    * Result: each foot lands with the middle of its sole on the middle of its
    * tread at its standing lateral place; a sole too long for the tread with
-   * `stairs.edge` to spare hangs its heel over the nosing going up and its
-   * toes going down. A swinging foot takes the shortest path that keeps every
-   * sole point above the surface under it and `stairs.clearance` above each
-   * edge it passes: going up it lifts beside the riser and follows the
-   * nosings, going down it moves forward and lowers once its heel is past the
-   * nosing. Each swing takes `stairs.swingShare` of its step. The pelvis
-   * moves between stances on minimum-jerk progress over the middle of the
-   * feet, as high as both legs reach, and lowers wherever either leg could not
-   * reach its foot. The trunk inclines by `stairs.lean` going up and by a
-   * walk's inclination going down (McFadyen and Winter 1988, J Biomech
-   * 21:733), shared by the lumbopelvic rhythm. The heel rises about the ball as
-   * the toes extend. The hanging arms swing clear of the thighs; a rail hand
-   * closes on the bar, slides along it while bearing and lets go before the
-   * last stance. A flight on a moving prop is carried by it. The part claims
-   * the root, the trunk, the legs, the arms and a rail hand over the whole
-   * act. Its contacts are each foot's plants (on the floor, the fixed floor
-   * frame or the prop `on` names) and the rail grip; its events `toeOff<n>`
-   * and `treadContact<n>` per step from 1, and `railContact` and
-   * `railRelease` with a rail. Skill and seed vary each step's share of the
-   * time to `to` (6 % scatter for a novice, 3 % for an elite, provisional),
-   * reported in the part's `variations`; the arrival stays at `to`.
+   * `stairs.edge` to spare hangs its heel over the nosing going up and its toes
+   * going down. A swinging foot takes the shortest path that keeps every sole
+   * point above the surface under it and `stairs.clearance` above each edge it
+   * passes: going up it lifts beside the riser and follows the nosings, going
+   * down it moves forward and lowers once its heel is past the nosing. Each
+   * swing takes `stairs.swingShare` of its step. The pelvis moves between
+   * stances on minimum-jerk progress over the middle of the feet, as high as
+   * both legs reach, and lowers wherever either leg could not reach its foot.
+   * The trunk inclines by `stairs.lean` going up and by a walk's inclination
+   * going down (McFadyen and Winter 1988, J Biomech 21:733), shared by the
+   * lumbopelvic rhythm. The heel rises about the ball as the toes extend. The
+   * hanging arms swing clear of the thighs; a rail hand closes on the bar,
+   * slides along it while bearing and lets go before the last stance. A flight
+   * on a moving prop is carried by it. The part claims the root, the trunk, the
+   * legs, the arms and a rail hand over the whole act. Its contacts are each
+   * foot's plants (on the floor, the fixed floor frame or the prop `on` names)
+   * and the rail grip; its events `toeOff<n>` and `treadContact<n>` per step
+   * from 1, and `railContact` and `railRelease` with a rail. Skill and seed
+   * vary each step's share of the time to `to` (6 % scatter for a novice, 3 %
+   * for an elite, provisional), reported in the part's `variations`; the
+   * arrival stays at `to`.
    *
    * Source: tread footprints and clearance (2010 ADA Standards 504.2); the
    * stair cadence (Mian et al. 2007); the trunk's inclination on stairs
@@ -547,8 +562,8 @@ export namespace AutoMovieMotionHumanStep {
    *   rounded count is below one, on `riser` above 0.35 of the hip height and
    *   on `tread` below 0.6 of the foot (fix: a flight the body can climb);
    *   `affordance` on `rail.point` when the bar is absent, moves or does not
-   *   run along the flight, and `reach` on `rail.point` when the grip misses
-   *   it (fix: stage the performer beside a fixed rail).
+   *   run along the flight, and `reach` on `rail.point` when the grip misses it
+   *   (fix: stage the performer beside a fixed rail).
    */
   export function climb<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -564,7 +579,8 @@ export namespace AutoMovieMotionHumanStep {
     const swing: IAutoMovieMotionHumanDefault.INumbered =
       read("stairs.swingShare");
     const lean: IAutoMovieMotionHumanDefault.INumbered = read("stairs.lean");
-    const settle: IAutoMovieMotionHumanDefault.INumbered = read("stairs.settle");
+    const settle: IAutoMovieMotionHumanDefault.INumbered =
+      read("stairs.settle");
     const start: IAutoMovieMotionHumanDefault.INumbered = read("stairs.start");
     // Each step's own time, drawn step by step around the cadence's.
     const durations: IAutoMovieMotionHumanVariation.IQuantified[] = Array.from(
@@ -576,23 +592,20 @@ export namespace AutoMovieMotionHumanStep {
         }),
     );
     return AutoMovieMotionHumanAuthoring.part({
-      ...climbStairsStep.part(
-        context,
-        props,
-        {
-          clearance: clearance.value,
-          edge: edge.value,
-          swing: swing.value,
-          lean: lean.value,
-          start: start.value,
-          durations: durations.map(
-            (d: IAutoMovieMotionHumanVariation.IQuantified): number => d.value,
-          ),
-        },
-      ),
+      ...climbStairsStep.part(context, props, {
+        clearance: clearance.value,
+        edge: edge.value,
+        swing: swing.value,
+        lean: lean.value,
+        start: start.value,
+        durations: durations.map(
+          (d: IAutoMovieMotionHumanVariation.IQuantified): number => d.value,
+        ),
+      }),
       variations: durations.map(
-        (d: IAutoMovieMotionHumanVariation.IQuantified): IAutoMovieMotionHumanVariation.IUse =>
-          d.use,
+        (
+          d: IAutoMovieMotionHumanVariation.IQuantified,
+        ): IAutoMovieMotionHumanVariation.IUse => d.use,
       ),
       defaults: [
         clearance.use,

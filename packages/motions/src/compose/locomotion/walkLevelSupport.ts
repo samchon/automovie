@@ -2,6 +2,7 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
@@ -16,45 +17,61 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 
 /*
- * Plan a walk that starts bearing on a fixed level prop as the floor gait at
- * that prop's height. The entry's loaded soles give the height
- * (`HumanSupportFrame.floor`), less the height a flat foot's sole sockets stand
- * above its floor; the entry is lowered by it, the ordinary floor gait plans
- * from there, and every posture it writes is raised back, so the steps bear on
- * the top the walk began on. A walk that boards a prop from the floor, rides a
- * moving or sloped one, or starts on the floor plans unchanged.
+ * Plan a walk at the level its entry stands on, as the floor gait at that
+ * level. The floor gait plans on the ground at height zero. The entry's loaded
+ * soles give the level (`HumanSupportFrame.floor`), less the height a flat
+ * foot's sole sockets stand above its floor; the entry is lowered by it, the
+ * floor gait plans from there, and every posture it writes is raised back, so
+ * the steps bear on the level the walk began on. Two entries are levelled:
+ *
+ * - one bearing on a fixed level prop the walk is `on` (a stage, a platform);
+ * - with no `on`, one standing on the ground at a height the performance does
+ *   not model as a prop (a sill above the street, a raised floor), whose
+ *   destination and way points are lowered with it and whose ground contacts
+ *   are raised back to that level (master's `HumanTravelLeafWalk`
+ *   `walkOnEntryFloor`, which levelled the walk round a door's leaf the same
+ *   way).
+ *
+ * A walk that boards a prop from the floor, rides a moving or sloped one,
+ * stands on a prop it is not `on`, or starts on the ground at height zero
+ * plans unchanged. An entry already lowered to its floor (a support step's
+ * walk) reads height zero here and is not lowered twice.
  * Parameter context: The walk's context in world metres.
- * Parameter subject: The prop the walk is `on`.
+ * Parameter subject: The prop the walk is `on`; none for a walk on the ground.
  * Parameter plan: The floor gait's planner.
  * Returns: The gait at the entry's level.
  */
 export function walkLevelSupport(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
-  subject: string,
+  subject: string | undefined,
   plan: (
     given: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
   ) => IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanActionPlan {
   const support: ReturnType<typeof HumanSupportFrame.entered> =
     HumanSupportFrame.entered(context);
-  if (support.kind !== "prop" || support.subject !== subject)
-    return plan(context);
-  const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
-  if (
-    read.prop.fixed !== true ||
-    read.prop.motion !== undefined ||
-    read.prop.hasArticulations === true ||
-    AutoMovieEngineQuaternion.rotateVectorY(
-      read.frame(context.start).rotation,
-      {
-        x: 0,
-        y: 1,
-        z: 0,
-      },
-    ) <
-      1 - 1e-6
-  )
-    return plan(context);
+  if (subject === undefined) {
+    if (support.kind !== "ground") return plan(context);
+  } else {
+    if (support.kind !== "prop" || support.subject !== subject)
+      return plan(context);
+    const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
+    if (
+      read.prop.fixed !== true ||
+      read.prop.motion !== undefined ||
+      read.prop.hasArticulations === true ||
+      AutoMovieEngineQuaternion.rotateVectorY(
+        read.frame(context.start).rotation,
+        {
+          x: 0,
+          y: 1,
+          z: 0,
+        },
+      ) <
+        1 - 1e-6
+    )
+      return plan(context);
+  }
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
   // The floor gait stands its sole sockets the height a flat foot's stand
   // above the floor with the ankle at the body's ankle height, so the top
@@ -84,8 +101,21 @@ export function walkLevelSupport(
   }
   const lower: IAutoMovieMotionHumanSupportCarry.ICarry = translate(-height);
   const raise: IAutoMovieMotionHumanSupportCarry.ICarry = translate(height);
+  const ground: boolean = subject === undefined;
+  const params: IAutoMovieMotionHumanWalkParams = context.params;
   const local: IAutoMovieMotionHumanActionPlan = plan({
     ...context,
+    ...(ground
+      ? {
+          params: {
+            ...params,
+            to: lower.point(params.to),
+            ...(params.via === undefined
+              ? {}
+              : { via: params.via.map(lower.point) }),
+          },
+        }
+      : {}),
     entry: {
       ...entry,
       posture: HumanSupportCarry.posture(lower, entry.posture),
@@ -106,10 +136,47 @@ export function walkLevelSupport(
           ankle: lower.point(entry.feet.right.ankle),
         },
       },
+      ...(ground
+        ? {
+            supports: entry.supports.map(
+              (
+                contact: IAutoMovieMotionHumanEntryState.ISupport,
+              ): IAutoMovieMotionHumanEntryState.ISupport =>
+                contact.support.kind === "ground" &&
+                contact.support.height !== undefined
+                  ? {
+                      ...contact,
+                      support: {
+                        kind: "ground",
+                        height: contact.support.height - height,
+                      },
+                    }
+                  : contact,
+            ),
+          }
+        : {}),
     },
   });
   return {
     ...local,
+    ...(ground
+      ? {
+          contacts: local.contacts.map(
+            (
+              window: IAutoMovieMotionHumanContactWindow,
+            ): IAutoMovieMotionHumanContactWindow =>
+              window.support.kind === "ground"
+                ? {
+                    ...window,
+                    support: {
+                      kind: "ground",
+                      height: height + (window.support.height ?? 0),
+                    },
+                  }
+                : window,
+          ),
+        }
+      : {}),
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture =>
