@@ -1,27 +1,25 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type {
+﻿import type {
   AutoMovieMotionHumanActionName,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanSkill,
-  IAutoMovieRandom,
   IAutoMovieReactionTimeDistribution,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { HumanGaze } from "./HumanGaze";
 
 /*
  * Standing and turning the eyes, head and trunk to a target, either at once or,
@@ -29,10 +27,11 @@ import { HumanGaze } from "./HumanGaze";
  * orienting response of a bystander.
  *
  * The feet stay planted where they are (the stand law places the body), and the
- * gaze goal is the eyes' lines on the target, recruited eyes, head and trunk in
- * that order (HumanGaze); the target is tracked while the action lasts.
- * Use the gaze layer to look while doing something else; this action is for a
- * gaze that is the whole performance or that must turn the trunk.
+ * gaze is `AutoMovieMotionHumanLook.at`: the eyes' lines on the target,
+ * recruited eyes, head and trunk in that order, each on its own turn time, the
+ * target tracked while the action lasts. Use the gaze layer to look while doing
+ * something else; this action is for a gaze that is the whole performance or
+ * that must turn the trunk.
  *
  * An uncued look at a target outside the 120 degree field the performer attends
  * ahead (60 degrees either side of the heading) is refused: nothing there could
@@ -47,26 +46,9 @@ import { HumanGaze } from "./HumanGaze";
  * and no study located measures orienting onset by skill.
  *
  * Events: `gazeOn`, when the eyes reach the target, and `settled`, when the
- * head and trunk end their turn.
+ * head and trunk end their turn (both `AutoMovieMotionHumanLook.at`'s).
  */
 export namespace look {
-  /*
-   * Admit the starting yaw in degrees when the performer has no cue.
-   */
-  export function admitCue(
-    yaw: number,
-    cue: IAutoMovieMotionHumanLook.IParams["cue"],
-  ): void {
-    if (cue === undefined && Math.abs(yaw) > FIELD)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "cue",
-        value: null,
-        feasible: { kind: "alternatives", values: ["seen", "signal"] },
-        reason: `the target lies ${yaw.toFixed(1)} degrees off the heading, outside the attended ${FIELD} degrees; declare the cue that draws the look`,
-        fix: 'declare the cue that draws the look (cue: "seen" or "signal"), or turn toward the target first',
-      });
-  }
   /*
    * The action's name.
    */
@@ -101,137 +83,36 @@ export namespace look {
   export const FIELD: number = 60;
 
   /*
+   * Admit the starting yaw in degrees when the performer has no cue.
+   */
+  export function admitCue(
+    yaw: number,
+    cue: IAutoMovieMotionHumanLook.IParams["cue"],
+  ): void {
+    if (cue === undefined && Math.abs(yaw) > FIELD)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "cue",
+        value: null,
+        feasible: { kind: "alternatives", values: ["seen", "signal"] },
+        reason: `the target lies ${yaw.toFixed(1)} degrees off the heading, outside the attended ${FIELD} degrees; declare the cue that draws the look`,
+        fix: 'declare the cue that draws the look (cue: "seen" or "signal"), or turn toward the target first',
+      });
+  }
+
+  /*
    * Plan a look: refuse an uncued target outside the attended field, draw a
-   * cued look's reaction time, split the gaze shift over eyes, head and trunk,
-   * time each part, and return standing postures aimed at the tracked target.
+   * cued look's reaction time, wait it out, then turn the gaze to the tracked
+   * target and hold it there.
    * Parameter context: The action's context.
    * Returns: The plan.
-   * When an uncued target lies outside the attended
-   * field, or the duration is not positive.
+   * When an uncued target lies outside the attended field, or the duration is
+   * not positive.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    const recruit: IAutoMovieMotionHumanGaze.Recruit =
-      context.params.recruit ?? "auto";
-    function at(seconds: number): IAutoMovieVector3 {
-      return context.aim(context.params.target, context.start + seconds).point;
-    }
-    const first: IPlanFirst = HumanGaze.direction(
-      context.body,
-      context.entry.posture,
-      at(0),
-    );
-    admitCue(first.yaw, context.params.cue);
-    const delay: number =
-      context.params.cue === undefined
-        ? 0
-        : reaction(
-            context.skill,
-            context.random("reaction"),
-            context.params.cue,
-          );
-    const parts: IAutoMovieMotionHumanGaze.ISplit = HumanGaze.split(
-      first.yaw,
-      first.pitch,
-      recruit,
-    );
-    const eyes: number = HumanGaze.saccade(
-      Math.min(Math.hypot(first.yaw, first.pitch), 2 * HumanGaze.EYES),
-    );
-    const head: number = HumanGaze.turn(
-      Math.hypot(parts.head.yaw, parts.head.pitch),
-    );
-    const trunk: number = HumanGaze.turn(parts.trunk);
-    const settled: number = delay + Math.max(eyes, head, trunk);
-    const duration: number = context.params.duration ?? settled + 0.6;
-    HumanBound.above("duration", duration, 0, "s");
-
-    // The body under the look: the carrier's when the look is an overlay,
-    // otherwise the stand law's.
-    const base: IAutoMovieMotionHumanActionPlan =
-      context.carrier === undefined
-        ? stand.plan({ ...context, params: { hold: duration } })
-        : AutoMovieMotionHumanBase.under(context, duration);
-    function weight(seconds: number, span: number): number {
-      return AutoMovieEngineMotionSampling.minimumJerkShare(
-        (seconds - delay) / span,
-      );
-    }
-    // The target's direction from a posture, on the side the look chose
-    // when it began: a target straight behind, whose yaw crosses from +180
-    // to -180 as the body sways, keeps the turn on that side.
-    function towards(
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      read?: ReturnType<typeof prepareHumanPoseResolution>,
-    ): IAutoMovieMotionHumanGaze.IDirectionResult {
-      const now: IAutoMovieMotionHumanGaze.IDirectionResult =
-        HumanGaze.direction(context.body, posture, at(seconds), read);
-      return {
-        ...now,
-        yaw: now.yaw + 360 * Math.round((first.yaw - now.yaw) / 360),
-      };
-    }
-    return {
-      duration,
-      events: [
-        { name: "gazeOn", share: Math.min(1, (delay + eyes) / duration) },
-        { name: "settled", share: Math.min(1, settled / duration) },
-      ],
-      contacts: base.contacts,
-
-      // Over a carrier the look takes the head, and the trunk when the
-      // shift recruits it.
-      ...(context.carrier === undefined
-        ? {}
-        : {
-            channels:
-              parts.trunk === 0
-                ? (["head"] as const)
-                : (["trunk", "head"] as const),
-          }),
-      posture: (
-        seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieMotionHumanPosture => {
-        const read: ReturnType<typeof prepareHumanPoseResolution> =
-          prepareHumanPoseResolution(resolution);
-        const standing: IAutoMovieMotionHumanPosture = base.posture(
-          seconds,
-          undefined,
-          read,
-          projection,
-        );
-        const aimed: IAutoMovieMotionHumanPosture = HumanGaze.aim(
-          context.body,
-          standing,
-          at(seconds),
-          recruit,
-          {
-            eyes: weight(seconds, eyes),
-            head: weight(seconds, head),
-            trunk: weight(seconds, trunk),
-          },
-          read,
-          towards(standing, seconds, read),
-        );
-        // A trunk turned on the look's own stand carries the hanging arms
-        // across the thighs: they are let out as a swinging arm is, no
-        // nearer the body than in the quiet stance (`HumanArmSwing`).
-        return context.carrier === undefined && parts.trunk !== 0
-          ? HumanArmSwing(
-              context.body,
-              aimed,
-              ["left", "right"],
-              read,
-              projection,
-            )
-          : aimed;
-      },
-    };
+  ): ReturnType<IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLook.IParams>["plan"]> {
+    return AutoMovieMotionHumanAuthoring.act(context, act(context));
   }
 
   /*
@@ -244,7 +125,7 @@ export namespace look {
    */
   export function reactionLaw(
     skill: IAutoMovieMotionHumanSkill,
-    cue: ReactionLawCue,
+    cue: ReactionCue,
   ): IAutoMovieReactionTimeDistribution {
     return {
       mu:
@@ -256,36 +137,91 @@ export namespace look {
   }
 
   /*
-   * A simple reaction time to a cue, seconds: an ex-Gaussian draw (a normal
-   * plus an exponential) with skill-scaled parameters.
-   * Parameter skill: The skill; its `reaction` axis scales the parameters.
-   * Parameter random: The stream; reads indices 0 to 2.
-   * Parameter cue: Visual or acoustic.
-   * Returns: Seconds; at least 0.1.
+   * The look's act: a still wait for the cued reaction, the turn timed by the
+   * shift's own measure (kept at that length, since the parts turn on their
+   * own measure whatever the manner), then a still hold on the tracked target.
+   * A duration shorter than the wait and the turn ends the turn where the
+   * duration ends.
    */
-  function reaction(
-    skill: IAutoMovieMotionHumanSkill,
-    random: IAutoMovieRandom,
-    cue: ReactionCue,
-  ): number {
-    return Math.max(
-      0.1,
-      HumanSkill.reaction(reactionLaw(skill, cue), random, 0),
+  function act(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams>,
+  ): IAutoMovieMotionHumanAuthoring.IAct {
+    const recruit: IAutoMovieMotionHumanGaze.Recruit =
+      context.params.recruit ?? "auto";
+    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
+      context,
+      { target: context.params.target },
     );
+    const shift: IAutoMovieMotionHumanLook.IMeasured =
+      AutoMovieMotionHumanLook.measure(context, {
+        target,
+        recruit,
+        seconds: 0,
+      });
+    admitCue(shift.yaw, context.params.cue);
+    const delay: number =
+      context.params.cue === undefined
+        ? 0
+        : Math.max(
+            0.1,
+            HumanSkill.reaction(
+              reactionLaw(context.skill, context.params.cue),
+              context.random("reaction"),
+              0,
+            ),
+          );
+    const settle: number = Math.max(shift.eyes, shift.head, shift.trunk);
+    const duration: number = context.params.duration ?? delay + settle + 0.6;
+    HumanBound.above("duration", duration, 0, "s");
+    const react: number = Math.min(delay, duration);
+    const turn: number = Math.min(settle, duration - react);
+    const phases: IAutoMovieMotionHumanPhases<LookInstant> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          { name: "react", length: react, still: true, event: false },
+          { name: "turn", length: turn, fixed: true, event: false },
+          {
+            name: "track",
+            length: duration - react - turn,
+            still: true,
+            event: false,
+          },
+        ],
+      });
+    return {
+      phases,
+      // The body under the look: the carrier's when the look is an overlay,
+      // otherwise the stand law's.
+      base:
+        context.carrier === undefined
+          ? AutoMovieMotionHumanBase.stand(context, { phases })
+          : AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanLook.at(context, {
+          phases,
+          target,
+          recruit,
+          track: "live",
+          from: "turn",
+          to: "end",
+          fall: 0,
+          // A trunk turned on the look's own stand carries the hanging arms
+          // across the thighs: they are let out as a swinging arm is.
+          ...(context.carrier === undefined
+            ? { hanging: ["left", "right"] as const }
+            : {}),
+        }),
+      ],
+    };
   }
 }
 
 /*
- * The alternatives of `ReactionLawCue`'s site.
- */
-type ReactionLawCue = "seen" | "signal";
-
-/*
- * The alternatives of `ReactionCue`'s site.
+ * The cues a look reacts to.
  */
 type ReactionCue = "seen" | "signal";
 
 /*
- * The record of `IPlanFirst`'s site.
+ * The look's instants.
  */
-type IPlanFirst = { yaw: number; pitch: number };
+type LookInstant = "start" | "react" | "turn" | "track" | "end";
