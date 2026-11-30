@@ -14,6 +14,14 @@ import { vclose } from "../../internal/vclose";
 /**
  * A walking dog's fitted lead carries its grasp through an attention turn. At
  * the cue's exact end, the grasp returns to the ordinary gait.
+ *
+ * Scenarios:
+ *
+ * 1. Midway through a held head turn the grasp leaves the ordinary ride's grasp by
+ *    more than 0.1 m, stays on the displayed lead rod's midpoint, and keeps its
+ *    orientation relative to that rod.
+ * 2. At the cue's exact end the lead frame equals the ordinary ride's.
+ * 3. Reading the held second again after the release gives the same grasp.
  */
 export function test_archetypes_animals_canine_attention_lead(): void {
   const dog: ReturnType<typeof AutoMovieArchetypeDog.create> =
