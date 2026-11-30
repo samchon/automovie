@@ -149,7 +149,10 @@ function carRide(): IScene {
       body: "m1",
       role: "driver",
       side: 1,
-      start: { x: 1.27, z: -0.08 },
+      // A step back from the door: 0.35 m from the handle the opening
+      // forearm folds into the driver's own torso at the grip on every body,
+      // and 5-15 cm farther out clears it (door-environment's measurement).
+      start: { x: 1.37, z: -0.08 },
       approach: 270,
       enter: 90,
       open: DRIVER_DOOR_OPEN,
