@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanArmChain } from "../../compose/internal/AutoMovieMotionHumanArmChain";
 import { courseHumanLegs } from "../../compose/internal/courseHumanLegs";
+import type { stand } from "../../compose/locomotion/stand";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { HumanTrunk } from "./HumanTrunk";
 import type { prepareRiseFeet } from "./prepareRiseFeet";
@@ -184,11 +184,31 @@ export function riseBody(
   // The hands bear on the thighs or the armrests and leave them on the
   // fitted course (`AutoMovieMotionHumanArmChain.continued`), each instant
   // continuing the swivel the one before chose, and the course planning any
-  // change of elbow path it meets.
-  const bearing: (seconds: number) => IAutoMovieMotionHumanPosture =
-    AutoMovieMotionHumanArmChain.continued(body, released, supported);
+  // change of elbow path it meets. The course fits the hands' rest at its
+  // instants once, as the plan is made, and writes the arms and digits it
+  // fitted (`angles`), so a second reads only the rising body beneath them:
+  // the hands' rest on the moving thighs is solved at the course's instants,
+  // never per read.
+  const bearing: (
+    seconds: number,
+    now?: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieMotionHumanPosture = AutoMovieMotionHumanArmChain.continued(
+    body,
+    released,
+    supported,
+    ["left", "right"],
+    "angles",
+  );
+  // The rising body at a second with no hands resting: the base the course's
+  // arms are written on.
+  function bare(seconds: number): IAutoMovieMotionHumanPosture {
+    const t: number = Math.min(duration, Math.max(0, seconds));
+    return riseRested(body, legs(bodyAt(t), t), rests, yaw, 0);
+  }
   function rose(seconds: number): IAutoMovieMotionHumanPosture {
-    return seconds < released ? bearing(seconds) : risingPosture(seconds);
+    return seconds < released
+      ? bearing(seconds, bare(seconds))
+      : risingPosture(seconds);
   }
 
   return rose;
