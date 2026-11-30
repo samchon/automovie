@@ -25,7 +25,8 @@ import { AquaticSailBounds } from "./AquaticSailBounds";
 
 /*
  * The tack's posture by time: the crew crouched below the boom or standing back
- * up, each foot crossing the cockpit in front of the standing shank and bearing
+ * up, each foot side-stepping across the cockpit, the leading foot toward the
+ * side the pelvis travels, and bearing
  * on its ball through its swing (the forefoot rocker, Perry and Burnfield), the
  * pelvis carried across the deck, and each hand on its handle where the drives
  * put it, read from the courses the plan laid.
@@ -57,8 +58,6 @@ export function AquaticSailPosture(
     swing,
     cross,
     clearance,
-    ahead,
-    passing,
     hips,
     hipsAt,
     context,
@@ -132,26 +131,19 @@ export function AquaticSailPosture(
         swing(u, leadStart, leadEnd) +
         (aborted ? swing(u, trailStart, trailEnd) : 0);
       const trailSwing: number = aborted ? 0 : swing(u, trailStart, trailEnd);
-      // Both feet cross the cockpit by the same `cross`, so each swing
-      // passes the standing foot's place: it steps across in front of the
-      // standing shank, out by two shank radii and the skin's give at its
-      // swing's middle, never through it.
-      const footA: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        {
-          ...leadBase,
-          x: leadBase.x + cross * leadX,
-          y: leadBase.y + clearance * leadSwing,
-        },
-        AutoMovieEngineVector3.scale(ahead, passing * leadSwing),
-      );
-      const footB: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        {
-          ...trailBase,
-          x: trailBase.x + cross * trailX,
-          y: trailBase.y + clearance * trailSwing,
-        },
-        AutoMovieEngineVector3.scale(ahead, passing * trailSwing),
-      );
+      // Both feet cross the cockpit by the same `cross`, the leading foot
+      // first toward the side the pelvis travels, so neither swing passes
+      // the standing foot (`AquaticSail.plan`).
+      const footA: IAutoMovieVector3 = {
+        ...leadBase,
+        x: leadBase.x + cross * leadX,
+        y: leadBase.y + clearance * leadSwing,
+      };
+      const footB: IAutoMovieVector3 = {
+        ...trailBase,
+        x: trailBase.x + cross * trailX,
+        y: trailBase.y + clearance * trailSwing,
+      };
       const carriedHips: IAutoMovieVector3 = {
         ...hips,
         x: hips.x + cross * (aborted ? 0.48 : 1) * stride,
@@ -403,16 +395,6 @@ export namespace AquaticSailPosture {
      * The `clearance` `AquaticSail.plan` prepared.
      */
     clearance: number;
-
-    /*
-     * The `ahead` `AquaticSail.plan` prepared.
-     */
-    ahead: IAutoMovieVector3;
-
-    /*
-     * The `passing` `AquaticSail.plan` prepared.
-     */
-    passing: number;
 
     /*
      * The `hips` `AquaticSail.plan` prepared.
