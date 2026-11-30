@@ -98,8 +98,12 @@ export namespace AquaticPolo {
       shoulder: 140,
       // A keeper's two raised arms block overhead: at this flexion a
       // raise carries each arm across the head into the other, so none is
-      // taken. A defender's arms spread wide.
-      raise: keeper ? 0 : 60,
+      // taken. A defender's blocking arm rises on its own side, spread out
+      // from the head: past 90° of flexion an outward spread is a negative
+      // raise. At 30° its palm stands 0.2 m outside the shoulder and 0.5 m
+      // above it on the stock body; a positive raise put the hand beyond
+      // the other shoulder, facing the water (provisional).
+      raise: keeper ? 0 : -30,
       elbow: keeper ? 15 : 20,
       wrist: -10,
     };

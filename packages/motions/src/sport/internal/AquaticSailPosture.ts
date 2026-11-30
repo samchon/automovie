@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
@@ -83,7 +84,10 @@ export function AquaticSailPosture(
       { name: "settle", share: trailEnd },
       { name: "relax", share: 1 },
     ],
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+    posture: (
+      seconds: number,
+      channels?: readonly AutoMovieMotionHumanChannel[],
+    ): IAutoMovieMotionHumanPosture => {
       const t: number = Math.max(0, Math.min(duration, seconds));
       const u: number = t / duration;
       const first: number = AquaticCrew.span(u, leadStart, leadEnd);
@@ -94,12 +98,19 @@ export function AquaticSailPosture(
       const lower: number =
         AquaticCrew.span(u, 0, AquaticSailBounds.HELM_IN) *
         (deck ? 1 : 1 - AquaticCrew.span(u, trailEnd, 0.98));
+      // A sailor holding a control ducks by the knees and keeps the trunk
+      // over the hips. Its hand holds the control beside the hip
+      // (`AquaticSailBounds.HAND_FORE`), as on a tiller extension hinged
+      // behind it, and a fist round that fore-and-aft line needs the forearm
+      // across it, under a shoulder above the hip. A crouch that leans the
+      // trunk forward leaves the hand behind the shoulder, where the wrist
+      // cannot turn onto the line.
       const trunk: IAutoMovieMotionHumanPosture = AquaticPosture.key(
         upright,
         ExerciseKey.from(
           body,
           {
-            pitch: 9 + 28 * lower,
+            pitch: 9 + (controls.length === 0 ? 28 : 0) * lower,
             roll: initialSide * (9 - 18 * stride),
             spine: [9 * lower, 0, (helm ? 20 : 10) * stride],
             neck: -12 * lower,
@@ -243,7 +254,13 @@ export function AquaticSailPosture(
         }
         posture = lowerHumanPosture(body, posture);
       }
-      if (controls.length !== 0) {
+      // Only an arm asked for reads its handle: once the arm is coursed, the
+      // displayed posture asks for every channel but it.
+      const asked = grips.filter(
+        (control): boolean =>
+          channels === undefined || channels.includes(`${control.side}Arm`),
+      );
+      if (asked.length !== 0) {
         // Pose the rig at this instant's own drive travels, so the hands
         // meet the handles where the drives put them.
         const rig: AquaticProp.IContacts = AquaticProp.at(
@@ -262,7 +279,7 @@ export function AquaticSailPosture(
         );
         // Each hand's goal is the handle where the drives put it; the arm's
         // course to it and along it is planned once (`courseArmGoal`).
-        for (const control of grips) {
+        for (const control of asked) {
           const placed: AquaticProp.IContact = rig.require(
             control.handle,
             "handle",

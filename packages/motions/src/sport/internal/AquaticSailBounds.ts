@@ -25,21 +25,26 @@ export namespace AquaticSailBounds {
   export const HELM_IN: number = 0.2;
 
   /*
-   * The tiller hand's point ahead of the pelvis, over stature: provisional,
-   * ahead of a crouched chest.
+   * The tiller hand's point ahead of the pelvis, over stature: provisional.
+   * The hand holds the extension beside the pelvis. An extension hinged
+   * behind a forward-facing helm reaches no farther forward than the hips
+   * (the stock dinghy's grip span ends 0.70 m from a joint 0.74 m behind the
+   * helm's pelvis), so a point ahead of the chest pulls its grip in behind the
+   * hips, where the fist round it meets the body.
    */
-  export const HAND_FORE: number = 0.25;
+  export const HAND_FORE: number = 0;
 
   /*
-   * The tiller hand's point above the pelvis, over stature: provisional.
+   * The tiller hand's point above the pelvis, over stature: provisional, at
+   * the hip, where the arm hangs beside the crouched trunk.
    */
-  export const HAND_UP: number = 0.2;
+  export const HAND_UP: number = 0.03;
 
   /*
    * The tiller hand's point to its own side of the pelvis, over stature:
-   * provisional, outside the trunk.
+   * provisional, outside the hip, so the extension passes beside the body.
    */
-  export const HAND_SIDE: number = 0.1;
+  export const HAND_SIDE: number = 0.14;
 
   /*
    * How far the crouch lowers the pelvis, over stature: provisional, below a

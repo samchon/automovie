@@ -263,12 +263,15 @@ export namespace AquaticRescue {
       posture: (seconds, channels): IAutoMovieMotionHumanPosture => {
         const shaped: IAutoMovieMotionHumanPosture = bodyAt(seconds);
         if (seconds < arrive) return shaped;
-        const target: IHoldWorld = plannedGrip?.(seconds) ?? firstGrip;
+        const readArm: boolean =
+          channels === undefined || channels.includes("leftArm");
+        if (!readArm && seconds < hold) return shaped;
+        const target: IHoldWorld = plannedGrip?.(seconds, readArm) ?? firstGrip;
         const placed: IAutoMovieMotionHumanPosture =
           seconds < hold || reachAtHold === undefined
             ? shaped
             : drawAlongside(shaped, target.wrist, reachAtHold);
-        return channels !== undefined && !channels.includes("leftArm")
+        return !readArm
           ? placed
           : {
               ...placed,
@@ -292,9 +295,22 @@ export namespace AquaticRescue {
       ...HumanColliders.bones(victim.body),
       sternum.bone,
     ]);
-    function holdWorld(seconds: number): IHoldWorld {
+    const sternumOnly: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+      sternum.bone,
+    ]);
+    const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+      body,
+      "left",
+      "palm",
+    );
+    const align: ReturnType<typeof HumanHand.prepareAlignment> =
+      HumanHand.prepareAlignment(palm);
+    function holdWorld(seconds: number, clearance: boolean): IHoldWorld {
       const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
-        victim.bones(start + Math.max(hold, seconds), requested);
+        victim.bones(
+          start + Math.max(hold, seconds),
+          clearance ? requested : sternumOnly,
+        );
       const placed: ReturnType<
         typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
       > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
@@ -304,15 +320,10 @@ export namespace AquaticRescue {
       const chest: IAutoMovieVector3 = placed.point;
       // The palm lies on the sternum, facing into it, the fingers across
       // the victim's chest: the hand rests on the skin, not in it.
-      const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
-        body,
-        "left",
-        "palm",
-      );
       const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.cross(placed.normal, tow.toward),
       );
-      const rotation: IAutoMovieQuaternion = HumanHand.align(palm, {
+      const rotation: IAutoMovieQuaternion = align({
         normal: AutoMovieEngineVector3.scale(placed.normal, -1),
         forward: across,
       });
@@ -323,7 +334,7 @@ export namespace AquaticRescue {
         ),
         rotation,
         contact: palm.point,
-        rests: HumanColliders.placed(victim.body, bones),
+        rests: clearance ? HumanColliders.placed(victim.body, bones) : [],
         bend: AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.subtract(
             chest,
@@ -337,8 +348,8 @@ export namespace AquaticRescue {
         ),
       };
     }
-    const firstGrip: IHoldWorld = holdWorld(hold);
-    let plannedGrip: ((seconds: number) => IHoldWorld) | undefined;
+    const firstGrip: IHoldWorld = holdWorld(hold, true);
+    let plannedGrip: typeof holdWorld | undefined;
     // The hold in the rescuer's chest frame `own`.
     function inFrame(
       own: IAutoMovieResolvedBone,
@@ -456,11 +467,15 @@ export namespace AquaticRescue {
         };
       },
       prepare: (): void => {
-        plannedGrip = holdWorld;
+        // Every sample before the hold refers to this same victim pose.
+        // The torso continues to read the sternum as the victim turns.
+        const held: IHoldWorld = holdWorld(hold, true);
+        plannedGrip = (seconds, clearance): IHoldWorld =>
+          seconds <= hold ? held : holdWorld(seconds, clearance);
         reachAtHold = Math.max(
           AutoMovieEngineVector3.distance(
             shoulderAt(bodyAt(hold)).get("leftUpperArm")!.worldPosition,
-            holdWorld(hold).wrist,
+            held.wrist,
           ),
           body.measure.upperArm +
             body.measure.forearm -

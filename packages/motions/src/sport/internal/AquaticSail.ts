@@ -253,10 +253,10 @@ export namespace AquaticSail {
     // A handle carried on a universal joint (a hinged tiller extension, a
     // sheet's tail from its block): the hand carries it. The joint is the
     // handle's `rides` chain, a lift hinge on a swing wheel; their drives aim
-    // the handle from the joint at a hand point ahead of the chest on the
-    // holding side. A hand point nearer the joint than the handle's own
-    // radius raises the line upright over it, so it never points into the
-    // sailor.
+    // the handle from the joint at a hand point beside the pelvis on the
+    // holding side (`AquaticSailBounds.HAND_FORE`). A hand point nearer the
+    // joint than the handle's own radius raises the line upright over it, so
+    // it never points into the sailor.
     for (const control of controls) {
       function find(id: string | undefined): IAutoMovieAffordance | undefined {
         return affordances.find(

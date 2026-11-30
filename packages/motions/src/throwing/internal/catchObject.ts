@@ -440,6 +440,20 @@ export namespace catchObject {
     function gave(u: number): number {
       return lead * u + (3 - 2 * lead) * u * u + (lead - 2) * u * u * u;
     }
+    // Through the give the ball follows its flight and then the carrier's
+    // heading. The catcher's sternum first affects it during the carry.
+    function throughGive(seconds: number): IAutoMovieVector3 {
+      if (seconds < contact) return timing.before(seconds);
+      if (seconds === contact) return meet;
+      return carried(
+        AutoMovieEngineVector3.lerp(
+          meet,
+          given,
+          gave(clock.linear("contact", "secured", seconds)),
+        ),
+        seconds,
+      );
+    }
     const sternumAt: ReturnType<typeof HumanTrunk.prepareRegion> =
       HumanTrunk.prepareRegion(body, "sternum");
     function object(
@@ -447,17 +461,7 @@ export namespace catchObject {
       posture: IAutoMovieMotionHumanPosture,
       resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ): IAutoMovieVector3 {
-      if (seconds < contact) return timing.before(seconds);
-      if (seconds === contact) return meet;
-      if (seconds <= secured)
-        return carried(
-          AutoMovieEngineVector3.lerp(
-            meet,
-            given,
-            gave(clock.linear("contact", "secured", seconds)),
-          ),
-          seconds,
-        );
+      if (seconds <= secured) return throughGive(seconds);
       return AutoMovieEngineVector3.lerp(
         carried(given, seconds),
         chestward(posture, resolution),
@@ -1121,8 +1125,9 @@ export namespace catchObject {
         primitives: sides.map(hand),
       }),
     );
-    // The object's centre at a second, read on the composed posture there.
+    // The ball only needs the composed posture once it follows the sternum.
     function path(seconds: number): IAutoMovieVector3 {
+      if (seconds <= secured) return throughGive(seconds);
       const resolution: ReturnType<typeof prepareHumanPoseResolution> =
         prepareHumanPoseResolution();
       return object(

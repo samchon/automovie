@@ -97,6 +97,7 @@ const PERIOD: number = 60 / 26;
 function stockKit(): aquaticCloseoutStages.IKit {
   const bicycle: ReturnType<typeof AutoMovieArchetypeBicycle.create> =
     AutoMovieArchetypeBicycle.create({}, 7);
+  const bicycleSite = bicycle.prepareArticulateSite();
   return {
     scull: AutoMovieArchetypeDoubleScull.create({ id: "scull" }),
     canoe: AutoMovieArchetypeCanoe.create({ id: "canoe" }),
@@ -130,15 +131,17 @@ function stockKit(): aquaticCloseoutStages.IKit {
             rotation: pose.root.rotation,
             scale: { x: 1, y: 1, z: 1 },
           };
+          let articulated: typeof bicycle | undefined;
           return {
             placement,
             state: pose.travels,
             contact: (id: string): IAutoMovieTransform =>
               AutoMovieArchetypeFrame.compose(
                 placement,
-                bicycle
-                  .articulate(pose.travels)
-                  .affordance(id as AutoMovieArchetypeBicycle.Affordance).frame,
+                bicycleSite?.(id, pose.travels)?.frame ??
+                  (articulated ??= bicycle.articulate(pose.travels)).affordance(
+                    id as AutoMovieArchetypeBicycle.Affordance,
+                  ).frame,
               ),
           };
         },

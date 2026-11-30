@@ -2,9 +2,11 @@ import { AutoMovieArchetypeDoubleScull } from "@automovie/archetypes";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanAuditTangle,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -20,6 +22,8 @@ import { resolveHumanPosture } from "../../../../../packages/motions/src/posture
 import { AquaticScull } from "../../../../../packages/motions/src/sport/internal/AquaticScull";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { qclose } from "../../internal/qclose";
+import { vclose } from "../../internal/vclose";
 
 /**
  * A sculler's forearms and hands clear the trunk and each other through the
@@ -27,15 +31,16 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *
  * Scenarios:
  *
- * 1. On both stations of the stock double scull, every frame of three strokes fits
- *    the goals the stroke writes on both handles. Neither forearm nor hand lies
- *    in the trunk, and the left hand, crossing over and ahead, never lies in
- *    the right, deeper than the arms' course admits: the tangle audit's reading
- *    of those segments (`AutoMovieMotionHumanAuditTangle.arm`), each probe
- *    allowed the course's skin (`HumanArmTrajectoryTerms.DEPTH`) past its
- *    reference depth, as the course and the elbow search read it. The arms
- *    drawn late in the drive keep the hands off the trunk, and the left hand
- *    passing above the right keeps the crossing hands apart.
+ * 1. On both stations of the stock double scull, the three strokes write the same
+ *    goals one stroke period apart, and every frame of one period fits the
+ *    goals the stroke writes on both handles. Neither forearm nor hand lies in
+ *    the trunk, and the left hand, crossing over and ahead, never lies in the
+ *    right, deeper than the arms' course admits: the tangle audit's reading of
+ *    those segments (`AutoMovieMotionHumanAuditTangle.arm`), each probe allowed
+ *    the course's skin (`HumanArmTrajectoryTerms.DEPTH`) past its reference
+ *    depth, as the course and the elbow search read it. The arms drawn late in
+ *    the drive keep the hands off the trunk, and the left hand passing above
+ *    the right keeps the crossing hands apart.
  *
  * Each frame is fitted afresh, not on the swivel the laid course continues, so
  * this reads the stroke's handle path and the arms it asks; the laid course and
@@ -53,6 +58,7 @@ export async function test_motions_sport_aquatic_scull_clearance(): Promise<void
   );
   let trunk: number = -Infinity;
   let hands: number = -Infinity;
+  let repeats: boolean = true;
   for (const [station, phase] of STATIONS) {
     const seat: IAutoMovieVector3 = model.affordances.find(
       (site: IAutoMovieAffordance): boolean => site.id === `${station}Seat`,
@@ -65,7 +71,16 @@ export async function test_motions_sport_aquatic_scull_clearance(): Promise<void
       ) as Parameters<typeof AquaticScull.goals>[0],
       station,
     );
-    for (let t: number = 0; t <= stroke.plan.duration; t += 1 / 30) {
+    // The strokes repeat: every goal a stroke writes is written again one
+    // period later, so one period's frames read every pose of the three.
+    const period: number = stroke.plan.duration / 3;
+    for (let t: number = 0; t < period; t += period / 12)
+      for (const later of [t + period, t + 2 * period])
+        repeats &&= sameGoals(
+          stroke.plan.posture(t),
+          stroke.plan.posture(later),
+        );
+    for (let t: number = 0; t < period; t += 1 / 30) {
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         poseBones(body, resolveHumanPosture(body, stroke.plan.posture(t)));
       const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
@@ -100,6 +115,10 @@ export async function test_motions_sport_aquatic_scull_clearance(): Promise<void
     }
   }
   TestValidator.predicate(
+    "the three strokes write the same goals one period apart",
+    repeats,
+  );
+  TestValidator.predicate(
     "the forearms and hands lie no deeper in the trunk or in each other than the arm's course admits",
     trunk === 0 && hands === 0,
   );
@@ -118,6 +137,33 @@ const TRUNK: ReadonlySet<AutoMovieHumanoidBone> = new Set([
   "chest",
   "upperChest",
 ]);
+
+/**
+ * Whether two stroke postures write the same root and limb goals: the shell
+ * stands still here, so a repeated stroke writes them at the same places.
+ */
+function sameGoals(
+  a: IAutoMovieMotionHumanPosture,
+  b: IAutoMovieMotionHumanPosture,
+): boolean {
+  return (
+    vclose(a.root, b.root, 1e-9) &&
+    (["leftArm", "rightArm", "leftLeg", "rightLeg"] as const).every(
+      (limb): boolean => {
+        const p: IAutoMovieHumanLimbGoal | undefined = a.limbs[limb];
+        const q: IAutoMovieHumanLimbGoal | undefined = b.limbs[limb];
+        return (
+          p !== undefined &&
+          q !== undefined &&
+          vclose(p.point, q.point, 1e-9) &&
+          (p.rotation === undefined
+            ? q.rotation === undefined
+            : q.rotation !== undefined && qclose(p.rotation, q.rotation, 1e-9))
+        );
+      },
+    )
+  );
+}
 
 /**
  * One arm's forearm and hand read against given segments, each probe allowed

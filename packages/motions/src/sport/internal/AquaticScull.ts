@@ -8,7 +8,6 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAquatic,
@@ -26,6 +25,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
@@ -121,24 +121,31 @@ export namespace AquaticScull {
       // right on its higher lock and slightly ahead, away from the body, on
       // the drive and the recovery alike (left over right, left hand leading:
       // Nolte, Rowing Faster, 2nd ed., 2011, sculling technique): the left
-      // scull keeps `LEAD` of the stroke back where the handles cross, none
-      // at the catch and the finish.
-      const lead: number = title === "Left" ? LEAD : 0;
-      // Over as well as ahead: where the handles cross, the left hand rides
-      // just above the right, each scull's dip turned by `CROSS` so the left
-      // handle rises and the right falls through the handles' overlap, none
-      // at the catch and the finish.
-      const cross: number = title === "Left" ? -CROSS : CROSS;
+      // scull keeps `LEAD` of the stroke back and the right scull advances
+      // by the same share. Both meet the same catch and finish.
+      const lead: number = title === "Left" ? LEAD : -LEAD;
+      // The left hand rides above the right. On the drive its blade dips
+      // farther, and on recovery the right blade lifts farther. The left
+      // blade can rise throughout recovery even while its handle leads.
+      const cross: number = title === "Left" ? -CROSS : 0;
+      const feather: number = title === "Left" ? 3.5 : 4.5;
       return [
         [
           sweep,
           (drive: number): number =>
-            35 - 62 * (drive - lead * Math.sin(Math.PI * drive)),
+            35 - 56 * (drive - lead * Math.sin(Math.PI * drive)),
         ] as const,
         [
           dip,
-          (drive: number, lift: number): number =>
-            atWater + (cross - 2) * Math.sin(Math.PI * drive) + FEATHER * lift,
+          (drive: number, lift: number): number => {
+            const crossed: number = cross * Math.sin(Math.PI * drive);
+            return (
+              atWater +
+              (lift === 0
+                ? crossed
+                : Math.max(RECOVERY_DIP * lift, crossed + feather * lift))
+            );
+          },
         ] as const,
       ];
     });
@@ -206,6 +213,21 @@ export namespace AquaticScull {
       left: AquaticProp.prepareGrip(body, "left"),
       right: AquaticProp.prepareGrip(body, "right"),
     };
+    // The hands wrap the inboard line with the thumbs toward the blade.
+    // Reverse the handle frame around its approach and take each hand's
+    // natural roll around the shaft. Both turns leave the round contact on
+    // the same line. The grip reader expresses its freedom in hand-rest axes.
+    const reverse: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: -1, z: 0 }, 180);
+    const roll = AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 1,
+      y: 0,
+      z: 0,
+    });
+    const handTurns: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
+      left: AutoMovieEngineQuaternion.multiply(reverse, roll(-120)),
+      right: AutoMovieEngineQuaternion.multiply(reverse, roll(120)),
+    };
     function shaped(
       t: number,
       phase: IStroke,
@@ -241,6 +263,16 @@ export namespace AquaticScull {
         ...humanPostureHeading.angles(seat.world.rotation),
       };
       posture.root = seated.root(body, seatPoint(seat), posture);
+      // The elbow searches are prepared on this trunk only when an arm goal
+      // is read. Once its arms are coursed, the plan's display asks for every
+      // channel but the arms, so a displayed frame searches no elbow.
+      const trunkOnly: IAutoMovieMotionHumanPosture = {
+        ...posture,
+        limbs: { ...posture.limbs },
+      };
+      let bends:
+        | ReturnType<typeof AutoMovieMotionHumanBend.prepareBoth>
+        | undefined;
       for (const [side, title] of SIDES) {
         if (channels === undefined || channels.includes(`${side}Leg`)) {
           const foot = stretcher(
@@ -254,40 +286,23 @@ export namespace AquaticScull {
           };
         }
         if (channels === undefined || channels.includes(`${side}Arm`)) {
-          // A sculler draws the handles past the trunk with the forearms
-          // level with the handles (Nolte, Rowing Faster, 2nd ed., 2011,
-          // sculling technique): the elbow takes the place the body's own
-          // elbow search finds for that hold on this posture's trunk
-          // (`AutoMovieMotionHumanBend.forearmLevel`), at every instant, so
-          // the course takes that swivel through the finish rather than
-          // carrying the catch's.
           const grip: AquaticProp.IContact["world"] = handleAt(live, title);
-          const held: IAutoMovieHumanLimbGoal = handGrips[side].hold(
-            posture,
-            grip,
-          );
+          const held = handGrips[side].wrist({
+            translation: grip.translation,
+            rotation: AutoMovieEngineQuaternion.multiply(
+              grip.rotation,
+              handTurns[side],
+            ),
+          });
+          bends ??= AutoMovieMotionHumanBend.prepareBoth({
+            body,
+            posture: trunkOnly,
+          });
           posture.limbs[`${side}Arm`] = {
             ...held,
-            // The fingers hook a round scull handle, which the hand rolls in
-            // them to square and feather the blade (Nolte, Rowing Faster,
-            // 2011), so the hand is held in every turn but its roll about the
-            // handle's axis.
-            freedom: {
-              type: "cylinder",
-              axis: AutoMovieEngineQuaternion.rotateVector(grip.rotation, {
-                x: 1,
-                y: 0,
-                z: 0,
-              }),
-            },
-            bend: AutoMovieMotionHumanBend.forearmLevel({
-              body,
-              posture,
-              side,
+            bend: bends(side).solve({
               point: held.point,
-              ...(held.rotation === undefined
-                ? {}
-                : { rotation: held.rotation }),
+              rotation: held.rotation,
             }),
             elbow: "placed",
           };
@@ -395,7 +410,8 @@ export namespace AquaticScull {
   }
 
   /*
-   * Lay the stroke's arms on its goals (`goals`) as one admitted course.
+   * Lay the stroke's arms on its goals (`goals`) as one admitted course over
+   * one stroke period, which every stroke replays at its phase.
    * Parameter context: The action's context.
    * Parameter station: The rower's station.
    * Returns: The coursed plan.
@@ -404,13 +420,53 @@ export namespace AquaticScull {
     context: AquaticPosture.Context,
     station: IAutoMovieMotionHumanAquatic.Station,
   ): IAutoMovieMotionHumanActionPlan {
-    // Both hands follow their handles from the first instant to the end as
-    // one admitted course of the two arms (courseArmGoal), not a fit of each
-    // arm afresh at every second, where the forearm went into the trunk at
-    // the finish and the fit turned the forearm half a turn as the handles
-    // swept: the hold fitted instant by instant on the branch and swivel the
-    // instant before chose, clear of the body, at the strokes' own pace.
+    // Both hands follow their handles from the first instant through the
+    // period as one admitted course of the two arms (courseArmGoal), not a
+    // fit of each arm afresh at every second, where the forearm went into the
+    // trunk at the finish and the fit turned the forearm half a turn as the
+    // handles swept: the hold fitted instant by instant on the branch and
+    // swivel the instant before chose, clear of the body, at the strokes' own
+    // pace.
     const { plan: laid, pace: fastest }: IGoals = goals(context, station);
+    // The strokes repeat. The stroke's phase wraps every `PERIOD` (`stroke`),
+    // and the seat, handles and stretchers all ride the shell, so the arms'
+    // joints repeat with it wherever the shell goes. One period is coursed,
+    // and every second plays it at the period's own phase, as a linearly
+    // looped clip is prepared once and sampled at its wrapped time (Godot
+    // 7c97c29, scene/animation/animation_blend_tree.cpp,
+    // AnimationNodeAnimation::_process, LOOP_LINEAR: `Math::fposmod(time,
+    // length)`).
+    const once: IAutoMovieMotionHumanActionPlan = {
+      ...laid,
+      duration: PERIOD,
+      events: laid.events.flatMap(
+        (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent[] => {
+          const seconds: number = event.share * laid.duration;
+          return seconds <= PERIOD
+            ? [{ ...event, share: seconds / PERIOD }]
+            : [];
+        },
+      ),
+    };
+    // The coupled planner asks each arm for its goal at the same instants.
+    // Share the completed posture during that preparation. The displayed
+    // curve reads only the channels it needs from the law afterwards.
+    let reads: Map<number, IAutoMovieMotionHumanPosture> | undefined =
+      new Map();
+    const prepared: IAutoMovieMotionHumanActionPlan = {
+      ...once,
+      posture(seconds, channels) {
+        if (reads === undefined || channels !== undefined)
+          return laid.posture(seconds, channels);
+        let posture: IAutoMovieMotionHumanPosture | undefined =
+          reads.get(seconds);
+        if (posture === undefined) {
+          posture = laid.posture(seconds);
+          reads.set(seconds, posture);
+        }
+        return posture;
+      },
+    };
     function pace(): number {
       return fastest;
     }
@@ -420,14 +476,14 @@ export namespace AquaticScull {
     // at that instant passes through the seated thighs.
     const first: IAutoMoviePose = resolveHumanPosture(
       context.body,
-      laid.posture(0),
+      prepared.posture(0),
     );
-    return courseArmGoal({
+    const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
       context,
-      plan: laid,
+      plan: prepared,
       side: "left",
       rest: AutoMovieMotionHumanArm.angles(first, "left"),
-      span: { start: 0, ready: 0, relax: laid.duration, end: laid.duration },
+      span: { start: 0, ready: 0, relax: PERIOD, end: PERIOD },
       pace,
       with: [
         {
@@ -436,6 +492,66 @@ export namespace AquaticScull {
         },
       ],
     });
+    reads = undefined;
+    // The body is the law's own at the second; the arms, which the law then
+    // leaves unread, are the coursed period's at the wrapped second.
+    const body: readonly AutoMovieMotionHumanChannel[] =
+      motionHumanChannel.ORDER.filter(
+        (channel: AutoMovieMotionHumanChannel): boolean =>
+          channel !== "leftArm" && channel !== "rightArm",
+      );
+    return {
+      ...laid,
+      ...(coursed.follows === undefined ? {} : { follows: coursed.follows }),
+      goals: laid,
+      prepare(): void {
+        reads = new Map();
+        try {
+          coursed.prepare?.();
+        } finally {
+          reads = undefined;
+        }
+      },
+      posture(
+        seconds: number,
+        channels?: readonly AutoMovieMotionHumanChannel[],
+        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
+      ): IAutoMovieMotionHumanPosture {
+        const t: number = Math.max(0, Math.min(laid.duration, seconds));
+        const shown: IAutoMovieMotionHumanPosture = laid.posture(
+          t,
+          channels === undefined
+            ? body
+            : channels.filter((channel) => body.includes(channel)),
+        );
+        if (
+          channels !== undefined &&
+          !channels.includes("leftArm") &&
+          !channels.includes("rightArm")
+        )
+          return shown;
+        const played: IAutoMovieMotionHumanPosture = coursed.posture(
+          t - PERIOD * Math.floor(t / PERIOD),
+          undefined,
+          resolution,
+          projection,
+          evaluation,
+        );
+        const joints: IAutoMovieMotionHumanPosture["joints"] = {
+          ...shown.joints,
+        };
+        for (const [bone, angles] of Object.entries(played.joints))
+          if (ARM_BONE.test(bone)) joints[bone as keyof typeof joints] = angles;
+        const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+          ...shown.limbs,
+        };
+        delete limbs.leftArm;
+        delete limbs.rightArm;
+        return { ...shown, joints, limbs };
+      },
+    };
   }
 
   /*
@@ -461,6 +577,13 @@ const PERIOD: number = 60 / 26;
  * The samples of the handle's way over its sweep.
  */
 const ARC: number = 64;
+
+/*
+ * The joints a coursed arm writes: its chain and its hand's digits
+ * (`AutoMovieMotionHumanArmPlayed.written`).
+ */
+const ARM_BONE: RegExp =
+  /^(left|right)(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
 
 /*
  * Find the first crossing of a positive share on the projected arc. Only a new
@@ -498,25 +621,22 @@ function prepareSweep(along: readonly number[]): (share: number) => number {
 }
 
 /*
- * The share of the stroke the left handle keeps back where the handles cross,
- * so the leading left hand passes clear ahead of the right (provisional).
+ * The opposite shares of the stroke that separate the handles where they
+ * cross, with the left handle ahead (provisional).
  */
 const LEAD: number = 0.09;
 
 /*
- * The turn of each scull's dip where the handles cross, degrees: the left
- * handle raised and the right lowered by it, so the hands pass one over the
- * other (provisional).
+ * The extra dip of the left blade on the drive where the handles cross,
+ * degrees: its handle rises above the right (provisional).
  */
-const CROSS: number = 2;
+const CROSS: number = 6;
 
 /*
- * The dip the blade is lifted by over the recovery, degrees: the blade is
- * carried just clear of the water, so the handle falls only a few
- * centimetres on its inboard and the hands stay over the rising knees
- * (provisional).
+ * The minimum lift from the catch angle at full recovery, degrees. The
+ * recovering blade rises out of the water even where the hands cross.
  */
-const FEATHER: number = 3.5;
+const RECOVERY_DIP: number = 0.4;
 
 /*
  * The trunk's lean back past vertical at the finish, degrees (provisional): a
@@ -617,7 +737,7 @@ const DRIVE: Readonly<Record<Segment, readonly [number, number]>> = {
 const RECOVERY: Readonly<Record<Segment, readonly [number, number]>> = {
   arms: [0, 0.4],
   trunk: [0.1, 0.6],
-  legs: [0.3, 1],
+  legs: [0.43, 1],
 };
 
 /*
