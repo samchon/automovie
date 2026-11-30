@@ -1,15 +1,39 @@
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  AutoMovieAffordanceKind,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
+  IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionPropHold,
+  IAutoMovieQuaternion,
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanModifier,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGripOn } from "../compose/internal/AutoMovieMotionHumanGripOn";
+import { HumanPreshape } from "../handling/internal/HumanPreshape";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanPropFrame } from "../perform/internal/HumanPropFrame";
+import { HumanHand } from "../posture/internal/HumanHand";
+import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
@@ -27,32 +51,254 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  */
 export namespace AutoMovieMotionHumanGrip {
   /**
-   * A hand that reaches a site, closes on it at `at`, moves through `stages`
-   * and opens at `release`.
+   * A hand that reaches a site, closes on it at `at`, moves the held prop
+   * through `stages`, and opens at `release`: a cup picked up, a door handle
+   * taken, a partner's hand shaken, one's own wrist clasped.
    *
-   * The arm reaches the grip socket as `AutoMovieMotionHumanReach.arm` does.
-   * The hand preshapes on the way, peaking at the defaults key
-   * `grip.preshapePeak` of the transport (Jeannerod 1984). The contact holds
-   * with the freedom the site leaves (`freedom`). With `use`, the grasp chosen
-   * is one that also holds in the use's key pose. With `along`, the hand takes
-   * a grip band at that share. Without `release`, the hold continues past the
-   * action. The part claims the site, emits `grip` and `release` events and
-   * opens a contact window.
+   * Use it for any hand that ends up holding something. For a hand that only
+   * touches (a palm on a wall), use `AutoMovieMotionHumanReach.arm` with a
+   * contact goal; for a prop the hand already holds, `AutoMovieMotionHumanCustody`;
+   * for a hand that moves a mechanism it holds (a knob turned, a door swung),
+   * `drive`.
    *
-   * Refuses with `affordance` (axis `target`) for an unknown site or one with
-   * no colliders; (axis `side`) when the hand holds another prop; (axis
-   * `use`) when no grasp also holds in the use; and with `reach` as
-   * `AutoMovieMotionHumanReach.arm` does.
+   * Inputs:
+   *
+   * - `target`: a prop's affordance (`entity` the prop, `site` its id), a
+   *   partner's touch site (`entity` the partner, `site` a body region), or
+   *   one of the performer's own regions (`entity` absent).
+   * - `side`, the hand; `grip`, the grip kind (the affordance's own when
+   *   absent, `power` on a body); `elbow`, as `AutoMovieMotionHumanReach.arm`
+   *   takes it.
+   * - `along`: on a round affordance with a declared length, where along it
+   *   the hand takes it, 0 at its −X end and 1 at its +X end (the middle when
+   *   absent); the hand's slide stays within the bar.
+   * - `freedom`: what the closed hand may turn or slide on the site, in the
+   *   closed hand's frame; the affordance's own (`freedom`) when absent, and
+   *   `fixed` on a body.
+   * - `from`, the instant the arm leaves its entry (the action's start when
+   *   absent); `at`, the instant the digits are closed on the site.
+   * - `stages`: what the hand does with the prop after the closure, as
+   *   `AutoMovieMotionHumanReach.arm` stages. A goal stage whose effector is
+   *   the gripped prop (`{ type: "held", prop, site? }`) places that prop's
+   *   point and the hand follows it rigidly through the grip just taken.
+   * - `release`, the instant the hand opens (held past the action when
+   *   absent); `back`, the instant the arm is back at its entry angles after
+   *   the release (it stays where it let go when absent).
+   * - `take`: whether the prop travels with the hand past the action. A prop
+   *   gripped with no `release` is taken unless `take` is false or the other
+   *   hand holds it as the action enters (a supporting second hand; pass
+   *   `take: true` to hand it over); a grip with a release, or on a body, is
+   *   never taken.
+   *
+   * The arm reaches the grip as one planned trajectory
+   * (`AutoMovieMotionHumanReach.arm`): the grip socket laid on the affordance
+   * with the palm facing into the part along its approach and the wrapped
+   * axis along the fingers, a body site met palm to site. The hand opens on
+   * the way to the peak aperture for the grasped width (0.8 times the width
+   * plus 25 mm, Smeets and Brenner 1999), peaking at the share of the
+   * transport the defaults key `grip.preshapePeak` names (Jeannerod 1984),
+   * and the digits close on the site's solids by `at`
+   * (`AutoMovieMotionHumanHand.close`, over `grip.closure`, opening over
+   * `grip.open` at the release). A release leaves from the displayed state,
+   * the site's velocity included, so the retraction starts continuously.
+   *
+   * Result: the arm's primitive from `from` to `back` (or the action's end),
+   * the hand's digit primitive and its preshape modifier; the events `grip`
+   * at `at` and `release` at the release, beside the digits' `gripClosed`
+   * and `gripOpen`; a `grip` claim of the site for the hand from `at` to the
+   * release (past the action without one), carrying the prop for a take; a
+   * grip contact window over the same span; for a take, a hold of the prop
+   * from `at` with the closed fingers; and the defaults read.
+   *
+   * Variation: through the reach (the aimed approach and its endpoint
+   * scatter); the grasp itself is a function of the site and the body.
    *
    * @param context The occurrence's context.
    * @param props The site, the hand, the instants, the stages and the options.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` on `affordance` as `at`
+   *   refuses a prop site (an affordance the prop does not declare, a prop
+   *   with no solid, a grasp a digit would close inside); `affordance` on
+   *   `side` when the hand holds another prop as the action enters: put that
+   *   prop down first or grip with the other hand; `parameter` on `take` for a
+   *   take with a release or on a body: let the prop go through
+   *   `AutoMovieMotionHumanCustody`, or grip without taking; `parameter` on
+   *   `back` for a return with no release: release first; `parameter` on
+   *   `stages[i].goal.effector` for a held line (`axis`) on the prop just
+   *   gripped: lay the prop's point instead, or grip it in an earlier action;
+   *   `parameter` on `use` while a grasp chosen for a later use is not
+   *   available here: grip without `use`; and the refusals of
+   *   `AutoMovieMotionHumanReach.arm` and `AutoMovieMotionHumanHand.close`.
    */
   export function on<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IOn<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    return pendingAuthoringMember("AutoMovieMotionHumanGrip.on", "L28b", [context, props]);
+    const duration: number = props.phases.duration;
+    const at: number = props.phases.at(props.at);
+    const release: number | undefined =
+      props.release === undefined ? undefined : props.phases.at(props.release);
+    const reader: IAutoMovieMotionHumanPropReader | undefined =
+      props.target.entity === undefined
+        ? undefined
+        : readProp(context, props.target.entity);
+    const prop: string | undefined =
+      reader === undefined ? undefined : props.target.entity;
+    if (props.take === true && (release !== undefined || prop === undefined))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "take",
+        value: true,
+        feasible: { kind: "alternatives", values: [false] },
+        reason:
+          prop === undefined
+            ? "a body site cannot be taken into custody"
+            : "a taken prop cannot also be let go within the grip",
+        fix: "let the prop go through AutoMovieMotionHumanCustody, or grip without taking",
+      });
+    if (props.back !== undefined && release === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "back",
+        value: props.back,
+        reason: "the arm cannot return while the hand still holds the site",
+        fix: "name the release before the return",
+      });
+    if (props.use !== undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "use",
+        value: props.use.line,
+        reason: "a grasp chosen for a later use is taken by the pick-up's grasp search, not by a single grip",
+        fix: "grip without use",
+      });
+    const holding: string | undefined = context.entry.holds[props.side];
+    if (holding !== undefined && holding !== prop)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "side",
+        value: props.side,
+        feasible: { kind: "alternatives", values: [other(props.side)] },
+        reason: `the ${props.side} hand holds ${holding} as the action enters`,
+        fix: "put the held prop down first, or grip with the other hand",
+      });
+    // A second hand joining a prop the other hand holds supports it unless
+    // the author takes it (a pass from hand to hand).
+    const take: boolean =
+      prop !== undefined &&
+      release === undefined &&
+      (props.take ??
+        context.entry.holds[other(props.side)] !== prop);
+    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+    const peak: number = defaulted(context, "grip.preshapePeak", uses);
+    const grasp: IGrasp =
+      prop === undefined
+        ? body(props)
+        : affordance(context, props, prop, at);
+    const start: number = props.from === undefined ? 0 : props.phases.at(props.from);
+    const stages: IAutoMovieMotionHumanReach.Stage<Instant>[] = [
+      {
+        type: "goal",
+        goal: grasp.goal,
+        at: props.at,
+        ...(props.stages === undefined || props.stages.length === 0
+          ? props.release === undefined
+            ? {}
+            : { until: props.release }
+          : {}),
+      },
+      ...(props.stages ?? []).map(
+        (
+          stage: IAutoMovieMotionHumanReach.Stage<Instant>,
+          i: number,
+        ): IAutoMovieMotionHumanReach.Stage<Instant> =>
+          stage.type === "goal" &&
+          stage.goal.effector.type === "held" &&
+          stage.goal.effector.prop === prop
+            ? { ...stage, goal: rigid(context, grasp, stage.goal, i, at) }
+            : stage,
+      ),
+    ];
+    const reach: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanReach.arm(
+      context,
+      {
+        phases: props.phases,
+        side: props.side,
+        stages,
+        ...(props.from === undefined ? {} : { from: props.from }),
+        ...(props.back === undefined ? {} : { back: props.back }),
+        ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
+      },
+    );
+    const close: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanHand.close(
+      context,
+      {
+        phases: props.phases,
+        side: props.side,
+        target: props.target,
+        ...(props.grip === undefined ? {} : { grip: props.grip }),
+        at: props.at,
+        ...(props.release === undefined ? {} : { until: props.release }),
+      },
+    );
+    const site: string = props.target.site;
+    const entity: string = props.target.entity ?? context.subject;
+    const claim: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanSlot.claim(
+      context,
+      {
+        phases: props.phases,
+        entity,
+        site,
+        role: "grip",
+        side: props.side,
+        from: props.at,
+        to: props.release ?? "after",
+      },
+    );
+    const window: IAutoMovieMotionHumanContactWindow = {
+      part: `${props.side}Hand`,
+      kind: "grip",
+      from: at / duration,
+      to: release === undefined ? 1 : release / duration,
+      support:
+        prop !== undefined
+          ? { kind: "prop", subject: prop }
+          : {
+              kind: "person",
+              subject: entity,
+              type: "region",
+              region: site as AutoMovieHumanoidRegion,
+            },
+    };
+    return merged([
+      reach,
+      close,
+      AutoMovieMotionHumanAuthoring.part({
+        modifiers: [
+          preshape(props.side, grasp.open, start, at, peak),
+        ],
+        events: [
+          { name: "grip", share: at / duration },
+          ...(release === undefined
+            ? []
+            : [{ name: "release", share: release / duration }]),
+        ],
+        claims: claim.claims.map((c) => (take ? { ...c, custody: "entity" as const } : c)),
+        defaults: uses,
+        contacts: [window],
+        attachments: take
+          ? [
+              {
+                type: "hold",
+                side: props.side,
+                prop: prop!,
+                from: at / duration,
+                ...(grasp.fingers === undefined ? {} : { fingers: grasp.fingers }),
+              },
+            ]
+          : [],
+      }),
+    ]);
   }
 
   /**
@@ -124,7 +370,7 @@ export namespace AutoMovieMotionHumanGrip {
         ...(props.grip === undefined ? {} : { kind: props.grip }),
         bend: { x: 0, y: 0, z: 0 },
       },
-      props.seconds,
+      context.start + props.seconds,
     );
     const goal: IAutoMovieHumanLimbGoal = {
       ...read.goal,
@@ -239,20 +485,93 @@ export namespace AutoMovieMotionHumanGrip {
   }
 
   /**
-   * The width across a grasp, metres: the target width of an aimed approach
-   * (`IAutoMovieMotionHumanPhases.IAimed.target`). A site's width is read from
-   * its colliders; any other target's from the defaults key
-   * `grip.width.<kind>` of the mechanism it names.
+   * The width across a grasp, metres: what an aimed approach to the grasp
+   * must hit (`IAutoMovieMotionHumanPhases.IAimed.target`), so the phases
+   * time the reach by Fitts's law without the law measuring anything.
+   *
+   * Use it to size a reach-to-grasp phase before `on`. For a touch with no
+   * grasp, give the aimed phase the contact tolerance instead.
+   *
+   * Inputs: `target`, a prop's affordance as a site (`entity` the prop,
+   * `site` the affordance id); `side`, the hand; `grip`, the grip kind (the
+   * affordance's own when absent).
+   *
+   * Result: for a prop with solids, the width of the grasped part across the
+   * grip, read from its colliders at the action's start; for a prop with no
+   * solids whose affordance is a mechanism, that mechanism's defaults key:
+   * `grip.width.button` (a button, a trigger, a pedal), `grip.width.knob` (a
+   * knob, a crank, a wheel), `grip.width.slider` or `grip.width.hinge`.
+   * Skill and seed change nothing.
    *
    * @param context The occurrence's context.
    * @param props The target, the hand and the grip kind.
    * @returns The width, metres.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `target` for a target
+   *   that is not a site of a prop: name the prop's affordance as a site;
+   *   `reach` on `affordance` for an affordance the prop does not declare:
+   *   name one it declares; `affordance` on `target` for a prop with no
+   *   solids whose affordance names no mechanism: give the prop its shapes.
    */
   export function width(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IWidth,
   ): number {
-    return pendingAuthoringMember("AutoMovieMotionHumanGrip.width", "L28b", [context, props]);
+    const target: IAutoMovieMotionFrameTarget = props.target;
+    const reader: IAutoMovieMotionHumanPropReader | undefined =
+      target.type === "site" && target.entity !== undefined
+        ? readProp(context, target.entity)
+        : undefined;
+    if (target.type !== "site" || reader === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "target",
+        value: target.type,
+        feasible: { kind: "alternatives", values: ["site"] },
+        reason: "only a prop's affordance has a width across the grasp",
+        fix: "name the prop's affordance as a site with the prop as its entity",
+      });
+    const declared: IAutoMovieAffordance | undefined =
+      reader.prop.affordances?.find(
+        (a: IAutoMovieAffordance): boolean => a.id === target.site,
+      );
+    if (declared === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "affordance",
+        value: target.site,
+        feasible: {
+          kind: "alternatives",
+          values: (reader.prop.affordances ?? []).map(
+            (a: IAutoMovieAffordance): string => a.id,
+          ),
+        },
+        reason: `the prop ${target.entity} declares no affordance ${target.site}`,
+        fix: "name an affordance the prop declares",
+      });
+    if ((reader.prop.shapes ?? []).length !== 0)
+      return AutoMovieMotionHumanGripOn.at(
+        context,
+        context.body,
+        {
+          subject: target.entity!,
+          affordance: target.site,
+          side: props.side,
+          ...(props.grip === undefined ? {} : { kind: props.grip }),
+          bend: { x: 0, y: 0, z: 0 },
+        },
+        context.start,
+      ).aperture;
+    const mechanism: IAutoMovieMotionHumanDefault.Key | undefined =
+      WIDTHS[declared.kind];
+    if (mechanism === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "target",
+        value: target.entity,
+        reason: "the prop has no solid to measure and its affordance names no mechanism",
+        fix: "give the prop its physical shapes",
+      });
+    return defaulted(context, mechanism, []);
   }
 
   /**
@@ -266,26 +585,211 @@ export namespace AutoMovieMotionHumanGrip {
    * vertical, is taken from above; a crank's knob spins free on its pin while
    * the hand orbits with its attitude kept.
    *
-   * Refuses with `affordance` (axis `target`) for a site with no travel where
-   * a joint is asked, with `parameter` (axis `mechanism`) beyond the joint's
-   * range, and with `reach` as `AutoMovieMotionHumanReach.arm` does.
+   * Use it for a button pushed, a knob or a key turned, a drawer pulled, a
+   * door or a lid swung: a hand that moves what it holds along the one path
+   * the mechanism allows. For a hand that takes a prop and moves it freely,
+   * use `on` with stages; for a joint no hand touches (a door swinging on
+   * after the hand lets go), the prop's own law drives it.
+   *
+   * Inputs:
+   *
+   * - `target`: what is operated, any frame target; a prop's site whose
+   *   articulation (`IAutoMovieAffordance`'s button, knob, slider, hinge and
+   *   their kin) the move drives, or any other frame the hand moves alone.
+   * - `effector`: the hand surface that operates it, a digit's tip for a
+   *   button, the grip for a handle; the hand is `effector.side`.
+   * - `mechanism`: `press`, pushed in against the target's +Y by `travel`
+   *   metres (the articulation's own `travel` when absent); `turn`, turned
+   *   right-handed about the target's +Y by `angle` degrees; `slide`, moved
+   *   along the target's +X by `travel` metres; `swing`, swung right-handed
+   *   about the hinge frame's +Y line by `angle` degrees, the hinge the prop's
+   *   own hinge articulation when `hinge` is absent.
+   * - `profile`: the travel over film seconds, in the mechanism's unit
+   *   (metres or degrees) from where the mechanism rests at `at`; absent, the
+   *   mechanism's amount on a minimum-jerk move from `at` to `until` (Flash
+   *   and Hogan 1985).
+   * - `from`, the instant the arm leaves its entry (the action's start when
+   *   absent); `at`, the instant the hand is on the target; `until`, the
+   *   instant the move ends (the action's end when absent); `to`, the instant
+   *   the arm is back at its entry angles (it stays when absent).
+   *
+   * The hand's goal at every second is its goal on the target at `at`
+   * carried by the mechanism's rigid motion at that second's travel, so the
+   * hand stays on the moving part exactly: along a line for a press or a
+   * slide, about the target's own axis for a turn, and on the arc about the
+   * hinge line for a swing. The arm plans the whole course as one trajectory
+   * clear of the body. A grip surface closes the digits on a site from `at`
+   * (`AutoMovieMotionHumanHand.close`), opening at `until` when the arm
+   * returns.
+   *
+   * Result: the arm's primitive from `from` to `to` (or the action's end);
+   * for a grip on a site, the digits' primitive and a `grip` claim of the
+   * site for the hand over the move; for a prop's articulation, the drive of
+   * that articulation (`IAutoMovieMotionPropDrive`) from `at` to `until`, its
+   * travel the articulation's state at the action's start plus the move's
+   * travel; the events `drive` at `at` and `driven` at `until`.
+   *
+   * Variation: none; the move is the mechanism's.
    *
    * @param context The occurrence's context.
    * @param props The target, the hand surface, the mechanism, the profile and
    *   the instants.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at`, `until` or `to`
+   *   for instants out of clock order: name them in order; `parameter` on
+   *   `mechanism.travel` for a press with no travel where the target's
+   *   articulation states none: give the travel; `parameter` on `mechanism`
+   *   for a move past the articulation's range, its feasible range named:
+   *   move it less; `affordance` on `mechanism.hinge` for a swing whose
+   *   target rides no hinge articulation: give the hinge frame; and the arm
+   *   planner's refusal of a course it cannot keep clear.
    */
   export function drive<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    return pendingAuthoringMember("AutoMovieMotionHumanGrip.drive", "L28b", [context, props]);
+    const duration: number = props.phases.duration;
+    const side: AutoMovieHumanSide = props.effector.side;
+    const start: number =
+      props.from === undefined ? 0 : props.phases.at(props.from);
+    const at: number = props.phases.at(props.at);
+    const until: number =
+      props.until === undefined ? duration : props.phases.at(props.until);
+    const to: number | undefined =
+      props.to === undefined ? undefined : props.phases.at(props.to);
+    ordered("at", start, at, true);
+    ordered("until", at, until, false);
+    if (to !== undefined) ordered("to", until, to, true);
+    const site: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
+      target: props.target,
+      seconds: at,
+    });
+    const driven: IDriven | undefined = articulation(context, props);
+    const amount: number = mechanismAmount(props.mechanism, driven);
+    if (driven !== undefined) ranged(driven, amount);
+    const travel: (seconds: number) => number = traveled(
+      context,
+      props.profile,
+      amount,
+      at,
+      until,
+    );
+    const motion: (value: number) => IMotion = moved(
+      context,
+      props.mechanism,
+      site,
+      driven,
+      at,
+    );
+    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+    const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
+    const nominal: motionHumanReachCourse.Read = motionHumanReachCourse.arm(
+      context,
+      {
+        side,
+        goal: { effector: props.effector, target: props.target },
+        shape: "relaxed",
+        opening: at,
+        contact: at,
+        back: 0,
+        uses,
+        variations,
+      },
+    );
+    const end: number = to ?? duration;
+    const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried({
+      body: context.body,
+      side,
+      from: start,
+      to: end,
+      rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+      goal: (
+        posture: IAutoMovieMotionHumanPosture,
+        seconds: number,
+      ): IAutoMovieHumanLimbGoal =>
+        carry(motion(travel(seconds)), nominal(posture, seconds)),
+      weight: (seconds: number): number => {
+        if (seconds <= start) return 0;
+        if (seconds < at)
+          return AutoMovieEngineMotionSampling.minimumJerkShare(
+            (seconds - start) / (at - start),
+          );
+        if (to === undefined || seconds <= until) return 1;
+        if (seconds >= to) return 0;
+        return (
+          1 -
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            (seconds - until) / (to - until),
+          )
+        );
+      },
+      span: { start, ready: at, relax: until, end },
+    });
+    const gripped: boolean =
+      props.target.type === "site" &&
+      (props.effector.surface ?? "palm") === "grip";
+    const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
+      AutoMovieMotionHumanAuthoring.part({
+        primitives: [arm],
+        events: [
+          { name: "drive", share: at / duration },
+          { name: "driven", share: until / duration },
+        ],
+        defaults: uses,
+        variations,
+        attachments:
+          driven === undefined
+            ? []
+            : [
+                {
+                  type: "drive",
+                  prop: driven.prop,
+                  articulation: driven.articulation,
+                  from: at / duration,
+                  to: until / duration,
+                  travel: (seconds: number): number =>
+                    driven.base + travel(seconds),
+                },
+              ],
+      }),
+    ];
+    if (gripped && props.target.type === "site") {
+      const target: IAutoMovieMotionFrameTarget.ISite = props.target;
+      parts.push(
+        AutoMovieMotionHumanHand.close(context, {
+          phases: props.phases,
+          side,
+          target,
+          at: props.at,
+          ...(to === undefined || props.until === undefined
+            ? {}
+            : { until: props.until }),
+        }),
+        AutoMovieMotionHumanSlot.claim(context, {
+          phases: props.phases,
+          entity: target.entity ?? context.subject,
+          site: target.site,
+          role: "grip",
+          side,
+          from: props.at,
+          to: to === undefined || props.until === undefined ? "after" : props.until,
+        }),
+      );
+    }
+    return merged(parts);
   }
 
   /**
-   * How long a mechanism's drive takes at the defaults paces (`drive.press`,
-   * `drive.turn`, `drive.slide`, `drive.swing`), seconds, so a law's phases
-   * read it without arithmetic.
+   * How long a mechanism's drive takes, seconds: the phase a law gives the
+   * move between `drive`'s `at` and `until`, read without arithmetic.
+   *
+   * Use it to size that phase in `AutoMovieMotionHumanPhases.sequence`. A law
+   * that times the move itself (to music, to a partner) states its own
+   * length instead.
+   *
+   * Inputs: `mechanism`, the drive's mechanism. Result: the defaults key of
+   * its kind, `drive.press`, `drive.turn`, `drive.slide` or `drive.swing`,
+   * whatever its travel or angle. Skill and seed change nothing.
    *
    * @param context The occurrence's context.
    * @param props The mechanism.
@@ -295,8 +799,723 @@ export namespace AutoMovieMotionHumanGrip {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IDuration,
   ): number {
-    return pendingAuthoringMember("AutoMovieMotionHumanGrip.duration", "L28b", [context, props]);
+    return defaulted(context, `drive.${props.mechanism.type}`, []);
   }
+}
+
+/**
+ * The defaults key of the width a mechanism's affordance is grasped across,
+ * by affordance kind.
+ */
+const WIDTHS: Readonly<
+  Partial<Record<AutoMovieAffordanceKind, IAutoMovieMotionHumanDefault.Key>>
+> = {
+  button: "grip.width.button",
+  trigger: "grip.width.button",
+  pedal: "grip.width.button",
+  knob: "grip.width.knob",
+  crank: "grip.width.knob",
+  wheel: "grip.width.knob",
+  slider: "grip.width.slider",
+  hinge: "grip.width.hinge",
+};
+
+/**
+ * The world's up and ahead: a frame's +Y and +Z.
+ */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+
+/**
+ * Half a turn about a frame's own +Z, which opposes a contact goal's
+ * effector to its site (`IAutoMovieMotionGoal.align`).
+ */
+const OPPOSED: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 1, w: 0 },
+};
+
+/**
+ * The frame that leaves a transform unchanged.
+ */
+const IDENTITY: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
+
+/**
+ * A grasp resolved for `on`: the arm's goal for the closure, the grip
+ * socket's frame there (world), the prop's frame there (world), the open
+ * preshape and the closed fingers a hold keeps.
+ */
+interface IGrasp {
+  side: AutoMovieHumanSide;
+  goal: IAutoMovieMotionHumanEffectorGoal;
+  socket: IAutoMovieRigidTransform | undefined;
+  prop: IAutoMovieRigidTransform | undefined;
+  open: IAutoMovieMotionHumanPosture["joints"];
+  fingers: IAutoMovieMotionPropHold["fingers"];
+}
+
+/**
+ * A grasp of a prop's affordance at the closing second: the wrist the grasp
+ * takes there (`at`), carried into the site's frame as the grip socket's
+ * frame, so the arm's goal rides the site rigidly; the freedom the affordance
+ * leaves, or the author's, its slide moved with `along`; the preshape opened
+ * to the peak aperture for the grasped width from the closed fingers.
+ */
+function affordance<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  prop: string,
+  seconds: number,
+): IGrasp {
+  const held: IAutoMovieMotionHumanGrip.IHeld = AutoMovieMotionHumanGrip.at(
+    context,
+    {
+      target: props.target,
+      side: props.side,
+      ...(props.grip === undefined ? {} : { grip: props.grip }),
+      seconds,
+    },
+  );
+  const rotation: IAutoMovieQuaternion = held.goal.rotation!;
+  const rest: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
+    context.body,
+    props.side,
+    "grip",
+  );
+  // The grip socket's frame whose +Y and +Z are the socket's normal and
+  // forward, the alignment the reach reads a hand surface's goal by.
+  const socket: IAutoMovieRigidTransform = {
+    position: AutoMovieEngineVector3.add(
+      held.goal.point,
+      AutoMovieEngineQuaternion.rotateVector(rotation, rest.point),
+    ),
+    rotation: AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        rotation,
+        HumanHand.align(
+          { normal: UP, forward: AHEAD },
+          { normal: rest.normal, forward: rest.forward },
+        ),
+      ),
+    ),
+  };
+  const site: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
+    target: props.target,
+    seconds,
+  });
+  let offset: IAutoMovieRigidTransform = HumanPropFrame.relative(site, socket);
+  let freedom: IAutoMovieMotionContactFreedom | undefined =
+    props.freedom ?? held.goal.freedom;
+  if (props.along !== undefined) {
+    const moved: IAlong = along(
+      context,
+      props,
+      prop,
+      offset,
+      rotation,
+      site,
+      freedom,
+    );
+    offset = moved.offset;
+    freedom = moved.freedom;
+  }
+  return {
+    side: props.side,
+    goal: {
+      effector: { type: "hand", side: props.side, surface: "grip" },
+      target: { type: "offset", of: props.target, transform: offset },
+      align: "frame",
+      ...(freedom === undefined ? {} : { freedom }),
+    },
+    socket: HumanPropFrame.compose(site, offset),
+    prop: AutoMovieMotionHumanFrame.at(context, {
+      target: { type: "root", entity: prop },
+      seconds,
+    }),
+    open: HumanPreshape.open(
+      context.body,
+      props.side,
+      held.closure.joints,
+      held.aperture,
+    ).joints,
+    fingers: held.closure.joints,
+  };
+}
+
+/**
+ * A grip offset and its freedom moved along a round affordance's length to a
+ * share of it, the move held within the slide the bar leaves either way, so
+ * the hand never passes the bar's usable ends.
+ */
+function along<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  prop: string,
+  offset: IAutoMovieRigidTransform,
+  hand: IAutoMovieQuaternion,
+  site: IAutoMovieRigidTransform,
+  freedom: IAutoMovieMotionContactFreedom | undefined,
+): IAlong {
+  const share: number = props.along!;
+  const declared: IAutoMovieAffordance | undefined = context
+    .prop(prop)
+    .prop.affordances?.find(
+      (a: IAutoMovieAffordance): boolean => a.id === props.target.site,
+    );
+  if (!(share >= 0 && share <= 1) || declared?.length === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "along",
+      value: share,
+      feasible:
+        declared?.length === undefined
+          ? null
+          : { kind: "range", minimum: 0, maximum: 1, unit: "" },
+      reason:
+        declared?.length === undefined
+          ? `the affordance ${props.target.site} declares no length to take a share of`
+          : "a share along the bar lies from 0 to 1",
+      fix:
+        declared?.length === undefined
+          ? "grip it without along, or grip an affordance that declares its length"
+          : "give a share from 0 to 1",
+    });
+  // The bar's +X in the closed hand's frame, against the freedom's axis.
+  const bar: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.inverse(hand),
+    AutoMovieEngineQuaternion.rotateVector(site.rotation, { x: 1, y: 0, z: 0 }),
+  );
+  const wanted: number = (share - 0.5) * declared.length;
+  if (freedom?.type !== "cylinder" || freedom.slide === undefined)
+    return {
+      offset: {
+        ...offset,
+        position: { ...offset.position, x: offset.position.x + wanted },
+      },
+      freedom,
+    };
+  const sign: number =
+    AutoMovieEngineVector3.dot(bar, freedom.axis) >= 0 ? 1 : -1;
+  const ahead: number = sign > 0 ? freedom.slide.ahead : freedom.slide.back;
+  const back: number = sign > 0 ? freedom.slide.back : freedom.slide.ahead;
+  const moved: number = Math.min(ahead, Math.max(-back, wanted));
+  const slide: IAutoMovieMotionContactFreedom.ISlide =
+    sign > 0
+      ? { back: back + moved, ahead: ahead - moved }
+      : { back: ahead - moved, ahead: back + moved };
+  return {
+    offset: {
+      ...offset,
+      position: { ...offset.position, x: offset.position.x + moved },
+    },
+    freedom: { ...freedom, slide },
+  };
+}
+
+/**
+ * A grip offset and freedom moved along a bar.
+ */
+interface IAlong {
+  offset: IAutoMovieRigidTransform;
+  freedom: IAutoMovieMotionContactFreedom | undefined;
+}
+
+/**
+ * A grasp of a body site (a partner's palm, one's own wrist): the palm laid
+ * on the site against its outward normal, held fixed unless the author frees
+ * it, the preshape the flat hand.
+ */
+function body<Instant extends string>(
+  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+): IGrasp {
+  return {
+    side: props.side,
+    goal: {
+      effector: { type: "hand", side: props.side, surface: "palm" },
+      target: props.target,
+      align: "contact",
+      freedom: props.freedom ?? { type: "fixed" },
+    },
+    socket: undefined,
+    prop: undefined,
+    open: HumanHand.shape(props.side, "flat"),
+    fingers: undefined,
+  };
+}
+
+/**
+ * A later stage's goal on the prop just gripped, as a goal of the gripping
+ * hand: the prop's point laid on the stage's frame carries the grip socket
+ * where the grip holds it on the prop, so the hand follows the prop rigidly.
+ * The approach is carried into the socket's frame, so a setback or retreat
+ * runs along the same line.
+ */
+function rigid(
+  context: IAutoMovieMotionHumanActionContext,
+  grasp: IGrasp,
+  goal: IAutoMovieMotionHumanEffectorGoal,
+  i: number,
+  seconds: number,
+): IAutoMovieMotionHumanEffectorGoal {
+  const effector: IAutoMovieMotionHumanEffectorGoal["effector"] = goal.effector;
+  if (
+    effector.type !== "held" ||
+    effector.axis !== undefined ||
+    grasp.socket === undefined ||
+    grasp.prop === undefined
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: `stages[${i}].goal.effector`,
+      value: effector.type,
+      reason: "a prop gripped in this act is moved by laying its point, not by a held line",
+      fix: "lay the prop's point on the stage's frame, or grip the prop in an earlier action",
+    });
+  const point: IAutoMovieRigidTransform =
+    effector.site === undefined
+      ? grasp.prop
+      : AutoMovieMotionHumanFrame.at(context, {
+          target: { type: "site", entity: effector.prop, site: effector.site },
+          seconds,
+        });
+  const contact: boolean =
+    (goal.align ?? (goal.target.type === "site" ? "contact" : "frame")) ===
+    "contact";
+  // The socket in the point's frame, behind the opposition a contact takes.
+  const carried: IAutoMovieRigidTransform = HumanPropFrame.compose(
+    contact ? OPPOSED : IDENTITY,
+    HumanPropFrame.relative(point, grasp.socket),
+  );
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    carried.rotation,
+  );
+  return {
+    ...goal,
+    effector: { type: "hand", side: grasp.side, surface: "grip" },
+    offset: HumanPropFrame.compose(goal.offset ?? IDENTITY, carried),
+    align: "frame",
+    approach: AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      goal.approach ?? { x: 0, y: -1, z: 0 },
+    ),
+  };
+}
+
+/**
+ * The hand's preshape on the way to a grasp: a `reach`-stage modifier that
+ * opens the digits toward the open shape from the arm's leaving, fully open
+ * at the peak share of the transport, and gives them back to the closure by
+ * the closing instant (Jeannerod 1984).
+ */
+function preshape(
+  side: AutoMovieHumanSide,
+  open: IAutoMovieMotionHumanPosture["joints"],
+  from: number,
+  to: number,
+  peak: number,
+): IAutoMovieMotionHumanModifier {
+  const top: number = from + peak * Math.max(0, to - from);
+  return {
+    name: "grip.preshape",
+    stage: "reach",
+    channels: [`${side}Hand`],
+    influence: { from, to, rise: top - from, fall: to - top, peak: 1 },
+    write: (
+      write: IAutoMovieMotionHumanModifier.IWrite,
+    ): IAutoMovieMotionHumanPosture => ({
+      ...write.posture,
+      joints: { ...write.posture.joints, ...open },
+    }),
+  };
+}
+
+/**
+ * Parts combined into one: every list concatenated in order, the single
+ * fields taken from the first part that has them.
+ */
+function merged(
+  parts: readonly IAutoMovieMotionHumanAuthoring.IPart[],
+): IAutoMovieMotionHumanAuthoring.IPart {
+  function all<K extends keyof IAutoMovieMotionHumanAuthoring.IPart>(
+    key: K,
+  ): NonNullable<IAutoMovieMotionHumanAuthoring.IPart[K]> {
+    return parts.flatMap(
+      (part: IAutoMovieMotionHumanAuthoring.IPart) =>
+        (part[key] ?? []) as readonly unknown[],
+    ) as unknown as NonNullable<IAutoMovieMotionHumanAuthoring.IPart[K]>;
+  }
+  const flight: IAutoMovieMotionHumanAuthoring.IPart["flight"] = parts.find(
+    (part: IAutoMovieMotionHumanAuthoring.IPart) => part.flight !== undefined,
+  )?.flight;
+  const ends: IAutoMovieMotionHumanAuthoring.IPart["ends"] = parts.find(
+    (part: IAutoMovieMotionHumanAuthoring.IPart) => part.ends !== undefined,
+  )?.ends;
+  return AutoMovieMotionHumanAuthoring.part({
+    primitives: all("primitives"),
+    modifiers: all("modifiers"),
+    events: all("events"),
+    claims: all("claims"),
+    defaults: all("defaults"),
+    leans: all("leans"),
+    attachments: all("attachments"),
+    variations: all("variations"),
+    contacts: all("contacts"),
+    weapons: all("weapons"),
+    cues: all("cues"),
+    limits: all("limits"),
+    forces: all("forces"),
+    ...(flight === undefined ? {} : { flight }),
+    ...(ends === undefined ? {} : { ends }),
+  });
+}
+
+/**
+ * Refuses an instant that does not come after the one before it (strictly
+ * where the move between them takes time).
+ */
+function ordered(
+  axis: string,
+  before: number,
+  after: number,
+  strict: boolean,
+): void {
+  if (strict ? after > before : after >= before) return;
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis,
+    value: after,
+    feasible: {
+      kind: "range",
+      minimum: before,
+      maximum: null,
+      unit: "s",
+      ...(strict ? { open: "minimum" as const } : {}),
+    },
+    reason: `the ${axis} instant at ${after} s comes before ${before} s`,
+    fix: "name the drive's instants in clock order",
+  });
+}
+
+/**
+ * A prop articulation a drive moves: the prop, the articulation's id, its
+ * travel as the action enters, its declared affordance and, for a hinge, its
+ * line in the world.
+ */
+interface IDriven {
+  prop: string;
+  articulation: string;
+  base: number;
+  declared: IAutoMovieAffordance | undefined;
+  line: { point: IAutoMovieVector3; axis: IAutoMovieVector3 } | undefined;
+}
+
+/**
+ * The articulation a drive's target rides, when it is a site of a prop that
+ * articulates by the mechanism's kind (`operateDrive.part`); none otherwise.
+ */
+function articulation<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
+): IDriven | undefined {
+  const target: IAutoMovieMotionFrameTarget = props.target;
+  if (target.type !== "site" || target.entity === undefined) return undefined;
+  const reader: IAutoMovieMotionHumanPropReader | undefined = readProp(
+    context,
+    target.entity,
+  );
+  if (reader === undefined) return undefined;
+  const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
+    operateDrive.part(
+      context,
+      { kind: "prop", subject: target.entity, point: target.site },
+      0,
+      MECHANISMS[props.mechanism.type],
+    );
+  if (part === undefined) return undefined;
+  return {
+    prop: part.prop,
+    articulation: part.articulation,
+    base: part.base,
+    declared: reader.prop.affordances?.find(
+      (a: IAutoMovieAffordance): boolean => a.id === part.articulation,
+    ),
+    line: part.line,
+  };
+}
+
+/**
+ * The operate kind whose articulations each mechanism moves.
+ */
+const MECHANISMS: Readonly<
+  Record<
+    IAutoMovieMotionHumanGrip.Mechanism["type"],
+    Parameters<typeof operateDrive.part>[3]
+  >
+> = {
+  press: "button",
+  turn: "knob",
+  slide: "slider",
+  swing: "hinge",
+};
+
+/**
+ * A mechanism's signed amount in its unit: a press's or a slide's metres, a
+ * turn's or a swing's degrees; a press with no travel takes the
+ * articulation's own.
+ */
+function mechanismAmount(
+  mechanism: IAutoMovieMotionHumanGrip.Mechanism,
+  driven: IDriven | undefined,
+): number {
+  switch (mechanism.type) {
+    case "press": {
+      const travel: number | undefined =
+        mechanism.travel ?? driven?.declared?.travel;
+      if (travel === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "mechanism.travel",
+          value: null,
+          reason: "the press names no travel and its target's articulation states none",
+          fix: "give the press's travel in metres",
+        });
+      return travel;
+    }
+    case "slide":
+      return mechanism.travel;
+    case "turn":
+    case "swing":
+      return mechanism.angle;
+  }
+}
+
+/**
+ * Refuses a move that takes an articulation past its declared range: from
+ * minus its `reverse` (minus its `travel` for a wheel, which turns either
+ * side) to its `travel`. An articulation with no travel (a crank) turns
+ * without limit.
+ */
+function ranged(driven: IDriven, amount: number): void {
+  const declared: IAutoMovieAffordance | undefined = driven.declared;
+  if (declared?.travel === undefined) return;
+  const lowest: number =
+    declared.kind === "wheel" ? -declared.travel : -(declared.reverse ?? 0);
+  const reached: number = driven.base + amount;
+  if (reached >= lowest - 1e-9 && reached <= declared.travel + 1e-9) return;
+  const angular: boolean =
+    declared.kind === "hinge" ||
+    declared.kind === "knob" ||
+    declared.kind === "wheel" ||
+    declared.kind === "crank";
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis: "mechanism",
+    value: amount,
+    feasible: {
+      kind: "range",
+      minimum: lowest - driven.base,
+      maximum: declared.travel - driven.base,
+      unit: angular ? "deg" : "m",
+    },
+    reason: `the move would take ${driven.articulation} to ${reached}, past its range from ${lowest} to ${declared.travel}`,
+    fix: "move the mechanism less, within its feasible range",
+  });
+}
+
+/**
+ * The move's travel at a second since the action's start, in the
+ * mechanism's unit from its rest at `at`: the profile's value less its value
+ * at `at`, or the amount on a minimum-jerk move from `at` to `until`.
+ */
+function traveled(
+  context: IAutoMovieMotionHumanActionContext,
+  profile: IAutoMovieMotionProfile | undefined,
+  amount: number,
+  at: number,
+  until: number,
+): (seconds: number) => number {
+  if (profile !== undefined) {
+    const plan: IAutoMovieMotionProfile.IPlan =
+      AutoMovieEngineMotionProfile.prepare(profile);
+    const rest: number = plan.at(context.start + at).value;
+    return (seconds: number): number =>
+      plan.at(context.start + seconds).value - rest;
+  }
+  return (seconds: number): number => {
+    if (seconds <= at) return 0;
+    if (seconds >= until) return amount;
+    return (
+      amount *
+      AutoMovieEngineMotionSampling.minimumJerkShare(
+        (seconds - at) / (until - at),
+      )
+    );
+  };
+}
+
+/**
+ * A rigid motion of the world: a turn about a pivot, then a shift.
+ */
+interface IMotion {
+  rotation: IAutoMovieQuaternion;
+  pivot: IAutoMovieVector3;
+  shift: IAutoMovieVector3;
+}
+
+/**
+ * The mechanism's rigid motion at a travel, in the world: a press pushes in
+ * against the target's +Y, a slide moves along its +X, a turn turns about its
+ * +Y through its origin, and a swing turns about the hinge line.
+ */
+function moved(
+  context: IAutoMovieMotionHumanActionContext,
+  mechanism: IAutoMovieMotionHumanGrip.Mechanism,
+  site: IAutoMovieRigidTransform,
+  driven: IDriven | undefined,
+  at: number,
+): (value: number) => IMotion {
+  const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  function axis(local: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(site.rotation, local);
+  }
+  switch (mechanism.type) {
+    case "press": {
+      const down: IAutoMovieVector3 = axis({ x: 0, y: -1, z: 0 });
+      return (value: number): IMotion => ({
+        rotation: still,
+        pivot: zero,
+        shift: AutoMovieEngineVector3.scale(down, value),
+      });
+    }
+    case "slide": {
+      const along: IAutoMovieVector3 = axis({ x: 1, y: 0, z: 0 });
+      return (value: number): IMotion => ({
+        rotation: still,
+        pivot: zero,
+        shift: AutoMovieEngineVector3.scale(along, value),
+      });
+    }
+    case "turn": {
+      const up: IAutoMovieVector3 = axis(UP);
+      return (value: number): IMotion => ({
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(up, value),
+        pivot: site.position,
+        shift: zero,
+      });
+    }
+    case "swing": {
+      const line: { point: IAutoMovieVector3; axis: IAutoMovieVector3 } =
+        mechanism.hinge === undefined
+          ? hingeOf(driven)
+          : ((): { point: IAutoMovieVector3; axis: IAutoMovieVector3 } => {
+              const hinge: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+                context,
+                { target: mechanism.hinge, seconds: at },
+              );
+              return {
+                point: hinge.position,
+                axis: AutoMovieEngineQuaternion.rotateVector(hinge.rotation, UP),
+              };
+            })();
+      const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(line.axis);
+      return (value: number): IMotion => ({
+        rotation: AutoMovieEngineQuaternion.fromAxisAngle(unit, value),
+        pivot: line.point,
+        shift: zero,
+      });
+    }
+  }
+}
+
+/**
+ * The hinge line a swing turns about when it names none: the line of the
+ * prop's hinge articulation its target rides, refused where it rides none.
+ */
+function hingeOf(driven: IDriven | undefined): {
+  point: IAutoMovieVector3;
+  axis: IAutoMovieVector3;
+} {
+  if (driven?.line !== undefined) return driven.line;
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "affordance",
+    axis: "mechanism.hinge",
+    value: null,
+    reason: "the swing names no hinge and its target rides no hinge articulation of a prop",
+    fix: "give the hinge's frame, its +Y the hinge line",
+  });
+}
+
+/**
+ * A limb goal carried by a rigid motion: its wrist and elbow hint moved, its
+ * rotation turned; its contact and freedom, in the hand's frame, unchanged.
+ */
+function carry(
+  motion: IMotion,
+  goal: IAutoMovieHumanLimbGoal,
+): IAutoMovieHumanLimbGoal {
+  function map(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(
+        motion.pivot,
+        AutoMovieEngineQuaternion.rotateVector(
+          motion.rotation,
+          AutoMovieEngineVector3.subtract(point, motion.pivot),
+        ),
+      ),
+      motion.shift,
+    );
+  }
+  return {
+    ...goal,
+    point: map(goal.point),
+    bend: map(goal.bend),
+    ...(goal.rotation === undefined
+      ? {}
+      : {
+          rotation: AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(motion.rotation, goal.rotation),
+          ),
+        }),
+  };
+}
+
+/**
+ * The other hand.
+ */
+function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
+  return side === "left" ? "right" : "left";
+}
+
+/**
+ * A prop of the performance, or none where the subject names no prop.
+ */
+function readProp(
+  context: IAutoMovieMotionHumanActionContext,
+  subject: string,
+): IAutoMovieMotionHumanPropReader | undefined {
+  try {
+    return context.prop(subject);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A numeric default's value for this occurrence, its use recorded.
+ */
+function defaulted(
+  context: IAutoMovieMotionHumanActionContext,
+  key: IAutoMovieMotionHumanDefault.Key,
+  uses: IAutoMovieMotionHumanDefault.IUse[],
+): number {
+  const valued: IAutoMovieMotionHumanDefault.IValued =
+    AutoMovieMotionHumanDefaults.value(context, { key });
+  uses.push(valued.use);
+  return typeof valued.value === "number" ? valued.value : 0;
 }
 
 /**

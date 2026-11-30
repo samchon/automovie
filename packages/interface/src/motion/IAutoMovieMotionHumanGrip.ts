@@ -85,7 +85,9 @@ export namespace IAutoMovieMotionHumanGrip {
     /**
      * Whether the closure takes custody of the prop, so it travels with the
      * hand past the action. Absent, a prop site gripped with no `release` is
-     * taken and any other grip is not. Never with `release` or a body site:
+     * taken unless the other hand holds that prop as the action enters (a
+     * supporting second hand), and any other grip is not. Never with
+     * `release` or a body site:
      * a taken prop leaves the hand only through `AutoMovieMotionHumanCustody`.
      */
     take?: boolean;
@@ -249,6 +251,31 @@ export namespace IAutoMovieMotionHumanGrip {
     rotation: IAutoMovieQuaternion;
     /** The freedom the grip leaves. */
     freedom: IAutoMovieMotionContactFreedom;
+  }
+
+  /**
+   * A hand gathering a soft prop over a window (a cover drawn up, a towel
+   * taken from a rail): the fingers close into the cloth wherever another
+   * part brings the hand, and the prop binds its nearest particle there
+   * (`AutoMovieMotionHumanGrip.soft`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISoft<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The soft prop's subject. */
+    prop: string;
+
+    /** The instant the fingers are closed in the cloth. */
+    at: Instant;
+
+    /** The instant they let go. */
+    until: Instant;
   }
 
   /** A digit. */
