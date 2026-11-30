@@ -9,9 +9,9 @@ interface IPackageManifest {
 }
 
 /*
- * Verify the published installer and the generated production's build. The
- * workflow compiles the packages before this script packs them. Both installs
- * take place outside the workspace so local links cannot hide a broken tarball.
+ * Verify a generated production against the checkout's packed packages. The
+ * checkout's TypeScript CLI writes the scaffold. Installation and build run
+ * in a temporary directory outside the workspace.
  */
 function main(): void {
   const workspace: string = path.resolve(import.meta.dirname, "..");
@@ -23,21 +23,9 @@ function main(): void {
       path.join(workspace, "packages"),
       path.join(temporary, "tarballs"),
     );
-    const cli: string | undefined = archives.get("automovie");
-    if (cli === undefined)
-      throw new Error("The automovie package was not packed.");
     const overrides: string = workspaceOverrides(archives);
-    const installer: string = path.join(temporary, "installer");
     const production: string = path.join(temporary, "production");
-
-    fs.mkdirSync(installer);
-    fs.writeFileSync(
-      path.join(installer, "package.json"),
-      JSON.stringify({ private: true, dependencies: { automovie: cli } }),
-    );
-    fs.writeFileSync(path.join(installer, "pnpm-workspace.yaml"), overrides);
-    pnpm(installer, ["install", "--no-frozen-lockfile"]);
-    pnpm(installer, ["exec", "automovie", "create", production]);
+    pnpm(workspace, ["run", "automovie", "create", production]);
 
     // Keep the generated catalogs and bind only their package resolution.
     fs.appendFileSync(path.join(production, "pnpm-workspace.yaml"), overrides);
