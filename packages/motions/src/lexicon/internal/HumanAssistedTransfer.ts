@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanSeated,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -38,8 +39,12 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
  * on the floor, standing on the feet alone, the leading foot then the other
  * set before the second seat as the body turns to its heading, and seated on
  * the second seat, each new support bearing before the old one lets go. Its
- * hand reaches the stated clasp point and stays there from `clasped` to
- * `destinationSupported` (`AutoMovieMotionHumanReach.arm`), and the helper's
+ * hand reaches the stated clasp point by `clasped` and holds it in front of
+ * its trunk until `destinationSupported`: the clasp is fixed in the chest's
+ * frame where it lies at the action's start, so it moves with the trunk
+ * through the stand, the pivot and the sit (`AutoMovieMotionHumanReach.arm`;
+ * the palm-to-palm clasp at the front of the gait belt of an assisted
+ * stand-pivot transfer, QCHF Restorative Nursing course), and the helper's
  * hand grips that palm where it is at every second, with the palms opposed
  * and the helper free to turn within the plane of the clasp
  * (`AutoMovieMotionHumanGrip.on`). The paired measurements of Riccoboni et
@@ -194,6 +199,34 @@ function act(
     getUpPoses.POSES.sit;
   const turn: number = to.turn;
   const duration: number = phases.duration;
+  // The clasp rides the helped trunk once it is made: held at the front of
+  // the body through the stand, the step and pivot and the sit, as the
+  // caregiver grasps the resident's hand "palm to palm" with "the front of
+  // the gait belt" and they "step/pivot toward the surface" (Quality Care
+  // Health Foundation, Restorative Nursing Program Certification Course,
+  // Medicine LibreTexts 3.7.3.2 "Assist and Dependent Transfers", public
+  // domain). The hand's goal is the clasp fixed in the chest's frame where
+  // it lies at the action's start, read live as an attached body rides its
+  // link (moveit2 5399d2990c18, moveit_core/robot_state/src/attached_body.cpp),
+  // so the clasp moves with the trunk and the helper's grip follows the palm.
+  const chest: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    context,
+    { target: { type: "link", link: "chest" }, seconds: 0 },
+  );
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    chest.rotation,
+  );
+  const clasp: IAutoMovieMotionFrameTarget.IOffset = {
+    type: "offset",
+    of: { type: "link", link: "chest" },
+    transform: {
+      position: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(params.clasp, chest.position),
+      ),
+      rotation: AutoMovieEngineQuaternion.multiply(inverse, IDENTITY),
+    },
+  };
   return {
     phases,
     base: AutoMovieMotionHumanBase.hang(context, {
@@ -218,10 +251,8 @@ function act(
               type: "goal",
               goal: {
                 effector: { type: "hand", side },
-                target: {
-                  type: "world",
-                  transform: { position: params.clasp, rotation: IDENTITY },
-                },
+                target: clasp,
+                track: "live",
               },
               at: "stand",
               until: "release",
