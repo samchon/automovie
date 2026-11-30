@@ -17,16 +17,16 @@ import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
  *
  * Source: the f1 reference head cut by this course's own planes over stations 5.5 to 66 mm, 122 sections 0.5 mm apart, every
  * second one withheld from the fit. Fitted offline by `test/src/reference-conics/FamilyConicBody.ts` (joint least squares over
- * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
- * 0.62 mm from it on average and at most 3.99 mm. 77 independent numbers.
+ * all sections). 77 independent numbers.
  *
- * The plate reaches the auricle's outermost skin, the rim's edge included, so the helix's rim can be the plate's own edge with a
- * height over its face instead of a tube standing past it. Only the rim's side of the lens was refitted: its -v extreme and the
- * shoulders of the two arcs that meet there, on the stored knots, every other field held as it was (`FamilyConicBody.ts plate
- * --plate=stored --seed=stored --held --hold-fields=0,1,2,3,6,7 --plate-lens --plate-lobe=12,14,20 --plate-rim=0`). The -v end reaches
- * 1.6 to 4.0 mm farther than the plate that stopped 3 mm short under the tube, which that command with `--plate-rim=3` and no fields held
- * reproduces within 0.01 mm. Refitted with every field free, the cranial side moved too and the root's merge onto the head folded (its
- * blend's normal reversed at the seed); held, the root merge meets the head at 17.6 degrees at least, as before (16.6).
+ * The rim (rows 4, 5, 8 and 9: the -v extreme and the shoulders of the two arcs beside it) is refitted out to the helix's edge, the
+ * other rows held at their stored values so the root's merge into the head keeps its walls: `plate --plate=stored --seed=stored --held
+ * --hold-fields=0,1,2,3,6,7 --least=0,0,0.35,0.35 --plate-lens --plate-lobe=12,14,20 --plate-rim=0`. Free, the rim's two shoulders
+ * closed to a knife edge (rho near 0.1) and the lens's thin end folded on itself through 178 to 180 degrees along the rim; held at
+ * rho 0.35 or more, the rim is a rolled edge about a millimetre round, the lateral face's helix and the cranial face meeting over it.
+ * Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie 0.63 mm from it on
+ * average and at most 3.99 mm (the largest under the helix's top curl, where the hull bridges the overhang); the root's merge meets the
+ * head at 17.7 degrees at least, and no wall folds.
  */
 export const AutoMovieHumanF1Plate: IAutoMovieHumanConicLoft.IFamily = {
   name: "plate",
@@ -53,21 +53,27 @@ export const AutoMovieHumanF1Plate: IAutoMovieHumanConicLoft.IFamily = {
     // back (-u) extreme: u, mm
     [-6.31, -3.59, -3.43, -4.75, -3.05, -3.99, -6.04],
     // side (-v) extreme: u, mm
-    [-2.64, 0.86, -1.55, -1.02, 3.65, 0.37, -3.66],
+    [-4.3, 2.6, -0.05, 1.66, 3.95, 0.88, -4.47],
     // side (-v) extreme: v, mm
-    [-10.4, -13.68, -16.09, -16.82, -16.98, -18.69, -15.76],
+    [-8.47, -13.92, -16.38, -17.68, -17.04, -18.76, -15.49],
     // shoulder rho of the arc after anchor 0, share
     [0.7382, 0.7443, 0.6057, 0.6477, 0.7169, 0.5504, 0.4079],
     // shoulder rho of the arc after anchor 1, share
     [0.5685, 0.3109, 0.7178, 0.6376, 0.4437, 0.4457, 0.5833],
     // shoulder rho of the arc after anchor 2, share
-    [0.03, 0.45, 0.4689, 0.2161, 0.4649, 0.542, 0.4525],
+    [0.3912, 0.35, 0.6161, 0.35, 0.4771, 0.534, 0.4532],
     // shoulder rho of the arc after anchor 3, share
-    [0.03, 0.7095, 0.6917, 0.7853, 0.85, 0.5683, 0.2291],
+    [0.35, 0.5601, 0.6667, 0.6918, 0.85, 0.4505, 0.3517],
   ],
 
   // Phases round the part stand at most this far apart, mm (`AutoMovieHumanConicLoft.IFamily.pitch`).
   pitch: 1.5,
+
+  // The largest turn of a ring between two neighbouring phases, radians (`AutoMovieHumanConicLoft.IFamily.turn`). Carried out to the
+  // rim, the lens's thin -v end turns through about 180 degrees within a few phases 1.5 mm apart, and its rings stood as terraces and a
+  // saw-toothed edge along the rim (`ear.high-oblique`, `ear.left`); spaced so that no ring turns by more than 0.1 rad between two
+  // phases, the edge is smooth. The same cause and remedy as the toes' and the fingers' (`TOE_TURN`, `FINGER_TURN`).
+  turn: 0.1,
 
   // The part closes in a point at `tip`, the station where the reference's own loop vanishes; its cap starts at `from`.
   tips: [
