@@ -6,18 +6,33 @@ import { execFileSync } from "node:child_process";
  * when the folder is not in a git checkout or git is not installed.
  */
 export function readRevisionImplementation(root: string): string {
-  function git(args: string[]): string {
-    return execFileSync("git", ["-C", root, ...args], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-      windowsHide: true,
-    }).trim();
-  }
   try {
-    const commit: string = git(["rev-parse", "HEAD"]);
-    return git(["status", "--porcelain", "--", "."]) === ""
-      ? commit
-      : `${commit}+changes`;
+    const lines: string[] = execFileSync(
+      "git",
+      [
+        "-C",
+        root,
+        "status",
+        "--porcelain=v2",
+        "--branch",
+        "--no-ahead-behind",
+        "--",
+        ".",
+      ],
+      {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        windowsHide: true,
+      },
+    ).split(/\r?\n/u);
+    const oidHeader: string = "# branch.oid ";
+    const commit: string | undefined = lines
+      .find((line: string): boolean => line.startsWith(oidHeader))
+      ?.slice(oidHeader.length);
+    if (commit === undefined || commit === "(initial)") return "unrecorded";
+    return lines.some((line: string): boolean => line !== "" && line[0] !== "#")
+      ? `${commit}+changes`
+      : commit;
   } catch {
     return "unrecorded";
   }
