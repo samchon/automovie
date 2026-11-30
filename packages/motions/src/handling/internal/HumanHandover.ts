@@ -149,11 +149,11 @@ export namespace HumanHandover {
       input.receiver.side,
       authored,
     );
-    const carriedPoint: IAutoMovieVector3 = carried(
+    const carriedPoint: IAutoMovieVector3 = prepareCarried(
       input.receiver.body,
       standing,
       input.receiver.side,
-    );
+    )();
     const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
       input.receiver.body,
       standing,
@@ -225,21 +225,18 @@ export namespace HumanHandover {
   }
 
   /*
-   * Where a hand carries what it took: the wrist a forearm ahead of the elbow
-   * that hangs under the shoulder, the forearm level or raised by a pitch.
+   * Bind the shoulder of a fixed carry posture before trying forearm pitches.
    * Parameter body: The body.
    * Parameter posture: The posture the shoulder is read on.
    * Parameter side: The hand.
-   * Parameter pitch: How far the forearm is raised above level, degrees; 0 when
-   * absent.
-   * Returns: The wrist's place, world metres.
+   * Returns: The wrist's world place by forearm pitch in degrees, level when
+   * no pitch is supplied.
    */
-  export function carried(
+  export function prepareCarried(
     body: IAutoMovieMotionHumanBody,
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
-    pitch: number = 0,
-  ): IAutoMovieVector3 {
+  ): (pitch?: number) => IAutoMovieVector3 {
     const shoulder: IAutoMovieVector3 = HumanTrunk.resolve(
       body,
       posture,
@@ -247,13 +244,11 @@ export namespace HumanHandover {
       undefined,
       new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
     ).get(`${side}UpperArm`)!.worldPosition;
-    return carriedAt(
-      shoulder,
-      posture.yaw,
-      body.measure.upperArm,
-      body.measure.forearm,
-      pitch,
-    );
+    const yaw: number = posture.yaw;
+    const upper: number = body.measure.upperArm;
+    const forearm: number = body.measure.forearm;
+    return (pitch: number = 0): IAutoMovieVector3 =>
+      carriedAt(shoulder, yaw, upper, forearm, pitch);
   }
 
   /*

@@ -200,7 +200,12 @@ function chosen(
     let best: number = before;
     let least: number = Infinity;
     for (const yaw of HumanHandover.YAWS) {
-      const cost: number = rank(yaw) + HOLD * Math.abs(yaw - before);
+      // FCL's distanceRecurse_ skips a branch when its lower bound cannot
+      // improve the best result. Here the tip is nonnegative, so the turn
+      // penalty alone bounds this candidate before fitting the arm.
+      const penalty: number = HOLD * Math.abs(yaw - before);
+      if (penalty >= least - TIE) continue;
+      const cost: number = rank(yaw) + penalty;
       if (cost < least - TIE) {
         least = cost;
         best = yaw;

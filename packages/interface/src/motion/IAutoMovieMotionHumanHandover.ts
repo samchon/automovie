@@ -3,15 +3,13 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieHumanLimbReference } from "./IAutoMovieHumanLimbReference";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanGrasp } from "./IAutoMovieMotionHumanGrasp";
-import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
-import type { IAutoMovieHumanLimbReference } from "./IAutoMovieHumanLimbReference";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
+import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 
-/**
- * Role inputs and plans for handover operations.
- */
+/** Role inputs and plans for handover operations. */
 export namespace IAutoMovieMotionHumanHandover {
   /** Plan a handover. How the handover ends. */
   export type Outcome = "transfer" | "withdraw" | "decline";
@@ -112,7 +110,10 @@ export namespace IAutoMovieMotionHumanHandover {
     /** Both hands' shared hold. */
     transfer: number;
 
-    /** When the giver lets go, or starts withdrawing. */
+    /**
+     * When the giver lets go in a transfer, or starts withdrawing the kept prop
+     * otherwise.
+     */
     release: number;
   }
 }

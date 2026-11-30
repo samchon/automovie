@@ -23,8 +23,12 @@ import type { IAutoMovieMotionHumanHandover } from "./IAutoMovieMotionHumanHando
  * approach setback as the offer is pulled back, and returns empty; `decline`,
  * the hand stays where it is.
  *
- * Events: `gripClosed` when the fingers close on the prop, `taken` at the end.
- * The hand grips the prop from `gripClosed` and holds it afterwards.
+ * Events, in a transfer only: `gripClosed` when the fingers close on the prop,
+ * also the plan's contact, and `taken` at the end. The hand grips the prop from
+ * `gripClosed` and holds it afterwards. A withdrawn or declined offer leaves
+ * the hand empty, so the receiver publishes neither event and no contact, and
+ * no cue can read a handover that never happened: a withdrawn offer's receiver
+ * publishes `stopped` when its hand stops short, a declined one nothing.
  */
 export namespace IAutoMovieMotionHumanReceive {
   /** Parameters. */

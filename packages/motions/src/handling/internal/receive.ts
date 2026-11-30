@@ -63,8 +63,12 @@ import { handshake } from "./handshake";
  * approach setback as the offer is pulled back, and returns empty; `decline`,
  * the hand stays where it is.
  *
- * Events: `gripClosed` when the fingers close on the prop, `taken` at the end.
- * The hand grips the prop from `gripClosed` and holds it afterwards.
+ * Events, in a transfer only: `gripClosed` when the fingers close on the prop,
+ * also the plan's contact, and `taken` at the end. The hand grips the prop from
+ * `gripClosed` and holds it afterwards. A withdrawn or declined offer leaves
+ * the hand empty, so the receiver publishes neither event and no contact, and
+ * no cue can read a handover that never happened: a withdrawn offer's receiver
+ * publishes `stopped` when its hand stops short, a declined one nothing.
  */
 export namespace receive {
   /*
@@ -73,12 +77,14 @@ export namespace receive {
   export const name: AutoMovieMotionHumanActionName = "receive";
 
   /*
-   * Cancel table: once taken the prop is held.
+   * Cancel table: only at the end, where a transfer's `taken` lies and an empty
+   * hand is back. The share holds for every outcome, while `taken` is published
+   * by a transfer alone.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
     stand: [
       {
-        window: { start: "taken", end: 1 },
+        window: { start: 1, end: 1 },
         kind: "inertialize",
         entry: 0,
         blend: AutoMovieMotionHumanCut.blend("deliberate"),
@@ -86,7 +92,7 @@ export namespace receive {
     ],
     walk: [
       {
-        window: { start: "taken", end: 1 },
+        window: { start: 1, end: 1 },
         kind: "inertialize",
         entry: 0,
         blend: AutoMovieMotionHumanCut.blend("deliberate"),
@@ -234,9 +240,8 @@ export namespace receive {
     );
     let carry: IAutoMovieVector3 = shared.receiverFrom.point;
     if (takes) {
-      function carryAt(pitch: number = 0): IAutoMovieVector3 {
-        return HumanHandover.carried(body, held, side, pitch);
-      }
+      const carryAt: ReturnType<typeof HumanHandover.prepareCarried> =
+        HumanHandover.prepareCarried(body, held, side);
       carry = carryAt();
       function tipped(goal: IAutoMovieHumanLimbGoal): number {
         return HumanHandover.tipped(body, side, {
@@ -246,8 +251,13 @@ export namespace receive {
       }
       let least: number = Infinity;
       for (const pitch of PITCHES) {
+        // The tilt cannot be negative. Once this pitch's own cost cannot
+        // improve the best result, none of its wrist turns can improve it.
+        const penalty: number = 0.1 * pitch;
+        if (penalty >= least - 1e-9) continue;
         const place: IAutoMovieVector3 = carryAt(pitch);
         for (const yaw of HumanHandover.YAWS) {
+          if (penalty >= least - 1e-9) break;
           const tip: number =
             tipped({
               point: place,
@@ -259,8 +269,7 @@ export namespace receive {
                 shared.receiverShown.rotation,
               ),
               bend,
-            }) +
-            0.1 * pitch;
+            }) + penalty;
           if (tip < least - 1e-9) {
             least = tip;
             carry = place;
@@ -439,15 +448,20 @@ export namespace receive {
 
     const part: IAutoMovieMotionHumanContactWindow["part"] =
       side === "left" ? "leftHand" : "rightHand";
+    // Custody, holds and events agree: only a hand that closes on the prop
+    // signals the grip and the taking. A withdrawn offer's hand still turns
+    // back where it stops short, an instant the arm's course keeps a knot at.
+    const reached: number = Math.min(1, shared.gripClosed / duration);
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
-      events: [
-        {
-          name: "gripClosed",
-          share: Math.min(1, shared.gripClosed / duration),
-        },
-        { name: "taken", share: 1 },
-      ],
+      events: takes
+        ? [
+            { name: "gripClosed", share: reached },
+            { name: "taken", share: 1 },
+          ]
+        : shared.outcome === "withdraw"
+          ? [{ name: "stopped", share: reached }]
+          : [],
       contacts: [
         {
           part: "leftFoot",
@@ -491,7 +505,7 @@ export namespace receive {
           }
         : {}),
       hands: [side],
-      contact: "gripClosed",
+      ...(takes ? { contact: "gripClosed" } : {}),
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
         HumanHandoverUpright.posed(frameAt(seconds), side, turn(seconds)),
     };

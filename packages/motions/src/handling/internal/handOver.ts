@@ -69,10 +69,12 @@ import { handshake } from "./handshake";
  * prop; `decline`, the offer held through the transfer time and pulled back
  * when the receiver does not reach.
  *
- * Events: `offered` when the prop reaches the handover point, `release` when
- * the giver lets go or starts to withdraw. The giver grips the prop until
- * `release` in a transfer, to the end otherwise. The finger opening (0.2 s) is
- * the put down's provisional value.
+ * Events: `offered` when the prop reaches the handover point, `offerEnd` when
+ * the giver's hold there ends, and in a transfer only `release` at the same
+ * instant, as the giver lets go. The giver grips the prop until `release` in a
+ * transfer. A withdrawn or declined offer never lets go: the grip lasts to the
+ * end and the prop stays held into the giver's next action, as a hold the law
+ * leaves. The finger opening (0.2 s) is the put down's provisional value.
  */
 export namespace handOver {
   /*
@@ -81,12 +83,14 @@ export namespace handOver {
   export const name: AutoMovieMotionHumanActionName = "handOver";
 
   /*
-   * Cancel table: after the release the hand is free.
+   * Cancel table: once the offer's hold ends, the hand is free in a transfer
+   * and carries the kept prop otherwise. `offerEnd` is published by every
+   * outcome, while `release` is published by a transfer alone.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
     stand: [
       {
-        window: { start: "release", end: 1 },
+        window: { start: "offerEnd", end: 1 },
         kind: "inertialize",
         entry: 0,
         blend: AutoMovieMotionHumanCut.blend("deliberate"),
@@ -94,7 +98,7 @@ export namespace handOver {
     ],
     walk: [
       {
-        window: { start: "release", end: 1 },
+        window: { start: "offerEnd", end: 1 },
         kind: "inertialize",
         entry: 0,
         blend: AutoMovieMotionHumanCut.blend("deliberate"),
@@ -389,11 +393,17 @@ export namespace handOver {
     );
     const part: IAutoMovieMotionHumanContactWindow["part"] =
       side === "left" ? "leftHand" : "rightHand";
+    // Custody, holds and events agree: the giver lets go and signals it only
+    // in a transfer, after the receiver's grip has closed. A kept prop stays
+    // in the hand past the action, as an attached body stays on its link
+    // until a detach actually removes it (MoveIt 2
+    // `RobotState::clearAttachedBody`).
     const plan: IAutoMovieMotionHumanActionPlan = {
       duration,
       events: [
         { name: "offered", share: shared.offer / duration },
-        { name: "release", share: pullback / duration },
+        { name: "offerEnd", share: pullback / duration },
+        ...(opens ? [{ name: "release", share: pullback / duration }] : []),
       ],
       contacts: [
         {
@@ -418,6 +428,18 @@ export namespace handOver {
           support: { kind: "prop", subject: context.params.prop },
         },
       ],
+      ...(opens
+        ? {}
+        : {
+            holds: [
+              {
+                side,
+                prop: context.params.prop,
+                from: 0,
+                fingers: closed,
+              },
+            ],
+          }),
       contact: "offered",
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
         HumanHandoverUpright.posed(frameAt(seconds), side, turn(seconds)),

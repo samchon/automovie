@@ -60,10 +60,13 @@ export namespace AutoMovieMotionHumanHandover {
    * prop; `decline`, the offer held through the transfer time and pulled back
    * when the receiver does not reach.
    *
-   * Events: `offered` when the prop reaches the handover point, `release` when
-   * the giver lets go or starts to withdraw. The giver grips the prop until
-   * `release` in a transfer, to the end otherwise. The finger opening (0.2 s)
-   * is the put down's provisional value.
+   * Events: `offered` when the prop reaches the handover point, `offerEnd` when
+   * the giver's hold there ends, and in a transfer only `release` at the same
+   * instant, as the giver lets go. The giver grips the prop until `release` in
+   * a transfer. A withdrawn or declined offer never lets go: the grip lasts to
+   * the end and the prop stays held into the giver's next action, as a hold the
+   * law leaves. The finger opening (0.2 s) is the put down's provisional
+   * value.
    */
   export import handOver = handOverLaw;
 
@@ -132,8 +135,13 @@ export namespace AutoMovieMotionHumanHandover {
    * approach setback as the offer is pulled back, and returns empty; `decline`,
    * the hand stays where it is.
    *
-   * Events: `gripClosed` when the fingers close on the prop, `taken` at the
-   * end. The hand grips the prop from `gripClosed` and holds it afterwards.
+   * Events, in a transfer only: `gripClosed` when the fingers close on the
+   * prop, also the plan's contact, and `taken` at the end. The hand grips the
+   * prop from `gripClosed` and holds it afterwards. A withdrawn or declined
+   * offer leaves the hand empty, so the receiver publishes neither event and no
+   * contact, and no cue can read a handover that never happened: a withdrawn
+   * offer's receiver publishes `stopped` when its hand stops short, a declined
+   * one nothing.
    */
   export import receive = receiveLaw;
 
