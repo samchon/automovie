@@ -238,39 +238,58 @@ export namespace AutoMovieMotionHumanBend {
   export function level(
     props: IAutoMovieMotionHumanBend.ISolve,
   ): IAutoMovieVector3 {
-    const found: LevelFound = AutoMovieMotionHumanBendSearch.search(
+    return levelled(
       props,
-      (
-        chain: motionHumanBendChain.IChain,
-      ): ((
-        candidate: AutoMovieMotionHumanBendSearch.ICandidate,
-      ) => AutoMovieMotionHumanBendSearch.IScore) =>
-        (
-          candidate: AutoMovieMotionHumanBendSearch.ICandidate,
-        ): AutoMovieMotionHumanBendSearch.IScore => ({
-          overshoot: candidate.overshoot,
-
-          // Metres from the shoulder's height; the strain only breaks a tie.
-          deviation:
-            Math.abs(candidate.elbow.y - chain.shoulder.y) +
-            1e-4 * Math.min(candidate.strain, 10),
-        }),
+      "level",
+      "upper arm",
+      (chain: motionHumanBendChain.IChain): number => chain.shoulder.y,
+      (candidate: AutoMovieMotionHumanBendSearch.ICandidate): number =>
+        Math.min(candidate.strain, 10),
     );
-    if (typeof found !== "string" && found.overshoot === 0) return found.elbow;
-    if (props.fallback !== undefined)
-      return arm(props.body, props.posture, props.side, props.fallback);
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "elbow",
-      value: "level",
-      feasible: { kind: "alternatives", values: ["natural"] },
-      reason: `no elbow place holds the ${props.side} upper arm for this hand goal: ${
-        typeof found === "string"
-          ? found
-          : "every place leaves a joint out of range or the forearm inside the body"
-      }`,
-      fix: "leave the elbow natural, or move the target to where the arm can bend to it",
-    });
+  }
+
+  /*
+   * The elbow place that holds the forearm level for a hand goal: on the
+   * circle the wrist's place leaves the elbow, the allowed place whose height
+   * is nearest the wrist's, as a sculler draws the handles past the trunk with
+   * the forearms level with them and the elbows out, the upper arms passing
+   * just outside the ribs (Nolte, Rowing Faster, 2nd ed., 2011, sculling
+   * technique). A level forearm leaves the elbow two places, out to the arm's
+   * side or tucked across toward the body; where two places are as near, the
+   * one farther out to the arm's own side.
+   * Parameter props: The request.
+   * Returns: The elbow's place, world metres, usable as a bend hint.
+   * A `reach` refusal on `elbow` that offers the
+   * `natural` elbow, when the wrist is out of reach or no place on the circle
+   * is allowed, and no `fallback` is given.
+   */
+  export function forearmLevel(
+    props: IAutoMovieMotionHumanBend.ISolve,
+  ): IAutoMovieVector3 {
+    // The arm's own side, level, in the trunk's heading.
+    const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      humanPostureHeading({
+        yaw: props.posture.yaw,
+        pitch: props.posture.pitch ?? 0,
+        roll: props.posture.roll ?? 0,
+      }),
+      { x: props.side === "left" ? 1 : -1, y: 0, z: 0 },
+    );
+    const length: number = props.body.measure.upperArm;
+    return levelled(
+      props,
+      "forearm",
+      "forearm",
+      (): number => props.point.y,
+      (candidate: AutoMovieMotionHumanBendSearch.ICandidate): number =>
+        // Upper-arm lengths in from the farthest out an elbow stands.
+        1 -
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(candidate.elbow, props.point),
+          out,
+        ) /
+          length,
+    );
   }
 
   /*
@@ -353,6 +372,65 @@ export namespace AutoMovieMotionHumanBend {
       arm(body, { root: { x: 0, y: 0, z: 0 }, yaw: 0 }, side, "hang"),
     );
   }
+}
+
+/*
+ * The allowed elbow place on a hand goal's circle whose height is nearest a
+ * height the prepared chain gives, a second key breaking a tie: the search of
+ * `level` and `forearmLevel`.
+ * Parameter props: The request.
+ * Parameter value: The refusal's value, the hold asked.
+ * Parameter segment: The arm segment the hold keeps level, for the refusal.
+ * Parameter height: The height the elbow is held nearest, world metres.
+ * Parameter tie: The key that ranks places as near, least first, bounded so
+ * that it only breaks a tie.
+ * Returns: The elbow's place, world metres.
+ */
+function levelled(
+  props: IAutoMovieMotionHumanBend.ISolve,
+  value: string,
+  segment: string,
+  height: (chain: motionHumanBendChain.IChain) => number,
+  tie: (candidate: AutoMovieMotionHumanBendSearch.ICandidate) => number,
+): IAutoMovieVector3 {
+  const found: LevelFound = AutoMovieMotionHumanBendSearch.search(
+    props,
+    (
+      chain: motionHumanBendChain.IChain,
+    ): ((
+      candidate: AutoMovieMotionHumanBendSearch.ICandidate,
+    ) => AutoMovieMotionHumanBendSearch.IScore) => {
+      const held: number = height(chain);
+      return (
+        candidate: AutoMovieMotionHumanBendSearch.ICandidate,
+      ): AutoMovieMotionHumanBendSearch.IScore => ({
+        overshoot: candidate.overshoot,
+
+        // Metres from the held height; the second key only breaks a tie.
+        deviation: Math.abs(candidate.elbow.y - held) + 1e-4 * tie(candidate),
+      });
+    },
+  );
+  if (typeof found !== "string" && found.overshoot === 0) return found.elbow;
+  if (props.fallback !== undefined)
+    return AutoMovieMotionHumanBend.arm(
+      props.body,
+      props.posture,
+      props.side,
+      props.fallback,
+    );
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "reach",
+    axis: "elbow",
+    value,
+    feasible: { kind: "alternatives", values: ["natural"] },
+    reason: `no elbow place holds the ${props.side} ${segment} for this hand goal: ${
+      typeof found === "string"
+        ? found
+        : "every place leaves a joint out of range or the forearm inside the body"
+    }`,
+    fix: "leave the elbow natural, or move the target to where the arm can bend to it",
+  });
 }
 
 /*

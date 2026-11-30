@@ -335,9 +335,9 @@ export namespace AutoMovieMotionHumanBase {
       ),
     };
     // The lean share the law states, or the defaults table's, its use reported.
-    const leaned: IAutoMovieMotionHumanDefault.IValued | undefined =
+    const leaned: IAutoMovieMotionHumanDefault.INumbered | undefined =
       props.share === undefined
-        ? AutoMovieMotionHumanDefaults.value(context, { key: "ride.leanShare" })
+        ? AutoMovieMotionHumanDefaults.number(context, { key: "ride.leanShare" })
         : undefined;
     const share: number = props.share ?? leaned!.value;
     const h: number = AutoMovieEngineMotionFrame.STEP;

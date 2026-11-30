@@ -340,6 +340,32 @@ The field gives the value used, in the entry's unit, after its scaling and any o
 
 The field gives the consumption the command reports.
 
+# src/motion/IAutoMovieMotionHumanDefault.ts#IAutoMovieMotionHumanDefault.INumbered
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment says that the result is a numeric default as the number reader returns it, and that every key but the recourse ladder reads this way.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A reader that refuses the one list-valued key gives every numeric consumer a number by type, with no cast at the call site, while keeping the use beside the value as `IValued` does.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The result holds only the number and its use.
+
+# src/motion/IAutoMovieMotionHumanDefault.ts#IAutoMovieMotionHumanDefault.INumbered.value
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The field gives the number used, in the entry's unit, after its scaling and any override.
+
+# src/motion/IAutoMovieMotionHumanDefault.ts#IAutoMovieMotionHumanDefault.INumbered.use
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The field gives the consumption the command reports.
+
 # src/motion/IAutoMovieMotionHumanDefault.ts#IAutoMovieMotionHumanDefault.IUse
 
 ## @evidence contracts/development/common.md#meaningful-documentation

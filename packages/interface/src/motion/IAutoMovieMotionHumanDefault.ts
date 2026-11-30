@@ -253,6 +253,18 @@ export namespace IAutoMovieMotionHumanDefault {
   }
 
   /**
+   * A numeric default as read (`AutoMovieMotionHumanDefaults.number`): every
+   * key but the recourse ladder.
+   */
+  export interface INumbered {
+    /** The value used, in the entry's unit, scaled and overridden as declared. */
+    value: number;
+
+    /** The consumption to report. */
+    use: IUse;
+  }
+
+  /**
    * One consumption, as a plan reports it: one entry per fact, read alone
    * without the entry table.
    */

@@ -22,8 +22,8 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
  * by at most half the radius at a corner; the caller's clearance carries that.
  */
 export namespace IAutoMovieMotionHumanClearance {
-  /** What a part must clear: its own body, a prop, another performer, or the scene's obstacles. */
-  export type Subject = IOwn | IProp | IPerformer | IObstacles;
+  /** What a part must clear: its own body, any entity, another performer, or the scene's obstacles. */
+  export type Subject = IOwn | IEntity | IPerformer | IObstacles;
 
   /** Bones of the performer's own body. */
   export interface IOwn {
@@ -32,11 +32,11 @@ export namespace IAutoMovieMotionHumanClearance {
     bones: readonly AutoMovieHumanoidBone[];
   }
 
-  /** A prop's colliders. */
-  export interface IProp {
-    type: "prop";
-    /** The prop. */
-    prop: string;
+  /** Any placed entity's colliders: a prop, a vehicle, an animal, a tree. */
+  export interface IEntity {
+    type: "entity";
+    /** The entity. */
+    entity: string;
   }
 
   /** Another performer's colliders. */

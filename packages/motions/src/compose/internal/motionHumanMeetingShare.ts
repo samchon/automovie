@@ -112,7 +112,7 @@ export function motionHumanMeetingWait(
 ): number {
   const delay: number =
     props.delay ??
-    AutoMovieMotionHumanDefaults.value(context, { key: "partner.reaction" })
+    AutoMovieMotionHumanDefaults.number(context, { key: "partner.reaction" })
       .value;
   let partner: IAutoMovieMotionHumanPlacedAction | undefined;
   try {

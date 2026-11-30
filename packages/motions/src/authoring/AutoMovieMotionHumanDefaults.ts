@@ -50,16 +50,19 @@ export namespace AutoMovieMotionHumanDefaults {
       type: "derived",
       formula:
         "the arm planner's solve tolerance, a millimetre (HumanArmTrajectoryTerms.TOLERANCE)",
+      from: [],
     }),
     "contact.turn": entry("contact.turn", AutoMovieEngineRomTolerance, "degrees", {
       type: "derived",
       formula:
         "the angle a joint solve resolves to (AutoMovieEngineRomTolerance, HumanArmTrajectoryTerms.TURN)",
+      from: [],
     }),
     "contact.touch": entry("contact.touch", 1e-6, "m", {
       type: "derived",
       formula:
         "the precision a touch and a palms' closure are read to, a micrometre (HumanArmTrajectoryTerms.TOUCH)",
+      from: [],
     }),
     "reach.recourse": entry(
       "reach.recourse",
@@ -457,6 +460,7 @@ export namespace AutoMovieMotionHumanDefaults {
       return valued(given, (given.value * stature) / REFERENCE, false, {
         type: "derived",
         formula: `${basis(given.source)}, scaled by stature ${stature} m over ${REFERENCE} m`,
+        from: [props.key],
       });
     }
     const mass: number = props.load ?? scaling.from.mass;
@@ -474,8 +478,35 @@ export namespace AutoMovieMotionHumanDefaults {
       {
         type: "derived",
         formula: `${basis(given.source)}, linear in a load of ${mass} kg between ${scaling.from.mass} and ${scaling.to.mass} kg`,
+        from: [props.key],
       },
     );
+  }
+
+  /**
+   * A numeric default for this occurrence, read as `value` reads it: every key
+   * but the recourse ladder, whose value is a list.
+   *
+   * @param context The occurrence's context, as `value` takes it.
+   * @param props The key and, for a load-scaled entry, the load's mass.
+   * @returns The number to use and the use to report.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `key`) for a key
+   *   whose value is not a number (`reach.recourse`).
+   */
+  export function number(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanDefault.IValue,
+  ): IAutoMovieMotionHumanDefault.INumbered {
+    const valued: IAutoMovieMotionHumanDefault.IValued = value(context, props);
+    if (typeof valued.value !== "number")
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "key",
+        value: props.key,
+        reason: `${props.key} holds a list, not a number`,
+        fix: "read a list-valued key with AutoMovieMotionHumanDefaults.value",
+      });
+    return { value: valued.value, use: valued.use };
   }
 
   /**

@@ -368,8 +368,8 @@ function borne(
     limbs: placed.limbs,
     ...(landing.digits === undefined ? {} : { digits: landing.digits }),
   };
-  const rise: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key: "lift.height" });
+  const rise: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" });
   const resting: IAutoMovieMotionFrameTarget = {
     type: "link",
     entity: props.partners.bearer,

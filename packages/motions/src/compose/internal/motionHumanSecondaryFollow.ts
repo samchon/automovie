@@ -69,8 +69,8 @@ export function motionHumanSecondaryFollow<Instant extends string>(
     key: "secondary.frequency" | "secondary.damping",
   ): number {
     if (given !== undefined) return given;
-    const valued: IAutoMovieMotionHumanDefault.IValued =
-      AutoMovieMotionHumanDefaults.value(context, { key });
+    const valued: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key });
     uses.push(valued.use);
     return valued.value;
   }
