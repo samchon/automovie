@@ -36,19 +36,47 @@ A tilt is the influence's window and one angle at full weight, the shape every a
 
 One field beyond the window: how the roll is shared over the cervical joints is the owner's, not the caller's.
 
+# src/motion/IAutoMovieMotionHumanLook.ts#IAutoMovieMotionHumanLook.IAim
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what turns (the chain from `root` to the carrying bone, each joint within its range) and what can carry the axis; each field states its frame (the axis in the bone's rest frame or the held site's), what `root` must be relative to the carrier, what reads the target, and the defaults of the tracking and the delay.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The carrier is a closed union of the two things an axis rides, a bone or a held prop's site (`IAutoMovieMotionHumanEffector.IHeld`, the same variant a reach takes), so a pointing finger and a raised torch are one command. The chain is named by its root alone, since the carrier fixes the tip and the rig fixes everything between; the window is the generic influence, so the aim is placed and ramped like every other modifier.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The phases, the effector, the axis, the root and the target are required; the tracking and the reaction delay are optional with one stated meaning each. The solver, its pass budget, the turn's tolerance and the side an antiparallel turn takes are the owner's, not fields.
+
+# src/motion/IAutoMovieMotionHumanLook.ts#IAutoMovieMotionHumanLook.IBone
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states that it names one of the performer's own bones as the carrier of an aimed axis.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A tagged variant (`type: "bone"`) beside the held-prop effector, so the carrier union is discriminated like every other authoring union.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+One field, the bone.
+
 # src/motion/IAutoMovieMotionHumanLook.ts#IAutoMovieMotionHumanLook.IMeasure
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Each field states what it is read as: the target by `AutoMovieMotionHumanFrame.at`, the recruit's default, the second since the action's start, and the posture the shift starts from with its default.
+Each field states what it is read as: the target by `AutoMovieMotionHumanFrame.at`, the recruit's default, the cue and what it adds to the head's and the trunk's times, the second since the action's start, and the posture the shift starts from with its default.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-A measure reads the same target and recruit a look takes, at one second and from one posture, so a law sizes its phases on exactly the shift the look will make.
+A measure reads the same target, recruit and cue a look takes, at one second and from one posture, so a law sizes its phases on exactly the shift the look will make, a cued look's lagging head and trunk included.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-Two required fields, the target and the second; the recruit and the posture are optional with stated defaults.
+Two required fields, the target and the second; the recruit, the cue and the posture are optional with stated defaults.
 
 # src/motion/IAutoMovieMotionHumanLook.ts#IAutoMovieMotionHumanLook.IMeasured
 

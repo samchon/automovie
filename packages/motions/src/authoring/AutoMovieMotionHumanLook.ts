@@ -1,22 +1,37 @@
-import { AutoMovieEngineMotionStack } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionChain,
+  AutoMovieEngineMotionStack,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionChain,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionInfluence,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHead } from "../compose/internal/AutoMovieMotionHumanHead";
+import { AutoMovieMotionHumanJoints } from "../compose/internal/AutoMovieMotionHumanJoints";
+import { motionHumanChain } from "../compose/internal/motionHumanChain";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { HumanGaze } from "../everyday/internal/HumanGaze";
 import { HumanArmSwing } from "../posture/internal/HumanArmSwing";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
@@ -32,19 +47,19 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
  * recruit the eyes, head and trunk in that order (Hollands, Ziavra and
  * Bronstein 2004, Exp Brain Res 154:261). The split keeps the eyes within the
  * defaults' `gaze.eyeShare` of the head's line, gives the head and neck the
- * rest up to `gaze.headShare` of yaw (and 40 degrees down and 30 up,
- * provisional), and gives the chest and the lumbar spine the yaw beyond that up
- * to 40 degrees (provisional), 0.6 and 0.4. What none of them can hold stays on
- * the eyes, clamped to their range, so a target far behind the body is visibly
- * short. The split is a closed form of the target's direction, with no flip
- * detection, and each eye is solved exactly against the head it rides at every
- * second, so the eyes hold the target while the head catches up, as the
- * vestibulo-ocular reflex does.
+ * rest up to `gaze.headShare` of yaw, `gaze.headDown` down and `gaze.headUp`
+ * up, and gives the chest and the lumbar spine the yaw beyond that up to
+ * `gaze.trunkYaw`, divided by `trunk.twist.thoracic` and `trunk.twist.lumbar`.
+ * What none of them can hold stays on the eyes, clamped to their range, so a
+ * target far behind the body is visibly short. The split is a closed form of
+ * the target's direction, with no flip detection, and each eye is solved
+ * exactly against the head it rides at every second, so the eyes hold the
+ * target while the head catches up, as the vestibulo-ocular reflex does.
  *
- * Use it for where a performer looks and for the head's own roll. Pointing a
- * hand, a finger or a held prop at a target is a reach, not a look. A twist of
- * the trunk with no target is `AutoMovieMotionHumanTrunk.turn`'s. Skill and
- * seed change nothing here: the timings follow the shift's amplitude.
+ * Use it for where a performer looks, for the head's own roll, and for
+ * pointing a bone's or a held prop's axis at a target (`aim`). A twist of the
+ * trunk with no target is `AutoMovieMotionHumanTrunk.turn`'s. Skill and seed
+ * change nothing here: the timings follow the shift's amplitude.
  */
 export namespace AutoMovieMotionHumanLook {
   /**
@@ -52,11 +67,14 @@ export namespace AutoMovieMotionHumanLook {
    * the eyes, the head and the trunk take to turn onto it.
    *
    * The eyes take a saccade of the shift's amplitude, at most twice the
-   * defaults' `gaze.eyeShare`, on the main sequence (2.2 ms per degree plus 21
-   * ms; Bahill, Clark and Stark 1975). The head and the trunk each take 0.15 s
-   * plus 0.004 s per degree of their own share of the shift (provisional, after
-   * Zangemeister and Stark 1981). The measure is pure: it reads the posture and
-   * the target and plans nothing.
+   * defaults' `gaze.eyeShare`, on the main sequence (`gaze.saccadeRate` per
+   * degree plus `gaze.saccadeBase`; Bahill, Clark and Stark 1975). The head and
+   * the trunk each take `gaze.turnBase` plus `gaze.turnRate` per degree of
+   * their own share of the shift (provisional, after Zangemeister and Stark
+   * 1981). With a `cue`, the head's and the trunk's
+   * times include the lag by which `at` starts them after the eyes, so the
+   * slowest part's time is when a cued look settles. The measure is pure: it
+   * reads the posture and the target and plans nothing.
    *
    * Use it to size an act's phases around a look before calling `at`: a turn
    * phase as long as the slowest part, or a refusal of a target outside the
@@ -73,7 +91,24 @@ export namespace AutoMovieMotionHumanLook {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLook.IMeasure,
   ): IAutoMovieMotionHumanLook.IMeasured {
-    return shift(context, props, shares(context, [])).measured;
+    const read: IGaze = gaze(
+      context,
+      [],
+      props.recruit ?? "auto",
+      props.cue !== undefined,
+    );
+    const measured: IAutoMovieMotionHumanLook.IMeasured = shift(
+      context,
+      props,
+      read,
+    ).measured;
+    if (props.cue === undefined) return measured;
+    // A cued head and trunk start after the eyes, as `at` starts them.
+    return {
+      ...measured,
+      head: measured.head > 0 ? measured.head + read.lag : 0,
+      trunk: measured.trunk > 0 ? measured.trunk + read.lag : 0,
+    };
   }
 
   /**
@@ -95,12 +130,14 @@ export namespace AutoMovieMotionHumanLook {
    * read at every second, so the gaze pursues it; a `frozen` one is read once,
    * at the window's opening. With a `cue`, a target the performer could not
    * foresee, the eyes start at the window's opening and the head and the trunk
-   * 0.0325 s later, as the saccade leads the head by 25 to 40 ms (Zangemeister
-   * and Stark 1982); without one the look is willed toward a known place and
-   * every part starts at the opening. A target the shift's measure found on one
-   * side keeps the turn on that side when it crosses straight behind the body.
-   * When the head may join, the split's eye and head shares are the defaults
-   * `gaze.eyeShare` and `gaze.headShare`, which the part reports.
+   * `gaze.cuedLag` later, as the saccade leads the head by 25 to 40 ms
+   * (Zangemeister and Stark 1982); without one the look is willed toward a
+   * known place and every part starts at the opening. A target the shift's
+   * measure found on one side keeps the turn on that side when it crosses
+   * straight behind the body. The part reports the gaze defaults its recruit
+   * reads: the eyes' share and the timing always, the head's shares when the
+   * head may join, the trunk's yaw and its spine split when the trunk may
+   * join, and the cued lag with a `cue`.
    *
    * With `hanging`, the named arms are let out as a swinging arm is when the
    * shift turns the trunk, so the turn does not carry them across the thighs.
@@ -132,19 +169,17 @@ export namespace AutoMovieMotionHumanLook {
     const recruit: IAutoMovieMotionHumanGaze.Recruit = props.recruit ?? "auto";
     const live: boolean = (props.track ?? "live") === "live";
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-    // The eyes alone split nothing, so their look reads no shares.
-    const split: HumanGaze.IShares | undefined =
-      recruit === "eyes" ? undefined : shares(context, uses);
+    // Only the shares the recruited parts use are read and reported.
+    const read: IGaze = gaze(context, uses, recruit, props.cue !== undefined);
     const opening: IShift = shift(
       context,
       { target: props.target, recruit, seconds: window.from },
-      split ?? SHARES,
+      read,
     );
     const turns: IAutoMovieMotionHumanLook.IMeasured = opening.measured;
     // The head and the trunk wait after the eyes for a target the performer
     // could not foresee, never past the window's close.
-    const lag: number =
-      props.cue === undefined ? 0 : Math.min(CUED_LAG, window.to - window.from);
+    const lag: number = Math.min(read.lag, window.to - window.from);
     function ramps(own: number, eyes: boolean): IAutoMovieMotionInfluence {
       const from: number = window.from + (eyes ? 0 : lag);
       const span: number = window.to - from;
@@ -237,7 +272,7 @@ export namespace AutoMovieMotionHumanLook {
             pitch: now.pitch,
             yaw: now.yaw + 360 * Math.round((turns.yaw - now.yaw) / 360),
           },
-          split,
+          read.shares,
         );
         return hanging.length === 0
           ? aimed
@@ -341,26 +376,340 @@ export namespace AutoMovieMotionHumanLook {
       attachments: [],
     };
   }
+
+  /**
+   * Points a bone's axis, or a held prop's, at a target over a window: a
+   * pointing finger, the head's line, a raised torch or muzzle.
+   *
+   * Use it when an axis must point somewhere and nothing else about the limb
+   * is stated: an arm pointing at a distant thing, a torch swung onto a noise.
+   * For where a performer looks use `at`, which splits the turn over the eyes,
+   * the head and the trunk by their measured shares; for a hand that must
+   * arrive at a point use `AutoMovieMotionHumanReach.arm`.
+   *
+   * The chain of joints from `root` to the bone that carries the axis (the
+   * named bone, or the hand that holds the prop as the act begins) turns by the
+   * engine's chain aim (`AutoMovieEngineMotionChain.aim`, after Godot's
+   * `AimModifier3D` and Unity Animation Rigging's Multi-Aim): each pass shares
+   * the remaining turn over the joints by their swing reach, each joint held
+   * within its range, so a long chain turns mostly where it is free. A held
+   * prop's axis is read in the site's frame through the prop's grip on the
+   * hand at the window's opening, so the aim turns the hand with the prop in
+   * it. Each second's solve starts from the posture before it, so the result
+   * depends on nothing but that posture and the target. A `live` target, the
+   * default, is read at every second; a `frozen` one once, at the window's
+   * opening. An axis that points straight away from the target turns about
+   * the world's up, or about the body's left when the axis itself is vertical.
+   * A limb whose goal the chain crosses is held at its fitted angles instead.
+   *
+   * The part is one `aim`-stage modifier on the chain's channels, named
+   * `look.aim` with its window's instants; its influence weighs the turn, so
+   * the axis leaves and returns to the posture before it. It reports the
+   * default `contact.turn` it judges the aim by and emits no events. Skill and
+   * seed change nothing here.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the window, the effector and its axis, the
+   *   chain's root, the target, the tracking and the reaction delay.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `root` when the
+   *   carrying bone does not descend from it (fix: name the carrying bone or
+   *   one of its ancestors); `affordance` on `effector.prop` when no hand holds
+   *   the prop as the act begins, and on `effector.site` for a site the prop
+   *   does not have (fix: take hold of the prop in an earlier action, or name a
+   *   site it has); `parameter`, as the phases' influence refuses its window;
+   *   `reach` on `target` when, at the window's full weight, no turn of the
+   *   chain within its ranges points the axis within the `contact.turn`
+   *   default of the target, with `value` the miss in degrees (fix: start the
+   *   chain from a joint nearer the trunk, or turn the body toward the target
+   *   first).
+   */
+  export function aim<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanLook.IAim<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    const influence: IAutoMovieMotionInfluence = props.phases.influence(props);
+    const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
+    const carrier: AutoMovieHumanoidBone =
+      props.effector.type === "bone"
+        ? props.effector.bone
+        : `${holdingSide(context, props.effector.prop)}Hand`;
+    const bones: AutoMovieHumanoidBone[] | null = motionHumanChain.between(
+      body,
+      props.root,
+      carrier,
+    );
+    if (bones === null)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "root",
+        value: props.root,
+        reason: `${carrier} does not descend from ${props.root}, so no chain from it turns the axis`,
+        fix: `name ${carrier} or one of its ancestors as the root`,
+      });
+    const chain: motionHumanChain.IPrepared = motionHumanChain.prepare(
+      body,
+      bones,
+    );
+    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+    const tolerance: number = defaulted(context, "contact.turn", uses);
+    const live: boolean = (props.track ?? "live") === "live";
+    // A held prop's site, in the carrying hand's frame: read once, at the
+    // window's opening, on the posture before it.
+    let offset: IAutoMovieRigidTransform | undefined;
+    function point(
+      seconds: number,
+      before: IAutoMovieMotionHumanPrimitive.Reader | undefined,
+    ): IAutoMovieVector3 {
+      return AutoMovieMotionHumanFrame.at(context, {
+        target: props.target,
+        seconds: live ? seconds : influence.from,
+        before,
+        delay: props.delay,
+      }).position;
+    }
+    function solve(
+      posture: IAutoMovieMotionHumanPosture,
+      seconds: number,
+      before: IAutoMovieMotionHumanPrimitive.Reader | undefined,
+    ): ISolvedAim {
+      const placed: motionHumanChain.IPlaced = motionHumanChain.place(
+        body,
+        chain,
+        posture,
+      );
+      const tip: IAutoMovieRigidTransform = placed.frames.at(-1)!;
+      const local: IAutoMovieRigidTransform = offset ?? IDENTITY_FRAME;
+      const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(tip.rotation, local.rotation),
+        props.axis,
+      );
+      return {
+        placed,
+        result: AutoMovieEngineMotionChain.aim({
+          chain: chain.links,
+          base: placed.base,
+          parent: placed.parent,
+          axis: props.axis,
+          ...(offset === undefined ? {} : { offset }),
+          target: point(seconds, before),
+          // A vertical axis turns about the body's left instead of the up.
+          up:
+            Math.abs(world.y) > VERTICAL
+              ? AutoMovieEngineQuaternion.rotateVector(
+                  humanPostureHeading(posture),
+                  LEFT,
+                )
+              : UP,
+        }),
+      };
+    }
+    const modifier: IAutoMovieMotionHumanModifier = {
+      name: `look.aim ${props.from}-${props.to}`,
+      stage: "aim",
+      channels: AutoMovieMotionHumanJoints.channels(
+        Object.fromEntries(
+          bones.map(
+            (
+              bone: AutoMovieHumanoidBone,
+            ): [AutoMovieHumanoidBone, readonly [number, number, number]] => [
+              bone,
+              [0, 0, 0],
+            ],
+          ),
+        ),
+      ),
+      influence,
+      prepare: (prepare: IAutoMovieMotionHumanModifier.IPrepare): void => {
+        if (props.effector.type === "held")
+          offset = heldSite(
+            context,
+            chain,
+            props.effector,
+            prepare.before(influence.from),
+            influence.from,
+          );
+        const full: number = influence.from + influence.rise;
+        const last: number = influence.to - influence.fall;
+        for (const seconds of last > full ? [full, last] : [full]) {
+          const miss: number = solve(
+            prepare.before(seconds),
+            seconds,
+            prepare.before,
+          ).result.residual;
+          if (miss > tolerance)
+            throw new AutoMovieMotionHumanRefusal({
+              kind: "reach",
+              axis: "target",
+              value: miss,
+              reason: `at ${seconds.toFixed(3)} s the chain from ${props.root} turns the axis no nearer than ${miss.toFixed(1)} degrees of the target`,
+              fix: "start the chain from a joint nearer the trunk, or turn the body toward the target first",
+            });
+        }
+      },
+      write: (
+        write: IAutoMovieMotionHumanModifier.IWrite,
+      ): IAutoMovieMotionHumanPosture => {
+        const solved: ISolvedAim = solve(
+          write.posture,
+          write.seconds,
+          write.before,
+        );
+        return motionHumanChain.write(
+          body,
+          chain,
+          write.posture,
+          solved.placed,
+          solved.result.rotations,
+        );
+      },
+    };
+    return {
+      primitives: [],
+      modifiers: [modifier],
+      events: [],
+      claims: [],
+      defaults: uses,
+      leans: [],
+      attachments: [],
+    };
+  }
+}
+
+/*
+ * The world's up, the turn axis of an aim straight away from its target.
+ */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
+/*
+ * The body's left in its own frame, the turn axis when the aimed axis is
+ * vertical.
+ */
+const LEFT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+
+/*
+ * The vertical component above which an aimed axis is taken as vertical, so
+ * the world's up would lie along it: the cosine of about 8 degrees.
+ */
+const VERTICAL: number = 0.99;
+
+/*
+ * The frame that changes nothing.
+ */
+const IDENTITY_FRAME: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
+
+/*
+ * An aim solved on a posture: the chain as placed, and the engine's result.
+ */
+interface ISolvedAim {
+  placed: motionHumanChain.IPlaced;
+  result: IAutoMovieMotionChain.IAimResult;
+}
+
+/*
+ * The hand that holds a prop as the act begins, refused when none does.
+ */
+function holdingSide(
+  context: IAutoMovieMotionHumanActionContext,
+  prop: string,
+): AutoMovieHumanSide {
+  if (context.entry.holds.left === prop) return "left";
+  if (context.entry.holds.right === prop) return "right";
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "affordance",
+    axis: "effector.prop",
+    value: prop,
+    reason: `no hand holds ${prop} as the action begins`,
+    fix: "take hold of the prop in an earlier action, or aim a bone",
+  });
+}
+
+/*
+ * A held prop's site (its origin when none is named) in the carrying hand's
+ * frame at a second: the prop's grip on the hand (`AutoMovieMotionHumanFrame`'s
+ * held frame) composed with the site's frame in the prop's.
+ */
+function heldSite(
+  context: IAutoMovieMotionHumanActionContext,
+  chain: motionHumanChain.IPrepared,
+  effector: IAutoMovieMotionHumanEffector.IHeld,
+  posture: IAutoMovieMotionHumanPosture,
+  seconds: number,
+): IAutoMovieRigidTransform {
+  const hand: IAutoMovieRigidTransform = motionHumanChain
+    .place(context.body, chain, posture)
+    .frames.at(-1)!;
+  const film: number = context.start + seconds;
+  const reader: IAutoMovieMotionHumanPropReader = context.prop(effector.prop);
+  let world: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
+    target: { type: "held", prop: effector.prop },
+    seconds,
+    before: (): IAutoMovieMotionHumanPosture => posture,
+  });
+  if (effector.site !== undefined) {
+    const site: IAutoMovieRigidTransform | undefined = reader.site?.(
+      effector.site,
+      film,
+    );
+    if (site === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "effector.site",
+        value: effector.site,
+        reason: `${effector.prop} has no site ${effector.site}`,
+        fix: "name a site the prop has, or aim its origin",
+      });
+    world = compose(world, relative(reader.frame(film), site));
+  }
+  return relative(hand, world);
+}
+
+/*
+ * `frame` expressed in `base`: `base⁻¹ · frame`.
+ */
+function relative(
+  base: IAutoMovieRigidTransform,
+  frame: IAutoMovieRigidTransform,
+): IAutoMovieRigidTransform {
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    base.rotation,
+  );
+  return {
+    position: AutoMovieEngineQuaternion.rotateVector(
+      inverse,
+      AutoMovieEngineVector3.subtract(frame.position, base.position),
+    ),
+    rotation: AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
+    ),
+  };
+}
+
+/*
+ * `local` carried by `base`: `base · local`.
+ */
+function compose(
+  base: IAutoMovieRigidTransform,
+  local: IAutoMovieRigidTransform,
+): IAutoMovieRigidTransform {
+  return {
+    position: AutoMovieEngineVector3.add(
+      base.position,
+      AutoMovieEngineQuaternion.rotateVector(base.rotation, local.position),
+    ),
+    rotation: AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(base.rotation, local.rotation),
+    ),
+  };
 }
 
 /*
  * The head channel alone.
  */
 const HEAD: readonly AutoMovieMotionHumanChannel[] = ["head"];
-
-/*
- * How long the head and the trunk wait after the eyes in a look at a target
- * the performer could not foresee, seconds: the midpoint of the 25 to 40 ms by
- * which the saccade leads the head toward an unpredictable target
- * (Zangemeister and Stark 1982, Exp Neurol 77:563, as Hooge, Niehorster,
- * Nystrom and Hessels 2024, Behav Res Methods 56:5820, restate it). The
- * head starts with the eyes toward a place the performer knows, as it starts
- * with or before them toward a predictable target (Moschner and Zangemeister
- * 1993, Neurol Res 15:417). The trunk is
- * started with the head (provisional; missing: the trunk's onset after the
- * head in a gaze shift on planted feet).
- */
-const CUED_LAG: number = 0.0325;
 
 /*
  * The recruits under which the trunk joins a gaze.
@@ -371,14 +720,6 @@ const TRUNK_RECRUITS: readonly IAutoMovieMotionHumanGaze.Recruit[] = [
 ];
 
 /*
- * The split's shares when the defaults are not read: the eyes alone use none.
- */
-const SHARES: HumanGaze.IShares = {
-  eyes: HumanGaze.EYES,
-  head: HumanGaze.HEAD.yaw,
-};
-
-/*
  * A gaze shift as the owner plans it: its measure and its split.
  */
 interface IShift {
@@ -387,15 +728,50 @@ interface IShift {
 }
 
 /*
- * The split's shares from the defaults, their uses recorded.
+ * The gaze defaults a look reads: the split's shares, the timing and the cued
+ * lag.
  */
-function shares(
+interface IGaze {
+  shares: HumanGaze.IShares;
+  timing: HumanGaze.ITiming;
+  lag: number;
+}
+
+/*
+ * The gaze defaults a look with this recruit and cue uses, their uses
+ * recorded: the eyes' share and the timing always; the head's shares when the
+ * head may join; the trunk's yaw and its spine split when the trunk may join;
+ * the lag of the head after the eyes for a cued look. A share no recruited
+ * part uses is 0 and unreported.
+ */
+function gaze(
   context: IAutoMovieMotionHumanActionContext,
   uses: IAutoMovieMotionHumanDefault.IUse[],
-): HumanGaze.IShares {
+  recruit: IAutoMovieMotionHumanGaze.Recruit,
+  cued: boolean,
+): IGaze {
+  function read(key: IAutoMovieMotionHumanDefault.Key): number {
+    return defaulted(context, key, uses);
+  }
+  const head: boolean = recruit !== "eyes";
+  const trunk: boolean = TRUNK_RECRUITS.includes(recruit);
   return {
-    eyes: defaulted(context, "gaze.eyeShare", uses),
-    head: defaulted(context, "gaze.headShare", uses),
+    shares: {
+      eyes: read("gaze.eyeShare"),
+      head: head ? read("gaze.headShare") : 0,
+      down: head ? read("gaze.headDown") : 0,
+      up: head ? read("gaze.headUp") : 0,
+      trunk: trunk ? read("gaze.trunkYaw") : 0,
+      thoracic: trunk ? read("trunk.twist.thoracic") : 0,
+      lumbar: trunk ? read("trunk.twist.lumbar") : 0,
+    },
+    timing: {
+      saccadeBase: read("gaze.saccadeBase"),
+      saccadeRate: read("gaze.saccadeRate"),
+      turnBase: read("gaze.turnBase"),
+      turnRate: read("gaze.turnRate"),
+    },
+    lag: cued && head ? read("gaze.cuedLag") : 0,
   };
 }
 
@@ -405,8 +781,9 @@ function shares(
 function shift(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanLook.IMeasure,
-  split: HumanGaze.IShares,
+  read: IGaze,
 ): IShift {
+  const split: HumanGaze.IShares = read.shares;
   const posture: IAutoMovieMotionHumanPosture =
     props.posture ?? context.entry.posture;
   const direction: IAutoMovieMotionHumanGaze.IDirectionResult =
@@ -432,9 +809,13 @@ function shift(
       // gaze shifts, the head carrying the rest (Freedman and Sparks 1997).
       eyes: HumanGaze.saccade(
         Math.min(Math.hypot(direction.yaw, direction.pitch), 2 * split.eyes),
+        read.timing,
       ),
-      head: HumanGaze.turn(Math.hypot(parts.head.yaw, parts.head.pitch)),
-      trunk: HumanGaze.turn(parts.trunk),
+      head: HumanGaze.turn(
+        Math.hypot(parts.head.yaw, parts.head.pitch),
+        read.timing,
+      ),
+      trunk: HumanGaze.turn(parts.trunk, read.timing),
     },
     split: parts,
   };
@@ -448,9 +829,8 @@ function defaulted(
   key: IAutoMovieMotionHumanDefault.Key,
   uses: IAutoMovieMotionHumanDefault.IUse[],
 ): number {
-  const valued: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key });
-  uses.push(valued.use);
-  // Every key read here holds a number; only the recourse ladder holds a list.
-  return typeof valued.value === "number" ? valued.value : 0;
+  const numbered: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key });
+  uses.push(numbered.use);
+  return numbered.value;
 }

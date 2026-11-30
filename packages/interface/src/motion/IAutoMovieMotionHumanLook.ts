@@ -1,5 +1,8 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanGaze } from "./IAutoMovieMotionHumanGaze";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
@@ -20,14 +23,10 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * An uncued look at a target outside the 120 degree field the performer attends
  * ahead (60 degrees either side of the heading) is refused: nothing there could
  * have drawn the look, so the author declares the cue. A cue delays the shift
- * by a simple reaction time drawn from an ex-Gaussian, the distribution simple
- * reaction times follow (Hohle 1965, J Exp Psychol 69:382): a visual cue `seen`
- * with mu, sigma and tau of 260, 35 and 70 ms for a novice to 220, 25 and 40 ms
- * for an elite on the `reaction` axis, and an acoustic `signal` 40 ms faster in
- * mu, since simple auditory reaction is faster than visual by a few tens of
- * milliseconds (Welford 1980, Reaction Times). The values are provisional: they
- * place the mean inside the 200 to 300 ms of simple visual reaction in adults,
- * and no study located measures orienting onset by skill.
+ * by the performer's simple reaction to it, a visual cue `seen` by sight and an
+ * acoustic `signal` by hearing (the generic reaction bands of
+ * `AutoMovieMotionHumanVariation.reaction`), and the head and the trunk follow
+ * the eyes toward the unforeseen target.
  *
  * Events: `gazeOn`, when the eyes reach the target, and `settled`, when the
  * head and trunk end their turn.
@@ -139,6 +138,70 @@ export namespace IAutoMovieMotionHumanLook {
     roll: number;
   }
 
+  /**
+   * An axis pointed at a target over a window of an act
+   * (`AutoMovieMotionHumanLook.aim`): a bone's axis (a pointing finger, the
+   * head's line) or a held prop's (a torch's beam, a muzzle) turned onto the
+   * target by the chain of joints from `root` to the bone that carries it,
+   * each within its range.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IAim<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IAutoMovieMotionPhases.IInfluence<Instant> {
+    /** The act's phases, whose instants the window names. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /**
+     * What carries the axis: one of the performer's bones, or a prop a hand
+     * holds as the act begins (one of its sites, or its origin), carried by
+     * that hand.
+     */
+    effector: IAutoMovieMotionHumanLook.IBone | IAutoMovieMotionHumanEffector.IHeld;
+
+    /**
+     * The aimed axis, a unit vector in the effector's frame: the bone's rest
+     * frame, or the held site's frame (+Y out of the site).
+     */
+    axis: IAutoMovieVector3;
+
+    /**
+     * The chain's root: the first joint that turns. It is the carrying bone
+     * or one of its ancestors (`rightUpperArm` for a pointing arm, `neck` for
+     * the head's line, `rightHand` for a wrist alone).
+     */
+    root: AutoMovieHumanoidBone;
+
+    /**
+     * What is aimed at: the target's origin, read by
+     * `AutoMovieMotionHumanFrame.at`.
+     */
+    target: IAutoMovieMotionFrameTarget;
+
+    /**
+     * `live` reads the target at every second, so the axis follows a moving
+     * target; `frozen` reads it once, at the window's opening second. `live`
+     * when absent.
+     */
+    track?: "frozen" | "live";
+
+    /**
+     * For a `live` target on another performer, how many seconds earlier its
+     * pose is read: the aimer's reaction delay. None when absent.
+     */
+    delay?: number;
+  }
+
+  /** One of the performer's bones, carrying an aimed axis. */
+  export interface IBone {
+    /** The variant. */
+    type: "bone";
+
+    /** The bone. */
+    bone: AutoMovieHumanoidBone;
+  }
+
   /** What `AutoMovieMotionHumanLook.measure` reads a gaze shift on. */
   export interface IMeasure {
     /**
@@ -152,6 +215,13 @@ export namespace IAutoMovieMotionHumanLook {
      * absent.
      */
     recruit?: IAutoMovieMotionHumanGaze.Recruit;
+
+    /**
+     * What drew the look, as `IAt.cue`: with a cue, the head's and the trunk's
+     * turn times count from the eyes' start, so they include the lag by which
+     * the head and the trunk follow the eyes. A willed look when absent.
+     */
+    cue?: "seen" | "signal";
 
     /** Seconds since the action's start at which the shift is read. */
     seconds: number;

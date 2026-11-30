@@ -13,9 +13,7 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { HumanProxemics } from "../../everyday/internal/HumanProxemics";
-import { rest } from "../../everyday/internal/rest";
 import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -44,8 +42,8 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *   pointing within 2 degrees of the eye-to-target line, self-touch within 15
  *   mm of its region, claps meeting within 10 mm, and each gesture's own goal
  *   (`everydayGestureVerdicts`).
- * - `everyday-rest`: each rest place held; each hand surface within 15 mm of its
- *   place and not inside the region beyond 10 mm.
+ * - `everyday-rest`: each rest place held, shown at the end of its hold; each
+ *   hand's place is the law's own goal, checked by its tests.
  * - `everyday-seat`: sitting on a box at the popliteal height, shifting and
  *   rising; the seated body's lowest bearing point (the seat socket or the
  *   thighs' undersides) within 15 mm of the seat surface at contact and seated,
@@ -252,35 +250,7 @@ export function everydayCases(
       );
       const times: IMotionCaptureCase.ITime[] = [];
       performance.segments("a").forEach((segment, i: number): void => {
-        const t: number = segment.end - 0.05;
-        const [left, right] = places[i]!;
-        times.push({ seconds: t, label: right });
-        const goals = rest.goals(body, performance.posture("a", t), {
-          left,
-          right,
-        });
-        const bones = performance.bones("a", t);
-        for (const side of ["left", "right"] as const) {
-          const goal = goals[side];
-          if (goal === undefined) continue;
-          const got = HumanHand.frame(
-            body,
-            bones,
-            side,
-            goal.surface,
-            goal.shape,
-          );
-          verdicts.push(
-            within(
-              `${right} ${side} ${goal.surface} at its place`,
-              AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(got.point, goal.point),
-              ),
-              0.015,
-              "mm",
-            ),
-          );
-        }
+        times.push({ seconds: segment.end - 0.05, label: places[i]![1] });
       });
       out.push({
         name: `everyday-rest${suffix}`,

@@ -1,148 +1,164 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanRest,
+  IAutoMovieMotionEvent,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBend";
-import { restCrossedArms } from "../../../../../packages/motions/src/everyday/internal/restCrossedArms";
-import { restElbowSupport } from "../../../../../packages/motions/src/everyday/internal/restElbowSupport";
-import { restGoals } from "../../../../../packages/motions/src/everyday/internal/restGoals";
+import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
+import { rest, restGoal } from "../../../../../packages/motions/src/everyday/internal/rest";
+import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { nclose } from "../../internal/nclose";
-import { vclose } from "../../internal/vclose";
+import { motionActionContext } from "../../internal/motionActionContext";
 
-/** Rounding of a few posed metres. */
-const ROUNDING: number = 1e-9;
+/** How close a laid hand surface must lie to its place, metres. */
+const TOLERANCE: number = 0.015;
 
 /**
- * `restGoals` sets both hands' rest goals on a standing posture.
+ * A rest moves each named hand onto its place on the performer's own body,
+ * both hands arriving together, and holds there; a hand at `side` stays put,
+ * and places that cannot be held together are refused.
  *
- * - Hands at the side set no goal.
- * - A pocketed hand lays its flat palm on the front pocket and an akimbo hand on
- *   the hip, raised half the waist's height over the hip joint's, each moved
- *   along the region's normal onto the posed surface; their elbows take the
- *   `tucked` and `akimbo` bends.
- * - A chin rest on both fists moves each fist off the one-fist place by its own
- *   depth on the palm side, the left one toward +X.
- * - Crossed arms are `restCrossedArms`'s goals, and a hand under the other elbow
- *   is `restElbowSupport`'s, laid against the other hand's goal.
+ * On an m-average performer standing at the origin facing +Z, holding 1 s:
  *
- * The body is built whole (`humanFixtureBody`): the goals read the posed
- * surfaces and colliders.
+ * 1. For each pair of places (pockets and hips; crossed arms; clasped in front
+ *    and behind; behind the head; the chin on both fists; the chin on one fist
+ *    with the other palm under its elbow; the chin on one fist alone), every
+ *    moving hand's laid surface lies within 15 mm of its goal frame's origin
+ *    (`restGoal` read through `AutoMovieMotionHumanFrame.at` on the planned
+ *    posture) at `placed` and halfway through the hold: both hands arrive at
+ *    the one `placed` instant and stay.
+ * 2. `placed` falls the hold before the end.
+ * 3. Both hands at `side`: neither palm moves more than 1 mm.
+ * 4. Refusals on `rest`: crossed arms named for the left hand only, and
+ *    `elbowSupport` without the other hand at `chinRest`; and on `hold`, a
+ *    hold of 0.
  *
- * Scenarios, the average man standing at the origin facing +Z:
- *
- * 1. Both hands at the side set no goal.
- * 2. A left pocket and a right hip: each contact lies on its region's normal line
- *    through the region's point (the hip's raised), and each elbow is its
- *    bend's.
- * 3. A left chin rest alone and with the right: the left fist moves along +X
- *    alone.
- * 4. Crossed arms equal `restCrossedArms`; a right hand under the left elbow of a
- *    left chin rest equals `restElbowSupport` on the left fist.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Rest gestures place hands beside the body, on a pocket or flank, under the chin, or on a supported crossing.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the rest-goal owner on a standing stock pose and prepares distinct hand states.
- * @evidence contracts/development/testing.md#independent-expectations Named region points and specified hand shapes determine the matching hand goal. Side rest belongs to the no-goal branch.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each place pair, the shared arrival, the hold, the still side and each refusal axis.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans the law on a stored body and reads the displayed hand surfaces on the resolved posture.
+ * @evidence contracts/development/testing.md#independent-expectations Each place is the frame target named by the place's anatomy, read by the frame owner on the same posture, not by the law.
  */
 export async function test_motions_everyday_rest(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const posture: IAutoMovieMotionHumanPosture = stand.posture(
-    body,
-    { x: 0, y: 0, z: 0 },
-    0,
-  );
-  function goals(
-    left: IAutoMovieMotionHumanRest.Place,
-    right: IAutoMovieMotionHumanRest.Place,
-  ): Partial<Record<AutoMovieHumanSide, IAutoMovieMotionHumanRest.IGoal>> {
-    return restGoals(body, posture, { left, right });
-  }
-  TestValidator.equals("at the side", goals("side", "side"), {});
-  const bones = poseBones(body, resolveHumanPosture(body, posture));
-  function onNormal(
-    goal: IAutoMovieMotionHumanRest.IGoal,
-    region: "pocketFrontLeft" | "hipRight",
-    up: number,
-  ): boolean {
-    const frame = body.surfaces.regions[region];
-    const surface =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-        frame,
-        bones.get(frame.bone)!,
-      );
-    const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      goal.point,
-      AutoMovieEngineVector3.add(surface.point, { x: 0, y: up, z: 0 }),
+  const pairs: readonly [IAutoMovieMotionHumanRest.Place, IAutoMovieMotionHumanRest.Place][] = [
+    ["pocket", "hip"],
+    ["crossed", "crossed"],
+    ["claspedFront", "claspedFront"],
+    ["claspedBehind", "claspedBehind"],
+    ["behindHead", "behindHead"],
+    ["chinRest", "chinRest"],
+    ["chinRest", "elbowSupport"],
+    ["side", "chinRest"],
+  ];
+  for (const [left, right] of pairs) {
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRest.IParams> =
+      motionActionContext(body, { left, right, hold: 1 });
+    const plan: IAutoMovieMotionHumanActionPlan = rest.plan(context);
+    const placed: number = instant(plan, "placed");
+    TestValidator.predicate(
+      `${left}/${right} holds the hold`,
+      Math.abs(plan.duration - placed - 1) < 1e-6,
     );
-    return (
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.cross(
-          off,
-          AutoMovieEngineVector3.normalize(surface.normal),
-        ),
-      ) < ROUNDING
-    );
-  }
-  function elbow(
-    side: AutoMovieHumanSide,
-    bend: "tucked" | "akimbo",
-  ): IAutoMovieVector3 {
-    return AutoMovieMotionHumanBend.arm(
-      body,
-      { root: posture.root, yaw: posture.yaw },
-      side,
-      bend,
-    );
-  }
-  const laid = goals("pocket", "hip");
-  TestValidator.predicate(
-    "a pocket and a hip",
-    laid.left!.shape === "flat" &&
-      laid.right!.surface === "palm" &&
-      onNormal(laid.left!, "pocketFrontLeft", 0) &&
-      onNormal(laid.right!, "hipRight", 0.5 * (m.waistHeight - m.hipHeight)) &&
-      vclose(laid.left!.elbow!, elbow("left", "tucked"), ROUNDING) &&
-      vclose(laid.right!.elbow!, elbow("right", "akimbo"), ROUNDING),
-  );
-  const one: IAutoMovieVector3 = goals("chinRest", "side").left!.point;
-  const both: IAutoMovieVector3 = goals("chinRest", "chinRest").left!.point;
-  TestValidator.predicate(
-    "the chin on both fists",
-    both.x > one.x &&
-      nclose(both.y, one.y, ROUNDING) &&
-      nclose(both.z, one.z, ROUNDING),
-  );
-  const chin = goals("chinRest", "elbowSupport");
-  TestValidator.equals(
-    "crossed and supported",
-    [goals("crossed", "crossed"), chin.right],
-    [
-      restCrossedArms(body, posture),
-      restElbowSupport(
-        body,
-        posture,
-        "right",
-        chin.left!,
-        AutoMovieMotionHumanBend.arm(
+    for (const seconds of [placed, placed + 0.5])
+      for (const side of ["left", "right"] as const) {
+        const goal: IAutoMovieMotionHumanEffectorGoal | undefined = restGoal(
           body,
-          { root: posture.root, yaw: posture.yaw },
-          "right",
-          "folded",
-        ),
-      ),
-    ],
+          side,
+          { left, right },
+        );
+        if (goal === undefined) continue;
+        const place: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+          target: goal.target,
+          seconds,
+          before: (s: number) => plan.posture(s),
+        }).position;
+        TestValidator.predicate(
+          `${left}/${right} ${side} at its place at ${seconds.toFixed(2)} s`,
+          distance(surface(body, plan, goal, seconds), place) < TOLERANCE,
+        );
+      }
+  }
+
+  const still: IAutoMovieMotionHumanActionPlan = rest.plan(
+    motionActionContext(body, { left: "side", right: "side", hold: 1 }),
   );
+  for (const side of ["left", "right"] as const) {
+    const palm: IAutoMovieMotionHumanEffectorGoal = {
+      effector: { type: "hand", side, surface: "palm" },
+      target: { type: "root" },
+    };
+    TestValidator.predicate(
+      `${side} hand at the side stays`,
+      distance(surface(body, still, palm, 0), surface(body, still, palm, still.duration)) <
+        0.001,
+    );
+  }
+
+  for (const [params, axis] of [
+    [{ left: "crossed" }, "rest"],
+    [{ left: "elbowSupport", right: "side" }, "rest"],
+    [{ hold: 0 }, "hold"],
+  ] as const)
+    TestValidator.predicate(
+      `refused on ${axis}: ${JSON.stringify(params)}`,
+      refused(body, params, axis),
+    );
+}
+
+/*
+ * Whether planning a rest with the parameters is refused on the axis.
+ */
+function refused(
+  body: IAutoMovieMotionHumanBody,
+  params: IAutoMovieMotionHumanRest.IParams,
+  axis: string,
+): boolean {
+  try {
+    rest.plan(motionActionContext(body, params));
+    return false;
+  } catch (error: unknown) {
+    return error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+  }
+}
+
+/*
+ * A goal's effector surface on the plan's resolved posture at a second, world.
+ */
+function surface(
+  body: IAutoMovieMotionHumanBody,
+  plan: IAutoMovieMotionHumanActionPlan,
+  goal: IAutoMovieMotionHumanEffectorGoal,
+  seconds: number,
+): IAutoMovieVector3 {
+  const effector = goal.effector;
+  if (effector.type !== "hand") throw new Error("A rest lays a hand");
+  const side: AutoMovieHumanSide = effector.side;
+  const bones = poseBones(body, resolveHumanPosture(body, plan.posture(seconds)));
+  return HumanHand.frame(body, bones, side, effector.surface ?? "palm").point;
+}
+
+/*
+ * A plan event's second.
+ */
+function instant(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
+  const event: IAutoMovieMotionEvent | undefined = plan.events.find(
+    (e: IAutoMovieMotionEvent): boolean => e.name === name,
+  );
+  if (event === undefined) throw new Error(`The plan names no ${name}`);
+  return event.share * plan.duration;
+}
+
+/*
+ * The distance between two points, metres.
+ */
+function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }

@@ -51,15 +51,10 @@ export namespace AutoMovieMotionHumanGaze {
    * An uncued look at a target outside the 120 degree field the performer
    * attends ahead (60 degrees either side of the heading) is refused: nothing
    * there could have drawn the look, so the author declares the cue. A cue
-   * delays the shift by a simple reaction time drawn from an ex-Gaussian, the
-   * distribution simple reaction times follow (Hohle 1965, J Exp Psychol
-   * 69:382): a visual cue `seen` with mu, sigma and tau of 260, 35 and 70 ms
-   * for a novice to 220, 25 and 40 ms for an elite on the `reaction` axis, and
-   * an acoustic `signal` 40 ms faster in mu, since simple auditory reaction is
-   * faster than visual by a few tens of milliseconds (Welford 1980, Reaction
-   * Times). The values are provisional: they place the mean inside the 200 to
-   * 300 ms of simple visual reaction in adults, and no study located measures
-   * orienting onset by skill.
+   * delays the shift by the performer's simple reaction to it, a visual cue
+   * `seen` by sight and an acoustic `signal` by hearing (the generic reaction
+   * bands of `AutoMovieMotionHumanVariation.reaction`), and the head and the
+   * trunk follow the eyes toward the unforeseen target.
    *
    * `gazeOn` marks the initial eye-shift timing, and `settled` marks the end of
    * the head and trunk timing. Both fit within the authored duration. A target
