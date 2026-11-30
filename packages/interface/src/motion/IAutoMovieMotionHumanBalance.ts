@@ -81,6 +81,40 @@ export namespace IAutoMovieMotionHumanBalance {
     omega: number;
   }
 
+  /**
+   * A one-parameter family of postures to poise over a point
+   * (`AutoMovieMotionHumanBalance.poise`): a body folded over a ridge, its
+   * trunk and legs hanging on either side.
+   */
+  export interface IPoise {
+    /**
+     * The posture at a share of the family, world metres; its centre of mass
+     * must move monotonically along `axis` as the share grows from 0 to 1.
+     *
+     * @param share The share, in [0, 1].
+     * @returns The posture.
+     */
+    posture: (share: number) => IAutoMovieMotionHumanPosture;
+
+    /** The point the centre of mass must lie over, world metres. */
+    over: IAutoMovieVector3;
+
+    /**
+     * The horizontal direction along which the centre is matched to `over`,
+     * world; any length but zero.
+     */
+    axis: IAutoMovieVector3;
+  }
+
+  /** The poised member of a family. */
+  export interface IPoised {
+    /** The share whose centre of mass lies over the point, in [0, 1]. */
+    share: number;
+
+    /** The posture at that share, world metres. */
+    posture: IAutoMovieMotionHumanPosture;
+  }
+
   /** A posture whose balance is measured (`AutoMovieMotionHumanBalance.measure`). */
   export interface IMeasure {
     /** The posture, world metres. */

@@ -1,10 +1,12 @@
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
+import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * What carries a body: the base axis of the grammar. A person stands, sits on a
@@ -354,4 +356,66 @@ export namespace IAutoMovieMotionHumanBase {
      */
     share: number;
   };
+
+  /** A route a body walks or runs in whole steps (`AutoMovieMotionHumanBase.route`). */
+  export interface IRoute {
+    /**
+     * Where the body arrives: a frame on the floor whose heading is the facing
+     * on arrival. Read once, at the travel's opening second.
+     */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** Frames passed on the way, in order; only their positions are read. None when absent. */
+    via?: readonly IAutoMovieMotionFrameTarget[];
+
+    /**
+     * The pace: a walking pace (`slow`, `normal`, `fast`) walks and a running
+     * pace (`jog`, `run`, `sprint`) runs; `normal` when absent.
+     */
+    pace?: IAutoMovieMotionHumanGait.WalkPace | IAutoMovieMotionHumanGait.RunPace;
+
+    /**
+     * Where the chest faces while walking: along the path, or toward a frame's
+     * position (a sidestep along cover); `path` when absent. A run always
+     * faces along its path.
+     */
+    facing?: "path" | IAutoMovieMotionFrameTarget;
+
+    /**
+     * The performer's manner the gait law steps in (its pace, tempo and
+     * effort), as `AutoMovieMotionHumanPhases.sequence` takes it; the gait's
+     * own when absent.
+     */
+    manner?: IAutoMovieMotionManner;
+  }
+
+  /**
+   * A route travelled between two instants of an act's phases
+   * (`AutoMovieMotionHumanBase.travel`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ITravel<Instant extends string = IAutoMovieMotionHumanPhases.Instant>
+    extends IRoute {
+    /** The act's phases; the base lasts as long as they do. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The instant the first step starts. */
+    from: Instant;
+
+    /** The instant by which the body has arrived; at or after the route's seconds past `from`. */
+    to: Instant;
+  }
+
+  /** A route's measure (`AutoMovieMotionHumanBase.route`). */
+  export interface IRouted {
+    /** Seconds from the first step to rest on the arrival frame. */
+    seconds: number;
+
+    /** Heel strikes of both feet, the closing step included. */
+    steps: number;
+
+    /** Seconds from the first step to the last heel strike. */
+    lastFootfall: number;
+  }
 }

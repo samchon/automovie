@@ -70,10 +70,20 @@ export namespace IAutoMovieMotionHumanFoot {
     side: AutoMovieHumanSide;
     /** The point held fixed while the foot rocks about it. */
     point: "ball" | "heel";
-    /** The rock, degrees. */
+    /** The rock at its peak, degrees, positive raising the free end. */
     angle: number;
     /** The instant the rock starts. */
     from: Instant;
+    /**
+     * The instant the rock reaches `angle` (a rise onto the toes arriving with
+     * a reach); the window's middle second when absent.
+     */
+    peak?: Instant;
+    /**
+     * The last instant the rock holds `angle` before coming down; `peak` (no
+     * hold) when absent.
+     */
+    until?: Instant;
     /** The instant the foot is back flat. */
     to: Instant;
   }

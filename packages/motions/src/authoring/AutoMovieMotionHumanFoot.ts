@@ -152,9 +152,12 @@ export namespace AutoMovieMotionHumanFoot {
    * floor, a step (`AutoMovieMotionHumanStep`).
    *
    * `angle` is the rock at its peak, degrees, positive raising the free end.
-   * The rock rises from flat at `from` to `angle` at the window's middle and is
-   * back flat at `to`, minimum-jerk on both halves (`Phases.progress`). The
-   * held socket keeps the floor point it had at `from`. No event, no defaults.
+   * The rock rises from flat at `from` to `angle` at `peak` (the window's
+   * middle when absent), holds it to `until` (`peak` when absent) and is back
+   * flat at `to`, minimum-jerk on the rise and the fall (`Phases.progress`):
+   * a rise onto the toes arriving with a reach, held through its hold, names
+   * all four. The held socket keeps the floor point it had at `from`. No
+   * event, no defaults.
    *
    * Skill and seed change nothing here.
    *
@@ -166,8 +169,9 @@ export namespace AutoMovieMotionHumanFoot {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `angle` beyond the
    *   ankle's plantar flexion (`ball`) or dorsiflexion (`heel`) range, with
-   *   that range feasible (fix: ask for a smaller angle); `base` on `side`
-   *   when the foot carries no planted goal at `from` (fix: plant it first).
+   *   that range feasible (fix: ask for a smaller angle); `parameter` on
+   *   `peak` or `until` when the four instants are out of order; `base` on
+   *   `side` when the foot has no placement at `from` (fix: plant it first).
    */
   export function rock<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -203,7 +207,18 @@ export namespace AutoMovieMotionHumanFoot {
     const sign: number = props.point === "ball" ? -1 : 1;
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
-    const middle: number = (from + to) / 2;
+    const peak: number =
+      props.peak === undefined ? (from + to) / 2 : props.phases.at(props.peak);
+    const until: number =
+      props.until === undefined ? peak : props.phases.at(props.until);
+    if (!(from <= peak && peak <= until && until <= to))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: props.until === undefined ? "peak" : "until",
+        value: props.until ?? props.peak ?? null,
+        reason: `the rock's instants must run from, peak, until, to in order`,
+        fix: "name a peak and an until inside the window, in order",
+      });
     return turned(
       context,
       props,
@@ -219,18 +234,20 @@ export namespace AutoMovieMotionHumanFoot {
         pitch:
           sign *
           props.angle *
-          (seconds <= middle
+          (seconds <= peak
             ? AutoMovieMotionHumanPhases.progress({
                 value: seconds,
                 from,
-                to: middle,
+                to: peak,
               })
-            : 1 -
-              AutoMovieMotionHumanPhases.progress({
-                value: seconds,
-                from: middle,
-                to,
-              })),
+            : seconds <= until
+              ? 1
+              : 1 -
+                AutoMovieMotionHumanPhases.progress({
+                  value: seconds,
+                  from: until,
+                  to,
+                })),
         yaw: 0,
       }),
     );
@@ -264,7 +281,8 @@ export namespace AutoMovieMotionHumanFoot {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `yaw` beyond the hip's
    *   external (outward) or internal (inward) rotation range, with that range
    *   feasible (fix: turn the pelvis with the foot, `Trunk.turn`, or ask for
-   *   less); `base` on `side` when the foot carries no planted goal at `from`.
+   *   less); `base` on `side` when the foot has no placement at `from` (fix:
+   *   plant it first).
    */
   export function pivot<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -443,7 +461,7 @@ function turned<Instant extends string>(
     prepare: (prepare: IAutoMovieMotionHumanModifier.IPrepare): void => {
       const goal: IAutoMovieHumanLimbGoal | undefined =
         prepare.before(from).limbs[limb];
-      if (goal?.rotation === undefined || goal.planted !== true)
+      if (goal?.rotation === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "base",
           axis: "side",
