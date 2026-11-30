@@ -1,5 +1,7 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
+import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+
 /*
  * Prepare a bow stroke's schedule on its clock: the hair on the sounding point
  * slides between 18% and 42% of the playable hair through `contact` to `lift`,
@@ -14,19 +16,30 @@ import type { IAutoMovieMotionClock } from "@automovie/interface";
  * Returns: The share and the lift at seconds since the action's start.
  */
 export function bowViolinStroke(
-  clock: IAutoMovieMotionClock,
+  clock: Pick<IAutoMovieMotionClock, "at">,
   direction: BowViolinDirection | undefined,
   clearance: number,
 ): (seconds: number) => bowViolinStroke.IStroke {
   const from: number = bowViolinStroke.from(direction);
   const to: number = direction === "up" ? 0.18 : 0.42;
+  const play: (seconds: number) => number = AutoMovieMotionInterval.prepare(
+    clock,
+    "contact",
+    "lift",
+  ).progress;
+  const lower: (seconds: number) => number = AutoMovieMotionInterval.prepare(
+    clock,
+    "ready",
+    "contact",
+  ).progress;
+  const raise: (seconds: number) => number = AutoMovieMotionInterval.prepare(
+    clock,
+    "lift",
+    "end",
+  ).progress;
   return (seconds: number): bowViolinStroke.IStroke => ({
-    share: from + (to - from) * clock.progress("contact", "lift", seconds),
-    lift:
-      clearance *
-      (1 -
-        clock.progress("ready", "contact", seconds) +
-        clock.progress("lift", "end", seconds)),
+    share: from + (to - from) * play(seconds),
+    lift: clearance * (1 - lower(seconds) + raise(seconds)),
   });
 }
 

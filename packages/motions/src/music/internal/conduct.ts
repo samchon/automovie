@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -17,18 +20,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { courseArmAtPace } from "../../compose/internal/courseArmAtPace";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareDanceBeats } from "../../exercise/internal/prepareDanceBeats";
 import { writeWith } from "../../handling/internal/writeWith";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { ConductData } from "./ConductData";
 import { conductFigure } from "./conductFigure";
 import { conductTip } from "./conductTip";
-import { ConductData } from "./ConductData";
 
 /*
  * Beat time with a held baton. Register as `conduct`.
@@ -98,7 +101,10 @@ function plan(
     HumanHand.offset(context.body, side, "grip").point,
     motionHumanHeld.point(held, "tip").point,
   );
-  const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, contact);
+  const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    contact,
+  );
 
   // The figure's centre a forearm ahead of the chest, on the baton's side.
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -124,33 +130,30 @@ function plan(
     top,
     beats,
     ConductData.REBOUND * conductFigure.HALF,
+    p.lock?.mode === "exact",
   );
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
     context.body,
     posture,
     side,
   );
-  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(
-    context,
-    held,
-  );
+  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
   const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
     context,
     clock.duration,
   );
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: {
-        ...base,
-        posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-          const at: IAutoMovieMotionHumanPosture = base.posture(seconds);
-          return { ...at, joints: { ...at.joints, ...kept.fingers } };
-        },
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: {
+      ...base,
+      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+        const at: IAutoMovieMotionHumanPosture = base.posture(seconds);
+        return { ...at, joints: { ...at.joints, ...kept.fingers } };
       },
-      clock,
-      primitives: [],
-      contact: "strokeStart",
-    });
+    },
+    clock,
+    primitives: [],
+    contact: "strokeStart",
+  });
   // The baton hand's goal at each second: the wrist that puts the tip on
   // the figure. A beat is a delivered stroke, so the arm is coursed at the
   // goal's own peak speed (`courseArmAtPace`), not a reach's pace.
@@ -178,7 +181,12 @@ function plan(
     context,
     goals,
     side,
-    { start: 0, ready: first * ConductData.PREP, relax: last, end: clock.duration },
+    {
+      start: 0,
+      ready: first * ConductData.PREP,
+      relax: last,
+      end: clock.duration,
+    },
   );
   return {
     ...coursed,
