@@ -19,8 +19,8 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-import { prepareJumpPosture } from "../../compose/airborne/prepareJumpPosture";
 import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
+import { prepareJumpPosture } from "../../compose/airborne/prepareJumpPosture";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -43,6 +43,7 @@ import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
 import { HumanPerformanceTempo } from "./HumanPerformanceTempo";
 import { HumanPreparedPlayback } from "./HumanPreparedPlayback";
 import { HumanSegment } from "./HumanSegment";
+import { HumanSegmentCut } from "./HumanSegmentCut";
 import { HumanSegmentOverlay } from "./HumanSegmentOverlay";
 import { humanPreparationReads } from "./humanPreparationReads";
 import { prepareHumanSegment } from "./prepareHumanSegment";
@@ -55,9 +56,10 @@ import { prepareHumanSegment } from "./prepareHumanSegment";
 export namespace HumanPerformancePlace {
   /*
    * The schedule's timing law: plan the intent from the state its person is in.
-   * A trial plans and returns the timing without placing anything, and its
-   * planning is kept for the placement of the same intent at the same start
-   * with nothing placed in between (`IAutoMovieMotionHumanPerformanceTrial`).
+   * A trial plans and returns the timing without placing anything or refusing
+   * the cut it would make, and its planning is kept for the placement of the
+   * same intent at the same start with nothing placed in between
+   * (`IAutoMovieMotionHumanPerformanceTrial`), which checks that cut.
    * Participant registry/body/entry metadata is fixed for this action context,
    * so its private per-subject reader templates share closures until context
    * release. Every performer lookup still checks existence and returns a fresh
@@ -200,17 +202,30 @@ export namespace HumanPerformancePlace {
         }`,
         fix: "align it to a later instant, or give it a smaller negative offset",
       });
+    // A trial only measures the time to the instant an alignment syncs, at a
+    // start the action may never take; the cut is checked once, where the
+    // action is placed at the start the alignment settles on
+    // (`HumanSegmentCut.provisional`).
     const row = over
       ? undefined
-      : HumanSegment.row(
-          intent.subject,
-          previous,
-          before,
-          name,
-          start,
-          law.accepts,
-          law.family,
-        );
+      : trial
+        ? HumanSegmentCut.provisional(
+            previous,
+            before,
+            name,
+            start,
+            law.accepts,
+            law.family,
+          )
+        : HumanSegment.row(
+            intent.subject,
+            previous,
+            before,
+            name,
+            start,
+            law.accepts,
+            law.family,
+          );
 
     // The inertialization the cut into this action decays over, the
     // tolerance its entry state is read to; none for an overlay.

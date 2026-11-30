@@ -51,10 +51,13 @@ export function createHumanPerformancePerson(
     performer.at,
     performer.yaw,
   );
-  // A holding arm starts in the carrying posture (the upper arm hanging, the
-  // elbow flexed by the `carry.elbow` default, the forearm ahead of the thigh)
-  // so the prop rides ahead of the body instead of inside the thigh; no
-  // occurrence overrides a default before the first action.
+  // A holding arm starts in the carrying posture so the prop rides ahead of
+  // the body instead of inside the thigh: the upper arm hangs as the stance's
+  // relaxed arm does (`stand.relaxed`, the body's least shoulder abduction
+  // that hangs the arm clear of the trunk and thighs), the elbow is flexed by
+  // the `carry.elbow` default and the forearm comes ahead. An upper arm
+  // hanging straight down instead lays the flexed forearm into the trunk.
+  // No occurrence overrides a default before the first action.
   const carry: IAutoMovieMotionHumanDefault.Value =
     AutoMovieMotionHumanDefaults.ENTRIES["carry.elbow"].value;
   const elbow: number = typeof carry === "number" ? carry : 0;
@@ -66,8 +69,9 @@ export function createHumanPerformancePerson(
           joints: Object.assign(
             { ...standing.joints },
             ...held.map(
-              (h: prepareInitialPropHolds.IHeld): IAutoMovieMotionHumanPosture["joints"] => ({
-                [`${h.side}UpperArm`]: [0, 0, 0],
+              (
+                h: prepareInitialPropHolds.IHeld,
+              ): IAutoMovieMotionHumanPosture["joints"] => ({
                 [`${h.side}LowerArm`]: [elbow, 0, 0],
                 [`${h.side}Hand`]: [0, 0, 0],
                 ...h.fingers,
@@ -95,7 +99,9 @@ export function createHumanPerformancePerson(
     overlays: [],
     initial,
     holds: held.map(
-      (h: prepareInitialPropHolds.IHeld): IAutoMovieMotionHumanSegment.IHeld => ({
+      (
+        h: prepareInitialPropHolds.IHeld,
+      ): IAutoMovieMotionHumanSegment.IHeld => ({
         side: h.side,
         prop: h.prop,
         fingers: h.fingers,
