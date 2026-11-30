@@ -1,12 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionProfile,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieAffordanceKind,
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionPropHold,
-  IAutoMovieQuaternion,
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -16,14 +19,23 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanModifier,
+  IAutoMovieMotionHumanOperateDrive,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionProfile,
+  IAutoMovieMotionPropHold,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { operateDrive } from "../affordance/internal/operateDrive";
+import { AutoMovieMotionHumanArm } from "../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanGripOn } from "../compose/internal/AutoMovieMotionHumanGripOn";
+import { motionHumanReachCourse } from "../compose/internal/motionHumanReachCourse";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanPropFrame } from "../perform/internal/HumanPropFrame";
@@ -34,7 +46,6 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * A hand that grips a site: reaches it, closes the digits on it, moves it
@@ -657,7 +668,7 @@ export namespace AutoMovieMotionHumanGrip {
       props.until === undefined ? duration : props.phases.at(props.until);
     const to: number | undefined =
       props.to === undefined ? undefined : props.phases.at(props.to);
-    ordered("at", start, at, true);
+    ordered("at", start, at, false);
     ordered("until", at, until, false);
     if (to !== undefined) ordered("to", until, to, true);
     const site: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
@@ -800,6 +811,64 @@ export namespace AutoMovieMotionHumanGrip {
     props: IAutoMovieMotionHumanGrip.IDuration,
   ): number {
     return defaulted(context, `drive.${props.mechanism.type}`, []);
+  }
+
+  /**
+   * A hand gathering a soft prop: the fingers close into the cloth wherever
+   * another part brings the hand, hold it, and let go.
+   *
+   * Use it for a cover drawn up over a body, a towel pulled off a rail, a
+   * curtain drawn: a soft prop with no rigid site to grasp, whose nearest
+   * particle binds to the hand while the grip lasts. A `reach` stage or a
+   * trace of `AutoMovieMotionHumanReach.arm` moves the hand; for a rigid site
+   * the digits close on, use `on`.
+   *
+   * Inputs: `prop`, the soft prop's subject; `side`, the hand; `at`, the
+   * instant the fingers are closed in the cloth; `until`, the instant they let
+   * go.
+   *
+   * Result: one primitive claiming the hand's finger channel (`leftHand` or
+   * `rightHand`) from `at` to `until`, a fist rising over the window's first
+   * tenth and falling over its last (`AutoMovieMotionHumanHand.shape`); a
+   * `grip` contact window on the prop over the same span, by which the soft
+   * prop binds the particle nearest the hand's grip socket when the grip
+   * closes. No event, slot claim or default: a soft prop has no site to
+   * claim. Skill and seed change nothing.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the hand, the prop and the window.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `until` when it does
+   *   not come after `at`: name the release after the closure.
+   */
+  export function soft<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanGrip.ISoft<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    const duration: number = props.phases.duration;
+    const at: number = props.phases.at(props.at);
+    const until: number = props.phases.at(props.until);
+    ordered("until", at, until, true);
+    return merged([
+      AutoMovieMotionHumanHand.shape(context, {
+        phases: props.phases,
+        side: props.side,
+        shape: "fist",
+        from: props.at,
+        to: props.until,
+      }),
+      AutoMovieMotionHumanAuthoring.part({
+        contacts: [
+          {
+            part: `${props.side}Hand`,
+            kind: "grip",
+            from: at / duration,
+            to: until / duration,
+            support: { kind: "prop", subject: props.prop },
+          },
+        ],
+      }),
+    ]);
   }
 }
 

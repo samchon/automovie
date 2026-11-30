@@ -180,33 +180,43 @@ export namespace IAutoMovieMotionHumanGrip {
   /** How a gripping hand moves a mechanism. */
   export type Mechanism = IPress | ITurn | ISlide | ISwing;
 
-  /** Pressed along the target's +Y. */
+  /** Pushed in against the target's +Y, its outward normal (a button, a pedal). */
   export interface IPress {
+    /** The variant's tag. */
     type: "press";
-    /** The travel, metres; the joint's own travel when absent. */
+    /**
+     * How far it is pushed in, metres, positive; the target articulation's
+     * own `travel` when absent.
+     */
     travel?: number;
   }
 
-  /** Turned about the target's +Y. */
+  /** Turned right-handed about the target's +Y through its origin (a knob, a key). */
   export interface ITurn {
+    /** The variant's tag. */
     type: "turn";
-    /** The turn, degrees. */
+    /** The turn, degrees, right-handed about +Y; negative turns back. */
     angle: number;
   }
 
-  /** Slid along the target's +X. */
+  /** Slid along the target's +X (a drawer, a slider). */
   export interface ISlide {
+    /** The variant's tag. */
     type: "slide";
-    /** The travel, metres. */
+    /** The travel along +X, metres; negative slides back. */
     travel: number;
   }
 
-  /** Swung about a hinge line. */
+  /** Swung right-handed about a hinge line (a door, a lid). */
   export interface ISwing {
+    /** The variant's tag. */
     type: "swing";
-    /** The swing, degrees. */
+    /** The swing, degrees, right-handed about the hinge's +Y. */
     angle: number;
-    /** The hinge's frame (its +Y is the hinge line); the site's own joint axis when absent. */
+    /**
+     * The hinge's frame, its origin on the hinge line and its +Y along it;
+     * the hinge articulation the target rides when absent.
+     */
     hinge?: IAutoMovieMotionFrameTarget;
   }
 
@@ -219,24 +229,29 @@ export namespace IAutoMovieMotionHumanGrip {
   export interface IDrive<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
-    /** What is operated: a prop site with a joint, or any target. */
+    /**
+     * What is operated: a prop's site whose articulation the move drives, or
+     * any frame the hand moves alone.
+     */
     target: IAutoMovieMotionFrameTarget;
-    /** The hand surface that operates it (a digit tip for a button). */
+    /** The hand surface that operates it (a digit tip for a button, the grip for a handle). */
     effector: IAutoMovieMotionHumanEffector.IHand;
     /** How it moves. */
     mechanism: Mechanism;
-    /** The joint's travel profile; minimum-jerk when absent. */
+    /**
+     * The travel over film seconds, in the mechanism's unit (metres or
+     * degrees) from where it rests at `at`; the mechanism's amount on a
+     * minimum-jerk move from `at` to `until` when absent.
+     */
     profile?: IAutoMovieMotionProfile;
     /** The instant the arm leaves the entry posture; the action's start when absent. */
     from?: Instant;
-    /** The instant the hand takes the target. */
+    /** The instant the hand is on the target. */
     at: Instant;
-    /** The instant the mechanism has moved; held to the action's end when absent. */
+    /** The instant the mechanism has moved; the action's end when absent. */
     until?: Instant;
-    /** The instant the arm is back; it stays when absent. */
+    /** The instant the arm is back at its entry angles; it stays when absent. */
     to?: Instant;
-    /** The recruitment ladder; the defaults key `reach.recourse` when absent. */
-    recourse?: readonly IAutoMovieMotionHumanReach.Recourse[];
   }
 
   /** A mechanism whose drive time is asked. */

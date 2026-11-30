@@ -1,40 +1,111 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPullCover,
+} from "@automovie/interface";
+import {
+  AutoMovieMotionHumanPose,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { pullCoverWay } from "../../../../../packages/motions/src/floor/internal/pullCoverWay";
-import { vclose } from "../../internal/vclose";
-
-/** Rounding of a linear interpolation, metres. */
-const ROUNDING: number = 1e-12;
+import { lieDown } from "../../../../../packages/motions/src/floor/internal/lieDown";
+import { pullCover } from "../../../../../packages/motions/src/floor/internal/pullCover";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 
 /**
- * Check how a cover moves along a piecewise linear route by travelled distance.
+ * Check who a cover is drawn over, how both hands gather it, and that the
+ * plan reads the same in any order.
  *
  * Scenarios:
  *
- * 1. Traverse sections of 1 m and 2 m. One third of the total reaches their
- *    corner, and two thirds reaches the midpoint of the second section.
- * 2. Clamp progress before the start and after the end to the authored endpoints.
+ * 1. A body lying on its back draws the cover up: each hand opens a grip
+ *    window on the cover from `ready` to `relax`, the two windows equal.
+ * 2. Pushing it off keeps the same windows.
+ * 3. A body lying face down is refused on `base`.
+ * 4. The plan's postures read forward and in a shuffled order are identical.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios give distance shares at the route's corner and endpoints.
- * @evidence contracts/development/testing.md#behavioral-verification The route uses distance shares across unequal pieces and holds its endpoints outside the range.
- * @evidence contracts/development/testing.md#independent-expectations Cumulative lengths of 1 and 3 m determine the corner and midpoint without invoking the route sampler.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the lying requirement, the gathering windows and the read order.
+ * @evidence contracts/development/testing.md#behavioral-verification The checks read the composed plan's contact windows, events and postures and the law's refusal.
+ * @evidence contracts/development/testing.md#independent-expectations The windows are expected at the plan's own `ready` and `relax` shares, and a face-down body is refused because its sternum lies below its back.
  */
 export async function test_motions_floor_pull_cover(): Promise<void> {
-  function p(x: number, y: number): IAutoMovieVector3 {
-    return { x, y, z: 0 };
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  function lying(turn: number): IAutoMovieMotionHumanPosture {
+    return {
+      ...lieDown.POSES.supine,
+      ...AutoMovieMotionHumanPose.lying({ yaw: 0, turn }),
+      root: { x: 0, y: 0.12, z: 0 },
+      limbs: {},
+    };
   }
-  const way: IAutoMovieVector3[] = [p(0, 0), p(1, 0), p(1, 2)];
+  function planned(
+    entry: IAutoMovieMotionHumanPosture,
+    off?: boolean,
+  ): IAutoMovieMotionHumanActionPlan {
+    return pullCover.plan(
+      motionActionContext<IAutoMovieMotionHumanPullCover>(
+        body,
+        { prop: "cover", ...(off === undefined ? {} : { off }) },
+        { posture: entry, base: { kind: "lying" } },
+      ),
+    );
+  }
+  function share(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
+    return plan.events.find((event) => event.name === name)!.share;
+  }
+  function gathers(plan: IAutoMovieMotionHumanActionPlan): boolean {
+    const windows: IAutoMovieMotionHumanContactWindow[] = plan.contacts.filter(
+      (window: IAutoMovieMotionHumanContactWindow): boolean =>
+        window.kind === "grip" &&
+        window.support.kind === "prop" &&
+        window.support.subject === "cover",
+    );
+    return (
+      windows.length === 2 &&
+      ["leftHand", "rightHand"].every((part: string): boolean =>
+        windows.some(
+          (window: IAutoMovieMotionHumanContactWindow): boolean =>
+            window.part === part &&
+            window.from === share(plan, "ready") &&
+            window.to === share(plan, "relax"),
+        ),
+      )
+    );
+  }
+
+  const up: IAutoMovieMotionHumanActionPlan = planned(lying(0));
+  TestValidator.predicate("both hands gather the cover drawn up", gathers(up));
   TestValidator.predicate(
-    "along the way",
-    vclose(pullCoverWay(way, 0), p(0, 0), ROUNDING) &&
-      vclose(pullCoverWay(way, 1 / 3), p(1, 0), ROUNDING) &&
-      vclose(pullCoverWay(way, 2 / 3), p(1, 1), ROUNDING) &&
-      vclose(pullCoverWay(way, 1), p(1, 2), ROUNDING),
+    "both hands gather the cover pushed off",
+    gathers(planned(lying(0), true)),
   );
-  TestValidator.predicate(
-    "held at the ends",
-    vclose(pullCoverWay(way, -1), p(0, 0), ROUNDING) &&
-      vclose(pullCoverWay(way, 2), p(1, 2), ROUNDING),
+
+  let refused: boolean = false;
+  try {
+    planned(lying(180));
+  } catch (error: unknown) {
+    refused =
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === "base" &&
+      error.axis === "base";
+  }
+  TestValidator.predicate("a body face down is refused", refused);
+
+  const seconds: number[] = Array.from(
+    { length: 10 },
+    (_: unknown, i: number): number => (up.duration * i) / 9,
   );
+  const forward: string[] = seconds.map((s: number): string =>
+    JSON.stringify(up.posture(s)),
+  );
+  const shuffled: string[] = new Array<string>(seconds.length);
+  for (let i: number = 0; i < seconds.length; ++i) {
+    const j: number = (i * 7) % seconds.length;
+    shuffled[j] = JSON.stringify(up.posture(seconds[j]!));
+  }
+  TestValidator.equals("postures read in any order agree", shuffled, forward);
 }

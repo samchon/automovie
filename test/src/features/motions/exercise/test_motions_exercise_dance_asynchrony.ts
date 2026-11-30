@@ -48,6 +48,10 @@ const DURATION: number = 9 * PERIOD;
  *    two spreads.
  * 3. Another seed moves the meetings; at one seed a novice meets every beat
  *    earlier than a trained dancer.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the fixed step ends, the early meetings and the seed and skill relations.
+ * @evidence contracts/development/testing.md#behavioral-verification The checks read where the warped movement meets each score beat and where the step starts and ends.
+ * @evidence contracts/development/testing.md#independent-expectations The beats are the grid k·60/112 s, the anticipation bounds are the skill's mean and spread, and the step's ends are its own unwarped seconds.
  */
 export function test_motions_exercise_dance_asynchrony(): void {
   const trained: danceAsynchrony.IWarp = danceAsynchrony(
