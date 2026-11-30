@@ -101,13 +101,13 @@ export namespace AutoMovieEngineMotionChain {
     // Start inside every limit, so the passes only ever move between
     // admitted rotations.
     const rotations: IAutoMovieQuaternion[] = held(props.chain, props.base);
-    let residual: number = turn(props, rotations).degrees;
+    // The turn still needed after a pass is the next pass's turn, read once.
+    let needed: ITurn = turn(props, rotations);
     for (
       let pass: number = 0;
-      pass < solver.iterations && residual > solver.tolerance;
+      pass < solver.iterations && needed.degrees > solver.tolerance;
       ++pass
     ) {
-      const needed: ITurn = turn(props, rotations);
       // Each link turns by its share about the world axis at its own origin;
       // its parent's frame is read after the links above it have turned.
       let frame: IAutoMovieRigidTransform = props.parent;
@@ -124,9 +124,9 @@ export namespace AutoMovieEngineMotionChain {
         );
         frame = child(frame, link, rotations[i]!);
       }
-      residual = turn(props, rotations).degrees;
+      needed = turn(props, rotations);
     }
-    return { rotations, residual };
+    return { rotations, residual: needed.degrees };
   }
 
   /**
@@ -961,7 +961,12 @@ function fabrik(
       }
       frame = child(frame, link, rotations[i]!);
     }
-    residual = missOf(reacher, rotations);
+    // The forward pass ends on the tip's frame: the residual is read from it
+    // rather than from a second walk of the chain.
+    residual = AutoMovieEngineVector3.distance(
+      placedPoint(frame, reacher.point),
+      reacher.target,
+    );
   }
   return { rotations, residual };
 }

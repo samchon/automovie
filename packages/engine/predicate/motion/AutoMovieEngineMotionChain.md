@@ -10,7 +10,7 @@ The solve follows the cyclic aim of Godot's `AimModifier3D` and Unity Animation 
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-A pass costs one forward-kinematic walk of the chain to read the turn, one walk applying the shares and projections, and one more to read the residual: linear in the chain's length. The pass count is bounded by the budget, 32 by default, and a chain whose links are not limited reaches the target within the first pass when the target is far from the links' origins.
+A pass costs one walk applying the shares and projections and one forward-kinematic walk reading the turn that remains, which is both the pass's residual and the next pass's turn: linear in the chain's length. The pass count is bounded by the budget, 32 by default, and a chain whose links are not limited reaches the target within the first pass when the target is far from the links' origins.
 
 # src/motion/AutoMovieEngineMotionChain.ts#AutoMovieEngineMotionChain.reach
 
@@ -24,7 +24,7 @@ The two-link solve is the law-of-cosines construction of Unity's `SolveTwoBoneIK
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-The two-link solve is a closed form: at most two candidate rolls, each a fixed number of rotations and forward-kinematic walks over two links. A FABRIK pass is one backward walk over the joints and one forward walk that carries the running frame, linear in the chain's length; a CCD pass walks tip to root once, moving the reached point with each link's actual turn instead of re-running the chain, also linear. Both stop at the budget or at the tolerance, and an out-of-reach target is detected before any pass from the segment lengths alone.
+The two-link solve is a closed form: at most two candidate rolls, each a fixed number of rotations and forward-kinematic walks over two links. A FABRIK pass is one backward walk over the joints and one forward walk that carries the running frame and ends on the tip's frame, from which the residual is read, linear in the chain's length; a CCD pass walks tip to root once, moving the reached point with each link's actual turn instead of re-running the chain, also linear. Both stop at the budget or at the tolerance, and an out-of-reach target is detected before any pass from the segment lengths alone.
 
 # src/motion/AutoMovieEngineMotionChain.ts#AutoMovieEngineMotionChain.AIM_ITERATIONS
 
