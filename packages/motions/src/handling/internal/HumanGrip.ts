@@ -650,11 +650,12 @@ function spreadHook(
     start: IAutoMovieMotionHumanPosture["joints"],
   ) => IAutoMovieCurlChainUntilContact.IResult,
 ): IAutoMovieCurlChainUntilContact.IResult {
-  const range = AutoMovieEngineKinematics.getConstraint(
-    bone,
-    body.bones.get(bone)?.constraint ?? null,
-  )?.abduction;
-  if (range == null) return original;
+  const range =
+    AutoMovieEngineKinematics.getConstraint(
+      bone,
+      body.bones.get(bone)?.constraint ?? null,
+    )?.abduction ?? null;
+  if (range === null) return original;
   const [flexion, abduction, twist] = joints[bone] ?? [0, 0, 0];
   for (let step: number = 1; ; ++step) {
     const above: number = Math.min(range.max, abduction + step);
