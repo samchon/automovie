@@ -76,13 +76,21 @@ export function HumanMountFlight(
     // little short of straight: a course past it leaves the limb fit to
     // snap between the poses on its reach. A leg that left the floor
     // straighter than that, as an extended push leaves it, bends to it
-    // over the swing rather than at once.
+    // over the swing rather than at once. A foot coming onto its rest
+    // keeps the rest's own distance from the hip, which its place admitted
+    // within the sitting band (`HumanMountPlace`): the cap never moves the
+    // ball off the rest it bears on.
     const fromHip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       course.ankle,
       hip,
     );
     const span: number = AutoMovieEngineVector3.length(fromHip);
-    const short: number = HumanMount.SWING_REACH * (m.thigh + m.shank);
+    const short: number = Math.max(
+      HumanMount.SWING_REACH * (m.thigh + m.shank),
+      places[side].tread
+        ? AutoMovieEngineVector3.distance(places[side].foot.ankle, hip)
+        : 0,
+    );
     const away: number = departed[side];
     const reach: number = short + Math.max(0, away - short) * (1 - share);
     const foot: HumanMount.IFoot =
