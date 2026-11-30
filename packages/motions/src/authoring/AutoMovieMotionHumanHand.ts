@@ -1,20 +1,25 @@
 import {
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionStack,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieGripKind,
+  AutoMovieHumanDigit,
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanPropReader,
@@ -28,10 +33,14 @@ import type {
 import { HumanGrip } from "../handling/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { blendHumanJoint } from "../posture/internal/blendHumanJoint";
+import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
+import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanPinch } from "../posture/internal/HumanPinch";
+import { poseBones } from "../posture/internal/poseBones";
+import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 
 /**
  * The hand's shapes and its digits: a named shape held over a window, the
@@ -276,23 +285,29 @@ export namespace AutoMovieMotionHumanHand {
   }
 
   /**
-   * Closes the hand's digits on a prop's site at an instant, holds them, and
-   * opens them again.
+   * Closes the hand's digits on a site at an instant, holds them, and opens
+   * them again: on a prop, on another performer, or on the performer's own
+   * body.
    *
    * Use it in a law whose hand another part already brings to the site (a
-   * grip, a reach): the hand arrives, the digits close on the prop's solids,
-   * hold through the carry or the use, and open at a release. For the
+   * grip, a reach): the hand arrives, the digits close on the solids there,
+   * hold through the carry, the hold or the use, and open at a release (a
+   * handle, a partner's wrist in a handshake, one's own forearm). For the
    * closure's angles alone (to rank grasps or test one), use `closed`; for a
    * fingertip pinch on a small item, `pinch`; for a posture touching nothing,
    * `shape`.
    *
    * Inputs:
    *
-   * - `target`: the site, `{ type: "site", entity, site }`, on a prop of the
-   *   performance; the digits close on every solid of that prop.
+   * - `target`: the site, `{ type: "site", entity, site }`. With `entity` a
+   *   prop, the digits close on every solid of that prop where it is at that
+   *   second. With `entity` another performer, they close on that
+   *   performer's body colliders as displayed then. With `entity` absent (or
+   *   the performer itself), they close on the performer's own colliders on
+   *   the posture so far, the closing hand and its forearm left out.
    * - `grip`: the grip kind (`power`, `lateral`, `two-hand`, `hook`,
-   *   `precision`, as `closed` closes each); the site's affordance's own grip
-   *   when absent, else `power`.
+   *   `precision`, as `closed` closes each); a prop site's affordance's own
+   *   grip when absent, else `power`.
    * - `at`: the instant the digits are closed. They start closing the
    *   defaults key `grip.closure` (seconds) earlier, or at the action's
    *   start if that is sooner.
@@ -300,8 +315,8 @@ export namespace AutoMovieMotionHumanHand {
    *   `grip.open` (seconds); held to the action's end when absent.
    *
    * The closed angles are solved once, at `at`, by `closed`: the hand where
-   * the arm's goal at `at` puts it (its wrist point and rotation), the prop's
-   * solids where the prop is at that second, and the digits starting from the
+   * the arm's goal at `at` puts it (its wrist point and rotation), the site's
+   * solids where they are at that second, and the digits starting from the
    * angles they had as closing began. The digits blend from the posture
    * before the part to those angles and back, joint by joint, by a
    * minimum-jerk weight.
@@ -318,45 +333,22 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence's context.
    * @param props The phases, the hand, the site, the grip kind and the window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `target` for a site
-   *   of a performer (the closure reads only a prop's solids) or of a prop with
-   *   no solid: close on a prop's site, or hold a hand shape with `shape`.
-   *   `parameter` on `side`, when the part is run, where the arm has no goal at
-   *   `at`: place the hand on the site first with a grip or a reach.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `target` for a prop
+   *   with no solid: give the prop its shapes, or hold a hand shape with
+   *   `shape`. `parameter` on `side`, when the part is run, where the arm has no
+   *   goal at `at`: place the hand on the site first with a grip or a reach.
+   * @throws {Error} When `entity` names neither a prop nor a performer of the
+   *   performance.
    */
   export function close<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IClose<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    const reader: IAutoMovieMotionHumanPropReader | undefined = propOf(
-      context,
-      props.target.entity,
-    );
-    const shapes: readonly IAutoMoviePhysicalShape[] =
-      reader?.prop.shapes ?? [];
-    if (reader === undefined || shapes.length === 0)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "target",
-        value: props.target.entity ?? context.subject,
-        reason:
-          reader === undefined
-            ? "the closure reads a prop's solids, and a performer's site carries none it can read"
-            : "the prop has no solid for the digits to close on",
-        fix:
-          reader === undefined
-            ? "close on a prop's site, or hold a hand shape with `shape`"
-            : "give the prop its physical shapes",
-      });
+    const solid: ISolids = solidsOf(context, props.target, props.side);
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const closure: number = defaulted(context, "grip.closure", uses);
     const opening: number = defaulted(context, "grip.open", uses);
-    const grip: AutoMovieGripKind =
-      props.grip ??
-      reader.prop.affordances?.find(
-        (a: IAutoMovieAffordance): boolean => a.id === props.target.site,
-      )?.grip ??
-      "power";
+    const grip: AutoMovieGripKind = props.grip ?? solid.grip;
     const closed: number = props.phases.at(props.at);
     const opened: number =
       props.until === undefined
@@ -399,9 +391,6 @@ export namespace AutoMovieMotionHumanHand {
           reason: `the ${props.side} arm has no goal at the closing instant, so no grasp places the hand`,
           fix: "place the hand on the site first (a grip or a reach), then close it",
         });
-      const frame: IAutoMovieRigidTransform = reader!.frame(
-        context.start + closed,
-      );
       const start: IAutoMovieMotionHumanPosture["joints"] = {};
       const begun: IAutoMovieMotionHumanPosture = before(from);
       for (const bone of digits)
@@ -415,11 +404,7 @@ export namespace AutoMovieMotionHumanHand {
           point: goal.point,
           rotation: goal.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
         },
-        shapes.map(
-          (
-            shape: IAutoMoviePhysicalShape,
-          ): IAutoMovieCurlChainUntilContact.ICollider => ({ shape, frame }),
-        ),
+        solid.colliders(closed, before),
         start,
       ).joints;
     }
@@ -532,42 +517,237 @@ export namespace AutoMovieMotionHumanHand {
   }
 
   /**
-   * A digit tip pressed down by a travel along the target's −Y while the arm
-   * holds its hover.
+   * Presses one fingertip down on a key or a button and lets it back up,
+   * while the arm holds the hand over it.
    *
-   * Refuses with `reach` (axis `target`) where the hover lies beyond the arm.
+   * Use it for a key, a button, a string or a switch pressed by one digit, in
+   * a law whose arm part keeps the hand hovering over the target (a reach, a
+   * hold). For a whole hand pushing a surface, move the arm with a reach
+   * instead; for which digit plays which note of a sequence, use `fingering`
+   * first.
+   *
+   * Inputs:
+   *
+   * - `digit`: the pressing surface, a digit's tip or pad (`indexTip`,
+   *   `thumbPad`, ...).
+   * - `target`: the key's frame, read at every second; its origin on the
+   *   key's top and its +Y out of the key, so the digit faces against +Y.
+   * - `travel`: how far the key goes down, metres, positive.
+   * - `from`, `at`, `until`, `to`: the instants the tip, resting on the key,
+   *   starts down; is fully down; starts to lift; and is back up. With `until`
+   *   absent the key is held down for the defaults key `press.hold` (a
+   *   keypress's measured duration, key down to key up); with `to` absent the
+   *   lift takes as long as the descent did.
+   *
+   * The digit's surface is asked onto the key's point lowered by the travel
+   * times a minimum-jerk depth (Flash and Hogan 1985), facing against the
+   * key's +Y; the digit fit reaches it from where the arm holds the hand.
+   *
+   * Result: one primitive claiming the hand's finger channel (`leftHand` or
+   * `rightHand`) from `from` to `to`, writing that digit's goal; the events
+   * `pressed` at `at` and `lifted` when the lift starts; `press.hold`
+   * reported when it was read. Skill and seed change nothing.
    *
    * @param context The occurrence's context.
    * @param props The phases, the hand, the digit, the target, the travel and
    *   the instants.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at` where it is not
+   *   after `from`: name the fully-down instant after the start. `parameter`
+   *   on `travel` for a travel that is not positive: give the key's travel in
+   *   metres.
    */
   export function press<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IPress<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    return pendingAuthoringMember("AutoMovieMotionHumanHand.press", "L32", [context, props]);
+    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+    const starts: number = props.phases.at(props.from);
+    const down: number = props.phases.at(props.at);
+    if (!(down > starts))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "at",
+        value: String(props.at),
+        reason: `the press is fully down at ${down.toFixed(3)} s, not after it starts down at ${starts.toFixed(3)} s`,
+        fix: "name an instant for `at` after `from`",
+      });
+    if (!(props.travel > 0))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "travel",
+        value: props.travel,
+        reason: "a press moves the tip down by a positive travel",
+        fix: "give the key's travel in metres, positive",
+      });
+    const lifts: number = Math.min(
+      props.phases.duration,
+      props.until === undefined
+        ? down + defaulted(context, "press.hold", uses)
+        : props.phases.at(props.until),
+    );
+    const up: number = Math.min(
+      props.phases.duration,
+      props.to === undefined ? lifts + (down - starts) : props.phases.at(props.to),
+    );
+    const [name, part] = DIGIT_SURFACES[props.digit];
+    const key: AutoMovieHumanDigit = `${props.side}${name}`;
+    // Minimum-jerk depth: down from `from` to `at`, held, and up to `to`.
+    function depth(seconds: number): number {
+      const s: number =
+        seconds < lifts
+          ? (seconds - starts) / (down - starts)
+          : 1 - (seconds - lifts) / Math.max(up - lifts, Number.EPSILON);
+      const u: number = Math.min(1, Math.max(0, s));
+      return u * u * u * (10 - 15 * u + 6 * u * u);
+    }
+    return {
+      primitives: [
+        {
+          channels: [`${props.side}Hand`],
+          from: starts,
+          to: up,
+          write: (
+            posture: IAutoMovieMotionHumanPosture,
+            seconds: number,
+            before?: IAutoMovieMotionHumanPrimitive.Reader,
+          ): IAutoMovieMotionHumanPosture => {
+            if (seconds < starts || seconds > up) return posture;
+            const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+              context,
+              { target: props.target, seconds, before },
+            );
+            const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+              frame.rotation,
+              { x: 0, y: 1, z: 0 },
+            );
+            return {
+              ...posture,
+              digits: {
+                ...posture.digits,
+                [key]: {
+                  point: AutoMovieEngineVector3.addScaled(
+                    frame.position,
+                    normal,
+                    -props.travel * depth(seconds),
+                  ),
+                  normal,
+                  surface: part,
+                  contact: true,
+                },
+              },
+            };
+          },
+        },
+      ],
+      modifiers: [],
+      events: [
+        { name: "pressed", share: down / props.phases.duration },
+        { name: "lifted", share: lifts / props.phases.duration },
+      ],
+      claims: [],
+      defaults: uses,
+    };
   }
 
   /**
-   * The digits assigned to a sequence of notes by dynamic programming over a
-   * cost of span, crossing and wrist travel (Parncutt et al. 1997), ties
-   * broken by digit index, so the assignment is deterministic.
+   * Chooses which finger plays each note of a piano passage, the fingering a
+   * pianist would most likely use.
+   *
+   * Use it before pressing the notes: it says which digit `press` each note
+   * with. It is pure; it plans no motion. It fingers a single melodic line
+   * for one hand; a chord, or a passage with a leap no two fingers span, is
+   * split by the law into calls of its own.
+   *
+   * Inputs: `side`, the hand; `notes`, in time order, each with its `pitch`
+   * (a MIDI note number; its pitch class tells a black key from a white one).
+   *
+   * The fingering is the one of least difficulty under the twelve rules of
+   * Parncutt, Sloboda, Clarke, Raekallio and Desain (1997, Music Perception
+   * 14(4):341-382), ported whole with their spans (Table 1 and the appendix's
+   * matrices) and every rule weighted 1: stretch, small and large span,
+   * position-change count and size, weak finger, three-four-five,
+   * three-to-four, four-on-black, thumb-on-black, five-on-black and
+   * thumb-passing. Consecutive notes take different fingers; the left hand
+   * reads the right hand's spans with each interval mirrored. Of equal
+   * difficulties the smaller finger is taken, earliest first.
+   *
+   * Result: one assignment per note in note order, its digit the finger's tip
+   * (`thumbTip` to `littleTip`). Skill and seed change nothing.
    *
    * @param context The occurrence's context.
    * @param props The hand and the notes.
    * @returns One assignment per note, in note order.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `notes[i].pitch` for
+   *   a note without a pitch: give every note its MIDI pitch. `parameter` on
+   *   `notes`, with the leap's first note, where no two fingers span a leap
+   *   within their practical span: split the passage at the leap.
    */
   export function fingering(
-    context: IAutoMovieMotionHumanActionContext,
+    _context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IFingering,
   ): readonly IAutoMovieMotionHumanHand.IAssignment[] {
-    return pendingAuthoringMember("AutoMovieMotionHumanHand.fingering", "L32", [context, props]);
+    const pitches: number[] = [];
+    props.notes.forEach(
+      (note: IAutoMovieMotionHumanHand.INote, i: number): void => {
+        if (note.pitch === undefined)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `notes[${i}].pitch`,
+            value: i,
+            reason: "a fingering is chosen from the notes' pitches, and this note has none",
+            fix: "give every note its MIDI pitch",
+          });
+        pitches.push(note.pitch);
+      },
+    );
+    const fingered: HumanFingering.IFingered | null = HumanFingering.fingered(
+      props.side,
+      pitches,
+    );
+    if (fingered === null) {
+      const k: number = pitches.findIndex(
+        (p: number, i: number): boolean =>
+          i + 1 < pitches.length &&
+          [1, 2, 3, 4, 5].every((f: number): boolean =>
+            [1, 2, 3, 4, 5].every(
+              (g: number): boolean =>
+                HumanFingering.spans(
+                  f,
+                  g,
+                  (props.side === "left" ? -1 : 1) * (pitches[i + 1]! - p),
+                ) === Infinity,
+            ),
+          ),
+      );
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "notes",
+        value: k,
+        reason: `no two fingers of one hand span the leap from note ${k} to note ${k + 1} without moving the hand`,
+        fix: "split the passage at the leap and finger each part with its own call",
+      });
+    }
+    return fingered.fingers.map(
+      (finger: number, note: number): IAutoMovieMotionHumanHand.IAssignment => ({
+        note,
+        digit: TIPS[finger - 1]!,
+      }),
+    );
   }
 }
 
 /* The sine below which the fingers' and the palm's directions are one line. */
 const PARALLEL: number = 1e-6;
+
+/* Each finger's tip, 1 (the thumb) to 5 (the little finger). */
+const TIPS: readonly IAutoMovieMotionHumanHand.DigitSurface[] = [
+  "thumbTip",
+  "indexTip",
+  "middleTip",
+  "ringTip",
+  "littleTip",
+];
 
 /* A shape's ramp as a share of its window: the phases' default influence ramp. */
 const RAMP: number = 0.1;
@@ -590,19 +770,138 @@ const DIGITS: readonly IAutoMovieMotionHumanGrip.Digit[] = [
 ];
 
 /*
- * The prop a site belongs to; none for the acting performer or another
- * performer, whose sites carry no solid a closure reads.
+ * The solids a site's closure reads, placed at an action second: a prop's
+ * shapes on its frame; another performer's colliders on their displayed
+ * bones; or the acting performer's own colliders on the posture so far,
+ * without the closing hand and its forearm.
  */
-function propOf(
+interface ISolids {
+  /* The grip kind the site asks when the law names none. */
+  grip: AutoMovieGripKind;
+  /*
+   * The solids at an action second.
+   * Parameter seconds: Seconds since the action's start.
+   * Parameter before: The posture so far.
+   */
+  colliders(
+    seconds: number,
+    before: IAutoMovieMotionHumanPrimitive.Reader,
+  ): IAutoMovieCurlChainUntilContact.ICollider[];
+}
+
+function solidsOf(
   context: IAutoMovieMotionHumanActionContext,
-  entity: string | undefined,
+  target: IAutoMovieMotionFrameTarget.ISite,
+  side: AutoMovieHumanSide,
+): ISolids {
+  const entity: string = target.entity ?? context.subject;
+  if (entity === context.subject) {
+    const own: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>([
+      `${side}Hand`,
+      `${side}LowerArm`,
+      ...DIGITS.flatMap(
+        (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
+          AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
+      ),
+    ]);
+    return {
+      grip: "power",
+      colliders: (
+        seconds: number,
+        before: IAutoMovieMotionHumanPrimitive.Reader,
+      ): IAutoMovieCurlChainUntilContact.ICollider[] =>
+        placed(
+          HumanColliderPlacement(
+            context.body,
+            poseBones(
+              context.body,
+              resolveHumanPosture(context.body, before(seconds)),
+            ),
+          ).filter(
+            (part: HumanColliderPlacement.IPlaced): boolean => !own.has(part.bone),
+          ),
+        ),
+    };
+  }
+  const prop: IAutoMovieMotionHumanPropReader | undefined = readProp(
+    context,
+    entity,
+  );
+  if (prop !== undefined) {
+    const shapes: readonly IAutoMoviePhysicalShape[] = prop.prop.shapes ?? [];
+    if (shapes.length === 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "target",
+        value: entity,
+        reason: "the prop has no solid for the digits to close on",
+        fix: "give the prop its physical shapes, or hold a hand shape with `shape`",
+      });
+    return {
+      grip:
+        prop.prop.affordances?.find(
+          (a: IAutoMovieAffordance): boolean => a.id === target.site,
+        )?.grip ?? "power",
+      colliders: (
+        seconds: number,
+      ): IAutoMovieCurlChainUntilContact.ICollider[] => {
+        const frame: IAutoMovieRigidTransform = prop.frame(
+          context.start + seconds,
+        );
+        return shapes.map(
+          (
+            shape: IAutoMoviePhysicalShape,
+          ): IAutoMovieCurlChainUntilContact.ICollider => ({ shape, frame }),
+        );
+      },
+    };
+  }
+  const performer: IAutoMovieMotionHumanPerformerReader = context.performer(
+    entity,
+  );
+  return {
+    grip: "power",
+    colliders: (
+      seconds: number,
+    ): IAutoMovieCurlChainUntilContact.ICollider[] =>
+      placed(
+        HumanColliderPlacement(
+          performer.body,
+          performer.bones(context.start + seconds),
+        ),
+      ),
+  };
+}
+
+/* A prop of the performance, or none where the subject names no prop. */
+function readProp(
+  context: IAutoMovieMotionHumanActionContext,
+  subject: string,
 ): IAutoMovieMotionHumanPropReader | undefined {
-  if (entity === undefined || entity === context.subject) return undefined;
   try {
-    return context.prop(entity);
+    return context.prop(subject);
   } catch {
     return undefined;
   }
+}
+
+/* Placed collider segments as closure colliders. */
+function placed(
+  parts: readonly HumanColliderPlacement.IPlaced[],
+): IAutoMovieCurlChainUntilContact.ICollider[] {
+  return parts.flatMap(
+    (
+      part: HumanColliderPlacement.IPlaced,
+    ): IAutoMovieCurlChainUntilContact.ICollider[] =>
+      part.shapes.map(
+        (
+          shape: IAutoMoviePhysicalShape,
+        ): IAutoMovieCurlChainUntilContact.ICollider => ({
+          shape,
+          frame: part.pose,
+        }),
+      ),
+  );
 }
 
 /* A numeric default's value for this occurrence, its use recorded. */
@@ -617,3 +916,22 @@ function defaulted(
   // Every key read here holds a number; only the recourse ladder holds a list.
   return typeof valued.value === "number" ? valued.value : 0;
 }
+
+/* Each digit surface's digit and which of its surfaces it is. */
+const DIGIT_SURFACES: Readonly<
+  Record<
+    IAutoMovieMotionHumanHand.DigitSurface,
+    readonly [IAutoMovieMotionHumanGrip.Digit, "tip" | "pad"]
+  >
+> = {
+  thumbTip: ["Thumb", "tip"],
+  thumbPad: ["Thumb", "pad"],
+  indexTip: ["Index", "tip"],
+  indexPad: ["Index", "pad"],
+  middleTip: ["Middle", "tip"],
+  middlePad: ["Middle", "pad"],
+  ringTip: ["Ring", "tip"],
+  ringPad: ["Ring", "pad"],
+  littleTip: ["Little", "tip"],
+  littlePad: ["Little", "pad"],
+};

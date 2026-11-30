@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanProp,
   IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
@@ -24,6 +25,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
+import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -44,8 +48,10 @@ import { nclose } from "../../internal/nclose";
  *    arm goal's hand and the carton's solids at that second, from the digits
  *    the posture had as closing began.
  * 3. Before the window and after it the posture is unchanged.
- * 4. A performer's own site refuses on `target`; a posture with no right-arm
- *    goal refuses on `side`.
+ * 4. On the performer's own site (the left forearm) the hand holds exactly the
+ *    angles `closed` gives on the body's own colliders, the right hand and
+ *    forearm left out, as the posture places them.
+ * 5. A posture with no right-arm goal refuses on `side`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the identity with `closed`, the window and the two refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the part through the owner on a stored body and a stock carton and runs its primitive.
@@ -154,19 +160,64 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
       primitive.write(holding, phases.duration, before) === holding,
   );
 
+  // The performer's own site: the digits close on the body's own colliders,
+  // the closing hand and its forearm left out.
+  const own: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanHand.close(
+    context,
+    {
+      phases,
+      side: "right",
+      target: { type: "site", site: "leftForearm" },
+      at: "contact",
+    },
+  ).primitives[0]!;
+  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    poseBones(body, resolveHumanPosture(body, holding));
+  const selfColliders: IAutoMovieCurlChainUntilContact.ICollider[] =
+    HumanColliderPlacement(body, bones)
+      .filter(
+        (part: HumanColliderPlacement.IPlaced): boolean =>
+          !/^right(Hand|LowerArm|Thumb|Index|Middle|Ring|Little)/.test(part.bone),
+      )
+      .flatMap(
+        (
+          part: HumanColliderPlacement.IPlaced,
+        ): IAutoMovieCurlChainUntilContact.ICollider[] =>
+          part.shapes.map(
+            (
+              shape: IAutoMoviePhysicalShape,
+            ): IAutoMovieCurlChainUntilContact.ICollider => ({
+              shape,
+              frame: part.pose,
+            }),
+          ),
+      );
+  const selfClosed: IAutoMovieMotionHumanGrip.ICloseResult =
+    AutoMovieMotionHumanHand.closed(body, {
+      side: "right",
+      grip: "power",
+      hand: { point: goal.point, rotation: goal.rotation! },
+      colliders: selfColliders,
+      from: start,
+    });
+  const selfWritten: IAutoMovieMotionHumanPosture = own.write(
+    holding,
+    closing,
+    before,
+  );
   TestValidator.predicate(
-    "a performer's own site refuses on the target",
-    refuses(
-      (): unknown =>
-        AutoMovieMotionHumanHand.close(context, {
-          phases,
-          side: "right",
-          target: { type: "site", site: "leftForearm" },
-          at: "contact",
-        }),
-      "affordance",
-      "target",
-    ),
+    "on the performer's own site the hand closes on the body's own colliders",
+    (Object.keys(selfClosed.joints) as AutoMovieHumanoidBone[])
+      .filter((bone: AutoMovieHumanoidBone): boolean => bone.startsWith("right"))
+      .every((bone: AutoMovieHumanoidBone): boolean =>
+        [0, 1, 2].every((axis: number): boolean =>
+          nclose(
+            selfWritten.joints[bone]![axis]!,
+            selfClosed.joints[bone]![axis]!,
+            1e-6,
+          ),
+        ),
+      ),
   );
   TestValidator.predicate(
     "a hand with no arm goal refuses on the side",

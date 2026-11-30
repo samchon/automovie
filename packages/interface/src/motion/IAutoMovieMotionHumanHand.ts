@@ -209,10 +209,20 @@ export namespace IAutoMovieMotionHumanHand {
     target: IAutoMovieMotionFrameTarget;
     /** How far the tip goes down, metres. */
     travel: number;
+    /** The instant the tip, resting on the target, starts down. */
+    from: Instant;
     /** The instant the tip is fully down. */
     at: Instant;
-    /** The instant it lifts; at once when absent. */
+    /**
+     * The instant it starts to lift; held down for the defaults key
+     * `press.hold` after `at` when absent.
+     */
     until?: Instant;
+    /**
+     * The instant it is back up on the target; as long after the lift starts
+     * as the descent took when absent.
+     */
+    to?: Instant;
   }
 
   /** One note of a fingered sequence. */
@@ -221,6 +231,12 @@ export namespace IAutoMovieMotionHumanHand {
     target: IAutoMovieMotionFrameTarget;
     /** The second the note sounds, since the action's start. */
     seconds: number;
+    /**
+     * The note's pitch on a piano keyboard, a MIDI note number (60 is middle
+     * C); its pitch class tells a black key (C#, D#, F#, G#, A#) from a white
+     * one. Required to finger a piano passage.
+     */
+    pitch?: number;
   }
 
   /** A sequence to finger. */
