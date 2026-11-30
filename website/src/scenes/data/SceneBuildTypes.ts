@@ -5,7 +5,10 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanCarryPerson } from "@automovie/motions";
+import type {
+  AutoMovieMotionHumanCarryPerson,
+  AutoMovieMotionHumanTouch,
+} from "@automovie/motions";
 
 import type { HumanSocial } from "../../../../packages/motions/src/lexicon/internal/HumanSocial";
 import type { shoulderClasp } from "../../../../packages/motions/src/lexicon/internal/shoulderClasp";
@@ -186,7 +189,11 @@ export namespace SceneBuildTypes {
     | "toast"
     | "toastOfFour"
   > &
-    Pick<typeof AutoMovieMotionHumanCarryPerson.Coupled, "grappling"> & {
+    Pick<
+      typeof AutoMovieMotionHumanCarryPerson.Coupled,
+      "grappling" | "carry" | "helpUp" | "supportWalk"
+    > & {
+      hug: typeof AutoMovieMotionHumanTouch.hug;
       shoulderClasp: typeof shoulderClasp;
       assistedTransfer: NonNullable<
         (typeof AutoMovieMotionHumanCarryPerson.assistedTransfer)["mutual"]
