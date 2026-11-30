@@ -279,6 +279,7 @@ function refuses(run: () => unknown, height: number): boolean {
       error.axis === "edge" &&
       error.feasible !== null &&
       error.feasible.kind === "range" &&
+      error.feasible.minimum !== null &&
       error.feasible.minimum > height
     );
   }

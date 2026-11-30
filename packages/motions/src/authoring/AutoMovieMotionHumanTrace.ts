@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanHand,
@@ -21,18 +20,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArmTarget } from "../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanVariationDraw } from "../compose/internal/AutoMovieMotionHumanVariationDraw";
 import { HumanTracePath } from "../compose/internal/HumanTracePath";
+import { motionHumanTrace } from "../compose/internal/motionHumanTrace";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
-import type { HumanKnotTiming } from "../posture/internal/HumanKnotTiming";
 import { poseBones } from "../posture/internal/poseBones";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
-import { HumanSkill } from "../skill/internal/HumanSkill";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
  * Moves a hand surface along a path: writing, wiping, sawing, stirring, a
@@ -72,8 +67,19 @@ export namespace AutoMovieMotionHumanTrace {
    * coefficient of variation of 10 % for a novice and 5 % for an elite on the
    * `path` axis.
    */
-  export const AMPLITUDE: IAutoMovieMotionHumanVariation.IRange =
-    motionHumanTrace.AMPLITUDE;
+  export const AMPLITUDE: IAutoMovieMotionHumanVariation.IRange = {
+    key: "trace.amplitude",
+    novice: 1,
+    elite: 1,
+    unit: "",
+    source: {
+      type: "provisional",
+      missing:
+        "the pass-to-pass coefficient of variation of a traced path's size for novice and skilled adults (about 5 % for skilled adult handwriting, attributed to van Galen 1991; the novice's 10 % is unmeasured)",
+    },
+    axis: "path",
+    scatter: [0.1, 0.05],
+  };
 
   /**
    * A hand surface moved along a path over a window, the hand held at the turn
@@ -173,7 +179,7 @@ export namespace AutoMovieMotionHumanTrace {
         : {
             contacts: motionHumanTrace.contacts(
               props.frame,
-              side,
+              `${side}Hand`,
               motionHumanTrace.surfaces(traced, from, to),
               props.phases.duration,
             ),
@@ -365,66 +371,6 @@ function handOf(
 }
 
 /*
- * One pass's size: the scale the path is drawn at, the smallest and the
- * largest scale its draw can give, where the reach is judged, and its report
- * entry; scale 1 and no entry for a circle sized by a site.
- */
-interface ISize {
-  scale: number;
-  extremes: readonly number[];
-  use?: IAutoMovieMotionHumanVariation.IUse;
-}
-
-/*
- * The pass's size: a draw of `AMPLITUDE`, its spread shrunk until the largest
- * scale the truncated draw can give fits the window. A path scaled by `s`
- * keeps the window's stretched timing within the rate limits while
- * `s <= room`, since each coordinate's rate scales by `s` and its acceleration
- * by `s` over the square of the stretch.
- */
-function sized(
-  context: IAutoMovieMotionHumanActionContext,
-  path: IAutoMovieMotionHumanTrace.Path,
-  room: number,
-): ISize {
-  if (path.type === "circle" && typeof path.radius !== "number")
-    return { scale: 1, extremes: [1] };
-  const range: IAutoMovieMotionHumanVariation.IRange =
-    AutoMovieMotionHumanTrace.AMPLITUDE;
-  const [novice, elite] = range.scatter ?? [0, 0];
-  const share: number = range.style ?? AutoMovieMotionHumanVariation.STYLE;
-  const envelope: number =
-    HumanSkill.quantity(context.skill, range.axis ?? "path", novice, elite) *
-    AutoMovieMotionHumanVariationDraw.TRUNCATE *
-    (Math.sqrt(share) + Math.sqrt(1 - share));
-  const fit: number =
-    envelope === 0 ? 0 : Math.min(1, (room - 1) / envelope);
-  const drawn: IAutoMovieMotionHumanVariation.IQuantified =
-    AutoMovieMotionHumanVariation.quantity(context, { range });
-  const scale: number = 1 + fit * (drawn.value - 1);
-  return {
-    scale,
-    extremes: [1 - fit * envelope, 1 + fit * envelope],
-    use: { ...drawn.use, value: scale },
-  };
-}
-
-/*
- * A path point scaled in the frame's XZ plane about a pivot, its height kept.
- */
-function scaled(
-  point: IAutoMovieVector3,
-  pivot: IAutoMovieVector3,
-  scale: number,
-): IAutoMovieVector3 {
-  return {
-    x: pivot.x + scale * (point.x - pivot.x),
-    y: point.y,
-    z: pivot.z + scale * (point.z - pivot.z),
-  };
-}
-
-/*
  * The hand held through the path, read on the posture so far at the window's
  * opening, and the reach of every point refused from there. The points are
  * the path at each extreme size, `count` per size, so point `k` is the path's
@@ -468,7 +414,7 @@ function holdAt(
     const k: number = index % count;
     const distance: number = AutoMovieEngineVector3.distance(
       shoulder,
-      place(frame, point),
+      motionHumanTrace.place(frame, point),
     );
     if (distance > span)
       throw new AutoMovieMotionHumanRefusal({
@@ -491,45 +437,5 @@ function holdAt(
     ),
     offset,
   };
-}
-
-/*
- * A point of a frame, world metres.
- */
-function place(
-  frame: IAutoMovieRigidTransform,
-  local: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
-  );
-}
-
-/*
- * The hand's contact windows on a site frame's entity, one over each stretch
- * the path lies on the surface (action seconds), no load: a path lies on a
- * surface without bearing the body. A stretch of no length opens none.
- */
-function contacts(
-  frame: IAutoMovieMotionFrameTarget,
-  side: AutoMovieHumanSide,
-  spans: readonly (readonly [number, number])[],
-  duration: number,
-): IAutoMovieMotionHumanContactWindow[] {
-  if (frame.type !== "site" || frame.entity === undefined) return [];
-  const subject: string = frame.entity;
-  return spans
-    .filter(([from, to]: readonly [number, number]): boolean => to > from)
-    .map(
-      ([from, to]: readonly [number, number]): IAutoMovieMotionHumanContactWindow => ({
-        kind: "bear",
-        part: `${side}Hand`,
-        load: 0,
-        support: { kind: "prop", subject },
-        from: from / duration,
-        to: to / duration,
-      }),
-    );
 }
 

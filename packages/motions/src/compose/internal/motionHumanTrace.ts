@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanKnotTiming } from "../../posture/internal/HumanKnotTiming";
@@ -28,24 +29,6 @@ import { HumanTracePath } from "./HumanTracePath";
  * stage, so a path traced either way lies, times and varies the same.
  */
 export namespace motionHumanTrace {
-  /*
-   * How much a traced path's size differs from pass to pass and from person
-   * to person (`AutoMovieMotionHumanTrace.AMPLITUDE`).
-   */
-  export const AMPLITUDE: IAutoMovieMotionHumanVariation.IRange = {
-    key: "trace.amplitude",
-    novice: 1,
-    elite: 1,
-    unit: "",
-    source: {
-      type: "provisional",
-      missing:
-        "the pass-to-pass coefficient of variation of a traced path's size for novice and skilled adults (about 5 % for skilled adult handwriting, attributed to van Galen 1991; the novice's 10 % is unmeasured)",
-    },
-    axis: "path",
-    scatter: [0.1, 0.05],
-  };
-
   /*
    * One pass's size: the scale the path is drawn at, the smallest and the
    * largest scale its draw can give, where the reach is judged, and its report
@@ -255,7 +238,10 @@ function sized(
 ): motionHumanTrace.ISize {
   if (path.type === "circle" && typeof path.radius !== "number")
     return { scale: 1, extremes: [1] };
-  const range: IAutoMovieMotionHumanVariation.IRange = motionHumanTrace.AMPLITUDE;
+  // Read when a pass is sized, never at module load: the owner's module imports
+  // this one, so its constant exists only once both have loaded.
+  const range: IAutoMovieMotionHumanVariation.IRange =
+    AutoMovieMotionHumanTrace.AMPLITUDE;
   const [novice, elite] = range.scatter ?? [0, 0];
   const share: number = range.style ?? AutoMovieMotionHumanVariation.STYLE;
   const envelope: number =
