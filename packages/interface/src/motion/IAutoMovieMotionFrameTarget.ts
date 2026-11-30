@@ -201,10 +201,12 @@ export namespace IAutoMovieMotionFrameTarget {
      *   dorsum, +Y up and +Z ahead, which its palm is laid on; for the left
      *   hand, its own palm's place one wrist thickness lower, +Y down.
      * - `behindHead`: where that side's palm lies on the back of the head,
-     *   beside the midline: a ray onto the head's colliders through the
-     *   `headBack` region moved half the body's hand breadth
-     *   (`IAutoMovieBodyMeasure.handBreadth`) to the side, +Y the head's
-     *   outward normal there, +X the region's +X made square to it.
+     *   beside the midline: a ray onto the head's colliders toward the
+     *   head's centre from behind it, turned toward the side just far enough
+     *   that a flat hand laid there, fingers toward the midline and up, reaches
+     *   the midline and no farther, so two hands' fingertips meet there; +Y the
+     *   head's outward normal there, +Z the direction those fingers lie, square
+     *   to it.
      * - `chinOnFists`: fists stacked one hand breadth apart under the chin,
      *   the right over the left. For the right hand, the `chin` region, +Y its
      *   outward normal, which the upper fist meets; for the left hand, the

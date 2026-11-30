@@ -10,6 +10,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
+import { handReach } from "../../../../../packages/motions/src/everyday/internal/handReach";
+import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -23,9 +25,12 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios, on each stored person standing:
  *
- * 1. `behindHead`: the two palms' places lie apart along the head link's +X by
- *    exactly the body's hand breadth, behind the head link, each +Y pointing
- *    back (against the body's heading).
+ * 1. `behindHead`: a flat hand laid on each palm's place (fingers along its
+ *    +Z, palm against its +Y) reaches the midline through the `headBack`
+ *    region within 1 mm and no farther (`handReach`, read on the hand's own
+ *    colliders), so the two hands' fingertips meet there; each place lies
+ *    behind the head link on its own side, +Y pointing back (against the body's
+ *    heading) and +Z toward the midline and up the head (its link's +Y).
  * 2. `chinOnFists`: the right fist's place is the `chin` region's point with
  *    its normal; the left's lies one hand breadth straight below it, +Y down.
  * 3. `aboveKnee`: the place lies half the body's hand length above the knee
@@ -83,23 +88,59 @@ export async function test_motions_authoring_frame_place_body(): Promise<void> {
       name: "behindHead",
       side: "right",
     });
-    TestValidator.predicate(
-      `${name}: the palms behind the head lie one hand breadth apart`,
-      nclose(
+    const midline: IAutoMovieRigidTransform = read({
+      type: "site",
+      site: "headBack",
+    });
+    // How far a flat hand laid on a place reaches past the midline, metres.
+    const past = (
+      side: "left" | "right",
+      frame: IAutoMovieRigidTransform,
+    ): number => {
+      const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        axis(head, X),
+        side === "left" ? -1 : 1,
+      );
+      return (
+        handReach(
+          body,
+          rest,
+          side,
+          HumanHand.rotation(side, {
+            fingers: axis(frame, Z),
+            palm: AutoMovieEngineVector3.scale(axis(frame, Y), -1),
+          }),
+          "palm",
+          "flat",
+        )(inward) -
         AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(leftHead.position, rightHead.position),
-          axis(head, X),
-        ),
-        m.handBreadth,
-        1e-6,
+          AutoMovieEngineVector3.subtract(frame.position, midline.position),
+          AutoMovieEngineVector3.scale(inward, -1),
+        )
+      );
+    };
+    const overs: number[] = [
+      past("left", leftHead),
+      past("right", rightHead),
+    ];
+    TestValidator.predicate(
+      `${name}: each hand behind the head reaches the midline and no farther (${overs.map((over: number): string => (over * 1000).toFixed(2)).join(", ")} mm past it)`,
+      overs.every(
+        (over: number): boolean => over <= 0.001 && over > -0.001,
       ) &&
         [leftHead, rightHead].every(
           (frame: IAutoMovieRigidTransform): boolean =>
             frame.position.z < head.position.z &&
-            AutoMovieEngineVector3.dot(axis(frame, Y), heading) < 0,
-        ),
+            AutoMovieEngineVector3.dot(axis(frame, Y), heading) < 0 &&
+            AutoMovieEngineVector3.dot(axis(frame, Z), axis(head, Y)) > 0,
+        ) &&
+        AutoMovieEngineVector3.dot(axis(leftHead, Z), axis(head, X)) < 0 &&
+        AutoMovieEngineVector3.dot(axis(rightHead, Z), axis(head, X)) > 0 &&
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(leftHead.position, rightHead.position),
+          axis(head, X),
+        ) > 0,
     );
-
     // 2. Chin on fists.
     const chin: IAutoMovieRigidTransform = read({ type: "site", site: "chin" });
     const upper: IAutoMovieRigidTransform = read({
