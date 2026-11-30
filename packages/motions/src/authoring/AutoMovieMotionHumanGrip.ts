@@ -19,6 +19,7 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
