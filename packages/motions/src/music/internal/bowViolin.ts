@@ -6,7 +6,6 @@ import {
 import type {
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -14,58 +13,82 @@ import type {
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBowViolinParams,
   IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionPropHold,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { BowViolinData } from "./BowViolinData";
 import { bowViolinGrip } from "./bowViolinGrip";
 import { bowViolinHairAxis } from "./bowViolinHairAxis";
 import { bowViolinStroke } from "./bowViolinStroke";
 
 /*
- * One staged open-string violin stroke with a held bow. Register this law with
- * AutoMovieMotionHumanChain.extend and AutoMovieMotionHumanPerformance.laws. The bow moves to a raised ready
- * pose, lowers to contact, slides frog-to-tip or tip-to-frog during the stroke
- * and leaves the string after lift, still in the hand.
- *
- * The straight hair line is perpendicular to the selected string, following the
- * straight-stroke condition in Schoonderwaldt (2010, DOI 10.3813/AAA.918314).
- * The sounding point is one tenth of the bar's length from the bridge, as in
- * the range for a sustained note in Schoonderwaldt (2009, DOI
- * 10.1121/1.3203209, Fig. 1). The provisional stroke travels over 18–42% of the
- * playable hair. Inclination clears the other strings on the simplified
- * coplanar instrument. The performer moves the right arm and holds the same
- * grip throughout. The violin is staged as a fixed prop. This geometry models
- * contact only, with hair deflection and note acoustics outside the law.
+ * One scored open-string stroke, with free coordination in the arm and the
+ * lift after the last scored instant.
  */
-export const bowViolin: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBowViolinParams> &
-  IBowViolin = {
+export const bowViolin: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBowViolinParams> & {
+  name: "bowViolin";
+} = {
   name: "bowViolin",
   overlay: true,
   interrupts: {},
   plan: planStroke,
 };
+
+// Konczak, Vander Velden and Jaeger (2009, DOI 10.3200/JMBR.41.3.243-252)
+// measured less proximal excursion with practice. The elbow height used here
+// and its 1 Hz band are provisional models of that directional effect.
+const WANDER: IAutoMovieMotionHumanVariation.IRange = {
+  key: "bowViolin.elbowWander",
+  novice: BowViolinData.WANDER_NOVICE,
+  elite: BowViolinData.WANDER_ELITE,
+  unit: "m",
+  axis: "path",
+  source: {
+    type: "provisional",
+    missing: "the bowing elbow's height excursion by violin proficiency",
+  },
+};
+
+// Verrel et al. (2013, DOI 10.3389/fnhum.2013.00157) report differences in
+// coordination at the same bow reversal, not the length of a free violin lift.
+const LIFT: IAutoMovieMotionHumanVariation.IRange = {
+  key: "bowViolin.lift",
+  novice: 0.4,
+  elite: 0.3,
+  unit: "s",
+  axis: "speed",
+  source: {
+    type: "provisional",
+    missing:
+      "the time to lift the bow clear after a stroke by violin proficiency",
+  },
+};
+
+type Instant = "start" | "approach" | "ready" | "contact" | "lift" | "end";
 
 /*
  * Place the bow from its held frame, then pose its hand on the four stroke
@@ -202,21 +225,22 @@ function planStroke(
     ),
     0.03,
   );
-  const clock: IAutoMovieMotionClock = motionClock.sequence([
-    { name: "approach", seconds: reach },
-    { name: "ready", seconds: 0.2 },
-    { name: "contact", seconds: stroke },
-    { name: "lift", seconds: 0.2 },
-  ]);
+  const phases: IAutoMovieMotionHumanPhases<Instant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "approach", length: reach, fixed: true },
+        { name: "ready", length: 0.2, fixed: true },
+        { name: "contact", length: stroke, fixed: true },
+        { name: "lift", length: { type: "range", range: LIFT } },
+      ],
+    });
   const stroked: ReturnType<typeof bowViolinStroke> = bowViolinStroke(
-    clock,
+    phases.clock,
     params.direction,
     BowViolinData.CLEARANCE,
   );
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
-    context,
-    clock.duration,
-  );
+  const base: IAutoMovieMotionHumanActionPlan =
+    AutoMovieMotionHumanBase.entered(context, { phases });
   const surface: IAutoMovieVector3 = HumanHand.offset(
     body,
     "right",
@@ -229,8 +253,8 @@ function planStroke(
     return grip(at.share, at.lift);
   }
   const elbow: (seconds: number) => IAutoMovieVector3 = prepareHumanElbowPath(
-    clock.duration,
-    [clock.at("ready"), clock.at("contact"), clock.at("lift")],
+    phases.duration,
+    [phases.at("ready"), phases.at("contact"), phases.at("lift")],
     (seconds: number): IAutoMovieMotionHumanBend.ISolve => ({
       body,
       posture: base.posture(seconds),
@@ -246,30 +270,23 @@ function planStroke(
       "grip",
       "relaxed",
     );
-  // Skill steadies the bowing elbow. A novice's elbow height wanders about the
-  // planned path through the stroke and an elite's barely does, while the hand
-  // and the bow's contact keep their planned course and only the arm's swivel
-  // moves. Bowing-arm joint coordination changes with practice (Konczak,
-  // vander Velden and Jaeger 2009, J Mot Behav 41:243); the wander amplitudes
-  // and their 1 Hz band are provisional.
-  const wander: number = HumanSkill.quantity(
-    context.skill,
-    "path",
-    BowViolinData.WANDER_NOVICE,
-    BowViolinData.WANDER_ELITE,
-  );
+  const wander: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: WANDER });
   const noise: ReturnType<
     typeof AutoMovieEngineMotionSampling.seededSmoothNoisePrepare
   > = AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
     context.random("elbowWander"),
-    clock.duration,
+    phases.duration,
     1,
   );
-  const steady: (seconds: number) => number = motionClock.prepareEnvelope(
-    clock,
-    ["ready", "contact"],
-    ["lift", "end"],
-  );
+  const steady: (seconds: number) => number = phases.shape({
+    keys: [
+      { at: "ready", value: 0 },
+      { at: "contact", value: 1 },
+      { at: "lift", value: 1 },
+      { at: "end", value: 0 },
+    ],
+  });
   function target(
     _posture: IAutoMovieMotionHumanPosture,
     time: number,
@@ -280,7 +297,7 @@ function planStroke(
       rotation,
       bend: {
         ...bend,
-        y: bend.y + wander * steady(time) * noise(time / clock.duration),
+        y: bend.y + wander.value * steady(time) * noise(time / phases.duration),
       },
     });
   }
@@ -289,22 +306,35 @@ function planStroke(
     body,
     side: "right",
     from: 0,
-    to: clock.duration,
+    to: phases.duration,
     origin,
     target,
     weight: (seconds: number): number =>
-      clock.progress("approach", "ready", seconds),
+      phases.share("approach", "ready", seconds),
   });
-  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base,
-    clock,
-    contact: "contact",
-    primitives: [arm],
-  });
-  const fingers: IAutoMovieMotionHumanPosture["joints"] = HumanGrip.fingers(
-    entry.pose,
-    "right",
-  );
+  const composed: IAutoMovieMotionHumanActionPlan =
+    AutoMovieMotionHumanAuthoring.act(context, {
+      base,
+      phases,
+      decisive: "contact",
+      parts: [
+        AutoMovieMotionHumanAuthoring.part({
+          primitives: [arm],
+          variations: [wander.use],
+        }),
+        AutoMovieMotionHumanCustody.carry(context, {
+          phases,
+          prop: params.bow,
+          sides: ["right"],
+          from: "start",
+          to: "end",
+        }),
+      ],
+    });
+  const fingers: IAutoMovieMotionPropHold["fingers"] = composed.holds?.find(
+    (hold: IAutoMovieMotionPropHold): boolean =>
+      hold.side === "right" && hold.prop === params.bow,
+  )?.fingers;
   const endpoints: readonly NonNullable<
     IAutoMovieHumanLimbGoal["limits"]
   >[number][] = [frog.point, tip.point].map((point: IAutoMovieVector3) => ({
@@ -313,8 +343,6 @@ function planStroke(
   }));
   const goals: IAutoMovieMotionHumanActionPlan = {
     ...composed,
-    contacts: [...composed.contacts, motionHumanHeld.grip(held)],
-    holds: [motionHumanHeld.hold(context, held)],
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture => {
@@ -339,16 +367,9 @@ function planStroke(
     side: "right",
     span: {
       start: 0,
-      ready: clock.at("ready"),
-      relax: clock.duration,
-      end: clock.duration,
+      ready: phases.at("ready"),
+      relax: phases.duration,
+      end: phases.duration,
     },
   });
 }
-
-/*
- * The record of `IBowViolin`'s site.
- */
-type IBowViolin = {
-  name: "bowViolin";
-};

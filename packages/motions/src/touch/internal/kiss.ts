@@ -6,7 +6,6 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionName,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -16,21 +15,17 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanTarget,
-  IAutoMovieMotionManner,
   IAutoMovieMotionMeeting,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
 import { AutoMovieMotionHumanRise } from "../../compose/internal/AutoMovieMotionHumanRise";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { motionManner } from "../../compose/internal/motionManner";
 import { motionMeeting } from "../../compose/internal/motionMeeting";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -45,6 +40,7 @@ import { kissPitch } from "./kissPitch";
 import { kissPose } from "./kissPose";
 import { kissPresentedHand } from "./kissPresentedHand";
 import { kissProjection } from "./kissProjection";
+import { touchClock } from "./touchClock";
 
 /*
  * A kiss while standing: the lips brought to a partner's region (a cheek, the
@@ -411,10 +407,6 @@ export namespace kiss {
     const hold: number = p.hold ?? HOLD;
     HumanBound.least("hold", hold, 0, "s");
     const hand: AutoMovieHumanSide | undefined = handFor(p.region, p.handRole);
-    const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-      context,
-      p.manner,
-    );
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const meeting: IAutoMovieMotionMeeting | undefined =
       p.handRole === undefined || hand === undefined
@@ -423,10 +415,8 @@ export namespace kiss {
             role: p.handRole === "kisser" ? "presenter" : "kisser",
             subject: p.partner,
           });
-    const shared: IAutoMovieMotionClock | undefined =
-      meeting === undefined
-        ? undefined
-        : kissClock.meeting(meeting, context.start);
+    const shared: touchClock.IContact | undefined =
+      meeting === undefined ? undefined : kissClock(context, meeting);
     if (
       p.handRole === "presenter" &&
       hand !== undefined &&
@@ -478,7 +468,7 @@ export namespace kiss {
     ): IAutoMovieMotionHumanPosture {
       return kissBody(body, posture, stance, s, k, seated);
     }
-    const clock: IAutoMovieMotionClock = shared ?? solo();
+    const clock: touchClock.IContact = shared ?? solo();
     const solved: IAutoMovieMotionHumanKiss.ISolved = solve(
       context,
       entry,
@@ -503,30 +493,26 @@ export namespace kiss {
     /*
      * The direct kiss keeps its own transport and manner.
      */
-    function solo(): IAutoMovieMotionClock {
-      const travel: number = AutoMovieEngineVector3.distance(
-        HumanTrunk.region(body, entry, "mouth").point,
-        at,
-      );
-      const approach: number = motionHumanTiming.transport(travel);
-      return kissClock(
-        motionManner.time(
-          motionClock.phrase({
-            prepare: approach,
-            attack: 0,
-            hold,
-            retract: approach,
-          }),
-          modifiers,
-        ),
-      );
+    function solo(): touchClock.IContact {
+      return touchClock.phrase(context, {
+        reach: {
+          type: "transport",
+          reach: AutoMovieEngineVector3.distance(
+            HumanTrunk.region(body, entry, "mouth").point,
+            at,
+          ),
+        },
+        hold,
+        manner: p.manner,
+        contactEvents: true,
+      });
     }
     function share(seconds: number): number {
       return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
     }
     const head = AutoMovieMotionHumanHead.share(0, solved.flexion);
     const turn = AutoMovieMotionHumanHead.share(2, solved.twist ?? twist);
-    return composeMotionHumanAction({
+    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
       base: AutoMovieMotionHumanBase.under(context, clock.duration),
       clock,
       primitives: [
@@ -562,6 +548,9 @@ export namespace kiss {
       ],
       contact: "contact",
     });
+    return clock.variations === undefined
+      ? plan
+      : { ...plan, variations: clock.variations };
   }
 }
 

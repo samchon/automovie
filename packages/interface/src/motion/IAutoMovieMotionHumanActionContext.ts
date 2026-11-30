@@ -53,6 +53,15 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   skill: IAutoMovieMotionHumanSkill;
 
   /**
+   * The character's movement-trait seed, from their persistent style
+   * (`IAutoMovieMotionHumanStyle.seed`). `AutoMovieMotionHumanVariation` uses
+   * it for the character share of a range's scatter. Absent, those traits use
+   * the take seed and subject id. The action's `random` and `series` readers
+   * always use the take seed.
+   */
+  styleSeed?: string;
+
+  /**
    * The performer's group attributes
    * (`IAutoMovieMotionHumanPerformer.attributes`), each in [0, 1]; an attribute
    * absent, or the whole record absent, reads as its neutral value.

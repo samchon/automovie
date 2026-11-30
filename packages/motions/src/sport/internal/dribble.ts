@@ -19,6 +19,7 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
+import { ballCourtSphere } from "./ballCourtSphere";
 
 /*
  * The seconds from one take of the ball to the next: a stationary dribble near
@@ -32,7 +33,8 @@ const PERIOD: IAutoMovieMotionHumanVariation.IRange = {
   unit: "s",
   source: {
     type: "provisional",
-    missing: "the bounce period of a running basketball dribble for novice and elite players",
+    missing:
+      "the bounce period of a running basketball dribble for novice and elite players",
   },
 };
 
@@ -188,12 +190,14 @@ function act(
       kind: "affordance",
       axis: "over",
       value: carrier?.name,
-      reason: "a dribble bounces the ball beside a body walking or running on the ground",
+      reason:
+        "a dribble bounces the ball beside a body walking or running on the ground",
       fix: "put the dribble over a ground-level walk or run",
     });
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
   const count: number = HumanBound.whole("count", context.params.count ?? 4);
   const ball: string = context.params.ball;
+  ballCourtSphere(context, ball, [side]);
 
   // Each bounce: the push from the take to the release, then the ball's
   // flight down and back to the next take; then the hold.
@@ -227,12 +231,16 @@ function act(
       seconds: 0,
     },
   ).position;
-  const arm: number = context.body.measure.upperArm + context.body.measure.forearm;
+  const arm: number =
+    context.body.measure.upperArm + context.body.measure.forearm;
   const outward: number = side === "left" ? 1 : -1;
   // Each bounce's places, read at the performer's skill and scattered per
   // bounce (`repeat`), so no two pushes land the same.
   const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
-  const read = (range: IAutoMovieMotionHumanVariation.IRange, repeat: number): number => {
+  const read = (
+    range: IAutoMovieMotionHumanVariation.IRange,
+    repeat: number,
+  ): number => {
     const quantified: IAutoMovieMotionHumanVariation.IQuantified =
       AutoMovieMotionHumanVariation.quantity(context, { range, repeat });
     uses.push(quantified.use);
@@ -245,7 +253,11 @@ function act(
   ): IAutoMovieMotionHumanReach.IGoalStage<string> => ({
     type: "goal",
     goal: {
-      effector: { type: "hand", side },
+      // The ball itself is placed, held as the hand took it, and the hand
+      // turns as the arm needs: a hand turned to a fixed attitude would swing
+      // the held ball round the wrist away from the place the bounce aims at.
+      effector: { type: "held", prop: ball },
+      tolerance: { rotation: { type: "angle", degrees: 180 } },
       target: {
         type: "offset",
         of: { type: "root" },
@@ -273,16 +285,7 @@ function act(
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
       AutoMovieMotionHumanReach.arm(context, { phases, side, stages }),
-      {
-        primitives: [],
-        modifiers: [],
-        events: [],
-        claims: [],
-        defaults: [],
-        leans: [],
-        attachments: [],
-        variations: uses,
-      },
+      AutoMovieMotionHumanAuthoring.part({ variations: uses }),
       ...Array.from(
         { length: count },
         (_: unknown, i: number): IAutoMovieMotionHumanAuthoring.IPart =>
@@ -298,4 +301,3 @@ function act(
     ],
   };
 }
-

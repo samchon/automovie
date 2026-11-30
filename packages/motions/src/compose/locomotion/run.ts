@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import { walk } from "./walk";
+import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { RunData } from "./RunData";
 
 /*
@@ -138,15 +138,23 @@ export namespace run {
     sprint: gait(5, 0.25, 0.35, 50, 12),
   };
 
-  /*
-   * Plan a run.
-   * Parameter context: The action's context.
-   * Returns: The plan.
+  /**
+   * Prepares a run to a world floor point, at `jog`, `run` or `sprint`.
+   *
+   * The default is `run`. Speed follows the selected Froude number and the
+   * body's hip height. Between foot plants the run has a flight phase. The
+   * shared gait owner's skill and seed change free timing and preserve the
+   * authored destination and named footfall cut boundaries.
+   *
+   * @param context The occurrence, its entry and the run parameters.
+   * @returns The run with its foot events, contact windows and posture.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRun.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
-    return walk.locomote(context, GAITS[context.params.pace ?? "run"]);
+    return AutoMovieMotionHumanStep.gait(context, {
+      gait: GAITS[context.params.pace ?? "run"],
+    });
   }
 
   /*
@@ -193,7 +201,8 @@ export namespace run {
     return {
       froude,
       step: (fr: number): number =>
-        Math.sqrt(fr) / (RunData.CADENCE_BASE + RunData.CADENCE_PER_FROUDE * fr),
+        Math.sqrt(fr) /
+        (RunData.CADENCE_BASE + RunData.CADENCE_PER_FROUDE * fr),
       swing: 2 * (1 - duty),
       heels: FOREFOOT,
       lift,

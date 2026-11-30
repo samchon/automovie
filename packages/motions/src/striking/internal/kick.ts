@@ -1,405 +1,277 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanActionName,
-  IAutoMovieMotionEvent,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanKick,
-  IAutoMovieMotionHumanKickGeometry,
-  IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanStrikingRecord,
-  IAutoMovieMotionWeaponContact,
-  IAutoMovieVector3,
+  IAutoMovieMotionHumanLimits,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanWeapon,
 } from "@automovie/interface";
 
-import { HumanWeapon } from "../../compose/internal/HumanWeapon";
-import { HumanWeaponRide } from "../../compose/internal/HumanWeaponRide";
-import { HumanWeaponStop } from "../../compose/internal/HumanWeaponStop";
-import { HumanWeaponTable } from "../../compose/internal/HumanWeaponTable";
-import { motionPrepared } from "../../compose/internal/motionPrepared";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { KickClear } from "./KickClear";
-import { KickGeometry } from "./KickGeometry";
-import { KickLaunch } from "./KickLaunch";
-import { KickRedirect } from "./KickRedirect";
-import { StrikingQuality } from "./StrikingQuality";
-import { StrikingSkill } from "./StrikingSkill";
-import { StrikingStance } from "./StrikingStance";
-import { StrikingTarget } from "./StrikingTarget";
-import { strikingReadBack } from "./strikingReadBack";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
+import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
+import { STRIKING_RANGES } from "./STRIKING_RANGES";
 
 /*
- * A kick: the round kick's lower shin or the push kick's ball of the foot
- * brought onto the target, through a chamber, and recoiled to the replant.
+ * A kick (`IAutoMovieMotionHumanKick`): the round kick's lower shin or the
+ * push kick's ball of the foot driven onto the target through a chamber, the
+ * knee raised before the hips, and recoiled to the replant
+ * (`AutoMovieMotionHumanWeapon.strike`), both gloves at the guard (the
+ * kick-guard decision of the kickboxing research). A round kick turns the
+ * support foot out on its ball and raises its heel.
  *
- * Effector goals, not keyed angles: the ankle travels on superposed
- * minimum-jerk units from its plant through the chamber to the contact and back
- * through a re-chamber, the knee's bend hint and the foot's rotation riding
- * along, and the engine's limb fit solves the leg. The contact is decided on
- * the fitted figure (KickGeometry): the two-segment solve
- * (StrikingReach) puts the lower shin (seven tenths of the way from the
- * knee) or the ball of the foot on the target point with the knee between 5 and
- * 40 degrees of flexion (35 for the push kick), and the body's carriage
- * (KickCarriage) leans the least that lets the fitted leg hold that
- * solve inside the hip's range of motion. A target nearer than the band is met
- * higher up the shin, as a jammed kick lands; one beyond it, after a step-up of
- * the support foot by up to half a stance, is missed at the fitted leg's own
- * reach. The chamber is the contact's leg with the knee folded
- * (KickChamber).
- *
- * Both gloves keep their guard (the kick-guard decision of the kickboxing
- * research).
- *
- * Timing (Gavagan and Sayers 2017): preparation 0.074 s, chamber 14 % and
- * extension 11 % of the 1.02 s execution, recoil 0.65 s; the round kick lands
- * at 0.55 of its peak foot speed. Skill scales chamber and recoil by 1.4 to 1
- * and the strike phase by 1.06 to 1, and the chamber's fold and the pelvis's
- * turn by its range share (StrikingSkill). Every phase applies to low,
- * body and high kicks alike, an approximation the source states (it timed head
- * kicks).
- *
- * A round kick may be redirected before its chamber key into another round kick
- * (KickRedirect).
+ * Timing (Gavagan and Sayers 2017): the preparation 0.074 s and the chamber,
+ * 14 % of the 1.02 s execution, reach the chamber; the extension, 11 %, the
+ * contact; the recoil takes 0.65 s, each read at the performer's skill
+ * (`STRIKING_RANGES`). The round kick lands at the leg's default share of its
+ * peak speed (`strike.impactSpeed.leg`, 0.55), the push kick at 0.8, as it
+ * drives through. A round kick entered before another round kick's chamber
+ * redirects it, landing at what is left of that kick's delivery.
  */
-export namespace kick {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "kick";
+export const kick: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanKick.IParams> =
+  AutoMovieMotionHumanAuthoring.law({
+    name: "kick",
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [
+        {
+          target: "kick",
+          window: { start: 0, end: "chamber" },
+          kind: "redirect",
+          entry: 0,
+        },
+      ],
+    }),
+    discipline: STRIKING_DISCIPLINE,
+    plan: planKick,
+  });
 
-  /*
-   * Cancel table: a round kick redirects into another until its chamber key.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    kick: [
-      { window: { start: 0, end: "chamber" }, kind: "redirect", entry: 0 },
+/*
+ * The chamber's share of the delivery: the preparation and the chamber over
+ * the preparation, the chamber and the extension (Gavagan and Sayers 2017).
+ */
+const CHAMBER: number = (0.074 + 0.14 * 1.02) / (0.074 + 0.25 * 1.02);
+
+/*
+ * The round kick's striking point, a share of the shin from the knee; the
+ * push kick's contact speed share (provisional, missing: a measured teep).
+ */
+const SHIN: number = 0.7;
+const PUSH: number = 0.8;
+
+/*
+ * The round kick's support foot: its turn out on the ball and its heel raise
+ * at the contact, degrees (provisional readings of the pivot on the ball).
+ */
+const PIVOT: number = 60;
+const RAISE: number = 15;
+
+/*
+ * The shortest delivery a redirect leaves a kick, seconds.
+ */
+const SHORTEST: number = 0.12;
+
+function planKick(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const p: IAutoMovieMotionHumanKick.IParams = context.params;
+  if (p.feint !== undefined && !(p.feint > 0 && p.feint <= CHAMBER))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "feint",
+      value: p.feint,
+      feasible: {
+        kind: "range",
+        minimum: 0,
+        maximum: CHAMBER,
+        unit: "",
+        open: "minimum",
+      },
+      reason: `a kick's feint shows the chamber, at most ${CHAMBER} of the delivery`,
+      fix: "give a feint share above 0 and no later than the chamber",
+    });
+  if (p.at.kind === "none")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "at",
+      value: p.at.kind,
+      reason: "a kick lands on something",
+      fix: "aim the kick at a person, a prop or a point",
+    });
+  const stance: IAutoMovieMotionHumanGuard.IStance =
+    AutoMovieMotionHumanGuard.stance(context);
+  const round: boolean = p.technique === "round";
+  const which: "lead" | "rear" = p.leg ?? (round ? "rear" : "lead");
+  const side: AutoMovieHumanSide = which === "lead" ? stance.lead : stance.rear;
+  const support: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
+    context,
+    {
+      target: p.at,
+      facing: "entry",
+    },
+  );
+  const delivery: number = deliver(context);
+  const recoil: number = AutoMovieMotionHumanVariation.quantity(context, {
+    range: STRIKING_RANGES.kickRecoil,
+  }).value;
+  const phases: IAutoMovieMotionHumanPhases<
+    "lift" | "chamber" | "impact" | "start" | "end" | "launch" | "recovered"
+  > = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "lift", length: CHAMBER * delivery, event: false },
+      { name: "chamber", length: (1 - CHAMBER) * delivery },
+      { name: "impact", length: recoil },
     ],
-  };
-
-  /*
-   * The leg a kick's parameters resolve to.
-   * Parameter params: The parameters.
-   * Returns: Lead or rear.
-   */
-  export function leg(params: IAutoMovieMotionHumanKick.IParams): LegResult {
-    return params.leg ?? (params.technique === "round" ? "rear" : "lead");
-  }
-
-  /*
-   * Plan a kick.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When either kick of a redirect is not a round kick, when
-   * the plan is read back while it is being built, or when a feint's share
-   * lies outside (0, 1) or past the chamber's share.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,
-  ): IAutoMovieMotionHumanKick.IPlan {
-    const p: IAutoMovieMotionHumanKick.IParams = context.params;
-    if (p.feint !== undefined && (p.feint <= 0 || p.feint >= 1))
-      throw new Error("A feint shows a share of the delivery in (0, 1)");
-
-    // A redirect continues its source's clock: the kick's own time zero is
-    // the source's, and this instance shows it from the cut on.
-    const source: IAutoMovieMotionHumanKickGeometry.ISource | undefined =
-      redirected(context);
-    const timing: IAutoMovieMotionHumanKickGeometry.ITiming =
-      source?.timing ?? measure(context);
-
-    // A feint shows the chamber, the share of the committed delivery its
-    // chamber takes (a feint's timing ends on the chamber, so the committed
-    // extension is added back); a share past it would need a partial
-    // extension the kick does not have, so it is refused, never clamped.
-    if (p.feint !== undefined) {
-      const chamberShare: number =
-        timing.chamber /
-        (timing.chamber +
-          StrikingSkill.KICK_EXTENSION * StrikingSkill.strike(context.skill));
-      if (p.feint > chamberShare + 1e-9)
-        throw new Error(
-          `A kick feint shows its chamber: a share up to ${chamberShare.toFixed(3)}`,
-        );
-    }
-    const t0: number = source?.start ?? context.start;
-    const offset: number = context.start - t0;
-    const duration: number = timing.duration - offset;
-    function share(seconds: number): number {
-      return Math.min(1, Math.max(0, (seconds - offset) / duration));
-    }
-    const events: IAutoMovieMotionEvent[] = [
-      ...(timing.prep >= offset
-        ? [{ name: "launch", share: share(timing.prep) }]
-        : []),
-      ...(timing.chamber >= offset
-        ? [{ name: "chamber", share: share(timing.chamber) }]
-        : []),
-      ...(p.feint !== undefined
-        ? []
-        : [{ name: "impact", share: share(timing.impact) }]),
-      { name: "replant", share: 1 },
-    ];
-
-    // A contact resolved jointly by the performance (null: the leg met
-    // nothing). A kick that offers its leg as a weapon is shown on its free
-    // path until the performance commits its stop, as the joint resolution
-    // assumes of every weapon not yet stopped.
-    const strikes: boolean =
-      p.feint === undefined &&
-      p.at.kind === "person" &&
-      StrikingQuality.stops(p.accuracy);
-    let fixed: number | null | undefined = strikes ? null : undefined;
-
-    // The whole leg as three capsules fitted on the kick's free course, which
-    // is what the figure shows until the performance commits the stop
-    // (`HumanWeapon.leg`): the thigh from the hip to the knee, the shank
-    // from the knee to the ankle and the foot from the ankle to the ball,
-    // each tapered between the girths at its joints, so whatever part of the
-    // leg first meets a body stops it, and the resolution meets the leg the
-    // figure shows.
-    const limb: PlanLimb = timing.side === "left" ? "leftLeg" : "rightLeg";
-    const course: HumanWeapon.Course = (
-      at: number,
-      channels?: Parameters<HumanWeapon.Course>[1],
-      resolution?: Parameters<HumanWeapon.Course>[2],
-      projection?: Parameters<HumanWeapon.Course>[3],
-    ): IAutoMovieMotionHumanPosture =>
-      geometry().posture(
-        Math.min(timing.duration, Math.max(0, at - t0)),
-        channels,
-        resolution,
-        projection?.(),
-      );
-    const frames: ReturnType<typeof HumanWeapon.frames> = HumanWeapon.frames(
-      context.body,
-      limb,
-    );
-    const chain: HumanWeapon.IChain = {
-      ids: ["thigh", "shin", "foot"],
-      limb,
-      radii: HumanWeapon.legRadii(context.body),
-      from: Math.max(context.start, t0 + timing.prep),
-      to: t0 + timing.impact + HumanWeapon.TAIL,
-      ends: (seconds: number): IAutoMovieVector3[] =>
-        HumanWeapon.leg(
-          context.body,
-          course,
-          timing.side,
-          seconds,
-          undefined,
-          undefined,
-          frames,
-        ),
-      read: HumanWeaponTable.reader(
-        (
-          seconds: number,
-          near: Parameters<typeof HumanWeapon.leg>[4],
-          kept: NonNullable<Parameters<typeof HumanWeapon.leg>[5]>,
-        ): IAutoMovieVector3[] =>
-          HumanWeapon.leg(
-            context.body,
-            course,
-            timing.side,
-            seconds,
-            near,
-            kept,
-            frames,
-          ),
-      ),
-      on: (): object => geometry(),
-    };
-
-    // The contact the performance committed, and the stopped leg's ride on
-    // the body it met ({@link HumanWeaponRide}), solved when the plan is
-    // prepared; none before.
-    const stops: HumanWeaponStop.IStop = HumanWeaponStop(
-      (event: IAutoMovieMotionWeaponContact): HumanWeaponRide.IRide =>
-        HumanWeaponRide.create({
-          other: (): IAutoMovieMotionHumanPerformerReader =>
-            context.performer(event.against),
-          stop: event.seconds,
-          goal: (at: number): IAutoMovieVector3 =>
-            geometry().posture(at - t0).limbs[limb]!.point,
-          axis: (at: number): readonly [IAutoMovieVector3, IAutoMovieVector3] =>
-            HumanWeapon.axis(chain, event.weapon, at),
-        }),
-    );
-    function carried(
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture {
-      return stops.carry(posture, limb, t0 + seconds);
-    }
-
-    // The geometry the plan solved when it was prepared, on what the kick
-    // fixed at its launch (`KickLaunch`, its way cleared of the person
-    // kicked at, `KickClear`), the partner as shown and the committed stop;
-    // before that, each read builds it cold on the performance as placed so
-    // far.
-    const shape: motionPrepared.IValue<IAutoMovieMotionHumanKickGeometry> =
-      motionPrepared(
-        (): IAutoMovieMotionHumanKickGeometry => {
-          const launched: KickLaunch.ILaunch = KickClear(
-            context,
-            timing,
-            t0,
-            source === undefined
-              ? KickLaunch(context, timing, t0, undefined)
-              : KickRedirect.launch(context, source),
-          );
-          return source === undefined
-            ? KickGeometry.build(context, timing, t0, fixed, launched)
-            : KickRedirect.build(context, source, fixed, launched);
-        },
-        (): Error => strikingReadBack("kick", context.subject),
-      );
-    function geometry(): IAutoMovieMotionHumanKickGeometry {
-      return shape.read();
-    }
-    return {
-      duration,
-      events,
-      get contacts(): IAutoMovieMotionHumanContactWindow[] {
-        return geometry()
-          .contacts.map(
-            (
-              c: IAutoMovieMotionHumanContactWindow,
-            ): IAutoMovieMotionHumanContactWindow => ({
-              ...c,
-              from: share(c.from * timing.duration),
-              to: share(c.to * timing.duration),
-            }),
-          )
-          .filter(
-            (c: IAutoMovieMotionHumanContactWindow): boolean =>
-              c.to > c.from || c.to === 1,
-          );
-      },
-      // A feint's chamber is the committed kick's, so the contact it
-      // pretends is one extension past its chamber key.
-      ...(p.feint !== undefined
-        ? {
-            feigned:
-              timing.chamber +
-              StrikingSkill.KICK_EXTENSION *
-                StrikingSkill.strike(context.skill) -
-              offset,
-          }
-        : { contact: "impact" }),
-      posture: (
-        seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        source?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(
-          timing.duration,
-          Math.max(0, seconds + offset),
-        );
-        return carried(geometry().posture(t, undefined, source, projection), t);
-      },
-      prepare: (): void => {
-        shape.prepare();
-        stops.prepare();
-      },
-      ...(strikes
-        ? {
-            weapons: HumanWeapon.capsules(chain),
-            stop: (found: readonly IAutoMovieMotionWeaponContact[]): void => {
-              fixed = stops.stop(found);
-
-              // The geometry is solved on the stop it was given: a stop
-              // committed now makes it another, which the next preparation
-              // solves.
-              shape.clear();
+    names: { start: "launch", end: "recovered" },
+  });
+  const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
+    context.body.measure;
+  const outcome: IAutoMovieMotionHumanWeapon.Outcome =
+    p.feint !== undefined
+      ? { type: "feint", share: p.feint }
+      : p.at.kind === "person"
+        ? { type: "stop" }
+        : { type: "land" };
+  const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
+    AutoMovieMotionHumanGuard.hold(context, {
+      phases,
+      from: "start",
+      to: "end",
+      lead: stance.lead,
+    }),
+    AutoMovieMotionHumanWeapon.strike(context, {
+      phases,
+      limb: `${side}Leg`,
+      effector: round
+        ? { type: "shin", side, at: SHIN }
+        : { type: "foot", side, point: "ball" },
+      target,
+      outcome,
+      peak: STRIKING_RANGES.kickPeak,
+      from: "start",
+      at: "impact",
+      to: "end",
+      ...(round ? {} : { impact: PUSH }),
+      // The chamber: the knee raised toward a point a thigh's length before
+      // the hips, at their height.
+      windup: {
+        bend: {
+          type: "pole",
+          target: {
+            type: "offset",
+            of: { type: "root" },
+            transform: {
+              position: { x: 0, y: 0, z: m.thigh },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
             },
-          }
-        : {}),
-      record: (): IAutoMovieMotionHumanStrikingRecord.IRecord =>
-        geometry().record,
-      offers: {
-        family: "kick",
-        source: {
-          timing,
-          geometry,
-          params: p,
-          start: t0,
-          context: source?.context ?? context,
+          },
         },
       },
-    };
-  }
-
-  /*
-   * The kick a redirect continues, when this instance is one.
-   */
-  function redirected(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,
-  ): IAutoMovieMotionHumanKickGeometry.ISource | undefined {
-    const from = context.entry.from;
-
-    // Only a cut before the source's chamber key is a redirect: the cancel
-    // table admits no other kick-to-kick cut.
-    if (from === undefined || from.family !== "kick" || from.share >= 1 - 1e-9)
-      return undefined;
-
-    // A kick's plan offers its geometry, spread copies included, so its
-    // source is the kick it continues.
-    const continued: IAutoMovieMotionHumanActionPlan.IOffer | undefined =
-      from.plan.offers;
-    if (continued?.family !== "kick") return undefined;
-    const source: IAutoMovieMotionHumanKickGeometry.ISource = continued.source;
-    if (from.share * source.timing.duration > source.timing.chamber + 1e-9)
-      return undefined;
-    if (
-      source.params.technique !== "round" ||
-      context.params.technique !== "round"
-    )
-      throw new Error("Only a round kick redirects into a round kick");
-    return source;
-  }
-
-  /*
-   * A fresh kick's timing (Gavagan and Sayers 2017 phases, scaled and jittered
-   * by skill).
-   */
-  function measure(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,
-  ): IAutoMovieMotionHumanKickGeometry.ITiming {
-    const lead: AutoMovieHumanSide = StrikingTarget.lead(context.entry);
-    const side: AutoMovieHumanSide =
-      leg(context.params) === "lead" ? lead : StrikingStance.rear({ lead });
-    const slow: number = StrikingSkill.recovery(context.skill);
-    const prep: number = StrikingSkill.KICK_PREPARATION;
-    const chamber: number =
-      prep +
-      HumanSkill.jitter(
-        context.skill,
-        context.random("chamber"),
-        StrikingSkill.KICK_CHAMBER * slow,
+    }),
+  ];
+  const base: IAutoMovieMotionHumanActionPlan =
+    AutoMovieMotionHumanBase.entered(context, { phases });
+  let contacts: IAutoMovieMotionHumanActionPlan["contacts"] = base.contacts;
+  if (round && p.feint === undefined) {
+    const joints: IAutoMovieMotionHumanLimits["joints"] =
+      AutoMovieMotionHumanLimits.of(context).joints;
+    const hip: IAutoMovieMotionHumanLimits.IRange | undefined =
+      joints[`${support}UpperLeg`]?.twist;
+    const ankle: IAutoMovieMotionHumanLimits.IRange | undefined =
+      joints[`${support}Foot`]?.flexion;
+    // The foot's turn and counterturn must both fit its hip's range.
+    const pivot: number = Math.max(
+      0,
+      Math.min(PIVOT, hip?.maximum ?? PIVOT, -(hip?.minimum ?? -PIVOT)),
+    );
+    const raise: number = Math.max(
+      0,
+      Math.min(RAISE, -(ankle?.minimum ?? -RAISE)),
+    );
+    if (pivot > 0)
+      parts.push(
+        AutoMovieMotionHumanFoot.pivot(context, {
+          phases,
+          side: support,
+          point: "ball",
+          yaw: pivot,
+          from: "start",
+          to: "impact",
+        }),
       );
-    const impact: number =
-      chamber +
-      (context.params.feint !== undefined
-        ? 0
-        : StrikingSkill.KICK_EXTENSION * StrikingSkill.strike(context.skill));
-    const recoil: number =
-      context.params.feint !== undefined
-        ? chamber - prep
-        : StrikingSkill.KICK_RECOIL * slow;
-    return { side, lead, prep, chamber, impact, duration: impact + recoil };
+    if (raise > 0)
+      parts.push(
+        AutoMovieMotionHumanFoot.rock(context, {
+          phases,
+          side: support,
+          point: "ball",
+          angle: raise,
+          from: "start",
+          peak: "impact",
+          to: "end",
+        }),
+      );
+    if (pivot > 0)
+      parts.push(
+        AutoMovieMotionHumanFoot.pivot(context, {
+          phases,
+          side: support,
+          point: "ball",
+          yaw: -pivot,
+          from: "impact",
+          to: "end",
+        }),
+      );
+    if (pivot > 0 || raise > 0)
+      contacts = base.contacts.map(
+        (
+          window: IAutoMovieMotionHumanContactWindow,
+        ): IAutoMovieMotionHumanContactWindow =>
+          window.part === `${support}Foot` && window.kind === "plant"
+            ? { ...window, kind: pivot > 0 ? "pivot" : "plant", socket: "ball" }
+            : window,
+      );
   }
+  return {
+    phases,
+    base: { ...base, contacts },
+    parts,
+    decisive: "impact",
+  };
 }
 
 /*
- * The alternatives of `PlanLimb`'s site.
+ * The delivery, launch to contact: a redirect's (entered from a round kick
+ * before its chamber) is what is left of that kick's delivery, never under
+ * `SHORTEST`; else the round kick's measured delivery at the skill.
  */
-type PlanLimb = "leftLeg" | "rightLeg";
-
-/*
- * The alternatives of `LegResult`'s site.
- */
-type LegResult = "lead" | "rear";
+function deliver(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,
+): number {
+  const delivery: number = AutoMovieMotionHumanVariation.quantity(context, {
+    range: STRIKING_RANGES.kickDelivery,
+  }).value;
+  const from: IAutoMovieMotionHumanActionContext["entry"]["from"] =
+    context.entry.from;
+  if (from === undefined || from.family !== "kick") return delivery;
+  const contact: number | undefined = from.plan.events.find(
+    (event): boolean => event.name === "impact",
+  )?.share;
+  if (contact === undefined) return delivery;
+  return Math.max(SHORTEST, (contact - from.share) * from.plan.duration);
+}

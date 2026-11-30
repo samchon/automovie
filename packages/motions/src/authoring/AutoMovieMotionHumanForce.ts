@@ -199,6 +199,88 @@ export namespace AutoMovieMotionHumanForce {
   }
 
   /**
+   * A throw's entry (tsukuri): the thrower's body moves so its fulcrum region
+   * stands under the partner's region the throw turns over.
+   *
+   * Use it in the thrower's law before the partner is thrown (a hip throw's
+   * turn-in under the gripped partner); the throw itself is the partner's
+   * `pivot`, from the partner's own act.
+   *
+   * Over the window, the root moves across the floor until the fulcrum region
+   * stands at the partner's region, and down until it is at the height of the
+   * partner's centre of mass (Kano, Kodokan Judo, 1986: the thrower's hips
+   * below the thrown body's), never up; the feet keep their plants, so the
+   * knees bend. The partner is read where the performance places it at
+   * `from`, the fulcrum on the posture so far there. The move ramps on the
+   * phases' minimum-jerk weight from `from` to `to` and holds to the end.
+   *
+   * The part is one `warp`-stage modifier on the root, named
+   * `force.enter <partner>`. No event, no defaults. Skill and seed change
+   * nothing here.
+   *
+   * Example: `Force.enter(context, { phases, partner: "uke", fulcrum:
+   * "rightHip", on: "abdomen", from: "start", to: "ready" })`.
+   *
+   * Refuses with `parameter` (axis `to`) for a window that closes at or before
+   * its opening, and with `participant` when the partner is not placed.
+   *
+   * @param context The thrower's context.
+   * @param props The phases, the partner, the two regions and the window.
+   * @returns The part.
+   */
+  export function enter<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanForce.IEnter<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    const from: number = props.phases.at(props.from);
+    const to: number = props.phases.at(props.to);
+    if (!(to > from))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "to",
+        value: props.to,
+        feasible: {
+          kind: "range",
+          minimum: from,
+          maximum: null,
+          unit: "s",
+          open: "minimum",
+        },
+        reason: `the entry ends at ${to.toFixed(3)} s, not after it starts at ${from.toFixed(3)} s`,
+        fix: "name an end instant after the start",
+      });
+    let gap: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const modifier: IAutoMovieMotionHumanModifier = {
+      name: `force.enter ${props.partner}`,
+      stage: "warp",
+      channels: ["root"],
+      influence: {
+        from,
+        to: props.phases.duration,
+        rise: to - from,
+        fall: 0,
+        peak: 1,
+      },
+      prepare: (prepare: IAutoMovieMotionHumanModifier.IPrepare): void => {
+        gap = HumanForceExchange.entry(context, {
+          posture: prepare.before(from),
+          seconds: context.start + from,
+          partner: props.partner,
+          fulcrum: props.fulcrum,
+          on: props.on,
+        });
+      },
+      write: (
+        write: IAutoMovieMotionHumanModifier.IWrite,
+      ): IAutoMovieMotionHumanPosture => ({
+        ...write.posture,
+        root: AutoMovieEngineVector3.add(write.posture.root, gap),
+      }),
+    };
+    return AutoMovieMotionHumanAuthoring.part({ modifiers: [modifier] });
+  }
+
+  /**
    * A pulled body's answer to the sustained forces on it.
    *
    * The pull is the horizontal sum of the sustained forces open at `from`, or

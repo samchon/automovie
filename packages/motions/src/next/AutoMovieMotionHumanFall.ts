@@ -196,16 +196,22 @@ export namespace AutoMovieMotionHumanFall {
   export const knockdown: typeof knockdownLaw = knockdownLaw;
 
   /**
-   * A struck body thrown clear of the floor by a blast or a jerk-back
-   * (`IAutoMovieMotionHumanThrown`). The body takes its rig's shape over
-   * `WINDUP` with the feet held flat where they stood, the feet leave the floor
-   * at `takeoff`, and the root flies the ballistic path of the authored
-   * distance and height under standard gravity until it reaches the height it
-   * lies at, `land`, turning over onto its back meanwhile into the knockdown's
-   * supine lie (`KnockdownFloor`). The body faces against its travel, so it
-   * lands on its back.
+   * Throws a performer clear of the floor as a staged blast or cable pull.
+   *
+   * Give the source as `target`, horizontal `distance` and rise above
+   * take-off as `height`, both in metres. The `blast` rig, used by default,
+   * throws away from the source. `jerkBack` pulls toward it. The body keeps
+   * both feet planted through the windup, flies under standard gravity from
+   * `takeoff` and comes to rest at `land`. An optional `wall` in the path
+   * sets `impact`, then the body slides down to sit. `hold` defaults to 1 s
+   * after landing. Skill and seed vary the windup and take-off posture while
+   * the authored flight size stays fixed.
+   *
+   * A `parameter` refusal on `distance`, `height` or `hold` asks for positive
+   * flight dimensions or a nonnegative hold. A source directly above or
+   * below the root gives a backward blast or a forward pull.
    */
-  export import thrown = thrownLaw;
+  export const thrown: typeof thrownLaw = thrownLaw;
 
   /**
    * One perturbation law whose response follows from the forces on its

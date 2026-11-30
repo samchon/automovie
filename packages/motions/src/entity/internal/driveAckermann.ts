@@ -4,6 +4,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionCourse,
+  IAutoMovieMotionGroundFit,
+  IAutoMovieMotionPose,
   IAutoMovieMotionSuspension,
   IAutoMovieMotionVehicle,
   IAutoMovieMotionVehicleDrive,
@@ -43,9 +45,7 @@ export function driveAckermann<Link extends string>(
     vehicle.rear,
     course,
   );
-  const rest: ReadonlyMap<Link, IAutoMovieTransform> = vehicleWheels.rest(
-    props.entity,
-  );
+  const rest: ReadonlyMap<Link, IAutoMovieTransform> = wheels.frames;
   const coupled: Set<string> = new Set(
     props.entity.rig.bones
       .filter(
@@ -87,23 +87,22 @@ export function driveAckermann<Link extends string>(
       : vehicleRide.spring(vehicle.suspension, course);
   if (sprung !== null && "success" in sprung) return sprung;
   return {
-    root: (
+    pose: (
       state: IAutoMovieMotionCourse.IState,
       seconds: number,
-    ): IAutoMovieRigidTransform => {
-      const base: IAutoMovieTransform =
-        fit === null ? state.placement : fit.at(state, seconds).placement;
-      return sprung === null
-        ? vehicleRide.rigid(base)
-        : vehicleRide.compose(
-            vehicleRide.rigid(base),
-            sprung.sample(seconds).offset,
-          );
-    },
-    travels: (
-      state: IAutoMovieMotionCourse.IState,
-      seconds: number,
-    ): Partial<Record<Link, number>> => {
+    ): IAutoMovieMotionPose<Link> => {
+      // The chassis and struts use the same support fit at this second.
+      const supported: IAutoMovieMotionGroundFit.IFit | undefined = fit?.at(
+        state,
+        seconds,
+      );
+      const base: IAutoMovieRigidTransform = vehicleRide.rigid(
+        supported?.placement ?? state.placement,
+      );
+      const root: IAutoMovieRigidTransform =
+        sprung === null
+          ? base
+          : vehicleRide.compose(base, sprung.sample(seconds).offset);
       const travels: Partial<Record<Link, number>> = wheels.spins(seconds);
       // The lock admitted every bend, so the geometry admits every state.
       const steer: IAutoMovieMotionVehicle.ISteer = (
@@ -120,8 +119,8 @@ export function driveAckermann<Link extends string>(
         if (wheel.steer !== undefined && !coupled.has(wheel.steer))
           travels[wheel.steer] =
             rest.get(wheel.spin)!.translation.x > 0 ? steer.left : steer.right;
-      if (fit !== null) {
-        const residuals: number[] = fit.at(state, seconds).residuals;
+      if (supported !== undefined) {
+        const residuals: number[] = supported.residuals;
         vehicle.wheels.forEach(
           (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): void => {
             if (wheel.strut !== undefined) travels[wheel.strut] = residuals[i]!;
@@ -138,7 +137,7 @@ export function driveAckermann<Link extends string>(
         );
       if (vehicle.brake !== undefined)
         travels[vehicle.brake.link] = press(vehicle.brake, -gain, standing);
-      return travels;
+      return { root, links: {}, travels };
     },
     cycles: wheels.cycles,
     instants: [],

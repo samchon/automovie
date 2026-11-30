@@ -143,15 +143,13 @@ export namespace AutoMovieMotionHumanClearance {
    * (`AutoMovieEngineMotionChain.reach`, FABRIK, Aristidou and Lasenby 2011),
    * so the joints turn as little as the reach needs. Each restoration is
    * measured again, up to `ROUNDS` times. A posture already clear is left as
-   * it is, so the modifier changes nothing where nothing is broken. Skill and
-   * seed change nothing.
+   * it is, so the modifier moves a part only where a margin needs restoring.
    *
-   * A margin given as the law's skill range is read once for the occurrence
-   * (`AutoMovieMotionHumanVariation.quantity`, reported in the part's
-   * `variations`), so a novice keeps more clearance than an elite. Where the
-   * drawn margin cannot be kept but the nominal one (the range at the skill,
-   * with no draw) is, the posture keeps what it reached, so no refusal depends
-   * on the seed.
+   * A measured range in metres sets the minimum at the performer's proficiency.
+   * The seed can choose a larger target, recorded in `variations`. First the
+   * free joints restore every subject's minimum. If they cannot also reach the
+   * larger target, they keep the first posture. The seed cannot lower the
+   * minimum or cause a refusal.
    *
    * The modifier declares the channels its chains write (`trunk` for the
    * spine, `head` for the neck and the head, a leg for its thigh and below),
@@ -274,34 +272,40 @@ export namespace AutoMovieMotionHumanClearance {
       )
         ? margin("clearance.partner")
         : undefined;
-    // A law's skill range is read once for the occurrence (a novice keeps
-    // more); its nominal value, the range at the skill with no draw, is what
-    // a refusal judges, so no refusal depends on the seed.
+    // The nominal value sets the minimum. A draw can only ask for extra room.
     const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
-    const stated: { kept: number; nominal: number } | undefined =
+    const stated: IKeptMargin | undefined =
       props.margin === undefined
         ? undefined
         : typeof props.margin === "number"
-          ? { kept: props.margin, nominal: props.margin }
-          : ((range: IAutoMovieMotionHumanVariation.IRange) => {
+          ? { preferred: props.margin, minimum: props.margin }
+          : ((range: IAutoMovieMotionHumanVariation.IRange): IKeptMargin => {
               const drawn: IAutoMovieMotionHumanVariation.IQuantified =
                 AutoMovieMotionHumanVariation.quantity(context, { range });
               const { scatter: _scatter, ...still } = range;
-              variations.push(drawn.use);
-              return {
-                kept: drawn.value,
-                nominal: AutoMovieMotionHumanVariation.quantity(context, {
-                  range: still,
-                }).value,
-              };
+              const minimum: number = AutoMovieMotionHumanVariation.quantity(
+                context,
+                { range: still },
+              ).value;
+              const preferred: number = Math.max(minimum, drawn.value);
+              variations.push({ ...drawn.use, value: preferred });
+              return { preferred, minimum };
             })(props.margin);
     const margins: readonly IKeptMargin[] = props.subjects.map(
       (subject: IAutoMovieMotionHumanClearance.Subject): IKeptMargin => {
         if (stated !== undefined) return stated;
         const value: number = subject.type === "performer" ? partner! : general!;
-        return { kept: value, nominal: value };
+        return { preferred: value, minimum: value };
       },
     );
+    const minimum: readonly number[] = margins.map(
+      (target: IKeptMargin): number => target.minimum,
+    );
+    const preferred: readonly number[] | undefined = margins.some(
+      (target: IKeptMargin): boolean => target.preferred > target.minimum,
+    )
+      ? margins.map((target: IKeptMargin): number => target.preferred)
+      : undefined;
     const modifier: IAutoMovieMotionHumanModifier = {
       name: `clearance.keep ${props.parts.join(" ")}`,
       stage: "clear",
@@ -326,7 +330,8 @@ export namespace AutoMovieMotionHumanClearance {
         kept(
           context,
           props.subjects,
-          margins,
+          minimum,
+          preferred,
           chains,
           scope,
           write.posture,
@@ -341,8 +346,8 @@ export namespace AutoMovieMotionHumanClearance {
   }
 
   /**
-   * The most restorations `keep` makes at one second before it refuses: each
-   * is measured again, and a margin still broken after these refuses.
+   * The most restorations `keep` tries for each target at one second. A
+   * minimum still broken after these attempts is refused.
    */
   export const ROUNDS: number = 8;
 }
@@ -358,12 +363,23 @@ interface IKeptChain {
 }
 
 /*
- * A subject's margin, metres: the one kept, and the nominal one a refusal
- * judges (equal unless a skill range drew the kept one).
+ * The preferred and minimum distances to a subject, metres.
  */
 interface IKeptMargin {
-  kept: number;
-  nominal: number;
+  preferred: number;
+  minimum: number;
+}
+
+interface IRestored {
+  success: true;
+  posture: IAutoMovieMotionHumanPosture;
+}
+
+interface IStopped {
+  success: false;
+  part: AutoMovieHumanoidBone;
+  short: number;
+  reason: "held" | "gradient" | "budget";
 }
 
 /*
@@ -397,7 +413,8 @@ const SHIFT: number = 1e-4;
 function kept(
   context: IAutoMovieMotionHumanActionContext,
   subjects: readonly IAutoMovieMotionHumanClearance.Subject[],
-  margins: readonly IKeptMargin[],
+  minimum: readonly number[],
+  preferred: readonly number[] | undefined,
   chains: readonly IKeptChain[],
   scope: IKeptScope,
   posture: IAutoMovieMotionHumanPosture,
@@ -414,14 +431,65 @@ function kept(
           ? null
           : motionHumanClearanceSubjects.framed(context, subject, film),
     );
+  const safe: IRestored | IStopped = restore(
+    context.body,
+    subjects,
+    others,
+    minimum,
+    chains,
+    scope,
+    posture,
+  );
+  if (!safe.success) {
+    const short: string = (1000 * safe.short).toFixed(1);
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "parts",
+      value: safe.part,
+      reason: `at ${seconds.toFixed(3)} s the ${safe.part} is ${short} mm inside its minimum clearance. ${
+        safe.reason === "held"
+          ? "A goal holds the leg in place."
+          : safe.reason === "gradient"
+            ? "The part has no separating direction at that posture."
+            : "The correction budget was spent within the joint ranges."
+      }`,
+      fix: "place the body or the subject farther apart in the act, or narrow the margin",
+    });
+  }
+  if (preferred === undefined) return safe.posture;
+  const extra: IRestored | IStopped = restore(
+    context.body,
+    subjects,
+    others,
+    preferred,
+    chains,
+    scope,
+    safe.posture,
+  );
+  return extra.success ? extra.posture : safe.posture;
+}
+
+/*
+ * Restore every pair to the given margin. An unresolved pair is returned to
+ * the caller, which accepts an optional target only after every pair clears.
+ */
+function restore(
+  body: IAutoMovieMotionHumanActionContext["body"],
+  subjects: readonly IAutoMovieMotionHumanClearance.Subject[],
+  others: readonly (readonly IAutoMovieMotionHumanColliders.IFramed[] | null)[],
+  margins: readonly number[],
+  chains: readonly IKeptChain[],
+  scope: IKeptScope,
+  posture: IAutoMovieMotionHumanPosture,
+): IRestored | IStopped {
   let now: IAutoMovieMotionHumanPosture = posture;
   for (let round: number = 0; ; ++round) {
     // Only the bones measured and moved are fitted and posed.
     const own: readonly IAutoMovieMotionHumanColliders.IPlaced[] = scope.place(
       poseBones(
-        context.body,
+        body,
         resolveHumanPosture.seeded(
-          context.body,
+          body,
           now,
           undefined,
           {},
@@ -438,7 +506,6 @@ function kept(
           segments: readonly IAutoMovieMotionHumanColliders.IPlaced[];
           against: readonly IAutoMovieMotionHumanColliders.IFramed[];
           short: number;
-          nominal: number;
         }
       | undefined;
     for (const chain of chains) {
@@ -458,35 +525,27 @@ function kept(
               subject.bones.includes(placed.bone),
           );
         const distance: number = least(segments, against);
-        const short: number = margins[j]!.kept - distance;
+        const short: number = margins[j]! - distance;
         if (short > SHIFT && (worst === undefined || short > worst.short))
           worst = {
             chain,
             segments,
             against,
             short,
-            nominal: margins[j]!.nominal - distance,
           };
       }
     }
-    if (worst === undefined) return now;
+    if (worst === undefined) return { success: true, posture: now };
     const held: boolean =
       worst.chain.limb !== undefined &&
       now.limbs[worst.chain.limb] !== undefined;
-    if (round >= AutoMovieMotionHumanClearance.ROUNDS || held) {
-      // A drawn margin beyond what can be kept falls back to the nominal one,
-      // which alone decides a refusal.
-      if (worst.nominal <= SHIFT) return now;
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "parts",
-        value: worst.chain.part,
-        reason: held
-            ? `at ${seconds.toFixed(3)} s the ${worst.chain.part} lies ${(1000 * worst.nominal).toFixed(1)} mm inside its margin, and its leg is held by the act's goal, which moving it would break`
-            : `at ${seconds.toFixed(3)} s the ${worst.chain.part} stays ${(1000 * worst.nominal).toFixed(1)} mm inside its margin at every pose its joints' ranges allow`,
-        fix: "place the body or the subject farther apart in the act, or narrow the margin",
-      });
-    }
+    if (round >= AutoMovieMotionHumanClearance.ROUNDS || held)
+      return {
+        success: false,
+        part: worst.chain.part,
+        short: worst.short,
+        reason: held ? "held" : "budget",
+      };
     // The direction that opens the gap fastest: the distance's gradient under
     // a rigid shift of the part, by central differences.
     const shifted = (axis: IAutoMovieVector3, sign: number): number =>
@@ -510,10 +569,16 @@ function kept(
       y: shifted(Y, 1) - shifted(Y, -1),
       z: shifted(Z, 1) - shifted(Z, -1),
     };
-    if (AutoMovieEngineVector3.length(gradient) === 0) return now;
+    if (AutoMovieEngineVector3.length(gradient) === 0)
+      return {
+        success: false,
+        part: worst.chain.part,
+        short: worst.short,
+        reason: "gradient",
+      };
     const away: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(gradient);
     const placed: motionHumanChain.IPlaced = motionHumanChain.place(
-      context.body,
+      body,
       worst.chain.prepared,
       now,
     );
@@ -534,7 +599,7 @@ function kept(
       solver: KEEP_SOLVER,
     });
     now = motionHumanChain.write(
-      context.body,
+      body,
       worst.chain.prepared,
       now,
       placed,

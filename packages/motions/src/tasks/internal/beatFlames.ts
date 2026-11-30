@@ -1,57 +1,28 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionClock,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanFirefight,
-  IAutoMovieMotionHumanHeld,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionPropHold,
-  IAutoMovieQuaternion,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { BeatFlamesData } from "./BeatFlamesData";
-import { beatFlamesBeats } from "./beatFlamesBeats";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
- * Beat flames on a lying partner with a held cloth: a wet sack or a flapper
- * brought down flat on the burning region again and again, smothering it.
- * Register as `beatFlames`.
- *
- * The cloth rides the hand that holds it, so its working `face` lies at a fixed
- * lever from the wrist; the wrist holds the attitude that lays the face flat on
- * the region, its normal turned the least way from where the hand held it
- * against the region's, and brings the face down to `CLEAR` above the region's
- * surface along its outward normal, then raises it `RAISE` above and back down,
- * `count` times on a `BEAT` each (`beatFlamesBeats`), reaching the first in the
- * transport movement time. The region is read where the partner lies at the
- * start. Events: `strokeStart` at the first beat, `strokeEnd` after the last.
- *
- * The trunk leans in over the partner as far as the beats need
- * (`HumanTrunkPose`). Refusals: a hand that does not hold the cloth, a cloth
- * without a `face`, a non-positive whole count, and a region beyond the arm at
- * every hinge the hips' range allows.
- */
 export const beatFlames: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFirefight.IBeatFlames> =
-  {
+  AutoMovieMotionHumanAuthoring.law({
     name: "beatFlames",
     interrupts: {
       any: [
@@ -63,158 +34,147 @@ export const beatFlames: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFir
       ],
     },
     plan,
-  };
+  });
 
-/*
- * Admit the cloth and the region, then beat.
- */
+// Staging values pending measured times and cloth excursions for this drill.
+const HALF_BEAT: number = 0.3;
+const RAISE: number = 0.3;
+const CLEAR: number = 0.02;
+const COUNT: number = 4;
+
 function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IBeatFlames>,
-): IAutoMovieMotionHumanActionPlan {
-  const p: IAutoMovieMotionHumanFirefight.IBeatFlames = context.params;
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const { prop, partner, region } = context.params;
+  const count: number = Math.round(context.params.count ?? COUNT);
+  if (count < 1)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "count",
+      value: count,
+      reason: "beats are a positive whole count",
+      fix: "give a whole number of beats, at least one",
+    });
   const side: AutoMovieHumanSide =
-    context.entry.holds.left === p.prop ? "left" : "right";
-  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
-    context,
-    side,
-    p.prop,
-  );
-  const frame: IAutoMovieRigidTransform = context
-    .prop(p.prop)
-    .frame(context.entry.seconds);
-  const region: ReturnType<typeof context.aim> = context.aim(
-    { kind: "person", subject: p.partner, region: p.region },
-    context.start,
-  );
-  // The hand's attitude that lays the cloth's face flat on the region: the
-  // face's outward normal turned, the least way, against the region's.
-  const entry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      frame.rotation,
-      AutoMovieEngineQuaternion.inverse(held.frame.rotation),
-    ),
-  );
-  const working: IAutoMovieMotionHumanHeld.IPointResult = motionHumanHeld.point(
-    held,
-    "face",
-  );
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineMath.rotationBetween(
-        AutoMovieEngineQuaternion.rotateVector(entry, working.direction),
-        AutoMovieEngineVector3.scale(region.normal, -1),
-      ),
-      entry,
-    ),
-  );
-  const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    HumanHand.offset(context.body, side, "grip").point,
-    working.point,
-  );
-  const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    contact,
-  );
-  const beats: beatFlamesBeats.IBeats = beatFlamesBeats(p.count, region);
-  const count: number = beats.count;
-  const down: IAutoMovieVector3 = beats.down;
-  const up: IAutoMovieVector3 = beats.up;
-  // Kneeling over a lying partner, the trunk leans in as far as the beats
-  // need (`HumanTrunkPose`).
-  const forward: number = HumanTrunkPose.least(
-    context,
-    [down, up].map(
-      (point: IAutoMovieVector3): HumanTrunkPose.IWrist => ({
-        side,
-        point: AutoMovieEngineVector3.subtract(point, lever),
-        rotation,
-      }),
-    ),
-  );
-  const tempo: number = context.tempo ?? 1;
-  const clock: IAutoMovieMotionClock = motionClock.phrase({
-    prepare:
-      tempo *
-      motionHumanTiming.transport(
-        AutoMovieEngineVector3.distance(up, frame.position),
-      ),
-    attack: tempo * BeatFlamesData.BEAT * count,
-    retract:
-      tempo *
-      motionHumanTiming.transport(
-        AutoMovieEngineVector3.distance(up, frame.position),
-      ),
-  });
-  const ready: number = clock.at("strokeStart");
-  const done: number = clock.at("strokeEnd");
-  // Each beat starts raised, comes down to the region at its middle and rises.
-  function face(seconds: number): IAutoMovieVector3 {
-    return beats.at((seconds - ready) / (done - ready));
-  }
-  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    context.body,
-    context.entry.posture,
-    side,
-  );
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
-    context,
-    clock.duration,
-  );
-  const free: HumanTrunkPose.IHanging = HumanTrunkPose.hang(
-    context.body,
-    context.entry.pose,
-    side === "left" ? "right" : "left",
-  );
-  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base: {
-      ...HumanTrunkPose.moving(base, forward),
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const posture: IAutoMovieMotionHumanPosture = HumanTrunkPose.lean(
-          context.body,
-          base.posture(seconds),
-          forward *
-            clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-          // The free arm hangs plumb as the trunk leans over it.
-          [free],
-        );
-        return { ...posture, joints: { ...posture.joints, ...kept.fingers } };
-      },
+    context.entry.holds.left === prop ? "left" : "right";
+  const face: IAutoMovieMotionHumanEffector = {
+    type: "held",
+    prop,
+    site: "face",
+  };
+  const surface: IAutoMovieMotionFrameTarget = {
+    type: "world",
+    transform: AutoMovieMotionHumanFrame.at(context, {
+      target: { type: "site", entity: partner, site: region },
+      seconds: 0,
+    }),
+  };
+  const lower: IAutoMovieMotionFrameTarget = {
+    type: "offset",
+    of: surface,
+    transform: {
+      position: { x: 0, y: CLEAR, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
     },
-    clock,
-    primitives: [
-      AutoMovieMotionHumanArm.carried({
-        body: context.body,
+  };
+  const upper: IAutoMovieMotionFrameTarget = {
+    type: "offset",
+    of: lower,
+    axes: "world",
+    transform: {
+      position: { x: 0, y: RAISE, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
+  };
+  const inHand: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.relative(
+    context,
+    {
+      target: { type: "site", entity: prop, site: "face" },
+      in: { type: "link", link: `${side}Hand` },
+      seconds: 0,
+    },
+  );
+  const low: IAutoMovieMotionHumanEffectorGoal = {
+    effector: face,
+    target: lower,
+    align: "contact",
+    freedom: {
+      type: "slab",
+      normal: AutoMovieEngineQuaternion.rotateVector(inHand.rotation, {
+        x: 0,
+        y: 1,
+        z: 0,
+      }),
+    },
+  };
+  const high: IAutoMovieMotionHumanEffectorGoal = { ...low, target: upper };
+  const movement: IAutoMovieMotionHumanPhases.ITransport = {
+    type: "transport",
+    reach: AutoMovieMotionHumanReach.measure(context, {
+      limb: side === "left" ? "leftArm" : "rightArm",
+      side,
+      target: upper,
+      seconds: 0,
+      effector: face,
+    }).travel,
+  };
+  const repeated: IAutoMovieMotionHumanPhases.IPhase<string>[] =
+    count === 1
+      ? []
+      : [
+          {
+            name: "firstBeat",
+            length: 2 * HALF_BEAT * (count - 1),
+            event: false,
+          },
+        ];
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "prepare", length: movement, event: false },
+        { name: "strokeStart", length: HALF_BEAT },
+        ...repeated,
+        { name: "lastBeat", length: HALF_BEAT, event: false },
+        { name: "strokeEnd", length: movement },
+      ],
+    });
+  const strokes: IAutoMovieMotionHumanReach.Stage<string>[] =
+    count === 1
+      ? [{ type: "goal", goal: low, at: "lastBeat" }]
+      : [
+          {
+            type: "stroke",
+            // Anchor each cycle at the fixed lower goal; scatter can only shorten
+            // the free raise. It cannot move the face through the body.
+            stroke: { type: "between", from: low, to: high },
+            count: count - 1,
+            at: "firstBeat",
+            until: "lastBeat",
+          },
+        ];
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
         side,
-        from: 0,
-        to: clock.duration,
-        span: { start: 0, ready, relax: done, end: clock.duration },
-        // The whole clock is the law's own, lengthened by a slower tempo.
-        together: AutoMovieMotionHumanArm.together(
-          context.handover,
-          true,
-          context.tempo,
-        ),
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
-        weight: (seconds: number): number =>
-          clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-        goal: (
-          _posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
-        ): IAutoMovieHumanLimbGoal => ({
-          point: AutoMovieEngineVector3.subtract(face(seconds), lever),
-          rotation,
-          contact,
-          bend,
-        }),
+        recourse: ["lean"],
+        stages: [
+          { type: "goal", goal: high, at: "strokeStart" },
+          ...strokes,
+          { type: "goal", goal: high, at: "strokeEnd" },
+        ],
+        back: "end",
+      }),
+      AutoMovieMotionHumanCustody.carry(context, {
+        phases,
+        prop,
+        sides: [side],
+        from: "start",
+        to: "end",
       }),
     ],
-    contact: "strokeStart",
-  });
-  return {
-    ...composed,
-    hands: [side],
-    contacts: [...composed.contacts, motionHumanHeld.grip(held)],
-    holds: [...(composed.holds ?? []), { ...kept, from: 1 }],
+    decisive: "strokeStart",
   };
 }

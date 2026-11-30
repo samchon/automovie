@@ -208,6 +208,7 @@ export namespace walkSteps {
         distance: D,
         share: input.swing ?? 0.8,
         period: (seconds: number): number => input.period(seconds),
+        ...(input.gait?.called === true ? { called: true } : {}),
         lead: rolled,
         entrySpeed,
       },

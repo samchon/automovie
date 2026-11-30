@@ -6,6 +6,7 @@ import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffec
 import type { IAutoMovieMotionHumanGaze } from "./IAutoMovieMotionHumanGaze";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
@@ -158,9 +159,11 @@ export namespace IAutoMovieMotionHumanLook {
 
     /**
      * The roll at the influence's full weight, degrees of lateral flexion,
-     * positive toward the performer's left shoulder.
+     * positive toward the performer's left shoulder. A number fixes the roll.
+     * A range uses the performer's proficiency and that range's optional
+     * seeded scatter, with `unit: "degrees"`.
      */
-    roll: number;
+    roll: number | IAutoMovieMotionHumanVariation.IRange;
   }
 
   /**

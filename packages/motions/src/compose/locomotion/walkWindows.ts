@@ -16,9 +16,7 @@ export function walkWindows(
   steps: IAutoMovieMotionHumanWalkSteps.IPlan,
 ): IWindows {
   const duration: number = steps.duration;
-  const events: IAutoMovieMotionEvent[] = [];
-  for (const event of steps.events)
-    events.push({ name: event.name, share: event.seconds / duration });
+  const events: IAutoMovieMotionEvent[] = walkWindows.events(steps);
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   for (const stance of steps.stances) {
     const part: OfPart = stance.side === "left" ? "leftFoot" : "rightFoot";
@@ -67,6 +65,19 @@ export function walkWindows(
  * there, never as fixed.
  */
 export namespace walkWindows {
+  // Cadence fitting reads only the gait's named times. Contact scans are
+  // done once on the final footprint plan.
+  export function events(
+    steps: IAutoMovieMotionHumanWalkSteps.IPlan,
+  ): IAutoMovieMotionEvent[] {
+    return steps.events.map(
+      (event): IAutoMovieMotionEvent => ({
+        name: event.name,
+        share: event.seconds / steps.duration,
+      }),
+    );
+  }
+
   /*
    * The spacing, seconds, at which a stance is read for its spin: half a frame
    * at 60 frames a second.

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionCourse,
+  IAutoMovieMotionPose,
   IAutoMovieMotionVehicleDrive,
-  IAutoMovieRigidTransform,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
@@ -27,12 +27,14 @@ export function driveDifferential<Link extends string>(
     props.course,
   );
   return {
-    root: (state: IAutoMovieMotionCourse.IState): IAutoMovieRigidTransform =>
-      vehicleRide.rigid(state.placement),
-    travels: (
-      _state: IAutoMovieMotionCourse.IState,
+    pose: (
+      state: IAutoMovieMotionCourse.IState,
       seconds: number,
-    ): Partial<Record<Link, number>> => wheels.spins(seconds),
+    ): IAutoMovieMotionPose<Link> => ({
+      root: vehicleRide.rigid(state.placement),
+      links: {},
+      travels: wheels.spins(seconds),
+    }),
     cycles: wheels.cycles,
     instants: [],
     analytic: true,

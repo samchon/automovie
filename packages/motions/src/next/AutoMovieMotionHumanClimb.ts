@@ -23,8 +23,8 @@ import { climbStairs as climbStairsLaw } from "../terrain/internal/climbStairs";
  *   a swing to a named landing (`planRope`).
  * - `treeClimb`: Climbing a tree by its lower branches, sitting astride one and
  *   climbing down or dropping from the lowest (`planTreeClimb`).
- * - `wallClimbSupport`: Build the stances for `AutoMovieMotionHumanChain.support` from a route
- *   on fixed wall holds.
+ * - `wallClimbSupport`: Build the stances for `AutoMovieMotionHumanChain.support`
+ *   from a route on fixed wall holds.
  *
  * Use the matching input from `@automovie/interface`:
  * `IAutoMovieMotionHumanClimbLadder.IParams`,
@@ -77,27 +77,38 @@ export namespace AutoMovieMotionHumanClimb {
    *
    * The steps are `AutoMovieMotionHumanStep.climb`'s: each foot on the middle
    * of its tread, each swing clearing every nosing, the pelvis as high as both
-   * legs reach, the trunk inclined forward going up and by a walk's
-   * inclination going down, at 90 steps a minute scaled by the square root of
-   * the hip height (Mian, Narici, Minetti and Baltzopoulos 2007, Gait Posture
-   * 26:463; Alexander 1984), timed by `AutoMovieMotionHumanStep.climbing` and
-   * varied by the manner's tempo. The clearance, the edge margin, the swing's
-   * share of a step, the ascent lean, the settle and the first nosing's
-   * distance are the `stairs.clearance`, `stairs.edge`, `stairs.swingShare`,
-   * `stairs.lean`, `stairs.settle` and `stairs.start` defaults. Events:
-   * `toeOff<n>` and `treadContact<n>` per step, numbered from 1, and `arrived`
-   * when the last foot lands. A foot on a tread bears on the prop `on` names,
-   * or on the fixed floor frame when no prop is named. An optional handrail
-   * names the gripping hand and a bar on the fixed stair prop; the grip bears
-   * along that axis, then releases before the final stance. A following walk
-   * can turn on the landing.
+   * legs reach, the trunk inclined forward going up and by a walk's inclination
+   * going down, at 90 steps a minute scaled by the square root of the hip
+   * height (Mian, Narici, Minetti and Baltzopoulos 2007, Gait Posture 26:463;
+   * Alexander 1984), timed by `AutoMovieMotionHumanStep.climbing` and varied by
+   * the manner's tempo. The clearance, the edge margin, the swing's share of a
+   * step, the ascent lean, the settle and the first nosing's distance are the
+   * `stairs.clearance`, `stairs.edge`, `stairs.swingShare`, `stairs.lean`,
+   * `stairs.settle` and `stairs.start` defaults. Events: `toeOff<n>` and
+   * `treadContact<n>` per step, numbered from 1, and `arrived` when the last
+   * foot lands. A foot on a tread bears on the prop `on` names, or on the fixed
+   * floor frame when no prop is named. An optional handrail names the gripping
+   * hand and a bar on the fixed stair prop; the grip bears along that axis,
+   * then releases before the final stance. A following walk can turn on the
+   * landing.
    */
   export const climbStairs: typeof climbStairsLaw = climbStairsLaw;
 
   /**
-   * Crossings on an anchored rope: a hand-over-hand climb with a foot lock, a
-   * rappel or fast-rope descent, a hanging or monkey-crawl traverse and a swing
-   * to a named landing (`planRope`). Register `HumanRope.rope` to use it.
+   * Registers `rope.rope` to climb, descend, traverse, or swing on a fixed
+   * rope's named `bar` affordance. Use `IAutoMovieMotionHumanRope.IParams` from
+   * `@automovie/interface` to select the motion.
+   *
+   * Climbing and traversing use `rope.beat` seconds per move, scaled by the
+   * performer's manner while keeping the holds on the rope. Traversing measures
+   * `along` in metres along the bar. A monkey crawl reports `turn` before the
+   * two foot hooks. A swing uses the pendulum and flight clock, which holds
+   * `release` and `touchdown` fixed at every skill and seed.
+   *
+   * The rope must reach the declared climb or track. Correct `rise` or `along`,
+   * or stage a longer fixed `line` affordance, if those parameters are refused.
+   * A swing whose tangent flight cannot reach the named landing is refused on
+   * `landing`. Move its fixed surface within reach.
    */
   export import rope = HumanRopeLaw;
 
@@ -109,20 +120,20 @@ export namespace AutoMovieMotionHumanClimb {
   export import treeClimb = HumanTreeClimbLaw;
 
   /**
-   * Build the stances for `AutoMovieMotionHumanChain.support` from a route on fixed wall
-   * holds. Each stance owns at least three distinct holds. Releasing one foot
-   * before the other takes its hold stages a swap without sharing a contact
-   * point. Hand targets locate the grip socket and foot targets locate the
-   * toes. Quaine and Martin measured the change from four contacts to three in
-   * _A biomechanical study of equilibrium in sport rock climbing_ (1999, DOI
+   * Build the stances for `AutoMovieMotionHumanChain.support` from a route on
+   * fixed wall holds. Each stance owns at least three distinct holds. Releasing
+   * one foot before the other takes its hold stages a swap without sharing a
+   * contact point. Hand targets locate the grip socket and foot targets locate
+   * the toes. Quaine and Martin measured the change from four contacts to three
+   * in _A biomechanical study of equilibrium in sport rock climbing_ (1999, DOI
    * 10.1016/S0966-6362(99)00024-7). The support planner owns contact placement,
    * timing and reach refusals. Finger closure and wall contact forces are
    * outside the point fit.
    *
    * @param route The starting holds and the ordered one-limb changes.
    * @returns The support parameters for the route.
-   * @throws {AutoMovieMotionHumanRefusal} If two limbs claim one hold or an explicit release
-   *   would leave fewer than three assignments.
+   * @throws {AutoMovieMotionHumanRefusal} If two limbs claim one hold or an
+   *   explicit release would leave fewer than three assignments.
    */
   export const wallClimbSupport: typeof wallClimbSupportLaw =
     wallClimbSupportLaw;

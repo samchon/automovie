@@ -30,7 +30,8 @@ import { requireHatHand } from "./requireHatHand";
  * back where it sat, worn on the head again from there (the grip's `place`, a
  * wear at the hat's own seated offset on the head); the arm then returns.
  * The reach is aimed at the brim's width; the lift and the reseat each take
- * half a beat, and the hand lets go as the hat is seated.
+ * the free-space movement time of the lift's height, and the hand lets go as
+ * the hat is seated.
  *
  * Events: `strokeStart` as the grip closes, `stroke` at the lift's top,
  * `strokeEnd` and `relax` as the hat is seated and the hand lets go; `stroke`
@@ -64,12 +65,6 @@ export const tipHat: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTipHat>
     plan: planTipHat,
   });
 
-/*
- * The lift and the reseat, each half a beat of a wave's swing, seconds
- * (provisional, missing: a measured timing of a hat tip).
- */
-const HALF_LIFT: number = 0.2;
-
 function planTipHat(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTipHat>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
@@ -97,12 +92,13 @@ function planTipHat(
     context,
     { target: { type: "root", entity: params.prop }, seconds: 0 },
   );
+  const lift: number = context.body.measure.headRadius / 3;
   const lifted: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: {
       position: AutoMovieEngineVector3.add(seated.position, {
         x: 0,
-        y: context.body.measure.headRadius / 3,
+        y: lift,
         z: 0,
       }),
       rotation: seated.rotation,
@@ -126,8 +122,10 @@ function planTipHat(
           length: { type: "aimed", reach, target: width },
           event: false,
         },
-        { name: "strokeStart", length: HALF_LIFT },
-        { name: "stroke", length: HALF_LIFT },
+        // The lift and the reseat each take the free-space movement time of
+        // the lift's height, varied by the performer through the phases.
+        { name: "strokeStart", length: { type: "transport", reach: lift } },
+        { name: "stroke", length: { type: "transport", reach: lift } },
         { name: "relax", length: { type: "transport", reach } },
       ],
       names: { relax: "strokeEnd" },

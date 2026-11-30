@@ -15,7 +15,6 @@ import type {
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
-  IAutoMovieMotionManner,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,9 +22,7 @@ import type {
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { motionManner } from "../../compose/internal/motionManner";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
@@ -36,6 +33,7 @@ import { BackToBackData } from "./BackToBackData";
 import { backToBackLoad } from "./backToBackLoad";
 import { backToBackTogether } from "./backToBackTogether";
 import { kissBody } from "./kissBody";
+import { touchClock } from "./touchClock";
 
 /*
  * Lean back against a seated partner's back. Each of the two reads its own and
@@ -200,22 +198,14 @@ function planBackToBack(
   }
   const pitch: number = gap(0) <= short ? 0 : hi;
 
-  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-    context,
-    p.manner,
-  );
   const approach: number = motionHumanTiming.transport(
     AutoMovieEngineVector3.distance(mine, meet),
   );
-  const clock: IAutoMovieMotionClock = motionManner.time(
-    motionClock.phrase({
-      prepare: approach,
-      attack: 0,
-      hold: p.hold,
-      retract: approach,
-    }),
-    modifiers,
-  );
+  const clock: IAutoMovieMotionClock = touchClock.phrase(context, {
+    reach: approach,
+    hold: p.hold,
+    manner: p.manner,
+  });
   const duration: number = clock.duration;
 
   // Leaning and sitting up together with the partner's own lean.

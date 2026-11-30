@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { HUMAN_GAIT_HURRY } from "../../compose/locomotion/HUMAN_GAIT_HURRY";
 import { HUMAN_GAIT_STROLL } from "../../compose/locomotion/HUMAN_GAIT_STROLL";
 import { HUMAN_GAIT_SWAGGER } from "../../compose/locomotion/HUMAN_GAIT_SWAGGER";
@@ -114,14 +115,14 @@ export namespace HumanGait {
    * the same for every marcher), and the arm's swing. TC 3-21.5 gives the arm 9
    * inches to the front and 6 to the rear of the trouser seam, about 17 degrees
    * each way on a 0.65 m arm (unverified in the current edition); the elbow
-   * nearly straight is provisional, and so is the half of a walk's step-to-step
-   * unevenness a drill keeps.
+   * nearly straight is provisional. A called drill keeps its count without
+   * free step-to-step unevenness.
    */
   export const MARCH: Readonly<IMARCHItem> = {
     cadence: 120,
     step: 0.762,
     arms: { shoulder: 17, elbow: 10, swing: 0 },
-    unevenness: 0.5,
+    unevenness: 0,
   };
 
   /*
@@ -400,12 +401,17 @@ export namespace HumanGait {
               ((to.x - from.x) / way) * aside,
           });
         }
-        return walk.locomote(
+        return AutoMovieMotionHumanStep.gait(
           {
             ...context,
             params: { ...context.params, ...(count === 0 ? {} : { via }) },
           },
-          { ...walk.walking(DRUNK.froude), unevenness: DRUNK.unevenness },
+          {
+            gait: {
+              ...walk.walking(DRUNK.froude),
+              unevenness: DRUNK.unevenness,
+            },
+          },
         );
       },
     };

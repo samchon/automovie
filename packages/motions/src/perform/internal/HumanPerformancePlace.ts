@@ -119,6 +119,7 @@ export namespace HumanPerformancePlace {
       family,
       person.skill,
     );
+    const styleSeed: string | undefined = person.performer.style?.seed;
 
     // The parameter through which this action named an id, so a refusal of a
     // missing performer, prop or anchor points at what the author wrote.
@@ -295,6 +296,7 @@ export namespace HumanPerformancePlace {
       body,
       params: params as never,
       skill,
+      ...(styleSeed === undefined ? {} : { styleSeed }),
       ...(person.performer.attributes === undefined
         ? {}
         : { attributes: person.performer.attributes }),

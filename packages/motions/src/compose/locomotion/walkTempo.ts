@@ -260,6 +260,7 @@ function makeClock(
     if (seconds <= steps[0]!.plan) return seconds;
     if (seconds >= end.plan) return end.film + (seconds - end.plan);
     const step: (typeof steps)[number] = steps[within("plan", seconds)]!;
+    if (seconds === step.plan) return step.film;
     let low: number = 0;
     let high: number = 1;
     for (let i: number = 0; i < 40; ++i) {

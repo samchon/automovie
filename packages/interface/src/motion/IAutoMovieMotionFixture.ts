@@ -3,10 +3,12 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionCourse } from "./IAutoMovieMotionCourse";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
+import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
 
 /**
  * Data contracts of the fixture laws (`AutoMovieMotionFixture`): a running
- * escalator or moving walkway, a pumped swing, and an elevator's trips.
+ * escalator or moving walkway, a pumped swing, a rocked seesaw, a pushed
+ * turntable, and an elevator's trips.
  *
  * A fixture stays where it is installed; its plan moves its links. Every length
  * is metres, every angle degrees and every second a film second, in the
@@ -151,6 +153,79 @@ export namespace IAutoMovieMotionFixture {
 
     /** The amplitude each pumped half swing adds, degrees, in `[0, 15)`. */
     increment: number;
+  }
+
+  /**
+   * A seesaw rocked by its riders' push-offs: the beam is held level while the
+   * riders sit, is let go so its front end drops to the ground, and each
+   * push-off drives the low end up until the other end lands.
+   */
+  export interface ISeesawProps<Link extends string = string> {
+    /** The seesaw's entity. */
+    entity: IAutoMovieEntity<Link>;
+
+    /** Its world placement. */
+    placement: IAutoMovieRigidTransform;
+
+    /**
+     * The revolute link the beam turns on: its value is the beam's angle,
+     * degrees, positive lowering the front end.
+     */
+    beam: Link;
+
+    /**
+     * The beam's angle with an end on the ground, degrees, in `(0, 90)`: the
+     * angle whose sine is the pivot height over half the beam. The beam's joint
+     * must admit both this angle and its negative.
+     */
+    limit: number;
+
+    /**
+     * The film second the beam, held level while the riders sit, is let go; its
+     * front end then drops to the ground over one rock.
+     */
+    settle: number;
+
+    /** Seconds one rock from end to end takes; positive. */
+    rock: number;
+
+    /**
+     * Film seconds of the push-offs, ascending, each at least one rock after
+     * the previous push-off or the release; the first raises the front end.
+     */
+    pushes: number[];
+  }
+
+  /**
+   * A turntable pushed round and let go, such as a playground roundabout: the
+   * disc follows the pusher's angle until the release, then coasts at the
+   * angular speed it had there.
+   */
+  export interface ITurntableProps<Link extends string = string> {
+    /** The turntable's entity. */
+    entity: IAutoMovieEntity<Link>;
+
+    /** Its world placement. */
+    placement: IAutoMovieRigidTransform;
+
+    /**
+     * The continuous link the disc turns on. Its value is the disc's unwrapped
+     * angle in degrees about the link's axis.
+     */
+    spindle: Link;
+
+    /**
+     * The angle the pusher drives the disc through while holding it, degrees: a
+     * profile of film seconds, such as a minimum-jerk run-up.
+     */
+    push: IAutoMovieMotionProfile;
+
+    /**
+     * The film second the pusher lets go, within the push's span; the disc then
+     * coasts at the push's angular speed there. Bearing friction over a take's
+     * few seconds is neglected.
+     */
+    release: number;
   }
 
   /** An elevator: a car on a hoistway and its doors, driven by trips. */

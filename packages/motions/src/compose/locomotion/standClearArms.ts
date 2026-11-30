@@ -13,7 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanDigitFit } from "../../posture/internal/HumanDigitFit";
+import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { HumanDigitReach } from "../../posture/internal/HumanDigitReach";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
@@ -168,12 +169,25 @@ function sinking(
       ),
     };
   }
-  return (side: AutoMovieHumanSide, abduction: number): boolean =>
-    HumanDigitFit.depth(
+  return (side: AutoMovieHumanSide, abduction: number): boolean => {
+    const bones: ReturnType<typeof poseBones> = poseBones(
       body,
-      poseBones(body, posed(side, abduction), prepared()),
-      side,
-    ) > 0;
+      posed(side, abduction),
+      prepared(),
+    );
+    // A positive witness answers the query. As in Godot's bounded
+    // GodotPhysicsDirectSpaceState3D::intersect_shape (MIT), later contacts
+    // cannot change that answer.
+    return (
+      HumanDigitReach.depthAt(
+        body,
+        bones,
+        HumanColliders.placed(body, bones),
+        side,
+        0,
+      ) > 0
+    );
+  };
 }
 
 /*

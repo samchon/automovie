@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanTrace,
@@ -42,7 +43,8 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * 2. The palm is on the path's start when the trace opens and on its end, at
  *    the drawn size, when it closes: the end is the start plus the size times
  *    the path's span in the frame's XZ plane, at the start's height. Both
- *    within the 1 cm the planner holds a goal to.
+ *    within the 1 cm the planner holds a goal to. During the trace the palm
+ *    keeps the preceding goal's downward-facing alignment.
  * 3. A trace window shorter than the path's time-optimal timing is refused
  *    with `parameter` on `stages[1].until`.
  * 4. A trace with no effector on it and no goal stage before it is refused
@@ -117,14 +119,14 @@ export async function test_motions_authoring_reach_trace(): Promise<void> {
       parts: [part],
     },
   );
-  function palm(seconds: number): IAutoMovieVector3 {
+  function palm(seconds: number): IAutoMovieMotionHumanHand.IFrame {
     return HumanHand.frame(
       body,
       poseBones(body, resolveHumanPosture(body, plan.posture(seconds))),
       "right",
       "palm",
       "relaxed",
-    ).point;
+    );
   }
   const last: IAutoMovieVector3 = path.points[path.points.length - 1]!;
   const end: IAutoMovieVector3 = {
@@ -134,8 +136,12 @@ export async function test_motions_authoring_reach_trace(): Promise<void> {
   };
   TestValidator.predicate(
     "the palm is on the path's start when the trace opens and on its drawn end when it closes",
-    AutoMovieEngineVector3.distance(palm(phases.at("trace")), origin) < 0.01 &&
-      AutoMovieEngineVector3.distance(palm(phases.at("back")), end) < 0.01,
+    AutoMovieEngineVector3.distance(palm(phases.at("trace")).point, origin) < 0.01 &&
+      AutoMovieEngineVector3.distance(palm(phases.at("back")).point, end) < 0.01,
+  );
+  TestValidator.predicate(
+    "the trace inherits the preceding goal's palm-down alignment",
+    palm((phases.at("trace") + phases.at("back")) / 2).normal.y < -0.8,
   );
 
   const hurried = laid(context, 0.02);

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionDrive,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
@@ -44,7 +45,10 @@ export async function drivenDoorState(
       [prop, box],
       actions.map((action: drivenDoorState.IAction) => ({
         ...action,
-        plan: { drives: action.drives },
+        plan: {
+          drives: action.drives,
+          ...(action.joints === undefined ? {} : { joints: action.joints }),
+        },
       })),
     );
   return { self, door: prop, box };
@@ -68,6 +72,9 @@ export namespace drivenDoorState {
 
     /** Its drives. */
     drives: IAutoMovieMotionPropDrive[];
+
+    /** The joints it drives through closed profiles; none when absent. */
+    joints?: IAutoMovieMotionDrive[];
   }
 
   /** The state and its props. */

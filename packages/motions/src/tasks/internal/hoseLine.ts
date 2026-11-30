@@ -1,4 +1,3 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -9,7 +8,6 @@ import type {
   IAutoMovieMotionHumanFirefight,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanVariation,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -22,6 +20,7 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { sweepEnds } from "./sweepEnds";
 
 /*
  * One member of a two-member hose team holding a charged line against its
@@ -160,8 +159,7 @@ function planHoseLine(
       ],
     });
   const lean: number =
-    (Math.atan(REACTION / 2 / (context.body.profile.mass * G)) * 180) /
-    Math.PI;
+    (Math.atan(REACTION / 2 / (context.body.profile.mass * G)) * 180) / Math.PI;
   const work: IAutoMovieMotionFrameTarget =
     p.target === undefined
       ? { type: "site", entity: p.prop, site: p.grip }
@@ -211,30 +209,8 @@ function nozzle(
   const side: AutoMovieHumanSide =
     context.entry.holds.left === p.prop ? "left" : "right";
   const free: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  // The target in the performer's own frame, swung half the span each way
-  // about the vertical through the performer: the sweep's two ends.
-  const root: IAutoMovieMotionFrameTarget = { type: "root" };
-  const fire: IAutoMovieVector3 = AutoMovieMotionHumanFrame.relative(context, {
-    target: AutoMovieMotionHumanFrame.of(context, { target: p.target }),
-    in: root,
-    seconds: 0,
-  }).position;
   const span: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: SPAN });
-  const end = (sign: number): IAutoMovieMotionFrameTarget => ({
-    type: "offset",
-    of: root,
-    transform: {
-      position: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          (sign * span.value) / 2,
-        ),
-        fire,
-      ),
-      rotation: AutoMovieEngineQuaternion.identity(),
-    },
-  });
   return [
     AutoMovieMotionHumanAuthoring.part({ variations: [span.use] }),
     AutoMovieMotionHumanReach.arm(context, {
@@ -247,7 +223,7 @@ function nozzle(
             type: "aim",
             effector: { type: "held", prop: p.prop, site: "tip" },
             axis: { x: 0, y: 1, z: 0 },
-            between: [end(1), end(-1)],
+            between: sweepEnds(context, p.target, span.value),
           },
           count: sweeps,
           at: "strokeStart",
@@ -310,20 +286,16 @@ function backup(
   phases: IAutoMovieMotionHumanPhases<string>,
 ): IAutoMovieMotionHumanAuthoring.IPart[] {
   const p: IAutoMovieMotionHumanFirefight.IHoseLine = context.params;
-  return (["left", "right"] as const).map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart =>
-      AutoMovieMotionHumanGrip.on(context, {
-        phases,
-        target: { type: "site", entity: p.prop, site: p.grip },
-        side,
-        grip: "power",
-        // The two hands share the grip's length, each at the middle of its
-        // half.
-        along: side === "left" ? 0.25 : 0.75,
-        at: "strokeStart",
-        release: "strokeEnd",
-        back: "end",
-        take: false,
-      }),
-  );
+  return [
+    AutoMovieMotionHumanGrip.together(context, {
+      phases,
+      target: { type: "site", entity: p.prop, site: p.grip },
+      grip: "power",
+      left: 0.75,
+      right: 0.25,
+      at: "strokeStart",
+      release: "strokeEnd",
+      back: "end",
+    }),
+  ];
 }

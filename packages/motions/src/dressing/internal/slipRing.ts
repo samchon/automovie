@@ -1,13 +1,23 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanSlipRing,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -18,6 +28,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SlipRingData } from "./SlipRingData";
+import { wardrobeHands } from "./wardrobeHands";
 
 /*
  * Slip a ring onto a partner's finger.
@@ -90,20 +101,51 @@ function planSlipRing(
     entity: params.partner,
     site: `${finger}Tip${Hand}`,
   };
+  const seated: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    context,
+    { target: seat, seconds: 0 },
+  );
+  const fingertip: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+    target: tip,
+    seconds: 0,
+  }).position;
+  const axial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    fingertip,
+    seated.position,
+  );
   const setback: number =
-    AutoMovieEngineVector3.distance(
-      AutoMovieMotionHumanFrame.at(context, { target: seat, seconds: 0 })
-        .position,
-      AutoMovieMotionHumanFrame.at(context, { target: tip, seconds: 0 })
-        .position,
-    ) + SlipRingData.LINE_UP;
+    AutoMovieEngineVector3.length(axial) + SlipRingData.LINE_UP;
+  const aligned: IAutoMovieMotionFrameTarget.IWorld = {
+    type: "world",
+    transform: {
+      position: seated.position,
+      rotation: fingerFrame(axial, seated.rotation),
+    },
+  };
+  const destination: IAutoMovieMotionHumanCustody.IWear = {
+    type: "wear",
+    on: seat,
+    offset: AutoMovieMotionHumanFrame.relative(context, {
+      target: aligned,
+      in: seat,
+      seconds: 0,
+    }),
+  };
   // The steadying palm under the partner's forearm, halfway along it.
-  const forearm: IAutoMovieMotionFrameTarget.ISegment = {
+  const segment: IAutoMovieMotionFrameTarget.ISegment = {
     type: "segment",
     entity: params.partner,
     link: `${hand}LowerArm`,
     share: 0.5,
-    face: "front",
+  };
+  const forearm: IAutoMovieMotionFrameTarget.ISegment = {
+    ...segment,
+    face: underside(
+      AutoMovieMotionHumanFrame.at(context, {
+        target: segment,
+        seconds: 0,
+      }).rotation,
+    ),
   };
 
   const ringReach: number = AutoMovieMotionHumanReach.measure(context, {
@@ -113,6 +155,10 @@ function planSlipRing(
     seconds: 0,
     effector: { type: "held", prop: params.prop, site: "wear" },
   }).travel;
+  const freedom: IAutoMovieMotionContactFreedom.ISlab | undefined = ringRoll(
+    context,
+    side,
+  );
   const steadyReach: number = AutoMovieMotionHumanReach.measure(context, {
     limb: steady === "left" ? "leftArm" : "rightArm",
     side: steady,
@@ -164,6 +210,13 @@ function planSlipRing(
               effector: { type: "hand", side: steady, surface: "palm" },
               target: forearm,
               align: "contact",
+              freedom: {
+                type: "slab",
+                normal:
+                  context.body.surfaces.sockets[
+                    steady === "left" ? "palmLeft" : "palmRight"
+                  ].normal,
+              },
             },
             at: "approach",
             until: "release",
@@ -176,10 +229,11 @@ function planSlipRing(
         phases,
         prop: params.prop,
         side,
-        target: { type: "wear", on: seat },
+        target: destination,
         via: "wear",
         setback,
         retreat: setback,
+        ...(freedom === undefined ? {} : { freedom }),
         from: "approach",
         at: "strokeEnd",
         to: "release",
@@ -188,3 +242,96 @@ function planSlipRing(
     decisive: "strokeEnd",
   };
 }
+
+type Face = NonNullable<IAutoMovieMotionFrameTarget.ISegment["face"]>;
+
+/*
+ * The hole's axis in the hand's frame, for the placement owner to free its
+ * roll without tilting it off the finger. The placement refuses a missing
+ * hold itself.
+ */
+function ringRoll(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing>,
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionContactFreedom.ISlab | undefined {
+  const held: IAutoMovieMotionHumanCustody.ICustody | null =
+    AutoMovieMotionHumanCustody.held(context, {
+      prop: context.params.prop,
+      seconds: 0,
+    });
+  if (held?.side !== side) return undefined;
+  const wear: IAutoMovieAffordance = wardrobeHands.site(
+    context.prop(context.params.prop).prop,
+    "wear",
+    "socket",
+  );
+  return {
+    type: "slab",
+    normal: AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.multiply(
+        held.offset.rotation,
+        wear.frame.rotation,
+      ),
+      { x: 0, y: 1, z: 0 },
+    ),
+  };
+}
+
+/*
+ * The ring's socket declares its hole along +Y. A finger bone's rest +Y
+ * does not necessarily follow the finger, so read the actual seat-to-tip
+ * chord. Keep the phalanx's transverse reference to give the freed roll a
+ * reproducible starting frame.
+ */
+function fingerFrame(
+  axial: IAutoMovieVector3,
+  phalanx: IAutoMovieQuaternion,
+): IAutoMovieQuaternion {
+  const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axial);
+  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    y,
+    AutoMovieEngineQuaternion.rotateVector(phalanx, { x: 0, y: 1, z: 0 }),
+  );
+  const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    y,
+    AutoMovieEngineQuaternion.rotateVector(phalanx, { x: 0, y: 0, z: 1 }),
+  );
+  const x: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.length(normal) >=
+      AutoMovieEngineVector3.length(lateral)
+      ? normal
+      : lateral,
+  );
+  return AutoMovieEngineMath.quaternionFromBasis(
+    x,
+    y,
+    AutoMovieEngineVector3.cross(x, y),
+  );
+}
+
+/*
+ * Choose the local forearm face whose normal is closest to down. Only the
+ * face id is fixed at entry, so the palm continues to follow the forearm.
+ */
+function underside(rotation: IAutoMovieQuaternion): Face {
+  let choice: Face = "front";
+  let lowest: number = Infinity;
+  for (const [face, axis] of FACES) {
+    const down: number = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      axis,
+    ).y;
+    if (down < lowest) {
+      choice = face;
+      lowest = down;
+    }
+  }
+  return choice;
+}
+
+const FACES: readonly (readonly [Face, IAutoMovieVector3])[] = [
+  ["front", { x: 0, y: 0, z: 1 }],
+  ["back", { x: 0, y: 0, z: -1 }],
+  ["left", { x: 1, y: 0, z: 0 }],
+  ["right", { x: -1, y: 0, z: 0 }],
+];

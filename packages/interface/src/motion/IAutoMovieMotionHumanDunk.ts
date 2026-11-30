@@ -2,14 +2,14 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
- * A basketball dunk from the take-off plant: the body loads on the planted
- * foot or feet, leaps, carries the ball above the ring and throws it down
- * through it, hangs from the ring for a moment, lets go and lands.
+ * A basketball dunk from the take-off plant: the body loads on the planted foot
+ * or feet, leaps, carries the ball above the ring and throws it down through
+ * it, hangs from the ring for a moment, lets go and lands.
  *
  * The dunk enters at the plant that ends the approach, the ball held as the
  * gather left it: in both hands for a two-hand dunk, in the dunking hand for
- * one. The approach run and the gather step are the actions before it (a
- * `run`, a catch or a dribble's gather), cut into the dunk at that plant.
+ * one. The approach run and the gather step are the actions before it (a `run`,
+ * a catch or a dribble's gather), cut into the dunk at that plant.
  *
  * The hoop is a basketball hoop entity whose ring publishes `rim`, `rimLeft`,
  * `rimRight` and `rimOpening` (`AutoMovieArchetypeBasketballHoop`). One hand
@@ -19,6 +19,11 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  *
  * Events: `takeoff`, `release` (the ball leaves the hands above the ring),
  * `grab` (the hands close on the ring), `letGo`, `land`.
+ *
+ * The performer's skill changes the feasible jump rise, the preferred clearance
+ * above the rim, and the landing stance. Give a reachable hoop height for the
+ * body and its skill. The jump and drop follow gravity and keep their solved
+ * times when `manner` changes the load and recovery.
  */
 export namespace IAutoMovieMotionHumanDunk {
   /** Parameters. */
@@ -39,8 +44,8 @@ export namespace IAutoMovieMotionHumanDunk {
     hand?: AutoMovieHumanSide;
 
     /**
-     * How the body leaves the floor: `jump-stop`, off both feet; `stride`,
-     * off one foot with the other knee driven up. `jump-stop` when absent.
+     * How the body leaves the floor: `jump-stop`, off both feet; `stride`, off
+     * one foot with the other knee driven up. `jump-stop` when absent.
      */
     gather?: "jump-stop" | "stride";
 
@@ -56,7 +61,10 @@ export namespace IAutoMovieMotionHumanDunk {
      */
     hang?: number;
 
-    /** How it is performed. */
+    /**
+     * Timing and style of the load and the recovery. The flights, the authored
+     * hang and the ball's arrival through the opening keep their own clocks.
+     */
     manner?: IAutoMovieMotionManner;
   }
 }

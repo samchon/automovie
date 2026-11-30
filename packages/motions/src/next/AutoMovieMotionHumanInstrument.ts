@@ -101,12 +101,20 @@ export namespace AutoMovieMotionHumanInstrument {
    * (2009, DOI 10.1121/1.3203209, Fig. 1). The provisional stroke travels over
    * 18–42% of the playable hair. Inclination clears the other strings on the
    * simplified coplanar instrument. The performer moves the right arm and holds
-   * the same grip throughout. The stroke's timing and contact are fixed by
-   * `duration`; path skill only steadies the bowing elbow, whose height wanders
-   * by up to 25 mm for a novice and 3 mm for an elite (provisional) without
-   * moving the hand or the hair. The violin is staged as a fixed prop. This
-   * geometry models contact only, with hair deflection and note acoustics
-   * outside the law.
+   * the same grip throughout. `duration` fixes the seconds between `contact`
+   * and `lift`. Skill, manner and seed leave both scored instants and the
+   * sounding point fixed. The seed varies the elbow's preferred swivel. Path
+   * skill reduces the height offset of that preference from 25 mm to 3 mm.
+   * Speed skill shortens the free lift from 0.4 s to 0.3 s at the default
+   * manner. Those bands are provisional. Manner can also time the free lift.
+   * This geometry represents the hair's contact with the string.
+   *
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` for a nonpositive
+   *   `duration`. Use positive seconds. An `affordance` refusal names the
+   *   missing grip, fixed violin, outer string or bow hair contacts. Correct
+   *   the prop setup. For a `reach` refusal, stage the string within reach and
+   *   clear of the player, or give the stroke more time if the refusal names
+   *   the duration.
    */
   export const bowViolin: typeof bowViolinLaw = bowViolinLaw;
 

@@ -58,10 +58,9 @@ export namespace AutoMovieMotionHumanDress {
    * crown free, and glasses on the nose's bridge, square to the face. The other
    * hand steadies it, read live on the head: a hat's palm on the temple, and
    * glasses' index fingertip at the ear. Both hands reach in the free-space
-   * movement time of the item's way to the head, set it on over a beat, hold
-   * it briefly and return. Events: `ready` and `strokeStart` as the item
-   * arrives before the head, `stroke` as it is worn, `relax` as the hands
-   * leave.
+   * movement time of the item's way to the head, set it on over a beat, hold it
+   * briefly and return. Events: `ready` and `strokeStart` as the item arrives
+   * before the head, `stroke` as it is worn, `relax` as the hands leave.
    */
   export const dress: typeof dressLaw = dressLaw;
 
@@ -71,8 +70,16 @@ export namespace AutoMovieMotionHumanDress {
    * A previously held open-front jacket is carried into position while the
    * other hand passes into its named sleeve. It transfers from the grasping
    * hand to the chest. The remaining sleeve can be threaded, and either sleeve
-   * can be cleared, with the pose on that same jacket. The zip moves with the
-   * hand on its actual slider. Its travel is retained by the native prop drive.
+   * can be cleared, with the pose on that same jacket.
+   *
+   * Use `closeZip` or `openZip` with a free hand and a jacket that declares a
+   * `zip` slider, positive travel in metres and driven parts. The grip starts
+   * at `zipHeld`. At `strokeEnd` the slider reaches its upper or lower stop.
+   * The drive retains that state after release. The performer's skill and seed
+   * vary the timing of reaching and returning. The slider's range fixes the
+   * travel. A `parameter` refusal on `side` requires a free hand, and an
+   * `affordance` refusal on `opening` requires the jacket's slider.
+   *
    * The seated footwear modes reuse a chair and an opposite foot plant while
    * transferring the shell onto or out of the raised foot.
    *

@@ -7,6 +7,7 @@ import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape
 import type { IAutoMovieCurlChainUntilContact } from "../pose/IAutoMovieCurlChainUntilContact";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanHeldWork } from "./IAutoMovieMotionHumanHeldWork";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
@@ -78,14 +79,19 @@ export namespace IAutoMovieMotionHumanHand {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IShaping<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IShaping<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The hand. */
     side: AutoMovieHumanSide;
     /** The shape. */
     shape: Shape;
-    /** Extra flexion of every finger joint over the shape, degrees; 0 when absent. */
+    /**
+     * Extra flexion of every finger joint over the shape, degrees; 0 when
+     * absent.
+     */
     curl?: number;
     /** The instant the shape starts forming. */
     from: Instant;
@@ -106,13 +112,16 @@ export namespace IAutoMovieMotionHumanHand {
     /** The digit angles the closure starts from; the rest hand when absent. */
     from?: IAutoMovieMotionHumanPosture["joints"];
     /**
-     * Another hand's phalanges in the world at the grasp, which no digit
-     * closes into (two hands on one handle); none when absent.
+     * Another hand's phalanges in the world at the grasp, which no digit closes
+     * into (two hands on one handle); none when absent.
      */
     others?: readonly IAutoMovieCurlChainUntilContact.ICollider[];
   }
 
-  /** A plane: a point on it and its outward unit normal, in the frame its owner names. */
+  /**
+   * A plane: a point on it and its outward unit normal, in the frame its owner
+   * names.
+   */
   export interface IPlane {
     /** A point on the plane, metres. */
     point: IAutoMovieVector3;
@@ -170,7 +179,9 @@ export namespace IAutoMovieMotionHumanHand {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IClose<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IClose<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The hand. */
@@ -185,7 +196,10 @@ export namespace IAutoMovieMotionHumanHand {
     until?: Instant;
   }
 
-  /** A hand's rotation asked from a named facing (`AutoMovieMotionHumanHand.facing`). */
+  /**
+   * A hand's rotation asked from a named facing
+   * (`AutoMovieMotionHumanHand.facing`).
+   */
   export interface IFacingProps {
     /** The hand. */
     side: AutoMovieHumanSide;
@@ -198,7 +212,9 @@ export namespace IAutoMovieMotionHumanHand {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IPress<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IPress<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The hand. */
@@ -219,27 +235,50 @@ export namespace IAutoMovieMotionHumanHand {
      */
     until?: Instant;
     /**
-     * The instant it is back up on the target; as long after the lift starts
-     * as the descent took when absent.
+     * The instant it is back up on the target; as long after the lift starts as
+     * the descent took when absent.
      */
     to?: Instant;
     /**
-     * The articulation of the target's prop the press moves with the tip (a
-     * held extinguisher's lever, a trigger, a spray head), driven from where
-     * it rests at the action's start to its declared `travel` as the tip goes
-     * down and back as it lifts; the target must then be a site of that prop.
-     * Nothing is driven when absent.
+     * The articulation of the target's prop the straight press moves with the
+     * tip, from its entry value to the declared `travel` and back. The
+     * target must be a site of that prop. Omit `drive` to move only the digit.
+     * Use `IDriveHeld` when the digit follows a joint on a held prop.
      */
     drive?: string;
   }
 
+  /** A digit maintaining its entry contact as a held prop's joint moves. */
+  export interface IDriveHeld<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The prop the hand already holds. */
+    prop: string;
+    /** The holding hand. */
+    side: AutoMovieHumanSide;
+    /** The digit and its contact site, which rides a hinge or slider. */
+    by: IAutoMovieMotionHumanHeldWork.IDigit;
+    /** The instant the joint begins moving from its entry travel. */
+    from: Instant;
+    /** The instant the joint reaches its full declared travel. */
+    at: Instant;
+    /** The instant the joint starts to return. May coincide with `at`. */
+    until: Instant;
+    /** The instant the joint returns to its entry travel. */
+    to: Instant;
+  }
+
   /**
-   * Several digit tips of one hand pressed down at once, each on its own key
-   * or string, while the arm holds the hand over them: a chord.
+   * Several digit tips of one hand pressed down at once, each on its own key or
+   * string, while the arm holds the hand over them: a chord.
    *
    * @template Instant The instants the phases name.
    */
-  export interface IChord<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IChord<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The hand. */
@@ -256,8 +295,8 @@ export namespace IAutoMovieMotionHumanHand {
      */
     until?: Instant;
     /**
-     * The instant they are back up on their keys; as long after the lift
-     * starts as the descent took when absent.
+     * The instant they are back up on their keys; as long after the lift starts
+     * as the descent took when absent.
      */
     to?: Instant;
   }
@@ -267,8 +306,8 @@ export namespace IAutoMovieMotionHumanHand {
     /** The pressing digit's surface. */
     digit: DigitSurface;
     /**
-     * The pressed point's frame: its origin on the key's top, its +Y out of
-     * the key, so the tip travels along -Y.
+     * The pressed point's frame: its origin on the key's top, its +Y out of the
+     * key, so the tip travels along -Y.
      */
     target: IAutoMovieMotionFrameTarget;
     /** How far the tip goes down, metres, positive. */
@@ -290,8 +329,8 @@ export namespace IAutoMovieMotionHumanHand {
   }
 
   /**
-   * A sequence to finger: a piano passage for one hand, or text touch-typed
-   * on a computer keyboard with both.
+   * A sequence to finger: a piano passage for one hand, or text touch-typed on
+   * a computer keyboard with both.
    *
    * @template Instant The phases' instant names a keystroke is struck at.
    */
@@ -310,8 +349,8 @@ export namespace IAutoMovieMotionHumanHand {
   }
 
   /**
-   * Text typed on a QWERTY computer keyboard by touch typing, both hands on
-   * the home row.
+   * Text typed on a QWERTY computer keyboard by touch typing, both hands on the
+   * home row.
    *
    * @template Instant The phases' instant names a keystroke is struck at.
    */
@@ -329,8 +368,8 @@ export namespace IAutoMovieMotionHumanHand {
    */
   export interface IKeystroke<Instant extends string = string> {
     /**
-     * The key: one lower-case character printed on a US QWERTY key (a letter,
-     * a digit or one of `` ` - = [ ] \ ; ' , . / ``), or " " for the space bar.
+     * The key: one lower-case character printed on a US QWERTY key (a letter, a
+     * digit or one of `` - = [ ] \ ; ' , . /`), or " " for the space bar.
      */
     key: string;
     /** The instant the key is struck. */
@@ -349,9 +388,9 @@ export namespace IAutoMovieMotionHumanHand {
     /** The digit that plays it. */
     digit: DigitSurface;
     /**
-     * The key the digit rests on between strokes, its home-row key while
-     * typing (`a s d f`, `j k l ;`, the space bar for a thumb); none for a
-     * piano passage, whose hand has no fixed rest.
+     * The key the digit rests on between strokes, its home-row key while typing
+     * (`a s d f`, `j k l ;`, the space bar for a thumb); none for a piano
+     * passage, whose hand has no fixed rest.
      */
     home?: string;
   }

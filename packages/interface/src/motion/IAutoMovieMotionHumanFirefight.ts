@@ -17,20 +17,23 @@ export namespace IAutoMovieMotionHumanFirefight {
   export type Role = "nozzle" | "backup";
 
   /**
-   * The extinguisher drill's parameters. The extinguisher declares `pin`,
-   * `lever`, `nozzle` and a carrying `handle` affordance.
+   * The extinguisher drill's parameters. The prop declares `pin`, `lever`,
+   * `leverTip`, `nozzle` and a carrying `handle` affordance.
    */
   export interface IExtinguish {
     /** The held extinguisher's scene subject id. */
     prop: string;
 
-    /** The fire's base the nozzle aims at. */
+    /** The target at the centre of the sweeps, read where it is at entry. */
     target: IAutoMovieMotionTarget;
 
-    /** Side-to-side sweeps; 3 when absent. */
+    /** Lateral sweeps, rounded to a positive whole count. Defaults to 3. */
     sweeps?: number;
 
-    /** The sweep's full angle about the aim, degrees; 40 when absent. */
+    /**
+     * Full yaw about the aim, in (0, 180) degrees. An explicit span stays
+     * fixed. When omitted, its nominal bound is 40 degrees with scatter.
+     */
     span?: number;
   }
 
@@ -58,18 +61,18 @@ export namespace IAutoMovieMotionHumanFirefight {
     sweeps?: number;
   }
 
-  /** Beating flames on a lying partner with a held cloth. */
+  /** Beats above a lying partner with a cloth already held by its user. */
   export interface IBeatFlames {
-    /** The held cloth's scene subject id. */
+    /** The held cloth's scene subject id. Its `face` names the working surface. */
     prop: string;
 
-    /** The lying partner. */
+    /** The lying partner's scene subject id. */
     partner: string;
 
-    /** The partner's region the strokes land on. */
+    /** The partner's region over which the cloth stops 0.02 m off the skin. */
     region: AutoMovieHumanoidRegion;
 
-    /** Strokes; 4 when absent. */
+    /** The number of strokes, rounded to a positive whole number. Defaults to 4. */
     count?: number;
   }
 

@@ -75,7 +75,7 @@ export function coverBreach(
     technique: "push",
     at: { kind: "prop", subject: p.door, point: "push" },
   };
-  const struck: IAutoMovieMotionHumanKick.IPlan = kick.plan({
+  const struck: IAutoMovieMotionHumanActionPlan = kick.plan({
     ...context,
     params,
   });

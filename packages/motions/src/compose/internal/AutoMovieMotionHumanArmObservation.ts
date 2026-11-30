@@ -434,7 +434,11 @@ function arcs(
     `${side}Hand`,
     `${side}MiddleDistal`,
   ];
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(probes);
+  // Keep the rig's output indices and ancestor demand fixed across the chords.
+  const read: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    body,
+    new Set(probes),
+  );
   const resolution: ReturnType<typeof prepareHumanPoseResolution> =
     prepareHumanPoseResolution(source);
   const upper: ReturnType<typeof blendHumanJoint.between> =
@@ -449,11 +453,9 @@ function arcs(
       lower: lower(w),
       hand: hand(w),
     };
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = read(
       HumanArmClearance.posed(base, side, arm),
       resolution(),
-      requested,
     );
     return probes.map(
       (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>

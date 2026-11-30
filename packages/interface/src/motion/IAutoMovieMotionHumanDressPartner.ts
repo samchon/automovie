@@ -22,8 +22,8 @@ export interface IAutoMovieMotionHumanDressPartner {
   side?: AutoMovieHumanSide;
 
   /**
-   * The item's point brought to the region, such as its `wear` socket; the
-   * hand's palm when absent.
+   * The item's socket brought to the region. If omitted, the item meets the
+   * contact at its origin and the arm fits its rotation.
    */
   point?: string;
 

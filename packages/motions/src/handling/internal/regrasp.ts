@@ -1,14 +1,18 @@
 import type {
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRegrasp,
 } from "@automovie/interface";
 
-import { HumanRegrip } from "../../compose/internal/HumanRegrip";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -58,109 +62,109 @@ export namespace regrasp {
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {};
 
-  /*
-   * Plan the act: a twist's arm turns the hand and the object about the
-   * object's axis (`HumanRegrip.twist`); a regrip's or a roll's arm stays
-   * still while the grip window carries the object in the hand
-   * (`HumanRegrip.inHand`).
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When the hand does not hold the object, a kind's input is missing or
-   * names no affordance, or a twist's angle is none.
+  /**
+   * Plan an in-hand turn, grip change or roll while retaining the same prop.
+   * The `done` event ends the motion and the hand keeps its concluding grip.
+   * Skill and seed do not change the requested move or its timing.
    */
-  export function plan(
+  export const plan: (
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRegrasp.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    const { prop: subject, hand: side, kind } = context.params;
-    if (context.entry.holds[side] !== subject)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "base",
-        axis: "hand",
-        value: side,
-        reason: `the ${side} hand does not hold ${subject} at the act's start`,
-        fix: "take the object up in that hand first",
-      });
-    const angle: number =
-      kind === "twist" ? need(context.params.angle, "angle") : 90;
-    // A twist's time is in proportion to its angle, so a twist of none has no
-    // time to turn in.
-    if (Math.abs(angle) <= 0)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "angle",
-        value: angle,
-        reason: "a twist turns the held object by an angle other than none",
-        fix: "give the twist's angle in degrees, positive or negative",
-      });
-    const duration: number = (QUARTER * Math.abs(angle)) / 90;
-    const hold: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const still: IAutoMovieHumanLimbGoal = HumanRegrip.still(
-      context,
-      side,
-    ).goal;
-    const twisting:
-      | ((progress: number) => IAutoMovieHumanLimbGoal)
-      | undefined =
-      kind === "twist"
-        ? HumanRegrip.twist(
-            context,
-            side,
-            subject,
-            need(context.params.axis, "axis"),
-            angle,
-          )
-        : undefined;
-    const window: IAutoMovieMotionHumanContactWindow = {
-      part: side === "left" ? "leftHand" : "rightHand",
-      kind: "grip",
-      from: 0,
-      to: 1,
-      support: { kind: "prop", subject },
-      ...(kind === "twist" ? {} : { inHand: inHand(context) }),
-    };
-    return {
-      duration,
-      events: [{ name: "done", share: 1 }],
-      contacts: [window],
-      holds: [{ side, prop: subject, from: 1 }],
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => ({
-        ...hold,
-        limbs: {
-          ...hold.limbs,
-          [`${side}Arm`]:
-            twisting === undefined ? still : twisting(seconds / duration),
-        },
-      }),
-    };
-  }
+  ) => IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.law({
+    name,
+    interrupts,
+    plan: author,
+  }).plan;
 
-  /*
-   * A regrip's or a roll's in-hand motion over the whole act, by share
-   * (`HumanRegrip.inHand`).
-   * Parameter context: The action's context.
-   * Returns: The displacement by share.
-   */
+  /** Read the local grip displacement of a grip change or roll by share. */
   export function inHand(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRegrasp.IParams>,
   ): NonNullable<IAutoMovieMotionHumanContactWindow["inHand"]> {
-    const { hand: side, kind, prop } = context.params;
-    const move: (
-      share: number,
-    ) => IAutoMovieMotionHumanContactWindow.IInHandResult = HumanRegrip.inHand(
-      context,
-      side,
-      prop,
-      {
-        type: kind === "regrip" ? "shift" : "roll",
-        site: need(
-          kind === "regrip" ? context.params.to : context.params.axis,
-          kind === "regrip" ? "to" : "axis",
+    const { hand: side, kind, prop, to, axis } = context.params;
+    const phases: ReturnType<typeof clock> = clock(context, QUARTER);
+    const part: IAutoMovieMotionHumanAuthoring.IPart =
+      AutoMovieMotionHumanCustody.regrip(context, {
+        phases,
+        prop,
+        side,
+        move: shift(
+          prop,
+          kind === "regrip" ? need(to, "to") : need(axis, "axis"),
+          kind === "regrip" ? "shift" : "roll",
         ),
-      },
-    );
-    return (share: number): IAutoMovieMotionHumanContactWindow.IInHandResult =>
-      move(share);
+        from: "start",
+        to: "end",
+      });
+    return part.contacts![0]!.inHand!;
   }
+}
+
+function author(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRegrasp.IParams>,
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const p: IAutoMovieMotionHumanRegrasp.IParams = context.params;
+  if (context.entry.holds[p.hand] !== p.prop)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "base",
+      axis: "hand",
+      value: p.hand,
+      reason: `the ${p.hand} hand does not hold ${p.prop} at the act's start`,
+      fix: "take the object up in that hand first",
+    });
+  const move: IAutoMovieMotionHumanCustody.RegripMove =
+    p.kind === "twist"
+      ? {
+          type: "twist",
+          axis: need(p.axis, "axis"),
+          angle: need(p.angle, "angle"),
+        }
+      : p.kind === "regrip"
+        ? shift(p.prop, need(p.to, "to"), "shift")
+        : shift(p.prop, need(p.axis, "axis"), "roll");
+  if (move.type === "twist" && move.angle === 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "angle",
+      value: move.angle,
+      reason: "a twist turns the held object by an angle other than none",
+      fix: "give the twist's angle in degrees, positive or negative",
+    });
+  const duration: number =
+    move.type === "twist" ? (QUARTER * Math.abs(move.angle)) / 90 : QUARTER;
+  const phases: ReturnType<typeof clock> = clock(context, duration);
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanCustody.regrip(context, {
+        phases,
+        prop: p.prop,
+        side: p.hand,
+        move,
+        from: "start",
+        to: "end",
+      }),
+    ],
+  };
+}
+
+function clock(
+  context: IAutoMovieMotionHumanActionContext,
+  duration: number,
+): IAutoMovieMotionHumanPhases<"start" | "end" | "move" | "done"> {
+  return AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [{ name: "move", length: duration, fixed: true, event: false }],
+    names: { end: "done" },
+  });
+}
+
+function shift(
+  prop: string,
+  site: string,
+  type: "shift" | "roll",
+):
+  | IAutoMovieMotionHumanCustody.IRegripShift
+  | IAutoMovieMotionHumanCustody.IRegripRoll {
+  return { type, site: { type: "site", entity: prop, site } };
 }
 
 /*

@@ -52,8 +52,9 @@ export namespace AutoMovieMotionVehicle {
    *   links take their own wheel's Ackermann angle, and steer links coupled to
    *   the column are left to their coupling. A surface fits the body on its
    *   four tyre patches and gives each strut the ground's rise into its patch.
-   *   A suspension pitches, rolls and heaves the body about that placement
-   *   under the chassis's acceleration, exact on the course's piecewise-smooth
+   *   A pose read samples the surface once for both results. A suspension
+   *   pitches, rolls and heaves the body about that placement under the
+   *   chassis's acceleration, exact on the course's piecewise-smooth
    *   acceleration. The driver asks for the speed's gain plus the road load
    *   (SAE J1263's coast-down model), so the accelerator stays pressed to hold
    *   a speed, a loss within the road load is a lift-off with both pedals
@@ -132,14 +133,8 @@ export namespace AutoMovieMotionVehicle {
         entity: props.entity,
         from: course.knots[0]!,
         to: ride.settles ? course.knots.at(-1)! : Infinity,
-        pose: (seconds: number): IAutoMovieMotionPose<Link> => {
-          const state: IAutoMovieMotionCourse.IState = course.at(seconds);
-          return {
-            root: ride.root(state, seconds),
-            links: {},
-            travels: ride.travels(state, seconds),
-          };
-        },
+        pose: (seconds: number): IAutoMovieMotionPose<Link> =>
+          ride.pose(course.at(seconds), seconds),
         rate: (seconds: number): IAutoMovieMotionFrameSample | null =>
           ride.analytic ? vehicleRide.rate(course.at(seconds)) : null,
         cycles: ride.cycles,

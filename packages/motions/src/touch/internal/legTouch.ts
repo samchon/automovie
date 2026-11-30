@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
@@ -10,6 +9,7 @@ import type {
   AutoMovieMotionHumanActionKey,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -22,12 +22,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSupportCorrection } from "../../compose/locomotion/prepareSupportCorrection";
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
+import { prepareSupportCorrection } from "../../compose/locomotion/prepareSupportCorrection";
 import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { prepareGroundedBalance } from "../../everyday/internal/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -39,6 +39,7 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { touchClock } from "./touchClock";
 
 /*
  * A touch with the leg while standing (effectors below the hip): the toes, the
@@ -314,13 +315,18 @@ export namespace legTouch {
     }
 
     // The clock: out, the hold, back.
-    const reach: number =
-      1.5 *
-      motionHumanTiming.transport(
-        AutoMovieEngineVector3.distance(goal.point, foot.ankle),
-      );
-    const relax: number = reach + hold;
-    const duration: number = relax + reach;
+    const clock: IAutoMovieMotionClock = touchClock.phrase(context, {
+      reach:
+        1.5 *
+        motionHumanTiming.transport(
+          AutoMovieEngineVector3.distance(goal.point, foot.ankle),
+        ),
+      hold,
+      fixed: true,
+    });
+    const reach: number = clock.at("ready");
+    const relax: number = clock.at("relax");
+    const duration: number = clock.duration;
     const base: IAutoMovieMotionHumanActionPlan =
       AutoMovieMotionHumanBase.under(context, duration);
     const lift: number = 0.05;
@@ -354,15 +360,7 @@ export namespace legTouch {
       source?: IAutoMoviePoseResolution.ISource,
       nativeProjection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
-      const s: number =
-        t < reach
-          ? AutoMovieEngineMotionSampling.minimumJerkShare(t / reach)
-          : t <= relax
-            ? 1
-            : 1 -
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (t - relax) / reach,
-              );
+      const s: number = clock.envelope(["start", "ready"], ["relax", "end"], t);
       return moved(
         base.posture(t, undefined, source, nativeProjection),
         AutoMovieEngineVector3.scale(shift, s),

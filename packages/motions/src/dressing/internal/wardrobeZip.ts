@@ -1,0 +1,92 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanWardrobe,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { wardrobeHands } from "./wardrobeHands";
+
+/*
+ * The slider's declared range and current state set the end of the movement.
+ * Grip.drive moves the fingers and the prop's visible slider together.
+ */
+export function wardrobeZip(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWardrobe>,
+  side: AutoMovieHumanSide,
+  reverse: boolean,
+): IAutoMovieMotionHumanActionPlan {
+  wardrobeHands.closureHand(side, context.entry.holds[side]);
+  const prop: string = context.params.prop;
+  const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
+  const slider: IAutoMovieAffordance = wardrobeHands.site(
+    reader.prop,
+    "zip",
+    "slider",
+  );
+  if (
+    slider.travel === undefined ||
+    slider.travel <= 0 ||
+    (slider.parts?.length ?? 0) <= 0
+  )
+    throw wardrobeHands.refusal(
+      "opening",
+      "zip",
+      "the closure must drive visible parts over a positive travel",
+    );
+  const base: number = reader.state?.(context.start).zip ?? 0;
+  const travel: number = (reverse ? 0 : slider.travel) - base;
+  const target: IAutoMovieMotionFrameTarget.ISite = {
+    type: "site",
+    entity: prop,
+    site: "zip",
+  };
+  const reach: number = AutoMovieMotionHumanReach.measure(context, {
+    limb: `${side}Arm`,
+    side,
+    target,
+    seconds: 0,
+    effector: { type: "hand", side, surface: "grip" },
+  }).travel;
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        {
+          name: "approach",
+          length: { type: "transport", reach },
+          event: false,
+        },
+        {
+          name: "zipHeld",
+          length: { type: "transport", reach: Math.abs(travel) },
+        },
+        { name: "strokeEnd", length: { type: "transport", reach } },
+      ],
+      names: { end: "relax" },
+    });
+  return AutoMovieMotionHumanAuthoring.act(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanGrip.drive(context, {
+        phases,
+        target,
+        effector: { type: "hand", side, surface: "grip" },
+        mechanism: { type: "slide", travel },
+        at: "zipHeld",
+        until: "strokeEnd",
+        to: "end",
+      }),
+    ],
+    decisive: "strokeEnd",
+  });
+}

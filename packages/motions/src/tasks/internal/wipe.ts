@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanTrace,
@@ -18,12 +19,12 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
-import { useTool } from "./useTool";
 
 /*
  * Wiping a table, counter or other level surface with the flat palm in
@@ -31,12 +32,11 @@ import { useTool } from "./useTool";
  *
  * The palm is laid flat on the patch's circle at the point nearest the
  * performer and goes round the circle `count` times (three when the author
- * names none), its radius a quarter of the forearm (provisional), then
- * returns: one arm (`AutoMovieMotionHumanReach.arm`) through a goal stage on
- * the circle's start (`AutoMovieMotionHumanTrace.start`) and a `trace` stage
- * round it, at a tool stroke's hand speed (`useTool.STROKE_SPEED`, sized by
- * `AutoMovieMotionHumanTrace.length`), the pass's size drawn per performer as
- * a traced path's is. The circle lies level about the patch's middle, turned
+ * names none, `wipe.count`), its radius a quarter of the forearm
+ * (`wipe.radiusShare`), then returns. `AutoMovieMotionHumanReach.arm` brings
+ * the hand to the drawn circle and traces it. `repeat.speed`, measured on a
+ * two-way tool stroke, supplies a provisional pace for the wipe. The circle
+ * lies level about the patch's middle, turned
  * with the performer's heading. A patch beyond the standing arm is leaned into
  * by the act's one lean (recourse `lean`), the circle's farthest point kept
  * within the arm's reach with the elbow flexed at least the defaults'
@@ -69,12 +69,6 @@ export const wipe: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWipe.IPar
   });
 
 /*
- * The circle's radius as a share of the forearm (provisional, missing: the
- * radius of a household wiping circle measured against the arm).
- */
-const RADIUS: number = 0.25;
-
-/*
  * The hand lifts off and the body stands, walks or operates.
  */
 function cut(): IAutoMovieMotionHumanInterruptRow {
@@ -91,7 +85,17 @@ function planWipe(
 ): IAutoMovieMotionHumanAuthoring.IAct {
   const params: IAutoMovieMotionHumanWipe.IParams = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
-  const count: number = HumanBound.whole("count", params.count ?? 3);
+  const defaults: IAutoMovieMotionHumanDefault.IUse[] = [];
+  function defaulted(key: IAutoMovieMotionHumanDefault.Key): number {
+    const read: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key });
+    defaults.push(read.use);
+    return read.value;
+  }
+  const count: number = HumanBound.integer(
+    "count",
+    params.count ?? defaulted("wipe.count"),
+  );
   const centre: IAutoMovieVector3 = context.aim(params.on, context.start).point;
   const frame: IAutoMovieMotionFrameTarget = {
     type: "world",
@@ -105,7 +109,7 @@ function planWipe(
   };
   const path: IAutoMovieMotionHumanTrace.Path = {
     type: "circle",
-    radius: RADIUS * context.body.measure.forearm,
+    radius: defaulted("wipe.radiusShare") * context.body.measure.forearm,
     start: "near",
     turns: count,
   };
@@ -135,7 +139,7 @@ function planWipe(
           length: AutoMovieMotionHumanTrace.length(context, {
             path,
             frame,
-            speed: useTool.STROKE_SPEED,
+            speed: defaulted("repeat.speed"),
           }),
         },
         { name: "strokeEnd", length: { type: "transport", reach: travel } },
@@ -155,14 +159,11 @@ function planWipe(
         side,
         stages: [
           {
-            type: "goal",
-            goal: { effector: palm, target: start, align: "contact" },
-            at: "strokeStart",
-          },
-          {
             type: "trace",
             path,
             frame,
+            effector: palm,
+            align: "contact",
             at: "strokeStart",
             until: "strokeEnd",
           },
@@ -173,6 +174,7 @@ function planWipe(
         shape: "flat",
       }),
       AutoMovieMotionHumanAuthoring.part({
+        defaults,
         contacts: [
           {
             kind: "plant",

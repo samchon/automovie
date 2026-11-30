@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionGround,
   IAutoMovieMotionGroundFit,
+  IAutoMovieMotionPose,
   IAutoMovieMotionSuspension,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieRigidTransform,
@@ -24,18 +25,13 @@ import type {
  */
 export namespace vehicleRide {
   /*
-   * One vehicle variant's readers on a course: the root and the links' values
-   * at a state and its film second, the cycles and the added instants.
+   * One vehicle variant's pose at a course state, its cycles and instants.
    */
   export interface IRide<Link extends string> {
-    root(
+    pose(
       state: IAutoMovieMotionCourse.IState,
       seconds: number,
-    ): IAutoMovieRigidTransform;
-    travels(
-      state: IAutoMovieMotionCourse.IState,
-      seconds: number,
-    ): Partial<Record<Link, number>>;
+    ): IAutoMovieMotionPose<Link>;
     cycles: IAutoMovieMotionCycle[];
     instants: IAutoMovieMotionEntityPlan.IInstant[];
     /* Whether the root is the course's own placement, so its rate is closed. */

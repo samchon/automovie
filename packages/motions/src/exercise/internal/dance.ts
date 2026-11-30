@@ -18,10 +18,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
+import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -29,6 +29,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { danceAsynchrony } from "./danceAsynchrony";
+import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { prepareDanceSteps } from "./prepareDanceSteps";
 import { prepareWaltzBox } from "./prepareWaltzBox";
@@ -40,11 +41,9 @@ import { prepareWaltzBox } from "./prepareWaltzBox";
  * The beat comes from the author's tempo, never from audio: beat `k` falls at
  * `k 60 / bpm` seconds, 120 bpm when absent (people resonate near 120 bpm, van
  * Noorden and Moelants 1999; the spontaneous locomotor tempo is near 2 Hz,
- * MacDougall and Moore 2005). Each beat is an event `beat{k}`. Locked to a cue
- * track (`lock`), the beats are the track's instants instead: the first on the
- * track's first beat at or after the start, the rest at the mean interval of
- * the track's beats, so footfalls land on a score's beats whatever its tempo (a
- * tempo that drifts within the step is followed at its mean, a first pass).
+ * MacDougall and Moore 2005). Each beat is an event `beat{k}`. With a cue
+ * track (`lock`), exact mode retains individual beat times and regularized
+ * mode spaces them at their mean interval. A waltz defaults to exact.
  *
  * - Bounce: the knees give on every beat, the hips lowest on the beat by 1 % of
  *   the stature (provisional; vertical bounce follows the rhythm, Burger et al.
@@ -122,8 +121,7 @@ export namespace dance {
       context,
       p.manner,
     );
-    // The beats: the locked track's instants from the start, at their mean
-    // interval (each its own under a waltz), or the tempo's.
+    // Use the lock's mode, or follow the cues exactly by default for a waltz.
     const clocked: IAutoMovieMotionHumanDanceBeats = prepareDanceBeats(
       context,
       bpm,
@@ -209,11 +207,12 @@ export namespace dance {
       case "bounce": {
         const depth: number = BOUNCE * m.stature * modifiers.extent;
         // Rises by the first beat and falls after the last, as before.
-        const settle: (seconds: number) => number = motionClock.prepareEnvelope(
-          clock,
-          ["start", "beat1"],
-          ["relax", "end"],
+        const settle: (seconds: number) => number = danceGrooveEnvelope.prepare(
+          clocked,
+          duration,
         );
+        const phase: (seconds: number) => number =
+          prepareDanceBeats.progress(clocked);
         primitives.push(
           root(
             (s: number): IAutoMovieVector3 => ({
@@ -221,7 +220,7 @@ export namespace dance {
               y:
                 -depth *
                 settle(s) *
-                (0.5 + 0.5 * Math.cos((2 * Math.PI * (s - lead)) / period)),
+                (0.5 + 0.5 * Math.cos(2 * Math.PI * phase(s))),
               z: 0,
             }),
           ),
@@ -239,6 +238,8 @@ export namespace dance {
             2) *
           modifiers.extent;
         const first: number = (p.side ?? "right") === "right" ? -1 : 1;
+        const phase: (seconds: number) => number =
+          prepareDanceBeats.progress(clocked);
         // The hips' height over the ankles while standing: each hip joint
         // stands over its ankle, so a sideways travel at this height would
         // stretch both legs past their standing length.
@@ -257,7 +258,7 @@ export namespace dance {
             : s >= beatAt(beats)
               ? Math.cos(Math.PI * (beats - 1)) *
                 (1 - ease(Math.min(1, (s - beatAt(beats)) / period)))
-              : Math.cos((Math.PI * (s - lead)) / period);
+              : Math.cos(Math.PI * phase(s));
         }
         primitives.push(
           root((s: number): IAutoMovieVector3 => {
@@ -305,63 +306,61 @@ export namespace dance {
         // apart lie beyond the legs' standing length, and hips that waited
         // for the footfall to sink would drop at it and leave the arriving
         // foot short of its place until then.
-        const sway: IAutoMovieMotionHumanPrimitive =
-          HumanTrunkPose.sway({
-            body,
-            from: 0,
-            to: duration,
-            angles: (): IAutoMovieMotionHumanLean.IAngles => ({
-              pitch: 0,
-              roll: 0,
-            }),
-            shift: (s: number): IAutoMovieVector3 => {
-              if (waltz !== undefined) {
-                const moved: IAutoMovieVector3 =
-                  AutoMovieEngineVector3.subtract(
-                    AutoMovieEngineVector3.lerp(
-                      placed("left", s).ankle,
-                      placed("right", s).ankle,
-                      0.5,
-                    ),
-                    AutoMovieEngineVector3.lerp(
-                      stance.left.ankle,
-                      stance.right.ankle,
-                      0.5,
-                    ),
-                  );
-                return {
-                  x: AutoMovieEngineVector3.dot(moved, leftward),
-                  y: 0,
-                  z: AutoMovieEngineVector3.dot(moved, forward),
-                };
-              }
-              const left: ReturnType<typeof courses.left.along> =
-                courses.left.along(s);
-              const right: ReturnType<typeof courses.right.along> =
-                courses.right.along(s);
+        const sway: IAutoMovieMotionHumanPrimitive = HumanTrunkPose.sway({
+          body,
+          from: 0,
+          to: duration,
+          angles: (): IAutoMovieMotionHumanLean.IAngles => ({
+            pitch: 0,
+            roll: 0,
+          }),
+          shift: (s: number): IAutoMovieVector3 => {
+            if (waltz !== undefined) {
+              const moved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+                AutoMovieEngineVector3.lerp(
+                  placed("left", s).ankle,
+                  placed("right", s).ankle,
+                  0.5,
+                ),
+                AutoMovieEngineVector3.lerp(
+                  stance.left.ankle,
+                  stance.right.ankle,
+                  0.5,
+                ),
+              );
               return {
-                x: (left.x + right.x) / 2,
+                x: AutoMovieEngineVector3.dot(moved, leftward),
                 y: 0,
-                z: (left.z + right.z) / 2,
+                z: AutoMovieEngineVector3.dot(moved, forward),
               };
-            },
-            legs: (s: number) => ({
-              leftLeg: AutoMovieMotionHumanLeg.goal(
-                body,
-                entry,
-                "left",
-                placed("left", s),
-                true,
-              ),
-              rightLeg: AutoMovieMotionHumanLeg.goal(
-                body,
-                entry,
-                "right",
-                placed("right", s),
-                true,
-              ),
-            }),
-          });
+            }
+            const left: ReturnType<typeof courses.left.along> =
+              courses.left.along(s);
+            const right: ReturnType<typeof courses.right.along> =
+              courses.right.along(s);
+            return {
+              x: (left.x + right.x) / 2,
+              y: 0,
+              z: (left.z + right.z) / 2,
+            };
+          },
+          legs: (s: number) => ({
+            leftLeg: AutoMovieMotionHumanLeg.goal(
+              body,
+              entry,
+              "left",
+              placed("left", s),
+              true,
+            ),
+            rightLeg: AutoMovieMotionHumanLeg.goal(
+              body,
+              entry,
+              "right",
+              placed("right", s),
+              true,
+            ),
+          }),
+        });
         primitives.push(
           waltz === undefined
             ? sway

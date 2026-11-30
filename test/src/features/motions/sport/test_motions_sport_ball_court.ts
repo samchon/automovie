@@ -1,17 +1,18 @@
 import type {
-  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanBallSport,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionManner,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionManner } from "../../../../../packages/motions/src/compose/internal/motionManner";
 import { ballCourtClock } from "../../../../../packages/motions/src/sport/internal/ballCourtClock";
 import { ballCourtHand } from "../../../../../packages/motions/src/sport/internal/ballCourtHand";
 import { ballCourtSphere } from "../../../../../packages/motions/src/sport/internal/ballCourtSphere";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
@@ -78,27 +79,28 @@ function context(
  * @evidence contracts/development/testing.md#behavioral-verification Reads chest pass, contest and retimed clocks, computes posed hand targets and checks held, unheld and fixed ball models.
  * @evidence contracts/development/testing.md#independent-expectations Authored 0.37 and 0.24 s phases give release at 0.61 s; doubling them gives 1.22 s while the 0.85 s finish stays fixed. The 0.12 m ball and 0.01 m offset determine its release center.
  */
-export function test_motions_sport_ball_court(): void {
+export async function test_motions_sport_ball_court(): Promise<void> {
   // 1. The clock.
-  const slow: IAutoMovieMotionManner.IModifiers = {
-    ...motionManner.NEUTRAL,
-    tempo: 2,
-  };
-  const pass: IAutoMovieMotionClock = ballCourtClock(
-    { prepare: 0.37, attack: 0.24 },
-    false,
-    motionManner.NEUTRAL,
-  );
-  const contest: IAutoMovieMotionClock = ballCourtClock(
-    { prepare: 0.34, attack: 0.55 },
-    true,
-    motionManner.NEUTRAL,
-  );
-  const late: IAutoMovieMotionClock = ballCourtClock(
-    { prepare: 0.37, attack: 0.24 },
-    false,
-    slow,
-  );
+  const body = await humanFixtureBody("m-average");
+  const params: IAutoMovieMotionHumanBallSport.IParams = { kind: "chestPass" };
+  const pass: IAutoMovieMotionHumanPhases<ballCourtClock.Instant> =
+    ballCourtClock(
+      motionActionContext(body, params),
+      { prepare: 0.37, attack: 0.24 },
+      false,
+    );
+  const contest: IAutoMovieMotionHumanPhases<ballCourtClock.Instant> =
+    ballCourtClock(
+      motionActionContext(body, { kind: "highHandContest" }),
+      { prepare: 0.34, attack: 0.55 },
+      true,
+    );
+  const late: IAutoMovieMotionHumanPhases<ballCourtClock.Instant> =
+    ballCourtClock(
+      motionActionContext(body, params, { tempo: 2 }),
+      { prepare: 0.37, attack: 0.24 },
+      false,
+    );
   TestValidator.predicate(
     "the phrase clock",
     nclose(pass.at("stroke"), 0.61, 1e-12) &&
@@ -107,6 +109,11 @@ export function test_motions_sport_ball_court(): void {
       nclose(contest.at("relax") - contest.at("strokeEnd"), 0.24, 1e-12) &&
       nclose(late.at("stroke"), 1.22, 1e-12) &&
       nclose(late.at("relax") - late.at("strokeEnd"), 0.85, 1e-12),
+  );
+  TestValidator.equals(
+    "the supported cue names stay visible in clock order",
+    pass.events().map((event) => event.name),
+    ["ready", "strokeStart", "stroke", "strokeEnd", "relax"],
   );
 
   // 2. The hands.

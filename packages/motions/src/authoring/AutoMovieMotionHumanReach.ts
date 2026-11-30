@@ -174,11 +174,15 @@ export namespace AutoMovieMotionHumanReach {
    * `trace.acceleration` and stretched over the window, one size drawn per
    * pass), so it starts and ends at rest and joins the stages around it with
    * matched rates. The effector is held on the path's first point the way a
-   * goal holds it (its frame, its `contact` as the goal's freedom) and moved
-   * rigidly with the path, so the hand keeps the turn it meets the path with.
+   * goal holds it and carries it along the path. `align` sets how it faces
+   * the frame. When the trace inherits the preceding goal's effector, it
+   * also inherits that goal's alignment unless `align` is stated. A trace
+   * with its own effector defaults to `frame` alignment.
    * With `contact`, a `bear` window of no load opens on a site frame's entity
-   * over each stretch the path lies on the surface. Bring the effector onto
-   * the path's start with a goal stage at `AutoMovieMotionHumanTrace.start`.
+   * over each stretch the path lies on the surface. A trace with its own
+   * effector can be the first stage, so the reach goes to the drawn path's
+   * start. Add a goal stage at `AutoMovieMotionHumanTrace.start` when the act
+   * needs a separate arrival or hold on the nominal path start.
    *
    * Refuses with `reach` (axis `stages[i].goal.target`) when a goal lies
    * beyond what the recourse allows, with `feasible` the reachable distance
@@ -981,7 +985,9 @@ function stages(
           : phases.at(props.stages[i + 1]!.at);
         // A trace may open the instant the goal before it is reached: the
         // goal arrives at rest and the path leaves at rest, so the two join.
-        const joined: boolean = i > 0 && props.stages[i - 1]!.type === "goal";
+        const prior: IAutoMovieMotionHumanReach.Stage<string> | undefined =
+          props.stages[i - 1];
+        const joined: boolean = prior?.type === "goal";
         if (
           !(
             (previous < at || (joined && previous === at)) &&
@@ -1016,7 +1022,12 @@ function stages(
           uses,
         });
         if (traced.size.use !== undefined) variations.push(traced.size.use);
-        const first: IAutoMovieVector3 = traced.points[0]!;
+        const first: IAutoMovieVector3 = traced.local(at);
+        const align: IAutoMovieMotionHumanEffectorGoal["align"] =
+          stage.align ??
+          (stage.effector === undefined && prior?.type === "goal"
+            ? (prior.goal.align ?? (prior.goal.target.type === "site" ? "contact" : "frame"))
+            : "frame");
         // The effector held on the path's first point the way a goal holds
         // it, then carried rigidly along the path in the frame: the path lies
         // in the frame, so every point of it turns the effector as the first
@@ -1025,6 +1036,7 @@ function stages(
           side,
           goal: {
             effector: tracer,
+            align,
             target: {
               type: "offset",
               of: stage.frame,
@@ -1503,6 +1515,7 @@ function recourse(
         for (const goal of pointsOf(trace))
           leans.push({
             goal,
+            side: props.side,
             from,
             at: trace.at,
             until: trace.until,
@@ -1535,6 +1548,7 @@ function recourse(
         if (props.recourse.includes("lean"))
           leans.push({
             goal: stage.goal,
+            side: props.side,
             from: opened,
             at,
             until: Math.max(at, until),
@@ -1577,6 +1591,7 @@ function recourse(
         if (rung === "lean") {
           leans.push({
             goal: stage.goal,
+            side: props.side,
             from: reached,
             at,
             until: Math.max(at, until),

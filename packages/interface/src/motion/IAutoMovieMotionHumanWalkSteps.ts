@@ -91,11 +91,12 @@ export namespace IAutoMovieMotionHumanWalkSteps {
      * mid-stance; a walk's when absent) and how far it holds the heels off the
      * floor, degrees (flat when absent), its step width in hip heights
      * (`walkSteps.WIDTH` when absent), and the share of a hip's usable twist a
-     * step of a turn in place takes (1 when absent).
+     * step of a turn in place takes (1 when absent). `called` keeps the
+     * planned step period through acceleration and deceleration.
      */
     gait?: Pick<
       IAutoMovieMotionHumanWalkGait,
-      "bob" | "heels" | "stiff" | "turn" | "width"
+      "bob" | "called" | "heels" | "stiff" | "turn" | "width"
     >;
   }
 

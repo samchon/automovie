@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { walk } from "../../compose/locomotion/walk";
 import { walkSteps } from "../../compose/locomotion/walkSteps";
@@ -95,8 +96,14 @@ export namespace HumanFrailWalk {
    */
   export const SEVERITY: number = 0.5;
 
-  /*
-   * The frail walk's law.
+  /**
+   * Walks to a floor point with shorter steps and longer double support.
+   *
+   * `severity` is a share in [0, 1], default 0.5. At 0 the gait is the
+   * ordinary walk. At 1 it is a slow shuffle with wider steps, less toe
+   * clearance and less arm swing. The gait keeps its destination in world
+   * metres. Skill and seed vary its step times. The law refuses a severity
+   * outside [0, 1].
    */
   export const frailWalk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFrailWalk> =
     {
@@ -146,7 +153,7 @@ export namespace HumanFrailWalk {
             ? {}
             : { manner: context.params.manner }),
         };
-        return walk.locomote({ ...context, params }, gait);
+        return AutoMovieMotionHumanStep.gait({ ...context, params }, { gait });
       },
     };
 }

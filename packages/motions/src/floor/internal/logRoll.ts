@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -22,7 +23,8 @@ import { lieDownPoses } from "../../compose/floor/lieDownPoses";
  * Log-roll across the floor. The lying body straightens into a log over the
  * first half turn, legs extended and arms overhead, and rolls about its long
  * axis (`AutoMovieMotionHumanPose.lying`) toward the named side, half a turn
- * per `HALF` seconds. It rolls without slipping: the pelvis advances along
+ * in about 0.7 s (`HALF`, provisional), varied by the performer's skill, style
+ * and seed. It rolls without slipping: the pelvis advances along
  * that side by the arc of the trunk's cross-section rolled, half the perimeter
  * of the chest's ellipse (Ramanujan's approximation) per half turn, and the
  * lowest collider rests on the floor at every second
@@ -46,10 +48,22 @@ export const logRoll: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLogRol
   });
 
 /*
- * Seconds of each half turn, provisional, missing: the duration of a lying
- * adult's half log roll.
+ * Seconds of each half turn, read at the performer's skill and scattered per
+ * performer and occurrence (`AutoMovieMotionHumanVariation.quantity`).
  */
-const HALF: number = 0.7;
+const HALF: IAutoMovieMotionHumanVariation.IRange = {
+  key: "logRoll.half",
+  novice: 0.7,
+  elite: 0.7,
+  unit: "s",
+  source: {
+    type: "provisional",
+    missing:
+      "the duration of a lying adult's half log roll, and its spread across skill and trials",
+  },
+  axis: "timing",
+  scatter: [0.12, 0.05],
+};
 
 /*
  * The straight log: legs extended, arms overhead along the long axis,
@@ -119,11 +133,11 @@ function act(
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(p.manner === undefined ? {} : { manner: p.manner }),
       phases: [
-        { name: "rolling", length: HALF },
+        { name: "rolling", length: { type: "range", range: HALF } },
         ...instants.map(
           (name: string): IAutoMovieMotionHumanPhases.IPhase<string> => ({
             name,
-            length: HALF,
+            length: { type: "range", range: HALF },
             event: false,
           }),
         ),

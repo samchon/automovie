@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanShiftStandingWeight,
 } from "@automovie/interface";
 
-import { stand as standLaw } from "../../compose/locomotion/stand";
+import { stand as standLaw } from "../../actions/stand";
 import { standUpright as standUprightLaw } from "../../compose/locomotion/standUpright";
 import { bend as bendLaw } from "../../everyday/internal/bend";
 import { brace as braceLaw } from "../../everyday/internal/brace";

@@ -88,10 +88,6 @@ export function vehicleTow<Link extends string>(
       ): [string, IAutoMovieJoint] => [bone.bone, bone.joint],
     ),
   );
-  const hinge: number =
-    front?.pitch === undefined
-      ? 1
-      : Math.sign(axis(joints.get(front.pitch)!).x);
 
   // The leader's site, its ground (the root's origin) and their velocities.
   const scope: IAutoMovieMotionEntityReader.IScope = {
@@ -135,6 +131,24 @@ export function vehicleTow<Link extends string>(
     }),
   );
   const headings: number = front === undefined ? 1 : 2;
+  // The drawbar hinge's axis in the root's frame: its sign along `X` says
+  // which way a positive value lifts the coupling.
+  const hinge: number =
+    front?.pitch === undefined
+      ? 1
+      : Math.sign(
+          AutoMovieEngineQuaternion.rotateVector(
+            frames.get(front.pitch)!.rotation,
+            axis(joints.get(front.pitch)!),
+          ).x,
+        );
+  if (hinge === 0)
+    return refuse(
+      "vehicle.front.pitch",
+      front!.pitch,
+      "the drawbar hinge does not turn about the vehicle's sideways axis",
+      "name a drawbar hinge whose axis runs across the vehicle",
+    );
 
   const start: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     props.leader.root(props.from).rotation,

@@ -62,19 +62,28 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
   const metres: number = HumanBodyFit.TOLERANCE * 10;
   const degrees: number = (HumanBodyFit.TOLERANCE * 10 * 180) / Math.PI;
 
-  const sole = (side: "left" | "right"): IAutoMovieMotionFrameTarget => ({
-    type: "world",
-    transform: {
-      position: AutoMovieEngineVector3.add(
-        context.entry.feet[side].ankle,
-        AutoMovieEngineQuaternion.rotateVector(
-          context.entry.feet[side].rotation,
-          HumanFoot.offset(body, side, "sole"),
-        ),
+  function target(side: "left" | "right"): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      context.entry.feet[side].ankle,
+      AutoMovieEngineQuaternion.rotateVector(
+        context.entry.feet[side].rotation,
+        HumanFoot.offset(body, side, "sole"),
       ),
-      rotation: context.entry.feet[side].rotation,
-    },
-  });
+    );
+  }
+  function sole(
+    side: "left" | "right",
+    point: IAutoMovieVector3 = target(side),
+  ): IAutoMovieMotionFrameTarget.IOffset<IAutoMovieMotionFrameTarget.ISurface> {
+    return {
+      type: "offset",
+      of: { type: "surface", under: point },
+      transform: {
+        position: { x: 0, y: point.y, z: 0 },
+        rotation: context.entry.feet[side].rotation,
+      },
+    };
+  }
   const holds: IAutoMovieMotionHumanPose.IFitHold[] = [
     { effector: { type: "foot", side: "left" }, target: sole("left") },
     { effector: { type: "foot", side: "right" }, target: sole("right") },
@@ -131,8 +140,6 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
     holds,
     angles: [{ at: kneeAt, degrees: knee(150) }],
   });
-  const target = (side: "left" | "right"): IAutoMovieVector3 =>
-    (sole(side) as Extract<IAutoMovieMotionFrameTarget, { type: "world" }>).transform.position;
   TestValidator.predicate(
     "both soles lie on their holds",
     (["left", "right"] as const).every(
@@ -165,7 +172,7 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
         key: "pose.fit.centre",
         novice: 0.03,
         elite: 0.03,
-        unit: "metres",
+        unit: "m",
         source: { type: "provisional", missing: "a test's own distance" },
       },
     },
@@ -217,13 +224,10 @@ export async function test_motions_authoring_pose_fit(): Promise<void> {
             holds[0]!,
             {
               effector: { type: "foot", side: "right" },
-              target: {
-                type: "world",
-                transform: {
-                  position: { ...target("right"), x: target("right").x - 3 },
-                  rotation: context.entry.feet.right.rotation,
-                },
-              },
+              target: sole("right", {
+                ...target("right"),
+                x: target("right").x - 3,
+              }),
             },
           ],
         }),

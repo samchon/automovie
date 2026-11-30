@@ -2,12 +2,12 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
 import { walk } from "../../compose/locomotion/walk";
+import { HumanGaitStyled } from "./HumanGaitStyled";
 
 /*
  * Horror and fantasy gaits as screen exaggerations of pathological walks (Perry
@@ -98,7 +98,7 @@ export namespace HumanHorrorGait {
    * arms hanging.
    */
   export const shamble: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.ILimp> =
-    styled(
+    HumanGaitStyled(
       "shamble",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.ILimp>,
@@ -121,7 +121,7 @@ export namespace HumanHorrorGait {
    * A lurch: one knee held stiff at a slow cadence, the arms held still.
    */
   export const lurch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.ILimp> =
-    styled(
+    HumanGaitStyled(
       "lurch",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.ILimp>,
@@ -135,7 +135,7 @@ export namespace HumanHorrorGait {
    * A stalk: a hunched creep on deeply bent knees.
    */
   export const stalk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    styled("stalk", (): IAutoMovieMotionHumanWalkGait => gait(STALK));
+    HumanGaitStyled("stalk", (): IAutoMovieMotionHumanWalkGait => gait(STALK));
 
   /*
    * The walking gait at a factor record's Froude number with its step, lean,
@@ -155,27 +155,6 @@ export namespace HumanHorrorGait {
       ...(factors.drop === 0
         ? {}
         : { bob: { mean: -factors.drop, amplitude: 0 } }),
-    };
-  }
-
-  /*
-   * A walk in a gait of its own, under a name: the walk's cuts and yields,
-   * planned by its stepping plan.
-   */
-  function styled<P extends IAutoMovieMotionHumanGait.IParams>(
-    name: string,
-    of: (
-      context: IAutoMovieMotionHumanActionContext<P>,
-    ) => IAutoMovieMotionHumanWalkGait,
-  ): IAutoMovieMotionHumanActionLaw<P> {
-    return {
-      name,
-      family: walk.name,
-      interrupts: walk.interrupts,
-      yields: walk.yields,
-      plan: (
-        context: IAutoMovieMotionHumanActionContext<P>,
-      ): IAutoMovieMotionHumanActionPlan => walk.locomote(context, of(context)),
     };
   }
 }

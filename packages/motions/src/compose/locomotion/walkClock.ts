@@ -18,9 +18,9 @@ import { walkWindows } from "./walkWindows";
 
 /*
  * A stepping plan's timing, the last step of `walk.locomote`: the steps taken a
- * little unevenly in time, or entrained to a beat track when the walker locks
- * to one, and kept on a moving station by speed matching when the gait draws
- * its own tempo.
+ * little unevenly in time, called externally, or entrained to a beat track
+ * when the walker locks to one. A gait that draws its own tempo keeps a
+ * moving station by speed matching.
  *
  * A stride time varies by 3 % in a novice down to 1 % in an expert (the 1 to 3
  * % of healthy adults, Hausdorff; the mapping onto skill is provisional), which
@@ -49,15 +49,17 @@ export function walkClock(
   const tempo: walkStation.IPlan =
     clock !== null
       ? walkTempo.playback(planned, clock)
-      : walkTempo(
-          planned,
-          (index: number): number =>
-            Math.SQRT2 *
-            HumanSkill.quantity(context.skill, "timing", 0.03, 0.01) *
-            (gait.unevenness ?? 1) *
-            HumanSkill.normal(context.random("stride"), 2 * index),
-          gait.limp,
-        );
+      : gait.called === true
+        ? planned
+        : walkTempo(
+            planned,
+            (index: number): number =>
+              Math.SQRT2 *
+              HumanSkill.quantity(context.skill, "timing", 0.03, 0.01) *
+              (gait.unevenness ?? 1) *
+              HumanSkill.normal(context.random("stride"), 2 * index),
+            gait.limp,
+          );
 
   // A gait that draws its own tempo keeps its station by matching the slot's speed; a cadenced one keeps its count.
   const station: IAutoMovieMotionHumanFormation.IStation | undefined =
@@ -99,7 +101,7 @@ export namespace walkClock {
     for (;;) {
       const clock: walkTempo.IClock | null = entrainment(context, {
         duration: plan.duration,
-        events: walkWindows(plan).events,
+        events: walkWindows.events(plan),
       });
       if (clock === null) return { plan, clock };
 

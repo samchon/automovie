@@ -205,18 +205,17 @@ export namespace AutoMovieMotionHumanPrehension {
    * little finger's across the relaxed hand, turning about the palm's normal by
    * the distance over its radius (the affordance `axis`'s `radius`).
    *
-   * This is the first pass the in-hand manipulation issue states for when the
-   * literature gives no deterministic finger-gaiting rule that fits: the digits
-   * keep the hand's shape while the object moves, so no digit lifts and
-   * replaces; a schedule of digit contacts waits on that rule. A turn beyond
-   * the forearm's range would need such regrips between turns.
+   * The fingers hold their shape through the move. `done` marks the end, and
+   * the grip and its new offset follow the hand into the next action.
+   * Minimum-jerk timing (Flash and Hogan 1985) gives a provisional 0.6 s to a
+   * grip change or roll, and 0.6 s per 90 degrees to a twist. Skill and seed
+   * leave these moves and times unchanged.
    *
-   * Every kind follows a minimum-jerk profile (Flash and Hogan 1985). Its
-   * duration is 0.6 s for a quarter turn, a grip change or a roll across the
-   * hand (provisional: a search for measured key-turning and in-hand
-   * manipulation times found none), a twist's in proportion to its angle. The
-   * hand must hold the object at entry, or the act is refused. Event `done` at
-   * the end; the hand keeps the object after.
+   * Take the prop in `hand` first to avoid `base` on `hand`. Give a nonzero
+   * `angle` and an `axis` affordance for a twist, a `to` affordance for a grip
+   * change, or an `axis` with a `radius` for a roll. The forearm admits up to
+   * 160 degrees in either direction. Use several smaller twists for a longer
+   * turn, with grip changes while another support holds the prop.
    */
   export import regrasp = regraspLaw;
 

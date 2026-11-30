@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanTreeClimb,
@@ -8,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { support } from "../../compose/locomotion/support";
-import { poseBones } from "../../posture/internal/poseBones";
 import { treeClimbDrop } from "../treeClimb/treeClimbDrop";
 import { treeClimbRoute } from "../treeClimb/treeClimbRoute";
 import { treeClimbRouteExpand } from "../treeClimb/treeClimbRouteExpand";
@@ -30,11 +31,13 @@ export function planTreeClimb(
 ): IAutoMovieMotionHumanActionPlan {
   const p: IAutoMovieMotionHumanTreeClimb.IParams = context.params;
   const tree: treeLimbs.ITree = treeLimbs.read(context, p.tree);
-  const entry: ReturnType<typeof poseBones> = poseBones(
-    context.body,
-    context.entry.pose,
-  );
-  const hips: IAutoMovieVector3 = entry.get("hips")!.worldPosition;
+  function entered(link: AutoMovieHumanoidBone): IAutoMovieVector3 {
+    return AutoMovieMotionHumanFrame.at(context, {
+      target: { type: "link", link },
+      seconds: 0,
+    }).position;
+  }
+  const hips: IAutoMovieVector3 = entered("hips");
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
     x: hips.x - tree.bole.foot.x,
     y: 0,
@@ -67,8 +70,8 @@ export function planTreeClimb(
   const ground: treeClimbRoute.IHold[] =
     p.kind === "climb"
       ? [
-          floor("left", entry.get("leftToes")!.worldPosition),
-          floor("right", entry.get("rightToes")!.worldPosition),
+          floor("left", entered("leftToes")),
+          floor("right", entered("rightToes")),
         ]
       : [floor("left"), floor("right")];
   const up: treeClimbRoute.IStance[] = treeClimbRoute.up(

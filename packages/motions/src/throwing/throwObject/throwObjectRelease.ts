@@ -31,7 +31,9 @@ import { throwObjectForm } from "./throwObjectForm";
  * shoulder-to-wrist distance that flexion leaves (the law of cosines on the
  * upper arm and the forearm) along the place's direction and the grip the held
  * hand's grip offset beyond it; otherwise the place is the style's
- * `throwObjectForm.PLACES` release from that shoulder.
+ * `throwObjectForm.PLACES` release from that shoulder. An underarm throw
+ * takes its release height from the throwing hip, so the grip passes the
+ * same landmark on differently proportioned bodies.
  */
 export namespace throwObjectRelease {
   /*
@@ -101,37 +103,45 @@ export namespace throwObjectRelease {
       origin: standing.root,
       yaw: standing.yaw,
     };
+    const upperArm: AutoMovieHumanoidBone = `${side}UpperArm`;
+    const upperLeg: AutoMovieHumanoidBone = `${side}UpperLeg`;
     const requested: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]);
-    const shoulder: IAutoMovieVector3 = HumanFrame.local(
-      frame,
-      poseBones(
+      new Set<AutoMovieHumanoidBone>(
+        style === "underarm" ? [upperArm, upperLeg] : [upperArm],
+      );
+    const bones: ReturnType<typeof poseBones> = poseBones(
+      body,
+      resolveHumanPosture.seeded(
         body,
-        resolveHumanPosture.seeded(
-          body,
-          {
-            ...standing,
-            joints: trunk(standing.joints, 0, throwObjectForm.TILT[style]),
-          },
-          undefined,
-          {},
-          undefined,
-          requested,
-        ).pose,
+        {
+          ...standing,
+          joints: trunk(standing.joints, 0, throwObjectForm.TILT[style]),
+        },
+        undefined,
+        {},
         undefined,
         requested,
-      ).get(`${side}UpperArm`)!.worldPosition,
+      ).pose,
+      undefined,
+      requested,
+    );
+    const shoulder: IAutoMovieVector3 = HumanFrame.local(
+      frame,
+      bones.get(upperArm)!.worldPosition,
     );
     const outward: number = side === "left" ? 1 : -1;
     const share: IAutoMovieVector3 = throwObjectForm.PLACES[style].release;
     const flexion: number | undefined = throwObjectForm.ELBOW[style];
     if (flexion === undefined) {
       const arm: number = m.upperArm + m.forearm;
-      return HumanFrame.point(frame, {
+      const point: IAutoMovieVector3 = HumanFrame.point(frame, {
         x: shoulder.x + outward * share.x * arm,
         y: shoulder.y + share.y * arm,
         z: shoulder.z + share.z * arm,
       });
+      return style === "underarm"
+        ? { ...point, y: bones.get(upperLeg)!.worldPosition.y }
+        : point;
     }
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: outward * share.x,
@@ -146,7 +156,10 @@ export namespace throwObjectRelease {
     );
     const wrist: IAutoMovieVector3 = HumanFrame.point(
       frame,
-      AutoMovieEngineVector3.add(shoulder, AutoMovieEngineVector3.scale(along, reach)),
+      AutoMovieEngineVector3.add(
+        shoulder,
+        AutoMovieEngineVector3.scale(along, reach),
+      ),
     );
     return AutoMovieEngineVector3.subtract(
       AutoMovieEngineVector3.scale(wrist, 2),

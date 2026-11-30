@@ -118,13 +118,31 @@ export namespace AutoMovieMotionHumanOperate {
   export import operate = AutoMovieMotionHumanOperateLaws.operate;
 
   /**
-   * A pour from a standing position: the held source is brought above a fixed
-   * recipient, tipped about its rim, kept while the liquid flows, righted and
-   * withdrawn. Register it in the performance's `laws` and append it with
-   * `registered(pour.name, params)`. The `flowStart` and `flowEnd` events bound
-   * the transfer.
+   * Transfers liquid from a held vessel into a fixed recipient while standing.
+   *
+   * Register this law in the performance's `laws` and append it with
+   * `registered(pour.name, params)`. The performer enters on both feet and
+   * already holds the upright source in `hand` (the right hand by default).
+   * Give the source a `lip` ledge and the recipient a `mouth` socket and a
+   * `lip` ledge 5 to 150 mm from the mouth centre. The recipient must be
+   * upright and stationary.
+   *
+   * Author the tilt (35 to 90 degrees from upright), the gap (0.04 to 0.18 m
+   * above the mouth), five stage lengths (0.2 to 3 s each, at most 10 s after
+   * scaling), and liquid volumes in millilitres. Playback tempo scales all
+   * five stages together. Seed and skill leave the authored tilt, gap and
+   * transfer volume fixed. The grip is kept from approach to retreat.
+   * `flowStart` is decisive and `flowEnd` ends the transfer. Use `pour.liquid`
+   * to read the balance at an action-relative second.
+   *
+   * A `parameter` refusal reports a stage, tilt, gap or transfer amount outside
+   * the stated bounds. A `base` refusal means the performer must stand on both
+   * feet. An `affordance` refusal on `source` or `target` identifies the vessel
+   * or grip to correct. A `reach` refusal means the vessels must be placed
+   * nearer or the performer repositioned before pouring.
    */
-  export import pour = AutoMovieMotionHumanOperateLaws.pour;
+  export const pour: typeof AutoMovieMotionHumanOperateLaws.pour =
+    AutoMovieMotionHumanOperateLaws.pour;
 
   /**
    * A keyed contact sequence: the digits of one hand or both pressing sites of
@@ -176,13 +194,24 @@ export namespace AutoMovieMotionHumanOperate {
   export import typeText = AutoMovieMotionHumanOperateLaws.typeText;
 
   /**
-   * Wiping a table, counter or other level surface with the flat palm in
-   * circles, standing before it. It is the law behind the chain's `wipe`.
+   * Wipes a level surface with the flat palm in circles while standing.
    *
-   * The palm circles the patch's centre with a radius of a quarter of the
-   * forearm, `count` times, flat on the surface throughout.
+   * Give the patch's centre on the surface as `on`. `hand` defaults to the
+   * right. `count` must be a whole number of at least one, defaulting to
+   * `wipe.count` (three). The radius starts at `wipe.radiusShare` of the
+   * forearm's length (one quarter). Skill and seed vary the radius through
+   * `trace.amplitude`, with less scatter at higher
+   * skill. The palm stays on the surface from `ready` (`strokeStart`) to
+   * `relax` (`strokeEnd`). An optional balance shift uses those same instants
+   * unless `balance` names other events of this wipe.
+   *
+   * A `parameter` refusal on `count` or a balance bound asks for a whole count
+   * or an event of this wipe. A `reach` refusal means the surface must be
+   * nearer. The preferred working height is 200 to 250 mm below the elbow (Li,
+   * Chang and Zhang 2024, Sensors 24:7056).
    */
-  export import wipe = AutoMovieMotionHumanOperateLaws.wipe;
+  export const wipe: typeof AutoMovieMotionHumanOperateLaws.wipe =
+    AutoMovieMotionHumanOperateLaws.wipe;
 
   /**
    * Moving a heavy load that is not carried by its two handles: a crate or a
@@ -239,10 +268,11 @@ export namespace AutoMovieMotionHumanOperate {
   export import zip = AutoMovieMotionHumanOperateHelpers.zip;
 
   /**
-   * Setting a fishing hook: the hand holding the rod turns it about the grip so
-   * the tip rises by the authored angle in the authored time, then holds a
-   * beat. A rod not held, a lift outside its allowed range or a time of zero
-   * length is refused, and a grip the arm cannot keep is a `reach` refusal.
+   * Sets a fishing hook by turning the held rod about the holding arm's elbow.
+   * Give an `angle` from 0 to 90 degrees and a `duration` of at least 0.001 s.
+   * The authored lift names `set` at its end and `relax` after the 0.3 s hold.
+   * Skill and seed do not change the lift. Take the rod first for a `prop`
+   * refusal, or reduce the angle for a `reach` refusal.
    */
   export import hookSet = AutoMovieMotionHumanOperateHelpers.hookSet;
 

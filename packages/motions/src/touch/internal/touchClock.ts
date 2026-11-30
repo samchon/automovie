@@ -2,20 +2,22 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchForm,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { AutoMovieMotionHumanTouchForm } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import type { poseBones } from "../../posture/internal/poseBones";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import type { touchHold } from "./touchHold";
@@ -47,7 +49,6 @@ export function touchClock(
     count,
     hold,
     repeated,
-    modifiers,
   }: touchClock.IPrepared = prepared;
   const body = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -90,21 +91,71 @@ export function touchClock(
         AutoMovieMotionHumanTouchForm.FORMS[kind].period,
       ),
     );
-  return motionManner.time(
-    motionClock.phrase({
-      prepare: reach,
-      attack: count * repetition,
-      hold,
-      retract: reach,
-    }),
-    modifiers,
-  );
+  return touchClock.phrase(context, {
+    reach,
+    stroke: count * repetition,
+    hold,
+    manner: context.params.manner,
+  });
 }
 
 /*
  * Companion types of touchClock.
  */
 export namespace touchClock {
+  /* The common contact clock and the variation choices that timed it. */
+  export interface IContact extends IAutoMovieMotionClock {
+    variations?: readonly IAutoMovieMotionHumanVariation.IUse[];
+  }
+
+  /* A reach, optional contact stroke, hold and return on one clock. */
+  export interface IPhrase {
+    reach: IAutoMovieMotionHumanPhases.Length;
+    stroke?: number;
+    hold: number;
+    manner?: IAutoMovieMotionManner;
+    fixed?: boolean;
+    contactEvents?: boolean;
+  }
+
+  /* Time the phrase on Phases and retain the published contact event names. */
+  export function phrase(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IPhrase,
+  ): IContact {
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      manner: props.manner,
+      phases: [
+        { name: "approach", length: props.reach, fixed: props.fixed },
+        { name: "ready", length: 0 },
+        { name: "strokeStart", length: props.stroke ?? 0, fixed: props.fixed },
+        { name: "stroke", length: 0 },
+        {
+          name: "strokeEnd",
+          length: props.hold,
+          still: props.fixed !== true,
+          fixed: props.fixed,
+        },
+        { name: "relax", length: props.reach, fixed: props.fixed },
+      ],
+    });
+    const instants: IAutoMovieMotionClock["instants"] =
+      phases.clock.instants.filter((instant) => instant.name !== "approach");
+    return {
+      ...motionClock(
+        phases.duration,
+        props.contactEvents === true
+          ? [
+              ...instants,
+              { name: "contact", seconds: phases.clock.at("ready") },
+              { name: "part", seconds: phases.clock.at("relax") },
+            ]
+          : instants,
+      ),
+      ...(phases.uses === undefined ? {} : { variations: phases.uses }),
+    };
+  }
+
   /*
    * What the touch's plan prepared before its clock.
    */
@@ -170,10 +221,5 @@ export namespace touchClock {
      * A given repetition's length, seconds, replacing the form's.
      */
     repeated: number | undefined;
-
-    /*
-     * The manner's modifiers.
-     */
-    modifiers: IAutoMovieMotionManner.IModifiers;
   }
 }

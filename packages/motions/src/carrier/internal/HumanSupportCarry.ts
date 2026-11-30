@@ -23,7 +23,7 @@ import type {
 
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanSupportAim } from "./HumanSupportAim";
-import { HumanSupportFrame } from "./HumanSupportFrame";
+import { HumanSupportFrame, readHumanSupportFrame } from "./HumanSupportFrame";
 
 /*
  * The carry from a start to a second of a support whose frame a function gives.
@@ -306,11 +306,7 @@ export namespace HumanSupportCarry {
     if (HumanSupportFrame.entered(context).kind === "ground")
       return { ...plan, channels };
     function frame(seconds: number): IAutoMovieRigidTransform {
-      const at: IAutoMovieMotionHumanSupportFrame.IFrame = HumanSupportFrame.at(
-        context,
-        seconds,
-      );
-      return { position: at.position, rotation: at.rotation };
+      return readHumanSupportFrame(context, seconds);
     }
     function carryAt(
       seconds: number,
@@ -323,7 +319,7 @@ export namespace HumanSupportCarry {
     }
     // The root and the heading are the carrier's, which its own plan has
     // already carried; only the goals this plan made at its start ride on.
-    function made(
+    function carried(
       seconds: number,
       requested?: readonly AutoMovieMotionHumanChannel[],
       resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
@@ -335,28 +331,26 @@ export namespace HumanSupportCarry {
         resolution,
         projection,
       );
-      return {
-        ...posture(carryAt(seconds), own),
+      const carry: IAutoMovieMotionHumanSupportCarry.ICarry = carryAt(seconds);
+      const placed: IAutoMovieMotionHumanPosture = {
+        ...posture(carry, own),
         root: own.root,
         yaw: own.yaw,
       };
-    }
-    function carried(
-      seconds: number,
-      requested?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    ): IAutoMovieMotionHumanPosture {
       return aim === undefined
-        ? made(seconds, requested, resolution, projection)
-        : HumanSupportAim.posture(
-            carryAt(seconds),
-            made(seconds, requested, resolution, projection),
-            aim,
-          );
+        ? placed
+        : HumanSupportAim.posture(carry, placed, aim);
     }
+    // Admission reads only yaw and joint angles, which the carried posture
+    // retains from the source. It needs no carried limb goals.
     if (aim !== undefined)
-      HumanSupportAim.check(made, carryAt, aim, plan.duration);
+      HumanSupportAim.check(
+        (seconds: number): IAutoMovieMotionHumanPosture =>
+          plan.posture(seconds),
+        carryAt,
+        aim,
+        plan.duration,
+      );
     const { still: _still, legsStill: _legsStill, ...moving } = plan;
     return {
       ...moving,

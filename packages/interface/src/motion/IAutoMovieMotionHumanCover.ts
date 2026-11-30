@@ -1,8 +1,6 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 
-/**
- * Authoring inputs for peeking from, hiding behind and breaching cover.
- */
+/** Authoring inputs for peeking from, hiding behind and breaching cover. */
 export namespace IAutoMovieMotionHumanCover {
   /** Which way the body faces the wall it sidles along. */
   export type Against = "back" | "chest";
@@ -25,8 +23,8 @@ export namespace IAutoMovieMotionHumanCover {
     exposure?: number;
 
     /**
-     * Seconds the head holds out, between the lean out and the lean back; 0.8 s
-     * when absent.
+     * Seconds the head holds out, between the lean out and the lean back. Uses
+     * `cover.hold` (0.33 s) when absent.
      */
     hold?: number;
   }
@@ -51,7 +49,10 @@ export namespace IAutoMovieMotionHumanCover {
     /** The side against the wall; `back` when absent. */
     against?: Against;
 
-    /** The trunk's gap from the face, metres; 0.05 when absent. */
+    /**
+     * The trunk's gap from the face, metres. Uses `cover.offset` (0.05 m) when
+     * absent.
+     */
     offset?: number;
   }
 

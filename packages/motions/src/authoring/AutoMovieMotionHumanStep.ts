@@ -1,6 +1,11 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
@@ -9,12 +14,18 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieMotionHumanWalkParams,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanSupportCarry } from "../carrier/internal/HumanSupportCarry";
+import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
 import { motionHumanShuffle } from "../compose/internal/motionHumanShuffle";
 import { motionHumanStepping } from "../compose/internal/motionHumanStepping";
+import { walkLevelSupport } from "../compose/locomotion/walkLevelSupport";
+import { walkLocomote } from "../compose/locomotion/walkLocomote";
+import { walkPlayback } from "../compose/locomotion/walkPlayback";
 import { climbStairsStep } from "../compose/stairs/climbStairsStep";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
@@ -24,9 +35,9 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
- * Moves the body's support in whole steps: travelling to a root frame,
- * catching a push with capture steps, and choosing a base pose that brings a
- * set of goals within reach.
+ * Moves the body's support in whole steps: travelling to a root frame, catching
+ * a push with capture steps, and choosing a base pose that brings a set of
+ * goals within reach.
  *
  * A normal step is `step.length` of stature (0.41, Murray, Drought and Kory
  * 1964; Grieve and Gear 1966), the first and last shortened to
@@ -34,6 +45,90 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
  * foot lifts, and the swinging sole clears the ground by `step.clearance`.
  */
 export namespace AutoMovieMotionHumanStep {
+  /**
+   * Prepares a complete walk or run in the given gait.
+   *
+   * Use this to declare a gait with its own speed, footfalls and relaxed arm
+   * carriage. Use {@link toward} for a few steps within an otherwise fixed act,
+   * or `AutoMovieMotionHumanBase.travel` to place travel on an act's phased
+   * clock. The command returns a complete `IAutoMovieMotionHumanActionPlan`.
+   * Return it directly from an `IAutoMovieMotionHumanActionLaw.plan`; a plan
+   * passed to `AutoMovieMotionHumanAuthoring.law` returns an act instead. Use
+   * the stock `AutoMovieMotionHumanGait.walk` or `.run` law when the performer
+   * should inherit its existing pace and style controls.
+   *
+   * The destination and waypoints are in world metres. With `on`, they
+   * are read where that support stands at the action's start and the feet
+   * travel with the support. Specify the gait speed as a dimensionless Froude
+   * number and the step length and swing lift in hip heights. Specify
+   * `armSwing` in [0, 2], `stride` in [0.6, 1.3] and `elbows` in degrees in
+   * [0, 30]; the defaults are 1, 1 and 0 respectively. The plan's toe-offs,
+   * heel strikes and contact windows keep
+   * one clock with the displayed posture. Skill and seed vary the free step
+   * timing. Set `gait.called` to keep the planned step period unless a cadence
+   * track supplies its own phase correction. In a neutral straight gait, that
+   * period is the longest step in metres divided by the speed in m/s. For a
+   * chosen period, set the gait's `step` to return speed times period divided
+   * by the body's hip height. The same plan can be sampled in any order.
+   *
+   * Speed follows dynamic similarity (Alexander 1984). The stance rockers are
+   * those of Perry and Burnfield's _Gait Analysis_, 2nd ed.
+   *
+   * @example
+   *   const walk = AutoMovieMotionHumanGait.walk;
+   *   const carefulWalk: IAutoMovieMotionHumanActionLaw<
+   *     Pick<IAutoMovieMotionHumanWalkParams, "to" | "armSwing">
+   *   > = {
+   *     name: "carefulWalk",
+   *     family: "walk",
+   *     interrupts: walk.interrupts,
+   *     yields: walk.yields,
+   *     plan(context) {
+   *       const slow = walk.walking(walk.FROUDE.slow);
+   *       return AutoMovieMotionHumanStep.gait(context, {
+   *         gait: { ...slow, swing: 0.7 },
+   *       });
+   *     },
+   *   };
+   *
+   * @param context The occurrence, its entry and the route parameters.
+   * @param props The gait and optional support.
+   * @returns The prepared gait plan, with foot events and contact windows.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a scale outside its
+   *   stated range or on an infeasible cadence. Use valid scales or a beat
+   *   track the gait can follow. `reach` on `path` when a route is blocked.
+   *   Pass through a larger opening or go around the obstacle. `base` on
+   *   `on` when a support moves faster than the approach. Slow the support or
+   *   use a faster gait.
+   */
+  export function gait(
+    context: IAutoMovieMotionHumanActionContext<
+      Omit<IAutoMovieMotionHumanWalkParams, "pace">
+    >,
+    props: IAutoMovieMotionHumanStep.IGait,
+  ): IAutoMovieMotionHumanActionPlan {
+    const support: string | undefined = props.on?.prop;
+    if (support === undefined) return walkLocomote(context, props.gait);
+    const planned: IAutoMovieMotionHumanActionPlan = walkLevelSupport(
+      { ...context, entry: HumanSupportCarry.entry(context, support) },
+      support,
+      (given) => walkLocomote(given, props.gait),
+    );
+    HumanSupportFrame.board(
+      context,
+      support,
+      Math.sqrt(
+        props.gait.froude *
+          AutoMovieEngineGravity.STANDARD *
+          context.body.measure.hipHeight,
+      ),
+    );
+    return walkPlayback(
+      HumanSupportCarry.on(context, planned, support),
+      context.body,
+    );
+  }
+
   /**
    * Walks to a root frame in whole steps between two instants of the act and
    * stands on its arrival, facing the frame's heading.
@@ -373,8 +468,8 @@ export namespace AutoMovieMotionHumanStep {
    * for `down`. `pattern` steps one foot per tread (`stepOverStep`, the
    * default) or both feet on each (`stepByStep`), the `lead` foot first. `on`
    * names the prop the treads belong to; `rail` the hand and the bar it
-   * takes. The steps share the time from the start to `to` evenly and the
-   * feet hold on the last tread after it.
+   * takes. Each step takes its share of the time from the start to `to`.
+   * The feet hold on the last tread after it.
    *
    * Result: each foot lands with the middle of its sole on the middle of its
    * tread at its standing lateral place; a sole too long for the tread with

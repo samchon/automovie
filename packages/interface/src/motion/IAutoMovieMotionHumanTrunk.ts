@@ -292,6 +292,24 @@ export namespace IAutoMovieMotionHumanTrunk {
 
     /** The instant the head is back where the posture before it holds it. */
     to: Instant;
+
+    /**
+     * Lean from the hips first: the body above the hip joints hinges forward
+     * by the hinge that carries the head point nearest the goal (within the
+     * hip flexion the planted legs leave), and the spine and the neck close
+     * the rest. A kiss, a bow of the head to a partner's hand. `false` when
+     * absent: the hips stay and the spine and the neck carry the head alone.
+     */
+    lean?: boolean;
+
+    /**
+     * The head's turn about the neck while it holds the goal, degrees,
+     * positive toward the performer's left, shared half by the neck and half
+     * by the head: a cheek or a lip kiss turns about 30 degrees so the noses
+     * clear. The turn is part of the solve, so the head point still lands on
+     * the goal. None when absent.
+     */
+    turn?: number;
   }
 
   /** A crouch's depth: the hips' drop in metres, or a knee flexion. */
@@ -346,6 +364,14 @@ export namespace IAutoMovieMotionHumanTrunk {
      * weight, metres, the counter-movement of a standing bow; none when absent.
      */
     back?: number;
+
+    /**
+     * The opening instant of the movement this bow prepares. The bow starts
+     * as early as the performer's anticipatory lead before that instant,
+     * within the act, and still peaks at the original time. Omit to use the
+     * window as given.
+     */
+    prepares?: Instant;
   }
 
   /**

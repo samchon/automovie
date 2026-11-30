@@ -27,23 +27,20 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanStrikingBody,
-  IAutoMovieMotionManner,
   IAutoMoviePoseResolution,
   IAutoMovieResolvedBone,
   IAutoMovieSwivelArcs,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRise } from "../../compose/internal/AutoMovieMotionHumanRise";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { motionManner } from "../../compose/internal/motionManner";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
@@ -58,6 +55,7 @@ import { embraceFromBehindSolve } from "./embraceFromBehindSolve";
 import { embraceTrunkClear } from "./embraceTrunkClear";
 import { kissBody } from "./kissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";
+import { touchClock } from "./touchClock";
 import { touchHoldRests } from "./touchHoldRests";
 
 /*
@@ -305,22 +303,14 @@ function planEmbraceFromBehind(
   function chin(): IAutoMovieVector3 {
     return HumanTrunk.region(body, entry, "chin").point;
   }
-  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-    context,
-    p.manner,
-  );
   const approach: number = motionHumanTiming.transport(
     AutoMovieEngineVector3.distance(chin(), rest),
   );
-  const clock: IAutoMovieMotionClock = motionManner.time(
-    motionClock.phrase({
-      prepare: approach,
-      attack: 0,
-      hold: p.hold,
-      retract: approach,
-    }),
-    modifiers,
-  );
+  const clock: IAutoMovieMotionClock = touchClock.phrase(context, {
+    reach: approach,
+    hold: p.hold,
+    manner: p.manner,
+  });
   function share(seconds: number): number {
     return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
   }

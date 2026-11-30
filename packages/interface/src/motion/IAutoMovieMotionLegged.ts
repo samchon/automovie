@@ -37,6 +37,14 @@ export namespace IAutoMovieMotionLegged {
     body: IAutoMovieMotionLegged.IBody;
 
     /**
+     * Stable seed text for the animal's individual stride tempo. Reuse it
+     * across courses to keep the same share of the table's stride spread. A
+     * seed draws one share in `[-1, 1)` for the whole plan. An explicit
+     * `body.tempo` takes precedence. Absent both, the share is 0.
+     */
+    seed?: string;
+
+    /**
      * The planned course of legs the entity's root follows: its speed profile
      * times the strides and its curvature chooses the canter lead. A leg driven
      * in reverse takes the table's backward gait
@@ -51,9 +59,9 @@ export namespace IAutoMovieMotionLegged {
      * speed calls for, as a rider's aid commands it. A window that changes the
      * gait starts a stride at its `from`, the stride before lengthened or
      * shortened by up to half a stride to end there, so a group of animals
-     * given the same cues changes gait at the same second whatever their
-     * sizes, as a ridden formation does. Windows increase and do not overlap.
-     * Outside every window the speed chooses the gait. Absent, none.
+     * given the same cues changes gait at the same second whatever their sizes,
+     * as a ridden formation does. Windows increase and do not overlap. Outside
+     * every window the speed chooses the gait. Absent, none.
      */
     cues?: readonly IAutoMovieMotionLegged.ICue<Gait>[];
 
@@ -88,7 +96,7 @@ export namespace IAutoMovieMotionLegged {
     /**
      * Where the stride time sits in the table's spread, from −1 (quickest) to 1
      * (slowest); the individual tempo an animal keeps at every speed. Absent,
-     * 0.
+     * `IProps.seed` supplies the share, or 0 when the plan has no seed.
      */
     tempo?: number;
   }
@@ -126,8 +134,8 @@ export namespace IAutoMovieMotionLegged {
    * across the change stays between the two gaits' steady swings, a swing being
    * the stride less the duty factor (Hildebrand, "Symmetrical gaits of horses",
    * Science 150:701-708, 1965), or, for a change a cue commands, so that it
-   * ends at the cue's start. A change of lead alone is not blended: it swaps
-   * in one suspension.
+   * ends at the cue's start. A change of lead alone is not blended: it swaps in
+   * one suspension.
    */
   export interface ITransition {
     /**
@@ -283,7 +291,8 @@ export namespace IAutoMovieMotionLegged {
     /**
      * The link whose joint the head's nod (`IAutoMovieGaitTable.IGait.nod`)
      * pitches, the head and whatever it carries turning with it: a quadruped's
-     * `neck`. Absent, the head does not nod.
+     * `neck`. Use a spherical joint outside the planted limb chains. Absent,
+     * the head does not nod.
      */
     neck?: Link;
 
@@ -295,14 +304,29 @@ export namespace IAutoMovieMotionLegged {
 
     /**
      * Whether the body leans into a turn: true rolls it about its long axis on
-     * the ground toward the turn's inside by the steady-turn balance
-     * `atan(v² κ / g)` of its speed and the course's curvature, as horses on a
-     * circle lean by the gravitational and centripetal prediction (Pfau et al.,
-     * "Effect of turning on the movement of the horse", J Exp Biol
-     * 215:3624-3630, 2012); the planted feet keep their places. Absent,
-     * `false`: the body stays upright through a turn.
+     * the ground toward the turn's inside by the steady-turn balance `atan(v² κ
+     * / g)` of its speed and the course's curvature, as horses on a circle lean
+     * by the gravitational and centripetal prediction (Pfau et al., "Effect of
+     * turning on the movement of the horse", J Exp Biol 215:3624-3630, 2012);
+     * the planted feet keep their places. Absent, `false`: the body stays
+     * upright through a turn.
      */
     lean?: boolean;
+
+    /**
+     * An unlocked spherical link with a free limit, such as a quadruped's
+     * `tail`. The branch hangs from the body, clear of the planted limb chains
+     * in either direction, and uses a different link from `neck`. The link
+     * needs a body whose centre of mass lies away from its joint, as
+     * `AutoMovieArchetypeQuadrupedEntity.of` gives it.
+     *
+     * The tail trails its accelerating parent as a damped uniform rod, with
+     * length `L` twice its centre-of-mass distance in metres and a natural
+     * angular frequency of `sqrt(3 g / (2 L))` radians per second. Damping
+     * follows Bechthold et al.'s measured hanging-hair decrement through
+     * `AutoMovieEngineMotionSecondary`. Absent, the tail is carried rigidly.
+     */
+    tail?: Link;
   }
 
   /** A moved entity, or the first defect found. */
@@ -325,9 +349,9 @@ export namespace IAutoMovieMotionLegged {
     footfalls: IAutoMovieMotionLegged.IPlan<Gait, Effector>;
 
     /**
-     * The entity's movement: its pose at every film second, the footfall
-     * plan's `stride` cycle, and the course's instants with the footfalls'.
-     * It runs from the course's start until the last foot in the air lands.
+     * The entity's movement: its pose at every film second, the footfall plan's
+     * `stride` cycle, and the course's instants with the footfalls'. It runs
+     * from the course's start until the last foot in the air lands.
      */
     plan: IAutoMovieMotionEntityPlan<Link>;
   }
@@ -359,8 +383,10 @@ export namespace IAutoMovieMotionLegged {
      * `transition`, or `course.speed` for a speed no gait of the table covers;
      * for `move`, also `entity` for an entity the engine does not admit,
      * `entity.effectors` for a limb no effector carries, `entity.rig` for a
-     * chain link off a spherical joint or a chain with no parent, and `neck`
-     * for a link the rig lacks.
+     * chain link off a spherical joint or a chain with no parent, `neck` for a
+     * missing, nonspherical or planted limb chain joint, and `tail` for a link
+     * that cannot swing on its own branch or has no body centre to measure its
+     * length by.
      */
     axis: string;
 

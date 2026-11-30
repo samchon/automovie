@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -9,11 +12,15 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSlipRing,
   IAutoMovieMotionPropWear,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanGetDressed,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { slipRing } from "../../../../../packages/motions/src/dressing/internal/slipRing";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -21,23 +28,22 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 
 /**
- * Slipping a ring onto a partner's finger (`slipRing`): the right hand lays
- * the ring on the partner's presented ring finger while the left palm steadies
- * the partner's forearm, leading and lagging the ring hand.
+ * Slipping a ring onto a partner's finger (`slipRing`): the right hand lays the
+ * ring on the partner's presented ring finger while the left palm steadies the
+ * partner's forearm, leading and lagging the ring hand.
  *
  * On an m-average dresser holding a ring in the right hand, facing a partner
- * 0.45 m ahead who presents the left hand, the arm raised forward:
+ * 0.8 m ahead who presents the left hand:
  *
- * 1. The plan names `ready` with `strokeStart`, then `strokeEnd`, then
- *    `relax`.
- * 2. The ring is worn on the partner's left ring finger's proximal phalanx
- *    from `strokeEnd`, and the right hand's grip on it ends there.
- * 3. The left hand is on the partner's forearm before the right hand leaves
- *    its rest and is still there when the right hand is back: the left arm
- *    holds a goal at `strokeStart` and at `relax`.
+ * 1. The plan names `ready` with `strokeStart`, then `strokeEnd`, then `relax`.
+ * 2. The ring is worn on the partner's left ring finger's proximal phalanx from
+ *    `strokeEnd`, and the right hand's grip on it ends there.
+ * 3. The left hand is on the partner's forearm before the right hand leaves its
+ *    rest and is still there when the right hand is back: the left arm stays
+ *    beneath the forearm at `strokeStart` and at `relax`.
  * 4. The same seed replays the same plan.
- * 5. Slipping a ring onto oneself refuses on `partner`, and an empty right
- *    hand on `prop`, whatever the seed.
+ * 5. Slipping a ring onto oneself refuses on `partner`, and an empty right hand on
+ *    `prop`, whatever the seed.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the events, the custody handoff, the steadying hand's lead and lag, determinism and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the law on stored bodies with a presenting partner and reads the plan's events, wears, grip windows and postures.
@@ -45,22 +51,17 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  */
 export async function test_motions_dressing_slip_ring(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanPosture = stand.posture(
-    body,
-    { x: 0, y: 0, z: 0.45 },
-    180,
+  const present: IAutoMovieMotionHumanActionPlan =
+    AutoMovieMotionHumanGetDressed.presentHand.plan(
+      motionActionContext(
+        body,
+        { side: "left", hold: 1 },
+        { at: { x: 0, y: 0, z: 0.8 }, yaw: 180 },
+      ),
+    );
+  const presenting: IAutoMovieMotionHumanPosture = present.posture(
+    share(present, "ready") * present.duration,
   );
-  const { leftArm: _presented, ...limbs } = standing.limbs;
-  const presenting: IAutoMovieMotionHumanPosture = {
-    ...standing,
-    limbs,
-    joints: {
-      ...standing.joints,
-      leftUpperArm: [60, 0, 0],
-      leftLowerArm: [30, 0, 0],
-      leftHand: [0, 0, 0],
-    },
-  };
   const partner: motionActionContext.IPartner = {
     subject: "b",
     body,
@@ -93,7 +94,9 @@ export async function test_motions_dressing_slip_ring(): Promise<void> {
     hand: "left",
     finger: "ring",
   };
-  const plan: IAutoMovieMotionHumanActionPlan = slipRing.plan(contextFor(params));
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing> =
+    contextFor(params);
+  const plan: IAutoMovieMotionHumanActionPlan = slipRing.plan(context);
 
   // 1. Events.
   const seated: number = share(plan, "strokeEnd");
@@ -108,12 +111,13 @@ export async function test_motions_dressing_slip_ring(): Promise<void> {
   const wear: IAutoMovieMotionPropWear | undefined = (plan.wears ?? []).find(
     (w: IAutoMovieMotionPropWear): boolean => w.prop === "ring",
   );
-  const grip: IAutoMovieMotionHumanContactWindow | undefined = plan.contacts.find(
-    (c: IAutoMovieMotionHumanContactWindow): boolean =>
-      c.kind === "grip" &&
-      c.support.kind === "prop" &&
-      c.support.subject === "ring",
-  );
+  const grip: IAutoMovieMotionHumanContactWindow | undefined =
+    plan.contacts.find(
+      (c: IAutoMovieMotionHumanContactWindow): boolean =>
+        c.kind === "grip" &&
+        c.support.kind === "prop" &&
+        c.support.subject === "ring",
+    );
   TestValidator.predicate(
     "worn on the partner's ring finger from strokeEnd, the grip ending there",
     wear !== undefined &&
@@ -125,15 +129,44 @@ export async function test_motions_dressing_slip_ring(): Promise<void> {
   );
 
   // 3. The steadying hand leads and lags.
-  const at = (name: string): number => share(plan, name) * plan.duration;
-  TestValidator.predicate(
-    "the left palm holds the forearm from before the stroke to after the ring hand leaves",
-    plan.posture(at("strokeStart")).limbs.leftArm !== undefined &&
-      plan.posture(at("relax")).limbs.leftArm !== undefined,
-  );
+  for (const name of ["strokeStart", "relax"] as const) {
+    const seconds: number = share(plan, name) * plan.duration;
+    const palm: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+      target: { type: "site", site: "palmLeft" },
+      seconds,
+      before: (time: number): IAutoMovieMotionHumanPosture =>
+        plan.posture(time),
+    }).position;
+    const faces: readonly IAutoMovieVector3[] = (
+      ["front", "back", "left", "right"] as const
+    ).map(
+      (face): IAutoMovieVector3 =>
+        AutoMovieMotionHumanFrame.at(context, {
+          target: {
+            type: "segment",
+            entity: "b",
+            link: "leftLowerArm",
+            share: 0.5,
+            face,
+          },
+          seconds,
+        }).position,
+    );
+    const underside: IAutoMovieVector3 = faces.reduce(
+      (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 =>
+        a.y < b.y ? a : b,
+    );
+    const gap: number = AutoMovieEngineVector3.distance(palm, underside);
+    TestValidator.predicate(
+      `the steadying palm is on the forearm's underside at ${name} (gap ${gap.toFixed(4)} m)`,
+      gap < 0.01,
+    );
+  }
 
   // 4. Determinism.
-  const again: IAutoMovieMotionHumanActionPlan = slipRing.plan(contextFor(params));
+  const again: IAutoMovieMotionHumanActionPlan = slipRing.plan(
+    contextFor(params),
+  );
   TestValidator.equals(
     "the same seed replays",
     JSON.stringify({ d: again.duration, e: again.events }),
@@ -188,6 +221,7 @@ function ring(): IAutoMovieMotionHumanProp {
         frame: {
           translation: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
         },
         extent: null,
       },

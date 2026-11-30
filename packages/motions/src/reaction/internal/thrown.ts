@@ -37,7 +37,7 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * (`IAutoMovieMotionHumanThrown`).
  *
  * The body takes its rig's shape over `WINDUP` with the feet planted where
- * they stood (`AutoMovieMotionHumanFoot.plant`): a blast extends it away, the
+ * they stood (`AutoMovieMotionHumanFoot.keep`): a blast extends it away, the
  * arms flung out; a jerk-back folds the hips over the pulled pelvis. The feet
  * leave the floor at `takeoff`, and the root flies the ballistic path that
  * rises `height` and travels `distance` under standard gravity
@@ -260,11 +260,9 @@ function act(
       }),
       ...(["left", "right"] as const).map(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart =>
-          AutoMovieMotionHumanFoot.plant(context, {
+          AutoMovieMotionHumanFoot.keep(context, {
             phases,
             side,
-            target: { type: "surface", under: foot(context, side) },
-            from: "start",
             to: "takeoff",
           }),
       ),
@@ -274,38 +272,34 @@ function act(
         to: arrive,
         velocity: solved.velocity,
       }),
-      // The trunk and limbs: into the rig's shape, over onto the back in
-      // flight, and down the wall into the sit when a wall stops it.
+      // The trunk and limbs while the root flies: into the rig's shape, then
+      // over onto the back.
       AutoMovieMotionHumanPose.keys(context, {
         phases,
         channels: ["trunk", "head", "leftLeg", "rightLeg", "leftArm", "rightArm"],
         keys: [
           { at: "start", posture: { ...entry, limbs: {} } },
           { at: "takeoff", posture: flying },
-          { at: arrive, posture: lying },
-          ...(wall === undefined
-            ? []
-            : [{ at: "land" as const, posture: sitting }]),
-          ...(hold > 0 ? [{ at: "end" as const, posture: final }] : []),
+          { at: arrive, posture: { ...lying, root: ending } },
         ],
       }),
-      // The root after the flight: down the wall into the sit, then held.
+      // The whole body from the arrival: down the wall into the sit, then
+      // held where it came to rest.
       ...(wall === undefined && hold === 0
         ? []
         : [
-            AutoMovieMotionHumanPose.root(context, {
+            AutoMovieMotionHumanPose.keys(context, {
               phases,
-              frame: "world",
               keys: [
-                { at: arrive, root: { position: ending, rotation: yaw } },
+                { at: arrive, posture: { ...lying, root: ending } },
                 ...(wall === undefined
                   ? []
-                  : [{ at: "land" as const, root: { position: sat, rotation: yaw } }]),
+                  : [{ at: "land" as const, posture: { ...sitting, root: sat } }]),
                 ...(hold > 0
                   ? [
                       {
                         at: "end" as const,
-                        root: { position: wall === undefined ? ending : sat, rotation: yaw },
+                        posture: { ...final, root: wall === undefined ? ending : sat },
                       },
                     ]
                   : []),
@@ -419,19 +413,6 @@ function world(
   rotation: IAutoMovieRigidTransform["rotation"],
 ): IAutoMovieMotionFrameTarget {
   return { type: "world", transform: { position, rotation } };
-}
-
-/*
- * The floor under a foot as the entry plants it.
- */
-function foot(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThrown.IParams>,
-  side: AutoMovieHumanSide,
-): IAutoMovieVector3 {
-  return AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "link", link: `${side}Foot` },
-    seconds: 0,
-  }).position;
 }
 
 /*

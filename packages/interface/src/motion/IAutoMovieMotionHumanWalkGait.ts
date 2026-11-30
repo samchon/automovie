@@ -5,7 +5,7 @@
  * Speed and step are given for any body: the speed as a Froude number, `v² / (g
  * l)` with `l` the hip height (Alexander 1984), and every length in hip
  * heights. A walk, a run and a named style of either are each one of these,
- * read by `walk.locomote`.
+ * read by `AutoMovieMotionHumanStep.gait`.
  */
 export interface IAutoMovieMotionHumanWalkGait {
   /** Froude number, `v² / (g l)`. */
@@ -68,9 +68,10 @@ export interface IAutoMovieMotionHumanWalkGait {
   unevenness?: number;
 
   /**
-   * Whether the cadence is called from outside, as a drill's count is: the
-   * take's step period is then the planned one, with no draw of its own.
-   * Absent, a take's tempo is drawn about the planned one.
+   * Whether the cadence is called from outside, as a drill's count is: the take
+   * keeps the planned step times when there is no locked cue track. A locked
+   * track supplies its own phase correction. When absent or false, a take whose
+   * timing is free varies its steps about the planned period.
    */
   called?: boolean;
 

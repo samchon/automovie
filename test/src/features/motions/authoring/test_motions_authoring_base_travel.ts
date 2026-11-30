@@ -31,12 +31,12 @@ const WAIT: number = 0.4;
 const REST: number = 0.5;
 
 /**
- * `AutoMovieMotionHumanBase.route` measures a walk or run to a floor frame,
- * and `travel` performs that same route between two instants of an act,
- * standing still before and at rest after.
+ * `AutoMovieMotionHumanBase.route` measures a walk or run to a floor frame, and
+ * `travel` performs that same route between two instants of an act, standing
+ * still before and at rest after.
  *
- * On a trained m-average performer standing at the origin facing +Z, with a
- * 2 m route to a frame turned 30° left, laid out as a still wait of 0.4 s, the
+ * On a trained m-average performer standing at the origin facing +Z, with a 2 m
+ * route to a frame turned 30° left, laid out as a still wait of 0.4 s, the
  * travel phase of the route's measured seconds and a still rest of 0.5 s:
  *
  * Scenarios:
@@ -44,35 +44,34 @@ const REST: number = 0.5;
  * 1. Route and travel agree: the travel's `lastFootfall` event falls exactly
  *    `route.lastFootfall` after `from`, its `arrive` event exactly
  *    `route.seconds` after `from`, and it has `route.steps` heel strikes.
- * 2. The act opens on the entry posture and the first step leaves from it
- *    (no pop at the start or at `from`); every sample before `from` is the
- *    entry exactly. From the arrival a quiet stand keeps the walk's last
- *    plants while the pelvis settles over the feet, as the entry's stand held
- *    it, within the stand's sway. Samples before 0 and after the duration
- *    clamp to the ends.
- * 3. Shifting `from` by a longer wait shifts the whole walk by the same
- *    seconds: postures at `from + s` and event seconds after `from` agree to
- *    binary64 rounding for two waits (time-shift invariance).
- * 4. Translating the performer and the target by one floor vector translates
- *    every root by that vector and keeps every yaw (translation invariance).
- * 5. The arrival stands on the target: the final yaw is the target's heading
- *    and the ankles' midpoint stands on the target's floor point.
- * 6. Both feet bear from the act's start until the first toe-off and from the
- *    last heel strike to the act's end: a window open at the walk's start or
- *    end stays open to the act's.
- * 7. Pace orders the measured seconds of a 6 m route: slow > normal > fast and
- *    jog > run > sprint. A faster manner (`pace` 1.5) takes fewer seconds
- *    than a slower one (0.75), and the same manner measures identically. An
- *    empty `gait` walks as the pace does, a gait of a lower Froude number
- *    takes more seconds, and a gait with a running pace is refused with
- *    `parameter` (axis `gait`).
- * 8. `facing` toward a point keeps the chest on that point while the body
- *    walks sideways along it.
- * 9. Refusals: `base` (axis `base`) for a body entered seated; `parameter`
- *    (axis `from`) for a window 1 µs shorter than the route, with the latest
- *    opening second `to - seconds` as the feasible maximum, and no feasible
- *    value when even the act's start is too late; a window exactly the
- *    route's seconds is accepted.
+ * 2. The act opens on the entry posture and the first step leaves from it (no pop
+ *    at the start or at `from`); every sample before `from` is the entry
+ *    exactly. From the arrival a quiet stand keeps the walk's last plants while
+ *    the pelvis settles over the feet, as the entry's stand held it, within the
+ *    stand's sway. Samples before 0 and after the duration clamp to the ends.
+ * 3. Shifting `from` by a longer wait shifts the whole walk by the same seconds:
+ *    postures at `from + s` and event seconds after `from` agree to binary64
+ *    rounding for two waits (time-shift invariance).
+ * 4. Translating the performer and the target by one floor vector translates every
+ *    root by that vector and keeps every yaw (translation invariance).
+ * 5. The arrival stands on the target: the final yaw is the target's heading and
+ *    the ankles' midpoint stands on the target's floor point.
+ * 6. Both feet bear from the act's start until the first toe-off and from the last
+ *    heel strike to the act's end: a window open at the walk's start or end
+ *    stays open to the act's.
+ * 7. Pace orders the measured seconds of a 6 m route: slow > normal > fast and jog
+ *    > run > sprint. A faster manner (`pace` 1.5) takes fewer seconds than a
+ *    slower one (0.75), and the same manner measures identically. An empty
+ *    `gait` walks as the pace does, a gait of a lower Froude number takes more
+ *    seconds, and a gait with a running pace is refused with `parameter` (axis
+ *    `gait`).
+ * 8. `facing` toward a point keeps the chest on that point while the body walks
+ *    sideways along it.
+ * 9. Refusals: `base` (axis `base`) for a body entered seated; `parameter` (axis
+ *    `from`) for a window 1 µs shorter than the route, with the latest opening
+ *    second `to - seconds` as the feasible maximum, and no feasible value when
+ *    even the act's start is too late; a window exactly the route's seconds is
+ *    accepted.
  * 10. Determinism: two fresh contexts give identical samples, and samples read
  *     forward, backward and shuffled are identical.
  *
@@ -203,8 +202,11 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
     AutoMovieMotionHumanBase.route(moved, movedRoute).seconds,
     WAIT,
   );
-  let translates: boolean =
-    nclose(translated.plan.duration, plan.duration, 1e-9);
+  let translates: boolean = nclose(
+    translated.plan.duration,
+    plan.duration,
+    1e-9,
+  );
   for (let t: number = 0; t <= plan.duration; t += STEP) {
     const a = plan.posture(t);
     const b = translated.plan.posture(t);
@@ -253,13 +255,15 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   TestValidator.predicate(
     "both feet bear from the act's start to the first toe-off",
     (["left", "right"] as const).every(
-      (side) => planted(plan, side, 0) && planted(plan, side, firstToeOff - 1e-6),
+      (side) =>
+        planted(plan, side, 0) && planted(plan, side, firstToeOff - 1e-6),
     ),
   );
   TestValidator.predicate(
     "both feet bear from the last heel strike to the act's end",
     (["left", "right"] as const).every(
-      (side) => planted(plan, side, lastStrike + 1e-6) && planted(plan, side, 1),
+      (side) =>
+        planted(plan, side, lastStrike + 1e-6) && planted(plan, side, 1),
     ),
   );
 
@@ -300,21 +304,96 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   // 7, continued: a styled walk's gait laid over the pace's.
   TestValidator.equals(
     "an empty gait walks as the pace does",
-    JSON.stringify(AutoMovieMotionHumanBase.route(context, { target: far, gait: {} })),
+    JSON.stringify(
+      AutoMovieMotionHumanBase.route(context, { target: far, gait: {} }),
+    ),
     JSON.stringify(AutoMovieMotionHumanBase.route(context, { target: far })),
   );
   TestValidator.predicate(
     "a gait of a lower Froude number takes more seconds",
     seconds({ gait: { froude: 0.1 } }) > seconds({}),
   );
-  const runningGait: AutoMovieMotionHumanRefusal | null = captureRefusal(
-    AutoMovieMotionHumanRefusal,
-    () => AutoMovieMotionHumanBase.route(context, { target: far, pace: "run", gait: {} }),
+  TestValidator.equals(
+    "an empty gait runs as the running pace does",
+    JSON.stringify(
+      AutoMovieMotionHumanBase.route(context, {
+        target: far,
+        pace: "run",
+        gait: {},
+      }),
+    ),
+    JSON.stringify(
+      AutoMovieMotionHumanBase.route(context, { target: far, pace: "run" }),
+    ),
   );
   TestValidator.predicate(
-    "a gait with a running pace is refused on gait",
-    runningGait?.kind === "parameter" && runningGait.axis === "gait",
+    "a running gait of a lower Froude number takes more seconds",
+    seconds({ pace: "run", gait: { froude: 0.6 } }) > seconds({ pace: "run" }),
   );
+
+  // 7, continued: the walk's own scales and its bounds.
+  const steps = (props: Partial<IAutoMovieMotionHumanBase.IRoute>): number =>
+    AutoMovieMotionHumanBase.route(context, { target: far, ...props }).steps;
+  TestValidator.predicate(
+    "a shorter stride takes more steps than a longer one, walking or running",
+    steps({ stride: 0.7 }) > steps({ stride: 1.2 }) &&
+      steps({ pace: "run", stride: 0.7 }) > steps({ pace: "run", stride: 1.2 }),
+  );
+  for (const [axis, props] of [
+    ["stride", { stride: 2 }],
+    ["armSwing", { armSwing: 3 }],
+    ["elbows", { elbows: 31 }],
+  ] as const) {
+    const out: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => AutoMovieMotionHumanBase.route(context, { target: far, ...props }),
+    );
+    TestValidator.predicate(
+      `${axis} outside its range is refused on ${axis}`,
+      out?.kind === "parameter" && out.axis === axis,
+    );
+  }
+  // The gait reads the beat track. An empty track leaves the ordinary clock.
+  const tracks: string[] = [];
+  const listening: IAutoMovieMotionHumanActionContext = {
+    ...context,
+    cue: (track: string) => {
+      tracks.push(track);
+      return [];
+    },
+  };
+  const emptyBeat = AutoMovieMotionHumanBase.route(listening, {
+    target: far,
+    cadence: { cue: "drum" },
+  });
+  const freeBeat = AutoMovieMotionHumanBase.route(listening, { target: far });
+  TestValidator.predicate(
+    "an empty beat track keeps the gait's own clock",
+    tracks.includes("drum") &&
+      nclose(emptyBeat.seconds, freeBeat.seconds) &&
+      emptyBeat.steps === freeBeat.steps,
+  );
+  // A station and a moving prop are resolved through the staged readers.
+  for (const [field, props] of [
+    ["station", { station: { formation: "file", slot: 1 } }],
+    ["on", { on: { prop: "deck" } }],
+    ["run on", { pace: "run", on: { prop: "deck" } }],
+    ["walk with gait on", { gait: {}, on: { prop: "deck" } }],
+  ] as const) {
+    let reached: boolean = false;
+    try {
+      AutoMovieMotionHumanBase.route(context, {
+        target: far,
+        ...(props as Partial<IAutoMovieMotionHumanBase.IRoute>),
+      });
+    } catch {
+      reached = true;
+    }
+    TestValidator.predicate(
+      `a ${field} the stage lacks reaches the gait law`,
+      reached,
+    );
+  }
 
   // 8: facing toward a point while sidestepping.
   const point: IAutoMovieVector3 = { x: 0.6, y: 0, z: 40 };
@@ -338,6 +417,32 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
     faces &&= Math.abs(p.yaw - bearing) <= 2;
   }
   TestValidator.predicate("the chest keeps facing the point", faces);
+
+  const fixedHeading: IAutoMovieMotionHumanBase.IRoute = {
+    target: frame({ x: 1.2, y: 0, z: 0 }, 30),
+    facing: { type: "yaw", yaw: 0 },
+  };
+  const arrivalHeading: IAct = travel(
+    context,
+    fixedHeading,
+    AutoMovieMotionHumanBase.route(context, fixedHeading).seconds,
+    WAIT,
+  );
+  const natural: IAutoMovieMotionHumanBase.IRoute = {
+    ...fixedHeading,
+    arrivalFacing: "path",
+  };
+  const naturalHeading: IAct = travel(
+    context,
+    natural,
+    AutoMovieMotionHumanBase.route(context, natural).seconds,
+    WAIT,
+  );
+  TestValidator.predicate(
+    "the gait can sidestep at a fixed heading and choose its arrival separately",
+    nclose(arrivalHeading.plan.posture(arrivalHeading.plan.duration).yaw, 30) &&
+      nclose(naturalHeading.plan.posture(naturalHeading.plan.duration).yaw, 0),
+  );
 
   // 9: refusals.
   const seated: IAutoMovieMotionHumanActionContext = motionActionContext(

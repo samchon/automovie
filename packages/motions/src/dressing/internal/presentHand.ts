@@ -86,22 +86,25 @@ function planPresentHand(
     align: "frame",
     track: "frozen",
   };
-  const phases: IAutoMovieMotionHumanPhases<
-    IAutoMovieMotionHumanPhases.Instant | "ready" | "relax"
-  > = AutoMovieMotionHumanPhases.of(context, {
-    approach: {
-      type: "transport",
-      reach: AutoMovieMotionHumanReach.measure(context, {
-        limb: side === "left" ? "leftArm" : "rightArm",
-        side,
-        target: presented.target,
-        seconds: 0,
-        effector: presented.effector,
-      }).travel,
-    },
-    hold: params.hold,
-    names: { contact: "ready", release: "relax" },
-  });
+  const reach: number = AutoMovieMotionHumanReach.measure(context, {
+    limb: `${side}Arm`,
+    side,
+    target: presented.target,
+    seconds: 0,
+    effector: presented.effector,
+  }).travel;
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        {
+          name: "approach",
+          length: { type: "transport", reach },
+          event: false,
+        },
+        { name: "ready", length: params.hold, fixed: true },
+        { name: "relax", length: { type: "transport", reach } },
+      ],
+    });
   return {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -109,7 +112,9 @@ function planPresentHand(
       AutoMovieMotionHumanReach.arm(context, {
         phases,
         side,
-        stages: [{ type: "goal", goal: presented, at: "ready", until: "relax" }],
+        stages: [
+          { type: "goal", goal: presented, at: "ready", until: "relax" },
+        ],
         back: "end",
         elbow: { type: "preset", preset: "hang" },
         recourse: [],

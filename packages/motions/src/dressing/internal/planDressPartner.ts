@@ -74,7 +74,11 @@ export function planDressPartner(
         prop: params.prop,
         side,
         target: { type: "wear", on: region },
-        ...(params.point === undefined ? {} : { via: params.point }),
+        // An unkeyed item has no insertion axis. Keep the contact point and
+        // let the arm plan the return without a forced pull along the normal.
+        ...(params.point === undefined
+          ? { freedom: "preferred" as const, setback: 0 }
+          : { via: params.point }),
         ...(bond === undefined ? {} : { bond }),
         from: "start",
         at: "stroke",

@@ -61,8 +61,7 @@ export namespace IAutoMovieMotionHumanRope {
      * The fastest the hands may move down the rope, metres per second; the
      * defaults key `rope.descent` when absent. A move takes the larger of one
      * beat (`rope.beat`) and twice the step (`rope.step` arm lengths) over this
-     * speed:
-     * a faster bound than the beat allows changes nothing, a slower one
+     * speed: a faster bound than the beat allows changes nothing, a slower one
      * stretches the descent. A controlled descent, not a slide.
      */
     speed?: number;
@@ -88,7 +87,11 @@ export namespace IAutoMovieMotionHumanRope {
      */
     along: number;
 
-    /** The hang; `hang` when absent. */
+    /**
+     * The hang. `hang` (hands alone) when absent. In a `monkey` crawl, the body
+     * turns beneath the rope before hooking its feet on separate sections, one
+     * foot length apart where the rope allows it.
+     */
     style?: Traverse;
 
     /** The performer's manner, which varies each move's beat. */

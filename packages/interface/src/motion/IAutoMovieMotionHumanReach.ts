@@ -139,8 +139,15 @@ export namespace IAutoMovieMotionHumanReach {
     path: IAutoMovieMotionHumanTrace.Path;
     /** The point that traces; the preceding goal stage's effector when absent (a fingertip, a held baton's tip). */
     effector?: IAutoMovieMotionHumanEffector;
-    /** Its frame. */
+    /** The frame in which the path is laid out. */
     frame: IAutoMovieMotionFrameTarget;
+    /**
+     * How the effector faces the frame, as for a goal. `contact` opposes
+     * their normals. `frame` makes them coincide. If the stage inherits the
+     * preceding goal's effector, it also inherits that goal's alignment;
+     * otherwise it defaults to `frame`.
+     */
+    align?: IAutoMovieMotionHumanEffectorGoal["align"];
     /** The contact held while tracing; none for free space. */
     contact?: IAutoMovieMotionContactFreedom;
     /** The instant the trace starts. */

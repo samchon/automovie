@@ -30,14 +30,13 @@ const WALK: number = 1;
 const SPEED: IAutoMovieVector3 = { x: 0, y: -1, z: -5 };
 
 /**
- * A catch made over a walking carrier gives with the ball on the walking body,
- * not at rest in the world.
+ * A spherical catch gives with the ball relative to its walking carrier.
  *
  * Scenarios:
  *
- * 1. A two-hand catch over a carrier that walks forward at 1 m/s meets a ball
- *    arriving at 5 m/s before the chest. From the contact through `secured` the
- *    ball keeps its offset from the carrier's root but for the give, so at
+ * 1. A two-hand spherical catch over a carrier walking forward at 1 m/s meets a
+ *    ball arriving at 5 m/s before the chest. From contact through `secured`
+ *    the ball keeps its offset from the carrier's root but for the give, so at
  *    `secured` it lies `GIVE` along its arrival from where it was met, on the
  *    walking root; given at rest in the world it would lie 0.15 m nearer, the
  *    walker closing on its own ball.
@@ -115,6 +114,7 @@ function secure(body: IAutoMovieMotionHumanBody, turn: number): void {
   const plan = catchObject.plan(context, {
     contact: CONTACT,
     speed: SPEED,
+    sphereHands: true,
     before: (seconds: number): IAutoMovieVector3 =>
       AutoMovieEngineVector3.add(
         meet,

@@ -82,49 +82,69 @@ export namespace AutoMovieMotionHumanGetDressed {
     dressPartnerLaw;
 
   /**
-   * Help a partner into a coat. The dresser's holding hand carries the jacket's
-   * `wear` socket up to the partner's collar, read from the partner's shoulders
-   * and heading at the action's start, and holds it there still for the
-   * authored span. Meanwhile the partner threads each sleeve with `wardrobe`'s
-   * `sleeveIn`, whose openings stay where the held jacket keeps them. Then the
-   * hand lets go, the jacket is worn on the partner's chest from that instant,
-   * and the hand returns. The jacket thus has one carrier at a time: the
-   * dresser's grip, then the partner's chest.
+   * Hold a jacket open for another performer and leave it worn on their chest.
+   *
+   * Stage the dresser behind the partner with the jacket already in hand. Give
+   * `prop` a `wear` socket and both sleeve openings. Set `hold` to the positive
+   * seconds needed for the partner's `wardrobe` actions with `kind: "sleeveIn"`
+   * and `held: true`. When both hands hold the jacket and `hand` is absent, the
+   * right hand carries it.
+   *
+   * `collarReady` marks arrival at the collar. `jacketWorn` ends the grip and
+   * starts chest attachment after the authored hold and a 0.28 s settle.
+   * `relax` marks the hand's return. Skill and seed affect transport timing and
+   * approach. They leave the collar and the partner's threading window fixed.
+   * The approach and return keep the arm clear of the partner.
+   *
+   * A `parameter` refusal on `hold` requires a positive duration. For a
+   * `participant` refusal on `partner`, name another performer. For a missing
+   * socket (`affordance` on `opening`), add the garment's `wear` socket. For a
+   * hold or reach refusal, use the occupied hand and place the dresser where
+   * that hand can reach around the partner.
+   *
+   * @example
+   *   dresser.act("coatPartner", {
+   *     prop: "jacket",
+   *     partner: "wearer",
+   *     hand: "right",
+   *     hold: 2,
+   *   });
    */
   export const coatPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCoatPartner> =
     coatPartnerLaw;
 
   /**
-   * Slip a ring onto a partner's finger. The partner's presented hand is read
-   * where it is at the action's start, so the partner presents it first
-   * (`presentHand`). The dresser's other hand takes the partner's forearm from
-   * its own side, its fingers toward the partner's wrist, before the ring hand
-   * leaves its rest, and lets go once the ring hand is back at it (Guiard 1987:
-   * the non-dominant hand leads and lags). The ring hand brings the ring's hole
-   * onto the finger's axis `LINE_UP` beyond the fingertip by `ready`, then
-   * slides it along the axis to `SEAT` of the proximal phalanx over the stroke:
-   * the ring's `wear` axis lies along the finger, from the fingertip toward the
-   * hand, its roll about the finger the one, by `ROLL` steps, that turns the
-   * holding hand least from how it holds the ring. From `strokeEnd` the ring is
-   * worn on the partner's proximal bone and the ring hand's grip ends, so
-   * custody passes without a gap; both hands then return. Both arms are laid in
-   * one course (`courseArmGoal` with `with`), the hands excused from each
-   * other. A presented hand beyond the standing arms is reached by the least
-   * hinge at the hips that brings both wrists within their arms
-   * (`HumanTrunkPose`), as `dressPartner` reaches a region, so the dresser
-   * keeps its standoff.
+   * Put a held ring on a partner's finger while supporting their forearm.
+   *
+   * Stage the partner with `presentHand`. The ring's `wear` socket defines its
+   * hole along local +Y. Specify the partner, ring, and optionally the
+   * partner's hand, finger and dresser's carrying side. The defaults are the
+   * partner's left ring finger and the dresser's right hand.
+   *
+   * The free palm goes below the partner's forearm and stays as the other hand
+   * slides the ring. The ring's hole lines up along the chord from the phalanx
+   * seat to the fingertip. At `strokeEnd`, the ring becomes worn on the
+   * proximal phalanx and its grip ends. The two arms then return. Skill and
+   * seed affect the transport phases and the approach. They preserve the seat,
+   * ring axis and order of contact.
+   *
+   * A `participant` refusal on `partner` or `finger` requires a different
+   * performer or a finger present on their rig. For an `affordance` refusal on
+   * `prop`, stage the ring in the carrying hand. For a `reach` refusal, leave
+   * space between the dresser and the partner's forearm.
    */
   export const slipRing: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSlipRing> =
     slipRingLaw;
 
   /**
-   * Present a hand to a partner. The palm goes, palm down and fingers forward,
-   * to the place the arm reaches with the upper arm hanging and the forearm
-   * level ahead: `INWARD` of the shoulder's half width out from the midline,
-   * the upper arm's length below it, the forearm and half the hand ahead of it,
-   * all from the body's own measure; it stays the authored seconds and returns.
-   * The arm is laid as one course (`courseArmGoal`). Events: `ready` once
-   * presented, `relax` as it starts back.
+   * Offer a hand palm-down for a partner to reach.
+   *
+   * Pick the hand with `side` (left if absent) and specify a positive `hold` in
+   * seconds. The upper arm hangs and the forearm extends in front of the
+   * performer. The hand takes an inward position set by the body's proportions.
+   * `ready` begins the hold and `relax` begins the return. Skill and seed
+   * affect the free transport. The hold keeps its exact authored seconds. A
+   * `parameter` refusal on `hold` requires a positive duration.
    */
   export const presentHand: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPresentHand> =
     presentHandLaw;

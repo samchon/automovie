@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionCourse,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionEntityReader,
+  IAutoMovieMotionFrameSample,
   IAutoMovieMotionPose,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieRigidTransform,
@@ -35,8 +36,8 @@ import { vclose } from "../../internal/vclose";
  *    axle.
  * 2. A four-wheeled carriage behind the same leader turns its front axle by the
  *    drawbar's heading less the body's, and the outer wheels out-roll the inner
- *    through the arc; on a 1.2 m arc the front axle passes its lock and the tow
- *    is refused at `vehicle.front.lock`.
+ *    through the arc. A half-circle of radius 1.2 m gives the drawbar time to
+ *    turn the front axle past its lock, refused at `vehicle.front.lock`.
  * 3. Two plans from the same input read the same poses bit for bit, in shuffled
  *    order; a window that ends before it begins is refused at `to`.
  */
@@ -140,7 +141,7 @@ export function test_motions_entity_vehicle_tow(): void {
     "the outer front wheel out-rolls the inner through the arc",
     rollOf(drawn, right, end) > rollOf(drawn, left, end),
   );
-  const tight: IAutoMovieMotionCourse.IPlan = planned(1.2);
+  const tight: IAutoMovieMotionCourse.IPlan = planned(1.2, 180);
   const refused: IAutoMovieMotionVehicleDrive.IResult<string> =
     AutoMovieMotionVehicle.tow<string>({
       entity: AutoMovieEngineEntity.fromModel(carriage),
@@ -186,14 +187,17 @@ export function test_motions_entity_vehicle_tow(): void {
   );
 }
 
-/* A steady 2 m/s course: 8 m straight, then a 40 degree left arc. */
-function planned(radius: number): IAutoMovieMotionCourse.IPlan {
+/* A steady 2 m/s course: 8 m straight, then a left arc. */
+function planned(
+  radius: number,
+  angle: number = 40,
+): IAutoMovieMotionCourse.IPlan {
   const result: IAutoMovieMotionCourse.IResult =
     AutoMovieEngineMotionCourse.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [
         { kind: "straight", length: 8 },
-        { kind: "turn", radius, angle: 40 },
+        { kind: "turn", radius, angle },
       ],
       cruise: 2,
       startSpeed: 2,
@@ -223,7 +227,33 @@ function point(
       ___: "front" | "back" | "left" | "right" | undefined,
       seconds: number,
     ): IAutoMovieRigidTransform => frame(seconds),
-    rate: (): null => null,
+    // The course's own derivatives, as a planned vehicle's reader gives them.
+    rate: (
+      _: IAutoMovieMotionEntityReader.ITarget,
+      seconds: number,
+    ): IAutoMovieMotionFrameSample => {
+      const state: IAutoMovieMotionCourse.IState = course.at(seconds);
+      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        state.placement.rotation,
+        { x: 0, y: 0, z: 1 },
+      );
+      const left: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
+      const bend: number = state.speed * state.speed * state.curvature;
+      return {
+        transform: placement(state),
+        velocity: {
+          x: state.speed * forward.x,
+          y: 0,
+          z: state.speed * forward.z,
+        },
+        angularVelocity: { x: 0, y: state.speed * state.curvature, z: 0 },
+        acceleration: {
+          x: state.acceleration * forward.x + bend * left.x,
+          y: 0,
+          z: state.acceleration * forward.z + bend * left.z,
+        },
+      };
+    },
     cycle: (): undefined => undefined,
     instant: (): undefined => undefined,
     claims: (): [] => [],

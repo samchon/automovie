@@ -1,7 +1,6 @@
 import {
+  AutoMovieEngineAir,
   AutoMovieEngineGravity,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -10,15 +9,17 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRope,
-  IAutoMovieRigidTransform,
+  IAutoMovieProjectile,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { stand } from "../../compose/locomotion/stand";
-import { poseBones } from "../../posture/internal/poseBones";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { ropeLine } from "./ropeLine";
@@ -54,11 +55,10 @@ export function ropeSwing(
     p.landing,
     p.surface,
   );
-  const entry: ReturnType<typeof poseBones> = poseBones(
-    body,
-    context.entry.pose,
-  );
-  const hips0: IAutoMovieVector3 = entry.get("hips")!.worldPosition;
+  const hips0: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+    target: { type: "link", link: "hips" },
+    seconds: 0,
+  }).position;
   const grip: IAutoMovieVector3 = {
     ...hips0,
     y:
@@ -96,12 +96,10 @@ export function ropeSwing(
     if (disc < 0) continue;
     const flight: number = (v0.y + Math.sqrt(disc)) / g;
     if (flight <= 0) continue;
-    const touch: IAutoMovieVector3 = {
-      x: p0.x + v0.x * flight,
-      y: stood,
-      z: p0.z + v0.z * flight,
-    };
-    const miss: number = Math.hypot(touch.x - landing.x, touch.z - landing.z);
+    const miss: number = Math.hypot(
+      p0.x + v0.x * flight - landing.x,
+      p0.z + v0.z * flight - landing.z,
+    );
     if (best === undefined || miss < best.miss)
       best = { release: t, flight, miss, from: p0, velocity: v0 };
   }
@@ -112,23 +110,31 @@ export function ropeSwing(
       `no release lands within ${TOLERANCE} m of the landing (nearest ${best === undefined ? "none" : best.miss.toFixed(3) + " m"})`,
     );
   const release: IRelease = best;
-  const touchdown: number = release.release + release.flight;
-  const duration: number = touchdown + ABSORB;
+  // The pendulum and the flight determine these lengths, so manner, skill
+  // and seeds leave every contact and event on the same physical clock.
+  const phases: IAutoMovieMotionHumanPhases<
+    "start" | "swing" | "release" | "touchdown" | "end"
+  > = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "swing", length: release.release, fixed: true, event: false },
+      { name: "release", length: release.flight, fixed: true },
+      { name: "touchdown", length: ABSORB, fixed: true },
+    ],
+  });
+  const releasedAt: number = phases.at("release");
+  const touchdown: number = phases.at("touchdown");
+  const duration: number = phases.duration;
   const yaw: number = (Math.atan2(u.x, u.z) * 180) / Math.PI;
   const end: IAutoMovieMotionHumanPosture = stand.posture(
     body,
     { ...landing },
     yaw,
   );
-  function hipsOf(t: number): IAutoMovieVector3 {
-    if (t <= release.release) return course.at(t);
-    const s: number = t - release.release;
-    return {
-      x: release.from.x + release.velocity.x * s,
-      y: release.from.y + release.velocity.y * s - 0.5 * g * s * s,
-      z: release.from.z + release.velocity.z * s,
-    };
-  }
+  const flight: IAutoMovieProjectile = {
+    origin: release.from,
+    velocity: release.velocity,
+    gravity: { x: 0, y: -g, z: 0 },
+  };
 
   // The hanging arms reach up the rope; the body leans along it.
   const hangJoints: IAutoMovieMotionHumanPosture["joints"] = {
@@ -145,7 +151,7 @@ export function ropeSwing(
     );
   }
   const released: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(anchor, hipsOf(release.release)),
+    AutoMovieEngineVector3.subtract(anchor, release.from),
   );
   function shape(
     hips: IAutoMovieVector3,
@@ -165,6 +171,11 @@ export function ropeSwing(
     };
   }
   const landed: IAutoMovieMotionHumanPosture = { ...end, limbs: {} };
+  const arrival: IAutoMovieMotionHumanPosture = shape(
+    AutoMovieEngineAir.projectileAt(flight, release.flight).position,
+    up,
+    end.joints,
+  );
   const entered: IAutoMovieMotionHumanPosture = {
     ...context.entry.posture,
     limbs: {},
@@ -214,18 +225,17 @@ export function ropeSwing(
     const t: number = Math.max(0, Math.min(duration, seconds));
     if (t >= touchdown)
       return stuntFallPose.blend(
-        shape(hipsOf(touchdown), up, end.joints),
+        arrival,
         landed,
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          (t - touchdown) / ABSORB,
-        ),
+        phases.share("touchdown", "end", t),
       );
-    const hips: IAutoMovieVector3 = hipsOf(t);
-    if (t > release.release) {
+    if (t > releasedAt) {
       // In flight the body rights itself and lowers its arms by touchdown.
-      const k: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        (t - release.release) / (touchdown - release.release),
-      );
+      const hips: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(
+        flight,
+        t - releasedAt,
+      ).position;
+      const k: number = phases.share("release", "touchdown", t);
       const joints: IAutoMovieMotionHumanPosture["joints"] =
         stuntFallPose.blend(
           shape(hips, released, hungJoints),
@@ -241,6 +251,7 @@ export function ropeSwing(
       );
     }
     // Hanging, the hands on the rope where it reached them at the take-off.
+    const hips: IAutoMovieVector3 = course.at(t);
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(anchor, hips),
     );
@@ -256,29 +267,34 @@ export function ropeSwing(
       : stuntFallPose.blend(
           entered,
           hung,
-          AutoMovieEngineMotionSampling.minimumJerkShare(t / STEP_OFF),
+          AutoMovieMotionHumanPhases.progress({
+            value: t,
+            from: 0,
+            to: STEP_OFF,
+          }),
         );
   }
   return {
     duration,
-    events: [
-      { name: "release", share: release.release / duration },
-      { name: "touchdown", share: touchdown / duration },
-    ],
+    events: phases
+      .events()
+      .filter(
+        ({ name }): boolean => name === "release" || name === "touchdown",
+      ),
     contacts: [
       {
         part: "leftHand",
         kind: "grip",
         support: { kind: "prop", subject: p.rope },
         from: 0,
-        to: release.release / duration,
+        to: releasedAt / duration,
       },
       {
         part: "rightHand",
         kind: "grip",
         support: { kind: "prop", subject: p.rope },
         from: 0,
-        to: release.release / duration,
+        to: releasedAt / duration,
       },
       {
         part: "leftFoot",
@@ -392,12 +408,15 @@ function surfaceCentre(
       id,
       `${subject} has no fixed surface ${id}`,
     );
-  const world: IAutoMovieRigidTransform = reader.frame(context.start);
-  return AutoMovieEngineVector3.add(
-    world.position,
-    AutoMovieEngineQuaternion.rotateVector(
-      world.rotation,
-      surface.frame.translation,
-    ),
-  );
+  return AutoMovieMotionHumanFrame.at(context, {
+    target: {
+      type: "offset",
+      of: { type: "root", entity: subject },
+      transform: {
+        position: surface.frame.translation,
+        rotation: surface.frame.rotation,
+      },
+    },
+    seconds: 0,
+  }).position;
 }

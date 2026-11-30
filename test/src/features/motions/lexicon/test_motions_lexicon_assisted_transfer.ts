@@ -60,7 +60,7 @@ const BARE: IAutoMovieMotionHumanProp = {
  * the helped person's reached palm from `clasped` to `destinationSupported`.
  *
  * An average man helps another, who stands 0.7 m before him facing him and
- * holds still.
+ * holds still with the right wrist at the clasp, 1 m up between them.
  *
  * Scenarios:
  *
@@ -76,11 +76,24 @@ export async function test_motions_lexicon_assisted_transfer(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const law: IAutoMovieMotionHumanAssistedTransfer.ILaw =
     AutoMovieMotionHumanCarryPerson.assistedTransfer;
-  const helped: IAutoMovieMotionHumanPosture = motionActionContext(
+  // The helped person's right wrist held at the clasp point, as its own role
+  // reaches it.
+  const standing: IAutoMovieMotionHumanPosture = motionActionContext(
     body,
     {},
     { at: { x: 0, y: 0, z: 0.7 }, yaw: 180, subject: "b" },
   ).entry.posture;
+  const helped: IAutoMovieMotionHumanPosture = {
+    ...standing,
+    limbs: {
+      ...standing.limbs,
+      // Facing -Z, its right lies toward +X; the elbow bends down and out.
+      rightArm: {
+        point: { x: 0, y: 1, z: 0.4 },
+        bend: { x: 0.3, y: 0.7, z: 0.6 },
+      },
+    },
+  };
   const still: IAutoMovieMotionHumanActionPlan = {
     duration: 10,
     events: [],

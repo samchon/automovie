@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHookSet,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanVariation,
@@ -25,13 +24,14 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
- * Set the hook: the hand holding the rod lifts its tip sharply by the authored
- * angle in the authored time, turning the rod about the hand's grip on it,
- * about the horizontal axis square to the rod (a positive turn about
- * `along × up` carries the rod toward up); the set is held a beat to feel the
- * fish. The rod stays in the hand (`AutoMovieMotionHumanCustody.move`, the
- * hand rigid on it), its set pose given in the performer's own frame from
- * where it is held as the action enters, minimum-jerk from there.
+ * Set the hook: the angler lifts the rod's tip sharply by the authored angle in
+ * the authored time with a snap of the forearm, the wrist firm, so the rod
+ * turns with the forearm about the elbow, about the horizontal axis square to
+ * the rod (a positive turn about `along × up` carries the rod toward up); the
+ * set is held a beat to feel the fish. The rod stays in the hand
+ * (`AutoMovieMotionHumanCustody.move`, the hand rigid on it), its set pose
+ * given in the performer's own frame from where it is held as the action
+ * enters, minimum-jerk from there.
  *
  * Events: `set` as the lift ends, `relax` at the action's end.
  *
@@ -86,22 +86,14 @@ function planHookSet(
     context,
     { target: { type: "root", entity: params.rod }, in: frame, seconds: 0 },
   );
-  // The hand's grip on the rod, in the rod's own frame: the inverse of the
-  // rod's offset in the hand, stored when the hand closed on it.
-  const custody: IAutoMovieMotionHumanCustody.ICustody | null =
-    AutoMovieMotionHumanCustody.held(context, { prop: params.rod, seconds: 0 });
-  const offset: IAutoMovieRigidTransform = custody?.offset ?? {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.identity(),
-  };
-  const grip: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(offset.rotation),
-    AutoMovieEngineVector3.scale(offset.position, -1),
-  );
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    rest.position,
-    AutoMovieEngineQuaternion.rotateVector(rest.rotation, grip),
-  );
+  // The set is a sharp lift of the forearm about the elbow, the wrist firm:
+  // the rod turns with the forearm about the elbow joint, where the elbow
+  // stands as the action enters (the lower arm's origin).
+  const pivot: IAutoMovieVector3 = AutoMovieMotionHumanFrame.relative(context, {
+    target: { type: "link", link: `${hand}LowerArm` },
+    in: frame,
+    seconds: 0,
+  }).position;
   // The rod's +Y runs along it.
   const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rest.rotation,

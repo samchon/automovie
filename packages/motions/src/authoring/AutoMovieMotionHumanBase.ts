@@ -22,6 +22,7 @@ import type {
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionRide,
   IAutoMovieMotionTarget,
@@ -30,13 +31,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { crabWalkClock } from "../compose/floor/crabWalkClock";
+import { motionHumanCrabWalk } from "../compose/floor/motionHumanCrabWalk";
 import { motionHumanGetUp } from "../compose/floor/motionHumanGetUp";
 import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
-import { stand as standLaw } from "../compose/locomotion/stand";
-import { support } from "../compose/locomotion/support";
+import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
+import { motionHumanRoll } from "../compose/floor/motionHumanRoll";
 import { AutoMovieMotionHumanBase as HeldBase } from "../compose/internal/AutoMovieMotionHumanBase";
 import { hangBraced } from "../compose/locomotion/hangBraced";
 import { run as runLaw } from "../compose/locomotion/run";
+import { stand as standLaw } from "../compose/locomotion/stand";
+import { support } from "../compose/locomotion/support";
 import { walk as walkLaw } from "../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanMinimumJerkSpline } from "../posture/internal/HumanMinimumJerkSpline";
@@ -47,20 +52,21 @@ import { poseBones } from "../posture/internal/poseBones";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
 import { humanFrameScope } from "./internal/humanFrameScope";
 
 /**
  * What carries the body during an act: the whole-body motion every channel
  * keeps when the act's parts leave it unclaimed.
  *
- * Every act names exactly one base as its `base`, and the base lasts the
- * act's phases (`IAutoMovieMotionHumanPhases.duration`). The parts (a reach, a
- * lean, a step) are layered over it by `AutoMovieMotionHumanAuthoring.act`.
- * Choose the base by what carries the body:
+ * Every act names exactly one base as its `base`, and the base lasts the act's
+ * phases (`IAutoMovieMotionHumanPhases.duration`). The parts (a reach, a lean,
+ * a step) are layered over it by `AutoMovieMotionHumanAuthoring.act`. Choose
+ * the base by what carries the body:
  *
- * - `entered`: whatever the body was entered on, held as it is; the default
- *   when the act changes nothing about the base, and the only base under an
- *   overlay (a gesture performed while walking);
+ * - `entered`: whatever the body was entered on, held as it is; the default when
+ *   the act changes nothing about the base, and the only base under an overlay
+ *   (a gesture performed while walking);
  * - `stand`, `seat`, `kneel`, `lie`: the same, but refused when the body is on
  *   another base, so an act that needs a seated body cannot run on a standing
  *   one by accident; `stand` also lets a standing body settle and sway;
@@ -68,14 +74,14 @@ import { humanFrameScope } from "./internal/humanFrameScope";
  *   (draped over a saddle, lifted over a carrier);
  * - `ride`: carried by a site that moves (a saddle, a seat, a deck);
  * - `hang`: carried by hand and foot holds (a ladder, a rope, a wall);
- * - `travel`: carried across the floor by the feet, walking or running a route
- *   in whole steps between two instants (measure it first with `route`);
- * - `lieDown`, `getUp`: the transitions between standing and the floor, as
- *   the base of an act that goes down to the floor or rises from it.
+ * - `travel`: carried across the floor by the feet, walking or running a route in
+ *   whole steps between two instants (measure it first with `route`);
+ * - `lieDown`, `getUp`: the transitions between standing and the floor, as the
+ *   base of an act that goes down to the floor or rises from it.
  *
- * Apart from `lieDown` and `getUp`, a base carries the body; it does not
- * change what carries it. Sitting down and kneeling are actions of their own:
- * perform one before the act, then build the act on the base it ends on.
+ * Apart from `lieDown` and `getUp`, a base carries the body; it does not change
+ * what carries it. Sitting down and kneeling are actions of their own: perform
+ * one before the act, then build the act on the base it ends on.
  *
  * The example keeps whatever the performer stands, sits or kneels on while an
  * arm part moves, then the same act refused unless the performer is seated.
@@ -95,8 +101,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Use it when the act changes nothing about the base and needs no check of
    * it: a gesture, a look, a hand's task. For a body that should settle into
-   * quiet standing and sway, use `stand`; to refuse an act entered on the
-   * wrong base, use `stand`, `seat`, `kneel` or `lie`.
+   * quiet standing and sway, use `stand`; to refuse an act entered on the wrong
+   * base, use `stand`, `seat`, `kneel` or `lie`.
    *
    * Inputs: `phases`, the act's phases; the base lasts their duration.
    *
@@ -134,8 +140,8 @@ export namespace AutoMovieMotionHumanBase {
    * Inputs: `phases`, the act's phases, which the base lasts; `sway`, the
    * sway's RMS in metres (0 stands still; skill-scaled when absent); `side`,
    * the side whose frame the side-to-side sway is signed in (right when
-   * absent); `on`, the prop stood on, whose motion carries the stance (the
-   * prop both entry feet stand on when absent).
+   * absent); `on`, the prop stood on, whose motion carries the stance (the prop
+   * both entry feet stand on when absent).
    *
    * Result: the whole posture at every second. The feet keep the plants the
    * entry left (a foot not yet planted lands beside the other, turned out 7°).
@@ -146,18 +152,18 @@ export namespace AutoMovieMotionHumanBase {
    * contact windows over the whole act. No event, no defaults.
    *
    * Refusals: `base` (axis `base`) when the body was entered neither standing
-   * nor from the air; perform a stand or a rise before this act, or build it
-   * on `entered`. A body entered from the air with no foot planted lands its
-   * feet beside each other, and is refused `base` when its drop would land
-   * faster than gravity; end the preceding action on the floor.
+   * nor from the air; perform a stand or a rise before this act, or build it on
+   * `entered`. A body entered from the air with no foot planted lands its feet
+   * beside each other, and is refused `base` when its drop would land faster
+   * than gravity; end the preceding action on the floor.
    *
-   * Variation: the sway moves the root on two seeded smooth signals below
-   * 1 Hz, side to side and front to back, with an RMS of 3 mm for an elite and
-   * 4.8 mm for a novice; another seed sways along another path.
+   * Variation: the sway moves the root on two seeded smooth signals below 1 Hz,
+   * side to side and front to back, with an RMS of 3 mm for an elite and 4.8 mm
+   * for a novice; another seed sways along another path.
    *
    * Source: quiet-stance sway (Prieto et al. 1996), less sway with skill
-   * (Perrin et al. 2002); the foot progression angle (Perry and Burnfield,
-   * Gait Analysis, 2nd ed.); minimum-jerk motion (Flash and Hogan 1985).
+   * (Perrin et al. 2002); the foot progression angle (Perry and Burnfield, Gait
+   * Analysis, 2nd ed.); minimum-jerk motion (Flash and Hogan 1985).
    *
    * @param context The occurrence's context.
    * @param props The act's phases and the stance's sway, side and support.
@@ -193,8 +199,8 @@ export namespace AutoMovieMotionHumanBase {
    * Stay seated for the whole act, exactly as the body sat down.
    *
    * Use it for any act performed seated (a drink at a table, typing, a talk on
-   * a bench), so the act refuses a body that is not sitting. To sit down, use
-   * a sitting action before the act. For a seat that moves (a saddle, a car
+   * a bench), so the act refuses a body that is not sitting. To sit down, use a
+   * sitting action before the act. For a seat that moves (a saddle, a car
    * seat), use `ride`.
    *
    * Inputs: `phases`, the act's phases; the base lasts their duration.
@@ -227,15 +233,15 @@ export namespace AutoMovieMotionHumanBase {
    * Stay kneeling for the whole act, exactly as the body knelt.
    *
    * Use it for any act performed on one or both knees (tying a shoe, tending a
-   * fire, a proposal), so the act refuses a body that is not kneeling. To
-   * kneel down, use a kneeling action before the act. For a squat on the
-   * feet, use `entered` on the crouched body.
+   * fire, a proposal), so the act refuses a body that is not kneeling. To kneel
+   * down, use a kneeling action before the act. For a squat on the feet, use
+   * `entered` on the crouched body.
    *
    * Inputs: `phases`, the act's phases; the base lasts their duration.
    *
-   * Result: the entry posture held still at every second. The knee or knees
-   * and the feet it rested on stay open as contact windows over the whole act.
-   * No event, no defaults.
+   * Result: the entry posture held still at every second. The knee or knees and
+   * the feet it rested on stay open as contact windows over the whole act. No
+   * event, no defaults.
    *
    * Refusals: `base` (axis `base`) when the body was not entered kneeling;
    * perform a kneel before this act, or build it on `entered`.
@@ -272,8 +278,8 @@ export namespace AutoMovieMotionHumanBase {
    * lay on stays open as its contact windows over the whole act. No event, no
    * defaults.
    *
-   * Refusals: `base` (axis `base`) when the body was not entered lying;
-   * perform a lie down before this act, or build it on `entered`.
+   * Refusals: `base` (axis `base`) when the body was not entered lying; perform
+   * a lie down before this act, or build it on `entered`.
    *
    * Variation: none; the entry decides everything.
    *
@@ -387,7 +393,9 @@ export namespace AutoMovieMotionHumanBase {
     // The lean share the law states, or the defaults table's, its use reported.
     const leaned: IAutoMovieMotionHumanDefault.INumbered | undefined =
       props.share === undefined
-        ? AutoMovieMotionHumanDefaults.number(context, { key: "ride.leanShare" })
+        ? AutoMovieMotionHumanDefaults.number(context, {
+            key: "ride.leanShare",
+          })
         : undefined;
     const share: number = props.share ?? leaned!.value;
     const h: number = AutoMovieEngineMotionFrame.STEP;
@@ -480,13 +488,13 @@ export namespace AutoMovieMotionHumanBase {
    * - `posture`: the posture to reach, expressed in `frame`: its root in the
    *   frame's metres, its yaw, pitch and roll composed after the frame's
    *   rotation, its joints as they are;
-   * - `frame`: the frame the posture is expressed in, read live at every
-   *   second, so a site on a moving entity carries the body with it;
+   * - `frame`: the frame the posture is expressed in, read live at every second,
+   *   so a site on a moving entity carries the body with it;
    * - `via`: points the root passes through on the way, in order (absent: a
    *   direct course);
-   * - `before`: the body before the settle, read live at every second up to
-   *   `to` (a body riding its bearer until it is set down); the entry posture
-   *   held still when absent;
+   * - `before`: the body before the settle, read live at every second up to `to`
+   *   (a body riding its bearer until it is set down); the entry posture held
+   *   still when absent;
    * - `from`: the instant the body leaves that posture;
    * - `to`: the instant it holds the target posture, later than `from`.
    *
@@ -499,19 +507,19 @@ export namespace AutoMovieMotionHumanBase {
    * movement since `from` fades out and the frame's movement since `to` fades
    * in by the same progress, so the body leaves a moving bearer without a jump
    * and meets the moving target exactly at `to`. From `to` the body rides the
-   * frame. No contact windows: the commands that bear the
-   * body (a seat, a hold, a bearing) declare theirs. No event, no defaults.
+   * frame. No contact windows: the commands that bear the body (a seat, a hold,
+   * a bearing) declare theirs. No event, no defaults.
    *
    * Refusals: `parameter` (axis `to`) when `to` does not fall after `from`;
    * name a closing instant later than the opening one. A frame or via point
    * that cannot be read is refused as `AutoMovieMotionHumanFrame.at` refuses
    * it.
    *
-   * Variation: none of its own; the via points are the law's places, which
-   * vary as places do, and the window's length comes from the phases.
+   * Variation: none of its own; the via points are the law's places, which vary
+   * as places do, and the window's length comes from the phases.
    *
-   * Source: minimum-jerk motion and via-point splines (Flash and Hogan 1985);
-   * a displacement map onto a moving target (Witkin and Popović 1995).
+   * Source: minimum-jerk motion and via-point splines (Flash and Hogan 1985); a
+   * displacement map onto a moving target (Witkin and Popović 1995).
    *
    * @param context The occurrence's context.
    * @param props The phases, the target posture and its frame, the via points
@@ -638,14 +646,14 @@ export namespace AutoMovieMotionHumanBase {
    * Hang the body on its hand and foot holds and carry it from stance to
    * stance: climbing a ladder, a rope, a tree or a wall, crossing monkey bars
    * or a level rope, or moving a seated body to another seat through its feet
-   * (a stand-pivot transfer, the pelvis bearing on each seat in turn). Each
-   * new hold takes weight before the old one lets go.
+   * (a stand-pivot transfer, the pelvis bearing on each seat in turn). Each new
+   * hold takes weight before the old one lets go.
    *
    * Use it as the base of any act whose holds carry the body's weight. For a
    * body that stands, sits or kneels, use `stand`, `seat` or `kneel`; for a
    * carrier that moves by itself, `ride`; for a body settling into one pose,
-   * `settle`. The hands and feet need no grip or plant part of their own:
-   * the holds place them.
+   * `settle`. The hands and feet need no grip or plant part of their own: the
+   * holds place them.
    *
    * Inputs:
    *
@@ -655,44 +663,46 @@ export namespace AutoMovieMotionHumanBase {
    *   at the action's start for the first, and the last stance holds until the
    *   phases' end. Each stance lists its `holds`, at least one: a hand, a foot,
    *   a knee or the pelvis on a seat (`effector`) bearing on a `target`, which
-   *   is a site of the
-   *   entity that owns it (a rung, a rail, a branch, a rope's line), a frame
-   *   offset from such a site (two hands a shoulder's width apart on one
-   *   rung, a foot on a rung's crown), or the floor under a point for a foot
-   *   that has not left it. A hold's `kind` is `grip` (a hand closed on a
-   *   handle; the default for a hand) or `bear` (pressed by the body's weight;
-   *   the default otherwise), and `step` sets it down anew on the same place
-   *   (a regrip). A stance may let limbs go `free`, `prefer` a posture its
-   *   solve stays nearest (a hanging tuck), and `turn` its heading (a quarter
-   *   turn to lie along a rope);
-   * - `braced`: the holds belong to one rigid frame the hands brace on (a
-   *   ladder, monkey bars, a wall), so every stance keeps the body's roll
-   *   square to it and the pelvis centred over the holds (absent: off, for a
-   *   rope or a branch that gives).
+   *   is a site of the entity that owns it (a rung, a rail, a branch, a rope's
+   *   line), a frame offset from such a site (two hands a shoulder's width
+   *   apart on one rung, a foot on a rung's crown), the floor under a point for
+   *   a foot that has not left it, or a frame offset from that floor point (a
+   *   starting block's plate inclined on the floor when no block is staged),
+   *   whose origin the effector presses on along its +Y; a floor hold and its
+   *   offset are read once, at the act's start. A hold's `kind` is `grip` (a
+   *   hand closed on a handle; the default for a hand) or `bear` (pressed by
+   *   the body's weight; the default otherwise), and `step` sets it down anew
+   *   on the same place (a regrip). A stance may let limbs go `free`, `prefer`
+   *   a posture its solve stays nearest (a hanging tuck), and `turn` its
+   *   heading (a quarter turn to lie along a rope);
+   * - `braced`: the holds belong to one rigid frame the hands brace on (a ladder,
+   *   monkey bars, a wall), so every stance keeps the body's roll square to it
+   *   and the pelvis centred over the holds (absent: off, for a rope or a
+   *   branch that gives).
    *
    * Result: the base plan for the act's whole duration. It writes the whole
    * posture. Each stance is the static multi-contact posture nearest the one
    * before that puts every hold on its target within the joint ranges; a limb
    * that changes its hold lifts clear of both places, and the body moves
    * between stances on a minimum-jerk course in joint space. Its contact
-   * windows are the holds, each over the stances that keep it (a hand's
-   * `grip`, a foot's or knee's plant). Its events are the stances' instants,
-   * which the act reports from the phases.
+   * windows are the holds, each over the stances that keep it (a hand's `grip`,
+   * a foot's or knee's plant). Its events are the stances' instants, which the
+   * act reports from the phases.
    *
    * Refusals:
    *
-   * - `parameter` (axis `stances`): no stance; give at least one stance with
-   *   its holds;
-   * - `parameter` (axis `stances[i].at`): an instant that does not fall after
-   *   the one before; order the stances by their instants;
+   * - `parameter` (axis `stances`): no stance; give at least one stance with its
+   *   holds;
+   * - `parameter` (axis `stances[i].at`): an instant that does not fall after the
+   *   one before; order the stances by their instants;
    * - `parameter` (axis `stances[i].holds`): a stance with no hold; give each
    *   stance at least one hold;
-   * - `parameter` (axis `stances[i].holds[j].target`): a hold on the
-   *   performer's own body; name the entity whose rung, rail, branch or rope
-   *   the hold takes;
-   * - `reach` (axis `stances`): a hold no posture within the joint ranges puts
-   *   on its target within 10 mm; bring the holds within the body's reach of
-   *   one another, or add a stance between.
+   * - `parameter` (axis `stances[i].holds[j].target`): a hold on the performer's
+   *   own body; name the entity whose rung, rail, branch or rope the hold
+   *   takes;
+   * - `reach` (axis `stances`): a hold no posture within the joint ranges puts on
+   *   its target within 10 mm; bring the holds within the body's reach of one
+   *   another, or add a stance between.
    *
    * Variation: none; skill and seed change nothing here, and the phases carry
    * the performer's timing.
@@ -793,83 +803,105 @@ export namespace AutoMovieMotionHumanBase {
     // holds, so the support law's own clock lasts the phases.
     const rest: number = props.phases.duration - opened;
     const last: IAutoMovieMotionHumanSupport.IStance = stances.at(-1)!;
-    return frictional(context, props, support.plan({
-      ...context,
-      aim: (
-        target: IAutoMovieMotionTarget,
-        seconds: number,
-      ): IAutoMovieMotionHumanPerformanceAim.IResult => {
-        if (target.kind !== "prop") return context.aim(target, seconds);
-        const place: IAutoMovieMotionFrameTarget | undefined = staged.get(
-          target.point,
-        );
-        if (place === undefined) return context.aim(target, seconds);
-        // The support law reads one hold at one second many times while it
-        // solves its keys; the frame is read once per hold and second.
-        const key: string = `${target.point}@${seconds}`;
-        const known: IAutoMovieMotionHumanPerformanceAim.IResult | undefined =
-          aimed.get(key);
-        if (known !== undefined) return known;
-        const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-          context,
-          { target: place, seconds: seconds - context.start },
-        );
-        const result: IAutoMovieMotionHumanPerformanceAim.IResult = {
-          point: frame.position,
-          normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP),
-        };
-        aimed.set(key, result);
-        return result;
-      },
-      params: {
-        stances:
-          rest > 0
-            ? [
-                ...stances,
-                {
-                  contacts: last.contacts.map(
-                    (
-                      contact: IAutoMovieMotionHumanSupport.IContact,
-                    ): IAutoMovieMotionHumanSupport.IContact => ({
-                      part: contact.part,
-                      target: contact.target,
-                      kind: contact.kind,
-                    }),
-                  ),
-                  seconds: rest,
-                  event: HELD,
-                  ...(last.prefer === undefined ? {} : { prefer: last.prefer }),
-                  ...(last.turn === undefined ? {} : { turn: last.turn }),
-                },
-              ]
-            : stances,
-      },
-    }, undefined, props.braced === true));
+    return frictional(
+      context,
+      props,
+      support.plan(
+        {
+          ...context,
+          aim: (
+            target: IAutoMovieMotionTarget,
+            seconds: number,
+          ): IAutoMovieMotionHumanPerformanceAim.IResult => {
+            if (target.kind !== "prop") return context.aim(target, seconds);
+            const place: IAutoMovieMotionFrameTarget | undefined = staged.get(
+              target.point,
+            );
+            if (place === undefined) return context.aim(target, seconds);
+            // The support law reads one hold at one second many times while it
+            // solves its keys; the frame is read once per hold and second.
+            const key: string = `${target.point}@${seconds}`;
+            const known:
+              | IAutoMovieMotionHumanPerformanceAim.IResult
+              | undefined = aimed.get(key);
+            if (known !== undefined) return known;
+            const frame: IAutoMovieRigidTransform =
+              AutoMovieMotionHumanFrame.at(context, {
+                target: place,
+                seconds: seconds - context.start,
+              });
+            const result: IAutoMovieMotionHumanPerformanceAim.IResult = {
+              point: frame.position,
+              normal: AutoMovieEngineQuaternion.rotateVector(
+                frame.rotation,
+                UP,
+              ),
+            };
+            aimed.set(key, result);
+            return result;
+          },
+          params: {
+            stances:
+              rest > 0
+                ? [
+                    ...stances,
+                    {
+                      contacts: last.contacts.map(
+                        (
+                          contact: IAutoMovieMotionHumanSupport.IContact,
+                        ): IAutoMovieMotionHumanSupport.IContact => ({
+                          part: contact.part,
+                          target: contact.target,
+                          kind: contact.kind,
+                        }),
+                      ),
+                      seconds: rest,
+                      event: HELD,
+                      ...(last.prefer === undefined
+                        ? {}
+                        : { prefer: last.prefer }),
+                      ...(last.turn === undefined ? {} : { turn: last.turn }),
+                    },
+                  ]
+                : stances,
+          },
+        },
+        undefined,
+        props.braced === true,
+      ),
+    );
   }
 
   /**
    * Measure a route before the act's phases are laid out: how long the body
-   * takes to walk or run it in whole steps from the entry stance, and how
-   * many steps it takes.
+   * takes to walk or run it in whole steps from the entry stance, and how many
+   * steps it takes.
    *
    * Use it to size the phase a `travel` fills: give that phase the measured
    * `seconds` through `AutoMovieMotionHumanPhases.sequence`, never a guessed
    * length, because the gait decides the time.
    *
-   * Inputs: `target`, the arrival frame (its heading is the facing on
-   * arrival), read at the action's start; `via`, frames passed on the way;
-   * `pace`, a walking or a running pace (`normal` when absent); `facing`, where
-   * the chest faces while walking (`path` when absent); `manner`, the
-   * performer's manner the gait steps in (the gait's own when absent);
-   * `gait`, a styled walk's gait fields over the walking pace's.
+   * Inputs: `target`, the arrival frame, read at the action's start;
+   * `arrivalFacing` set to `path` uses the gait's own final heading. The target
+   * frame's heading sets the arrival when it is absent. `via` names the frames
+   * passed on the way; `pace`, a walking or a running pace (`normal` when
+   * absent); `facing`, where the chest faces while walking, along the path,
+   * toward a frame or at a fixed world heading in degrees (`path` when absent);
+   * `manner`, the performer's manner the gait steps in (the gait's own when
+   * absent); `gait`, a styled gait's fields over the pace's own gait (walking
+   * or running); `station`, a formation place to keep; `cadence`, a beat to
+   * step to; `on`, a moving prop walked on; `elbows`, additional shoulder
+   * abduction in [0, 30] degrees; `stride` and `armSwing`, scales of the pace's
+   * step and arm swing in [0.6, 1.3] and [0, 2].
    *
    * Result: `seconds` from the first step to rest on the arrival frame,
    * `steps`, the heel strikes of both feet with the closing step, and
    * `lastFootfall`, the seconds to the last heel strike. The same route read by
    * `travel` from the action's start plans the same walk, so the two agree.
    *
-   * Refusals: `parameter` (axis `gait`) for a gait with a running pace; the
-   * gait law's own, for a destination it cannot reach in whole steps.
+   * Refusals: the gait law's own: `parameter` on `stride`, `armSwing` or
+   * `elbows` outside its range, and a destination it cannot reach in whole
+   * steps.
    *
    * Variation: the performer's manner through the gait law.
    *
@@ -899,42 +931,42 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Walk or run a route between two instants of the act: standing still at
-   * the entry until `from`, stepping from `from`, and at rest on the arrival
-   * frame from the route's end to the phases' end.
+   * Walk or run a route between two instants of the act: standing still at the
+   * entry until `from`, stepping from `from`, and at rest on the arrival frame
+   * from the route's end to the phases' end.
    *
-   * Use it as the base of an act that moves the body across the floor (a
-   * carry to a table, a sidestep along cover). Measure the route with `route`
-   * first and size the travel's phase from it.
+   * Use it as the base of an act that moves the body across the floor (a carry
+   * to a table, a sidestep along cover). Measure the route with `route` first
+   * and size the travel's phase from it.
    *
-   * Inputs: the route (`target`, `via`, `pace`, `facing`, `manner`, `gait`),
-   * with the target
-   * read at `from`; `phases`, the act's phases, which the base lasts; `from`,
-   * the instant the first step starts; `to`, the instant by which the body has
-   * arrived.
+   * Inputs: the route (`target`, `arrivalFacing`, `via`, `pace`, `facing`,
+   * `manner`, `gait`, `station`, `cadence`, `on`, `elbows`, `stride`,
+   * `armSwing`, as `route` takes them), with the target read at `from`;
+   * `phases`, the act's phases, which the base lasts; `from`, the instant the
+   * first step starts; `to`, the instant by which the body has arrived.
    *
    * Result: the entry posture held until `from`, then the gait law's walk or
    * run shifted to start at `from`, its feet's midpoint arriving on the
    * target's floor point, and from the arrival a quiet stand (`stand`) entered
-   * on the walk's last state: the feet keep their last plants while the
-   * pelvis settles over them and sways. Its events (each heel strike,
-   * `lastFootfall`, `arrive`) and contact windows move with the walk; a foot
-   * planted from the walk's start stays planted from the act's start, and one
-   * planted at the walk's end stays planted to the act's end. The walk's
-   * defaults and the walk's and the stand's variations are reported.
+   * on the walk's last state: the feet keep their last plants while the pelvis
+   * settles over them and sways. Its events (each heel strike, `lastFootfall`,
+   * `arrive`) and contact windows move with the walk; a foot planted from the
+   * walk's start stays planted from the act's start, and one planted at the
+   * walk's end stays planted to the act's end. The walk's defaults and the
+   * walk's and the stand's variations are reported.
    *
    * Refusals: `base` (axis `base`) when the body was not entered standing;
    * `parameter` (axis `from`) when the route takes longer than the window from
    * `from` to `to`, with the latest second `from` may open at as the feasible
    * maximum, or no feasible value when even the act's start is too late (fix:
-   * size the travel's phase by `route`); `route`'s refusals; the gait law's
-   * own refusals.
+   * size the travel's phase by `route`); `route`'s refusals; the gait law's own
+   * refusals.
    *
    * Variation: the performer's manner through the gait law; the stand's sway
    * after the arrival, as `stand` varies it.
    *
-   * Source: the gait laws (`walk`, `run`), which own stepping; the quiet
-   * stance after it as `stand` cites it.
+   * Source: the gait laws (`walk`, `run`), which own stepping; the quiet stance
+   * after it as `stand` cites it.
    *
    * @param context The occurrence's context.
    * @param props The route, the phases and the window.
@@ -948,7 +980,11 @@ export namespace AutoMovieMotionHumanBase {
     expect(context, "standing");
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
-    const walked: IAutoMovieMotionHumanActionPlan = routed(context, props, from);
+    const walked: IAutoMovieMotionHumanActionPlan = routed(
+      context,
+      props,
+      from,
+    );
     const seconds: number = walked.duration;
     if (to - from < seconds - 1e-9)
       throw new AutoMovieMotionHumanRefusal({
@@ -981,10 +1017,9 @@ export namespace AutoMovieMotionHumanBase {
             params: {},
           })(rest)
         : undefined;
-    const variations: NonNullable<IAutoMovieMotionHumanActionPlan["variations"]> = [
-      ...(walked.variations ?? []),
-      ...(settled?.variations ?? []),
-    ];
+    const variations: NonNullable<
+      IAutoMovieMotionHumanActionPlan["variations"]
+    > = [...(walked.variations ?? []), ...(settled?.variations ?? [])];
     return {
       duration,
       events: walked.events.map(
@@ -1040,19 +1075,19 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * A transition onto the floor: the body goes down from standing, kneeling
-   * or crouched over the hands through floor postures at the act's instants,
-   * and lies or sits in the last one to the act's end.
+   * A transition onto the floor: the body goes down from standing, kneeling or
+   * crouched over the hands through floor postures at the act's instants, and
+   * lies or sits in the last one to the act's end.
    *
    * Use it as the base of an act that gets down: lying on the back, face down
-   * or on a side, or sitting on the floor with the legs long, crossed or
-   * folded to one side. Name the route the way people get down (VanSant 1988,
-   * Phys Ther 68:185, codes the components of the reverse rise): to lie on
-   * the back sit down onto the floor and roll back (`sit`, `supine`); to lie
-   * face down kneel, go onto hands and knees and lower forward (`kneel`,
-   * `quadruped`, `prone`); to lie on a side lie on the back, then roll onto it.
-   * A body already lying is turned over by `AutoMovieMotionHumanPose.keys`
-   * with lying keys, not by this transition.
+   * or on a side, or sitting on the floor with the legs long, crossed or folded
+   * to one side. Name the route the way people get down (VanSant 1988, Phys
+   * Ther 68:185, codes the components of the reverse rise): to lie on the back
+   * sit down onto the floor and roll back (`sit`, `supine`); to lie face down
+   * kneel, go onto hands and knees and lower forward (`kneel`, `quadruped`,
+   * `prone`); to lie on a side lie on the back, then roll onto it. A body
+   * already lying is turned over by `AutoMovieMotionHumanPose.keys` with lying
+   * keys, not by this transition.
    *
    * Inputs: `phases`; `from`, the instant the body starts down; `route`, the
    * floor postures in order, each with the instant it is reached at; the last
@@ -1064,16 +1099,16 @@ export namespace AutoMovieMotionHumanBase {
    * collider rests on the floor. Entered standing, the feet keep their place
    * while the body goes down to the first posture, each fitted to its own
    * bearing sole socket; the pelvis then stays over the first landing, or its
-   * entry place when already low. Rolling onto a side turns about the long
-   * axis with the lower heel held. A folded sitting folds its legs over the
-   * last stage. The contact windows are the lying or sitting supports from
-   * the arrival on, the feet pivoting until the first stage's release, and
-   * the leaning hand of a side sitting. The plan's `base` is lying, or seated
-   * for a sitting position. No event, no defaults.
+   * entry place when already low. Rolling onto a side turns about the long axis
+   * with the lower heel held. A folded sitting folds its legs over the last
+   * stage. The contact windows are the lying or sitting supports from the
+   * arrival on, the feet pivoting until the first stage's release, and the
+   * leaning hand of a side sitting. The plan's `base` is lying, or seated for a
+   * sitting position. No event, no defaults.
    *
-   * Refusals: `parameter` (axis `route`) for an empty route or one that ends
-   * in a posture on the way (`sit`, `kneel`, `quadruped`); `base` (axis
-   * `base`) when the body enters lying, seated or hanging.
+   * Refusals: `parameter` (axis `route`) for an empty route or one that ends in
+   * a posture on the way (`sit`, `kneel`, `quadruped`); `base` (axis `base`)
+   * when the body enters lying, seated or hanging.
    *
    * Variation: none of its own; the phases time the stages.
    *
@@ -1093,6 +1128,127 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
+   * Moves the body between a raised support's edge seat and lying on its face.
+   *
+   * Use it to lie on a bed, sofa or bench, or to sit up on its edge. Use
+   * {@link lieDown} or {@link getUp} for a transition to or from the floor. Name
+   * the prop and its edge seat. The receiving `surface` affordance is level,
+   * with its length along local +Z and its head end at -Z. It must fit the
+   * stature plus 0.05 m and the shoulder span plus both upper arm radii and
+   * 0.10 m. The clearances are provisional.
+   *
+   * `position` defaults to `supine`. With `rise` absent or false, the body
+   * leaves the seat at `from`, reaches the side at the first `at` instant and,
+   * for `supine`, reaches the back at the second. With `rise` true, the body
+   * leaves the named lying position and reaches the seated pose in the reversed
+   * order. The named instants are on the act's phases.
+   *
+   * The returned base lasts as long as the phases and reports seat and lying
+   * contact windows. The body follows the receiving face as it moves. The shape
+   * uses VanSant's floor-rise components (1988), with provisional joint angles.
+   * Skill and seed affect the result through the caller's phases. The base
+   * itself makes no draws and emits no events.
+   *
+   * @param context The occurrence, including its entry posture and supports.
+   * @param props The receiving prop, posture route and named phase instants.
+   * @returns A lying or seated base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on `edge` when lying down
+   *   starts away from a seat. Sit on the edge first. `affordance` on `edge` or
+   *   `surface` when the matching site is missing or the receiving face is
+   *   undefined or tilted. Name a matching seat or dimensioned level face.
+   *   `reach` on `length`, `width` or `surface` when the face is too small or
+   *   the torso misses it. Use a larger support or move nearer its centre.
+   *   `parameter` on `at` when the route has the wrong number of arrivals.
+   */
+  export function lieOn<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.ILieOn<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return motionHumanLieOn(context, props);
+  }
+
+  /**
+   * Rolls forward or backward on the floor and returns to standing.
+   *
+   * Use it for one full turn over the back, with no flight. The body bends down
+   * from both planted feet until `tucked`, turns 360° until `rolled` and stands
+   * at `risen`. The named seconds come from the act's phases and must increase
+   * in that order after `from`. The direction defaults to forward along the
+   * entry heading. Use `lieDown` to stay on the floor.
+   *
+   * The tuck's joint angles are provisional. In the turn, the floor is read
+   * against bone centres and the travel comes from integrating the height of
+   * those centres around the roll. The plan reports the two foot windows and
+   * the back and seat contacts. The base emits no events. Seed and skill can
+   * vary its phases through the caller's clock.
+   *
+   * @param context The occurrence and the entry on two planted feet.
+   * @param props The act's phases, arrival instants and turn direction.
+   * @returns A standing base plan when the turn and rise finish.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `risen` for stages
+   *   that do not advance. Name four distinct instants in order. `base` on
+   *   `base` if either foot is unplanted. Start standing on both feet.
+   */
+  export function roll<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.IRoll<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return motionHumanRoll.plan(context, props);
+  }
+
+  /**
+   * Counts the whole strides of a chest-up crawl before timing its travel.
+   *
+   * A stride is at most 0.18 times the performer's stature. Divide the XZ
+   * length of the displacement, in entry-local metres, by that limit and round
+   * up. The result is at least one, including when staying in place. Skill and
+   * seed do not affect this count.
+   *
+   * @param context The occurrence whose body supplies the stature.
+   * @param to The displacement in the performer's entry frame. Y is ignored.
+   * @returns The stride count.
+   */
+  export function crabCycles(
+    context: IAutoMovieMotionHumanActionContext,
+    to: IAutoMovieVector3,
+  ): number {
+    return crabWalkClock.cycles(
+      Math.hypot(to.x, to.z),
+      context.body.measure.stature,
+    );
+  }
+
+  /**
+   * Crawls chest-up with opposite hands and feet stepping together.
+   *
+   * `to` is an XZ displacement in the performer's entry frame, in metres.
+   * `lead` defaults to `feet`. Set `backbend` to extend the chest and reverse
+   * the head, available when the body can extend far enough. The pelvis height
+   * defaults to 0.22 statures and must be at least 0.10 statures and at most
+   * 0.60 times the hip height. Use {@link crabCycles} to time the travel phase
+   * for the displacement. The named instants must increase.
+   *
+   * The base writes the posture and four limb goals, and reports the plant
+   * windows. It emits no events. Skill and seed can vary its timing through the
+   * caller's phases. The diagonal sequence follows Hildebrand (1965) and the
+   * travel uses minimum-jerk progress (Flash and Hogan, 1985).
+   *
+   * @param context The occurrence with its body and entry posture.
+   * @param props The travel, posture choices and act's named instants.
+   * @returns The composed base from entry through arrival.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `height` outside the
+   *   body's limits. Use the reported range. `parameter` on `backbend` when the
+   *   spine cannot reach the arch. Leave the backbend off. `parameter` on
+   *   `arrived` for overlapping stages. Order the instants.
+   */
+  export function crabWalk<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return motionHumanCrabWalk.plan(context, props);
+  }
+
+  /**
    * A transition from the floor to standing: the body rises from lying,
    * kneeling or crouched through stances at the act's instants and stands at
    * the act's end.
@@ -1100,29 +1256,29 @@ export namespace AutoMovieMotionHumanBase {
    * Use it as the base of an act that gets up off the floor. Name the stances
    * the way adults rise (VanSant 1988, Phys Ther 68:185): symmetrically from
    * the back through sitting and a squat (`sit`, `squat`, `stood`), or by a
-   * full rotation, rolling over to face the floor, the palms pressed beside
-   * the chest, onto the hands and knees and through a half kneel (`prone`,
+   * full rotation, rolling over to face the floor, the palms pressed beside the
+   * chest, onto the hands and knees and through a half kneel (`prone`,
    * `palmsDown`, `quadruped`, `halfKneel`, `stood`); from the front, the knees
    * or a crouch start further along that rotation. Read whether a lying body
    * lies on its back with `AutoMovieMotionHumanPose.lain`.
    *
    * Inputs: `phases`; `from`, the instant the body starts up; `route`, the
-   * stances in order, each with the instant it is reached at, the last
-   * `stood`; `lead`, the foot that steps ahead into a half kneel (the right
-   * when absent).
+   * stances in order, each with the instant it is reached at, the last `stood`;
+   * `lead`, the foot that steps ahead into a half kneel (the right when
+   * absent).
    *
-   * Result: the whole posture at every second, from the support planner:
-   * each stance rests on what its posture bears on (the seat, the heels and
-   * both hands while sitting up; the feet in the squat and standing; the front
-   * prone; the front and both palms pressing; the hands, knees and toes on
-   * the hands and knees; the trailing knee and both feet in the half kneel),
-   * its key the whole-body fit nearest its posture with those parts on the
-   * floor and the centre of mass over them. A new support is placed before an
-   * old one lets go, the body is carried between keys about a support both
-   * hold, and its colliders rest on the floor at every instant. A rise from
-   * the back that rolls over turns half about the vertical, so the head stays
-   * where it lay. The contact windows are the stances' supports. The plan's
-   * `base` is standing. No event, no defaults.
+   * Result: the whole posture at every second, from the support planner: each
+   * stance rests on what its posture bears on (the seat, the heels and both
+   * hands while sitting up; the feet in the squat and standing; the front
+   * prone; the front and both palms pressing; the hands, knees and toes on the
+   * hands and knees; the trailing knee and both feet in the half kneel), its
+   * key the whole-body fit nearest its posture with those parts on the floor
+   * and the centre of mass over them. A new support is placed before an old one
+   * lets go, the body is carried between keys about a support both hold, and
+   * its colliders rest on the floor at every instant. A rise from the back that
+   * rolls over turns half about the vertical, so the head stays where it lay.
+   * The contact windows are the stances' supports. The plan's `base` is
+   * standing. No event, no defaults.
    *
    * Refusals: `base` (axis `base`) when the body enters standing, seated,
    * hanging or leaning; `parameter` (axis `route`) for a route that does not
@@ -1130,9 +1286,9 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Variation: none of its own; the phases time the stances.
    *
-   * Source: the floor-rise components (VanSant 1988); support transfer
-   * before release (Bouyarmane and Kheddar's multi-contact planning); the
-   * postures' angles are provisional.
+   * Source: the floor-rise components (VanSant 1988); support transfer before
+   * release (Bouyarmane and Kheddar's multi-contact planning); the postures'
+   * angles are provisional.
    *
    * @param context The occurrence's context.
    * @param props The phases, the start, the route and the leading foot.
@@ -1160,37 +1316,40 @@ function held(
 ): IAutoMovieMotionHumanSupport.IContact {
   const kind: "grip" | "bear" =
     hold.kind ?? (hold.effector.type === "hand" ? "grip" : "bear");
-  // The floor under a point is a fixed world point on the surface, read once.
-  if (hold.target.type === "surface")
+  const target: IAutoMovieMotionHumanBase.HoldTarget = hold.target;
+  const anchor: HoldAnchor = holdAnchor(target);
+  // The floor under a point, or a frame offset from it (an inclined plate),
+  // is a fixed world point with its normal, read once.
+  if (anchor.type === "surface") {
+    const ground: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+      context,
+      { target, seconds: 0 },
+    );
     return {
       part: holdPart(hold.effector),
       target: {
         kind: "point",
         frame: "world",
-        at: AutoMovieMotionHumanFrame.at(context, {
-          target: hold.target,
-          seconds: 0,
-        }).position,
-        normal: UP,
+        at: ground.position,
+        normal: AutoMovieEngineQuaternion.rotateVector(ground.rotation, UP),
       },
       kind,
       ...(hold.step === true ? { step: true } : {}),
     };
-  const site: IAutoMovieMotionFrameTarget.ISite =
-    hold.target.type === "site" ? hold.target : hold.target.of;
-  if (site.entity === undefined)
+  }
+  if (anchor.entity === undefined || anchor.entity === context.subject)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis,
-      value: site.site,
+      value: anchor.site,
       reason: "a hang's hold names a site of the performer's own body",
       fix: "name the entity whose rung, rail, branch or rope the hold takes",
     });
-  const name: string = stagedName(hold.target);
-  staged.set(name, hold.target);
+  const name: string = stagedName(anchor.site, target);
+  staged.set(name, target);
   return {
     part: holdPart(hold.effector),
-    target: { kind: "prop", subject: site.entity, point: name },
+    target: { kind: "prop", subject: anchor.entity, point: name },
     kind,
     ...(hold.step === true ? { step: true } : {}),
   };
@@ -1213,25 +1372,20 @@ function bracedStances(
       if (hold.effector.type !== "hand" && hold.effector.type !== "foot")
         return null;
       const limb: hangBraced.Limb = `${hold.effector.side}${hold.effector.type === "hand" ? "Hand" : "Foot"}`;
-      if (hold.target.type === "surface") {
-        holds[limb] = {
-          point: AutoMovieMotionHumanFrame.at(context, {
-            target: hold.target,
-            seconds: 0,
-          }).position,
-          normal: UP,
-          along: { x: 1, y: 0, z: 0 },
-          floor: true,
-          support: { kind: "ground" },
-        };
-        continue;
-      }
-      const of: IAutoMovieMotionFrameTarget.ISite =
-        hold.target.type === "site" ? hold.target : hold.target.of;
-      const name: string = stagedName(hold.target);
+      const anchor: HoldAnchor = holdAnchor(hold.target);
+      const name: string | undefined =
+        anchor.type === "site"
+          ? stagedName(anchor.site, hold.target)
+          : undefined;
       const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
         context,
-        { target: staged.get(name) ?? hold.target, seconds: 0 },
+        {
+          target:
+            name === undefined
+              ? hold.target
+              : (staged.get(name) ?? hold.target),
+          seconds: 0,
+        },
       );
       holds[limb] = {
         point: frame.position,
@@ -1241,8 +1395,11 @@ function bracedStances(
           y: 0,
           z: 0,
         }),
-        floor: false,
-        support: { kind: "prop", subject: of.entity!, point: name },
+        floor: hold.target.type === "surface",
+        support:
+          anchor.type === "surface"
+            ? { kind: "ground" }
+            : { kind: "prop", subject: anchor.entity!, point: name! },
       };
     }
     if (
@@ -1270,14 +1427,20 @@ function bracedStances(
  * point offset from it, so one place keeps one name from stance to stance.
  */
 function stagedName(
-  place: Exclude<
-    IAutoMovieMotionHumanBase.HoldTarget,
-    IAutoMovieMotionFrameTarget.ISurface
-  >,
+  site: string,
+  place: IAutoMovieMotionHumanBase.HoldTarget,
 ): string {
-  if (place.type === "site") return place.site;
+  if (place.type !== "offset") return site;
   const at: IAutoMovieVector3 = place.transform.position;
-  return `${place.of.site}@${at.x},${at.y},${at.z}:${place.axes ?? "of"}`;
+  return `${site}@${at.x},${at.y},${at.z}:${place.axes ?? "of"}`;
+}
+
+type HoldAnchor =
+  | IAutoMovieMotionFrameTarget.ISite
+  | IAutoMovieMotionFrameTarget.ISurface;
+
+function holdAnchor(target: IAutoMovieMotionHumanBase.HoldTarget): HoldAnchor {
+  return target.type === "offset" ? target.of : target;
 }
 
 /*
@@ -1356,7 +1519,9 @@ function frictional(
   const gripped: number = Math.min(
     1,
     ...plan.contacts
-      .filter((w: IAutoMovieMotionHumanContactWindow): boolean => w.kind === "grip")
+      .filter(
+        (w: IAutoMovieMotionHumanContactWindow): boolean => w.kind === "grip",
+      )
       .map((w: IAutoMovieMotionHumanContactWindow): number => w.from),
   );
   for (const window of plan.contacts) {
@@ -1664,18 +1829,24 @@ function routed(
     return AutoMovieMotionHumanFrame.at(context, { target, seconds });
   }
   const arrival: IAutoMovieRigidTransform = read(props.target);
-  const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    arrival.rotation,
-    { x: 0, y: 0, z: 1 },
-  );
+  const ahead: IAutoMovieVector3 | undefined =
+    props.arrivalFacing === "path"
+      ? undefined
+      : AutoMovieEngineQuaternion.rotateVector(arrival.rotation, {
+          x: 0,
+          y: 0,
+          z: 1,
+        });
   const via: IAutoMovieVector3[] | undefined = props.via?.map(
     (target: IAutoMovieMotionFrameTarget): IAutoMovieVector3 =>
       read(target).position,
   );
-  const facing: IAutoMovieVector3 | undefined =
+  const facing: IAutoMovieMotionHumanWalkParams["facing"] =
     props.facing === undefined || props.facing === "path"
       ? undefined
-      : read(props.facing).position;
+      : props.facing.type === "yaw"
+        ? props.facing
+        : { type: "toward", toward: read(props.facing).position };
   const key: string = JSON.stringify([
     arrival.position,
     ahead,
@@ -1684,50 +1855,52 @@ function routed(
     props.pace,
     props.manner,
     props.gait,
+    props.station,
+    props.cadence,
+    props.on,
+    props.elbows,
+    props.stride,
+    props.armSwing,
   ]);
   const known: Map<string, IAutoMovieMotionHumanActionPlan> =
     ROUTED.get(context) ?? new Map();
   ROUTED.set(context, known);
   const cached: IAutoMovieMotionHumanActionPlan | undefined = known.get(key);
   if (cached !== undefined) return cached;
-  const common: Pick<
-    IAutoMovieMotionHumanWalkParams,
-    "to" | "face" | "via" | "manner"
-  > = {
+  const common: Omit<IAutoMovieMotionHumanWalkParams, "pace" | "facing"> = {
     to: arrival.position,
-    face: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI,
+    ...(ahead === undefined
+      ? {}
+      : { face: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI }),
     ...(via === undefined ? {} : { via }),
     ...(props.manner === undefined ? {} : { manner: props.manner }),
+    ...(props.station === undefined ? {} : { station: props.station }),
+    ...(props.cadence === undefined ? {} : { cadence: props.cadence }),
+    ...(props.on === undefined ? {} : { on: props.on }),
+    ...(props.elbows === undefined ? {} : { elbows: props.elbows }),
+    ...(props.stride === undefined ? {} : { stride: props.stride }),
+    ...(props.armSwing === undefined ? {} : { armSwing: props.armSwing }),
   };
   const pace: IAutoMovieMotionHumanBase.IRoute["pace"] = props.pace;
-  if (pace !== undefined && running(pace) && props.gait !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "gait",
-      value: pace,
-      reason: `a ${pace} runs, and only a walk takes a styled gait`,
-      fix: "give a walking pace (slow, normal, fast) with the gait, or drop the gait",
-    });
-  // A walking pace walks in its own gait, a styled walk's fields laid over it.
-  const params: IAutoMovieMotionHumanWalkParams = {
+  // A walking pace walks in its own gait and a running pace runs in its own,
+  // a styled gait's fields laid over either.
+  const params: Omit<IAutoMovieMotionHumanWalkParams, "pace"> = {
     ...common,
-    ...(pace === undefined || running(pace) ? {} : { pace }),
-    ...(facing === undefined
+    ...(facing === undefined || (pace !== undefined && running(pace))
       ? {}
-      : { facing: { type: "toward", toward: facing } }),
+      : { facing }),
   };
-  const plan: IAutoMovieMotionHumanActionPlan =
+  const gait: IAutoMovieMotionHumanWalkGait =
     pace !== undefined && running(pace)
-      ? runLaw.plan({ ...context, params: { ...common, pace } })
-      : props.gait === undefined
-        ? walkLaw.plan({ ...context, params })
-        : walkLaw.locomote(
-            { ...context, params },
-            {
-              ...walkLaw.walking(walkLaw.FROUDE[params.pace ?? "normal"]),
-              ...props.gait,
-            },
-          );
+      ? runLaw.GAITS[pace]
+      : walkLaw.walking(walkLaw.FROUDE[pace ?? "normal"]);
+  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanStep.gait(
+    { ...context, params },
+    {
+      gait: { ...gait, ...props.gait },
+      ...(props.on === undefined ? {} : { on: props.on }),
+    },
+  );
   known.set(key, plan);
   return plan;
 }

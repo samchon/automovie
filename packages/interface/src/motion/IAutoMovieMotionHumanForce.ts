@@ -133,6 +133,35 @@ export namespace IAutoMovieMotionHumanForce {
   export type Outcome = "resist" | "drawn";
 
   /**
+   * A throw's entry (tsukuri, `AutoMovieMotionHumanForce.enter`): the thrower
+   * brings its fulcrum region under the partner's region the throw turns
+   * over.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IEnter<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The partner the throw turns. */
+    partner: string;
+
+    /** The thrower's own region the partner turns over, such as `rightHip`. */
+    fulcrum: AutoMovieHumanoidRegion;
+
+    /** The partner's region that lies on the fulcrum, such as `abdomen`. */
+    on: AutoMovieHumanoidRegion;
+
+    /** The instant the entry starts. */
+    from: Instant;
+
+    /** The instant the fulcrum stands under the partner; after `from`. */
+    to: Instant;
+  }
+
+  /**
    * A pulled body's answer to the sustained forces on it
    * (`AutoMovieMotionHumanForce.respond`).
    *

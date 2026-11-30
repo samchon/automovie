@@ -9,12 +9,15 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanClearance,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanVariation,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanClearance } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanClearance";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
@@ -54,6 +57,9 @@ const SHORTFALL: number = 1e-4;
  * 6. A margin given as a skill range (8 cm for a novice, 2 cm for an elite)
  *    draws more for a novice than an elite, reports the reading under its
  *    key in the part's variations, and the same seed replays it.
+ * 7. A draw below the nominal margin keeps the nominal distance. A reachable
+ *    increase opens the gap further and an increase beyond the spine's reach
+ *    leaves the nominal posture in place.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the kept margin, the window's identity outside, the untouched clear posture, each refusal and determinism.
  * @evidence contracts/development/testing.md#behavioral-verification Composes the owner's part into an act on a stored body with a scene obstacle and reads the plan's posture and the owner's query.
@@ -204,6 +210,69 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
       novice > elite &&
       at("novice").variations?.[0]?.key === "clearance.test" &&
       at("novice").variations?.[0]?.value === novice,
+  );
+
+  function sampled(
+    minimum: number,
+    spread: number,
+    select: (value: number) => boolean,
+  ): {
+    context: IAutoMovieMotionHumanActionContext;
+    range: IAutoMovieMotionHumanVariation.IRange;
+    draw: number;
+  } {
+    const varied: IAutoMovieMotionHumanVariation.IRange = {
+      ...range,
+      novice: minimum,
+      elite: minimum,
+      scatter: [spread, spread],
+      style: 0,
+    };
+    for (const seed of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+      const trial: IAutoMovieMotionHumanActionContext = {
+        ...motionActionContext(body, {}, { seed }),
+        obstacles: context.obstacles,
+      };
+      const draw: number = AutoMovieMotionHumanVariation.quantity(trial, {
+        range: varied,
+      }).value;
+      if (select(draw)) return { context: trial, range: varied, draw };
+    }
+    throw new Error("The fixture needs a seed with the requested margin draw");
+  }
+  function variedPosture(trial: ReturnType<typeof sampled>): IAutoMovieMotionHumanPosture {
+    return AutoMovieMotionHumanAuthoring.act(trial.context, {
+      phases,
+      base,
+      parts: [
+        AutoMovieMotionHumanClearance.keep(trial.context, {
+          phases,
+          parts: ["head"],
+          subjects,
+          from: "b",
+          to: "c",
+          margin: trial.range,
+        }),
+      ],
+    }).posture(1);
+  }
+  const below = sampled(margin, 0.35, (value: number): boolean => value < margin - 0.01);
+  TestValidator.predicate(
+    "downward scatter leaves the authored minimum in force",
+    gap(variedPosture(below), 1) >= margin - SHORTFALL,
+  );
+  const above = sampled(margin, 0.15, (value: number): boolean =>
+    value > margin + 0.002 && value < margin + 0.025,
+  );
+  TestValidator.predicate(
+    "reachable upward scatter opens the gap beyond its fixed minimum",
+    gap(variedPosture(above), 1) >= above.draw - SHORTFALL,
+  );
+  const excessive = sampled(margin, 100, (value: number): boolean => value > 2);
+  TestValidator.equals(
+    "an unreachable extra margin returns the minimum-clearance posture",
+    JSON.stringify(variedPosture(excessive)),
+    JSON.stringify(plan.posture(1)),
   );
 
   // 5. Determinism and sample order.

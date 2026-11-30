@@ -124,26 +124,30 @@ export namespace AutoMovieMotionHumanBalance {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBalance.IPoise,
   ): IAutoMovieMotionHumanBalance.IPoised {
-    const past = (share: number): number =>
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(
-          read(context, props.posture(share)).placed.centre,
-          props.over,
+    function sample(share: number): IPoiseSample {
+      const posture: IAutoMovieMotionHumanPosture = props.posture(share);
+      const { centre } = HumanBalanceReading.placement(context.body, posture);
+      return {
+        share,
+        posture,
+        distance: AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(centre, props.over),
+          props.axis,
         ),
-        props.axis,
-      );
+      };
+    }
     let low: number = 0;
     let high: number = 1;
-    const first: number = past(low);
-    const last: number = past(high);
-    if (first === 0) return { share: 0, posture: props.posture(0) };
-    if (last === 0) return { share: 1, posture: props.posture(1) };
-    if (first > 0 === last > 0)
+    const first: IPoiseSample = sample(low);
+    if (first.distance === 0) return { share: first.share, posture: first.posture };
+    const last: IPoiseSample = sample(high);
+    if (last.distance === 0) return { share: last.share, posture: last.posture };
+    if (first.distance > 0 === last.distance > 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "base",
         axis: "posture",
         value: null,
-        reason: `the centre of mass lies ${first > 0 ? "past" : "short of"} the point at both ends of the family`,
+        reason: `the centre of mass lies ${first.distance > 0 ? "past" : "short of"} the point at both ends of the family`,
         fix: "widen the family or move the point between its ends",
       });
     // The Illinois variant of regula falsi (Dowell and Jarratt 1971): the
@@ -151,13 +155,13 @@ export namespace AutoMovieMotionHumanBalance {
     // where bisection needs a solve per halved bracket. It stops at a tenth
     // of a millimetre along the axis, or after a fixed budget, so the result
     // depends only on the family.
-    let fLow: number = first;
-    let fHigh: number = last;
+    let fLow: number = first.distance;
+    let fHigh: number = last.distance;
     let side: number = 0;
-    let share: number = 0.5;
+    let trial: IPoiseSample = first;
     for (let i: number = 0; i < POISE_BUDGET; ++i) {
-      share = (low * fHigh - high * fLow) / (fHigh - fLow);
-      const value: number = past(share);
+      trial = sample((low * fHigh - high * fLow) / (fHigh - fLow));
+      const { distance: value, share } = trial;
       if (Math.abs(value) <= POISE_TOLERANCE) break;
       if (value > 0 === fHigh > 0) {
         high = share;
@@ -171,7 +175,7 @@ export namespace AutoMovieMotionHumanBalance {
         side = -1;
       }
     }
-    return { share, posture: props.posture(share) };
+    return { share: trial.share, posture: trial.posture };
   }
 
   /**
@@ -539,6 +543,11 @@ const POISE_TOLERANCE: number = 1e-4;
  * iteration reaches the tolerance in a handful on a smooth family.
  */
 const POISE_BUDGET: number = 30;
+
+/* One evaluated member of a posture family and its signed distance. */
+interface IPoiseSample extends IAutoMovieMotionHumanBalance.IPoised {
+  distance: number;
+}
 
 /*
  * One reading of a posture: the placed centre and soles, and their hull.

@@ -3,6 +3,7 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanFitGoals } from "./IAutoMovieMotionHumanFitGoals";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
@@ -250,8 +251,20 @@ export namespace IAutoMovieMotionHumanPose {
     hands?: Partial<Record<"left" | "right", IAutoMovieMotionHumanHand.Shape>>;
   }
 
-  /** One support of a fit: a hold that may slide along its frame's axes. */
-  export interface IFitHold extends IAutoMovieMotionHumanBase.IHold {
+  /**
+   * One support of a fit. The `kind`, `step` and `friction` settings carry
+   * through when you pass these holds to `AutoMovieMotionHumanBase.hang`.
+   */
+  export interface IFitHold extends Omit<
+    IAutoMovieMotionHumanBase.IHold,
+    "effector"
+  > {
+    /** The hand, foot or knee whose contact point the solver places. */
+    effector:
+      | IAutoMovieMotionHumanEffector.IHand
+      | IAutoMovieMotionHumanEffector.IFoot
+      | IAutoMovieMotionHumanEffector.IKnee;
+
     /**
      * The hold frame's axes the contact may slide along, such as `["z"]` for
      * a foot set on a rail whose place along it the fit decides; pinned on

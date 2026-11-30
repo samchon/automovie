@@ -27,7 +27,7 @@ import type {
  *   left hand.
  * - `claspedBehind`: parade rest; the back of the left hand on the lower back,
  *   fingers across toward the right, and the back of the right hand in the
- *   left palm.
+ *   left palm, its fingers across toward the left.
  * - `behindHead`: the named `behindHead` place, fingers toward the midline.
  * - `chinRest`: the top of the fist under the chin; with both hands, the
  *   named `chinOnFists` place, the fists stacked.
@@ -52,7 +52,8 @@ export function restGoal(
   };
   // A turn toward +X points the right hand's fingers inward, across the
   // body, and the left's outward.
-  const inward: IAutoMovieQuaternion = side === "right" ? TOWARD_X : TOWARD_MINUS_X;
+  const inward: IAutoMovieQuaternion =
+    side === "right" ? TOWARD_X : TOWARD_MINUS_X;
   switch (places[side]) {
     case "side":
       return undefined;
@@ -109,6 +110,7 @@ export function restGoal(
         : {
             effector: { type: "hand", side, surface: "handBack" },
             target: { type: "site", site: "palmLeft" },
+            offset: { position: ORIGIN, rotation: REVERSED },
           };
     case "behindHead":
       return {
@@ -161,6 +163,9 @@ const TOWARD_MINUS_X: IAutoMovieQuaternion = {
   z: 0,
   w: Math.SQRT1_2,
 };
+
+/* A half turn on the skin, placing the fingers against the frame's +Z. */
+const REVERSED: IAutoMovieQuaternion = { x: 0, y: 1, z: 0, w: 0 };
 
 /*
  * No turn.

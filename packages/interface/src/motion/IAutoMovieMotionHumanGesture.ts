@@ -7,42 +7,30 @@ import type { IAutoMovieMotionHumanHandShape } from "./IAutoMovieMotionHumanHand
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
-/** Authoring inputs and presets for gesture and arm phrase operations. */
 /**
- * A communicative gesture while standing: the hand, head or trunk moves through
- * Kendon's phases (Kendon 1980; McNeill 1992, Hand and Mind): preparation from
- * rest to the stroke's start, the stroke that carries the meaning, an optional
- * post-stroke hold, and retraction to rest.
+ * Author a communicative movement of the hands, head or trunk. Use `gesture`
+ * for a recognizable movement such as a wave or a nod, and `rest` to place a
+ * hand and leave it there.
  *
- * The feet stay planted and the body stands as the stand law places it;
- * performed over a carrier (a walk, a seat, a ride) the body is the carrier's,
- * instant by instant, and the gesture takes only the parts it moves. Each
- * moving hand is an effector goal ({@link gestureStroke}), solved by inverse
- * kinematics with a natural elbow hint widened by the gesture and the Effort;
- * the moving arms are planned over the whole gesture as one trajectory
- * (`gestureHands.planned`): from what the entry left to the stroke's goals in
- * the preparation, on them through the stroke, and back to the relaxed hanging
- * arm's in the retraction, while the fingers take the gesture's shape and leave
- * it on the same share. Head, shoulder and trunk gestures add their joint
- * angles under an envelope that rises in the preparation and falls in the
- * retraction; a bow pitches the whole trunk about the hips by its depth (15, 30
- * or 45 degrees are the conventional light, ordinary and deep bows) while the
- * hips move back to keep the body balanced over the feet
- * ({@link HumanBalance}).
+ * The movement reaches its first position at `strokeStart`, finishes its
+ * meaningful stroke at `strokeEnd`, holds there if requested, and returns
+ * toward rest from `retract`. `prepare` marks the action's start. Cut away
+ * before or after the stroke where the next action admits it. Join another
+ * gesture from `retract` to make a continuous gesture sequence.
  *
- * Transport time is the free-space time of the distance moved
- * (`motionHumanTiming.transport`), 0.3 s for head and shoulder gestures and one
- * second per 30 degrees of a bow (provisional). The Effort's tempo scales every
- * phase, its extent the gesture's size and its elbow term the arm's width
- * ({@link HumanEffort}).
+ * The feet keep their plants. On a walk, seat or ride, the gesture moves only
+ * its own parts over the underlying action. The hands it moves must be free. A
+ * held-prop refusal names the hand to free before using the gesture.
  *
- * The plan names the hands it moves (`hands`), so a gesture with a hand that
- * holds a prop is refused, naming the free hand.
+ * The wave's sequencing skill changes the width of the free wrist swing. It
+ * keeps the stroke's timing and boundary hand positions. A performer can carry
+ * weight and flow preferences across shots through their style, and an explicit
+ * action's Effort wins. Request `manner.variation` to draw additional
+ * preparation and hand-place scatter from the take seed.
  *
- * Events: `prepare`, `strokeStart`, `strokeEnd`, `retract`. A gesture may be
- * cut into another during its retraction, making a gesture unit, and into
- * standing or moving before its stroke or after it; its stroke is never cut,
- * since a cut stroke loses the gesture's meaning.
+ * The phases follow Kendon (1980) and McNeill's Hand and Mind (1992). The
+ * wave's change with skill follows the distal-freezing direction of Vereijken
+ * et al. (1992), with a provisional amplitude range.
  */
 export namespace IAutoMovieMotionHumanGesture {
   /** The `gesture` parameters a preset fixes: `kind`. */
@@ -223,32 +211,30 @@ export namespace IAutoMovieMotionHumanGesture {
     region?: IAutoMovieMotionHumanGestureStroke.FaceRegion;
 
     /**
-     * Stroke repetitions (waves, nods, claps), a whole number of at least 1;
-     * the gesture's own count when absent.
+     * Stroke repetitions (waves, nods, claps), rounded to a whole number. Give
+     * a value that rounds to at least 1. The gesture's own count when absent
+     * (three for a wave, two for a nod, four for a clap).
      */
     count?: number;
 
     /**
-     * Post-stroke hold, seconds, at least 0, between the stroke and the
-     * retraction; 0 when absent: the hand retracts at once. A beat is
-     * `motionHumanTiming.PAUSES`. The timing of the other phases is on the
-     * `gesture` namespace.
+     * Post-stroke hold in seconds, at least 0. It begins at `strokeEnd` and
+     * ends at `retract`. At the default of 0 the hand retracts at once.
      */
     hold?: number;
 
     /**
-     * A bow's depth, degrees in (0, gesture.DEEPEST_BOW], about 82 (two
-     * deviations past the measured mean, Kawabata et al. 2009), refused outside
-     * that range only for a bow, so it carries no schema bound; 30 when
-     * absent.
+     * A bow's forward pitch in degrees, greater than 0 and at most 82.2
+     * (Kawabata et al. 2009). Set it inside that range to resolve a `depth`
+     * refusal. For `bow` only, with a default of 30 degrees.
      */
     depth?: number;
 
     /**
-     * Laban Effort ({@link IAutoMovieMotionHumanEffort.IEffort}): `time`
-     * multiplies every phase by `1 - 0.3 time` (0.7 sudden, 1.3 sustained),
-     * `weight` and `flow` the gesture's size, `flow` the elbow width; neutral
-     * when absent. The coefficients are provisional.
+     * Laban Effort. `time` scales the moving phases by `1 - 0.3 time`, subject
+     * to the arm's travel limit. `weight` and `flow` set the gesture's size,
+     * and `flow` also sets elbow width. Each factor is in [-1, 1], with 0
+     * neutral. Omitted factors use the performer's applicable style or 0.
      */
     effort?: IAutoMovieMotionHumanEffort.IEffort;
 
@@ -282,10 +268,9 @@ export namespace IAutoMovieMotionHumanGesture {
      * How much repeats of the gesture differ: `variation` in [0, 1] scales the
      * spread of the preparation's length and of where a `wave` or a `stopPalm`
      * holds the hand within its named place, and `consistency` replaces the
-     * performer's skill for those spreads. Absent or 0, every repeat is the
-     * same. A gesture admits only these two manner members: its size and tempo
-     * come from `effort` above, so a manner `intensity` or `pace` is a type
-     * error here although other actions take it.
+     * performer's skill for those spreads. These draws are disabled when
+     * `variation` is omitted or 0. The gesture's movement quality comes from
+     * `effort` and the performer's sequencing skill.
      */
     manner?: Pick<IAutoMovieMotionManner, "variation" | "consistency">;
   }

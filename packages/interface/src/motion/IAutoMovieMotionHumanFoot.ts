@@ -57,6 +57,16 @@ export namespace IAutoMovieMotionHumanFoot {
     to: Instant;
   }
 
+  /** Preserve an existing floor plant from the action's start until release. */
+  export interface IKeep<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The action's phases, including its `start` instant. */
+    phases: IAutoMovieMotionHumanPhases<Instant | "start">;
+    /** The foot whose displayed ankle and rotation stay fixed in world space. */
+    side: AutoMovieHumanSide;
+    /** The instant after `start` when the foot leaves the floor. */
+    to: Instant;
+  }
+
   /**
    * A heel lifted about the ball with the ball fixed (the forefoot rocker), or
    * a toe lifted about the heel.

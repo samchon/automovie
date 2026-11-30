@@ -61,6 +61,14 @@ export namespace IAutoMovieMotionHumanWalkPace {
     period(seconds: number): number;
 
     /**
+     * Keep the realised step period as the body accelerates and slows. The
+     * pelvis still follows its own route; additional steps may be needed to
+     * stay within reach. When absent or false, the opening may lengthen the
+     * period.
+     */
+    called?: boolean;
+
+    /**
      * How far ahead of the ankle the middle of a flight gait's centre of
      * pressure path lies, metres; 0 when absent.
      */

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
-import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
+import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanJoints } from "./IAutoMovieMotionHumanJoints";
 import type { IAutoMovieMotionHumanMeeting } from "./IAutoMovieMotionHumanMeeting";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
@@ -17,6 +17,7 @@ export namespace IAutoMovieMotionHumanRepeat {
     | IBetween
     | ITrace
     | IAim
+    | IAimCentered
     | ITwist
     | IPivot
     | ISlide
@@ -46,12 +47,35 @@ export namespace IAutoMovieMotionHumanRepeat {
   /** A held axis aimed from one side to the other and back (a hose's sweep). */
   export interface IAim {
     type: "aim";
+    /** Defaults to alternating between the two named targets. */
+    mode?: "between";
     /** The aimed axis's owner: a held prop's site or a hand. */
     effector: IAutoMovieMotionHumanEffector;
     /** The axis, a unit vector in the effector's frame. */
     axis: IAutoMovieVector3;
     /** The two targets swept between. */
-    between: readonly [IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTarget];
+    between: readonly [
+      IAutoMovieMotionFrameTarget,
+      IAutoMovieMotionFrameTarget,
+    ];
+  }
+
+  /** An axis pointing at a central target before and after each lateral sweep. */
+  export interface IAimCentered extends Pick<
+    IAim,
+    "type" | "effector" | "axis"
+  > {
+    /** Moves from the target to one side, across to the other and back. */
+    mode: "centered";
+    /** The target at the centre of the sweep. */
+    target: IAutoMovieMotionFrameTarget;
+    /** Full yaw about world up through the wrist, in (0, 180) degrees. */
+    span: number;
+    /**
+     * Allow skill and seed to shorten the sweep and redistribute cycle times
+     * within the window. Defaults to false, for equal full-span cycles.
+     */
+    vary?: boolean;
   }
 
   /** A twist about a held axis and back (a screwdriver). */
@@ -80,8 +104,8 @@ export namespace IAutoMovieMotionHumanRepeat {
     /** The point the stroke slides through. */
     goal: IAutoMovieMotionFrameTarget;
     /**
-     * The line: the held tool's grip-to-face line read through the frame, or
-     * a unit vector in the goal's frame.
+     * The line: the held tool's grip-to-face line read through the frame, or a
+     * unit vector in the goal's frame.
      */
     along: "line" | IAutoMovieVector3;
     /** The travel each way, metres. */
@@ -146,7 +170,10 @@ export namespace IAutoMovieMotionHumanRepeat {
     to: Instant;
     /** The amplitude's shape over the cycles; `flat` when absent. */
     envelope?: "flat" | "sine2";
-    /** A prefix naming each cycle's decisive point `<prefix><n>`; no events when absent. */
+    /**
+     * A prefix naming each cycle's decisive point `<prefix><n>`; no events when
+     * absent.
+     */
     events?: string;
   }
 

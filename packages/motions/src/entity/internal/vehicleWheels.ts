@@ -30,6 +30,9 @@ import { vehicleRoll } from "./vehicleRoll";
 export namespace vehicleWheels {
   /* The prepared wheels. */
   export interface IPrepared<Link extends string> {
+    /* The vehicle's link frames at rest, in the root frame. */
+    frames: ReadonlyMap<Link, IAutoMovieTransform>;
+
     /* Each wheel's spin value at a film second, degrees, by spin link. */
     spins(seconds: number): Partial<Record<Link, number>>;
 
@@ -76,6 +79,7 @@ export namespace vehicleWheels {
       covered.set(wheel.spin, vehicleRoll.prepare(course, along, false));
     }
     return {
+      frames,
       spins: (seconds: number): Partial<Record<Link, number>> => {
         const spins: Partial<Record<Link, number>> = {};
         for (const wheel of wheels)

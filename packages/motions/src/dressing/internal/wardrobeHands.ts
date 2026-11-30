@@ -17,9 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -409,147 +408,6 @@ export namespace wardrobeHands {
         },
       ),
     );
-  }
-
-  /*
-   * Drive the slider with a hand after the jacket has transferred onto the
-   * chest.
-   */
-  export function zipper(
-    context: IAutoMovieMotionHumanActionContext<IPropParams>,
-    side: AutoMovieHumanSide,
-    reverse: boolean,
-  ): IAutoMovieMotionHumanActionPlan {
-    const { body, entry, params }: typeof context = context;
-    closureHand(side, entry.holds[side]);
-    const reader: IAutoMovieMotionHumanPropReader = context.prop(params.prop);
-    const model: IAutoMovieRigidTransform = reader.frame(context.start - 1e-6);
-    const slider: IAutoMovieAffordance = site(reader.prop, "zip", "slider");
-    if (
-      slider.travel === undefined ||
-      slider.travel <= 0 ||
-      (slider.parts?.length ?? 0) <= 0
-    )
-      throw refusal(
-        "opening",
-        "zip",
-        "the closure must drive visible parts over a positive travel",
-      );
-    const base: number = reader.state?.(context.start).zip ?? 0;
-    const limit: number = slider.travel;
-    const terminal: number = reverse ? 0 : limit;
-    const at: IAutoMovieRigidTransform = HumanPropFrame.compose(
-      model,
-      frame(slider),
-    );
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      at.rotation,
-      {
-        x: 1,
-        y: 0,
-        z: 0,
-      },
-    );
-    const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      at.rotation,
-      {
-        x: 0,
-        y: 1,
-        z: 0,
-      },
-    );
-    const hand: IAutoMovieRigidTransform = grip(body, entry.posture, side);
-    const a: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      at.position,
-      AutoMovieEngineVector3.scale(axis, base),
-    );
-    const b: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      at.position,
-      AutoMovieEngineVector3.scale(axis, terminal),
-    );
-    const rotations: IAutoMovieRigidTransform["rotation"][] = [
-      hand.rotation,
-      ...[0, 45, -45, 90, -90, 135, -135, 180].map(
-        (angle: number): IAutoMovieRigidTransform["rotation"] =>
-          HumanHand.rotation(side, {
-            fingers: AutoMovieEngineVector3.scale(out, -1),
-            palm: AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.fromAxisAngle(out, angle),
-              axis,
-            ),
-          }),
-      ),
-    ];
-    const rotation: IAutoMovieRigidTransform["rotation"] = fittedGrip(
-      context,
-      side,
-      a,
-      b,
-      rotations,
-      "the hand cannot reach both limits of the zipper",
-    );
-    const start: IAutoMovieRigidTransform = { position: a, rotation };
-    const end: IAutoMovieRigidTransform = { position: b, rotation };
-    const take: number = duration(hand, start);
-    const slide: number = duration(start, end);
-    const closed: number = take + slide;
-    const total: number = closed + duration(end, hand);
-    function goal(seconds: number): IAutoMovieRigidTransform {
-      return seconds <= take
-        ? path(hand, start, seconds / take)
-        : seconds <= closed
-          ? path(start, end, (seconds - take) / slide)
-          : path(end, hand, (seconds - closed) / (total - closed));
-    }
-    const prepared: ReturnType<typeof prepareArm> = prepareArm(
-      body,
-      () => entry.posture,
-      side,
-      goal,
-      total,
-      [take, closed],
-    );
-    function posture(seconds: number): IAutoMovieMotionHumanPosture {
-      return prepared(entry.posture, seconds);
-    }
-    verify(context, posture(take), side, start, MISS);
-    verify(context, posture(closed), side, end, MISS);
-    const support: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.under(context, total);
-    return {
-      ...support,
-      events: [
-        { name: "zipHeld", share: take / total },
-        { name: "strokeEnd", share: closed / total },
-        { name: "relax", share: 1 },
-      ],
-      hands: [side],
-      contacts: [
-        ...support.contacts,
-        contact(params.prop, side, take / total, closed / total, false),
-      ],
-      drives: [
-        {
-          prop: params.prop,
-          articulation: "zip",
-          from: take / total,
-          to: closed / total,
-          travel: (seconds: number): number =>
-            Math.max(
-              0,
-              Math.min(
-                limit,
-                base +
-                  (terminal - base) *
-                    AutoMovieEngineMotionSampling.minimumJerkShare(
-                      (seconds - take) / slide,
-                    ),
-              ),
-            ),
-        },
-      ],
-      posture,
-    };
   }
 
   /*

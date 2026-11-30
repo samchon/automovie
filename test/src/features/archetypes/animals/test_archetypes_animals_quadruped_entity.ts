@@ -6,6 +6,7 @@ import {
 import {
   AutoMovieEngineEntity,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineText,
 } from "@automovie/engine";
 import type {
   AutoMovieQuadrupedLink,
@@ -177,8 +178,10 @@ export function test_archetypes_animals_quadruped_entity(): void {
   );
   TestValidator.equals(
     "every part rides exactly one link",
-    [...riders].sort(),
-    horse.parts.map((part: IAutoMovieModelPart): string => part.id).sort(),
+    riders.sort(AutoMovieEngineText.compareCodeUnits),
+    horse.parts
+      .map((part: IAutoMovieModelPart): string => part.id)
+      .sort(AutoMovieEngineText.compareCodeUnits),
   );
   const drawn: IAutoMovieModel = AutoMovieEngineEntity.draw(horse, prepared, {
     root: {

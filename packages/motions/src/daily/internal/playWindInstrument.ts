@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlayWindInstrument,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -43,10 +44,22 @@ export const playWindInstrument: IAutoMovieMotionHumanActionLaw<IAutoMovieMotion
   });
 
 /*
- * Default duration of the visible playing pose, an authoring convention in
- * seconds.
+ * The playing pose's duration when the cue states none, seconds, read at the
+ * performer's skill and scattered per performer and occurrence.
  */
-const PLAY_SECONDS: number = 1;
+const PLAY: IAutoMovieMotionHumanVariation.IRange = {
+  key: "playWindInstrument.hold",
+  novice: 1,
+  elite: 1,
+  unit: "s",
+  source: {
+    type: "provisional",
+    missing:
+      "how long a bugler holds the instrument at the lips for a short call, and its spread across players",
+  },
+  axis: "timing",
+  scatter: [0.15, 0.08],
+};
 
 /*
  * The cone the mouthpiece's outward axis keeps about the lips' inward normal,
@@ -69,7 +82,10 @@ function act(
   const side: AutoMovieHumanSide = p.hand ?? "right";
   mouthpiece(context, p.prop);
   const delay: number = HumanBound.least("delay", p.delay ?? 0, 0, "s");
-  const hold: number = HumanBound.above("hold", p.hold ?? PLAY_SECONDS, 0, "s");
+  const hold: IAutoMovieMotionHumanPhases.Length =
+    p.hold === undefined
+      ? { type: "range", range: PLAY }
+      : HumanBound.above("hold", p.hold, 0, "s");
   // The lift's length: authored, or timed by how far the mouthpiece travels.
   const socket: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
     target: { type: "site", entity: p.prop, site: "mouthpiece" },

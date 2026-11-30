@@ -119,6 +119,22 @@ export function HumanArmTrajectoryAllowances(
     )[frame.corners[probe - G.SURFACE]!]!;
   }
 
+  // A probe belongs to the same arm segment against every collider at this
+  // waypoint. Resolve its segment once for both pair tables.
+  const probeSegments: Uint8Array[][] = points.map(
+    (point: W.IWaypoint): Uint8Array[] =>
+      point.frames.map(
+        (frame: IAutoMovieMotionHumanArmGeometry.IFrame): Uint8Array => {
+          const segments: Uint8Array = new Uint8Array(
+            G.SURFACE + frame.segments.length,
+          );
+          for (let probe: number = 0; probe < segments.length; ++probe)
+            segments[probe] = SEGMENT[S.segment(frame, probe)];
+          return segments;
+        },
+      ),
+  );
+
   // Each probe against each shape of its frame, by `probe * shapes +
   // shape`. An axis sphere's depth is read from the arm resting there; a
   // shape outside the arm's reachable set (`HumanArmShapes.reachable`, taken
@@ -133,8 +149,8 @@ export function HumanArmTrajectoryAllowances(
           a: number,
         ): Float64Array => {
           const shapes: number = frame.shapes.length;
-          const probes: number = G.SURFACE + frame.segments.length;
-          const out: Float64Array = new Float64Array(probes * shapes);
+          const segments: Uint8Array = probeSegments[k]![a]!;
+          const out: Float64Array = new Float64Array(segments.length * shapes);
           const reachable: boolean[] = frame.shapes.map((): boolean => false);
           for (const i of point.reachable[a]!) reachable[i] = true;
           frame.shapes.forEach(
@@ -149,8 +165,8 @@ export function HumanArmTrajectoryAllowances(
                 ),
               );
               const body: boolean = s.part >= 0 && s.part < model.parts.length;
-              for (let probe: number = 0; probe < probes; ++probe) {
-                const slack: number = kept[SEGMENT[S.segment(frame, probe)]]!;
+              for (let probe: number = 0; probe < segments.length; ++probe) {
+                const slack: number = kept[segments[probe]!]!;
                 let v: number;
                 if (probe >= G.SURFACE)
                   v = (body ? -corner(frame, probe, s.part) : 0) - slack;
@@ -186,8 +202,10 @@ export function HumanArmTrajectoryAllowances(
         ): Float64Array => {
           const theirs: IAutoMovieMotionHumanArmGeometry.IShape[] =
             point.colliders[1 - a] ?? [];
-          const probes: number = G.SURFACE + frame.segments.length;
-          const out: Float64Array = new Float64Array(probes * theirs.length);
+          const segments: Uint8Array = probeSegments[k]![a]!;
+          const out: Float64Array = new Float64Array(
+            segments.length * theirs.length,
+          );
           theirs.forEach(
             (
               s: IAutoMovieMotionHumanArmGeometry.IShape,
@@ -196,8 +214,8 @@ export function HumanArmTrajectoryAllowances(
               const kept: number[] = SEGMENTS.map((own: M.Segment): number =>
                 give(declared(a, k, own, s.bone)),
               );
-              for (let probe: number = 0; probe < probes; ++probe) {
-                const slack: number = kept[SEGMENT[S.segment(frame, probe)]]!;
+              for (let probe: number = 0; probe < segments.length; ++probe) {
+                const slack: number = kept[segments[probe]!]!;
                 let v: number;
                 if (probe >= G.SURFACE)
                   v = -corner(frame, probe, s.part) - slack;
@@ -241,12 +259,15 @@ export function HumanArmTrajectoryAllowances(
           frame: IAutoMovieMotionHumanArmGeometry.IFrame,
           a: number,
         ): Float64Array => {
-          const flat: Collider[] = frame.colliders.flatMap(
-            (col: Collider): Collider[] => col.shapes.map((): Collider => col),
-          );
           const corners: number = frame.body.length;
-          const out: Float64Array = new Float64Array(flat.length * corners);
-          flat.forEach((col: Collider, shape: number): void => {
+          const shapes: number = frame.colliders.reduce(
+            (count: number, col: Collider): number => count + col.shapes.length,
+            0,
+          );
+          const out: Float64Array = new Float64Array(shapes * corners);
+          let offset: number = 0;
+          for (const col of frame.colliders) {
+            if (col.shapes.length === 0) continue;
             const own: M.Segment =
               col.owner === "upper"
                 ? "upperArm"
@@ -258,7 +279,7 @@ export function HumanArmTrajectoryAllowances(
                 body: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number],
                 i: number,
               ): void => {
-                out[shape * corners + i] =
+                out[offset + i] =
                   (body.part < model.parts.length
                     ? -AutoMovieMotionHumanAuditTangleModel.reference(
                         model,
@@ -272,7 +293,16 @@ export function HumanArmTrajectoryAllowances(
                   );
               },
             );
-          });
+            // The baseline and resting allowance belong to the collider's
+            // segment. Its shapes all read the same row.
+            for (let shape: number = 1; shape < col.shapes.length; ++shape)
+              out.copyWithin(
+                offset + shape * corners,
+                offset,
+                offset + corners,
+              );
+            offset += col.shapes.length * corners;
+          }
           return out;
         },
       ),
@@ -360,8 +390,11 @@ export function HumanArmTrajectoryAllowances(
         ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
           G.placed(setup, frames[b]![k]!, guessed[b]!),
       );
-      return problem.arms.map(
-        (arm: Arm, a: number): (Float64Array | undefined)[] => {
+      return held.map(
+        (
+          ownArm: IAutoMovieMotionHumanArmGeometry.IPlaced,
+          a: number,
+        ): (Float64Array | undefined)[] => {
           const theirs: IAutoMovieMotionHumanArmGeometry.IShape[] = S.colliders(
             frames[1 - a]![k]!,
             held[1 - a]!,
@@ -372,7 +405,7 @@ export function HumanArmTrajectoryAllowances(
                   theirs,
                   (s: IAutoMovieMotionHumanArmGeometry.IShape): number => {
                     let deepest: number = 0;
-                    held[a]!.probes.forEach(
+                    ownArm.probes.forEach(
                       (
                         [p, r]: readonly [IAutoMovieVector3, number],
                         probe: number,

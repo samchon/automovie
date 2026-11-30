@@ -199,6 +199,10 @@ export namespace AutoMovieMotionHumanTouch {
    * The lean is solved against the target where it stands at the kiss's start,
    * as far as the hips let a body on planted feet lean; a target still out of
    * reach is refused.
+   *
+   * Skill times the free approach and return when the performer acts alone.
+   * With a paired hand kiss, both roles use the meeting's contact and parting
+   * seconds. Neither changes the touched region.
    */
   export import kiss = AutoMovieMotionHumanTouchLaws.kiss;
 
@@ -255,6 +259,11 @@ export namespace AutoMovieMotionHumanTouch {
    * hips, a neck flexion and a side bend. The aim is solved at the start and
    * then corrected each second against where the partner is felt, so the head
    * follows the partner's shoulder.
+   *
+   * `hold` gives the bearing duration in film seconds before applying manner.
+   * Skill changes how long the head takes to arrive and return. The hold keeps
+   * its target on the displayed partner. Stage the bodies closer if the
+   * shoulder or chest lies outside the supported range of the neck.
    */
   export import headRest = AutoMovieMotionHumanTouchLaws.headRest;
 
@@ -387,10 +396,10 @@ export namespace AutoMovieMotionHumanTouch {
 
   /**
    * A limp body laid face down across a saddle (`IAutoMovieMotionHumanDrape`):
-   * folded at the hips over the seat, the trunk, arms and head hanging down
-   * one side and the legs down the other, poised with its centre of mass over
-   * the seat, reached from the entry over `lay` and then carried by the saddle
-   * for `duration`. Register it in the performance's `laws` to use it.
+   * folded at the hips over the seat, the trunk, arms and head hanging down one
+   * side and the legs down the other, poised with its centre of mass over the
+   * seat, reached from the entry over `lay` and then carried by the saddle for
+   * `duration`. Register it in the performance's `laws` to use it.
    */
   export import drape = AutoMovieMotionHumanTouchRows.HumanDrape;
 

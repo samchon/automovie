@@ -5,6 +5,8 @@ import type { IAutoMovieMotionHumanClimbStairs } from "./IAutoMovieMotionHumanCl
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanGuard } from "./IAutoMovieMotionHumanGuard";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkGait";
+import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
 
 /**
  * Fighting-stance footwork: steps that keep the stance, the foot on the side of
@@ -23,6 +25,15 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
  * the last step mirrored.
  */
 export namespace IAutoMovieMotionHumanStep {
+  /** A gait and any support that carries its whole route. */
+  export interface IGait {
+    /** The speed, footprints, stance, swing and upper-body gait. */
+    gait: IAutoMovieMotionHumanWalkGait;
+
+    /** The support prop; the fixed ground when absent. */
+    on?: IAutoMovieMotionHumanWalkParams.IOn;
+  }
+
   /**
    * Travel to a root frame in whole steps over a window
    * (`AutoMovieMotionHumanStep.toward`).
@@ -192,9 +203,9 @@ export namespace IAutoMovieMotionHumanStep {
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /**
-     * The instant the last foot lands on the last tread. The steps share the
-     * time from the start to it evenly; the feet hold on the last tread from
-     * it to the phases' end.
+     * The instant the last foot lands on the last tread. Skill and seed can
+     * move the intermediate steps within this window. The feet hold the last
+     * tread from this instant to the phases' end.
      */
     to: Instant;
   }

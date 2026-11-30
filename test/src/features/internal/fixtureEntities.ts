@@ -87,6 +87,19 @@ export namespace fixtureEntities {
     ]);
   }
 
+  /** A turntable with a continuous spindle about `+Y`. */
+  export function turntable(): IAutoMovieEntity<"frame" | "spindle"> {
+    return entity("turntable", [
+      { bone: "frame", parent: null, rest: at(0, 0, 0), joint: FIXED },
+      {
+        bone: "spindle",
+        parent: "frame",
+        rest: at(0, 0, 0),
+        joint: { type: "continuous", axis: { x: 0, y: 1, z: 0 } },
+      },
+    ]);
+  }
+
   /** An elevator whose car slides along `+Y` and whose two doors slide apart. */
   export function elevator(): IAutoMovieEntity<
     "shaft" | "car" | "left" | "right"

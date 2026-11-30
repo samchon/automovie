@@ -83,9 +83,9 @@ export namespace AutoMovieMotionHumanFloor {
    * to lie on a side it lies on its back and rolls onto that side. The
    * transition is `AutoMovieMotionHumanBase.lieDown`'s; each stage takes 1.2
    * seconds (provisional), timed by the manner, and the position is then held
-   * `hold` seconds. Events: `getDown` at the start, the arrival at each
-   * posture on the route (`seatContact`, `kneeContact`, `handsDown`,
-   * `supine`, `prone`, `lateral`, `seated`) and `settled`.
+   * `hold` seconds. Events: `getDown` at the start, the arrival at each posture
+   * on the route (`seatContact`, `kneeContact`, `handsDown`, `supine`, `prone`,
+   * `lateral`, `seated`) and `settled`.
    */
   export const lieDown: typeof lieDownLaw = lieDownLaw;
 
@@ -126,29 +126,20 @@ export namespace AutoMovieMotionHumanFloor {
   export const getUp: typeof getUpLaw = getUpLaw;
 
   /**
-   * A forward or backward roll on the floor: the body crouches into a tuck over
-   * its feet, rolls once round over its back as a ball rolls, without flight,
-   * and rises from the tuck on its feet where the roll has carried it.
+   * Tucks, rolls once over the back and rises onto both feet.
    *
-   * The tuck is a set of joint angles (`TUCK`, provisional: the trunk and the
-   * neck flexed, the hips and the knees folded, the arms round the shins).
-   * Crouching, the joints go from the entry's into the tuck while the ankles
-   * stay where they stood. Rolling, the tucked body turns once about its
-   * lateral axis (forward or back), its root placed each second so its lowest
-   * joint centre lies on the floor at the ankles' standing height, and carried
-   * along by rolling without slipping: the root advances by the turn times its
-   * height above that lowest point, integrated at plan time. Rising, the crouch
-   * is played back from where the roll ends.
+   * `direction` is forward along the entry heading when omitted. Set it to
+   * `backward` to reverse the turn and travel. Each crouch or rise takes about
+   * 0.7 s and the full turn about 1.1 s. These times and the tuck's angles are
+   * provisional. The performer's skill and seed vary the times. The events are
+   * `tucked`, `over`, `rolled` and `risen`. The feet bear during the crouch and
+   * rise, and the back and seat bear during the turn. The floor is measured
+   * from joint centres. The arms stay near the shins.
    *
-   * Contact windows: the feet plant through the crouch and the rise, the back
-   * lies on the floor over the roll's middle and the seat at its end (a forward
-   * roll) or start (a backward one).
-   *
-   * First pass: the hands do not plant on the floor at the start (the arms hold
-   * the shins), the head is not kept off the floor by the hands in a backward
-   * roll, and the floor's contact is read on joint centres, not the skin.
+   * Start on both feet to avoid `base` on `base`. Use {@link lieDown} to end on
+   * the floor. The roll can be left once `risen` is reached.
    */
-  export import roll = rollLaw;
+  export const roll: typeof rollLaw = rollLaw;
 
   /**
    * Crawling on hands and knees along the heading, from standing: the body gets
@@ -212,11 +203,19 @@ export namespace AutoMovieMotionHumanFloor {
    * head back, and is refused for a body whose spine and chest cannot extend as
    * far.
    *
+   * Give `to` in entry-local metres and `height` in statures, 0.22 when absent.
+   * `lead` defaults to `feet`, and `backbend` defaults to `false`. Skill and
+   * seed vary the provisional 0.8 s settle and 0.9 s cycle. The events are
+   * `settled`, when the body reaches its first supported pose, and `arrived`.
+   * Use `AutoMovieMotionHumanBase.crabWalk` with your own phase clock. A
+   * `parameter` refusal on `height` gives the body's reach range. If it refuses
+   * `backbend`, use the ordinary chest-up crawl.
+   *
    * Sources: the diagonal sequence of quadrupedal walking (Hildebrand,
    * Symmetrical gaits of horses, Science 150, 1965) carried to a supine crawl;
    * the trunk and stance values are authored.
    */
-  export import crabWalk = crabWalkLaw;
+  export const crabWalk: typeof crabWalkLaw = crabWalkLaw;
 
   /**
    * A fall onto the floor on purpose from a stance: a goalkeeper's dive to the
@@ -259,18 +258,24 @@ export namespace AutoMovieMotionHumanFloor {
   export import dive = diveLaw;
 
   /**
-   * Lie on a raised support. Entered seated on a bed's or a sofa's long edge,
-   * the trunk lowers onto the side that turns toward the head end (the body's
-   * left on the edge whose left points there) while the legs swing up onto the
-   * surface, then the body rolls onto its back; `rise` reverses the route from
-   * lying to sitting on the edge, feet on the floor. The keys are `lieDown`'s
-   * side-lying and supine postures (VanSant 1988 components, provisional
-   * angles) laid along the surface's length, the hips on its midline with the
-   * head's room before them. Lying, the root rests the body's lowest collision
-   * shape on the surface (`knockdown.rest` raised to it); between the edge and
-   * the side the hips travel on a straight line. A surface shorter than the
-   * body and `MARGIN`, or narrower than the shoulders and twice `MARGIN`, is
-   * refused with the dimension, as is a lie not entered seated.
+   * Lies on a bed or sofa from its edge seat, or rises onto the edge seat.
+   *
+   * Name the prop and its edge seat. The level receiving affordance defaults to
+   * `surface`. The body lies with its head toward the face's local -Z.
+   * `position` defaults to `supine`, which passes through side-lying. Use
+   * `lateral` to stay on that side. `rise` reverses the transition. The
+   * returned base follows a moving support and reports the contact windows.
+   *
+   * Each moving stage takes about 1.2 s before manner scaling. The performer's
+   * skill and seed vary that provisional time. `hold` defaults to 0 s and the
+   * manner's hold factor scales it. `settled` marks the completed transition,
+   * when a cut can start.
+   *
+   * If the down route reports `base` on `edge`, seat the performer first. If it
+   * reports `affordance` on `edge` or `surface`, name the matching seat or a
+   * level, dimensioned receiving face. A `reach` refusal on `length` or `width`
+   * calls for a larger bed. A `reach` refusal on `surface` calls for an edge
+   * seat nearer the face's centre.
    */
   export const lieOnSurface: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLieOnSurface> =
     lieOnSurfaceLaw;
@@ -278,12 +283,12 @@ export namespace AutoMovieMotionHumanFloor {
   /**
    * Turn over while lying. The body turns about its own long axis
    * (`AutoMovieMotionHumanPose.lying`) from the position it lies in to the
-   * requested one, a quarter turn at a time, through each side posture
-   * between; a turn between the back and the front passes the `via` side. The
-   * limbs go from one quarter's posture to the next (`lieDown`'s postures: the
-   * arms and the uppermost knee come over first in the side posture,
-   * provisional angles), the pelvis keeps its place over the support and the
-   * lowest collider rests on the floor or the named surface at every second
+   * requested one, a quarter turn at a time, through each side posture between;
+   * a turn between the back and the front passes the `via` side. The limbs go
+   * from one quarter's posture to the next (`lieDown`'s postures: the arms and
+   * the uppermost knee come over first in the side posture, provisional
+   * angles), the pelvis keeps its place over the support and the lowest
+   * collider rests on the floor or the named surface at every second
    * (`AutoMovieMotionHumanPose.keys`). A body not lying is refused.
    */
   export const turnOver: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTurnOver> =
@@ -293,14 +298,14 @@ export namespace AutoMovieMotionHumanFloor {
    * Log-roll across the floor. The lying body straightens into a log, legs
    * extended and arms overhead, and rolls about its long axis
    * (`AutoMovieMotionHumanPose.lying`) toward the named side, half a turn per
-   * 0.7 seconds. It rolls without slipping: the pelvis advances along that
-   * side by the arc of the trunk's cross-section rolled, half the perimeter of
-   * the chest's ellipse (Ramanujan's approximation) per half turn, and the
-   * lowest collider rests on the floor at every second
-   * (`AutoMovieMotionHumanPose.keys`). A count
-   * gives the half turns; a place gives as many as bring the pelvis nearest it,
-   * rounded to the `end` position's parity. Naming both or neither, or a body
-   * not lying, is refused.
+   * 0.7 seconds. It rolls without slipping: the pelvis advances along that side
+   * by the arc of the trunk's cross-section rolled, half the perimeter of the
+   * chest's ellipse (Ramanujan's approximation) per half turn, and the lowest
+   * collider rests on the floor at every second
+   * (`AutoMovieMotionHumanPose.keys`). A count gives the half turns; a place
+   * gives as many as bring the pelvis nearest it, rounded to the `end`
+   * position's parity. Naming both or neither, or a body not lying, is
+   * refused.
    */
   export const logRoll: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLogRoll> =
     logRollLaw;

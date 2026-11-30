@@ -11,6 +11,7 @@ import type {
 
 import { fixtureAdmission } from "./fixtureAdmission";
 import { fixtureFrame } from "./fixtureFrame";
+import { latestMotion } from "./latestMotion";
 
 /*
  * An elevator's trips, as `AutoMovieMotionFixture.elevator` documents them:
@@ -62,8 +63,7 @@ export function fixtureElevator<Link extends string>(
   }
   // Plan the trips in order: each car move and its two door moves.
   const moves: IAutoMovieMotionProfile.IPlan[] = [];
-  const shuts: number[] = [];
-  const opens: number[] = [];
+  const doors: IDoorMove[] = [];
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
   let at: number = props.landing;
   let ready: number = -Infinity;
@@ -95,8 +95,10 @@ export function fixtureElevator<Link extends string>(
         jerk: props.rated.jerk,
       });
     moves.push(move);
-    shuts.push(trip.start);
-    opens.push(move.end);
+    doors.push(
+      { start: trip.start, opening: false },
+      { start: move.end, opening: true },
+    );
     const k: number = i + 1;
     instants.push(
       { name: `shut${k}`, seconds: trip.start },
@@ -108,24 +110,16 @@ export function fixtureElevator<Link extends string>(
     ready = move.end + props.doorTime;
   }
   function car(seconds: number): number {
-    // The last move begun by this second sets the car; before the first,
-    // the car stands at its landing.
-    let value: number = props.landings[props.landing]!;
-    for (const move of moves)
-      if (seconds >= move.start) value = move.at(seconds).value;
-    return value;
+    return (
+      latestMotion(moves, seconds)?.at(seconds).value ??
+      props.landings[props.landing]!
+    );
   }
   function door(seconds: number): number {
-    // Shut before the first trip; each trip shuts from its start and opens
-    // from its arrival, the share of the way open in [0, 1].
-    let share: number = 0;
-    for (let i: number = 0; i < shuts.length; ++i) {
-      if (seconds >= shuts[i]!)
-        share = 1 - doorShare(shuts[i]!, props.doorTime, seconds);
-      if (seconds >= opens[i]!)
-        share = doorShare(opens[i]!, props.doorTime, seconds);
-    }
-    return share;
+    const move: IDoorMove | undefined = latestMotion(doors, seconds);
+    if (move === undefined) return 0;
+    const share: number = doorShare(move.start, props.doorTime, seconds);
+    return move.opening ? share : 1 - share;
   }
   const last: number = props.trips.length === 0 ? -Infinity : ready;
   return {
@@ -147,6 +141,12 @@ export function fixtureElevator<Link extends string>(
       instants,
     },
   };
+}
+
+/* A close or open command on the elevator's clock. */
+interface IDoorMove {
+  start: number;
+  opening: boolean;
 }
 
 /*

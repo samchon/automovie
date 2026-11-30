@@ -117,7 +117,9 @@ export async function test_motions_handling_regrasp_grip_frame(): Promise<void> 
       ),
     );
     const motion: NonNullable<IAutoMovieMotionHumanContactWindow["inHand"]> =
-      regrasp.plan(context).contacts[0]!.inHand!;
+      regrasp
+        .plan(context)
+        .contacts.find((window) => window.kind === "grip")!.inHand!;
     const stored: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
       AutoMovieEngineVector3.subtract(start.position, socket),

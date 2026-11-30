@@ -1,10 +1,6 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -14,7 +10,6 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanWardrobe,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
@@ -22,9 +17,11 @@ import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotion
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
+import { wardrobeCollar } from "./wardrobeCollar";
 import { wardrobeFoot } from "./wardrobeFoot";
 import { wardrobeHands } from "./wardrobeHands";
 import { wardrobeSleeve } from "./wardrobeSleeve";
+import { wardrobeZip } from "./wardrobeZip";
 
 /*
  * Put coarse stage wearables onto or take them off a real performer.
@@ -96,7 +93,7 @@ function planWardrobe(
       return thread(context, side, params.kind === "sleeveOut");
     case "closeZip":
     case "openZip":
-      return wardrobeHands.zipper(context, side, params.kind === "openZip");
+      return wardrobeZip(context, side, params.kind === "openZip");
     case "footwearOn":
     case "footwearOff": {
       const hand: AutoMovieHumanSide = params.hand ?? opposite(side);
@@ -132,7 +129,7 @@ function jacket(
     "socket",
   );
   const target: IAutoMovieRigidTransform = HumanPropFrame.parent(
-    collar(context),
+    wardrobeCollar(context),
     wardrobeHands.frame(wear),
   );
   const reach: wardrobeSleeve.ISleeve = wardrobeSleeve(
@@ -284,7 +281,7 @@ function thread(
   // threads without reading the holder, who reads the wearer (`coatPartner`).
   const held: boolean = "held" in params && params.held === true;
   const model: IAutoMovieRigidTransform = held
-    ? HumanPropFrame.parent(collar(context), wardrobeHands.frame(wear))
+    ? HumanPropFrame.parent(wardrobeCollar(context), wardrobeHands.frame(wear))
     : reader.frame(context.start - 1e-6);
   const mounted: IAutoMovieRigidTransform = HumanPropFrame.compose(
     model,
@@ -295,7 +292,7 @@ function thread(
       params.prop,
       AutoMovieEngineVector3.distance(
         mounted.position,
-        collar(context).position,
+        wardrobeCollar(context).position,
       ),
     );
   const { before, after, passage }: wardrobeSleeve.ISleeve = wardrobeSleeve(
@@ -383,38 +380,6 @@ function thread(
       posture,
     },
   });
-}
-
-/*
- * The torso origin set by the wearer's actual left and right shoulders.
- */
-function collar(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWardrobe>,
-): IAutoMovieRigidTransform {
-  const rotation: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      context.entry.posture.yaw,
-    );
-  function shoulder(name: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return wardrobeHands.bone(context.body, context.entry.posture, name)
-      .position;
-  }
-  return {
-    position: AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(
-        shoulder("leftUpperArm"),
-        shoulder("rightUpperArm"),
-        0.5,
-      ),
-      AutoMovieEngineQuaternion.rotateVector(rotation, {
-        x: 0,
-        y: -0.085,
-        z: 0.1,
-      }),
-    ),
-    rotation,
-  };
 }
 
 /*

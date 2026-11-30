@@ -6,11 +6,13 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionInfluence,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -141,6 +143,69 @@ export namespace AutoMovieMotionHumanFoot {
   }
 
   /**
+   * Keeps a foot's existing floor plant until a named release.
+   *
+   * Use this when an action starts from its predecessor's displayed foot
+   * pose, such as before take-off. The ankle and rotation stay fixed in world
+   * space from `start` to `to`. The part reuses the entry's ground contact
+   * and adds no contact when the foot enters unplanted or on a prop. Use
+   * `plant` to establish a new contact or to follow a moving support.
+   *
+   * The contact modifier rewrites the leg's goal after the other stages so
+   * the leg fits the held foot as the body moves. Skill and seed leave the
+   * foot's placement fixed. The leg is a two-link fit as in {@link plant}.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the foot and its release instant.
+   * @returns The part and its inherited ground contact.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `to` if it does not
+   *   follow `start`; choose a later release instant.
+   */
+  export function keep<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFoot.IKeep<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    const influence: IAutoMovieMotionInfluence = props.phases.influence({
+      from: "start",
+      to: props.to,
+      rise: 0,
+      fall: 0,
+    });
+    const foot: IAutoMovieMotionHumanEntryState.IFoot =
+      context.entry.feet[props.side];
+    const support: IAutoMovieMotionHumanEntryState.ISupport | undefined =
+      context.entry.supports.find(
+        (entry: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+          entry.part === `${props.side}Foot` &&
+          entry.kind === "plant" &&
+          entry.support.kind === "ground",
+      );
+    if (!foot.planted || support === undefined) return EMPTY;
+
+    const limb: Limb = `${props.side}Leg`;
+    const goal: ReturnType<typeof AutoMovieMotionHumanLeg.prepareGoal> =
+      AutoMovieMotionHumanLeg.prepareGoal(context.body, props.side, foot, true);
+    return {
+      ...EMPTY,
+      modifiers: [
+        {
+          name: `foot.keep ${props.side} ${props.to}`,
+          stage: "contact",
+          channels: [limb],
+          influence,
+          write: ({ posture }: IAutoMovieMotionHumanModifier.IWrite): IAutoMovieMotionHumanPosture => ({
+            ...posture,
+            limbs: { ...posture.limbs, [limb]: goal(posture) },
+          }),
+        },
+      ],
+      contacts: [
+        { ...support, from: 0, to: influence.to / props.phases.duration },
+      ],
+    };
+  }
+
+  /**
    * Raises a planted foot's heel over its ball, or its toes over its heel, by
    * an angle and sets it flat again over a window, the other end staying where
    * it was on the floor.
@@ -156,8 +221,9 @@ export namespace AutoMovieMotionHumanFoot {
    * middle when absent), holds it to `until` (`peak` when absent) and is back
    * flat at `to`, minimum-jerk on the rise and the fall (`Phases.progress`):
    * a rise onto the toes arriving with a reach, held through its hold, names
-   * all four. The held socket keeps the floor point it had at `from`. No
-   * event, no defaults.
+   * all four. The held socket keeps the floor point it had at `from`. A
+   * simultaneous `pivot` about that socket changes heading while the rock
+   * sets pitch. This operation emits no events and reads no defaults.
    *
    * Skill and seed change nothing here.
    *
@@ -230,33 +296,30 @@ export namespace AutoMovieMotionHumanFoot {
         peak: 1,
       },
       `foot.rock ${props.side} ${props.from}-${props.to}`,
-      (seconds: number): ITurn => ({
-        pitch:
-          sign *
-          props.angle *
-          (seconds <= peak
-            ? AutoMovieMotionHumanPhases.progress({
+      "pitch",
+      (seconds: number): number =>
+        sign *
+        props.angle *
+        (seconds <= peak
+          ? AutoMovieMotionHumanPhases.progress({
+              value: seconds,
+              from,
+              to: peak,
+            })
+          : seconds <= until
+            ? 1
+            : 1 -
+              AutoMovieMotionHumanPhases.progress({
                 value: seconds,
-                from,
-                to: peak,
-              })
-            : seconds <= until
-              ? 1
-              : 1 -
-                AutoMovieMotionHumanPhases.progress({
-                  value: seconds,
-                  from: until,
-                  to,
-                })),
-        yaw: 0,
-      }),
+                from: until,
+                to,
+              })),
     );
   }
 
   /**
-   * Turns a planted foot on the spot about its ball or its heel by an angle
-   * over a window, the sole staying on the floor, and holds the turn to the
-   * act's end.
+   * Turns a planted foot about its ball or heel and holds the turn to the
+   * act's end. The chosen socket stays on the floor.
    *
    * Use it for the rear-foot pivot of a rear-hand punch or a throw, the
    * support foot of a round kick, and a turn in place before a step. The foot
@@ -267,7 +330,8 @@ export namespace AutoMovieMotionHumanFoot {
    * outward (away from the body's midline) for either foot, so a left and a
    * right pivot mirror each other. The turn grows on the phases' minimum-jerk
    * progress from `from` to `to` and holds after. The socket keeps its floor
-   * point from `from`. No event, no defaults.
+   * point from `from`. A `rock` about the same socket can raise or lower the
+   * free end while the pivot turns. This emits no events and reads no defaults.
    *
    * Skill and seed change nothing here.
    *
@@ -322,13 +386,9 @@ export namespace AutoMovieMotionHumanFoot {
         peak: 1,
       },
       `foot.pivot ${props.side} ${props.from}-${props.to}`,
-      (seconds: number): ITurn => ({
-        pitch: 0,
-        yaw:
-          outward *
-          props.yaw *
-          props.phases.share(props.from, props.to, seconds),
-      }),
+      "heading",
+      (seconds: number): number =>
+        outward * props.yaw * props.phases.share(props.from, props.to, seconds),
     );
   }
 }
@@ -337,14 +397,6 @@ export namespace AutoMovieMotionHumanFoot {
  * A leg's channel.
  */
 type Limb = "leftLeg" | "rightLeg";
-
-/*
- * A foot's added turn, degrees.
- */
-interface ITurn {
-  pitch: number;
-  yaw: number;
-}
 
 /*
  * The fields of a part no Foot command fills.
@@ -435,9 +487,8 @@ function support(
 }
 
 /*
- * A planted foot turned about one socket held where it was at the window's
- * opening: the foot's heading and pitch read from its goal on the posture so
- * far at `from`, the socket's world point fixed, the turn added.
+ * Turn one axis about a socket fixed at the window's opening. Keep the other
+ * axis from the current stack so a pivot and a rocker can share that socket.
  */
 function turned<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
@@ -446,10 +497,16 @@ function turned<Instant extends string>(
     | IAutoMovieMotionHumanFoot.IPivot<Instant>,
   influence: IAutoMovieMotionInfluence,
   name: string,
-  turn: (seconds: number) => ITurn,
+  axis: "heading" | "pitch",
+  turn: (seconds: number) => number,
 ): IAutoMovieMotionHumanAuthoring.IPart {
   const limb: Limb = `${props.side}Leg`;
   const from: number = props.phases.at(props.from);
+  const offset: IAutoMovieVector3 = HumanFoot.offset(
+    context.body,
+    props.side,
+    props.point,
+  );
   let start:
     | { contact: IAutoMovieVector3; heading: number; pitch: number }
     | undefined;
@@ -476,29 +533,36 @@ function turned<Instant extends string>(
         pitch: direction.pitch,
         contact: AutoMovieEngineVector3.add(
           goal.point,
-          AutoMovieEngineQuaternion.rotateVector(
-            goal.rotation,
-            HumanFoot.offset(context.body, props.side, props.point),
-          ),
+          AutoMovieEngineQuaternion.rotateVector(goal.rotation, offset),
         ),
       };
     },
     write: (
       write: IAutoMovieMotionHumanModifier.IWrite,
     ): IAutoMovieMotionHumanPosture => {
-      const added: ITurn = turn(write.seconds);
-      return planted(
-        context,
-        write.posture,
-        props.side,
-        HumanFoot.prepareAt(
-          context.body,
-          props.side,
-          props.point,
-          start!.heading + added.yaw,
-          start!.pitch + added.pitch,
-        )(start!.contact),
-      );
+      const before: IAutoMovieQuaternion | undefined =
+        write.posture.limbs[limb]?.rotation;
+      const added: number = turn(write.seconds);
+      const heading: number =
+        axis === "heading"
+          ? start!.heading + added
+          : before === undefined
+            ? start!.heading
+            : HumanFoot.heading(before);
+      const pitch: number =
+        axis === "pitch"
+          ? start!.pitch + added
+          : before === undefined
+            ? start!.pitch
+            : HumanFoot.pitch(before);
+      const rotation: IAutoMovieQuaternion = HumanFoot.rotation(heading, pitch);
+      return planted(context, write.posture, props.side, {
+        rotation,
+        ankle: AutoMovieEngineVector3.subtract(
+          start!.contact,
+          AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+        ),
+      });
     },
   };
   return { ...EMPTY, modifiers: [modifier] };

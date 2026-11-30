@@ -95,6 +95,21 @@ export namespace AutoMovieMotionHumanSwim {
    * `falter`, `dip`, and `breath`. Follow it with a surface action such as
    * `float` or `treadWater` to author the recovery. Enter and leave water using
    * the dedicated actions under `aquatic`.
+   *
+   * Set `water` to the surface's world height in metres, or omit it to put the
+   * surface one chest height above the entry root. `count` defaults to three
+   * cycles, or one for a falter. The law refuses a nonpositive or noninteger
+   * count, a falter count other than one, and a heading change outside `[-90,
+   * 90]` degrees for dog paddle or other than zero for other strokes.
+   *
+   * Use `manner.pace` to change the cycle's seconds without changing its travel
+   * distance. A seeded `manner.variation` changes the cadence as one rate for
+   * the occurrence. Front crawl's `sequencing` skill changes the left arm's
+   * entry within that cadence and leaves the right-arm and breathing phase
+   * shares fixed. The plan reports the coordination value from Chollet, Chalies
+   * and Chatard (2000).
+   *
+   * @see https://doi.org/10.1055/s-2000-8855
    */
   export import swim = swimLaw;
 

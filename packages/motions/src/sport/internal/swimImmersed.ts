@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionHydrodynamics } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionHydrodynamics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieIntegrateMotionTrajectory,
@@ -13,8 +16,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanWater } from "../../perform/internal/HumanWater";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -146,7 +150,12 @@ function planSwimImmersed(
       events: keys.events,
       contacts: keys.contacts,
       posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const phase: number = Math.max(0, Math.min(1, seconds / duration));
+        const phase: number = AutoMovieMotionHumanPhases.progress({
+          value: seconds,
+          from: 0,
+          to: duration,
+          shape: "linear",
+        });
         const key: IAutoMovieMotionHumanPosture = keys.posture(
           phase * keys.duration,
         );
@@ -183,7 +192,10 @@ function planSwimImmersed(
     contacts: [],
     posture: (seconds: number): IAutoMovieMotionHumanPosture => ({
       ...shape,
-      root: AutoMovieEngineVector3.add(afloat, AutoMovieEngineVector3.scale(direction, distanceAt(seconds))),
+      root: AutoMovieEngineVector3.add(
+        afloat,
+        AutoMovieEngineVector3.scale(direction, distanceAt(seconds)),
+      ),
     }),
   };
 }

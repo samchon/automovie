@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { walk } from "../../compose/locomotion/walk";
 
 /*
@@ -25,6 +26,7 @@ export function HumanGaitStyled<P extends IAutoMovieMotionHumanGait.IParams>(
     yields: walk.yields,
     plan: (
       context: IAutoMovieMotionHumanActionContext<P>,
-    ): IAutoMovieMotionHumanActionPlan => walk.locomote(context, gait(context)),
+    ): IAutoMovieMotionHumanActionPlan =>
+      AutoMovieMotionHumanStep.gait(context, { gait: gait(context) }),
   };
 }

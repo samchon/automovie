@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineRandom,
+} from "@automovie/engine";
 import type {
   IAutoMovieGaitTable,
   IAutoMovieMotionCycle,
@@ -26,6 +29,27 @@ export namespace leggedTable {
     mass: number | undefined;
   }
 
+  export function read<Gait extends string, Effector extends string>(
+    props: IAutoMovieMotionLegged.IProps<Gait, Effector>,
+  ): IReading<Gait, Effector> {
+    let tempo: number = props.body.tempo ?? 0;
+    if (props.body.tempo === undefined && props.seed !== undefined) {
+      const seed: string = AutoMovieEngineRandom.deriveSeed(
+        props.seed,
+        "legged",
+        "tempo",
+      );
+      tempo = 2 * AutoMovieEngineRandom.createRandom(seed).float(0) - 1;
+    }
+    return {
+      table: props.table,
+      scale: scale(props.table, props.body.withers),
+      tempo,
+      hip: props.body.hip,
+      mass: props.body.mass,
+    };
+  }
+
   /* One foot's place in a stride: its touchdown share in (0, 1] and its duty factor. */
   export interface ISlot {
     touchdown: number;
@@ -43,7 +67,7 @@ export namespace leggedTable {
    */
   export const TOGETHER: number = 0.1;
 
-  export function scale(table: IAutoMovieGaitTable, withers: number): number {
+  function scale(table: IAutoMovieGaitTable, withers: number): number {
     return table.scaling === "absolute"
       ? 1
       : Math.sqrt(withers / table.reference);

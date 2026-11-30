@@ -10,7 +10,6 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieMotionHumanHand,
@@ -68,6 +67,17 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
  * ballistic arc `AutoMovieMotionHumanFlight.ballistic`'s. A key is exactly
  * what the law states; skill and seed reach the owner only through an added
  * angle the law gives as a skill range (`add`).
+ *
+ * The example adds a startle's 20 degree neck flexion over a walk: the angle
+ * rises from `start`, holds, and is gone by `end`, leaving the walk as it was.
+ *
+ * @example
+ *   const startle = AutoMovieMotionHumanPose.add(context, {
+ *     phases,
+ *     from: "start",
+ *     to: "end",
+ *     angles: { neck: [20, 0, 0] },
+ *   });
  */
 export namespace AutoMovieMotionHumanPose {
   /**
@@ -761,7 +771,7 @@ function fitTarget(
     (axis: "x" | "y" | "z"): boolean => !slide.includes(axis),
   );
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const effector: IAutoMovieMotionHumanBase.IHoldEffector = hold.effector;
+  const effector: IAutoMovieMotionHumanPose.IFitHold["effector"] = hold.effector;
   if (effector.type === "foot")
     return {
       bone: `${effector.side}Foot`,

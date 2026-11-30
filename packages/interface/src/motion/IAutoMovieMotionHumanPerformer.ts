@@ -11,8 +11,9 @@ import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
  *
  * `at` is the floor point under the body at rest, world metres; `yaw` turns the
  * body about +Y in degrees (0 faces +Z). The proficiency drives timing, path,
- * balance and outcome variation; the performance's seed and the subject id key
- * every draw.
+ * balance and outcome variation. The performance seed and subject id key
+ * trial-to-trial draws. An authored `style.seed` also gives the performer's
+ * persistent traits a key that survives a change of shot, subject id or take.
  */
 export interface IAutoMovieMotionHumanPerformer {
   /** Subject id, unique in the performance. */
@@ -49,9 +50,10 @@ export interface IAutoMovieMotionHumanPerformer {
   >;
 
   /**
-   * The character's persistent movement style
-   * ({@link IAutoMovieMotionHumanStyle}). Give the same style to the same
-   * character in every shot to keep how they move; none when absent.
+   * The character's persistent movement style and trait seed
+   * ({@link IAutoMovieMotionHumanStyle}). Reuse the profile in each shot to keep
+   * the character's preferences and trait draws as the take seed changes. Omit
+   * it to use the action's defaults and take-seeded variation.
    */
   style?: IAutoMovieMotionHumanStyle;
 

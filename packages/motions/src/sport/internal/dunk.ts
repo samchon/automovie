@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDunk,
-  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -16,11 +16,11 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { DunkData } from "./DunkData";
+import { dunkPhases } from "./dunkPhases";
 import { dunkPlace } from "./dunkPlace";
 
 /*
@@ -137,37 +137,13 @@ function act(
     to: world({ ...place.landed, y: place.landed.y - read(DunkData.CROUCH) }),
     apex: read(DunkData.PUSH_OFF),
   }).seconds;
-  const throwing: number = read(DunkData.THROW);
-  const phases: IAutoMovieMotionHumanPhases<Instant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "plant",
-          length: {
-            type: "range",
-            range: stride ? DunkData.STRIDE_BRAKE : DunkData.STOP_BRAKE,
-          },
-          event: false,
-        },
-        {
-          name: "load",
-          length: {
-            type: "range",
-            range: stride ? DunkData.STRIDE_PUSH : DunkData.STOP_PUSH,
-          },
-          event: false,
-        },
-        {
-          name: "takeoff",
-          length: Math.max(rising - throwing, DunkData.MIN_RISE),
-        },
-        { name: "release", length: throwing },
-        { name: "grab", length: hang },
-        { name: "letGo", length: dropping },
-        { name: "land", length: { type: "range", range: DunkData.ABSORB } },
-      ],
-      manner: params.manner,
-    });
+  const { phases, throwing }: dunkPhases.IResult = dunkPhases(context, {
+    stride,
+    hang,
+    rising,
+    dropping,
+    throwing: read(DunkData.THROW),
+  });
 
   // The stances: the plant loaded and extended, the hang, the landing and the
   // recovery (`dunkPlace.stances`).
@@ -236,35 +212,13 @@ function act(
           type: "target",
           target: opening(-DunkData.NET),
           seconds: throwing,
+          tolerance: 0,
         },
       }),
-      {
-        primitives: [],
-        modifiers: [],
-        events: [],
-        claims: [],
-        defaults: [],
-        leans: [],
-        attachments: [],
-        variations: uses,
-      },
+      AutoMovieMotionHumanAuthoring.part({ variations: uses }),
     ],
   };
 }
-
-/*
- * The dunk's instants.
- */
-type Instant =
-  | "start"
-  | "plant"
-  | "load"
-  | "takeoff"
-  | "release"
-  | "grab"
-  | "letGo"
-  | "land"
-  | "end";
 
 /*
  * The identity rotation.

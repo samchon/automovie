@@ -559,4 +559,7 @@ function placed(
   rotation: IAutoMovieQuaternion,
 ): IAutoMovieMotionHumanHand.IWrist {
   return {
-    point: AutoMovieEngineVector3.subt
+    point: AutoMovieEngineVector3.subtract(point, AutoMovieEngineQuaternion.rotateVector(rotation, palm)),
+    rotation,
+  };
+}

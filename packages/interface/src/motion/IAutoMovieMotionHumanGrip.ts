@@ -18,11 +18,11 @@ import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
  * digits close for a grip kind, each digit's phalanges as the body's own
  * colliders, and the finger angles at contact, solved, never authored.
  *
- * Closure is the engine's `curlChainUntilContact` (the auto-grasp stopping
- * rule of Miller and Allen 2004): the digits named by the grip kind close proximal to distal
- * until each phalanx first touches the object, the four fingers before the
- * thumb so the thumb closes over them as in a power grip (Napier 1956; the
- * Cutkosky and Feix oppositions the grip kinds name):
+ * Closure is the engine's `curlChainUntilContact` (the auto-grasp stopping rule
+ * of Miller and Allen 2004): the digits named by the grip kind close proximal
+ * to distal until each phalanx first touches the object, the four fingers
+ * before the thumb so the thumb closes over them as in a power grip (Napier
+ * 1956; the Cutkosky and Feix oppositions the grip kinds name):
  *
  * - `power`, `lateral` and `two-hand`: the four fingers, then the thumb;
  * - `hook`: the four fingers, the thumb left relaxed;
@@ -45,7 +45,9 @@ export namespace IAutoMovieMotionHumanGrip {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IOn<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IOn<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /**
@@ -66,25 +68,30 @@ export namespace IAutoMovieMotionHumanGrip {
     along?: number;
     /** The later use the grasp must also hold in; none when absent. */
     use?: IAutoMovieMotionHumanGraspUse.IUse;
-    /** The instant the arm leaves the entry posture; the action's start when absent. */
+    /**
+     * The instant the arm leaves the entry posture; the action's start when
+     * absent.
+     */
     from?: Instant;
     /** The instant the digits close on the site. */
     at: Instant;
     /**
      * The arm's stages in clock order: one timed before `at` moves the arm on
-     * its way to the grip; after it, a goal stage whose effector is the
-     * gripped prop (`{ type: "held", prop }`) places that prop's point, and
-     * the hand follows it rigidly; none when absent.
+     * its way to the grip; after it, a goal stage whose effector is the gripped
+     * prop (`{ type: "held", prop }`) places that prop's point, and the hand
+     * follows it rigidly; none when absent.
      */
     stages?: readonly IAutoMovieMotionHumanReach.Stage<Instant>[];
-    /** The instant the hand opens; the hold continues past the action when absent. */
+    /**
+     * The instant the hand opens; the hold continues past the action when
+     * absent.
+     */
     release?: Instant;
     /**
-     * Where the prop is set down at `release`, gripped and placed in one act
-     * (a hat lifted and seated again): the hand lays the prop there as its
-     * last stage and the prop stays from the release. Only with `release`
-     * and a prop site; none when absent, and the prop stays where the hand
-     * let it go.
+     * Where the prop is set down at `release`, gripped and placed in one act (a
+     * hat lifted and seated again): the hand lays the prop there as its last
+     * stage and the prop stays from the release. Only with `release` and a prop
+     * site; none when absent, and the prop stays where the hand let it go.
      */
     place?: IPlace;
     /**
@@ -96,21 +103,38 @@ export namespace IAutoMovieMotionHumanGrip {
      * Whether the closure takes custody of the prop, so it travels with the
      * hand past the action. Absent, a prop site gripped with no `release` is
      * taken unless the other hand holds that prop as the action enters (a
-     * supporting second hand), and any other grip is not. Never with
-     * `release` or a body site:
-     * a taken prop leaves the hand only through `AutoMovieMotionHumanCustody`.
+     * supporting second hand), and any other grip is not. Never with `release`
+     * or a body site: a taken prop leaves the hand only through
+     * `AutoMovieMotionHumanCustody`.
      */
     take?: boolean;
     /** The elbow's bend; the entry's side when absent. */
     elbow?: IAutoMovieMotionHumanReach.Elbow;
+    /** The reach's allowed body recourse, or the reach defaults when absent. */
+    recourse?: readonly IAutoMovieMotionHumanReach.Recourse[];
     /**
      * What the closed hand may move freely on the site, in the closed hand's
-     * frame, when the author states it (a hand sliding along a shaft, a rein
-     * or a rope); the affordance's own (`AutoMovieMotionHumanGrip.freedom`)
-     * when absent. A `path` freedom is resolved to the cylinder of the curve
-     * at every second the hand's goal is written.
+     * frame, when the author states it (a hand sliding along a shaft, a rein or
+     * a rope); the affordance's own (`AutoMovieMotionHumanGrip.freedom`) when
+     * absent. A `path` freedom is resolved to the cylinder of the curve at
+     * every second the hand's goal is written.
      */
     freedom?: IAutoMovieMotionContactFreedom;
+  }
+
+  /** Both hands sharing one handle without taking custody of the prop. */
+  export interface ITogether<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends Pick<
+    IOn<Instant>,
+    "phases" | "target" | "grip" | "from" | "at" | "back"
+  > {
+    /** The left hand's share along the handle, 0 to 1 from -X to +X. */
+    left: number;
+    /** The right hand's share along the handle, 0 to 1 from -X to +X. */
+    right: number;
+    /** The instant both hands open and leave the handle. */
+    release: Instant;
   }
 
   /**
@@ -175,14 +199,14 @@ export namespace IAutoMovieMotionHumanGrip {
     /** How wide the hand opens on the way, metres: the grasped width. */
     aperture: number;
     /**
-     * The line the closed hand lays across its palm, for a bar or a handle
-     * held round its axis; none for any other grip.
+     * The line the closed hand lays across its palm, for a bar or a handle held
+     * round its axis; none for any other grip.
      */
     line?: ILine;
     /**
      * Discrete alternatives where one grip cannot hold (a pinch or a palm, an
-     * overhand or an underhand), as a goal family; none when the grip asked
-     * is the only one.
+     * overhand or an underhand), as a goal family; none when the grip asked is
+     * the only one.
      */
     candidates?: IAutoMovieHumanLimbGoal.IFamily;
   }
@@ -199,7 +223,10 @@ export namespace IAutoMovieMotionHumanGrip {
 
   /** The width across a grasp, for an aimed approach's target width. */
   export interface IWidth {
-    /** The gripped thing: a site, or any target whose kind names a width default. */
+    /**
+     * The gripped thing: a site, or any target whose kind names a width
+     * default.
+     */
     target: IAutoMovieMotionFrameTarget;
     /** The hand. */
     side: AutoMovieHumanSide;
@@ -215,13 +242,16 @@ export namespace IAutoMovieMotionHumanGrip {
     /** The variant's tag. */
     type: "press";
     /**
-     * How far it is pushed in, metres, positive; the target articulation's
-     * own `travel` when absent.
+     * How far it is pushed in, metres, positive; the target articulation's own
+     * `travel` when absent.
      */
     travel?: number;
   }
 
-  /** Turned right-handed about the target's +Y through its origin (a knob, a key). */
+  /**
+   * Turned right-handed about the target's +Y through its origin (a knob, a
+   * key).
+   */
   export interface ITurn {
     /** The variant's tag. */
     type: "turn";
@@ -244,8 +274,8 @@ export namespace IAutoMovieMotionHumanGrip {
     /** The swing, degrees, right-handed about the hinge's +Y. */
     angle: number;
     /**
-     * The hinge's frame, its origin on the hinge line and its +Y along it;
-     * the hinge articulation the target rides when absent.
+     * The hinge's frame, its origin on the hinge line and its +Y along it; the
+     * hinge articulation the target rides when absent.
      */
     hinge?: IAutoMovieMotionFrameTarget;
   }
@@ -256,7 +286,9 @@ export namespace IAutoMovieMotionHumanGrip {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IDrive<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IDrive<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /**
@@ -264,17 +296,23 @@ export namespace IAutoMovieMotionHumanGrip {
      * any frame the hand moves alone.
      */
     target: IAutoMovieMotionFrameTarget;
-    /** The hand surface that operates it (a digit tip for a button, the grip for a handle). */
+    /**
+     * The hand surface that operates it (a digit tip for a button, the grip for
+     * a handle).
+     */
     effector: IAutoMovieMotionHumanEffector.IHand;
     /** How it moves. */
     mechanism: Mechanism;
     /**
-     * The travel over film seconds, in the mechanism's unit (metres or
-     * degrees) from where it rests at `at`; the mechanism's amount on a
-     * minimum-jerk move from `at` to `until` when absent.
+     * The travel over film seconds, in the mechanism's unit (metres or degrees)
+     * from where it rests at `at`; the mechanism's amount on a minimum-jerk
+     * move from `at` to `until` when absent.
      */
     profile?: IAutoMovieMotionProfile;
-    /** The instant the arm leaves the entry posture; the action's start when absent. */
+    /**
+     * The instant the arm leaves the entry posture; the action's start when
+     * absent.
+     */
     from?: Instant;
     /** The instant the hand is on the target. */
     at: Instant;
@@ -299,14 +337,16 @@ export namespace IAutoMovieMotionHumanGrip {
   }
 
   /**
-   * A hand gathering a soft prop over a window (a cover drawn up, a towel
-   * taken from a rail): the fingers close into the cloth wherever another
-   * part brings the hand, and the prop binds its nearest particle there
+   * A hand gathering a soft prop over a window (a cover drawn up, a towel taken
+   * from a rail): the fingers close into the cloth wherever another part brings
+   * the hand, and the prop binds its nearest particle there
    * (`AutoMovieMotionHumanGrip.soft`).
    *
    * @template Instant The instants the phases name.
    */
-  export interface ISoft<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface ISoft<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
@@ -317,8 +357,8 @@ export namespace IAutoMovieMotionHumanGrip {
     prop: string;
 
     /**
-     * The instant the fingers start to close, so the hand arrives gathered
-     * and its fingers never trail into the body the cloth lies on; `at` when
+     * The instant the fingers start to close, so the hand arrives gathered and
+     * its fingers never trail into the body the cloth lies on; `at` when
      * absent.
      */
     from?: Instant;

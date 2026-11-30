@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRandom,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
@@ -20,13 +23,12 @@ import { HumanSkill } from "../skill/internal/HumanSkill";
  *
  * A law declares only cited novice-to-elite ranges
  * (`IAutoMovieMotionHumanVariation.IRange`) and, through its discipline, the
- * skill differences its own studies measured; this owner computes the rest.
- * A quantity is its range read at the performer's skill, then moved by the
- * performer's style (a draw keyed by the film's seed, the performer and the
- * quantity, the same in every action) and by the instance's scatter (a draw
- * keyed further by the action and its instance), so a performer repeats an
- * action recognisably, yet never identically, and two performers differ
- * (an individual motor signature, Słowiński et al. 2016). The mechanisms are:
+ * skill differences its own studies measured; this owner computes the rest. A
+ * quantity is its range read at the performer's skill, then moved by the
+ * character's style and the trial's scatter. The character draw uses their
+ * style seed and the quantity. The trial draw uses the take seed, subject,
+ * action, occurrence and quantity. That separation preserves an individual
+ * motor signature across repeats (Słowiński et al. 2016). The mechanisms are:
  *
  * - variability that falls with skill: a declared scatter (Bril et al. 2010)
  *   and impulse variability's endpoint scatter `k D / T` (Schmidt et al.
@@ -240,13 +242,13 @@ export namespace AutoMovieMotionHumanVariation {
    * that does not differ with skill belongs in `AutoMovieMotionHumanDefaults`
    * instead, and a categorical count in {@link choice}.
    *
-   * The scatter is the range's coefficient of variation at that skill; a
-   * share of its variance (the range's `style`, `STYLE` when absent) is the
-   * performer's draw, keyed by the film's seed, the performer and the key, and
-   * the rest the instance's, keyed further by the action, its instance and the
-   * repeat (`repeat`, 0 when absent), so each cycle of a repeated stroke
-   * differs while the performer's style holds across them. Each draw is a
-   * standard normal truncated at two spreads.
+   * The scatter is the range's coefficient of variation at that skill; a share
+   * of its variance (the range's `style`, `STYLE` when absent) is the
+   * character's draw, keyed by the character's style seed and the quantity. The
+   * take seed and subject id identify that character draw when no style seed is
+   * given. The rest is the trial's scatter, keyed by the take seed, subject,
+   * action, instance, quantity and repeat (`repeat`, 0 when absent). Each draw
+   * is a standard normal truncated at two spreads.
    *
    * A refusal never depends on the seed: an owner that judges a varied
    * quantity's feasibility judges its nominal value (the range read at the
@@ -950,6 +952,8 @@ function draw(
   key: string = range.key,
 ): number {
   const share: number = range.style ?? AutoMovieMotionHumanVariation.STYLE;
+  if (share === 0) return instance(context, key, repeat);
+  if (share === 1) return style(context, range.key);
   return (
     Math.sqrt(share) * style(context, range.key) +
     Math.sqrt(1 - share) * instance(context, key, repeat)
@@ -957,8 +961,9 @@ function draw(
 }
 
 /*
- * The performer's style draw of a quantity: a truncated standard normal keyed
- * by the film's seed, the performer and the key, the same in every action.
+ * A character's truncated normal draw. A bound character seed keeps the draw
+ * across shots, including shots that use a different subject id. The original
+ * take- and subject-keyed stream still drives callers without a style seed.
  */
 function style(
   context: IAutoMovieMotionHumanActionContext,
@@ -966,13 +971,12 @@ function style(
 ): number {
   return AutoMovieMotionHumanVariationDraw.normals(
     {
-      random: HumanSkill.stream(
-        context.skill,
-        context.subject,
-        "style",
-        0,
-        key,
-      ),
+      random:
+        context.styleSeed === undefined
+          ? HumanSkill.stream(context.skill, context.subject, "style", 0, key)
+          : AutoMovieEngineRandom.createRandom(
+              AutoMovieEngineRandom.deriveSeed(context.styleSeed, "style", key),
+            ),
       index: 0,
     },
     1,

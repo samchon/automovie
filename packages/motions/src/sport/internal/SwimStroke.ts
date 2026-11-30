@@ -1,4 +1,3 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
@@ -11,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -47,10 +47,12 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
  * the key's head lift, not solved against the plane.
  */
 export namespace SwimStroke {
-  /*
-   * The strokes on a body (provisional angles, seconds and speeds).
-   * Parameter body: The body.
-   * Returns: Each stroke.
+  /**
+   * Read the keyed strokes for this body.
+   *
+   * @param body The body whose proportions set the joint-space keys.
+   * @returns Breaststroke, backstroke and float, with provisional angles in
+   *   degrees, intervals in seconds and speeds in metres per second.
    */
   export function strokes(
     body: IAutoMovieMotionHumanBody,
@@ -66,14 +68,16 @@ export namespace SwimStroke {
       float: keyed(body, "float"),
     };
   }
-  /*
-   * Plan a keyed stroke.
-   * Parameter props: The body, entry posture, stroke, water height, cycles and
-   * tempo.
-   * Parameter supineClearance: Minimum mouth height above the plane in metres for a
-   * surface backstroke or float. Absent when a buoyancy model places the
-   * body.
-   * Returns: The plan.
+  /**
+   * Plan a keyed breaststroke, backstroke or float on a water plane.
+   *
+   * @param props The body, entry posture, stroke, water height in world metres,
+   *   cycle count and seconds multiplier. Set `stationary` to keep the hips at
+   *   the entry's horizontal position.
+   * @param supineClearance Minimum mouth height above the surface in metres for
+   *   backstroke or floating. Omit it when a buoyancy model sets trim.
+   * @returns The pose reader, `stroke` cues numbered from one, and `relax`. The
+   *   keys take the given tempo, with no additional skill or seed draw.
    */
   export function plan(
     props: IAutoMovieMotionHumanSwimStroke.IPlanProps,
@@ -156,19 +160,24 @@ export namespace SwimStroke {
 
       // The key being reached and how far: key 0 is reached last.
       let index: number = 1 % stroke.keys.length;
+      let share: number = 1;
       for (let k: number = 1; k <= stroke.keys.length; k++) {
         index = k % stroke.keys.length;
         const span: number = spans[index]!;
         if (within <= span || k === stroke.keys.length) {
-          within = span > 0 ? Math.min(1, within / span) : 1;
+          if (span > 0)
+            share = AutoMovieMotionHumanPhases.progress({
+              value: within,
+              from: 0,
+              to: span,
+            });
           break;
         }
         within -= span;
       }
-      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(within);
       return ExerciseKey.pinned(
         props.body,
-        blends[index]!(u),
+        blends[index]!(share),
         props.entry.yaw,
         HIPS,
         {

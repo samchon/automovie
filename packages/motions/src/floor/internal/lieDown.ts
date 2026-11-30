@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -25,10 +26,9 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * face down it kneels, goes onto hands and knees and lowers itself forward; to
  * lie on a side it lies on its back and rolls onto that side; to sit it sits
  * down and settles into the sitting. The transition is
- * `AutoMovieMotionHumanBase.lieDown`'s. Each stage takes `PHASE` seconds,
- * provisional, missing the duration of each component of an adult's floor
- * descent; the manner times the stages, and the position is then held `hold`
- * seconds.
+ * `AutoMovieMotionHumanBase.lieDown`'s. Each stage takes about 1.2 s
+ * (`PHASE`, provisional), varied by the performer's skill, style and seed and
+ * timed by the manner, and the position is then held `hold` seconds.
  *
  * Events: `getDown` at the start, the arrival at each posture on the route
  * (`seatContact`, `kneeContact`, `handsDown`, `supine`, `prone`, `lateral`,
@@ -52,9 +52,22 @@ export const lieDown: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLieDow
   });
 
 /*
- * Seconds of each stage.
+ * Seconds of each stage, read at the performer's skill and scattered per
+ * performer and occurrence (`AutoMovieMotionHumanVariation.quantity`).
  */
-const PHASE: number = 1.2;
+const PHASE: IAutoMovieMotionHumanVariation.IRange = {
+  key: "lieDown.stage",
+  novice: 1.2,
+  elite: 1.2,
+  unit: "s",
+  source: {
+    type: "provisional",
+    missing:
+      "the duration of each component of an adult's descent to the floor, and its spread across skill and trials",
+  },
+  axis: "timing",
+  scatter: [0.12, 0.05],
+};
 
 /*
  * The route of floor postures to each position, after standing, with each
@@ -126,11 +139,11 @@ function act(
         ? {}
         : { manner: context.params.manner }),
       phases: [
-        { name: "getDown", length: PHASE },
+        { name: "getDown", length: { type: "range", range: PHASE } },
         ...route.slice(0, -1).map(
           ([, event]: readonly [IAutoMovieMotionHumanBase.FloorPosture, string]): IAutoMovieMotionHumanPhases.IPhase<string> => ({
             name: event,
-            length: PHASE,
+            length: { type: "range", range: PHASE },
           }),
         ),
         { name: route.at(-1)![1], length: 0 },

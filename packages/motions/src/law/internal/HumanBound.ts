@@ -32,13 +32,19 @@ export namespace HumanBound {
   ): number {
     const count: number = Math.round(value);
     if (count >= minimum) return count;
-    throw refuse(axis, value, {
-      kind: "range",
-      minimum,
-      maximum: null,
-      unit: "",
-      whole: true,
-    });
+    throw countRefusal(axis, value, minimum);
+  }
+
+  /*
+   * An authored whole count, where rounding would change the requested act.
+   */
+  export function integer(
+    axis: string,
+    value: number,
+    minimum: number = 1,
+  ): number {
+    if (Number.isInteger(value) && value >= minimum) return value;
+    throw countRefusal(axis, value, minimum);
   }
 
   /*
@@ -123,9 +129,21 @@ export namespace HumanBound {
     });
   }
 
-  /*
-   * The refusal of a value outside a range.
-   */
+  function countRefusal(
+    axis: string,
+    value: number,
+    minimum: number,
+  ): AutoMovieMotionHumanRefusal {
+    return refuse(axis, value, {
+      kind: "range",
+      minimum,
+      maximum: null,
+      unit: "",
+      whole: true,
+    });
+  }
+
+  /* The refusal of a value outside a range. */
   function refuse(
     axis: string,
     value: number,

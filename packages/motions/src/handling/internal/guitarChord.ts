@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
@@ -81,13 +84,30 @@ function act(
   const board: IAutoMovieQuaternion = affordances.find(
     (a: IAutoMovieAffordance): boolean => a.id === "body",
   )!.frame.rotation;
-  function on(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+  function on(
+    point: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion = board,
+  ): IAutoMovieMotionFrameTarget {
     return {
       type: "offset",
       of: { type: "root", entity: p.prop },
-      transform: { position: point, rotation: board },
+      transform: { position: point, rotation },
     };
   }
+  // The fretting hand's frame turns about the board's normal so its X runs
+  // from the index's stop to the middle's: the two fingertips lie across the
+  // neck along the voicing, as the hand comes over the fingerboard.
+  const voicing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.inverse(board),
+    AutoMovieEngineVector3.subtract(middle.stop, index.stop),
+  );
+  const fretting: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    board,
+    AutoMovieEngineQuaternion.fromAxisAngle(
+      { x: 0, y: 1, z: 0 },
+      (Math.atan2(-voicing.z, voicing.x) * 180) / Math.PI + 180,
+    ),
+  );
 
   // One minimum-jerk stroke from `before` to `after` crosses the first string
   // at its first third and the second at its second when both ends overrun
@@ -152,7 +172,7 @@ function act(
             type: "goal",
             goal: {
               effector: { type: "hand", side: "left", surface: "indexTip" },
-              target: on(index.stop),
+              target: on(index.stop, fretting),
               align: "contact",
               setback: lift,
             },

@@ -25,25 +25,25 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
 /**
- * A hand-over-hand traverse hangs the body below a level rope on the hang
- * base: the hands take the rope, the feet leave the floor one at a time, and
- * the rear hand passes the front one until the front hand reaches the end.
+ * A hand-over-hand traverse hangs the body below a level rope on the hang base:
+ * the hands take the rope, the feet leave the floor one at a time, and the rear
+ * hand passes the front one until the front hand reaches the end.
  *
- * An m-average performer stands at the origin facing +Z just behind a fixed
- * 4 m rope running along +X at 1.85 m, 0.2 m ahead, and traverses 1.2 m toward
- * +X, the performer's left.
+ * An m-average performer stands at the origin facing +Z just behind a fixed 4 m
+ * rope running along +X at 1.85 m, 0.2 m ahead, and traverses 1.2 m toward +X,
+ * the performer's left.
  *
  * Scenarios:
  *
- * 1. The events run `grip`, `leftOff`, `hang`, then `move<k>` in order, the
- *    last at the end of the crossing.
- * 2. From the hang's key to the end, both toes stay at least 2 cm above the
- *    floor (the tucked hang clears it), on a 20 ms grid.
- * 3. At the end the right wrist, the front hand's, lies within 12 cm of the
- *    rope 1.2 m along.
- * 4. A monkey crawl of the same 1.2 m ends lying along the rope: the head
- *    more than 0.3 m beyond the hips toward +X, the hips below the rope and both
- *    toes within 15 cm of its height.
+ * 1. The events run `grip`, `leftOff`, `hang`, then `move<k>` in order, the last
+ *    at the end of the crossing.
+ * 2. From the hang's key to the end, both toes stay at least 2 cm above the floor
+ *    (the tucked hang clears it), on a 20 ms grid.
+ * 3. At the end the right wrist, the front hand's, lies within 12 cm of the rope
+ *    1.2 m along.
+ * 4. A monkey crawl of the same 1.2 m ends lying along the rope: the head more
+ *    than 0.3 m beyond the hips toward +X, the hips below the rope and both
+ *    toes within 15 cm of its height on separate foot-length sections.
  * 5. A traverse past the rope's end is refused on `along`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the event order, the floor clearance, the end grip and the refusal.
@@ -124,9 +124,10 @@ export async function test_motions_rope_traverse(): Promise<void> {
     seconds: number,
     bone: "leftToes" | "rightToes" | "rightHand",
   ): IAutoMovieVector3 {
-    return poseBones(body, resolveHumanPosture(body, plan.posture(seconds))).get(
-      bone,
-    )!.worldPosition;
+    return poseBones(
+      body,
+      resolveHumanPosture(body, plan.posture(seconds)),
+    ).get(bone)!.worldPosition;
   }
   const grid: number[] = [];
   for (let s: number = at("hang"); s <= plan.duration; s += 0.02) grid.push(s);
@@ -148,20 +149,24 @@ export async function test_motions_rope_traverse(): Promise<void> {
 
   // A monkey crawl ends lying along the rope under it: the head toward the
   // travel (+X) beyond the hips, the hips below the rope, both toes by it.
-  const monkey: IAutoMovieMotionHumanActionPlan = traverse(context(1.2, "monkey"));
+  const monkey: IAutoMovieMotionHumanActionPlan = traverse(
+    context(1.2, "monkey"),
+  );
   const crawled: ReturnType<typeof poseBones> = poseBones(
     body,
     resolveHumanPosture(body, monkey.posture(monkey.duration)),
   );
   const head: IAutoMovieVector3 = crawled.get("head")!.worldPosition;
   const hips: IAutoMovieVector3 = crawled.get("hips")!.worldPosition;
+  const left: IAutoMovieVector3 = crawled.get("leftToes")!.worldPosition;
+  const right: IAutoMovieVector3 = crawled.get("rightToes")!.worldPosition;
   TestValidator.predicate(
     "a monkey crawl lies along the rope, head toward the travel, toes hooked on it",
     head.x > hips.x + 0.3 &&
       hips.y < 1.85 &&
-      (["leftToes", "rightToes"] as const).every(
-        (toe: "leftToes" | "rightToes"): boolean =>
-          Math.abs(crawled.get(toe)!.worldPosition.y - 1.85) < 0.15,
+      nclose(right.x - left.x, body.measure.footLength, 0.02) &&
+      [left, right].every(
+        (toe: IAutoMovieVector3): boolean => Math.abs(toe.y - 1.85) < 0.15,
       ),
   );
   let refused: boolean = false;

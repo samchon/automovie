@@ -16,12 +16,13 @@ import type { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace"
  * so the recurrence and repeated forward solves read contiguous coefficients in
  * the original increasing-t order.
  *
- * Each inner product runs only over the nonzero entries row i has so far, in
- * the same increasing-t order. The reduced systems of the arm trajectories
+ * Each inner product reads a packed copy of the nonzero entries row i has so
+ * far, in the same increasing-t order. The reduced systems of the arm trajectories
  * leave most of their band zero (83% of the terms of a gesture's factors), and
  * subtracting a zero term leaves a nonzero or +0 sum exactly as it is, so the
- * factor is the full recurrence's to the bit. Only a sum of -0 would turn +0,
- * so an entry whose system value is -0 runs every term.
+ * factor is the full recurrence's to the bit. A -0 off-diagonal system entry
+ * runs every term because subtracting -0 there can turn the sum into +0.
+ * The diagonal can always skip zeros because their squares are +0.
  *
  * The inherited 1e-300 diagonal-radicand floor is unchanged. It does not
  * validate positive definiteness or certify finite numerical results; the
@@ -48,13 +49,14 @@ export function HumanQuadraticCholesky(
   dependent?: number,
 ): Work.IFactor {
   const { n, band, system: k, forward, forwardStart }: Work.IFactor = matrices;
-  // The places, in row i's forward row, of its nonzero entries so far.
+  // A row's nonzero entries, packed in the order it finalizes them.
   const nonzero: Int32Array = new Int32Array(band);
+  const terms: Float64Array = new Float64Array(band);
   for (let i: number = 0; i < n; ++i) {
     const first: number = Math.max(0, i - band);
     const lower: number = forwardStart[i]!;
     let count: number = 0;
-    for (let j: number = first; j <= i; ++j) {
+    for (let j: number = first; j < i; ++j) {
       const row: Float64Array = k[j]!;
       let v: number = row[i - j]!;
       const shared: number = j - first;
@@ -63,22 +65,27 @@ export function HumanQuadraticCholesky(
         for (let a: number = 0; a < shared; ++a)
           v -= forward[lower + a]! * forward[previous + a]!;
       else
-        for (let c: number = 0; c < count; ++c) {
-          const a: number = nonzero[c]!;
-          v -= forward[lower + a]! * forward[previous + a]!;
-        }
-      if (i === j)
-        row[0] =
-          dependent !== undefined && v <= dependent * row[0]!
-            ? SKIP
-            : Math.sqrt(Math.max(v, 1e-300));
-      else {
-        const value: number = v / row[0]!;
-        row[i - j] = value;
-        forward[lower + shared] = value;
-        if (value !== 0) nonzero[count++] = shared;
+        for (let c: number = 0; c < count; ++c)
+          v -= terms[c]! * forward[previous + nonzero[c]!]!;
+      const value: number = v / row[0]!;
+      row[i - j] = value;
+      forward[lower + shared] = value;
+      if (value !== 0) {
+        nonzero[count] = shared;
+        terms[count++] = value;
       }
     }
+    const row: Float64Array = k[i]!;
+    const initial: number = row[0]!;
+    let diagonal: number = initial;
+    for (let c: number = 0; c < count; ++c) {
+      const value: number = terms[c]!;
+      diagonal -= value * value;
+    }
+    row[0] =
+      dependent !== undefined && diagonal <= dependent * initial
+        ? SKIP
+        : Math.sqrt(Math.max(diagonal, 1e-300));
   }
   return matrices;
 }

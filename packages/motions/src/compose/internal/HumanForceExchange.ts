@@ -11,6 +11,7 @@ import {
 import type {
   AutoMovieHumanForceSite,
   AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieJointPose,
@@ -337,6 +338,58 @@ export namespace HumanForceExchange {
     const made: IThrow = throwOver(context, answered, fulcrum);
     answered.throws.set(key, made);
     return made;
+  }
+
+  /*
+   * A throw's entry (tsukuri): how far the thrower's root moves so its
+   * fulcrum region stands across the floor at the partner's region and down
+   * at the partner's centre of mass, as the thrower's hips go below the
+   * thrown body's in a hip or shoulder throw (Kano, Kodokan Judo, 1986). The
+   * partner is read where the performance places it at the film second, the
+   * fulcrum on the thrower's posture. The root only goes down: a fulcrum
+   * already below the partner's centre is not raised.
+   */
+  export function entry(
+    context: IAutoMovieMotionHumanActionContext,
+    props: {
+      posture: IAutoMovieMotionHumanPosture;
+      seconds: number;
+      partner: string;
+      fulcrum: AutoMovieHumanoidRegion;
+      on: AutoMovieHumanoidRegion;
+    },
+  ): IAutoMovieVector3 {
+    const reader: IAutoMovieMotionHumanPerformerReader = context.performer(
+      props.partner,
+    );
+    const theirs: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      reader.bones(props.seconds);
+    const region: IAutoMovieVector3 = site(reader.body, theirs, {
+      type: "region",
+      region: props.on,
+    });
+    const centre: IAutoMovieVector3 = stance(reader.body, theirs).centre;
+    const fulcrum: IAutoMovieVector3 = site(
+      context.body,
+      poseBones(
+        context.body,
+        resolveHumanPosture.seeded(
+          context.body,
+          props.posture,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+        ).pose,
+      ),
+      { type: "region", region: props.fulcrum },
+    );
+    return {
+      x: region.x - fulcrum.x,
+      y: Math.min(0, centre.y - fulcrum.y),
+      z: region.z - fulcrum.z,
+    };
   }
 
   /*

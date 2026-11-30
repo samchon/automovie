@@ -5,7 +5,9 @@ import type { IAutoMovieMotionHumanDance } from "./IAutoMovieMotionHumanDance";
  * Street grooves on the beat clock: the rock, a bounce of the knees with the
  * chest and the head isolating side to side and popping hits that stop sharp on
  * their beat subdivisions; and the moonwalk's backslide, one foot standing on
- * its ball while the other slides back flat, the roles changing every beat.
+ * its ball while the other slides back flat, the roles changing every beat. If
+ * the score starts on the entry pose, the groove uses the first half-beat to
+ * establish its stance without delaying that cue.
  */
 export namespace IAutoMovieMotionHumanStreetDance {
   /** The grooves. */
@@ -32,19 +34,17 @@ export namespace IAutoMovieMotionHumanStreetDance {
     hits?: number[];
 
     /**
-     * The most a member's timing strays from the beat, seconds, at least 0,
-     * drawn per member from its seed; 0.02 when absent. A novice uses all of it
-     * and an elite a quarter, by timing skill. A member lags by up to this much
-     * but anticipates only as far as the first beat's lead after the action's
-     * start, so a track locked to that start keeps every beat on or after it.
-     * Give 0 for the exact score.
+     * Bounds the seeded timing offset for a free or regularized tempo, in
+     * seconds. The nonnegative value defaults to 0.02. A novice can use the
+     * full bound, an elite one quarter. Anticipation ends at the action's
+     * start. An exact lock keeps every cue even when `vary` is positive.
      */
     vary?: number;
 
     /** The moonwalk's first sliding foot; `right` when absent. */
     side?: AutoMovieHumanSide;
 
-    /** A cue track to lock the beats to, as the dance law's. */
+    /** A cue track to follow exactly, or regularize when `mode` requests it. */
     lock?: IAutoMovieMotionHumanDance.IParams["lock"];
   }
 }

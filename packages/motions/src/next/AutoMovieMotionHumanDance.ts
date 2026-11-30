@@ -53,12 +53,12 @@ export namespace AutoMovieMotionHumanDance {
    * The beat comes from the author's tempo, never from audio: beat `k` falls at
    * `k 60 / bpm` seconds, 120 bpm when absent (people resonate near 120 bpm,
    * van Noorden and Moelants 1999; the spontaneous locomotor tempo is near 2
-   * Hz, MacDougall and Moore 2005). Each beat is an event `beat{k}`. Locked to
-   * a cue track (`lock`), the beats are the track's instants instead: the first
-   * on the track's first beat at or after the start, the rest at the mean
-   * interval of the track's beats, so footfalls land on a score's beats
-   * whatever its tempo (a tempo that drifts within the step is followed at its
-   * mean, a first pass).
+   * Hz, MacDougall and Moore 2005). Each beat is an event `beat{k}`. A cue
+   * track starts the beat grid at its first matching cue on or after the
+   * action's start. Use `lock.mode: "exact"` to retain every cue or
+   * `"regularized"` for their mean interval. A waltz defaults to exact and the
+   * other solo steps to regularized. The seed and timing skill affect how early
+   * the dancer anticipates a beat while its event stays fixed.
    *
    * - Bounce: the knees give on every beat, the hips lowest on the beat by 1 % of
    *   the stature (provisional; vertical bounce follows the rhythm, Burger et
@@ -143,11 +143,20 @@ export namespace AutoMovieMotionHumanDance {
    *   change every beat and the dancer travels backward while seeming to step
    *   forward. The hips ride over the feet's midpoint.
    *
-   * Every instant of a member strays from the beat by an offset drawn once from
-   * its seed within `vary`, so a crowd keeps the beat without moving cloned
-   * (Burger et al. 2013 measured such individual timing in groove).
+   * The cue track in `lock.of` keeps its exact times by default, including a
+   * cue at the start. When there is no lead-in, the groove uses the first
+   * half-beat to establish its stance. The rock's hits subdivide each cue
+   * interval. Choose `lock.mode: "regularized"` to use the mean interval, or
+   * omit `lock` to use `bpm` (120 by default).
    *
-   * Events: `beat{k}`, the rock's `hit{n}`, the moonwalk's `slide{k}`, `relax`.
+   * Free and regularized timing add one seeded offset per occurrence, bounded
+   * by `vary` (0.02 s by default) and narrowed by timing skill. Set it to zero
+   * for a fixed grid. Exact score cues do not move.
+   *
+   * Events: `beat{k}`, the rock's `hit{n}`, the moonwalk's `slide{k}`, and
+   * `relax` at the last beat. Use positive `bpm`, a positive whole `count` and
+   * nonnegative `vary`. A refused lock needs more matching cues at or after the
+   * start, with distinct times in exact mode.
    */
   export import streetDance = streetDanceLaw;
 

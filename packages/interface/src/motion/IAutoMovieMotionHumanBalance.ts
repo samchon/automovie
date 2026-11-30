@@ -141,7 +141,10 @@ export namespace IAutoMovieMotionHumanBalance {
   }
 
   /**
-   * The extrapolated centre kept inside the support between two instants.
+   * A correction toward the bearing soles' support between two instants.
+   * The correction uses the static centre of mass. Use
+   * `AutoMovieMotionHumanBalance.measure` with velocity to read the
+   * extrapolated centre before choosing a step or other response.
    *
    * @template Instant The instants the phases name.
    */

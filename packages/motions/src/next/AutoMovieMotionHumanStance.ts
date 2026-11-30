@@ -43,8 +43,8 @@ import { AutoMovieMotionHumanStanceRows } from "./internal/AutoMovieMotionHumanS
  * - `shiftStandingWeight`: An intentional lateral pelvis shift with both feet
  *   planted on the ground.
  * - `braceOnThigh`: A palm carried from the angles the arm held onto its own
- *   thigh just above the knee (Frame's `aboveKnee` place), the hand support of a low
- *   posture, read on the legs the action has placed.
+ *   thigh just above the knee (Frame's `aboveKnee` place), the hand support of
+ *   a low posture, read on the legs the action has placed.
  *
  * Presets, named parameter values spread into a law's parameters beside the
  * hold; a preset adds no method:
@@ -100,8 +100,15 @@ export namespace AutoMovieMotionHumanStance {
    * arms hanging and a slight postural sway. It is the law behind the chain's
    * `stand`.
    *
-   * The feet keep their entry places, so a stop never slides them, and the
-   * pelvis moves to the feet's midpoint over the first 0.5 s.
+   * `hold` is a positive duration in seconds, defaulting to `stand.SECONDS`
+   * (1.5 s). Both feet keep their entry plants and the pelvis settles in at
+   * most 0.5 s. `sway` sets a nonnegative RMS in metres, or zero to stand
+   * still. Omit it for a skill-dependent amplitude of 3 to 4.8 mm. The seed
+   * changes the sway path. Set `on.prop` to move with a supporting prop.
+   *
+   * The `settled` event marks the end of the pelvis settle. Any action can cut
+   * the stand. A `base` refusal on `base` means the entry needs a rise to
+   * standing or a landing closer to the floor.
    */
   export import stand = AutoMovieMotionHumanStanceLaws.stand;
 

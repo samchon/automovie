@@ -34,6 +34,7 @@ import { composeMotionHumanAction } from "../compose/internal/composeMotionHuman
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import { motionHumanStageCap } from "../compose/internal/motionHumanStageCap";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanPreparedPlayback } from "../perform/internal/HumanPreparedPlayback";
 import { mixHumanPosture } from "../posture/internal/mixHumanPosture";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 
@@ -43,27 +44,27 @@ import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
  *
  * A law written here contains no motion math. Its `plan` asks the authoring
  * owners (`AutoMovieMotionHumanPhases`, `AutoMovieMotionHumanReach`,
- * `AutoMovieMotionHumanGrip` and the rest) for parts, and returns them with
- * its phases and base as one act. Shipped laws and laws a production writes
- * use the same entry.
+ * `AutoMovieMotionHumanGrip` and the rest) for parts, and returns them with its
+ * phases and base as one act. Shipped laws and laws a production writes use the
+ * same entry.
  *
  * A law is written as `law({ name, interrupts, discipline?, plan })`, whose
  * `plan(context)` builds its phases (`AutoMovieMotionHumanPhases`), asks the
  * owners' commands for parts, and returns `{ phases, base, parts }`; `law`
- * composes that act with {@link act}. Call `act` yourself only to compose an
- * act outside a law (a test, a composite command).
+ * composes that act with {@link act}. Call `act` yourself only to compose an act
+ * outside a law (a test, a composite command).
  *
  * An act composes in two tiers. The parts' primitives write their claimed
  * channels exclusively over the base, in channel order. The parts' modifiers
  * then run by stage (`STAGES`: warp, balance, aim, reach, clear, layer,
- * contact) and list order, each moving the posture so far toward its own
- * output by its influence (`AutoMovieEngineMotionStack`, the layered blend of
+ * contact) and list order, each moving the posture so far toward its own output
+ * by its influence (`AutoMovieEngineMotionStack`, the layered blend of
  * game-engine animation graphs). The trunk leans once for every part's goals,
  * ahead of every other aim.
  *
  * Variation: composing adds none of its own. Skill and seed reach the plan
- * through the parts the commands built, and their readings are reported in
- * the plan's `variations` and `defaults`.
+ * through the parts the commands built, and their readings are reported in the
+ * plan's `variations` and `defaults`.
  *
  * The example presses a doorbell with the right index fingertip and lets go.
  * Each phase is named for the instant it starts at, so the fingertip arrives at
@@ -139,11 +140,11 @@ export namespace AutoMovieMotionHumanAuthoring {
    *
    * An authoring command returns its part through `part` rather than as a
    * literal, so a field the part gains later reaches every command already
-   * written. A law asks the owners' commands for its movement, and calls
-   * `part` itself only to report what it read directly: the defaults
-   * (`AutoMovieMotionHumanDefaults.number`, such as an admission bound) or
-   * the skill ranges (`AutoMovieMotionHumanVariation.quantity`) it used
-   * outside any command, as `part({ defaults })` or `part({ variations })`.
+   * written. A law asks the owners' commands for its movement, and calls `part`
+   * itself only to report what it read directly: the defaults
+   * (`AutoMovieMotionHumanDefaults.number`, such as an admission bound) or the
+   * skill ranges (`AutoMovieMotionHumanVariation.quantity`) it used outside any
+   * command, as `part({ defaults })` or `part({ variations })`.
    *
    * Variation: none; the part is the fields as given.
    *
@@ -171,9 +172,8 @@ export namespace AutoMovieMotionHumanAuthoring {
    * Declares an authored law as an action law the vocabulary performs.
    *
    * The returned law's `plan` calls `props.plan` and composes its act with
-   * {@link act}, so the law inherits the composition's refusals, events,
-   * contact windows and defaults report. Everything else is the authored
-   * law's own.
+   * {@link act}, so the law inherits the composition's refusals, events, contact
+   * windows and defaults report. Everything else is the authored law's own.
    *
    * @param props The law's identity, cuts and plan.
    * @returns The action law.
@@ -202,54 +202,56 @@ export namespace AutoMovieMotionHumanAuthoring {
    * modifiers by stage and list order, each weighed by its influence.
    *
    * When any part lists goals for the trunk to keep within reach, the trunk
-   * leans once for all of them (`AutoMovieMotionHumanTrunk.within`), first
-   * among the aims. Preparation runs once, here: every primitive's `prepare`
-   * in write order, then every modifier's `prepare` in run order.
+   * leans once for all of them (`AutoMovieMotionHumanTrunk.within`), beneath
+   * the arms: after every primitive that writes no arm and before those that
+   * do, so a planned arm reaches its goal from the leaned trunk, and before
+   * every modifier. Preparation runs once, here: every primitive's `prepare` in
+   * write order (the lean's once the primitives beneath it are prepared), then
+   * every modifier's `prepare` in run order.
    *
    * The plan gathers the parts in list order:
    *
-   * - events: the phases', then the base's whose names the phases do not
-   *   give (a travelling base's footfalls), then the parts'; its contact is
-   *   the decisive instant, which may name any of them;
-   * - contact windows: the base's, each foot, leg, hand or arm window that
-   *   pins its limb (not a grip or a strike) giving way over the seconds a
-   *   primitive claims that limb's leg or arm channel (the moving part
-   *   reports its own contacts there), then the primitives', then the parts'
-   *   own;
-   * - slot claims and attachments: the parts'; each launch resolves once on
-   *   the composed posture, modifiers included;
-   * - defaults: the base's, then the parts'; variations: the base's, the
-   *   phases' and then the parts';
-   * - cues: the parts', ordered by second, then entity, then name;
+   * - Events: the phases', then the base's whose names the phases do not give (a
+   *   travelling base's footfalls), then the parts'; its contact is the
+   *   decisive instant, which may name any of them;
+   * - Contact windows: the base's, each foot, leg, hand or arm window that pins
+   *   its limb (not a grip or a strike) giving way over the seconds a primitive
+   *   claims that limb's leg or arm channel (the moving part reports its own
+   *   contacts there), then the primitives', then the parts' own;
+   * - Slot claims and attachments: the parts'; each launch resolves once on the
+   *   composed posture, modifiers included;
+   * - Defaults: the base's, then the parts'; variations: the base's, the phases'
+   *   and then the parts';
+   * - Cues: the parts', ordered by second, then entity, then name;
    * - `flight`: the one part's ballistic flight;
-   * - `limits`: the parts' joint limits, which the resolver and the arm
-   *   planner fit within;
-   * - `forces`: the parts' forces on other performers, in action seconds,
-   *   which the performance delivers to each subject;
+   * - `limits`: the parts' joint limits, which the resolver and the arm planner
+   *   fit within;
+   * - `forces`: the parts' forces on other performers, in action seconds, which
+   *   the performance delivers to each subject;
    * - `base`: the base a part `ends` on, else the act's;
    * - `yields`: the act's own, else the law's;
-   * - weapons: the primitives' and then the parts' capsules, each read on the
-   *   posture without the modifiers that ride it. A committed stop reaches
-   *   each weapon's own contacts and prepares every modifier again, and the
-   *   strike record is the one weapon's that carries it.
+   * - Weapons: the primitives' and then the parts' capsules, each read on the
+   *   posture without the modifiers that ride it. A committed stop reaches each
+   *   weapon's own contacts and prepares every modifier again, and the strike
+   *   record is the one weapon's that carries it.
    *
-   * @param context The occurrence's context; a declared law's discipline is
-   *   on it before its plan runs.
+   * @param context The occurrence's context; a declared law's discipline is on
+   *   it before its plan runs.
    * @param props The phases, the base and the parts.
    * @returns The composed plan.
    * @throws {AutoMovieMotionHumanRefusal} `channel`, when two primitives claim
    *   one channel over overlapping windows; fix by splitting the windows.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, when a modifier's name
-   *   repeats (axis `parts[i].modifiers[j].name`), its influence's ramps
-   *   exceed its window or its peak leaves [0, 1] (axis
+   *   repeats (axis `parts[i].modifiers[j].name`), its influence's ramps exceed
+   *   its window or its peak leaves [0, 1] (axis
    *   `parts[i].modifiers[j].influence`), a weapon rides a modifier the act
    *   lacks (axis `parts[i].weapons[j].rides`), a joint limit's window is
    *   reversed or two limits overlapping in time leave a joint no range (axis
-   *   `parts[i].limits[j]`), a force's window leaves the action or is
-   *   reversed (axis `parts[i].forces[j]`) or it acts on the performer itself
-   *   (axis `parts[i].forces[j].subject`), two parts end on different bases
-   *   (axis `parts[i].ends`), or the decisive instant is not one of the act's
-   *   events (axis `decisive`).
+   *   `parts[i].limits[j]`), a force's window leaves the action or is reversed
+   *   (axis `parts[i].forces[j]`) or it acts on the performer itself (axis
+   *   `parts[i].forces[j].subject`), two parts end on different bases (axis
+   *   `parts[i].ends`), or the decisive instant is not one of the act's events
+   *   (axis `decisive`).
    * @throws {AutoMovieMotionHumanRefusal} `affordance`, when two parts claim
    *   one slot over overlapping windows (axis `parts[i].claims[j]`), the act
    *   wields two tools (axis `attachments`), two parts plan a flight (axis
@@ -264,12 +266,20 @@ export namespace AutoMovieMotionHumanAuthoring {
         part: IAutoMovieMotionHumanAuthoring.IPart,
       ): readonly IAutoMovieMotionHumanAuthoring.ILean[] => part.leans,
     );
-    // The trunk's lean comes first, so every later aim reads the leaned trunk;
-    // its own part lists no leans, so it is gathered once.
-    const parts: readonly IAutoMovieMotionHumanAuthoring.IPart[] =
+    // The trunk's one lean for every part's goals is composed beneath the
+    // arms (`composeMotionHumanAction`'s `lean`), not stacked as an aim; its
+    // part keeps the defaults it read and lists no leans, so it is gathered
+    // once.
+    const within: IAutoMovieMotionHumanAuthoring.IPart | undefined =
       leans.length === 0
+        ? undefined
+        : AutoMovieMotionHumanTrunk.within(context, { leans });
+    const lean: IAutoMovieMotionHumanModifier | undefined =
+      within?.modifiers[0];
+    const parts: readonly IAutoMovieMotionHumanAuthoring.IPart[] =
+      within === undefined
         ? props.parts
-        : [AutoMovieMotionHumanTrunk.within(context, { leans }), ...props.parts];
+        : [{ ...within, modifiers: [] }, ...props.parts];
     const offset: number = parts.length - props.parts.length;
     const axis: (i: number, field: string, j: number) => string = (
       i: number,
@@ -282,44 +292,46 @@ export namespace AutoMovieMotionHumanAuthoring {
 
     const modifiers: IAutoMovieMotionHumanModifier[] = [];
     const names: Set<string> = new Set<string>();
-    parts.forEach((part: IAutoMovieMotionHumanAuthoring.IPart, i: number): void =>
-      part.modifiers.forEach(
-        (modifier: IAutoMovieMotionHumanModifier, j: number): void => {
-          if (names.has(modifier.name))
-            throw new AutoMovieMotionHumanRefusal({
-              kind: "parameter",
-              axis: `${axis(i, "modifiers", j)}.name`,
-              value: modifier.name,
-              reason: `an earlier modifier of the act is named "${modifier.name}" too`,
-              fix: "give each modifier of the act its own name",
-            });
-          names.add(modifier.name);
-          influenced(modifier, `${axis(i, "modifiers", j)}.influence`);
-          modifiers.push(modifier);
-        },
-      ),
+    parts.forEach(
+      (part: IAutoMovieMotionHumanAuthoring.IPart, i: number): void =>
+        part.modifiers.forEach(
+          (modifier: IAutoMovieMotionHumanModifier, j: number): void => {
+            if (names.has(modifier.name))
+              throw new AutoMovieMotionHumanRefusal({
+                kind: "parameter",
+                axis: `${axis(i, "modifiers", j)}.name`,
+                value: modifier.name,
+                reason: `an earlier modifier of the act is named "${modifier.name}" too`,
+                fix: "give each modifier of the act its own name",
+              });
+            names.add(modifier.name);
+            influenced(modifier, `${axis(i, "modifiers", j)}.influence`);
+            modifiers.push(modifier);
+          },
+        ),
     );
     claimed(parts, axis);
 
     const weapons: IAutoMovieMotionHumanAuthoring.IWeapon[] = [];
-    parts.forEach((part: IAutoMovieMotionHumanAuthoring.IPart, i: number): void =>
-      (part.weapons ?? []).forEach(
-        (weapon: IAutoMovieMotionHumanAuthoring.IWeapon, j: number): void => {
-          const missing: string | undefined = weapon.rides.find(
-            (name: string): boolean => !names.has(name),
-          );
-          if (missing !== undefined)
-            throw new AutoMovieMotionHumanRefusal({
-              kind: "parameter",
-              axis: `${axis(i, "weapons", j)}.rides`,
-              value: missing,
-              feasible: { kind: "alternatives", values: [...names] },
-              reason: `the act has no modifier named "${missing}" for the weapon to ride`,
-              fix: "name a modifier of the act that rides the weapon",
-            });
-          weapons.push(weapon);
-        },
-      ),
+    parts.forEach(
+      (part: IAutoMovieMotionHumanAuthoring.IPart, i: number): void =>
+        (part.weapons ?? []).forEach(
+          (weapon: IAutoMovieMotionHumanAuthoring.IWeapon, j: number): void => {
+            const missing: string | undefined = weapon.rides.find(
+              (name: string): boolean => !names.has(name),
+            );
+            if (missing !== undefined)
+              throw new AutoMovieMotionHumanRefusal({
+                kind: "parameter",
+                axis: `${axis(i, "weapons", j)}.rides`,
+                value: missing,
+                feasible: { kind: "alternatives", values: [...names] },
+                reason: `the act has no modifier named "${missing}" for the weapon to ride`,
+                fix: "name a modifier of the act that rides the weapon",
+              });
+            weapons.push(weapon);
+          },
+        ),
     );
     if (
       weapons.filter(
@@ -359,7 +371,9 @@ export namespace AutoMovieMotionHumanAuthoring {
       });
 
     const flights: IAutoMovieMotionHumanFlight[] = parts.flatMap(
-      (part: IAutoMovieMotionHumanAuthoring.IPart): IAutoMovieMotionHumanFlight[] =>
+      (
+        part: IAutoMovieMotionHumanAuthoring.IPart,
+      ): IAutoMovieMotionHumanFlight[] =>
         part.flight === undefined ? [] : [part.flight],
     );
     if (flights.length > 1 || (flights.length === 1 && props.base.flight))
@@ -371,7 +385,10 @@ export namespace AutoMovieMotionHumanAuthoring {
         fix: "plan the second flight in an action of its own",
       });
 
-    const limits: IAutoMovieMotionHumanAuthoring.ILimit[] = narrowed(parts, axis);
+    const limits: IAutoMovieMotionHumanAuthoring.ILimit[] = narrowed(
+      parts,
+      axis,
+    );
     const forces: IAutoMovieMotionHumanForce.ISustainedInput[] = exerted(
       context,
       parts,
@@ -381,18 +398,23 @@ export namespace AutoMovieMotionHumanAuthoring {
 
     // The base the act ends on: every part that names one names the same.
     let ends: IAutoMovieMotionHumanBase | undefined;
-    parts.forEach((part: IAutoMovieMotionHumanAuthoring.IPart, i: number): void => {
-      if (part.ends === undefined) return;
-      if (ends !== undefined && JSON.stringify(ends) !== JSON.stringify(part.ends))
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: `parts[${i - offset}].ends`,
-          value: part.ends,
-          reason: `two parts end the act on different bases, ${JSON.stringify(ends)} and ${JSON.stringify(part.ends)}`,
-          fix: "end the act on one base, or set the body down in an action of its own",
-        });
-      ends = part.ends;
-    });
+    parts.forEach(
+      (part: IAutoMovieMotionHumanAuthoring.IPart, i: number): void => {
+        if (part.ends === undefined) return;
+        if (
+          ends !== undefined &&
+          JSON.stringify(ends) !== JSON.stringify(part.ends)
+        )
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `parts[${i - offset}].ends`,
+            value: part.ends,
+            reason: `two parts end the act on different bases, ${JSON.stringify(ends)} and ${JSON.stringify(part.ends)}`,
+            fix: "end the act on one base, or set the body down in an action of its own",
+          });
+        ends = part.ends;
+      },
+    );
 
     // The base's own events (a travelling base's footfalls, a hang's stance
     // changes) follow the phases', each name the phases already give once.
@@ -424,7 +446,9 @@ export namespace AutoMovieMotionHumanAuthoring {
         value: props.decisive,
         feasible: {
           kind: "alternatives",
-          values: events.map((event: IAutoMovieMotionEvent): string => event.name),
+          values: events.map(
+            (event: IAutoMovieMotionEvent): string => event.name,
+          ),
         },
         reason: `the act names no event "${props.decisive}"`,
         fix: "name the decisive instant by one of the act's events",
@@ -440,6 +464,7 @@ export namespace AutoMovieMotionHumanAuthoring {
       base: props.base,
       clock: props.phases.clock,
       primitives,
+      ...(lean === undefined ? {} : { lean }),
     });
     const claims: IAutoMovieMotionSlot.IClaim[] = parts.flatMap(
       (
@@ -560,13 +585,26 @@ export namespace AutoMovieMotionHumanAuthoring {
         .map(
           (
             launch: IAutoMovieMotionHumanAuthoring.ILaunch,
-          ): IAutoMovieMotionPropLaunch =>
-            launch.resolve(composedPlan.posture),
+          ): IAutoMovieMotionPropLaunch => launch.resolve(composedPlan.posture),
         ),
     ];
-    return launches.length === 0
-      ? composedPlan
-      : { ...composedPlan, launches };
+    const result: IAutoMovieMotionHumanActionPlan =
+      launches.length === 0 ? composedPlan : { ...composedPlan, launches };
+    // With no parts, composition only bounds the same base posture reader by
+    // the act's clock. Its ordinary native samples stand for that reader as
+    // before. Attach a fresh binding so placement still owns its setup and
+    // the composed reader remains available wherever no sample applies.
+    const playback: IAutoMovieMotionHumanActionPlan["playback"] =
+      props.base.playback;
+    if (
+      props.parts.length === 0 &&
+      playback?.original === props.base.posture &&
+      playback.body === context.body &&
+      playback.source.mode === "posture" &&
+      playback.source.preparePlaced === undefined
+    )
+      HumanPreparedPlayback.attach(result, playback.body, playback.source);
+    return result;
   }
 }
 
@@ -643,7 +681,9 @@ function stacked(
     blends.get(channels)!(before, mixHumanPosture(before, target, weight));
   // The postures after each prefix of the run order, by second, kept for one
   // outermost read; absent between reads.
-  let kept: Map<number, (IAutoMovieMotionHumanPosture | undefined)[]> | undefined;
+  let kept:
+    | Map<number, (IAutoMovieMotionHumanPosture | undefined)[]>
+    | undefined;
   // The posture after the first `count` modifiers at a clamped second, every
   // channel, through the keep.
   function prefix(
@@ -668,7 +708,10 @@ function stacked(
     }
     for (let i: number = from; i < count; ++i) {
       const modifier: IAutoMovieMotionHumanModifier = ordered[i]!;
-      const w: number = AutoMovieEngineMotionStack.weight(modifier.influence, t);
+      const w: number = AutoMovieEngineMotionStack.weight(
+        modifier.influence,
+        t,
+      );
       if (w > 0)
         posture = blend(
           posture,
@@ -872,7 +915,9 @@ function released(
           p.from / duration,
           p.to / duration,
         ])
-        .sort((a: [number, number], b: [number, number]): number => a[0] - b[0]);
+        .sort(
+          (a: [number, number], b: [number, number]): number => a[0] - b[0],
+        );
       const kept: IAutoMovieMotionHumanContactWindow[] = [];
       let from: number = window.from;
       for (const [a, b] of claimed) {
@@ -880,7 +925,8 @@ function released(
         if (a - from > 1e-9) kept.push({ ...window, from, to: a });
         from = Math.max(from, b);
       }
-      if (window.to - from > 1e-9) kept.push({ ...window, from, to: window.to });
+      if (window.to - from > 1e-9)
+        kept.push({ ...window, from, to: window.to });
       return kept;
     },
   );
@@ -892,7 +938,10 @@ function released(
  */
 const LIMB: Readonly<
   Partial<
-    Record<IAutoMovieMotionHumanContactWindow["part"], AutoMovieMotionHumanChannel>
+    Record<
+      IAutoMovieMotionHumanContactWindow["part"],
+      AutoMovieMotionHumanChannel
+    >
   >
 > = {
   leftFoot: "leftLeg",
@@ -926,7 +975,11 @@ function exerted(
       (force: IAutoMovieMotionHumanForce.ISustainedInput, j: number): void => {
         const at: string = axis(i, "forces", j);
         if (
-          !(force.from >= 0 && force.from <= force.to && force.to <= duration + 1e-9)
+          !(
+            force.from >= 0 &&
+            force.from <= force.to &&
+            force.to <= duration + 1e-9
+          )
         )
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
@@ -980,14 +1033,18 @@ function narrowed(
           });
         };
         if (limit.to < limit.from)
-          empty(`the narrowing ends at ${limit.to} s, before it begins at ${limit.from} s`);
+          empty(
+            `the narrowing ends at ${limit.to} s, before it begins at ${limit.from} s`,
+          );
         for (const [bone, joint] of Object.entries(limit.joints))
           for (const name of JOINT_AXES) {
             const own: IAutoMovieMotionHumanLimits.IRange = joint![name];
             if (own.minimum > own.maximum)
               empty(`${bone}'s ${name} is narrowed to no range`);
             for (const other of seen) {
-              if (Math.min(other.to, limit.to) < Math.max(other.from, limit.from))
+              if (
+                Math.min(other.to, limit.to) < Math.max(other.from, limit.from)
+              )
                 continue;
               const theirs: IAutoMovieMotionHumanLimits.IRange | undefined = (
                 other.joints as Partial<
@@ -1064,26 +1121,28 @@ function claimed(
 ): void {
   const seen: [IAutoMovieMotionSlot.IClaim, number][] = [];
   parts.forEach((part: IAutoMovieMotionHumanAuthoring.IPart, i: number): void =>
-    part.claims.forEach((claim: IAutoMovieMotionSlot.IClaim, j: number): void => {
-      const clash: [IAutoMovieMotionSlot.IClaim, number] | undefined =
-        seen.find(
-          ([other, k]: [IAutoMovieMotionSlot.IClaim, number]): boolean =>
-            k !== i &&
-            other.entity === claim.entity &&
-            other.site === claim.site &&
-            Math.min(other.to, claim.to) - Math.max(other.from, claim.from) >
-              1e-9,
-        );
-      if (clash !== undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: axis(i, "claims", j),
-          value: `${claim.entity}.${claim.site}`,
-          reason: `two parts of the act claim ${claim.entity}'s ${claim.site} from ${Math.max(clash[0].from, claim.from)} s to ${Math.min(clash[0].to, claim.to)} s`,
-          fix: "claim the slot in one part, or at times that do not overlap",
-        });
-      seen.push([claim, i]);
-    }),
+    part.claims.forEach(
+      (claim: IAutoMovieMotionSlot.IClaim, j: number): void => {
+        const clash: [IAutoMovieMotionSlot.IClaim, number] | undefined =
+          seen.find(
+            ([other, k]: [IAutoMovieMotionSlot.IClaim, number]): boolean =>
+              k !== i &&
+              other.entity === claim.entity &&
+              other.site === claim.site &&
+              Math.min(other.to, claim.to) - Math.max(other.from, claim.from) >
+                1e-9,
+          );
+        if (clash !== undefined)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "affordance",
+            axis: axis(i, "claims", j),
+            value: `${claim.entity}.${claim.site}`,
+            reason: `two parts of the act claim ${claim.entity}'s ${claim.site} from ${Math.max(clash[0].from, claim.from)} s to ${Math.min(clash[0].to, claim.to)} s`,
+            fix: "claim the slot in one part, or at times that do not overlap",
+          });
+        seen.push([claim, i]);
+      },
+    ),
   );
 }
 

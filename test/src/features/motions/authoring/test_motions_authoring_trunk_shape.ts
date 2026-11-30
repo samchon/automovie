@@ -56,6 +56,8 @@ import { vclose } from "../../internal/vclose";
  *    `trunk.counterbalance` and its window's instants, on the root; on the
  *    balanced standing entry its output moves the root only along the facing
  *    (no sideways or vertical travel).
+ * 8. A bow that prepares a movement starts earlier at elite than at novice
+ *    proficiency. Both reach the authored pitch at the original peak time.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the depth, the plants, the claims, the bow's pitch and travel, the weight and the counterbalance's shape.
  * @evidence contracts/development/testing.md#behavioral-verification Builds crouch, bow and counterbalance parts through the owner and reads their writers' postures.
@@ -258,6 +260,38 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
       ).pitch - entry.pitch,
       15,
     ),
+  );
+
+  function preparation(anticipation: number): IAutoMovieMotionHumanAuthoring.IPart {
+    return AutoMovieMotionHumanTrunk.bow(
+      {
+        ...context,
+        skill: {
+          ...context.skill,
+          axes: { ...context.skill.axes, anticipation },
+        },
+      },
+      {
+        phases,
+        from: "contact",
+        to: "end",
+        angle: 30,
+        rise: 0.2,
+        fall: 0.1,
+        prepares: "contact",
+      },
+    );
+  }
+  const novice: IAutoMovieMotionHumanAuthoring.IPart = preparation(0);
+  const elite: IAutoMovieMotionHumanAuthoring.IPart = preparation(1);
+  const peak: number = contact + 0.2;
+  TestValidator.predicate(
+    "a bow uses the reported lead to start earlier without moving its peak",
+    elite.primitives[0]!.from < novice.primitives[0]!.from &&
+      nclose(elite.primitives[0]!.from, contact - elite.variations![0]!.value) &&
+      nclose(novice.primitives[0]!.from, contact - novice.variations![0]!.value) &&
+      nclose(written(elite, peak).pitch - entry.pitch, 30) &&
+      nclose(written(novice, peak).pitch - entry.pitch, 30),
   );
 
   const counter: IAutoMovieMotionHumanAuthoring.IPart =

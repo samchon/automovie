@@ -35,8 +35,8 @@ export namespace IAutoMovieMotionHumanDefault {
    *   depth below the hands and its feet's offset; how far behind the rear hand
    *   a monkey crawl hooks its feet; a descent's speed, and where and how wide
    *   its feet land.
-   * - `cover.*`: how far a peek's head crosses past a wall's end and how long
-   *   it holds there.
+   * - `cover.*`: a peek's exposure and hold, the gap from a sidled wall and a
+   *   window passage's clearance, deepest crouch, pitch and pace.
    * - `carry.ramp`, `carry.rolling`, `carry.boxWidth`, `carry.boxReach`,
    *   `carry.hipAhead`: how long a carried load's hold grows in, a pushed
    *   cart's rolling resistance, and where a box and a child on the hip are
@@ -60,6 +60,8 @@ export namespace IAutoMovieMotionHumanDefault {
    * - `trace.*`, `press.*`: a traced hand surface's rate and acceleration
    *   limits, and how long a pressed key is held down.
    * - `repeat.*`: a repeated stroke's speed.
+   * - `wipe.*`: the default number of wipes and the radius relative to the
+   *   performer's forearm length.
    * - `ride.*`: the share of the balance angle a carried body leans by against
    *   its carrier's horizontal acceleration.
    * - `weapon.*`, `strike.*`: a strike's contact dwell, the settling time of
@@ -111,6 +113,11 @@ export namespace IAutoMovieMotionHumanDefault {
     | "rope.stance"
     | "cover.exposure"
     | "cover.hold"
+    | "cover.offset"
+    | "cover.sillMargin"
+    | "cover.crouch"
+    | "cover.pitch"
+    | "cover.creep"
     | "carry.ramp"
     | "carry.rolling"
     | "carry.boxWidth"
@@ -166,6 +173,8 @@ export namespace IAutoMovieMotionHumanDefault {
     | "press.hold"
     | "press.string"
     | "repeat.speed"
+    | "wipe.count"
+    | "wipe.radiusShare"
     | "ride.leanShare"
     | "compress.limit"
     | "weapon.tail"

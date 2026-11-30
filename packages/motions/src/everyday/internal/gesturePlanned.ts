@@ -1,4 +1,3 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -13,9 +12,11 @@ import type {
   IAutoMovieMotionHumanEffort,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
@@ -25,6 +26,7 @@ import { motionHumanChannel as HumanChannels } from "../../compose/internal/moti
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import type { gesture } from "./gesture";
 import type { gestureAdmit } from "./gestureAdmit";
 import { gestureHands } from "./gestureHands";
 import { gestureJoints } from "./gestureJoints";
@@ -58,27 +60,24 @@ export function gesturePlanned(
     hands,
     shapes,
     input,
-    prepare,
-    stroke,
-    strokeEnd,
-    retractAt,
-    retract,
-    duration,
+    phases,
     events,
+    variations,
     window,
     base,
     direct,
     claimed,
   }: gesturePlanned.IScope = scope;
+  const duration: number = phases.duration;
+  const prepare: number = phases.at("strokeStart");
+  const strokeEnd: number = phases.at("strokeEnd");
+  const retractAt: number = phases.at("retract");
   function weight(t: number): number {
     return t < prepare
-      ? AutoMovieEngineMotionSampling.minimumJerkShare(t / prepare)
+      ? phases.share("prepare", "strokeStart", t)
       : t <= retractAt
         ? 1
-        : 1 -
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (t - retractAt) / retract,
-          );
+        : 1 - phases.share("retract", "end", t);
   }
 
   // A bow: the trunk pitched about the hips by the transport's share of its
@@ -107,7 +106,7 @@ export function gesturePlanned(
     const read: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2] =
       resolution ?? prepareHumanPoseResolution();
     const envelope: number = weight(t);
-    const u: number = Math.min(1, Math.max(0, (t - prepare) / stroke));
+    const u: number = phases.linear("strokeStart", "strokeEnd", t);
     let posture: IAutoMovieMotionHumanPosture = base.posture(
       t,
       undefined,
@@ -189,6 +188,7 @@ export function gesturePlanned(
   const planned: IAutoMovieMotionHumanActionPlan = {
     duration,
     events,
+    ...(variations.length === 0 ? {} : { variations }),
     ...HumanPhysics.declared(context.params, window),
     contacts: base.contacts,
 
@@ -368,40 +368,16 @@ export namespace gesturePlanned {
       resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
     ) => gestureStroke.IInput;
 
-    /*
-     * The preparation's seconds.
-     */
-    prepare: number;
-
-    /*
-     * The stroke's seconds.
-     */
-    stroke: number;
-
-    /*
-     * The stroke's end, seconds.
-     */
-    strokeEnd: number;
-
-    /*
-     * The retraction's start, seconds.
-     */
-    retractAt: number;
-
-    /*
-     * The retraction's seconds.
-     */
-    retract: number;
-
-    /*
-     * The gesture's seconds.
-     */
-    duration: number;
+    /* The shared clock for the base and the active gesture. */
+    phases: IAutoMovieMotionHumanPhases<gesture.Instant>;
 
     /*
      * The plan's events.
      */
     events: IAutoMovieMotionHumanActionPlan["events"];
+
+    /* The skill ranges read while preparing the free stroke. */
+    variations: readonly IAutoMovieMotionHumanVariation.IUse[];
 
     /*
      * The physical window.

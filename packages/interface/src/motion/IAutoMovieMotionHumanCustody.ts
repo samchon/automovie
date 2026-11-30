@@ -39,17 +39,17 @@ export namespace IAutoMovieMotionHumanCustody {
     type: "wear";
     /**
      * The site (a region), link (a bone) or point along a link (a ring a third
-     * of the way along a finger's proximal phalanx) it is worn on; a segment
-     * is worn on its link's bone.
+     * of the way along a finger's proximal phalanx) it is worn on; a segment is
+     * worn on its link's bone.
      */
     on:
       | IAutoMovieMotionFrameTarget.ISite
       | IAutoMovieMotionFrameTarget.ILink
       | IAutoMovieMotionFrameTarget.ISegment;
     /**
-     * The prop's frame in that frame; where the hand lays it when absent, with
-     * the hand's attitude chosen from the destination's normal
-     * (`place.upward`).
+     * Metres and rotation in the wear frame. With `IPlace.via`, the named
+     * socket takes this pose. Otherwise the prop's origin takes it. Omit to lay
+     * the prop against the wear site's outward normal.
      */
     offset?: IAutoMovieRigidTransform;
   }
@@ -145,10 +145,13 @@ export namespace IAutoMovieMotionHumanCustody {
     /** A slack tie kept after the placement; none when absent. */
     bond?: IBond;
     /**
-     * What the placed prop may move freely (a hat round the crown); fixed when
-     * absent.
+     * The prop's admitted rotation at placement. Use `preferred` to give the
+     * arm a preferred attitude while requiring only the contact point.
+     * Otherwise supply the geometric freedom, such as a hat's roll around the
+     * crown. When absent, a wear target without an offset leaves the roll about
+     * its normal free. Other targets use the preferred attitude.
      */
-    freedom?: IAutoMovieMotionContactFreedom;
+    freedom?: IAutoMovieMotionContactFreedom | "preferred";
     /**
      * The direction the prop arrives along, a unit vector in the destination's
      * frame; -Y (into the destination) when absent.
@@ -175,10 +178,42 @@ export namespace IAutoMovieMotionHumanCustody {
      * absent.
      */
     upright?: Instant;
+    /**
+     * Subjects the placing arm keeps clear of on its way to and from the
+     * destination. Use it to route a carrying arm around a partner or an
+     * obstacle. The arm clears its own body when absent.
+     */
+    keep?: IAutoMovieMotionHumanReach.IKeep;
+    /**
+     * The other hand on a live site of the held prop while it travels (a neck
+     * loop's other handle, a tray's far rim), with the freedom it keeps there,
+     * closing at its `from` and opening at its `to`; the placing hand alone
+     * when absent.
+     */
+    support?: ISupport<Instant>;
+    /**
+     * Goals of the held prop before its final approach, in clock order (a loop
+     * presented before the chest, then raised above the crown); the hand goes
+     * straight to the approach when absent. They join the final approach in one
+     * trajectory.
+     */
+    stages?: readonly IAutoMovieMotionHumanReach.Stage<Instant>[];
+    /**
+     * The body region the prop passes around on its final approach (the head a
+     * neck loop goes over). The prop's aperture, its widest declared opening,
+     * must be at least the region's breadth across the approach.
+     */
+    through?: IAutoMovieMotionFrameTarget.ISite;
     /** The instant the hand starts toward the destination. */
     from: Instant;
-    /** The instant the prop bears there and custody passes. */
+    /** The instant the prop bears there. */
     at: Instant;
+    /**
+     * The instant the hand lets go and custody passes, after holding the prop
+     * still at the destination from `at` (a jacket held open while the wearer
+     * threads the sleeves); `at` when absent.
+     */
+    until?: Instant;
     /** The instant the hand has opened and retracted. */
     to: Instant;
   }

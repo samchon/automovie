@@ -88,7 +88,9 @@ export namespace motionHumanStroke {
     events?: string;
     envelope?: "flat" | "sine2";
     base?: motionHumanReachCourse.Read;
-    reader: (goal: IAutoMovieMotionHumanEffectorGoal) => motionHumanReachCourse.Read;
+    reader: (
+      goal: IAutoMovieMotionHumanEffectorGoal,
+    ) => motionHumanReachCourse.Read;
     /* Where the defaults the stroke reads are reported (a trace's limits). */
     uses?: IAutoMovieMotionHumanDefault.IUse[];
   }
@@ -122,7 +124,8 @@ export namespace motionHumanStroke {
         kind: "parameter",
         axis: "count",
         value: props.count,
-        reason: "a repeated stroke makes a whole number of cycles, at least one",
+        reason:
+          "a repeated stroke makes a whole number of cycles, at least one",
         fix: "give a positive whole count",
       });
     if (!(props.until > props.at))
@@ -194,7 +197,8 @@ export namespace motionHumanStroke {
         kind: "parameter",
         axis: "count",
         value: props.count,
-        reason: "a repeated stroke makes a whole number of cycles, at least one",
+        reason:
+          "a repeated stroke makes a whole number of cycles, at least one",
         fix: "give a positive whole count",
       });
     if (!(props.until > props.at))
@@ -353,17 +357,24 @@ export namespace motionHumanStroke {
     props: IArm,
   ): IStroked {
     const timing: IClock =
-      props.stroke.type === "meeting" ? shared(props) : clock(context, props);
-    const read: motionHumanReachCourse.Read = strokeRead(context, props, timing);
+      props.stroke.type === "meeting" ||
+      (props.stroke.type === "aim" &&
+        props.stroke.mode === "centered" &&
+        !props.stroke.vary)
+        ? shared(props)
+        : clock(context, props);
+    const read: motionHumanReachCourse.Read = strokeRead(
+      context,
+      props,
+      timing,
+    );
     const events: { name: string; seconds: number }[] =
       props.events === undefined
         ? []
-        : decisive(props.stroke, timing).map(
-            (seconds: number, n: number) => ({
-              name: `${props.events}${n + 1}`,
-              seconds,
-            }),
-          );
+        : decisive(props.stroke, timing).map((seconds: number, n: number) => ({
+            name: `${props.events}${n + 1}`,
+            seconds,
+          }));
     return {
       hold: { from: props.at, to: props.until, read },
       events,
@@ -482,10 +493,12 @@ function strokeRead(
           context,
           { target: stroke.goal, seconds },
         );
-        const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          face.rotation,
-          { x: 0, y: 1, z: 0 },
-        );
+        const normal: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(face.rotation, {
+            x: 0,
+            y: 1,
+            z: 0,
+          });
         // Turning about r × n lifts the face off the goal along its normal.
         const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.cross(
@@ -501,7 +514,8 @@ function strokeRead(
         needed(props, stroke),
         stroke,
       );
-      const base: motionHumanReachCourse.Read = props.base ?? entry(context, sideOf(context, effector));
+      const base: motionHumanReachCourse.Read =
+        props.base ?? entry(context, sideOf(context, effector));
       const site: ILocal = local(context, effector, props.at);
       return (posture, seconds) => {
         const goal: IAutoMovieHumanLimbGoal = base(posture, seconds);
@@ -525,13 +539,74 @@ function strokeRead(
         needed(props, stroke),
         stroke,
       );
-      const base: motionHumanReachCourse.Read = props.base ?? entry(context, sideOf(context, effector));
+      const base: motionHumanReachCourse.Read =
+        props.base ?? entry(context, sideOf(context, effector));
       const point: ILocal = local(context, effector, props.at);
-      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(stroke.axis);
+      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        stroke.axis,
+      );
+      if (stroke.mode === "centered") {
+        if (!(stroke.span > 0 && stroke.span < 180))
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: "stroke.span",
+            value: stroke.span,
+            reason: "a centered sweep spans less than a half turn",
+            fix: "give a span between 0 and 180 degrees",
+          });
+        const fixed: IAutoMovieHumanLimbGoal | undefined =
+          props.base === undefined && stroke.target.type === "world"
+            ? aim(
+                base(context.entry.posture, props.at),
+                point,
+                axis,
+                stroke.target.transform.position,
+              )
+            : undefined;
+        return (posture, seconds) => {
+          const center: IAutoMovieHumanLimbGoal =
+            fixed ??
+            aim(
+              base(posture, seconds),
+              point,
+              axis,
+              AutoMovieMotionHumanFrame.at(context, {
+                target: stroke.target,
+                seconds,
+                before: () => posture,
+              }).position,
+            );
+          const cycle: motionHumanStroke.IAt = motionHumanStroke.at(
+            clock,
+            seconds,
+          );
+          const u: number = cycle.share;
+          // Fixed periods join a sine's velocities at the centre. Varied
+          // periods settle there so the adjacent cycles join without a jump.
+          const yaw: number = stroke.vary
+            ? u < 0.5
+              ? motionHumanStroke.swing(2 * u)
+              : -motionHumanStroke.swing(2 * u - 1)
+            : Math.sin(2 * Math.PI * u);
+          return turned(
+            center,
+            center.point,
+            { x: 0, y: 1, z: 0 },
+            (stroke.span / 2) * clock.amplitudes[cycle.cycle]! * yaw,
+          );
+        };
+      }
       return (posture, seconds) => {
         const goal: IAutoMovieHumanLimbGoal = base(posture, seconds);
-        const aimed = (target: IAutoMovieMotionFrameTarget): IAutoMovieHumanLimbGoal =>
-          aim(goal, point, axis, AutoMovieMotionHumanFrame.at(context, { target, seconds }).position);
+        const aimed = (
+          target: IAutoMovieMotionFrameTarget,
+        ): IAutoMovieHumanLimbGoal =>
+          aim(
+            goal,
+            point,
+            axis,
+            AutoMovieMotionHumanFrame.at(context, { target, seconds }).position,
+          );
         return motionHumanReachCourse.blend(
           aimed(stroke.between[0]),
           aimed(stroke.between[1]),
@@ -642,7 +717,8 @@ function strokeRead(
         kind: "parameter",
         axis: "stroke",
         value: stroke.type,
-        reason: "a joint stroke swings clinical angles, which no limb goal states",
+        reason:
+          "a joint stroke swings clinical angles, which no limb goal states",
         fix: "repeat it with AutoMovieMotionHumanRepeat.of, not as a reach stage",
       });
   }
@@ -723,7 +799,8 @@ function sideOf(
   context: IAutoMovieMotionHumanActionContext,
   effector: IAutoMovieMotionHumanEffector,
 ): AutoMovieHumanSide {
-  if (effector.type === "hand" || effector.type === "foot") return effector.side;
+  if (effector.type === "hand" || effector.type === "foot")
+    return effector.side;
   if (effector.type === "held") {
     if (context.entry.holds.left === effector.prop) return "left";
     if (context.entry.holds.right === effector.prop) return "right";
@@ -773,14 +850,17 @@ function framed(
   effector: IAutoMovieMotionHumanEffector,
 ): IAutoMovieMotionFrameTarget {
   if (effector.type === "held") {
-    if (effector.site === undefined) return { type: "held", prop: effector.prop };
+    if (effector.site === undefined)
+      return { type: "held", prop: effector.prop };
     const prop: IAutoMovieMotionHumanPropReader["prop"] = context.prop(
       effector.prop,
     ).prop;
     const name: string = effector.site;
     if (
       prop.points[name] === undefined &&
-      prop.affordances?.some((a: IAutoMovieAffordance): boolean => a.id === name) !== true
+      prop.affordances?.some(
+        (a: IAutoMovieAffordance): boolean => a.id === name,
+      ) !== true
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
@@ -798,9 +878,14 @@ function framed(
     );
     const site: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
       context,
-      { target: { type: "site", entity: effector.prop, site: name }, seconds: 0 },
+      {
+        target: { type: "site", entity: effector.prop, site: name },
+        seconds: 0,
+      },
     );
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(frame.rotation);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      frame.rotation,
+    );
     return {
       type: "offset",
       of: { type: "held", prop: effector.prop },
@@ -847,10 +932,13 @@ function line(
     target: framed(context, effector),
     seconds,
   }).position;
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: goal,
-    seconds,
-  });
+  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    context,
+    {
+      target: goal,
+      seconds,
+    },
+  );
   return AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(frame.rotation),
@@ -892,11 +980,16 @@ function local(
     target: { type: "link", link: `${sideOf(context, effector)}Hand` },
     seconds,
   });
-  const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: framed(context, effector),
-    seconds,
-  });
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(hand.rotation);
+  const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    context,
+    {
+      target: framed(context, effector),
+      seconds,
+    },
+  );
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    hand.rotation,
+  );
   return {
     position: AutoMovieEngineQuaternion.rotateVector(
       inverse,

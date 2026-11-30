@@ -38,6 +38,9 @@ const TRAVEL: number = 1e-12;
  * 5. `admit` passes these drives; it refuses a mirror drive from 1 s overlapping a
  *    hinge drive to 1.2469 s, offering from 1.247 s, the first's end rounded up
  *    to the millisecond, and a drive to 200 degrees, past the hinge's 100.
+ * 6. An action at 7 s driving the hinge through a minimum-jerk profile from 0 to
+ *    60 degrees over its seconds 0.5 to 1.5 writes from 7.5 to 8.5 s, reads 30
+ *    degrees at its midpoint (the profile's half share) and holds 60 after.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names clipped drives, the prop track and its leader, prepared writer identity, travel and posed-point reads, and the two admission refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Calls writer collection, state, point, pose and admission on a typed door fixture with actor drives and a prop track. It reads explicit windows and travel, checks prepared-array identity, tests through the reader, and observes `AutoMovieMotionHumanRefusal` fields for overlapping and out-of-range drives.
@@ -212,6 +215,47 @@ export async function test_motions_perform_object_writers(): Promise<void> {
       ],
     },
   ]);
+  // 6. A joint driven through a closed profile.
+  const profiled = await drivenDoorState([
+    {
+      start: 7,
+      end: 9,
+      duration: 2,
+      drives: [],
+      joints: [
+        {
+          joint: { type: "link", entity: "door", link: "hinge" },
+          profile: {
+            type: "minimum-jerk",
+            from: 0,
+            to: 60,
+            start: 0.5,
+            end: 1.5,
+          },
+        },
+      ],
+    },
+  ]);
+  const profiledWriters = HumanPerformanceObject.collect(
+    profiled.self,
+    profiled.door,
+  );
+  TestValidator.predicate(
+    "a profiled joint is a writer on its action's seconds, held after its end",
+    profiledWriters.length === 1 &&
+      profiledWriters[0]!.articulation === "hinge" &&
+      profiledWriters[0]!.from === 7.5 &&
+      profiledWriters[0]!.to === 8.5 &&
+      Math.abs(
+        HumanPerformanceObject.state(profiled.self, profiled.door, 8).hinge! -
+          30,
+      ) <= TRAVEL &&
+      Math.abs(
+        HumanPerformanceObject.state(profiled.self, profiled.door, 9.5).hinge! -
+          60,
+      ) <= TRAVEL,
+  );
+
   TestValidator.predicate(
     "overlapping and out-of-range drives",
     refused(

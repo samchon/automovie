@@ -92,7 +92,16 @@ export namespace IAutoMovieMotionHumanBallSport {
    * at the top of its rise beside the hip and pushes again, `count` times,
    * holding it after the last bounce. Each push's velocity is solved from where
    * the hand will take the ball back and the ball's restitution, so nothing of
-   * the flight is authored.
+   * the flight is authored. Enter with the ball in the chosen hand and put the
+   * dribble over a ground-level `walk` or `run`. A carrier on a raised or
+   * moving support is refused on `over`. The ball must be portable and have a
+   * spherical collider and restitution.
+   *
+   * The performer's skill changes the bounce period, the push duration and
+   * where beside the hip the hand places the ball. The seed varies each push's
+   * placement within the arm's reach. Repeating the same seeded action
+   * preserves each bounce. The plan names `push1`, `release1` and successive
+   * pairs through `count`, then `held` when the last rebound has been taken.
    */
   export interface IDribble {
     /**

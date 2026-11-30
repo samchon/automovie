@@ -73,17 +73,7 @@ export namespace AutoMovieMotionHumanOperateLaws {
    */
   export import operate = operateLaw;
 
-  /*
-   * A registered, stationary-base pour. Bring the held source above a fixed
-   * recipient, tip about its rim lip, transfer, right it and retreat. Register
-   * `pour` in `AutoMovieMotionHumanPerformance` and call `registered(pour.name, params)`.
-   * `flowStart` and `flowEnd` delimit the authored transfer cue.
-   * EPIC-KITCHENS-100 provides observational action context (Damen et al.,
-   * 2021, https://arxiv.org/abs/2006.13256). Angles and phase lengths here are
-   * staged inputs. The liquid query gives the volume cue for one action
-   * instance.
-   */
-  export import pour = pourLaw;
+  export const pour: typeof pourLaw = pourLaw;
 
   /*
    * A keyed contact sequence: digits of one hand or both pressing sites of a
@@ -256,30 +246,7 @@ export namespace AutoMovieMotionHumanOperateLaws {
    */
   export import typeText = typeTextLaw;
 
-  /*
-   * Wiping a table, counter or other level surface with the flat palm in
-   * circles, standing before it: a household task that the composed laws
-   * lacked, the palm's circling stroke on a work surface.
-   *
-   * The goal is the palm flat on the surface, circling its centre with a radius
-   * of a quarter of the forearm (provisional) `count` times. The hand comes to
-   * the surface in the aimed movement time (McIntosh et al. 2018), circles at a
-   * tool stroke's hand speed (`useTool.STROKE_SPEED`) with the palm on the
-   * surface throughout, and returns. A patch whose far side lies beyond the
-   * standing arm is leaned into (`AutoMovieMotionHumanLeanInto`): the trunk
-   * tips about the hips by the least pitch that keeps the wrist within the
-   * reach of an elbow kept at `ELBOW` degrees (`reach`); one still out of reach
-   * at the lean's limit is refused, since it is walked up to first. The
-   * preferred working height lies 200 to 250 mm below the elbow (Li, Chang and
-   * Zhang 2024, Sensors 24:7056); the law accepts any reachable height and the
-   * author places the surface. Events: the phrase's `ready` (palm down),
-   * `strokeStart`, `strokeEnd`, `relax` (palm lifted).
-   *
-   * Not yet: leaning on the counter with the free hand (Iwakiri et al. 2007), a
-   * held cloth as a prop, and the task sequences (dishwashing, laundry, bed
-   * making) that chain this with the grasp, affordance and bend laws.
-   */
-  export import wipe = wipeLaw;
+  export const wipe: typeof wipeLaw = wipeLaw;
 
   /*
    * A heavy load that is not carried moved by its two handles: a crate, a

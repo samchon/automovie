@@ -50,6 +50,8 @@ const HALF: IAutoMovieQuaternion = { x: 0, y: 0, z: 1, w: 0 };
  *    interior sample in shuffled order.
  * 4. At the same fixed stroke a novice's bowing elbow wanders by more than 5 mm
  *    from an elite's while both hands keep the same grip within 2 mm.
+ * 5. Both performers arrive and leave at the same scored instants. The
+ *    lower-skilled performer takes longer to lift the bow after the stroke.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases specify phases, string axes, held bow geometry and actual playback samples.
  * @evidence contracts/development/testing.md#behavioral-verification The schedule, string-side projection and grip solving are tested directly, including a fitted arm with a fixed instrument.
@@ -147,6 +149,16 @@ async function activeHair(): Promise<void> {
     "right",
     "grip",
   ).point;
+  // Stage the whole stroke within reach and clear of the right thigh.
+  const outwardX: number = Math.sign(
+    before.get("rightUpperArm")!.worldPosition.x -
+      before.get("hips")!.worldPosition.x,
+  );
+  const sounding: IAutoMovieVector3 = {
+    x: grip.x + 0.12 * outwardX,
+    y: grip.y + 0.16,
+    z: grip.z + 0.06,
+  };
   const along: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const outward: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const hair: IAutoMovieVector3 = bowViolinHairAxis(along, outward, "string1");
@@ -206,7 +218,7 @@ async function activeHair(): Promise<void> {
           subject: "violin",
           fixed: true,
           frame: {
-            position: grip,
+            position: sounding,
             rotation: AutoMovieEngineQuaternion.identity(),
           },
           points: {},
@@ -234,15 +246,19 @@ async function activeHair(): Promise<void> {
       ],
     });
   const plan: IAutoMovieMotionHumanActionPlan = bowViolin.plan(staged);
-  function instant(name: string): number {
+  function instant(
+    read: IAutoMovieMotionHumanActionPlan,
+    name: string,
+  ): number {
     return (
-      plan.events.find(
+      read.events.find(
         (event: IAutoMovieMotionEvent): boolean => event.name === name,
-      )!.share * plan.duration
+      )!.share * read.duration
     );
   }
-  const touch: number = instant("contact");
-  const release: number = instant("lift");
+  const touch: number = instant(plan, "contact");
+  const release: number = instant(plan, "lift");
+  const ending = JSON.stringify(plan.posture(release));
   for (const u of [1, 0.37, 0, 1]) {
     const seconds: number = touch + u * (release - touch);
     const bones: ReturnType<typeof poseBones> = poseBones(
@@ -269,9 +285,13 @@ async function activeHair(): Promise<void> {
     );
     TestValidator.predicate(
       `displayed hair on the string at ${u}`,
-      vclose(placed, grip, 0.002),
+      vclose(placed, sounding, 0.002),
     );
   }
+  TestValidator.predicate(
+    "the release pose repeats exactly after shuffled reads",
+    JSON.stringify(plan.posture(release)) === ending,
+  );
 
   // 4. Skill steadies the bowing elbow while the hand keeps its contact.
   function played(
@@ -314,5 +334,16 @@ async function activeHair(): Promise<void> {
   TestValidator.predicate(
     "the novice's elbow wanders where the elite's holds, on the same contact",
     apart > 0.005 && slip < 0.002,
+  );
+  TestValidator.predicate(
+    "proficiency times the lift after an unchanged 1.3 s scored stroke",
+    nclose(release - touch, 1.3, 1e-12) &&
+      [novice, elite].every(
+        (read: IAutoMovieMotionHumanActionPlan): boolean =>
+          nclose(instant(read, "contact"), touch, 1e-12) &&
+          nclose(instant(read, "lift"), release, 1e-12),
+      ) &&
+      novice.duration > elite.duration &&
+      elite.duration > release,
   );
 }

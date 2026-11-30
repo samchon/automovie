@@ -44,75 +44,87 @@ import { hoseTeam as hoseTeamLaw } from "../tasks/internal/hoseTeam";
  */
 export namespace AutoMovieMotionHumanFirefighting {
   /**
-   * Aim, squeeze and sweep an extinguisher whose pin is already pulled: the A,
-   * S and S of OSHA's PASS (pull, aim, squeeze, sweep; Portable fire
-   * extinguishers,
-   * https://osha.gov/etools/evacuation-plans-procedures/emergency-standards/portable-extinguishers/use).
-   * Register as `extinguish`; the chain's `pass` pulls the pin first.
+   * Aims and sweeps a held extinguisher while the holding index works its
+   * lever. Register as `extinguish` after pulling the pin. Use the chain's
+   * `pass` when the same sequence should pull it first. The actions follow
+   * OSHA's PASS sequence for a portable extinguisher.
    *
-   * The extinguisher rides the hand on its `handle`, so its `nozzle` lies at a
-   * fixed lever from the wrist. The wrist stays where it is and turns the least
-   * that points the nozzle's discharge at the fire's base (the aim), then
-   * sweeps that aim side to side about the vertical through the wrist, `span`
-   * degrees in all, `sweeps` times, while the holding hand's index finger
-   * squeezes the `lever` down on its `leverTip` and holds it. The aim is
-   * reached over `AIM` seconds and released over another, the lever let go as
-   * the sweeps end. Events: `strokeStart` as the squeeze begins, `strokeEnd` as
-   * the sweeps end.
+   * Name a held `prop` with `pin`, `lever`, `leverTip` and `nozzle` sites.
+   * Stage the index on `leverTip`, which rides the lever. The nozzle's +Y aims
+   * at `target` as read at entry. Each cycle starts at that heading, turns to
+   * both sides about world up through the wrist and returns to the centre.
+   * `sweeps` rounds to a positive whole count and defaults to 3. `span` is the
+   * full yaw in (0, 180) degrees. An explicit span takes equal full cycles.
+   * When omitted, skill and seed vary the periods and can shorten the yaw
+   * within the nominal 40-degree span.
    *
-   * Refusals: a hand that does not hold the extinguisher, a pin still in (the
-   * lever is locked until it is pulled), an extinguisher without its lever, pin
-   * or nozzle, and a non-positive sweep count or span.
+   * At unit tempo the lever reaches full travel at `strokeStart` (0.5 s), holds
+   * that travel over `sweeps` cycles of 1.2 s and begins to return at
+   * `strokeEnd`. The release takes 0.15 s. The arm returns by the end of a 0.5
+   * s withdrawal. These times are staging values. The hand keeps the
+   * extinguisher through the cut.
+   *
+   * `parameter` on `sweeps` asks for a positive count or legal span.
+   * `parameter` on `prop` for a locked lever asks to pull the pin first. An
+   * `affordance` refusal identifies a missing hold or site. Supply the named
+   * sites and take the extinguisher before the act.
    */
   export const extinguish: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFirefight.IExtinguish> =
     extinguishLaw;
 
   /**
-   * One member of a two-member hose team holding a charged line against its
-   * nozzle reaction. Register as `hoseLine`.
+   * Works one role of a two-member hose team. Register as `hoseLine`.
+   * Use `hoseTeam` to stage the advance before the roles work the line.
+   * Both members keep their entry supports and lean toward the work against
+   * an equal share of the nozzle reaction. The force follows the IFSTA
+   * fog-nozzle formula for a 150 gpm stream at 100 psi.
    *
-   * The nozzle operator holds the line by its `nozzle` grip (taken up before);
-   * the free hand swings the nozzle's `bail` open and keeps it there
-   * (`workHeldPush`), while the holding wrist turns the stream's `tip` onto the
-   * target and sweeps it side to side, as `extinguish` sweeps its horn. The
-   * backup member, behind, grips the line at their `grip` with both hands
-   * without carrying it, each a power grip from above sharing the grip's
-   * length, the hand reaching across the body ahead: the hands follow that grip
-   * where the operator's hold puts the line at each second. The line bends at
-   * the operator's hold (its `flex`) against the sweep, so the run behind the
-   * nozzle stays put and the backup's grip barely moves. Both members lean into
-   * the reaction: the stream pushes the line back with `REACTION` newtons,
-   * which the team shares, so each member's trunk tips forward by
-   * `atan(REACTION / 2 / (m g))` over the feet, the lean that brings the body's
-   * weight to balance its share. `advance` is walked by the team before
-   * (`AutoMovieMotionHumanFirefighting.hoseTeam`); here the members stand.
-   * Events: `strokeStart` as the stream opens, `strokeEnd` as it shuts.
+   * In the `nozzle` role, take the line first and free the other hand to
+   * work `bailTip`. Give a `target`, a `tip` site that discharges along its
+   * +Y, and a `bail` with its travel. The free hand opens the bail by
+   * `strokeStart`. The holding arm sweeps across the target and keeps
+   * custody. The nominal span is 30 degrees about world up through the
+   * performer. Skill and seed can shorten it or repartition sweep time.
+   * Close the bail in a following action.
    *
-   * Refusals: an operator without a target or not holding the line, a line
-   * without the named grip, bail or tip, and a grip beyond the arm.
+   * In the `backup` role, name a `grip` handle long enough for both hands.
+   * They share its length and make one occupancy claim from `strokeStart`
+   * to `strokeEnd`, when both release. The line stays with its operator.
+   * `sweeps` is a positive whole count, 3 by default. The staging times at
+   * unit tempo are 0.6 s to set, 1.2 s per sweep and 0.6 s to finish.
+   * `advance`, in metres, is used by `hoseTeam` only.
+   *
+   * For `parameter` on `target` or `sweeps`, supply the target or a legal
+   * count. For an `affordance` refusal, check the hold and the named sites.
+   * For a `reach` refusal, stage the line where both hands can reach their
+   * contacts from the entry posture.
    */
   export const hoseLine: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFirefight.IHoseLine> =
     hoseLineLaw;
 
   /**
-   * Beat flames on a lying partner with a held cloth: a wet sack or a flapper
-   * brought down flat on the burning region again and again, smothering it.
-   * Register as `beatFlames`.
+   * Beats a held cloth over a lying partner. Register as `beatFlames` for a
+   * cloth that stays in the same hand through the action. Use `extinguish` or
+   * `hoseLine` when using a discharge nozzle instead.
    *
-   * The cloth rides the hand that holds it, so its working `face` lies at a
-   * fixed lever from the wrist; the wrist holds the attitude that lays the face
-   * flat on the region, its normal turned the least way from where the hand
-   * held it against the region's, and brings the face down to `CLEAR` above the
-   * region's surface along its outward normal, then raises it `RAISE` above and
-   * back down, `count` times on a `BEAT` each, reaching the first in the
-   * transport movement time. The region is read where the partner lies at the
-   * start. Events: `strokeStart` at the first beat, `strokeEnd` after the
-   * last.
+   * Name the held `prop` with a `face` site and the `partner` and `region` it
+   * works over. The region's frame is read at entry. The face comes down flat
+   * to 0.02 m along the region's outward normal. It starts and ends the strokes
+   * 0.30 m above that point in world up. `count` rounds to a whole stroke and
+   * defaults to 4. The nominal period is 0.6 s per stroke at unit tempo. These
+   * are staging dimensions and times. The arm can recruit a lean while the base
+   * keeps its supports.
    *
-   * The trunk leans in over the partner as far as the beats need
-   * (`HumanTrunkPose`). Refusals: a hand that does not hold the cloth, a cloth
-   * without a `face`, a non-positive whole count, and a region beyond the arm
-   * at every hinge the hips' range allows.
+   * `strokeStart` is the decisive event. `strokeEnd` opens the return to the
+   * entry arm pose. Skill times the approach and return. In multi-stroke
+   * actions skill and seed can shorten free raises and redistribute time
+   * between interior strokes within their overall window. They keep each
+   * stroke's lower goal and the final grip.
+   *
+   * Refuses `parameter` on `count` when it rounds below 1. Give at least one
+   * stroke. For an `affordance` refusal, take the cloth before this action and
+   * give it a `face` site. For a `reach` refusal, bring the performer closer or
+   * stage their entry closer to the region's height.
    */
   export const beatFlames: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFirefight.IBeatFlames> =
     beatFlamesLaw;

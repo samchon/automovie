@@ -5,13 +5,15 @@ import type {
   IAutoMovieMotionHumanWipe,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanOperate,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import { wipe } from "../../../../../packages/motions/src/tasks/internal/wipe";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -32,6 +34,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *    the two passes differ, each on its own rim.
  * 4. A count that is not a whole number of at least 1 is refused with
  *    `parameter` on `count`, whatever the seed.
+ * 5. The plan reports the radius and speed it reads from the shared defaults.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the events, the palm's place on the surface and the circle, the seeds and the refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the law through its public plan and reads the palm off the plan's posture by forward kinematics.
@@ -47,7 +50,7 @@ export async function test_motions_tasks_wipe(): Promise<void> {
     count: 2,
   };
   function planned(seed: string, count?: number): IAutoMovieMotionHumanActionPlan {
-    return wipe.plan(
+    return AutoMovieMotionHumanOperate.wipe.plan(
       motionActionContext(
         body,
         { ...params, ...(count === undefined ? {} : { count }) },
@@ -71,6 +74,12 @@ export async function test_motions_tasks_wipe(): Promise<void> {
     ).point;
   }
   const plan: IAutoMovieMotionHumanActionPlan = planned("unit");
+  TestValidator.predicate(
+    "the plan reports the radius share and pace used for the wipe",
+    ["wipe.radiusShare", "repeat.speed"].every((key) =>
+      plan.defaults?.some((entry) => entry.key === key),
+    ),
+  );
   TestValidator.predicate(
     "the palm lands as ready and strokeStart and lifts as strokeEnd and relax",
     at(plan, "ready") === at(plan, "strokeStart") &&

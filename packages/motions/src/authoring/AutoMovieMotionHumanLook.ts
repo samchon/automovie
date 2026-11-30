@@ -59,9 +59,21 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
  * target while the head catches up, as the vestibulo-ocular reflex does.
  *
  * Use it for where a performer looks, for the head's own roll, and for
- * pointing a bone's or a held prop's axis at a target (`aim`). A twist of the
- * trunk with no target is `AutoMovieMotionHumanTrunk.turn`'s. Skill and seed
- * change nothing here: the timings follow the shift's amplitude.
+ * pointing a bone's or a held prop's axis at a target (`aim`). Use
+ * `AutoMovieMotionHumanTrunk.turn` for a twist with no target. Proficiency
+ * sets the quiet-eye duration when `at` prepares a movement, and proficiency
+ * and seed can choose the roll when `tilt` has a range.
+ *
+ * The example looks at a partner's face for the whole act; the gaze follows
+ * the face as the partner moves, since another performer's site is read live.
+ *
+ * @example
+ *   const gaze = AutoMovieMotionHumanLook.at(context, {
+ *     phases,
+ *     from: "start",
+ *     to: "end",
+ *     target: { type: "site", entity: "partner", site: "face" },
+ *   });
  */
 export namespace AutoMovieMotionHumanLook {
   /**
@@ -343,15 +355,20 @@ export namespace AutoMovieMotionHumanLook {
    *
    * Use it for a quizzical or listening tilt, alone or over a look from `at`; a
    * lean of the whole trunk to the side is `AutoMovieMotionHumanTrunk.lean`.
-   * `roll` is in degrees, positive toward the performer's left shoulder; the
-   * cervical range bounds it, about 45 degrees either way. Skill and seed
-   * change nothing here.
+   * `roll` is in degrees, positive toward the performer's left shoulder. It
+   * adds to the entry pose and any earlier look. Choose a number or a range
+   * whose full bounds keep that combined pose within the rig's cervical
+   * limits. For a free tilt, pass a measured range in degrees to choose the
+   * roll by proficiency and optional seeded scatter. The variation owner
+   * reads it once, before pose sampling. A number fixes the added roll for
+   * every actor.
    *
    * The part is one `layer`-stage modifier on the head, named `look.tilt` with
    * its window's instants, so it adds to a look's aim; its influence weighs the
-   * roll. It claims no channel, reports no defaults and emits no events.
+   * roll. It claims no channel, reads no defaults and emits no events. A
+   * range contributes one variation report with its key and chosen roll.
    *
-   * @param _context The occurrence's context, which a roll does not read.
+   * @param context The occurrence's proficiency and variation streams.
    * @param props The phases, the window and the roll.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as the phases' influence
@@ -361,14 +378,20 @@ export namespace AutoMovieMotionHumanLook {
    *   1).
    */
   export function tilt<Instant extends string>(
-    _context: IAutoMovieMotionHumanActionContext,
+    context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLook.ITilt<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
+    const roll: number | IAutoMovieMotionHumanVariation.IQuantified =
+      typeof props.roll === "number"
+        ? props.roll
+        : AutoMovieMotionHumanVariation.quantity(context, { range: props.roll });
     // The side bend is about each cervical joint's +Z, negative toward the
     // performer's left (`AutoMovieEngineHumanoidJointAxes`), so a roll to the
     // left is a negative abduction.
-    const added: IAutoMovieMotionHumanJoints.Angles =
-      AutoMovieMotionHumanHead.share(1, -props.roll);
+    const added: IAutoMovieMotionHumanJoints.Angles = AutoMovieMotionHumanHead.share(
+      1,
+      -(typeof roll === "number" ? roll : roll.value),
+    );
     const modifier: IAutoMovieMotionHumanModifier = {
       name: `look.tilt ${props.from}-${props.to}`,
       stage: "layer",
@@ -398,6 +421,7 @@ export namespace AutoMovieMotionHumanLook {
       defaults: [],
       leans: [],
       attachments: [],
+      ...(typeof roll === "number" ? {} : { variations: [roll.use] }),
     };
   }
 

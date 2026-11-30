@@ -39,15 +39,14 @@ import { qclose } from "../../internal/qclose";
  * 2. The cruise is trotted, and there the root lies `bob * withers / 2 * (1 -
  *    cos(4 pi phase))` below the course's placement, `phase` the published
  *    stride clock's share.
- * 3. Standing at the start, the root is the course's placement and the neck at
- *    rest.
+ * 3. Standing at the start, the root is the course's placement and the neck and
+ *    the tail at rest; accelerating away, the tail swings off its carriage.
  * 4. A swinging hoof rises above the ground.
  * 5. Before the plan's start it holds its first pose, and after its end its last.
  * 6. The same props give the same poses twice, and reads forward, backward and
  *    shuffled agree.
- * 7. An entity without a limb's effector refuses on `entity.effectors`, a neck
- *    the rig lacks on `neck`, and a chain link off a spherical joint on
- *    `entity.rig`.
+ * 7. Missing or incompatible joints refuse on their input axes. The neck and tail
+ *    cannot compete with planting or each other.
  * 8. Cantering a 10 m left-hand circle at 5 m/s with `lean`, the body rolls by
  *    `atan(v² κ / g)` about its long axis, and every planted hoof stays put.
  *
@@ -64,7 +63,10 @@ export function test_motions_legged_move(): void {
     AutoMovieEngineEntity.prepare(entity);
   const rest: IAutoMovieEntity.IPosed<AutoMovieQuadrupedLink, string> =
     prepared.pose({
-      root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      root: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
       links: {},
       travels: {},
     });
@@ -89,6 +91,7 @@ export function test_motions_legged_move(): void {
     course,
     entity,
     neck: "neck",
+    tail: "tail",
   };
   const moved: IAutoMovieMotionLegged.IMoved<
     AutoMovieArchetypeQuadrupedGait.Gait,
@@ -126,9 +129,9 @@ export function test_motions_legged_move(): void {
     "the cruise is trotted",
     cruising.every(
       (t: number): boolean =>
-        moved.footfalls.strides.filter(
-          (s: IAutoMovieMotionLegged.IStride): boolean => s.start <= t,
-        ).at(-1)!.gait === "trot",
+        moved.footfalls.strides
+          .filter((s: IAutoMovieMotionLegged.IStride): boolean => s.start <= t)
+          .at(-1)!.gait === "trot",
     ),
   );
   // The bob's sink below the course's placement at a second of the cruise.
@@ -179,16 +182,38 @@ export function test_motions_legged_move(): void {
     "standing, the neck is at rest",
     qclose(standing.links.neck!, { x: 0, y: 0, z: 0, w: 1 }, 1e-12),
   );
+  TestValidator.predicate(
+    "standing, the tail hangs at rest",
+    qclose(standing.links.tail!, { x: 0, y: 0, z: 0, w: 1 }, 1e-9),
+  );
+  // Accelerating at 1 m/s² from the stand, the tail swings off its rigid
+  // carriage: a driven damped pendulum leaves rest.
+  const swung: number = Math.max(
+    ...[0.5, 1, 1.5, 2].map((t: number): number =>
+      AutoMovieEngineQuaternion.angle(plan.pose(plan.from + t).links.tail!, {
+        x: 0,
+        y: 0,
+        z: 0,
+        w: 1,
+      }),
+    ),
+  );
+  TestValidator.predicate(
+    `accelerating, the tail swings behind its carriage (${swung})`,
+    swung > 0,
+  );
 
   // 4. A swing rises.
   const swing: IAutoMovieMotionLegged.IStance = moved.footfalls.stances.find(
     (s: IAutoMovieMotionLegged.IStance): boolean =>
       s.effector === "leftFore" && s.start > plan.from + 2,
   )!;
-  const before: IAutoMovieMotionLegged.IStance = moved.footfalls.stances.filter(
-    (s: IAutoMovieMotionLegged.IStance): boolean =>
-      s.effector === "leftFore" && s.end <= swing.start,
-  ).at(-1)!;
+  const before: IAutoMovieMotionLegged.IStance = moved.footfalls.stances
+    .filter(
+      (s: IAutoMovieMotionLegged.IStance): boolean =>
+        s.effector === "leftFore" && s.end <= swing.start,
+    )
+    .at(-1)!;
   TestValidator.predicate(
     "a swinging hoof rises above the ground",
     sole((before.end + swing.start) / 2, "leftFore").y > reach,
@@ -209,7 +234,8 @@ export function test_motions_legged_move(): void {
   // 6. Determinism.
   const seconds: number[] = Array.from(
     { length: 24 },
-    (_: unknown, k: number): number => plan.from + (k * (plan.to - plan.from)) / 23,
+    (_: unknown, k: number): number =>
+      plan.from + (k * (plan.to - plan.from)) / 23,
   );
   const again: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> =
     move(props).plan;
@@ -268,6 +294,35 @@ export function test_motions_legged_move(): void {
     "neck",
   );
   TestValidator.equals(
+    "a neck driven by a planted limb",
+    axis({ neck: "leftHindFemur" }),
+    "neck",
+  );
+  TestValidator.equals(
+    "a tail on the same joint as the neck",
+    axis({ tail: "neck" }),
+    "tail",
+  );
+  TestValidator.equals(
+    "a tail that would turn the roots of planted limbs",
+    axis({ tail: "hindquarters" }),
+    "tail",
+  );
+  TestValidator.equals(
+    "a tail without its own body centre",
+    axis({
+      entity: {
+        ...entity,
+        bodies: entity.bodies.filter(
+          (
+            body: IAutoMovieEntity<AutoMovieQuadrupedLink>["bodies"][number],
+          ): boolean => body.link !== "tail",
+        ),
+      },
+    }),
+    "tail",
+  );
+  TestValidator.equals(
     "a chain link off a spherical joint",
     axis({
       entity: {
@@ -305,8 +360,7 @@ export function test_motions_legged_move(): void {
   > = move({ ...props, course: circled.plan, lean: true });
   // The steady-turn balance, degrees: atan(v² κ / g) with standard gravity
   // 9.80665 m/s² (3rd CGPM, 1901), toward the inside, about the long axis.
-  const balance: number =
-    (Math.atan((5 * 5) / 10 / 9.80665) * 180) / Math.PI;
+  const balance: number = (Math.atan((5 * 5) / 10 / 9.80665) * 180) / Math.PI;
   const midway: number = (leaning.plan.from + leaning.plan.to) / 2;
   TestValidator.predicate(
     "on the circle the body leans by the steady-turn balance",

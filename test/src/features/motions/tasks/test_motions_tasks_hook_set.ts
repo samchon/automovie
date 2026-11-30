@@ -28,18 +28,19 @@ import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
 /**
- * A hook set turns the held rod about the hand's grip, its tip rising by the
+ * A hook set turns the held rod about the holding elbow, its tip rising by the
  * angle in the authored time, then holds the set a beat.
  *
  * On an m-average performer holding a rod in the right hand before the hip, the
  * elbow flexed, its grip at the rod's origin, the rod's frame read as the
  * hand's displayed grip frame times the hold's offset:
  *
- * 1. Set 60 degrees over 0.5 s, the act lasts 0.8 s (the lift and the 0.3 s
- *    hold), `set` at 0.625 of it and `relax` at its end.
+ * 1. Set 60 degrees over 0.5 s, the act lasts 0.8 s (the lift and the 0.3 s hold),
+ *    `set` at 0.625 of it and `relax` at its end.
  * 2. At `set` the rod's +Y is turned 60 degrees from where it lay about the
- *    horizontal axis square to it, toward up, within 3 degrees; the grip stays
- *    where it was within 10 mm.
+ *    horizontal axis square to it, toward up, within 3 degrees; the grip has
+ *    risen on its arc about the elbow, its distance from the elbow kept within
+ *    10 mm.
  * 3. The hand keeps the rod after the act.
  * 4. A lift of 100 degrees refuses on `angle`; a lift of no time refuses on
  *    `duration`.
@@ -57,8 +58,14 @@ export async function test_motions_tasks_hook_set(): Promise<void> {
     { prop: "rod", seconds: 0 },
   )!.offset;
   const plan: IAutoMovieMotionHumanActionPlan = hookSet.plan(context);
-  TestValidator.predicate("lasts the lift and the hold", nclose(plan.duration, 0.8, 1e-9));
-  TestValidator.predicate("set at 0.625", nclose(share(plan, "set"), 0.625, 1e-9));
+  TestValidator.predicate(
+    "lasts the lift and the hold",
+    nclose(plan.duration, 0.8, 1e-9),
+  );
+  TestValidator.predicate(
+    "set at 0.625",
+    nclose(share(plan, "set"), 0.625, 1e-9),
+  );
   TestValidator.equals("relax at the end", share(plan, "relax"), 1);
 
   const entered: IAutoMovieRigidTransform = shown(body, plan, offset, 0);
@@ -79,11 +86,22 @@ export async function test_motions_tasks_hook_set(): Promise<void> {
     "the tip raised 60 degrees at the set",
     degrees(along(set.rotation), raised) < 3,
   );
+  // The forearm turns about the elbow, so the grip keeps its distance from
+  // the elbow as it rises.
+  const elbow: IAutoMovieVector3 = poseBones(
+    body,
+    resolveHumanPosture(body, plan.posture(0)),
+  ).get("rightLowerArm")!.worldPosition;
   TestValidator.predicate(
-    "the grip kept",
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(set.position, entered.position),
-    ) < 0.01,
+    "the grip turns about the elbow",
+    Math.abs(
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(set.position, elbow),
+      ) -
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(entered.position, elbow),
+        ),
+    ) < 0.01 && set.position.y > entered.position.y,
   );
   TestValidator.predicate("rises toward up", along(set.rotation).y > lay.y);
   TestValidator.predicate(
@@ -130,6 +148,14 @@ function contextFor(
       },
     },
   };
+  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { posture },
+  );
+  const wrist: IAutoMovieQuaternion = poseBones(body, entry.entry.pose).get(
+    "rightHand",
+  )!.worldRotation;
   return motionActionContext(body, params, {
     posture,
     props: [rod()],
@@ -137,14 +163,17 @@ function contextFor(
     carried: {
       right: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AHEAD,
+        rotation: AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(wrist),
+          AHEAD,
+        ),
       },
     },
   });
 }
 
 /*
- * The rod's turn in the hand: its +Y laid onto the hand's +Z.
+ * The rod's staged world turn: its +Y laid along the world +Z.
  */
 const AHEAD: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
   { x: 1, y: 0, z: 0 },
@@ -161,8 +190,16 @@ function shown(
   offset: IAutoMovieRigidTransform,
   seconds: number,
 ): IAutoMovieRigidTransform {
-  const bones = poseBones(body, resolveHumanPosture(body, plan.posture(seconds)));
-  const grip: IAutoMovieVector3 = HumanHand.frame(body, bones, "right", "grip").point;
+  const bones = poseBones(
+    body,
+    resolveHumanPosture(body, plan.posture(seconds)),
+  );
+  const grip: IAutoMovieVector3 = HumanHand.frame(
+    body,
+    bones,
+    "right",
+    "grip",
+  ).point;
   const hand: IAutoMovieQuaternion = bones.get("rightHand")!.worldRotation;
   return {
     position: AutoMovieEngineVector3.add(

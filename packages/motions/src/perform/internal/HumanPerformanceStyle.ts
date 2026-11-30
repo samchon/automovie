@@ -1,5 +1,6 @@
 import type {
   AutoMovieMotionHumanActionKey,
+  IAutoMovieMotionHumanEffort,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanStyle,
@@ -30,11 +31,17 @@ export namespace HumanPerformanceStyle {
       if (reach.type !== "applied") continue;
       out ??= { ...resolved };
       if (reach.preference === "armSwing") out.armSwing = style.armSwing;
-      else
-        out.effort = {
-          ...style.effort,
+      else {
+        const effort: IAutoMovieMotionHumanEffort.IEffort = {
           ...(resolved as IEffortParams).effort,
         };
+        for (const factor of FACTORS) {
+          const preference: number | undefined = style.effort?.[factor];
+          if (preference !== undefined && effort[factor] === undefined)
+            effort[factor] = preference;
+        }
+        out.effort = effort;
+      }
     }
     return out ?? resolved;
   }
@@ -56,12 +63,16 @@ export namespace HumanPerformanceStyle {
             : { type: "inactive", preference: "armSwing", reason: "explicit" }
           : { type: "inactive", preference: "armSwing", reason: "unsupported" },
       );
-    if (style.effort !== undefined)
+    const effort: IAutoMovieMotionHumanStyle.IEffort | undefined = style.effort;
+    if (
+      effort !== undefined &&
+      FACTORS.some((factor): boolean => effort[factor] !== undefined)
+    )
       out.push(
         family === "gesture"
           ? FACTORS.some(
               (factor: keyof IAutoMovieMotionHumanStyle.IEffort): boolean =>
-                style.effort![factor] !== undefined &&
+                effort[factor] !== undefined &&
                 (resolved as IEffortParams).effort?.[factor] === undefined,
             )
             ? { type: "applied", preference: "effort" }
@@ -111,5 +122,5 @@ interface IGaitParams {
  * The gesture control a style fills.
  */
 interface IEffortParams {
-  effort?: IAutoMovieMotionHumanStyle.IEffort;
+  effort?: IAutoMovieMotionHumanEffort.IEffort;
 }

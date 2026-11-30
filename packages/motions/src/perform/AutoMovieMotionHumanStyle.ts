@@ -10,7 +10,9 @@ import { HumanPerformanceStyle } from "./internal/HumanPerformanceStyle";
  *
  * A performance applies `IAutoMovieMotionHumanPerformer.style` the same way
  * when it places the action: a preference fills its family's own free control
- * only where the action's parameters leave it unset.
+ * only where the action's parameters leave it unset. The report describes the
+ * action's parameters. The law governs how those parameters affect the channels
+ * available at entry.
  *
  * @example
  *   // A loose, free-flowing character, practiced at walking only.
@@ -21,7 +23,7 @@ import { HumanPerformanceStyle } from "./internal/HumanPerformanceStyle";
  *     yaw: 0,
  *     proficiency: { level: "amateur" },
  *     skills: { walk: { level: "elite" } },
- *     style: { armSwing: 1.6, effort: { flow: -0.5 } },
+ *     style: { seed: "mara", armSwing: 1.6, effort: { flow: -0.5 } },
  *   };
  *   AutoMovieMotionHumanStyle.reaches(
  *     "walk",
@@ -44,8 +46,11 @@ export namespace AutoMovieMotionHumanStyle {
    *   row belongs to.
    * @param params The action's parameters as authored, after a row's fixed
    *   values.
-   * @param style The performer's style.
+   * @param style The performer's style. Its seed affects variation draws and
+   *   has no entry in this report.
    * @returns One entry per stated preference, `armSwing` before `effort`.
+   *   `effort` applies if at least one of its stated factors fills an unset
+   *   action factor. An Effort with no stated factors has no entry.
    */
   export function reaches(
     family: AutoMovieMotionHumanActionKey,

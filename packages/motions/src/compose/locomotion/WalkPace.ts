@@ -32,11 +32,10 @@ import type { IAutoMovieMotionHumanWalkPace } from "@automovie/interface";
  * so the longer ramp does not quicken the cruise, and a plan too short for both
  * ramps shrinks them in proportion.
  *
- * A walk whose way is set from outside (`IProps.travel`, a cadenced station)
- * keeps the asked period and as many steps as the way takes to be gone, and its
- * pelvis is where the way says: each step is then as long as the way gone in
- * it, as a drilled soldier keeps his place at a called cadence by the length of
- * his step.
+ * A called walk keeps its asked period through the opening and adds steps if
+ * it needs them to reach the destination. A cadenced station also supplies
+ * the pelvis path itself (`IProps.travel`), so each step is as long as the
+ * path goes in that time.
  */
 export class WalkPace {
   /*
@@ -199,12 +198,13 @@ export class WalkPace {
     // period error by about 1 / (2n), a quarter at two steps; the passes run
     // until the period moves by less than `SETTLED`, `PASSES` bounding them.
     // A fixed-cadence way or an unchanged base period has no next iterate.
-    const fixedCadence: boolean = props.travel !== undefined;
+    const fixedCadence: boolean =
+      props.travel !== undefined || props.called === true;
     let T: number = base;
     let accel: number = 0;
     let excess: number = 0;
     for (let k: number = 0; k < WalkPace.PASSES; k++) {
-      // A way set from outside keeps the asked period: its pelvis does not ramp by itself.
+      // When the cadence is called or the path is set, keep the asked period.
       const was: number = T;
       T = base + (fixedCadence ? 0 : excess / (2 * n));
       const first: number = opening(T);
@@ -259,7 +259,12 @@ export class WalkPace {
     // Both speed ramps integrate to half their duration. Solve the
     // remaining departure duration from D = v (last - (accel + decel)/2)
     // with v = step/T, respecting the opening leg's existing reach bound.
-    if (!fixedCadence && props.share < 1 && props.distance > floor && n > 2)
+    if (
+      props.travel === undefined &&
+      props.share < 1 &&
+      props.distance > floor &&
+      n > 2
+    )
       accel = Math.max(
         accel,
         2 * (this.last - (props.distance * T) / props.longest) - decel,
@@ -272,7 +277,7 @@ export class WalkPace {
     // the ramp up then covers v0 accel / 2 beyond its smooth step's half,
     // so D = v (last - (accel + decel) / 2) + v0 accel / 2.
     this.entry =
-      fixedCadence || props.distance <= floor
+      props.travel !== undefined || props.distance <= floor
         ? 0
         : Math.max(0, props.entrySpeed ?? 0);
     this.speed =

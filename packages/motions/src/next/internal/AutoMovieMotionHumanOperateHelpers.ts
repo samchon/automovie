@@ -112,13 +112,15 @@ export namespace AutoMovieMotionHumanOperateHelpers {
     zipLaw;
 
   /*
-   * Set the hook. The hand holding the rod turns it about the grip, the tip
-   * rising by the authored angle on a minimum-jerk course in the authored time
-   * (a sharp lift), about the horizontal axis square to the rod; the grip stays
-   * where it is, so the rod turns in the hand's own rotation and the arm
-   * follows the hand's goal. The set is held a beat. A rod not held, a lift
-   * outside 0 to `LIFT` or a time of no length is refused; a grip the arm
-   * cannot keep is refused by the reach check.
+   * Sets a fishing hook by lifting the held rod about the holding arm's elbow.
+   * `set` ends the authored lift and `relax` follows a provisional 0.3 s hold.
+   * The rod stays in the same grip. Skill and seed leave the lift's time and
+   * angle unchanged.
+   *
+   * Give `angle` from 0 to 90 degrees and `duration` of at least 0.001 s.
+   * The hand defaults to the right if it holds the rod, else the left. Take
+   * the rod first for an `affordance` refusal on `prop`. Reduce the angle or
+   * change the entry position if the arm cannot keep its grip through the set.
    */
   export const hookSet: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHookSet> =
     hookSetLaw;

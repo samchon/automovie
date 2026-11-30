@@ -2,12 +2,14 @@ import type { IAutoMovieMotionFixture } from "@automovie/interface";
 
 import { fixtureConveyor } from "./internal/fixtureConveyor";
 import { fixtureElevator } from "./internal/fixtureElevator";
+import { fixtureSeesaw } from "./internal/fixtureSeesaw";
 import { fixtureSwing } from "./internal/fixtureSwing";
+import { fixtureTurntable } from "./internal/fixtureTurntable";
 
 /**
  * Fixture laws: an escalator or moving walkway running, a playground swing
- * pumped, an elevator riding its trips, each as its installed entity's pose
- * over film seconds.
+ * pumped, a seesaw rocked, a turntable pushed, and an elevator riding its
+ * trips. Each reads its installed entity's pose over film seconds.
  *
  * Every law is closed form. A conveyor's treads ride the engine's conveyor
  * (`AutoMovieEngineMotionConveyor`) at one band travel, so treads and handrails
@@ -66,6 +68,56 @@ export namespace AutoMovieMotionFixture {
   ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
     return fixtureSwing(props);
   }
+
+  /**
+   * Rock a seesaw between its ground stops on a rider's push-off cues.
+   *
+   * The beam holds level until `settle`, then reaches `limit` degrees over
+   * `rock` seconds. Each push-off moves it to the opposite limit in the same
+   * duration. Each rock starts and ends at rest on the Flash and Hogan
+   * minimum-jerk profile. The beam holds between pushes and after the last. The
+   * plan publishes `release`, `landed`, then `push1`, `land1`, and so on.
+   * `plan.pose(seconds).travels[beam]` is the beam angle in degrees. Use the
+   * `landed` instant to cue a rider who waits for the first end to reach its
+   * stop. The plan can be sampled throughout the film.
+   *
+   * @param props The installed fixture and the explicit release and push-off
+   *   times in film seconds. An empty `pushes` list leaves the first end down.
+   * @returns The plan or a refusal. On `beam`, name a revolute link. On
+   *   `limit`, give a positive angle below 90 degrees whose positive and
+   *   negative stops fit the joint. On `rock`, give a positive duration. On
+   *   `pushes[index]`, leave at least one rock from the previous cue.
+   */
+  export function seesaw<Link extends string>(
+    props: IAutoMovieMotionFixture.ISeesawProps<Link>,
+  ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
+    return fixtureSeesaw(props);
+  }
+
+  /**
+   * Push a turntable through an angle profile and let it coast at release.
+   *
+   * The spindle holds the push's start angle beforehand and follows the profile
+   * until `release`. It then keeps the release's angular rate in degrees per
+   * second, with bearing friction omitted. A zero release rate holds the disc.
+   * `plan.pose(seconds).travels[spindle]` is the unwrapped angle in degrees.
+   * The plan publishes `push` and `release` and can be sampled throughout the
+   * film.
+   *
+   * @param props The installed fixture, its continuous spindle, the angle
+   *   profile in degrees and the release time in film seconds.
+   * @returns The plan or a refusal. On `spindle`, name a continuous link. On
+   *   `release`, choose a film second within the push's span, including either
+   *   endpoint.
+   * @throws {Error} If `AutoMovieEngineMotionProfile.prepare` from
+   *   `@automovie/engine` cannot admit `push`.
+   */
+  export function turntable<Link extends string>(
+    props: IAutoMovieMotionFixture.ITurntableProps<Link>,
+  ): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
+    return fixtureTurntable(props);
+  }
+
   /**
    * Ride an elevator through its trips.
    *

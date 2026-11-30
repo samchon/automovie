@@ -175,10 +175,14 @@ export async function test_motions_authoring_balance(): Promise<void> {
   );
 
   // 4: poise.
-  const family = (share: number): IAutoMovieMotionHumanPosture => ({
-    ...posture,
-    root: { ...posture.root, x: posture.root.x + (share - 0.5) * 0.2 },
-  });
+  const sampled: Map<number, number> = new Map();
+  const family = (share: number): IAutoMovieMotionHumanPosture => {
+    sampled.set(share, (sampled.get(share) ?? 0) + 1);
+    return {
+      ...posture,
+      root: { ...posture.root, x: posture.root.x + (share - 0.5) * 0.2 },
+    };
+  };
   const axis: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const over: IAutoMovieVector3 = {
     ...still.centre,
@@ -194,6 +198,7 @@ export async function test_motions_authoring_balance(): Promise<void> {
     "the poised member's centre lies over the point",
     Math.abs(poisedCentre.x - over.x) <= POISE_TOLERANCE,
   );
+  TestValidator.equals("the returned posture reuses its final trial", sampled.get(poised.share), 1);
   TestValidator.equals(
     "poise is deterministic",
     AutoMovieMotionHumanBalance.poise(context, { posture: family, over, axis }).share,

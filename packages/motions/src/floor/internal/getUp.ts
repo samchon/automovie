@@ -32,7 +32,8 @@ import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPo
  * Young adults rise from supine to standing in 2.6 s on average at their own
  * pace (Ulbrich et al. 2000, J Am Geriatr Soc 48:1626); the pattern's stances
  * share that time equally (provisional split), the palms' press taking half of
- * the hands-and-knees share, and the manner times them.
+ * the hands-and-knees share, each varied by the performer's skill, style and
+ * seed and timed by the manner.
  *
  * Events: one per stance reached (`seated`, `squatting`, `prone`,
  * `palmsDown`, `handsAndKnees`, `halfKneeling`), then `standing`.
@@ -114,11 +115,11 @@ function act(
         ? {}
         : { manner: context.params.manner }),
       phases: [
-        { name: "rising", length: share * route[0]!.share, event: false },
+        { name: "rising", length: timed(route[0]!, share), event: false },
         ...route.slice(1).map(
           (s: IStage, i: number): IAutoMovieMotionHumanPhases.IPhase<string> => ({
             name: route[i]!.event,
-            length: share * s.share,
+            length: timed(s, share),
           }),
         ),
         { name: route.at(-1)!.event, length: 0 },
@@ -139,6 +140,34 @@ function act(
     }),
     decisive: "standing",
     parts: [],
+  };
+}
+
+/*
+ * A stance's length: its share of the whole rise, read at the performer's
+ * skill and scattered per performer and occurrence
+ * (`AutoMovieMotionHumanVariation.quantity`), keyed by the stance.
+ */
+function timed(
+  stage: IStage,
+  share: number,
+): IAutoMovieMotionHumanPhases.Length {
+  const seconds: number = share * stage.share;
+  return {
+    type: "range",
+    range: {
+      key: `getUp.${stage.stage}`,
+      novice: seconds,
+      elite: seconds,
+      unit: "s",
+      source: {
+        type: "provisional",
+        missing:
+          "each stance's share of a rise from the floor (the whole is Ulbrich et al. 2000's 2.6 s for young adults), and its spread across skill and trials",
+      },
+      axis: "timing",
+      scatter: [0.12, 0.05],
+    },
   };
 }
 

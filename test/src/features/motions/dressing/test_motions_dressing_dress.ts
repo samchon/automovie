@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieArchetypeWearable } from "@automovie/archetypes";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -6,20 +10,28 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDress,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionPropWear,
+  IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { dress } from "../../../../../packages/motions/src/dressing/internal/dress";
-import { dressCaseWearable } from "../../../../../packages/motions/src/executable/cases/internal/dressCaseWearable";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
-/** How far the steadying hand's surface may sit from its place on the head,
- * metres: the arm planner's fit on a live own-body target, under 2 cm. */
+/**
+ * How far the steadying hand's surface may sit from its place on the head,
+ * metres: the arm planner's fit on a live own-body target, under 2 cm.
+ */
 const STEADY: number = 0.02;
 
 /**
@@ -29,16 +41,16 @@ const STEADY: number = 0.02;
  *
  * On an m-average performer holding the item in the right hand:
  *
- * 1. For each item the plan names `ready` with `strokeStart`, then `stroke`,
- *    then `relax`, and `stroke` is decisive.
- * 2. The item is worn on the head region's bone from `stroke` (the crown's for
- *    a hat, the nose bridge's for glasses), and the right hand's grip on it
- *    ends there, so custody passes without a gap or an overlap.
- * 3. At `stroke` the left hand's surface lies on its place on the head, read
- *    on the planned posture: a hat's palm on the left temple, glasses' index
+ * 1. For each item the plan names `ready` with `strokeStart`, then `stroke`, then
+ *    `relax`, and `stroke` is decisive.
+ * 2. The item is worn on the head region's bone from `stroke` (the crown's for a
+ *    hat, the nose bridge's for glasses), and the right hand's grip on it ends
+ *    there, so custody passes without a gap or an overlap.
+ * 3. At `stroke` the left hand's surface lies on its place on the head, read on
+ *    the planned posture: a hat's palm on the left temple, glasses' index
  *    fingertip at the left ear, within 2 cm.
- * 4. The same seed replays the same plan; another seed plans validly too, its
- *    wear starting at its own stroke.
+ * 4. The same seed replays the same plan; another seed plans validly too, its wear
+ *    starting at its own stroke.
  * 5. An empty right hand is refused on `prop` with `affordance`, whatever the
  *    seed.
  *
@@ -53,19 +65,76 @@ export async function test_motions_dressing_dress(): Promise<void> {
     seed: string,
     holds: Partial<Record<"left" | "right", string>> = { right: "item" },
   ): IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams> {
+    const wearable: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "item",
+      AutoMovieArchetypeWearable.create({
+        kind: item === "hat" ? "hat" : "spectacles",
+      }),
+      {
+        at: { x: -0.3, y: body.measure.hipHeight, z: 0.3 },
+        yaw: item === "hat" ? 0 : 180,
+      },
+    );
+    const resting: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+    );
+    const contact: IAutoMovieQuaternion = AutoMovieMotionHumanFrame.at(
+      resting,
+      {
+        target: { type: "site", site: item === "hat" ? "crown" : "noseBridge" },
+        seconds: 0,
+      },
+    ).rotation;
+    const wrist: IAutoMovieQuaternion = AutoMovieMotionHumanHand.facing({
+      side: "right",
+      facing: {
+        fingers: item === "hat" ? "up" : "back",
+        palm: item === "hat" ? "in" : "up",
+      },
+    });
+    const hold = wearable.affordances!.find((a) => a.id === "hold")!;
+    const wear = wearable.affordances!.find((a) => a.id === "wear")!;
+    const pinch: IAutoMovieMotionHumanHand.IPinched | undefined =
+      item === "glasses"
+        ? AutoMovieMotionHumanHand.pinch(body, {
+            side: "right",
+            item: { type: "width", width: hold.aperture! },
+          })
+        : undefined;
+    const seated: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.multiply(contact, { x: 0, y: 0, z: 1, w: 0 }),
+      AutoMovieEngineQuaternion.inverse(wear.frame.rotation),
+    );
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.inverse(wrist),
+      seated,
+    );
     return motionActionContext<IAutoMovieMotionHumanDress.IParams>(
       body,
       { item, prop: "item", hand: "right" },
       {
         seed,
-        props: [
-          dressCaseWearable(item, { x: 0.15, y: body.measure.hipHeight, z: 0.3 }),
-        ],
+        props: [wearable],
+        ...(pinch === undefined
+          ? {}
+          : {
+              posture: {
+                ...resting.entry.posture,
+                joints: { ...resting.entry.posture.joints, ...pinch.joints },
+              },
+            }),
         holds,
         carried: {
           right: {
-            position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.identity(),
+            position: AutoMovieEngineVector3.subtract(
+              pinch?.contact ?? body.surfaces.sockets.gripRight.point,
+              AutoMovieEngineQuaternion.rotateVector(
+                rotation,
+                hold.frame.translation,
+              ),
+            ),
+            rotation,
           },
         },
       },
@@ -74,7 +143,7 @@ export async function test_motions_dressing_dress(): Promise<void> {
 
   for (const item of ["hat", "glasses"] as const) {
     const context = contextFor(item, "unit");
-    const plan: IAutoMovieMotionHumanActionPlan = dress.plan(context);
+    const plan: IAutoMovieMotionHumanActionPlan = planItem(context);
 
     // 1. Events.
     const stroke: number = share(plan, "stroke");
@@ -86,7 +155,8 @@ export async function test_motions_dressing_dress(): Promise<void> {
     );
 
     // 2. Custody.
-    const region = body.surfaces.regions[item === "hat" ? "crown" : "noseBridge"];
+    const region =
+      body.surfaces.regions[item === "hat" ? "crown" : "noseBridge"];
     const wear: IAutoMovieMotionPropWear | undefined = (plan.wears ?? []).find(
       (w: IAutoMovieMotionPropWear): boolean => w.prop === "item",
     );
@@ -122,10 +192,10 @@ export async function test_motions_dressing_dress(): Promise<void> {
     );
 
     // 4. Determinism.
-    const again: IAutoMovieMotionHumanActionPlan = dress.plan(
+    const again: IAutoMovieMotionHumanActionPlan = planItem(
       contextFor(item, "unit"),
     );
-    const other: IAutoMovieMotionHumanActionPlan = dress.plan(
+    const other: IAutoMovieMotionHumanActionPlan = planItem(
       contextFor(item, "other"),
     );
     TestValidator.equals(
@@ -151,6 +221,18 @@ export async function test_motions_dressing_dress(): Promise<void> {
         refusal?.kind === "affordance" && refusal.axis === "prop",
       );
     }
+  }
+}
+
+function planItem(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
+): IAutoMovieMotionHumanActionPlan {
+  try {
+    return dress.plan(context);
+  } catch (error) {
+    throw new Error(`The stock ${context.params.item} dressing did not plan.`, {
+      cause: error,
+    });
   }
 }
 

@@ -1,45 +1,27 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCoatPartner,
-  IAutoMovieMotionHumanHeld,
-  IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPartnerClear } from "../../compose/internal/AutoMovieMotionHumanPartnerClear";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
 import { CoatPartnerData } from "./CoatPartnerData";
+import { wardrobeCollar } from "./wardrobeCollar";
 import { wardrobeHands } from "./wardrobeHands";
 
-/*
- * Help a partner into a coat. The dresser's holding hand carries the jacket's
- * `wear` socket up to the partner's collar, read from the partner's shoulders
- * and heading at the action's start, and holds it there still for the authored
- * span. Meanwhile the partner threads each sleeve with `wardrobe`'s `sleeveIn`,
- * whose openings stay where the held jacket keeps them. Then the hand lets go,
- * the jacket is worn on the partner's chest from that instant, and the hand
- * returns. The jacket thus has one carrier at a time: the dresser's grip, then
- * the partner's chest.
- */
 export const coatPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCoatPartner> =
-  {
+  AutoMovieMotionHumanAuthoring.law({
     name: "coatPartner",
     interrupts: {
       any: [
@@ -47,187 +29,82 @@ export const coatPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCo
       ],
     },
     plan: planCoatPartner,
-  };
+  });
 
-/*
- * Help a partner into a coat. The dresser's holding hand carries the jacket's
- * `wear` socket up to the partner's collar, read from the partner's shoulders
- * and heading at the action's start, and holds it there still for the authored
- * span. Meanwhile the partner threads each sleeve with `wardrobe`'s `sleeveIn`,
- * whose openings stay where the held jacket keeps them. Then the hand lets go,
- * the jacket is worn on the partner's chest from that instant, and the hand
- * returns. The jacket thus has one carrier at a time: the dresser's grip, then
- * the partner's chest.
- */
 function planCoatPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
-): IAutoMovieMotionHumanActionPlan {
-  const { body, entry, params }: typeof context = context;
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const params: IAutoMovieMotionHumanCoatPartner = context.params;
   requireOtherPerformer(
     context.subject,
     params.partner,
     "a performer puts on its own jacket with wardrobe",
   );
-  if (params.hold <= 0)
-    throw wardrobeHands.refusal(
-      "hold",
-      params.hold,
-      "hold the jacket open for a positive span while the partner threads its sleeves",
-    );
-  const hand: AutoMovieHumanSide =
-    params.hand ?? (entry.holds.right === params.prop ? "right" : "left");
-  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
-    context,
-    hand,
-    params.prop,
-  );
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(params.prop);
-  const wear: IAutoMovieAffordance = wardrobeHands.site(
-    reader.prop,
-    "wear",
-    "socket",
-  );
-  const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
-    params.partner,
-  );
-  const target: IAutoMovieRigidTransform = HumanPropFrame.parent(
-    collar(partner, context.start),
-    wardrobeHands.frame(wear),
-  );
-  const kept: IAutoMovieRigidTransform = HumanPropFrame.parent(
-    target,
-    held.frame,
-  );
-  const carrying: IAutoMovieRigidTransform = wardrobeHands.grip(
-    body,
-    entry.posture,
-    hand,
-  );
-  const arrival: number = wardrobeHands.duration(carrying, kept);
-  const release: number = arrival + params.hold + CoatPartnerData.SETTLE;
-  const duration: number = release + wardrobeHands.duration(kept, carrying);
-  function posture(
-    t: number,
-    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-  ): IAutoMovieMotionHumanPosture {
-    return wardrobeHands.arm(
-      body,
-      entry.posture,
-      hand,
-      t <= release
-        ? wardrobeHands.path(carrying, kept, t / arrival)
-        : wardrobeHands.path(
-            kept,
-            carrying,
-            (t - release) / (duration - release),
-          ),
-      channels,
-    );
-  }
-  wardrobeHands.verify(
-    context,
-    posture(arrival),
-    hand,
-    kept,
-    wardrobeHands.MISS,
-  );
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
-    context,
-    duration,
-  );
-  const worn: number = release / duration;
-
-  // The holding arm is laid as one course over the grip's goal
-  // (`courseArmGoal`): the planner's carry to the collar, the goal held
-  // with branch and swivel continuity through the threading, and the
-  // planner's own return to the carrying grip, kept clear of the body,
-  // in place of a fresh fit at each second, whose straight return took
-  // the fingers through the hips. The reach check above and the jacket's
-  // roll in the hand read the goal itself.
-  return courseArmGoal({
-    context,
-    side: hand,
-    rest: AutoMovieMotionHumanArm.angles(entry.pose, hand),
-    span: { start: 0, ready: arrival, relax: release, end: duration },
-    plan: {
-      ...base,
-      events: [
-        { name: "collarReady", share: arrival / duration },
-        { name: "jacketWorn", share: worn },
-        { name: "relax", share: 1 },
-      ],
-      hands: [hand],
-      contacts: [
-        ...base.contacts,
+  HumanBound.above("hold", params.hold, 0, "s");
+  const side: AutoMovieHumanSide =
+    params.hand ??
+    (context.entry.holds.right === params.prop ? "right" : "left");
+  wardrobeHands.site(context.prop(params.prop).prop, "wear", "socket");
+  const chest: IAutoMovieMotionFrameTarget.ILink = {
+    type: "link",
+    entity: params.partner,
+    link: "chest",
+  };
+  const collar: IAutoMovieMotionFrameTarget.IWorld = {
+    type: "world",
+    transform: wardrobeCollar(context, params.partner),
+  };
+  const reach: number = AutoMovieMotionHumanReach.measure(context, {
+    limb: `${side}Arm`,
+    side,
+    target: collar,
+    seconds: 0,
+    effector: { type: "held", prop: params.prop, site: "wear" },
+  }).travel;
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
         {
-          ...wardrobeHands.contact(params.prop, hand, 0, worn),
-          inHand: (share: number): IAutoMovieRigidTransform => {
-            const at: number = share * release;
-            return wardrobeHands.roll(
-              body,
-              posture(at),
-              hand,
-              wardrobeHands.path(carrying, kept, at / arrival),
-              at / arrival,
-            );
-          },
+          name: "approach",
+          length: { type: "transport", reach },
+          event: false,
         },
-      ],
-      wears: [
         {
-          prop: params.prop,
-          bone: "chest",
-          from: worn,
-          wearer: params.partner,
+          name: "collarReady",
+          length: params.hold + CoatPartnerData.SETTLE,
+          fixed: true,
         },
+        { name: "jacketWorn", length: { type: "transport", reach } },
       ],
-      // The partner's body, behind which the arm carries the jacket, is
-      // the arm's obstacle too (`AutoMovieMotionHumanPartnerClear`). A
-      // demand that leaves the arm out (the arm on its course) reads
-      // neither its goal nor the partner.
-      posture: (
-        t: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-      ): IAutoMovieMotionHumanPosture =>
-        channels !== undefined && !channels.includes(`${hand}Arm`)
-          ? posture(t, channels)
-          : AutoMovieMotionHumanPartnerClear.onto(
-              posture(t),
-              `${hand}Arm`,
-              AutoMovieMotionHumanPartnerClear.at(partner, context.start + t),
-            ),
-    },
-  });
-}
-
-/*
- * The partner's collar: mid-shoulders plus the jacket's collar offset, turned
- * to the partner's heading.
- */
-function collar(
-  partner: IAutoMovieMotionHumanPerformerReader,
-  seconds: number,
-): IAutoMovieRigidTransform {
-  const names: readonly AutoMovieHumanoidBone[] = [
-    "leftUpperArm",
-    "rightUpperArm",
-  ];
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    partner.bones(seconds, new Set(names));
-  const rotation: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      partner.root(seconds).yaw,
-    );
+      names: { end: "relax" },
+    });
   return {
-    position: AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(
-        bones.get("leftUpperArm")!.worldPosition,
-        bones.get("rightUpperArm")!.worldPosition,
-        0.5,
-      ),
-      AutoMovieEngineQuaternion.rotateVector(rotation, CoatPartnerData.COLLAR),
-    ),
-    rotation,
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanCustody.place(context, {
+        phases,
+        prop: params.prop,
+        side,
+        target: {
+          type: "wear",
+          on: chest,
+          offset: AutoMovieMotionHumanFrame.relative(context, {
+            target: collar,
+            in: chest,
+            seconds: 0,
+          }),
+        },
+        via: "wear",
+        setback: 0,
+        recourse: [],
+        keep: { subjects: [{ type: "performer", subject: params.partner }] },
+        from: "start",
+        at: "collarReady",
+        until: "jacketWorn",
+        to: "end",
+      }),
+    ],
+    decisive: "jacketWorn",
   };
 }

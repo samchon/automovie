@@ -7,6 +7,7 @@ import type {
   IAutoMovieJoint,
   IAutoMovieJointLimit,
   IAutoMovieMotionCourse,
+  IAutoMovieMotionPose,
   IAutoMovieMotionVehicle,
   IAutoMovieMotionVehicleDrive,
   IAutoMovieRigidTransform,
@@ -58,11 +59,14 @@ export function driveTwoWheel<Link extends string>(
   // Entering a bend the lean accelerates, so `κc` turns briefly the other way:
   // the countersteer.
   const height: number | undefined = vehicle.height;
-  function contact(state: IAutoMovieMotionCourse.IState): number {
+  function contact(
+    state: IAutoMovieMotionCourse.IState,
+    leanDegrees: number,
+  ): number {
     const sign: number = state.reverse ? -1 : 1;
     const curvature: number = sign * state.curvature;
     if (height === undefined || state.speed === 0) return curvature;
-    const phi: number = lean(state) * RADIANS;
+    const phi: number = leanDegrees * RADIANS;
     return (
       curvature -
       (height * roll(state, sign, vehicle.tyre)) /
@@ -97,37 +101,36 @@ export function driveTwoWheel<Link extends string>(
   return {
     // A lean toward the left turns the root's up toward +X: a negative turn
     // about the forward axis by the right-hand rule.
-    root: (state: IAutoMovieMotionCourse.IState): IAutoMovieRigidTransform => {
+    pose: (
+      state: IAutoMovieMotionCourse.IState,
+      seconds: number,
+    ): IAutoMovieMotionPose<Link> => {
+      const degrees: number = lean(state);
       const base: IAutoMovieRigidTransform = vehicleRide.rigid(state.placement);
-      return {
+      const root: IAutoMovieRigidTransform = {
         position: base.position,
         rotation: AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
             base.rotation,
             AutoMovieEngineQuaternion.fromAxisAngle(
               vehicleRide.FORWARD,
-              -lean(state),
+              -degrees,
             ),
           ),
         ),
       };
-    },
-    travels: (
-      state: IAutoMovieMotionCourse.IState,
-      seconds: number,
-    ): Partial<Record<Link, number>> => {
       const travels: Partial<Record<Link, number>> = wheels.spins(seconds);
       if (vehicle.fork !== undefined)
         travels[vehicle.fork] = steer(
           AutoMovieEngineMotionVehicle.fork({
             wheelbase: vehicle.wheelbase,
             caster: vehicle.caster,
-            curvature: contact(state),
-            lean: lean(state),
+            curvature: contact(state, degrees),
+            lean: degrees,
           }),
         );
       if (chain !== null) travels[chain.link] = chain.crank(seconds);
-      return travels;
+      return { root, links: {}, travels };
     },
     cycles: chain === null ? wheels.cycles : [...wheels.cycles, chain.cycle],
     instants: chain === null ? [] : chain.instants,

@@ -11,15 +11,18 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
+  IAutoMovieMotionHumanDanceCourse,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanStreetDance,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -46,9 +49,8 @@ import { prepareDanceBeats } from "./prepareDanceBeats";
  *   every beat and the dancer travels backward while seeming to step forward.
  *   The hips ride over the feet's midpoint.
  *
- * Every instant of a member strays from the beat by an offset drawn once from
- * its seed within `vary`, so a crowd keeps the beat without moving cloned
- * (Burger et al. 2013 measured such individual timing in groove).
+ * Exact score cues keep their times. In free or regularized tempo the
+ * performer keeps one seeded offset within `vary` for the whole groove.
  *
  * Events: `beat{k}`, the rock's `hit{n}`, the moonwalk's `slide{k}`, `relax`.
  */
@@ -144,33 +146,61 @@ export namespace streetDance {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const vary: number = p.vary ?? 0.02;
     HumanBound.least("vary", vary, 0, "s");
+    const exact: boolean =
+      p.lock !== undefined && p.lock.mode !== "regularized";
     const clock: IAutoMovieMotionHumanDanceBeats = prepareDanceBeats(
       context,
       p.bpm ?? dance.BPM,
       p.count ?? 8,
       p.lock,
+      true,
     );
-    // The member's own offset from the beat, drawn once from its seed. Timing
-    // skill narrows how much of `vary` that draw spends: a practiced dancer
-    // sits closer to the beat (Repp 2005, Psychon Bull Rev 12:969, on
-    // smaller sensorimotor asynchrony with musical training), so the elite
-    // quarter of the novice spread is provisional. The score's own instants
-    // never move.
-    const offset: number = streetDance.offset(
-      streetDance.spread(vary, context.skill),
-      clock.lead,
-      2 * context.random("streetDance").float(0) - 1,
-    );
+    // Training narrows asynchrony (Repp 2005, Psychon Bull Rev 12:969).
+    // The quarter-spread for elite timing is provisional.
+    const spread: number = streetDance.spread(vary, context.skill);
+    const drawn: IAutoMovieMotionHumanVariation.IOffsetted | undefined =
+      exact || spread === 0
+        ? undefined
+        : AutoMovieMotionHumanVariation.offset(context, {
+            key: "streetDance.timing",
+            deviation: spread / 2,
+            bound: spread,
+            dimensions: 1,
+          });
+    const offset: number =
+      drawn === undefined
+        ? 0
+        : streetDance.offset(spread, clock.lead, drawn.offset[0]! / spread);
     const beats: IAutoMovieMotionHumanDanceBeats = {
       ...clock,
       lead: clock.lead + offset,
       at: (k: number): number => clock.at(k) + offset,
     };
     const end: number = beats.at(beats.count) + beats.period;
+    const envelope: (seconds: number) => number = danceGrooveEnvelope.prepare(
+      beats,
+      end,
+    );
     const instants: IAutoMovieMotionClockInstant[] = [];
     for (let k: number = 1; k <= beats.count; k++)
       instants.push({ name: `beat${k}`, seconds: beats.at(k) });
     instants.push({ name: "relax", seconds: beats.at(beats.count) });
+    function compose(
+      course: IAutoMovieMotionHumanDanceCourse,
+    ): IAutoMovieMotionHumanActionPlan {
+      const plan: IAutoMovieMotionHumanActionPlan = DanceFootwork.compose(
+        body,
+        entry,
+        course,
+        { kind: "ground" },
+      );
+      return drawn === undefined
+        ? plan
+        : {
+            ...plan,
+            variations: [{ ...drawn.use, value: offset }],
+          };
+    }
     const standing: IAutoMovieVector3 = balletPositions.hips(body, entry);
     function stood(
       side: AutoMovieHumanSide,
@@ -194,23 +224,28 @@ export namespace streetDance {
           { length: beats.count },
           (_: unknown, k: number): number => 4 * k + 2,
         );
-      const peaks: number[] = hits.map((h: number): number =>
-        beats.at(1 + h / 4),
-      );
-      peaks.forEach((s: number, n: number): void => {
-        instants.push({ name: `hit${n + 1}`, seconds: s });
+      const peaks: IRockHit[] = hits.map((h: number): IRockHit => {
+        const beat: number = 1 + h / 4;
+        const whole: number = Math.floor(beat);
+        return {
+          at: beats.at(beat),
+          period: beats.at(whole + 1) - beats.at(whole),
+        };
       });
+      peaks.forEach((hit: IRockHit, n: number): void => {
+        instants.push({ name: `hit${n + 1}`, seconds: hit.at });
+      });
+      const phase: (seconds: number) => number = exact
+        ? prepareDanceBeats.progress(beats)
+        : (seconds: number): number => (seconds - beats.lead) / beats.period;
       function side(t: number): number {
-        return (
-          Math.sin((Math.PI * (t - beats.at(1))) / beats.period) *
-          danceGrooveEnvelope(t, beats, end)
-        );
+        return Math.sin(Math.PI * phase(t)) * envelope(t);
       }
       function struck(t: number): number {
         let best: number = 0;
-        for (const s of peaks) {
-          const rise: number = RISE * beats.period;
-          const fall: number = 0.5 * beats.period;
+        for (const { at: s, period } of peaks) {
+          const rise: number = RISE * period;
+          const fall: number = 0.5 * period;
           const v: number =
             t <= s - rise || t >= s + fall
               ? 0
@@ -234,38 +269,31 @@ export namespace streetDance {
         {},
         { shoulder: 45, raise: 40, elbow: 95 },
       ).joints;
-      return DanceFootwork.compose(
-        body,
-        entry,
-        {
-          duration: end,
-          left: [stood("left")],
-          right: [stood("right")],
-          hips: (t: number): IAutoMovieVector3 => ({
-            ...standing,
-            y:
-              standing.y -
-              BOUNCE *
-                body.measure.stature *
-                danceGrooveEnvelope(t, beats, end) *
-                (0.5 +
-                  0.5 *
-                    Math.cos((2 * Math.PI * (t - beats.at(1))) / beats.period)),
-          }),
-          yaw: (): number => entry.yaw,
-          joints: (t: number): IAutoMovieMotionHumanPosture["joints"] => {
-            const s: number = side(t);
-            const h: number = struck(t);
-            return {
-              ...blend(loose, hit, h),
-              chest: [0, CHEST * s, 0],
-              neck: [0, -HEAD * s, 0],
-            };
-          },
-          instants,
+      return compose({
+        duration: end,
+        left: [stood("left")],
+        right: [stood("right")],
+        hips: (t: number): IAutoMovieVector3 => ({
+          ...standing,
+          y:
+            standing.y -
+            BOUNCE *
+              body.measure.stature *
+              envelope(t) *
+              (0.5 + 0.5 * Math.cos(2 * Math.PI * phase(t))),
+        }),
+        yaw: (): number => entry.yaw,
+        joints: (t: number): IAutoMovieMotionHumanPosture["joints"] => {
+          const s: number = side(t);
+          const h: number = struck(t);
+          return {
+            ...blend(loose, hit, h),
+            chest: [0, CHEST * s, 0],
+            neck: [0, -HEAD * s, 0],
+          };
         },
-        { kind: "ground" },
-      );
+        instants,
+      });
     }
 
     // The moonwalk: each beat, the flat foot slides back past the one on
@@ -275,7 +303,6 @@ export namespace streetDance {
       { x: 0, y: 0, z: -1 },
     );
     const step: number = STEP * body.measure.footLength;
-    const roll: number = 0.15 * beats.period;
     const clearance: number = 0.03 * body.measure.stature;
     const first: AutoMovieHumanSide = p.side ?? "right";
     const second: AutoMovieHumanSide = first === "left" ? "right" : "left";
@@ -306,9 +333,9 @@ export namespace streetDance {
       );
     }
 
-    // Before the first beat the first slider sets itself a step ahead on
-    // its ball, and the other rises onto its ball where it stands.
-    const lead: number = beats.at(1);
+    // If the first cue coincides with entry, use the first half-beat for the
+    // same physical setup while retaining the cue on the entry instant.
+    const lead: number = danceGrooveEnvelope.setupEnd(beats);
     const ground: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
@@ -348,9 +375,13 @@ export namespace streetDance {
     // standing ball, and it rises onto its own ball by the next beat.
     for (let k: number = 1; k <= beats.count; k++) {
       const slider: AutoMovieHumanSide = k % 2 === 1 ? first : second;
-      const from: number = beats.at(k);
       const last: boolean = k === beats.count;
+      const from: number = k === 1 ? lead : beats.at(k);
       const to: number = last ? end - 0.3 * beats.period : beats.at(k + 1);
+      const roll: number = Math.min(
+        0.15 * (beats.at(k + 1) - beats.at(k)),
+        (to - from) / 3,
+      );
       const list: IAutoMovieMotionHumanDanceFootKey[] = keys[slider];
       list[list.length - 1]!.leave = from;
       const behind: IAutoMovieMotionHumanFoot.IPlacement = shift(
@@ -415,43 +446,34 @@ export namespace streetDance {
       {},
       { shoulder: 10, raise: 15, elbow: 50 },
     ).joints;
-    return DanceFootwork.compose(
-      body,
-      entry,
-      {
-        duration: end,
-        left: keys.left,
-        right: keys.right,
-        hips: (t: number): IAutoMovieVector3 => {
-          const mid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-            left.placed(t).ankle,
-            right.placed(t).ankle,
-            0.5,
-          );
-          const start: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-            context.entry.feet.left.ankle,
-            context.entry.feet.right.ankle,
-            0.5,
-          );
-          // The hips sink to the crouch by the first beat and rise after the
-          // last, on the groove's envelope, as the rock's bounce does: sunk
-          // at once, the knees jumped as the groove began.
-          return {
-            x: standing.x + mid.x - start.x,
-            y:
-              standing.y -
-              CROUCH *
-                body.measure.stature *
-                danceGrooveEnvelope(t, beats, end),
-            z: standing.z + mid.z - start.z,
-          };
-        },
-        yaw: (): number => entry.yaw,
-        joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
-        instants,
+    return compose({
+      duration: end,
+      left: keys.left,
+      right: keys.right,
+      hips: (t: number): IAutoMovieVector3 => {
+        const mid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+          left.placed(t).ankle,
+          right.placed(t).ankle,
+          0.5,
+        );
+        const start: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+          context.entry.feet.left.ankle,
+          context.entry.feet.right.ankle,
+          0.5,
+        );
+        // The hips sink to the crouch by the first beat and rise after the
+        // last, on the groove's envelope, as the rock's bounce does: sunk
+        // at once, the knees jumped as the groove began.
+        return {
+          x: standing.x + mid.x - start.x,
+          y: standing.y - CROUCH * body.measure.stature * envelope(t),
+          z: standing.z + mid.z - start.z,
+        };
       },
-      { kind: "ground" },
-    );
+      yaw: (): number => entry.yaw,
+      joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
+      instants,
+    });
   }
 
   /*
@@ -474,4 +496,10 @@ export namespace streetDance {
     }
     return out;
   }
+}
+
+/* A rock's prescribed strike peak and its surrounding beat interval. */
+interface IRockHit {
+  at: number;
+  period: number;
 }

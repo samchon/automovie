@@ -214,8 +214,9 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * Inputs:
    *
-   * - `phases`, `from`, `at`, `to`: the hand leaves at `from`, the prop reaches
-   *   the destination at `at`, and the hand is back by `to`;
+   * - `phases`, `from`, `at`, `until`, `to`: the hand leaves at `from`, the prop
+   *   reaches the destination at `at`, and the hand holds it there through
+   *   `until` (`at` when absent). The hand is back by `to`;
    * - `prop`, `side`: the held prop and the hand that holds it;
    * - `target`: the destination. `rest` puts the prop's frame on a frame target;
    *   `wear` puts it on a performer's bone or body region (`on`, the acting
@@ -225,11 +226,13 @@ export namespace AutoMovieMotionHumanCustody {
    *   that prop's joints;
    * - `via`: the held prop's own socket that lands on the destination (the prop's
    *   origin when absent);
-   * - `freedom`: what the destination leaves free (a hat round about the crown, a
-   *   ring rolling about the finger); held whole when absent;
-   * - `bond`: for a worn prop, a slack tie (`to`: another bone as a link
-   *   target, a prop's site such as a chair's back rail, or a world point;
-   *   `length`, metres of slack).
+   * - `freedom`: the prop's admitted rotation (a hat rolling around the crown, a
+   *   ring rolling around the finger). `preferred` keeps the point and lets the
+   *   arm fit its attitude. Omit to free roll about the normal at a wear site
+   *   without an offset, or to prefer the attitude at another target;
+   * - `bond`: for a worn prop, a slack tie (`to`: another bone as a link target,
+   *   a prop's site such as a chair's back rail, or a world point; `length`,
+   *   metres of slack).
    * - `approach`: the direction the prop arrives along, a unit vector in the
    *   destination's frame (-Y, into it, when absent); `setback`: its straight
    *   last stretch, metres (`place.setback` when absent); `retreat`: the
@@ -238,19 +241,22 @@ export namespace AutoMovieMotionHumanCustody {
    *   tried in order (`reach.recourse` when absent; an empty list refuses);
    *   `upright`: the instant a recruited body is back as it entered (`to` when
    *   absent).
+   * - `stages`: goals before the final approach, in clock order. Omit for a
+   *   direct approach. `keep`: subjects the carrying arm clears, and any extra
+   *   clearance in metres, as in `AutoMovieMotionHumanReach.arm`.
    *
    * Result: the arm's reach to the destination (`AutoMovieMotionHumanReach.arm`
-   * with the held prop as its effector), the hand opening from `at`
+   * with the held prop as its effector), the hand opening from `until`
    * (`AutoMovieMotionHumanHand.shape`, relaxed), a grip contact window that
-   * ends at `at`, and from `at` the wear or mount record. A rest leaves the
-   * prop where it was laid. It reports `place.setback` when it reads it.
+   * ends at `until`, and from `until` the wear or mount record. A rest leaves
+   * the prop where it was laid. It reports `place.setback` when it reads it.
    *
    * Refusals: `affordance` (axis `prop`) when the hand does not hold the prop;
    * `affordance` (axis `target.on`) for a body region the wearer lacks;
    * `parameter` (axis `bond`) for a bond on a prop that is not worn, and (axis
    * `bond.to`) for a tie to anything but a bone, a prop's site or a world
-   * point; `reach` as
-   * `AutoMovieMotionHumanReach.arm` refuses a destination out of reach.
+   * point; `reach` as `AutoMovieMotionHumanReach.arm` refuses a destination out
+   * of reach.
    *
    * Variation: through the reach.
    *
@@ -296,42 +302,49 @@ export namespace AutoMovieMotionHumanCustody {
       setback,
       retreat: props.retreat ?? setback,
       track: "frozen",
-      ...(props.freedom !== undefined
-        ? { freedom: props.freedom }
-        : laid
-          ? {
-              // The laid site's +Y goes into the surface it is laid on, in
-              // the hand's frame, the axis its turn on the surface frees.
-              freedom: {
-                type: "slab",
-                normal:
-                  props.via === undefined
-                    ? AutoMovieEngineQuaternion.rotateVector(
-                        held.frame.rotation,
-                        { x: 0, y: 1, z: 0 },
-                      )
-                    : motionHumanHeld.point(held, props.via).direction,
-              },
-            }
-          : {}),
+      ...(props.freedom === "preferred"
+        ? {}
+        : props.freedom !== undefined
+          ? { freedom: props.freedom }
+          : laid
+            ? {
+                // The laid site's +Y goes into the surface it is laid on, in
+                // the hand's frame, the axis its turn on the surface frees.
+                freedom: {
+                  type: "slab",
+                  normal:
+                    props.via === undefined
+                      ? AutoMovieEngineQuaternion.rotateVector(
+                          held.frame.rotation,
+                          { x: 0, y: 1, z: 0 },
+                        )
+                      : motionHumanHeld.point(held, props.via).direction,
+                },
+              }
+            : {}),
     };
-    const at: number = props.phases.at(props.at);
+    const release: Instant = props.until ?? props.at;
+    const at: number = props.phases.at(release);
     const duration: number = props.phases.duration;
     return merge([
       AutoMovieMotionHumanReach.arm(context, {
         phases: props.phases,
         side: props.side,
-        stages: [{ type: "goal", goal, at: props.at }],
+        stages: [
+          ...(props.stages ?? []),
+          { type: "goal", goal, at: props.at, until: release },
+        ],
         from: props.from,
         back: props.to,
         ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
+        ...(props.keep === undefined ? {} : { keep: props.keep }),
         upright: props.upright ?? props.to,
       }),
       AutoMovieMotionHumanHand.shape(context, {
         phases: props.phases,
         side: props.side,
         shape: "relaxed",
-        from: props.at,
+        from: release,
         to: props.to,
       }),
       part({

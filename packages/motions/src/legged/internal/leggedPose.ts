@@ -1,7 +1,9 @@
 import {
   AutoMovieEngineEntity,
+  AutoMovieEngineGravity,
   AutoMovieEngineMotionChain,
   AutoMovieEngineMotionGroundFit,
+  AutoMovieEngineMotionSecondary,
   AutoMovieEngineMotionStride,
   AutoMovieEngineMotionVehicle,
   AutoMovieEngineQuaternion,
@@ -12,6 +14,7 @@ import type {
   IAutoMovieEffector,
   IAutoMovieEntity,
   IAutoMovieGaitTable,
+  IAutoMovieLinkBody,
   IAutoMovieMotionChain,
   IAutoMovieMotionCourse,
   IAutoMovieMotionEntityPlan,
@@ -22,6 +25,7 @@ import type {
   IAutoMovieMotionStride,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieSecondaryChain,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -63,6 +67,7 @@ export namespace leggedPose {
     ground: IAutoMovieMotionGround | undefined;
     withers: number;
     lean: boolean;
+    tail: Link | undefined;
   }
 
   /*
@@ -102,8 +107,13 @@ export namespace leggedPose {
         ): [Link, IAutoMovieArticulatedRig.IBone<Link>] => [bone.bone, bone],
       ),
     );
-    if (neck !== undefined && !bones.has(neck))
-      return refuse("neck", neck, "the rig has no such link", "name a link of the rig");
+    if (neck !== undefined && bones.get(neck)?.joint.type !== "spherical")
+      return refuse(
+        "neck",
+        neck,
+        "the rig has no such spherical joint",
+        "name a spherical neck link of the rig",
+      );
     const rest: IAutoMovieEntity.IPosed<Link, string> = prepared.pose({
       root: IDENTITY,
       links: {},
@@ -111,15 +121,19 @@ export namespace leggedPose {
     });
     const from: number = course.knots[0]!;
     // The plan runs until the last foot in the air lands after the course.
-    const last: number = Math.max(
-      course.knots[course.knots.length - 1]!,
-      ...footfalls.stances
-        .map(
-          (stance: IAutoMovieMotionLegged.IStance<Effector>): number =>
-            stance.start,
-        )
-        .filter((second: number): boolean => Number.isFinite(second)),
-    );
+    let last: number = course.knots[course.knots.length - 1]!;
+    const stancesByEffector: Map<
+      Effector,
+      IAutoMovieMotionLegged.IStance<Effector>[]
+    > = new Map();
+    for (const stance of footfalls.stances) {
+      if (Number.isFinite(stance.start)) last = Math.max(last, stance.start);
+      const stances: IAutoMovieMotionLegged.IStance<Effector>[] | undefined =
+        stancesByEffector.get(stance.effector);
+      if (stances === undefined)
+        stancesByEffector.set(stance.effector, [stance]);
+      else stances.push(stance);
+    }
 
     const limbs: ILimb<Link>[] = [];
     for (const limb of reading.table.limbs) {
@@ -147,13 +161,15 @@ export namespace leggedPose {
           );
         chain.push({
           link,
-          rest: { position: bone.rest.translation, rotation: bone.rest.rotation },
+          rest: {
+            position: bone.rest.translation,
+            rotation: bone.rest.rotation,
+          },
           axes: bone.joint.axes,
           limit: bone.joint.limit,
         });
       }
-      const parent: Link | null =
-        bones.get(effector.chain[0]!)?.parent ?? null;
+      const parent: Link | null = bones.get(effector.chain[0]!)?.parent ?? null;
       if (parent === null)
         return refuse(
           "entity.rig",
@@ -163,10 +179,7 @@ export namespace leggedPose {
         );
       const sole: IAutoMovieVector3 = rest.effectors[effector.id]!.position;
       const own: IAutoMovieMotionLegged.IStance<Effector>[] =
-        footfalls.stances.filter(
-          (stance: IAutoMovieMotionLegged.IStance<Effector>): boolean =>
-            stance.effector === limb.effector,
-        );
+        stancesByEffector.get(limb.effector) ?? [];
       const placed:
         | IAutoMovieMotionStride.ISuccess
         | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.place({
@@ -226,6 +239,94 @@ export namespace leggedPose {
             : rest.links[effector.chain[n - 1]!].position.y,
       });
     }
+    const limbLinks: ReadonlySet<Link> = new Set(
+      limbs.flatMap(
+        (limb: ILimb<Link>): readonly Link[] => limb.effector.chain,
+      ),
+    );
+    if (neck !== undefined && limbLinks.has(neck))
+      return refuse(
+        "neck",
+        neck,
+        "the neck joint is already driven by a planted limb",
+        "name a spherical link outside the limb chains",
+      );
+    function sharesAncestor(
+      link: Link,
+      candidates: ReadonlySet<Link>,
+    ): boolean {
+      for (
+        let ancestor: Link | null = link;
+        ancestor !== null;
+        ancestor = bones.get(ancestor)!.parent
+      )
+        if (candidates.has(ancestor)) return true;
+      return false;
+    }
+
+    // The tail: one segment from its joint to its far end, twice its centre of
+    // mass out for a uniform rod, swinging at that rod's pendulum frequency
+    // `sqrt(3 g / 2 L)`.
+    let tailed: ITail<Link> | null = null;
+    if (props.tail !== undefined) {
+      const bone: IAutoMovieArticulatedRig.IBone<Link> | undefined = bones.get(
+        props.tail,
+      );
+      if (
+        bone?.joint.type !== "spherical" ||
+        bone.parent === null ||
+        bone.joint.limit.type !== "free" ||
+        (bone.joint.locked?.length ?? 0) > 0
+      )
+        return refuse(
+          "tail",
+          props.tail,
+          "the rig has no such freely turning spherical link hanging from another",
+          "name an unlocked spherical link with a free limit that hangs from the body",
+        );
+      const selected: ReadonlySet<Link> = new Set([props.tail]);
+      if (
+        props.tail === neck ||
+        sharesAncestor(props.tail, limbLinks) ||
+        limbs.some((limb: ILimb<Link>): boolean =>
+          sharesAncestor(limb.parent, selected),
+        )
+      )
+        return refuse(
+          "tail",
+          props.tail,
+          "the tail also moves a planted limb, hangs from one, or is the neck",
+          "name a separate spherical tail branch",
+        );
+      const centre: IAutoMovieVector3 | null =
+        entity.bodies.find(
+          (body: IAutoMovieLinkBody<Link>): boolean => body.link === props.tail,
+        )?.body.centerOfMass ?? null;
+      const end: IAutoMovieVector3 | null =
+        centre === null ? null : AutoMovieEngineVector3.scale(centre, 2);
+      const length: number =
+        end === null ? 0 : AutoMovieEngineVector3.length(end);
+      if (end === null || !(length > 0))
+        return refuse(
+          "tail",
+          props.tail,
+          "the tail link has no body centre away from its joint to measure its length by",
+          "give the tail link a body whose centre of mass lies along it",
+        );
+      tailed = {
+        link: props.tail,
+        parent: bone.parent,
+        root: bone.rest.translation,
+        tip: AutoMovieEngineVector3.add(
+          bone.rest.translation,
+          AutoMovieEngineQuaternion.rotateVector(bone.rest.rotation, end),
+        ),
+        frequency:
+          Math.sqrt((3 * AutoMovieEngineGravity.STANDARD) / (2 * length)) /
+          (2 * Math.PI),
+      };
+    }
+    const tail: ITail<Link> | null = tailed;
     const contacts: IAutoMovieVector3[] = limbs.map(
       (limb: ILimb<Link>): IAutoMovieVector3 => limb.sole,
     );
@@ -244,7 +345,9 @@ export namespace leggedPose {
         ),
     );
 
-    function during(seconds: number): IAutoMovieMotionLegged.IStride<Gait, Effector> {
+    function during(
+      seconds: number,
+    ): IAutoMovieMotionLegged.IStride<Gait, Effector> {
       const strides: readonly IAutoMovieMotionLegged.IStride<Gait, Effector>[] =
         footfalls.strides;
       let low: number = 0;
@@ -262,14 +365,19 @@ export namespace leggedPose {
       return minimum > 0 ? Math.min(1, speed / minimum) : 1;
     }
     // A swing's apex above the line between its plants, metres.
-    function rise(limb: ILimb<Link>, gait: IAutoMovieGaitTable.IGait<Effector>): number {
+    function rise(
+      limb: ILimb<Link>,
+      gait: IAutoMovieGaitTable.IGait<Effector>,
+    ): number {
       const elevation: number | undefined = gait.elevation?.[limb.pair];
       return elevation === undefined
         ? gait.lift[limb.pair] * props.withers
         : limb.fetlock + elevation * (limb.carpus - limb.fetlock) - limb.sole.y;
     }
 
-    function pose(seconds: number): IAutoMovieMotionPose<Link> {
+    // The body at a second without its limbs and tail posed: its root, its
+    // neck's nod and the feet's goals, the height capped by the legs.
+    function carried(seconds: number): ICarried<Link> {
       const state: IAutoMovieMotionCourse.IState = course.at(seconds);
       const stride: IAutoMovieMotionLegged.IStride<Gait, Effector> =
         during(seconds);
@@ -345,10 +453,14 @@ export namespace leggedPose {
             z: target.z,
           };
         }
-        const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, foot.heading),
-          limb.attitude,
-        );
+        const rotation: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              { x: 0, y: 1, z: 0 },
+              foot.heading,
+            ),
+            limb.attitude,
+          );
         return {
           target,
           rotation,
@@ -368,7 +480,8 @@ export namespace leggedPose {
       // needs to lie within its leg's straight reach of the leg's first joint.
       let drop: number = 0;
       limbs.forEach((limb: ILimb<Link>, k: number): void => {
-        const joint: IAutoMovieVector3 = body.links[limb.chain[0]!.link as Link].position;
+        const joint: IAutoMovieVector3 =
+          body.links[limb.chain[0]!.link as Link].position;
         const tip: IAutoMovieVector3 = goals[k]!.tip;
         const across: number = Math.hypot(joint.x - tip.x, joint.z - tip.z);
         const above: number = joint.y - tip.y;
@@ -382,6 +495,48 @@ export namespace leggedPose {
         root.position = { ...root.position, y: root.position.y - drop };
         body = prepared.pose({ root, links: { ...links }, travels: {} });
       }
+      return { root, links, body, goals };
+    }
+
+    // The tail follows the link it hangs from, prepared at its first read:
+    // its chain reads that link's frame through the whole plan, a pure
+    // function of the plan, so reads in any order see the same tail.
+    let following: IAutoMovieSecondaryChain.IPrepared | null | undefined;
+    function tailing(): IAutoMovieSecondaryChain.IPrepared | null {
+      if (following !== undefined) return following;
+      if (tail === null) return (following = null);
+      const chained:
+        | IAutoMovieSecondaryChain.ISuccess
+        | IAutoMovieSecondaryChain.IFailure =
+        AutoMovieEngineMotionSecondary.prepare({
+          root: tail.root,
+          joints: [
+            {
+              tip: tail.tip,
+              frequency: tail.frequency,
+              damping: TAIL_DAMPING,
+              gravity: 0,
+              radius: 0,
+            },
+          ],
+          anchor: (seconds: number): IAutoMovieTransform => {
+            const frame: IAutoMovieRigidTransform =
+              carried(seconds).body.links[tail.parent];
+            return {
+              translation: frame.position,
+              rotation: frame.rotation,
+              scale: { x: 1, y: 1, z: 1 },
+            };
+          },
+          from,
+          to: last,
+        });
+      return (following = chained.success ? chained.value : null);
+    }
+
+    function pose(requested: number): IAutoMovieMotionPose<Link> {
+      const seconds: number = Math.min(last, Math.max(from, requested));
+      const { root, links, body, goals }: ICarried<Link> = carried(seconds);
       limbs.forEach((limb: ILimb<Link>, k: number): void => {
         const reached: IAutoMovieMotionChain.IReachResult =
           AutoMovieEngineMotionChain.reach({
@@ -399,6 +554,21 @@ export namespace leggedPose {
           },
         );
       });
+      const chain: IAutoMovieSecondaryChain.IPrepared | null = tailing();
+      if (tail !== null && chain !== null) {
+        // The segment's swing is a world turn of its rigid carriage; as the
+        // tail's own joint it is that turn seen in the tail's carried frame.
+        const carriage: IAutoMovieQuaternion = body.links[tail.link].rotation;
+        links[tail.link] = AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.inverse(carriage),
+            AutoMovieEngineQuaternion.multiply(
+              chain.sample(seconds).segments[0]!.swing,
+              carriage,
+            ),
+          ),
+        );
+      }
       return { root, links, travels: {} };
     }
 
@@ -440,7 +610,9 @@ export namespace leggedPose {
   ): number {
     const half: number = gait.nod.range / 2;
     if (gait.nod.timing === "support")
-      return -half * Math.cos(4 * Math.PI * (phase - stride.footfalls[0]!.duty));
+      return (
+        -half * Math.cos(4 * Math.PI * (phase - stride.footfalls[0]!.duty))
+      );
     if (gait.nod.timing === "bob") return -half * Math.cos(4 * Math.PI * phase);
     const leading: number = reading.table.limbs.findIndex(
       (limb: IAutoMovieGaitTable.ILimb<Effector>): boolean =>
@@ -459,6 +631,34 @@ export namespace leggedPose {
     fix: string,
   ): IAutoMovieMotionLegged.IFailure {
     return { success: false, axis, value, feasible: null, reason, fix };
+  }
+
+  /*
+   * A tail's damping ratio from a hanging hair collective's measured
+   * logarithmic decrement 1.47, `zeta = Lambda / sqrt(4 pi^2 + Lambda^2)`
+   * (Bechthold et al., "Laboratory-scale hair dynamics", 2018).
+   */
+  const TAIL_DAMPING: number =
+    1.47 / Math.sqrt(4 * Math.PI * Math.PI + 1.47 * 1.47);
+
+  /* The tail, prepared once. */
+  interface ITail<Link extends string> {
+    link: Link;
+    parent: Link;
+    /* The tail's joint at rest in its parent's frame. */
+    root: IAutoMovieVector3;
+    /* Its far end at rest in its parent's frame. */
+    tip: IAutoMovieVector3;
+    /* Its pendulum frequency, hertz. */
+    frequency: number;
+  }
+
+  /* The body at a second before its limbs and tail are posed. */
+  interface ICarried<Link extends string> {
+    root: IAutoMovieRigidTransform;
+    links: Partial<Record<Link, IAutoMovieQuaternion>>;
+    body: IAutoMovieEntity.IPosed<Link, string>;
+    goals: IGoal[];
   }
 
   /* A foot's goal at one second. */

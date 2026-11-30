@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionCourse,
+  IAutoMovieMotionPose,
   IAutoMovieMotionVehicleDrive,
-  IAutoMovieRigidTransform,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
@@ -30,17 +30,16 @@ export function driveHull<Link extends string>(
       ? null
       : vehicleOars.prepare(vehicle.oars, course);
   return {
-    root: (
+    pose: (
       state: IAutoMovieMotionCourse.IState,
       seconds: number,
-    ): IAutoMovieRigidTransform =>
-      vehicleRide.rigid(
+    ): IAutoMovieMotionPose<Link> => ({
+      root: vehicleRide.rigid(
         fit === null ? state.placement : fit.at(state, seconds).placement,
       ),
-    travels: (
-      state: IAutoMovieMotionCourse.IState,
-    ): Partial<Record<Link, number>> =>
-      oars === null ? {} : oars.travels(state),
+      links: {},
+      travels: oars === null ? {} : oars.travels(state),
+    }),
     cycles: oars === null ? [] : [oars.cycle],
     instants: oars === null ? [] : oars.instants,
     analytic: fit === null,

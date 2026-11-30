@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanKiss,
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPosture,
@@ -9,11 +9,12 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
-import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { kiss } from "../../../../../packages/motions/src/touch/internal/kiss";
-import { kissClock } from "../../../../../packages/motions/src/touch/internal/kissClock";
 import { kissPitch } from "../../../../../packages/motions/src/touch/internal/kissPitch";
 import { kissProjection } from "../../../../../packages/motions/src/touch/internal/kissProjection";
+import { touchClock } from "../../../../../packages/motions/src/touch/internal/touchClock";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a few trigonometric identities, degrees and seconds. */
@@ -27,7 +28,8 @@ const ROUNDING: number = 1e-9;
  * 1. Admit the 5 mm contact limit. Refuse a larger gap and assigning a hand role
  *    to a cheek. Map the named hand regions to their sides.
  * 2. A phrase with 0.4 s approach, 1 s hold and 0.4 s return sets contact at 0.4 s
- *    and parting at 1.4 s.
+ *    and parting at 1.4 s. The shared cues ignore local pace. Skill changes a
+ *    free approach and return while preserving the hold.
  * 3. Check front and rear pitch, changed heading and axis offset. Project
  *    unchanged, pitched and rolled targets, and reject an unreachable lateral
  *    point.
@@ -36,7 +38,7 @@ const ROUNDING: number = 1e-9;
  * @evidence contracts/development/testing.md#behavioral-verification The fixture exercises the contact gate, side selection, phrase clock and separate planar geometry routines.
  * @evidence contracts/development/testing.md#independent-expectations Literal cue sums and constructed circular targets give the expected contact times and signed angles.
  */
-export function test_motions_touch_kiss(): void {
+export async function test_motions_touch_kiss(): Promise<void> {
   // 1. Contact and roles.
   const at: IAutoMovieMotionHumanKiss.ISolved = {
     pitch: 0,
@@ -65,20 +67,51 @@ export function test_motions_touch_kiss(): void {
   );
 
   // 2. Clock.
-  const clock: IAutoMovieMotionClock = kissClock(
-    motionClock.phrase({
-      prepare: 0.4,
-      attack: 0,
-      hold: 1,
-      retract: 0.4,
-    }),
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    await humanFixtureBody("m-average"),
+    {},
   );
+  const clock: touchClock.IContact = touchClock.phrase(context, {
+    reach: 0.4,
+    hold: 1,
+    fixed: true,
+    contactEvents: true,
+    manner: { pace: 2 },
+  });
   TestValidator.predicate(
     "the contact events",
     nclose(clock.duration, 1.8, ROUNDING) &&
       nclose(clock.at("contact"), 0.4, ROUNDING) &&
       nclose(clock.at("part"), 1.4, ROUNDING) &&
       nclose(clock.at("ready"), 0.4, ROUNDING),
+  );
+  TestValidator.equals(
+    "published contact events",
+    clock.events().map((event): string => event.name),
+    ["ready", "strokeStart", "stroke", "strokeEnd", "contact", "relax", "part"],
+  );
+  function atSkill(speed: number): touchClock.IContact {
+    return touchClock.phrase(
+      {
+        ...context,
+        skill: { ...context.skill, axes: { ...context.skill.axes, speed } },
+      },
+      {
+        reach: { type: "transport", reach: 0.4 },
+        hold: 1,
+        contactEvents: true,
+      },
+    );
+  }
+  const novice: touchClock.IContact = atSkill(0);
+  const expert: touchClock.IContact = atSkill(1);
+  TestValidator.predicate(
+    "skill changes the free time and reports its use without changing the hold",
+    novice.at("contact") > expert.at("contact") &&
+      novice.variations !== undefined &&
+      expert.variations !== undefined &&
+      nclose(novice.at("part") - novice.at("contact"), 1, ROUNDING) &&
+      nclose(expert.at("part") - expert.at("contact"), 1, ROUNDING),
   );
 
   // 3. Pitch.

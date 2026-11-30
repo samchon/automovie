@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeEquineGait } from "@automovie/archetypes";
 import { AutoMovieEngineMotionCourse } from "@automovie/engine";
 import type {
+  IAutoMovieGaitTable,
   IAutoMovieMotionCourse,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
@@ -24,6 +25,8 @@ import { nclose } from "../../internal/nclose";
  * 3. Time shift: the same course begun later shifts every cue by as much.
  * 4. Determinism: two plans are equal, and the stride clock reads the same at
  *    shuffled seconds as in order.
+ * 5. Individual tempo: two seeds give distinct cadences within the measured spread
+ *    at the same canter speed, and an authored tempo takes precedence.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the four relations and the courses that exercise them.
  * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over planned courses of legs and compares the returned cues, stances and stride clock.
@@ -139,6 +142,47 @@ export function test_motions_legged_metamorphic(): void {
     shuffled,
     ordered,
   );
+
+  // 5. A stable seed draws one individual tempo within the canter's spread.
+  const row: IAutoMovieGaitTable.IRow =
+    AutoMovieArchetypeEquineGait.TABLE.gaits.canter!.rows.find(
+      (sample: IAutoMovieGaitTable.IRow): boolean => sample.speed === 5,
+    )!;
+  const track: IAutoMovieMotionCourse.IPlan = curve(180);
+  const at: number = track.knots[0]!;
+  const first: IAutoMovieMotionLegged.IPlan = plan(track, 1, "canter", {
+    seed: "rowan",
+  });
+  const second: IAutoMovieMotionLegged.IPlan = plan(track, 1, "canter", {
+    seed: "juniper",
+  });
+  TestValidator.predicate(
+    "the two individuals canter at different cadences at the same speed",
+    !nclose(first.cycle.period(at), second.cycle.period(at), 1e-8),
+  );
+  TestValidator.predicate(
+    "each cadence stays within the measured canter row",
+    [first, second].every(
+      (individual: IAutoMovieMotionLegged.IPlan): boolean =>
+        Math.abs(individual.cycle.period(at) - row.stride) <=
+        row.deviation + 1e-12,
+    ),
+  );
+  const replay: IAutoMovieMotionLegged.IPlan = plan(curve(-180), 1, "canter", {
+    seed: "rowan",
+  });
+  TestValidator.predicate(
+    "the same individual keeps its cadence on another course",
+    nclose(replay.cycle.period(at), first.cycle.period(at), 1e-12),
+  );
+  const explicit: IAutoMovieMotionLegged.IPlan = plan(track, 1, "canter", {
+    seed: "rowan",
+    tempo: 0,
+  });
+  TestValidator.predicate(
+    "an explicit central tempo takes precedence over the seed",
+    nclose(explicit.cycle.period(at), row.stride, 1e-12),
+  );
 }
 
 /* A straight from a stand to a cruise and back to a stand. */
@@ -184,6 +228,7 @@ function plan(
   course: IAutoMovieMotionCourse.IPlan,
   height: number,
   gait?: AutoMovieArchetypeEquineGait.Gait,
+  individual?: { seed: string; tempo?: number },
 ): IAutoMovieMotionLegged.IPlan {
   const planned:
     | IAutoMovieMotionLegged.ISuccess
@@ -193,8 +238,10 @@ function plan(
       withers: AutoMovieArchetypeEquineGait.REFERENCE * height,
       hip: 0.85 * height,
       mass: 400,
+      tempo: individual?.tempo,
     },
     course,
+    seed: individual?.seed,
     ...(gait === undefined ? {} : { cues: [{ from: -1, to: 1_000, gait }] }),
   });
   if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);

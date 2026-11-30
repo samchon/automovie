@@ -16,13 +16,15 @@ export interface IAutoMovieMotionHumanCoatPartner {
   /** The performer helped into the coat. */
   partner: string;
 
-  /** The hand that holds the jacket; whichever hand holds it when absent. */
+  /**
+   * The hand already holding the jacket. When absent, use the right hand if it
+   * holds the jacket and the left otherwise.
+   */
   hand?: AutoMovieHumanSide;
 
   /**
-   * How long the jacket is held open at the collar while the partner threads
-   * both sleeves, seconds. Required: no natural value is defined, so the author
-   * sets it (provisional: no timing study was read).
+   * Positive seconds for the partner to thread both sleeves at the collar. The
+   * law adds 0.28 s for settling before the jacket is released.
    */
   hold: number;
 }

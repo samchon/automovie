@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPullCover,
   IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -18,6 +19,7 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -55,16 +57,41 @@ export const pullCover: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPull
 const OVER: number = 0.05;
 
 /*
- * The rest at the end of the way, seconds: a beat, provisional, missing the
- * pause before a person lets go of a drawn-up cover.
+ * The rest as the fingers close in the cloth and at the end of the way,
+ * seconds: a beat, read at the performer's skill and scattered per performer
+ * and occurrence.
  */
-const BEAT: number = 0.25;
+const BEAT: IAutoMovieMotionHumanVariation.IRange = {
+  key: "pullCover.beat",
+  novice: 0.25,
+  elite: 0.25,
+  unit: "s",
+  source: {
+    type: "provisional",
+    missing:
+      "the pause of a lying person gathering a blanket and holding it drawn up, and its spread across trials",
+  },
+  axis: "timing",
+  scatter: [0.15, 0.08],
+};
 
 /*
- * The pace a cover is drawn along the body, metres per second: provisional,
- * missing the hand speed of a person pulling up a blanket while lying.
+ * The pace a cover is drawn along the body, metres per second, read at the
+ * performer's skill and scattered per performer and occurrence.
  */
-const DRAW: number = 0.6;
+const DRAW: IAutoMovieMotionHumanVariation.IRange = {
+  key: "pullCover.draw",
+  novice: 0.6,
+  elite: 0.6,
+  unit: "m/s",
+  source: {
+    type: "provisional",
+    missing:
+      "the hand speed of a person pulling up a blanket while lying, and its spread across skill and trials",
+  },
+  axis: "timing",
+  scatter: [0.12, 0.05],
+};
 
 /*
  * Each hand's way up the body, its own side's regions from the front of the
@@ -120,14 +147,17 @@ function act(
       distance(hand(side), ways[side][0]!),
     ),
   );
-  // The draw lasts as the longer way takes at the drawing pace, never less
-  // than the hand's rate limits allow (`AutoMovieMotionHumanTrace.length`).
+  // The draw lasts as the longer way takes at the performer's drawing pace,
+  // never less than the hand's rate limits allow
+  // (`AutoMovieMotionHumanTrace.length`).
+  const pace: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: DRAW });
   const stroke: number = Math.max(
     ...(["left", "right"] as const).map((side: AutoMovieHumanSide): number =>
       AutoMovieMotionHumanTrace.length(context, {
         path: { type: "polyline", points: ways[side] },
         frame: ROOT,
-        speed: DRAW,
+        speed: pace.value,
       }),
     ),
   );
@@ -136,10 +166,10 @@ function act(
       phases: [
         { name: "approach", length: { type: "transport", reach }, event: false },
         // The fingers close in the cloth before the draw.
-        { name: "ready", length: BEAT, still: true },
+        { name: "ready", length: { type: "range", range: BEAT }, still: true },
         { name: "gathered", length: stroke, fixed: true },
         // The hands hold the drawn cover where the way ends.
-        { name: "strokeEnd", length: BEAT, still: true },
+        { name: "strokeEnd", length: { type: "range", range: BEAT }, still: true },
       ],
     });
   // Each arm's course: the palm laid on the way's start, then the way traced.
@@ -194,6 +224,8 @@ function act(
       }),
       gather("left"),
       gather("right"),
+      // The drawing pace read for this performer, reported with the plan.
+      AutoMovieMotionHumanAuthoring.part({ variations: [pace.use] }),
     ],
   };
 }

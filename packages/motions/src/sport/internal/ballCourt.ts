@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -73,7 +74,9 @@ export function ballCourt(
   const hands: readonly AutoMovieHumanSide[] = one
     ? [params.hand ?? "right"]
     : ["left", "right"];
-  const clock: IAutoMovieMotionClock = ballCourtClock(row, guard, modifiers);
+  const phases: IAutoMovieMotionHumanPhases<ballCourtClock.Instant> =
+    ballCourtClock(context, row, guard);
+  const clock: IAutoMovieMotionClock = phases.clock;
 
   const release: number = clock.at("stroke");
   const arm: number = body.measure.upperArm + body.measure.forearm;
@@ -222,16 +225,19 @@ export function ballCourt(
         target: (): IAutoMovieVector3 => target,
       }),
     );
-  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base: AutoMovieMotionHumanBase.still(
-      clock.duration,
-      entry,
-      AutoMovieMotionHumanBase.plants(),
-    ),
-    clock,
-    primitives,
-    contact: "stroke",
-  });
+  const plan: IAutoMovieMotionHumanActionPlan = {
+    ...composeMotionHumanAction({
+      base: AutoMovieMotionHumanBase.still(
+        clock.duration,
+        entry,
+        AutoMovieMotionHumanBase.plants(),
+      ),
+      clock,
+      primitives,
+      contact: "stroke",
+    }),
+    events: phases.events(),
+  };
   if (ball === undefined || prop === undefined) return plan;
 
   const seconds: number = params.flightSeconds ?? row.flight;

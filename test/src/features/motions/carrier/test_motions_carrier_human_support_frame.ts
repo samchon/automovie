@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieRigidTransform,
@@ -7,6 +8,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSupportCarry } from "../../../../../packages/motions/src/carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../../../../packages/motions/src/carrier/internal/HumanSupportFrame";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -172,6 +174,60 @@ namespace part_human_support_frame_floor {
         { x: 0, y: 0, z: 0 },
       ],
     );
+    const reads: number[] = [];
+    const riding: IAutoMovieMotionHumanActionContext<object> =
+      motionActionContext(
+        body,
+        {},
+        {
+          supports: [
+            {
+              part: "leftFoot",
+              kind: "plant",
+              support: { kind: "prop", subject: "cart" },
+            },
+          ],
+          props: [
+            {
+              subject: "cart",
+              frame: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+              points: {},
+              motion: (seconds: number): IAutoMovieRigidTransform => {
+                reads.push(seconds);
+                return {
+                  position: { x: seconds, y: 0, z: 0 },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                };
+              },
+            },
+          ],
+        },
+      );
+    const aimed: IAutoMovieMotionHumanActionPlan = HumanSupportCarry.plan(
+      riding,
+      {
+        duration: 1,
+        events: [],
+        contacts: [],
+        posture: () => riding.entry.posture,
+      },
+      ["rightArm"],
+      {
+        pivot: { x: 0, y: 1.6, z: 0 },
+        target: { x: 0, y: 1.6, z: 10 },
+        arms: 30,
+      },
+    );
+    reads.length = 0;
+    aimed.posture(0.75);
+    TestValidator.equals(
+      "an aimed carry reads only its entry and sampled frames",
+      reads,
+      [0, 0.75],
+    );
   }
 }
 
@@ -188,6 +244,8 @@ namespace part_human_support_frame_floor {
  * 3. Raise the standing entry by 0.5 m and raise its floor by the same amount.
  *    With both feet lifted, use zero. Read the ground frame at the origin with
  *    zero velocity and acceleration.
+ * 4. On a translating prop, one aimed posture reads exactly the entry and
+ *    requested frames, without reading neighbouring times.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify gait speed, boarding state, floor height and ground-frame reads.
  * @evidence contracts/development/testing.md#behavioral-verification Separate fixtures exercise the boarding gate and the entry's actual feet and support records.

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionCourse,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionGround,
   IAutoMovieMotionPose,
   IAutoMovieMotionVehicleDrive,
 } from "@automovie/interface";
@@ -36,6 +37,7 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  *    moving: the accelerator presses `(a + R) / 3` of its travel, the brake
  *    `−(a + R) / 6`, each held in [0, 1]; so cruising holds the accelerator
  *    partly pressed, and both are released at rest.
+ * 8. The body and the struts share one ground read per sampled pose.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the car's column, knuckles, wheels and pedals and the seven behaviours: straight, arc, roll, reverse, lock, easement and road load.
  * @evidence contracts/development/testing.md#behavioral-verification Drives real courses through `AutoMovieMotionVehicle.drive` and reads only the planned link values and refusals.
@@ -261,6 +263,25 @@ export function test_motions_entity_vehicle_ackermann(): void {
     "both pedals are released at rest",
     line.pose(straight.duration + 0.5).travels.accelerator === 0 &&
       line.pose(straight.duration + 0.5).travels.brake === 0,
+  );
+
+  let surfaceReads: number = 0;
+  const surface: IAutoMovieMotionGround = { height: (): number => 0.25 };
+  const fitted: IAutoMovieMotionEntityPlan = drive({
+    entity,
+    vehicle,
+    course: straight,
+    surface: (): IAutoMovieMotionGround => {
+      ++surfaceReads;
+      return surface;
+    },
+  });
+  const expectedReads: number = surfaceReads + 1;
+  const surfacePose: IAutoMovieMotionPose = fitted.pose(cruise);
+  TestValidator.equals("one surface per sample", surfaceReads, expectedReads);
+  TestValidator.predicate(
+    "the car follows the raised surface",
+    nclose(surfacePose.root.position.y, 0.25, 1e-12),
   );
 }
 

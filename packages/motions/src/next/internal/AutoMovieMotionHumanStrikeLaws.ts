@@ -56,64 +56,29 @@ export namespace AutoMovieMotionHumanStrikeLaws {
    * A kick: the round kick's lower shin or the push kick's ball of the foot
    * brought onto the target, through a chamber, and recoiled to the replant.
    *
-   * Effector goals, not keyed angles: the ankle travels on superposed
-   * minimum-jerk units from its plant through the chamber to the contact and
-   * back through a re-chamber, the knee's bend hint and the foot's rotation
-   * riding along, and the engine's limb fit solves the leg. The contact is
-   * decided on the fitted figure (KickGeometry): the two-segment solve
-   * (StrikingReach) puts the lower shin (seven tenths of the way from
-   * the knee) or the ball of the foot on the target point with the knee between
-   * 5 and 40 degrees of flexion (35 for the push kick), and the body's carriage
-   * (KickCarriage) leans the least that lets the fitted leg hold that
-   * solve inside the hip's range of motion. A target nearer than the band is
-   * met higher up the shin, as a jammed kick lands; one beyond it, after a
-   * step-up of the support foot by up to half a stance, is missed at the fitted
-   * leg's own reach. The chamber is the contact's leg with the knee folded
-   * (KickChamber).
+   * The shin's point seven tenths of the way from the knee, or the ball of the
+   * foot, is driven onto the target through a chamber, the knee raised before
+   * the hips (`AutoMovieMotionHumanWeapon.strike`); a round kick turns the
+   * support foot out on its ball and raises its heel. Both gloves keep their
+   * guard (the kick-guard decision of the kickboxing research).
    *
-   * Both gloves keep their guard (the kick-guard decision of the kickboxing
-   * research).
-   *
-   * Timing (Gavagan and Sayers 2017): preparation 0.074 s, chamber 14 % and
-   * extension 11 % of the 1.02 s execution, recoil 0.65 s; the round kick lands
-   * at 0.55 of its peak foot speed. Skill scales chamber and recoil by 1.4 to 1
-   * and the strike phase by 1.06 to 1, and the chamber's fold and the pelvis's
-   * turn by its range share (StrikingSkill). Every phase applies to low,
-   * body and high kicks alike, an approximation the source states (it timed
-   * head kicks).
-   *
-   * A round kick may be redirected before its chamber key into another round
-   * kick (KickRedirect).
+   * Timing (Gavagan and Sayers 2017, `STRIKING_RANGES`): preparation 0.074 s,
+   * chamber 14 % and extension 11 % of the 1.02 s execution, recoil 0.65 s,
+   * each read at the performer's skill; the round kick lands at 0.55 of its
+   * peak foot speed and the push kick at 0.8. A round kick may be redirected
+   * before its chamber key into another round kick, which lands at what is
+   * left of the first's delivery.
    */
-  export import kick = kickLaw;
+  export const kick: typeof kickLaw = kickLaw;
 
   /*
    * A knee strike: the knee driven up and forward onto the target while the
    * hands hold the opponent's head or neck (the clinch) or stay at the guard.
    *
-   * The knee is the weapon, and the thigh carries it on a circle about the hip
-   * (KneeReach). The hips square to the thigh's heading, the support
-   * foot pivoting on its ball with them; the pelvis travels along the line
-   * until the knee's front is on the target, lowered as far as the planted
-   * support leg needs to keep its foot, and the knee is solved from the hip
-   * that carriage leaves it. A target outside the thigh's range or the pelvis's
-   * travel is the declared miss at maximum reach (`short`), and one closer than
-   * the hips can withdraw is `jammed`: the knee lands where it first meets the
-   * body.
-   *
-   * The knee is lifted, then the hips are driven in
-   * (KneeForm.LIFT_SHARE): the thigh swings about the hip from where the
-   * stance had it to its solved elevation on an early clock, the pelvis travels
-   * on a late one, and the way back mirrors it. The shank folds under the knee
-   * and the toes point down along it (KneeForm.FLEXION,
-   * KneeForm.PLANTAR), so the foot trails behind the knee instead of
-   * leading it into the opponent's legs. The trunk leans back slightly to keep
-   * the centre of mass over the pivoting support foot.
-   *
-   * The thigh, shank and foot are contact capsules on the shown leg
-   * (StrikingWeapon); first contact stops the knee for its dwell, then
-   * it gives way before the met body (StrikingRide) and retraces its
-   * approach.
+   * The knee is driven onto the target with the shank folded under it
+   * (`AutoMovieMotionHumanWeapon.strike`), stopping on the first surface it
+   * meets at a person; the trunk leans back over the support foot and the
+   * support heel rises.
    *
    * Timing (kickboxing research): the knee rises through the round kick's
    * chamber only, so it lands at the chamber key (preparation 0.074 s plus 14 %
@@ -122,7 +87,7 @@ export namespace AutoMovieMotionHumanStrikeLaws {
    * the other's nape for the clinch; GLORY allows one knee per clinch, which
    * the kickboxing rules check.
    */
-  export import knee = kneeLaw;
+  export const knee: typeof kneeLaw = kneeLaw;
 
   /*
    * The close strikes (`IAutoMovieMotionHumanCloseStrike`): an elbow, a

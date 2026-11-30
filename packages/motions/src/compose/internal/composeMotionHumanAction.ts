@@ -1,3 +1,4 @@
+import { AutoMovieEngineMotionStack } from "@automovie/engine";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
@@ -6,6 +7,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanFollow,
+  IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionWeaponContact,
@@ -13,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { motionHumanChannel as HumanChannels } from "./motionHumanChannel";
 import { motionHumanContact } from "./motionHumanContact";
@@ -58,11 +61,20 @@ export function composeMotionHumanAction(
   const duration: number = props.clock.duration;
   if (Math.abs(props.base.duration - duration) > 1e-6)
     throw new Error("A composed action's base lasts as long as its clock");
+  const lean: IAutoMovieMotionHumanModifier | undefined = props.lean;
+  // With a lean, every primitive that writes an arm writes after the lean,
+  // which itself follows every other primitive.
+  function armed(p: IAutoMovieMotionHumanPrimitive): boolean {
+    return p.channels.includes("leftArm") || p.channels.includes("rightArm");
+  }
   function rank(p: IAutoMovieMotionHumanPrimitive): number {
-    return Math.min(
-      ...p.channels.map((c: AutoMovieMotionHumanChannel): number =>
-        HumanChannels.ORDER.indexOf(c),
-      ),
+    return (
+      (lean !== undefined && armed(p) ? HumanChannels.ORDER.length : 0) +
+      Math.min(
+        ...p.channels.map((c: AutoMovieMotionHumanChannel): number =>
+          HumanChannels.ORDER.indexOf(c),
+        ),
+      )
     );
   }
   const primitives: IAutoMovieMotionHumanPrimitive[] = props.primitives
@@ -83,6 +95,13 @@ export function composeMotionHumanAction(
         pair: [IAutoMovieMotionHumanPrimitive, number, number],
       ): IAutoMovieMotionHumanPrimitive => pair[0],
     );
+  // The lean applies to the prefix of the primitives that write no arm.
+  const boundary: number =
+    lean === undefined
+      ? primitives.length
+      : primitives.filter(
+          (p: IAutoMovieMotionHumanPrimitive): boolean => !armed(p),
+        ).length;
   for (const p of primitives) {
     if (p.channels.length === 0)
       throw new Error("A primitive claims at least one channel");
@@ -236,14 +255,50 @@ export function composeMotionHumanAction(
               channels === undefined ? all : mask(channels),
             ),
   );
+  // The lean's reader of the posture beneath it: the prefix of the
+  // primitives that write no arm, unleaned.
+  const beneath: IAutoMovieMotionHumanPrimitive.Reader = (
+    seconds: number,
+    channels?: readonly AutoMovieMotionHumanChannel[],
+    source?: Resolution,
+    projector?: Projection,
+  ): IAutoMovieMotionHumanPosture =>
+    scope === undefined ||
+    (source !== undefined && source !== resolution) ||
+    (projector !== undefined && projector !== projection)
+      ? evaluate(
+          (current: Evaluation): IAutoMovieMotionHumanPosture =>
+            so(
+              boundary,
+              seconds,
+              current,
+              channels === undefined ? all : mask(channels),
+              true,
+            ),
+          source ?? resolution,
+          projector ?? projection,
+        )
+      : so(
+          boundary,
+          seconds,
+          scope,
+          channels === undefined ? all : mask(channels),
+          true,
+        );
+  // Each modifier-like layer merges its own channels by its weight.
+  const leanMerge: Merger | undefined =
+    lean === undefined ? undefined : HumanChannels.prepareMerge(lean.channels);
 
   // What is planned once over a span is planned now, in the order the
-  // primitives write, each on the posture so far before it. Each preparation
-  // reader query owns its scope, so a long refinement does not retain
-  // every intermediate prefix after the planner has consumed that query.
-  primitives.forEach((p: IAutoMovieMotionHumanPrimitive, i: number): void =>
-    p.prepare?.(readers[i]!),
-  );
+  // primitives write, each on the posture so far before it; the lean is
+  // planned once the primitives beneath it are. Each preparation reader
+  // query owns its scope, so a long refinement does not retain every
+  // intermediate prefix after the planner has consumed that query.
+  primitives.forEach((p: IAutoMovieMotionHumanPrimitive, i: number): void => {
+    if (i === boundary) lean?.prepare?.({ before: beneath });
+    p.prepare?.(readers[i]!);
+  });
+  if (boundary === primitives.length) lean?.prepare?.({ before: beneath });
 
   // Primitives that move only the head, the arms and the hands leave the
   // root, the trunk and the legs as the base keeps them: still wherever the
@@ -287,6 +342,7 @@ export function composeMotionHumanAction(
     ...(legsStill === undefined ? {} : { legsStill }),
     channels: HumanChannels.ORDER.filter(
       (c: AutoMovieMotionHumanChannel): boolean =>
+        (lean?.channels.includes(c) ?? false) ||
         primitives.some((p: IAutoMovieMotionHumanPrimitive): boolean =>
           written(p).includes(c),
         ),
@@ -387,6 +443,7 @@ export function composeMotionHumanAction(
     seconds: number,
     current: Evaluation,
     demand: number,
+    bare: boolean = false,
   ): IAutoMovieMotionHumanPosture {
     const t: number = Math.min(duration, Math.max(0, seconds));
 
@@ -400,6 +457,37 @@ export function composeMotionHumanAction(
       current.first = postures;
     } else if (current.seconds === t) postures = current.first;
     else postures = new Map();
+    // The prefix beneath the arms, leaned where the lean weighs this second:
+    // the lean reads and writes the whole posture, kept under its own key.
+    if (lean !== undefined && index === boundary && !bare) {
+      const weight: number = AutoMovieEngineMotionStack.weight(lean.influence, t);
+      if (weight > 0) {
+        const known: IAutoMovieMotionHumanPosture | undefined =
+          postures.get(LEANED);
+        if (known !== undefined) return known;
+        const under: IAutoMovieMotionHumanPosture = so(
+          index,
+          t,
+          current,
+          all,
+          true,
+        );
+        const written: IAutoMovieMotionHumanPosture = lean.write({
+          posture: under,
+          seconds: t,
+          before: beneath,
+          ...(current.evaluation === undefined
+            ? {}
+            : { evaluation: current.evaluation }),
+        });
+        const leaned: IAutoMovieMotionHumanPosture = leanMerge!(
+          under,
+          mixHumanPosture(under, written, weight),
+        );
+        postures.set(LEANED, leaned);
+        return leaned;
+      }
+    }
     const key: number = index * width + demand;
     const known: IAutoMovieMotionHumanPosture | undefined =
       postures.get(key) ?? postures.get(index * width + all);
@@ -477,6 +565,12 @@ type SoDependency = (seconds: number) => number;
 function readies(p: IAutoMovieMotionHumanPrimitive): boolean {
   return p.ready !== undefined;
 }
+
+/*
+ * The key of the leaned prefix in an evaluation's prefixes, apart from every
+ * primitive prefix's non-negative key.
+ */
+const LEANED: number = -1;
 
 /*
  * The channels that move the root, the trunk or a leg, which a leg fit reads.

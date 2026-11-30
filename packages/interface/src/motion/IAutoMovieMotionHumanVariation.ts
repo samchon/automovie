@@ -56,8 +56,9 @@ export namespace IAutoMovieMotionHumanVariation {
    */
   export interface IRange {
     /**
-     * The quantity's key, such as `reach.place`; the draws are keyed by the
-     * film's seed, the performer, the action, its instance and this key.
+     * The quantity's key, such as `reach.place`. The trial draw also uses the
+     * take seed, the performer, the action and its instance. The character draw
+     * uses their style seed when given, or the take seed and performer.
      */
     key: string;
 
@@ -87,11 +88,11 @@ export namespace IAutoMovieMotionHumanVariation {
     scatter?: readonly [novice: number, elite: number];
 
     /**
-     * The share of the scatter's variance that is the performer's own style,
-     * the same in every repeat, in [0, 1]: 1 for a trait that differs between
-     * people but not between one person's repeats (a wave's frequency), 0 for
-     * a pure trial-to-trial scatter; `AutoMovieMotionHumanVariation.STYLE`
-     * when absent.
+     * The share of the scatter's variance that belongs to the character, in [0,
+     * 1]. Use 1 for a trait held across repeats or 0 for trial-to-trial scatter
+     * only. Defaults to `AutoMovieMotionHumanVariation.STYLE` (0.5). Give the
+     * performer a style seed to hold the character share across independent
+     * takes.
      */
     style?: number;
   }

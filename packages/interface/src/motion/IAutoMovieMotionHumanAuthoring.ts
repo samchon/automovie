@@ -1,3 +1,4 @@
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
@@ -106,8 +107,8 @@ export namespace IAutoMovieMotionHumanAuthoring {
 
     /**
      * The ballistic flight the part plans (`AutoMovieMotionHumanFlight.arc`),
-     * which the act reports as the plan's `flight`; one part of an act at
-     * most carries one. None when absent.
+     * which the act reports as the plan's `flight`; one part of an act at most
+     * carries one. None when absent.
      */
     flight?: IAutoMovieMotionHumanFlight;
 
@@ -127,10 +128,10 @@ export namespace IAutoMovieMotionHumanAuthoring {
     ends?: IAutoMovieMotionHumanBase;
 
     /**
-     * Contact windows the part holds without claiming a channel (a foot
-     * planted by a contact-stage modifier, a grip a modifier re-asserts), as
-     * shares of the plan's duration like the plan's own; the act appends them
-     * to the plan's contacts after the primitives'. None when absent.
+     * Contact windows the part holds without claiming a channel (a foot planted
+     * by a contact-stage modifier, a grip a modifier re-asserts), as shares of
+     * the plan's duration like the plan's own; the act appends them to the
+     * plan's contacts after the primitives'. None when absent.
      */
     contacts?: readonly IAutoMovieMotionHumanContactWindow[];
 
@@ -231,6 +232,9 @@ export namespace IAutoMovieMotionHumanAuthoring {
     /** The goal. */
     goal: IAutoMovieMotionHumanEffectorGoal;
 
+    /** The holding hand for a prop goal, especially when both hands hold it. */
+    side?: AutoMovieHumanSide;
+
     /** The second the lean leaves 0, as the reach toward the goal opens. */
     from: number;
 
@@ -269,8 +273,8 @@ export namespace IAutoMovieMotionHumanAuthoring {
     physical?: IAutoMovieMotionHumanActionPlan.IPhysicalWindow;
 
     /**
-     * What this occurrence lets an overlay take, where its parameters decide
-     * it apart from the law (`IAutoMovieMotionHumanActionLaw.yields`): a stair
+     * What this occurrence lets an overlay take, where its parameters decide it
+     * apart from the law (`IAutoMovieMotionHumanActionLaw.yields`): a stair
      * climb gripping the rail with one hand keeps that arm from overlays. The
      * plan reports it as its `yields`; the law's when absent.
      */
@@ -311,8 +315,8 @@ export namespace IAutoMovieMotionHumanAuthoring {
    * A prop a part attaches to the performer or drives, each kind the plan
    * record of the same name with its tag: a hand's hold (`holds`), a worn prop
    * (`wears`), a prop mounted on another (`mounts`), a driven articulation
-   * (`drives`), the wielded tool (`wields`), one per act, and a prop set
-   * flying (`launches`).
+   * (`drives`), the wielded tool (`wields`), one per act, and a prop set flying
+   * (`launches`).
    */
   export type Attachment = IHold | IWear | IMount | IDrive | ITool | ILaunch;
 
@@ -356,10 +360,11 @@ export namespace IAutoMovieMotionHumanAuthoring {
   }
 
   /**
-   * A prop the performer sets flying (`IAutoMovieMotionHumanActionPlan.launches`):
-   * a throw's release, a toss. Its point and velocity are the held prop's at
-   * the release second, which exist only once the act's posture is composed,
-   * so the part gives a resolver the act calls once, after composing.
+   * A prop the performer sets flying
+   * (`IAutoMovieMotionHumanActionPlan.launches`): a throw's release, a toss.
+   * Its point and velocity are the held prop's at the release second, which
+   * exist only once the act's posture is composed, so the part gives a resolver
+   * the act calls once, after composing.
    */
   export interface ILaunch {
     /** The variant's tag. */
@@ -374,9 +379,8 @@ export namespace IAutoMovieMotionHumanAuthoring {
     /**
      * The launch record from the act's composed posture.
      *
-     * Read only this performer's posture and the part's own constants: the
-     * act calls it while composing, before the performance has placed any
-     * partner.
+     * Read only this performer's posture and the part's own constants: the act
+     * calls it while composing, before the performance has placed any partner.
      *
      * @param posture The act's composed posture, modifiers included, at any
      *   second since the action's start.

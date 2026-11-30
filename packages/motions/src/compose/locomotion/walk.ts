@@ -8,12 +8,8 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { walkCuts } from "./walkCuts";
-import { walkLevelSupport } from "./walkLevelSupport";
-import { walkLocomote } from "./walkLocomote";
-import { walkPlayback } from "./walkPlayback";
 import { walkReach } from "./walkReach";
 import { walkRoot } from "./walkRoot";
 
@@ -86,9 +82,11 @@ export namespace walk {
   export const FROUDE: Readonly<
     Record<NonNullable<IAutoMovieMotionHumanWalkParams["pace"]>, number>
   > = {
-    slow: 0.82 ** 2 / (AutoMovieEngineGravity.STANDARD * walkRoot.REFERENCE_HIP),
+    slow:
+      0.82 ** 2 / (AutoMovieEngineGravity.STANDARD * walkRoot.REFERENCE_HIP),
     normal: 0.25,
-    fast: 1.72 ** 2 / (AutoMovieEngineGravity.STANDARD * walkRoot.REFERENCE_HIP),
+    fast:
+      1.72 ** 2 / (AutoMovieEngineGravity.STANDARD * walkRoot.REFERENCE_HIP),
   };
 
   /*
@@ -205,48 +203,42 @@ export namespace walk {
    */
   export const LEAN: number = 3;
 
-  /*
-   * Plan a walk.
-   * Parameter context: The action's context.
-   * Returns: The plan.
+  /**
+   * Prepares a walk to a floor point in whole steps, ending at rest.
+   *
+   * The default pace is `normal`. The pace sets speed from hip height in metres
+   * by Froude similarity. The destination and any passed waypoints are world
+   * floor points in metres. A support given by `on` carries the route. Authored
+   * stride, facing and arm swing reach the shared gait planner along with the
+   * performer's skill and independent timing draws.
+   *
+   * @param context The occurrence, its entry and the walk parameters.
+   * @returns The walk with its foot events, contact windows and posture.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
   ): IAutoMovieMotionHumanActionPlan {
-    // On a moving support the walk planned on it as it stood at the start
-    // is carried by its motion, the feet planted on it.
-    const on: IAutoMovieMotionHumanWalkParams["on"] = context.params.on;
-    const gait: IAutoMovieMotionHumanWalkGait = walking(
-      FROUDE[context.params.pace ?? "normal"],
-    );
-    if (on === undefined) return locomote(context, gait);
-    // The walk is planned on the support from the body's motion on it: the
-    // carry adds the support's own.
-    const planned: IAutoMovieMotionHumanActionPlan = walkLevelSupport(
-      { ...context, entry: HumanSupportCarry.entry(context, on.prop) },
-      on.prop,
-      (given) => locomote(given, gait),
-    );
-    HumanSupportFrame.board(
-      context,
-      on.prop,
-      Math.sqrt(
-        FROUDE[context.params.pace ?? "normal"] *
-          AutoMovieEngineGravity.STANDARD *
-          context.body.measure.hipHeight,
-      ),
-    );
-    return walkPlayback(
-      HumanSupportCarry.on(context, planned, on.prop),
-      context.body,
-    );
+    return AutoMovieMotionHumanStep.gait(context, {
+      gait: walking(FROUDE[context.params.pace ?? "normal"]),
+      ...(context.params.on === undefined ? {} : { on: context.params.on }),
+    });
   }
 
-  /*
-   * Plan stepping locomotion in a gait (walkLocomote), shared by walking and
-   * running.
+  /**
+   * Prepares a gait over fixed ground, with its feet, posture and events.
+   *
+   * @param context The route and its entering stance.
+   * @param gait The gait's Froude speed, steps, stance and swing.
+   * @returns The prepared gait plan.
    */
-  export const locomote: typeof walkLocomote = walkLocomote;
+  export function locomote(
+    context: IAutoMovieMotionHumanActionContext<
+      Omit<IAutoMovieMotionHumanWalkParams, "pace">
+    >,
+    gait: IAutoMovieMotionHumanWalkGait,
+  ): IAutoMovieMotionHumanActionPlan {
+    return AutoMovieMotionHumanStep.gait(context, { gait });
+  }
 }
 
 /*

@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -13,6 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -99,9 +99,11 @@ export function prepareSurfaceSwimTransfer(
           projection,
         );
         if (seconds >= settle) return target;
-        const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          seconds / settle,
-        );
+        const share: number = AutoMovieMotionHumanPhases.progress({
+          value: seconds,
+          from: 0,
+          to: settle,
+        });
         const blended = mixHumanPosture(start, target, share);
         const pointed = turnHumanPosture(target);
         const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(

@@ -1,15 +1,16 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanLook, AutoMovieMotionHumanPhases } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanLook } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanLook";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -28,6 +29,9 @@ import { nclose } from "../../internal/nclose";
  * 3. The part is one `layer`-stage modifier on the head named `look.tilt`
  *    with its window's instants, whose influence is the phases' influence
  *    over that window.
+ * 4. A ranged roll uses its bounds at the novice and elite skill endpoints.
+ *    Seeded scatter replays the same roll and changes with the seed, with the
+ *    drawn degrees reported and split equally at the joints.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the split, the sign, the mirror and the part's shape.
  * @evidence contracts/development/testing.md#behavioral-verification Builds tilt parts through the owner and reads their modifiers' output.
@@ -45,12 +49,15 @@ export async function test_motions_authoring_look_tilt(): Promise<void> {
     { approach: 0.6, hold: 0.5, release: 0.4 },
   );
   const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
-  function tilted(roll: number): {
+  function tilted(
+    roll: IAutoMovieMotionHumanLook.ITilt["roll"],
+    performer: IAutoMovieMotionHumanActionContext = context,
+  ): {
     part: IAutoMovieMotionHumanAuthoring.IPart;
     posture: IAutoMovieMotionHumanPosture;
   } {
     const part: IAutoMovieMotionHumanAuthoring.IPart =
-      AutoMovieMotionHumanLook.tilt(context, {
+      AutoMovieMotionHumanLook.tilt(performer, {
         phases,
         from: "start",
         to: "end",
@@ -98,5 +105,44 @@ export async function test_motions_authoring_look_tilt(): Promise<void> {
       modifier.stage === "layer" &&
       JSON.stringify(modifier.channels) === JSON.stringify(["head"]) &&
       JSON.stringify(modifier.influence) === JSON.stringify(expected),
+  );
+
+  const range: IAutoMovieMotionHumanVariation.IRange = {
+    key: "look.test.roll",
+    novice: 16,
+    elite: 8,
+    unit: "degrees",
+    source: { type: "provisional", missing: "an authored test range" },
+  };
+  const novice = tilted(range, {
+    ...context,
+    skill: { ...context.skill, axes: { ...context.skill.axes, path: 0 } },
+  });
+  const elite = tilted(range, {
+    ...context,
+    skill: { ...context.skill, axes: { ...context.skill.axes, path: 1 } },
+  });
+  TestValidator.predicate(
+    "a roll range uses the skill endpoints and keeps an explicit roll fixed",
+    nclose(delta(novice.posture, "neck", 1), -8) &&
+      nclose(delta(elite.posture, "neck", 1), -4) &&
+      left.part.variations === undefined,
+  );
+  function scatter(seed: string): ReturnType<typeof tilted> {
+    return tilted(
+      { ...range, scatter: [0.05, 0.05] },
+      motionActionContext(body, {}, { seed }),
+    );
+  }
+  const a = scatter("a");
+  const b = scatter("b");
+  const use: IAutoMovieMotionHumanVariation.IUse = a.part.variations![0]!;
+  TestValidator.predicate(
+    "a seeded roll replays and its reported value is the sum of both joints' rolls",
+    use.key === range.key &&
+      !nclose(use.value, b.part.variations![0]!.value) &&
+      nclose(use.value, scatter("a").part.variations![0]!.value) &&
+      nclose(delta(a.posture, "neck", 1), -use.value / 2) &&
+      nclose(delta(a.posture, "head", 1), -use.value / 2),
   );
 }

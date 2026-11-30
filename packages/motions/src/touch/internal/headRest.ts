@@ -8,7 +8,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionClock,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -20,19 +20,16 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanTarget,
-  IAutoMovieMotionManner,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { motionManner } from "../../compose/internal/motionManner";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
@@ -45,6 +42,7 @@ import { HeadRestData } from "./HeadRestData";
 import { headRestAim } from "./headRestAim";
 import { kissBody } from "./kissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";
+import { touchClock } from "./touchClock";
 
 /*
  * Rest the head on a partner. The resting head's own region, the temple on the
@@ -156,30 +154,18 @@ function planHeadRest(
       fix: "sit or stand nearer, or rest on a region within the lean's reach",
     });
   }
-  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-    context,
-    p.manner,
-  );
-  const approach: number = motionHumanTiming.transport(
-    AutoMovieEngineVector3.distance(
-      HumanTrunk.region(body, entry, own).point,
-      at,
-    ),
-  );
-  const timed: IAutoMovieMotionClock = motionManner.time(
-    motionClock.phrase({
-      prepare: approach,
-      attack: 0,
-      hold: p.hold,
-      retract: approach,
-    }),
-    modifiers,
-  );
-  const clock: IAutoMovieMotionClock = motionClock(timed.duration, [
-    ...timed.instants,
-    { name: "contact", seconds: timed.at("ready") },
-    { name: "part", seconds: timed.at("relax") },
-  ]);
+  const clock: touchClock.IContact = touchClock.phrase(context, {
+    reach: {
+      type: "transport",
+      reach: AutoMovieEngineVector3.distance(
+        HumanTrunk.region(body, entry, own).point,
+        at,
+      ),
+    },
+    hold: p.hold,
+    manner: p.manner,
+    contactEvents: true,
+  });
   function share(seconds: number): number {
     return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
   }
@@ -294,6 +280,7 @@ function planHeadRest(
     HumanMaterialContact.preparePair(body, ownBone, partner.body, otherBone);
   const result: IAutoMovieMotionHumanActionPlan = {
     ...plan,
+    ...(clock.variations === undefined ? {} : { variations: clock.variations }),
     prepare: (): void => {
       plan.prepare?.();
       const ready: number = clock.at("ready");
@@ -380,21 +367,17 @@ function following(
   follow: (to: IAutoMovieVector3) => headRestAim.ISolved,
   bearing: (seconds: number) => number,
 ): (seconds: number) => headRestAim.ISolved {
-  const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
-    p.partner,
-  );
-  const bone: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([
-      partner.body.surfaces.regions[p.region].bone,
-    ]);
+  const target: IAutoMovieMotionFrameTarget.ISite = {
+    type: "site",
+    entity: p.partner,
+    site: p.region,
+  };
   return (seconds: number): headRestAim.ISolved => {
     const delay: number = HumanPerception.HELD * (1 - bearing(seconds));
-    const felt: IAutoMovieVector3 = StrikingBody.region(
-      partner.body,
-      partner.bones(context.start + seconds - delay, bone),
-      p.region,
-    ).point;
-    return follow(felt);
+    return follow(
+      AutoMovieMotionHumanFrame.at(context, { target, seconds, delay })
+        .position,
+    );
   };
 }
 

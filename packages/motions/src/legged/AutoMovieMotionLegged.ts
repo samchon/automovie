@@ -1,3 +1,4 @@
+import { AutoMovieEngineMotionCycle } from "@automovie/engine";
 import type {
   IAutoMovieGaitTable,
   IAutoMovieMotionCourse,
@@ -50,13 +51,14 @@ export namespace AutoMovieMotionLegged {
    *
    * A cue's change of gait takes effect at the cue's start, the stride in
    * progress lengthened or shortened by up to half a stride to end there, so a
-   * group of animals of different sizes given the same cues changes gait at
-   * the same second, as a ridden formation's horses change gait on the
-   * command; without cues each animal changes at its own speed. A cue less
-   * than half a stride after the plan's start takes effect at its first
-   * stride's end.
-   * Skill and seed do not vary the plan: an individual's tempo is
-   * `props.body.tempo`.
+   * group of animals of different sizes given the same cues changes gait at the
+   * same second, as a ridden formation's horses change gait on the command;
+   * without cues each animal changes at its own speed. A cue less than half a
+   * stride after the plan's start takes effect at its first stride's end. Give
+   * `props.seed` a stable value for an individual animal to draw its tempo
+   * within the table's stride spread. The same share applies at every speed
+   * across courses. Set `props.body.tempo` to choose the share explicitly. If
+   * both are absent, the table's central cadence applies.
    *
    * @param props The table, body, course, cues and transition strides.
    * @returns The plan, or the first defect: a timed or jerk-capped course (no
@@ -74,61 +76,7 @@ export namespace AutoMovieMotionLegged {
   ):
     | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
     | IAutoMovieMotionLegged.IFailure {
-    const defect: IAutoMovieMotionLegged.IFailure | null = admit(props);
-    if (defect !== null) return defect;
-    const reading: leggedTable.IReading<Gait, Effector> = {
-      table: props.table,
-      scale: leggedTable.scale(props.table, props.body.withers),
-      tempo: props.body.tempo ?? 0,
-      hip: props.body.hip,
-      mass: props.body.mass,
-    };
-    // `admit` refuses a timed or jerk-capped course, whose profile is null.
-    const profile: IAutoMovieSpeedProfile.IProfile = props.course.profile!;
-    const standing: boolean = props.course.at(profile.start).speed === 0;
-    const strides:
-      | leggedStrides.IStride<Gait>[]
-      | IAutoMovieMotionLegged.IFailure = leggedStrides.plan({
-      reading,
-      course: props.course,
-      profile,
-      cues: props.cues ?? [],
-      direct: props.transition?.direct ?? 1,
-      dissociating: props.transition?.dissociating ?? 2.5,
-      lead: leggedLead.prepare(props.course),
-      standing,
-    });
-    if (!Array.isArray(strides)) return strides;
-    const feet:
-      | leggedStances.IResult<Effector>
-      | IAutoMovieMotionLegged.IFailure = leggedStances.plan({
-      reading,
-      strides,
-      course: props.course,
-    });
-    if ("success" in feet) return feet;
-    return {
-      success: true,
-      value: {
-        cycle: clock(reading, strides),
-        strides: strides.map(
-          (
-            stride: leggedStrides.IStride<Gait>,
-          ): IAutoMovieMotionLegged.IStride<Gait, Effector> => ({
-            index: stride.index,
-            start: stride.start,
-            end: stride.end,
-            gait: stride.gait,
-            lead: stride.lead,
-            footfalls: footfalls(reading, stride),
-            settled: stride.settled,
-            pairs: leggedTable.pairs(reading, stride.slots),
-          }),
-        ),
-        stances: feet.stances,
-        instants: feet.instants,
-      },
-    };
+    return planFootfalls(props, leggedTable.read(props));
   }
 
   /**
@@ -137,13 +85,13 @@ export namespace AutoMovieMotionLegged {
    *
    * Each foot is planted at its stances and swung between them by the stride
    * kernel (`AutoMovieEngineMotionStride.place`), its plant under the foot's
-   * rest position on the course's carrier at the stance's middle, the
-   * neutral point of Raibert's foot placement (Raibert, Legged Robots That
-   * Balance, 1986). A swinging foot rises by `sin(pi u)` over its swing to its
-   * gait's lift (`IAutoMovieGaitTable.IGait.lift`, a share of the withers
-   * height), or to its elevation, a point on the cannon between the fetlock's
-   * and the carpus's or hock's heights at rest. The body follows the course,
-   * fitted to the ground over its feet's rest positions
+   * rest position on the course's carrier at the stance's middle, the neutral
+   * point of Raibert's foot placement (Raibert, Legged Robots That Balance,
+   * 1986). A swinging foot rises by `sin(pi u)` over its swing to its gait's
+   * lift (`IAutoMovieGaitTable.IGait.lift`, a share of the withers height), or
+   * to its elevation, a point on the cannon between the fetlock's and the
+   * carpus's or hock's heights at rest. The body follows the course, fitted to
+   * the ground over its feet's rest positions
    * (`AutoMovieEngineMotionGroundFit.fit`) and sunk by the gait's bob as many
    * times a stride as the gait has beats, one for a leaded gait and two
    * otherwise, lowest at the reference foot's touchdown; the head nods about
@@ -152,13 +100,15 @@ export namespace AutoMovieMotionLegged {
    * speed against the gait's slowest, so the body stands still at a halt. The
    * legs cap the body's height: it sinks further, in closed form, as far as the
    * farthest foot's tip joint needs to lie within its leg's straight reach of
-   * the leg's first joint, so a planted foot is never dragged. Each
-   * limb's chain is brought to its foot by FABRIK under the rig's joint limits
-   * (`AutoMovieEngineMotionChain.reach`; Aristidou and Lasenby, "FABRIK: A fast,
-   * iterative solver for the Inverse Kinematics problem", Graphical Models
-   * 73:243-260, 2011), the sole held flat at the foot's heading; a foot the
-   * limits or the limb's length keep from its target stops short of it. The
-   * pose is a pure function of film seconds.
+   * the leg's first joint, so a planted foot is never dragged. Each limb's
+   * chain is brought to its foot by FABRIK under the rig's joint limits
+   * (`AutoMovieEngineMotionChain.reach`; Aristidou and Lasenby, "FABRIK: A
+   * fast, iterative solver for the Inverse Kinematics problem", Graphical
+   * Models 73:243-260, 2011), the sole held flat at the foot's heading; a foot
+   * the limits or the limb's length keep from its target stops short of it. The
+   * pose is a pure function of film seconds and holds its endpoints outside the
+   * plan. A tail named by `props.tail` trails its parent through the engine's
+   * damped secondary motion. It moves independently of planted limbs.
    *
    * Excluded: the carpus's and hock's fold in the swing
    * (`IAutoMovieGaitTable.IGait.fold`) beyond what the foot's path and the
@@ -181,20 +131,27 @@ export namespace AutoMovieMotionLegged {
    *   if (!course.success) throw new Error(course.reason);
    *   const moved = AutoMovieMotionLegged.move({
    *     table: AutoMovieArchetypeQuadruped.species(horse).table,
-   *     body: { withers: horse.dimensions.withersHeight!, hip: 0.98, mass: 500 },
+   *     body: {
+   *       withers: horse.dimensions.withersHeight!,
+   *       hip: 0.98,
+   *       mass: 500,
+   *     },
+   *     seed: "rowan",
    *     course: course.plan,
    *     entity: AutoMovieArchetypeQuadrupedEntity.of(horse),
    *     neck: "neck",
+   *     tail: "tail",
    *   });
    *   if (moved.success) moved.plan.pose(4); // the horse 4 s into the course
    *
-   * @param props The footfall plan's props, the entity, its neck and the
-   *   ground.
+   * @param props The footfall plan's props, the entity, its neck and tail
+   *   links, the ground and any turn lean.
    * @returns The movement with its footfalls, or the first defect: any `plan`
    *   refuses, an entity the engine does not admit (`entity`), a limb no
    *   effector carries (`entity.effectors`), a chain link off a spherical joint
-   *   or a chain with no parent (`entity.rig`), or a neck the rig lacks
-   *   (`neck`).
+   *   or a chain with no parent (`entity.rig`). Use a spherical neck joint
+   *   outside the limb chains (`neck`) and a separate free spherical tail
+   *   branch with a body centre away from its joint (`tail`).
    */
   export function move<
     Gait extends string,
@@ -203,20 +160,16 @@ export namespace AutoMovieMotionLegged {
   >(
     props: IAutoMovieMotionLegged.IMove<Gait, Effector, Link>,
   ): IAutoMovieMotionLegged.IMoveResult<Gait, Effector, Link> {
+    const reading: leggedTable.IReading<Gait, Effector> =
+      leggedTable.read(props);
     const planned:
       | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
-      | IAutoMovieMotionLegged.IFailure = plan(props);
+      | IAutoMovieMotionLegged.IFailure = planFootfalls(props, reading);
     if (!planned.success) return planned;
     const posed:
       | IAutoMovieMotionEntityPlan<Link>
       | IAutoMovieMotionLegged.IFailure = leggedPose.plan({
-      reading: {
-        table: props.table,
-        scale: leggedTable.scale(props.table, props.body.withers),
-        tempo: props.body.tempo ?? 0,
-        hip: props.body.hip,
-        mass: props.body.mass,
-      },
+      reading,
       footfalls: planned.value,
       course: props.course,
       entity: props.entity,
@@ -224,10 +177,68 @@ export namespace AutoMovieMotionLegged {
       ground: props.ground,
       withers: props.body.withers,
       lean: props.lean ?? false,
+      tail: props.tail,
     });
     if ("success" in posed) return posed;
     return { success: true, footfalls: planned.value, plan: posed };
   }
+}
+
+/* Footfall planning shared by the cue-only and posed plans. */
+function planFootfalls<Gait extends string, Effector extends string>(
+  props: IAutoMovieMotionLegged.IProps<Gait, Effector>,
+  reading: leggedTable.IReading<Gait, Effector>,
+):
+  | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
+  | IAutoMovieMotionLegged.IFailure {
+  const defect: IAutoMovieMotionLegged.IFailure | null = admit(props);
+  if (defect !== null) return defect;
+  // `admit` refuses a timed or jerk-capped course, whose profile is null.
+  const profile: IAutoMovieSpeedProfile.IProfile = props.course.profile!;
+  const standing: boolean = props.course.at(profile.start).speed === 0;
+  const strides:
+    | leggedStrides.IStride<Gait>[]
+    | IAutoMovieMotionLegged.IFailure = leggedStrides.plan({
+    reading,
+    course: props.course,
+    profile,
+    cues: props.cues ?? [],
+    direct: props.transition?.direct ?? 1,
+    dissociating: props.transition?.dissociating ?? 2.5,
+    lead: leggedLead.prepare(props.course),
+    standing,
+  });
+  if (!Array.isArray(strides)) return strides;
+  const feet:
+    | leggedStances.IResult<Effector>
+    | IAutoMovieMotionLegged.IFailure = leggedStances.plan({
+    reading,
+    strides,
+    course: props.course,
+  });
+  if ("success" in feet) return feet;
+  return {
+    success: true,
+    value: {
+      cycle: clock(reading, strides),
+      strides: strides.map(
+        (
+          stride: leggedStrides.IStride<Gait>,
+        ): IAutoMovieMotionLegged.IStride<Gait, Effector> => ({
+          index: stride.index,
+          start: stride.start,
+          end: stride.end,
+          gait: stride.gait,
+          lead: stride.lead,
+          footfalls: footfalls(reading, stride),
+          settled: stride.settled,
+          pairs: leggedTable.pairs(reading, stride.slots),
+        }),
+      ),
+      stances: feet.stances,
+      instants: feet.instants,
+    },
+  };
 }
 
 /*
@@ -382,25 +393,26 @@ function clock<Gait extends string, Effector extends string>(
   }
   const first: number = turns(strides[0]!.start);
   return {
-    name: "stride",
-    turns,
-    when: (target: number): number => {
-      if (target <= first) return strides[0]!.start;
-      const stride: leggedStrides.IStride<Gait> =
-        strides[Math.min(Math.floor(target), strides.length - 1)]!;
-      // Past the last stride of a course that ends moving, the clock never turns.
-      if (stride.end !== Infinity && target > stride.index + 1) return Infinity;
-      return stride.cycle.when(
-        stride.base + (target - stride.index) * stride.span,
-      );
-    },
-    period: (seconds: number): number => {
-      const stride: leggedStrides.IStride<Gait> = during(seconds);
-      return stride.cycle.period(seconds) * stride.span;
-    },
-    phase: (seconds: number): number => leggedTable.wrap(turns(seconds)),
-    count: (seconds: number): number =>
-      Math.floor(turns(seconds)) - Math.floor(first),
+    ...AutoMovieEngineMotionCycle.fromTurns({
+      name: "stride",
+      offset: first,
+      turns,
+      when: (target: number): number => {
+        if (target <= first) return strides[0]!.start;
+        const stride: leggedStrides.IStride<Gait> =
+          strides[Math.min(Math.floor(target), strides.length - 1)]!;
+        // A course that ends moving stops turning at its final stride.
+        if (stride.end !== Infinity && target > stride.index + 1)
+          return Infinity;
+        return stride.cycle.when(
+          stride.base + (target - stride.index) * stride.span,
+        );
+      },
+      period: (seconds: number): number => {
+        const stride: leggedStrides.IStride<Gait> = during(seconds);
+        return stride.cycle.period(seconds) * stride.span;
+      },
+    }),
     footfalls: (seconds: number): readonly IAutoMovieMotionCycle.IFootfall[] =>
       footfalls(reading, during(seconds)),
   };

@@ -10,8 +10,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionPropWear,
+  IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
@@ -26,12 +31,13 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  * partner's body at one instant.
  *
  * On an m-average dresser holding a medal in the right hand, facing a partner
- * standing 0.6 m ahead and turned to face it:
+ * facing back from the opposite side, with the shared wrist in the dresser's
+ * right arm's reach:
  *
- * 1. `dressPartner` on the partner's sternum names `stroke` before `relax`,
- *    and the medal is worn on the partner's sternum bone from `stroke`.
- * 2. The hand's grip on the medal ends at `stroke`, the share the wear begins,
- *    and no hold on the medal outlasts the act.
+ * 1. `dressPartner` on the partner's sternum names `stroke` before `relax`, and
+ *    the medal is worn on the partner's sternum bone from `stroke`.
+ * 2. The hand's grip on the medal ends at `stroke`, the share the wear begins, and
+ *    no hold on the medal outlasts the act.
  * 3. `bindPartner` with a 0.05 m link to the partner's other wrist wears the
  *    restraint on the right wrist's bone tied to the left wrist's bone with
  *    that slack.
@@ -57,17 +63,44 @@ export async function test_motions_dressing_dress_partner(): Promise<void> {
       posture: (): IAutoMovieMotionHumanPosture => facing,
     },
   };
-  function contextFor<P extends object>(
+  function contextFor<P extends IAutoMovieMotionHumanDressPartner>(
     params: P,
   ): IAutoMovieMotionHumanActionContext<P> {
+    const resting: IAutoMovieMotionHumanActionContext<P> = motionActionContext(
+      body,
+      params,
+      { partners: [partner] },
+    );
+    const contact: IAutoMovieQuaternion = AutoMovieMotionHumanFrame.at(
+      resting,
+      {
+        target: { type: "site", entity: "b", site: params.region },
+        seconds: 0,
+      },
+    ).rotation;
+    const wrist: IAutoMovieQuaternion = AutoMovieMotionHumanHand.facing({
+      side: "right",
+      facing: {
+        fingers: params.region === "sternum" ? "up" : "down",
+        palm: "forward",
+      },
+    });
+    const inward: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      contact,
+      { x: 0, y: 0, z: 1, w: 0 },
+    );
     return motionActionContext(body, params, {
+      at: { x: body.measure.shoulderHalfWidth, y: 0, z: 0.15 },
       props: [medal()],
       partners: [partner],
       holds: { right: "medal" },
       carried: {
         right: {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieEngineQuaternion.identity(),
+          position: body.surfaces.sockets.gripRight.point,
+          rotation: AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.inverse(wrist),
+            inward,
+          ),
         },
       },
     });
@@ -81,7 +114,10 @@ export async function test_motions_dressing_dress_partner(): Promise<void> {
     }),
   );
   const stroke: number = share(dressed, "stroke");
-  TestValidator.predicate("stroke before relax", stroke < share(dressed, "relax"));
+  TestValidator.predicate(
+    "stroke before relax",
+    stroke < share(dressed, "relax"),
+  );
   const wear: IAutoMovieMotionPropWear | undefined = (dressed.wears ?? []).find(
     (w: IAutoMovieMotionPropWear): boolean => w.prop === "medal",
   );

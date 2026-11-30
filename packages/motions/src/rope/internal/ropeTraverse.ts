@@ -27,7 +27,8 @@ import { ropeLine } from "./ropeLine";
  * the rope one at a time. The hand on the side the body travels toward leads;
  * then the rear hand passes the front one by a step (the defaults key
  * `rope.step`, arm lengths) until the front hand reaches the end, the hooked
- * feet following `rope.hooked` hip heights behind the rear hand. A hand hangs over the rope in an overhand grip, its
+ * feet following `rope.hooked` hip heights behind the rear hand on separate
+ * sections of the rope. A hand hangs over the rope in an overhand grip, its
  * palm on the rope's top, so the wrist keeps one attitude along it. A monkey
  * crawl turns a quarter away from the travel and lies back under the rope,
  * the head toward the travel and the hooked ankles behind (the commando or
@@ -85,14 +86,29 @@ export function ropeTraverse(
   function onRope(s: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       line.low,
-      AutoMovieEngineVector3.scale(line.axis, Math.max(0, Math.min(line.length, s))),
+      AutoMovieEngineVector3.scale(
+        line.axis,
+        Math.max(0, Math.min(line.length, s)),
+      ),
     );
   }
-  function hand(side: AutoMovieHumanSide, s: number): IAutoMovieMotionHumanBase.IHold {
-    return { effector: { type: "hand", side }, target: holds.at(onRope(s), UP) };
+  function hand(
+    side: AutoMovieHumanSide,
+    s: number,
+  ): IAutoMovieMotionHumanBase.IHold {
+    return {
+      effector: { type: "hand", side },
+      target: holds.at(onRope(s), UP),
+    };
   }
-  function hook(side: AutoMovieHumanSide, s: number): IAutoMovieMotionHumanBase.IHold {
-    return { effector: { type: "foot", side }, target: holds.at(onRope(s), UP) };
+  function hook(
+    side: AutoMovieHumanSide,
+    s: number,
+  ): IAutoMovieMotionHumanBase.IHold {
+    return {
+      effector: { type: "foot", side },
+      target: holds.at(onRope(s), UP),
+    };
   }
   function ground(side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.IHold {
     return {
@@ -142,8 +158,16 @@ export function ropeTraverse(
     return [hand("right", place.right), hand("left", place.left)];
   }
   function feet(): IAutoMovieMotionHumanBase.IHold[] {
+    if (!monkey) return [];
+    // Each foot needs its own section of rope. A shared contact point forces
+    // the toes together and lets the fit fold the hips up over the rope.
+    const half: number = Math.min(measure.footLength, line.length) / 2;
     const s: number = rear() - sign * hooked.value * measure.hipHeight;
-    return monkey ? [hook("left", s), hook("right", s)] : [];
+    const center: number = Math.max(half, Math.min(line.length - half, s));
+    return [
+      hook("left", center - sign * half),
+      hook("right", center + sign * half),
+    ];
   }
   const stances: IAutoMovieMotionHumanBase.IHangStance<string>[] = [
     { at: "grip", holds: [ground("left"), ground("right"), ...hands()] },
@@ -159,8 +183,11 @@ export function ropeTraverse(
     prefer: MONKEY,
     turn: leads === "left" ? -90 : 90,
   };
+  // The body first turns under the rope on the hands alone, still hanging,
+  // then swings each foot up over it.
   if (monkey)
     stances.push(
+      { at: "turn", holds: hands(), prefer: TUCK, turn: along.turn! },
       { at: "hookLeft", holds: [...hands(), feet()[0]!], ...along },
       { at: "hookRight", holds: [...hands(), ...feet()], ...along },
     );
@@ -192,7 +219,9 @@ export function ropeTraverse(
     context,
     ropeHolds.oneFootAtATime(
       stances.map(
-        (stance: IAutoMovieMotionHumanBase.IHangStance<string>): ropeHolds.IStep => ({
+        (
+          stance: IAutoMovieMotionHumanBase.IHangStance<string>,
+        ): ropeHolds.IStep => ({
           stance,
           seconds: beat.value,
         }),

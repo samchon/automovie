@@ -28,19 +28,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../compose/locomotion/stand";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
 import { HumanPalmOnSphere } from "../../compose/internal/HumanPalmOnSphere";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { courseArmAtPace } from "../../compose/internal/courseArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { stand } from "../../compose/locomotion/stand";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPose } from "../../perform/internal/HumanSegmentPose";
@@ -663,12 +663,17 @@ export namespace catchObject {
         return [side, support];
       }),
     );
-    // Each hand's preferred place on the ball: two palms side by side at the
-    // breadth bound off the leading point (`beside`, `spread`), one hand from
-    // behind, the fingers by the least-strain law there.
+    // A spherical reception centers each hand's rolling band halfway between
+    // the first position that clears the other palm and the side of the ball.
+    // At the first position there is room only toward the side. Centering the
+    // band there spends part of it on the other palm and can exclude a wrist
+    // attitude that keeps both hands in contact as they give with the ball.
     function preferred(side: AutoMovieHumanSide): HumanPalmOnSphere.IPlace {
+      const first: number = spread(side);
       const outward: IAutoMovieVector3 =
-        sides.length === 2 ? beside(side, spread(side)) : arriving;
+        sides.length === 2
+          ? beside(side, spherical ? (first + Math.PI / 2) / 2 : first)
+          : arriving;
       return {
         point: AutoMovieEngineVector3.add(
           meet,
@@ -939,7 +944,16 @@ export namespace catchObject {
           : {
               round: {
                 radius: reach,
-                band: (Math.asin(Math.min(1, half / reach)) * 180) / Math.PI,
+                // Both palms stay between mutual clearance and the lateral
+                // hemisphere. A wider band would allow a contact behind the
+                // ball that recedes from the arriving flight.
+                band:
+                  (Math.min(
+                    Math.asin(Math.min(1, half / reach)),
+                    (Math.PI / 2 - spread(side)) / 2,
+                  ) *
+                    180) /
+                  Math.PI,
               },
             }),
       };

@@ -1,4 +1,3 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
@@ -9,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
@@ -94,12 +94,11 @@ export function planSwimSurfacePaddle(
     const span: ISpan =
       spans.find((candidate: ISpan): boolean => phase <= candidate.to.share) ??
       last;
-    const blend: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(
-        1,
-        (phase - span.from.share) / (span.to.share - span.from.share),
-      ),
-    );
+    const blend: number = AutoMovieMotionHumanPhases.progress({
+      value: phase,
+      from: span.from.share,
+      to: span.to.share,
+    });
     const progress: number = t / duration;
     const headed: number = turn * progress;
     // The chord of a constant-curvature path lies along the midpoint heading.

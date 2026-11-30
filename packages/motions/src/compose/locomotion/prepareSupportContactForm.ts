@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -72,18 +75,35 @@ export function prepareSupportContactForm(
     const axes: readonly PrepareSupportContactFormAxesItem[] =
       aimed === null ? [] : floor ? ["x", "z"] : ["x", "y", "z"];
     const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-    if (c.part.endsWith("Foot"))
+    if (c.part.endsWith("Foot")) {
+      const target: IAutoMovieMotionHumanSupport.IContact["target"] = c.target;
+      const outward: IAutoMovieVector3 | undefined =
+        target !== "on" && target?.kind === "point" && target.frame === "world"
+          ? target.normal
+          : undefined;
       return {
         target: {
           bone: `${side}Toes`,
           goal: point,
           axes,
           ...(normals
-            ? { normal: { local: toeNormal(side), world: down } }
+            ? {
+                normal: {
+                  local: toeNormal(side),
+                  world:
+                    outward === undefined
+                      ? down
+                      : AutoMovieEngineVector3.scale(
+                          AutoMovieEngineVector3.normalize(outward),
+                          -1,
+                        ),
+                },
+              }
             : {}),
         },
         ...(floor ? { bearing: new RegExp(`^${side}(Foot|Toes)$`) } : {}),
       };
+    }
 
     const trunk: boolean =
       c.part === "seat" || c.part === "back" || c.part === "front";

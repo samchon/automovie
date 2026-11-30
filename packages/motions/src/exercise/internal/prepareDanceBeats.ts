@@ -5,21 +5,21 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * The beat clock every dance law shares: beat `k` at `lead + (k - 1) period`.
  * Unlocked, the period is `60 / bpm` and the lead one period; locked to a cue
  * track, the beats are the track's instants at or after the start, at their
- * mean interval, the first at the track's first beat. With `exact`, a locked
- * beat keeps its own instant instead of the mean grid (the waltz box follows a
- * drifting score beat by beat).
+ * mean interval, the first at the track's first beat. Exact mode keeps every
+ * supplied cue on its own instant and subdivides each interval independently.
  * Parameter context: The action's context, read for its start and cue tracks.
  * Parameter bpm: The tempo when unlocked, beats per minute.
  * Parameter beats: How many beats.
  * Parameter lock: The cue track to lock to, if any.
- * Parameter exact: Whether a locked beat keeps its own instant.
+ * Parameter exactByDefault: Whether a lock without an explicit mode is exact.
  * Returns: The period, the lead and the beat reader.
  * When the tempo is not positive, the count is not a
  * positive whole number, or the locked track has too few beats.
@@ -29,7 +29,7 @@ export function prepareDanceBeats(
   bpm: number,
   beats: number,
   lock: IAutoMovieMotionHumanDance.IParams["lock"],
-  exact: boolean = false,
+  exactByDefault: boolean = false,
 ): IAutoMovieMotionHumanDanceBeats {
   HumanBound.above("bpm", bpm, 0, "beats per minute");
   HumanBound.whole("count", beats);
@@ -44,7 +44,10 @@ export function prepareDanceBeats(
               c.seconds >= context.start - 1e-9,
           )
           .slice(0, beats)
-          .map((c: IAutoMovieScheduleCue): number => c.seconds - context.start);
+          // Cues rounded just below the boundary are on the start instant.
+          .map((c: IAutoMovieScheduleCue): number =>
+            Math.max(0, c.seconds - context.start),
+          );
   if (
     lock !== undefined &&
     locked !== null &&
@@ -66,13 +69,59 @@ export function prepareDanceBeats(
       : (locked[locked.length - 1]! - locked[0]!) / (locked.length - 1);
   HumanBound.above("beat interval", period, 0, "s");
   const lead: number = locked === null ? period : locked[0]!;
+  const exact: boolean =
+    locked !== null &&
+    (lock?.mode === undefined ? exactByDefault : lock.mode === "exact");
+  if (exact && locked !== null)
+    for (let i: number = 1; i < locked.length; ++i)
+      HumanBound.above("beat interval", locked[i]! - locked[i - 1]!, 0, "s");
   return {
     period,
     lead,
     count: beats,
-    at: (k: number): number =>
-      (exact ? locked?.[k - 1] : undefined) ?? lead + (k - 1) * period,
+    at: (k: number): number => {
+      if (!exact || locked === null || k < 1) return lead + (k - 1) * period;
+      const index: number = Math.min(locked.length - 1, Math.floor(k - 1));
+      const from: number = locked[index]!;
+      const to: number = locked[index + 1] ?? from + period;
+      return from + (to - from) * (k - 1 - index);
+    },
   };
+}
+
+export namespace prepareDanceBeats {
+  /* Prepare the inverse beat reader, in beats since the first cue. */
+  export function progress(
+    beats: IAutoMovieMotionHumanDanceBeats,
+  ): (seconds: number) => number {
+    const times: number[] = Array.from(
+      { length: beats.count },
+      (_: unknown, i: number): number => beats.at(i + 1),
+    );
+    const first: number = times[0]!;
+    const last: number = times[times.length - 1]!;
+    return (seconds: number): number => {
+      if (seconds <= first) return (seconds - first) / beats.period;
+      if (seconds >= last)
+        return times.length - 1 + (seconds - last) / beats.period;
+      let before: number = 0;
+      let after: number = times.length - 1;
+      while (after - before > 1) {
+        const middle: number = Math.floor((before + after) / 2);
+        if (seconds < times[middle]!) after = middle;
+        else before = middle;
+      }
+      return (
+        before +
+        AutoMovieMotionHumanPhases.progress({
+          value: seconds,
+          from: times[before]!,
+          to: times[after]!,
+          shape: "linear",
+        })
+      );
+    };
+  }
 }
 
 /*

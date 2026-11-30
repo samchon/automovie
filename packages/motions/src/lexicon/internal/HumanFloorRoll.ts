@@ -13,8 +13,8 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
 export namespace HumanFloorRoll {
   /*
    * A forward roll: crouch, roll over the back forward, rise on the feet.
-   * Crouches over 0.7 s, turns over 1.1 s and rises over 0.7 s (`roll.CROUCH`,
-   * `roll.TURN`, provisional): 2.5 s.
+   * Crouches and rises in about 0.7 s each, with about 1.1 s for the turn.
+   * Skill and seed vary those provisional times.
    */
   export const forwardRoll: IAutoMovieMotionHumanActionLaw<
     IAutoMovieMotionHumanLexiconParams["floorRoll"]["forwardRoll"]
@@ -24,8 +24,8 @@ export namespace HumanFloorRoll {
 
   /*
    * A backward roll: crouch, roll over the back backward, rise on the feet.
-   * Crouches over 0.7 s, turns over 1.1 s and rises over 0.7 s (`roll.CROUCH`,
-   * `roll.TURN`, provisional): 2.5 s.
+   * Crouches and rises in about 0.7 s each, with about 1.1 s for the turn.
+   * Skill and seed vary those provisional times.
    */
   export const backwardRoll: IAutoMovieMotionHumanActionLaw<
     IAutoMovieMotionHumanLexiconParams["floorRoll"]["backwardRoll"]

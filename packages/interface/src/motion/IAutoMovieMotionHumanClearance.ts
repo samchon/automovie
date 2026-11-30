@@ -94,11 +94,10 @@ export namespace IAutoMovieMotionHumanClearance {
     /** What they are kept clear of. */
     subjects: readonly Subject[];
     /**
-     * The margin, metres: a number, or the law's skill range read once for the
-     * occurrence (`AutoMovieMotionHumanVariation.quantity`; a novice keeps
-     * more), whose nominal value alone decides a refusal; the defaults key
-     * `clearance.margin`, or `clearance.partner` for another performer, when
-     * absent.
+     * The minimum distance, metres: a number fixes it, and a measured range
+     * sets it at the performer's proficiency before seed scatter. The seed
+     * may request extra distance where the free joints permit it. Omit for
+     * `clearance.margin`, or `clearance.partner` against another performer.
      */
     margin?: number | IAutoMovieMotionHumanVariation.IRange;
     /** The instant the margin is first kept. */

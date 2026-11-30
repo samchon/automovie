@@ -356,6 +356,36 @@ export namespace AutoMovieMotionHumanDefaults {
       citation:
         "Rayner 1998, Psychol Bull 124:372, table 1: one fixation of scene perception lasts about 330 ms, so a peek's look stays well under a second",
     }),
+    "cover.offset": entry(
+      "cover.offset",
+      0.05,
+      "m",
+      provisional("the gap between the trunk and the wall during a sidle"),
+    ),
+    "cover.sillMargin": entry(
+      "cover.sillMargin",
+      0.05,
+      "m",
+      provisional("the gap between the head joint and the sill during a window passage"),
+    ),
+    "cover.crouch": entry(
+      "cover.crouch",
+      0.45,
+      "",
+      provisional("the greatest drop a half-squat walk carries, as a share of hip height"),
+    ),
+    "cover.pitch": entry(
+      "cover.pitch",
+      30,
+      "degrees",
+      provisional("the trunk's forward inclination at the deepest window crouch"),
+    ),
+    "cover.creep": entry(
+      "cover.creep",
+      0.08,
+      "",
+      provisional("the Froude number of a crouched window passage, from the stock slow creep"),
+    ),
     "drive.press": entry(
       "drive.press",
       0.3,
@@ -670,6 +700,18 @@ export namespace AutoMovieMotionHumanDefaults {
       citation:
         "Starke and Baber 2017, experiment 5: real sawing at two excursions of 14.0 cm per cycle at 2.10 Hz",
     }),
+    "wipe.count": entry(
+      "wipe.count",
+      3,
+      "",
+      provisional("the typical number of circles to clean one patch by hand"),
+    ),
+    "wipe.radiusShare": entry(
+      "wipe.radiusShare",
+      0.25,
+      "",
+      provisional("the radius of a wiping circle divided by forearm length"),
+    ),
     "ride.leanShare": entry(
       "ride.leanShare",
       0.5,

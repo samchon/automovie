@@ -225,39 +225,25 @@ export namespace HumanSupportFrame {
         velocity: { x: 0, y: 0, z: 0 },
         acceleration: { x: 0, y: 0, z: 0 },
       };
-    // Bound after narrowing: the hoisted `frame` reads a moving support only.
-    const moving:
-      | IAutoMovieMotionHumanContactWindow.IPropSupport
-      | IAutoMovieMotionHumanContactWindow.PersonSupport = support;
-    function frame(t: number): IAutoMovieRigidTransform {
-      if (moving.kind === "prop") {
-        const reader: ReturnType<IAtContext["prop"]> = context.prop(
-          moving.subject,
-        );
-        return moving.point === undefined
-          ? reader.frame(t)
-          : (reader.site?.(moving.point, t) ?? reader.frame(t));
-      }
-      const other: ReturnType<HumanSupportFrame.IAtContext["performer"]> =
-        context.performer(moving.subject);
-      const destination: ReturnType<typeof personContactSupport> =
-        personContactSupport(moving);
-      const bone: AutoMovieHumanoidBone =
-        destination.type === "bone"
-          ? destination.bone
-          : other.body.surfaces.regions[destination.region].bone;
-      const posed: IAutoMovieResolvedBone = other.bones(t).get(bone)!;
-      return HumanPropFrame.bone(posed);
-    }
     const h: number =
       AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
-    const now: IAutoMovieRigidTransform = frame(seconds);
+    const now: IAutoMovieRigidTransform = movingFrame(
+      context,
+      support,
+      seconds,
+    );
 
     // A person is read only up to the second evaluated: backward differences.
     const [before, after]: [IAutoMovieVector3, IAutoMovieVector3] =
       support.kind === "person"
-        ? [frame(seconds - 2 * h).position, frame(seconds - h).position]
-        : [frame(seconds - h).position, frame(seconds + h).position];
+        ? [
+            movingFrame(context, support, seconds - 2 * h).position,
+            movingFrame(context, support, seconds - h).position,
+          ]
+        : [
+            movingFrame(context, support, seconds - h).position,
+            movingFrame(context, support, seconds + h).position,
+          ];
     const velocity: IAutoMovieVector3 =
       support.kind === "person"
         ? AutoMovieEngineVector3.scale(
@@ -298,4 +284,54 @@ export namespace HumanSupportFrame {
       acceleration,
     };
   }
+}
+
+/* Read the bearing frame without sampling its derivatives. */
+export function readHumanSupportFrame(
+  context: HumanSupportFrame.IAtContext,
+  seconds: number,
+): IAutoMovieRigidTransform {
+  const support: IAutoMovieMotionHumanContactWindow.Support =
+    HumanSupportFrame.entered(context);
+  if (support.kind === "ground")
+    return {
+      position: { x: 0, y: support.height ?? 0, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    };
+  const frame: IAutoMovieRigidTransform = movingFrame(
+    context,
+    support,
+    seconds,
+  );
+  return {
+    position: frame.position,
+    rotation: AutoMovieEngineQuaternion.normalize(frame.rotation),
+  };
+}
+
+/* Place a prop or person support at its film second. */
+function movingFrame(
+  context: HumanSupportFrame.IAtContext,
+  support:
+    | IAutoMovieMotionHumanContactWindow.IPropSupport
+    | IAutoMovieMotionHumanContactWindow.PersonSupport,
+  seconds: number,
+): IAutoMovieRigidTransform {
+  if (support.kind === "prop") {
+    const reader: ReturnType<HumanSupportFrame.IAtContext["prop"]> =
+      context.prop(support.subject);
+    return support.point === undefined
+      ? reader.frame(seconds)
+      : (reader.site?.(support.point, seconds) ?? reader.frame(seconds));
+  }
+  const other: ReturnType<HumanSupportFrame.IAtContext["performer"]> =
+    context.performer(support.subject);
+  const destination: ReturnType<typeof personContactSupport> =
+    personContactSupport(support);
+  const bone: AutoMovieHumanoidBone =
+    destination.type === "bone"
+      ? destination.bone
+      : other.body.surfaces.regions[destination.region].bone;
+  const posed: IAutoMovieResolvedBone = other.bones(seconds).get(bone)!;
+  return HumanPropFrame.bone(posed);
 }
