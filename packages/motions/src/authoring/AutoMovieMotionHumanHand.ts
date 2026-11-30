@@ -550,10 +550,15 @@ export namespace AutoMovieMotionHumanHand {
    * times a minimum-jerk depth (Flash and Hogan 1985), facing against the
    * key's +Y; the digit fit reaches it from where the arm holds the hand.
    *
+   * - `drive`: the articulation of the target's prop the press moves (a held
+   *   extinguisher's lever squeezed by the index), driven from its state at
+   *   the action's start to its declared `travel` on the tip's depth and back.
+   *
    * Result: one primitive claiming the hand's finger channel (`leftHand` or
-   * `rightHand`) from `from` to `to`, writing that digit's goal; the events
-   * `pressed` at `at` and `lifted` when the lift starts; `press.hold`
-   * reported when it was read. Skill and seed change nothing.
+   * `rightHand`) from `from` to `to`, writing that digit's goal; with `drive`,
+   * the articulation's drive over the same window; the events `pressed` at
+   * `at` and `lifted` when the lift starts; `press.hold` reported when it was
+   * read. Skill and seed change nothing.
    *
    * @param context The occurrence's context.
    * @param props The phases, the hand, the digit, the target, the travel and
@@ -562,7 +567,9 @@ export namespace AutoMovieMotionHumanHand {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at` where it is not
    *   after `from`: name the fully-down instant after the start. `parameter`
    *   on `travel` for a travel that is not positive: give the key's travel in
-   *   metres.
+   *   metres. With `drive`, `parameter` on `target` for a target that is not a
+   *   prop's site: press a site of that prop; `affordance` on `drive` for an
+   *   articulation the prop does not declare with a travel: name one it does.
    */
   export function press<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -608,7 +615,16 @@ export namespace AutoMovieMotionHumanHand {
       const u: number = Math.min(1, Math.max(0, s));
       return u * u * u * (10 - 15 * u + 6 * u * u);
     }
+    const driven: IAutoMovieMotionHumanAuthoring.IDrive | undefined =
+      props.drive === undefined
+        ? undefined
+        : pressDrive(context, props.target, props.drive, {
+            from: starts / props.phases.duration,
+            to: up / props.phases.duration,
+            depth,
+          });
     return AutoMovieMotionHumanAuthoring.part({
+      attachments: driven === undefined ? [] : [driven],
       primitives: [
         {
           channels: [`${props.side}Hand`],
@@ -959,6 +975,53 @@ function defaulted(
   uses.push(valued.use);
   // Every key read here holds a number; only the recourse ladder holds a list.
   return typeof valued.value === "number" ? valued.value : 0;
+}
+
+/*
+ * The drive of the pressed site's articulation: from its state at the
+ * action's start to its declared travel on the press's depth. Refuses
+ * `parameter` on `target` for a target that is not a prop's site, and
+ * `affordance` on `drive` for an articulation the prop does not declare with a
+ * travel.
+ */
+function pressDrive(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionFrameTarget,
+  articulation: string,
+  window: { from: number; to: number; depth: (seconds: number) => number },
+): IAutoMovieMotionHumanAuthoring.IDrive {
+  if (target.type !== "site" || target.entity === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "target",
+      value: target.type,
+      reason: "a press drives an articulation only on a site of the prop that carries it",
+      fix: "press a site of the prop whose articulation it drives",
+    });
+  const reader: IAutoMovieMotionHumanPropReader = context.prop(target.entity);
+  const declared: number | undefined = reader.prop.affordances?.find(
+    (a: IAutoMovieAffordance): boolean => a.id === articulation,
+  )?.travel;
+  if (declared === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "drive",
+      value: articulation,
+      reason: `${target.entity} declares no articulation ${articulation} with a travel`,
+      fix: "name an articulation the prop declares with its travel",
+    });
+  const rest: number = reader.state?.(context.start)?.[articulation] ?? 0;
+  return {
+    type: "drive",
+    prop: target.entity,
+    articulation,
+    from: window.from,
+    to: window.to,
+    travel: (seconds: number): number => {
+      const d: number = window.depth(seconds);
+      return rest * (1 - d) + declared * d;
+    },
+  };
 }
 
 /* Each digit surface's digit and which of its surfaces it is. */

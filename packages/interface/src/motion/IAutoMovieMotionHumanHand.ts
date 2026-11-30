@@ -223,6 +223,14 @@ export namespace IAutoMovieMotionHumanHand {
      * as the descent took when absent.
      */
     to?: Instant;
+    /**
+     * The articulation of the target's prop the press moves with the tip (a
+     * held extinguisher's lever, a trigger, a spray head), driven from where
+     * it rests at the action's start to its declared `travel` as the tip goes
+     * down and back as it lifts; the target must then be a site of that prop.
+     * Nothing is driven when absent.
+     */
+    drive?: string;
   }
 
   /** One note of a piano passage. */
