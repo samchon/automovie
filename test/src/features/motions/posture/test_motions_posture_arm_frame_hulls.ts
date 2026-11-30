@@ -35,9 +35,9 @@ export async function test_motions_posture_arm_frame_hulls(): Promise<void> {
   const pose: IAutoMoviePose = motionActionContext(body, {}).entry.pose;
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
     HumanArmGeometry.prepare(body, "left");
-  const coordinates: number[] = Array<number>(HumanArmGeometry.DIMENSIONS).fill(
-    0,
-  );
+  const coordinates: number[] = new Array<number>(
+    HumanArmGeometry.DIMENSIONS,
+  ).fill(0);
   const own: IAutoMovieMotionHumanArmGeometry.IPlaced = HumanArmGeometry.placed(
     setup,
     HumanArmFrame(setup, { pose, others: [] }, true),

@@ -23,7 +23,7 @@ import { nclose } from "../../../internal/nclose";
 
 /**
  * In the stored m-average profile the left foot and toes at neutral extend from
- * -33.152189578 to +90.803873460 mm laterally about the ball. In an aperture
+ * -43.528857044 to +87.415468998 mm laterally about the ball. In an aperture
  * with inner faces at ±70 mm and full foot height and depth, subtract those two
  * projections from the respective iron positions. The left and right feet give
  * mirrored lateral targets and keep their exact anatomical ball and ankle
@@ -35,7 +35,7 @@ import { nclose } from "../../../internal/nclose";
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines support placement using the rig's body footprint, finite stirrup aperture and permitted heel overhang.
  * @evidence contracts/development/testing.md#behavioral-verification Derives candidates for synthetic widths, exact contact requests and the actual classic stirrup, including off-plate and penetrating geometry.
- * @evidence contracts/development/testing.md#independent-expectations Stored neutral footprint reaches −33.152189578 and 90.803873460 mm in the lateral frame. Subtracting those from the opening faces yields the admitted ball interval.
+ * @evidence contracts/development/testing.md#independent-expectations Subtract the subtalar and midfoot extremes from the synthetic rails. For the classic iron, solve the hallux and fifth-toe hull clearance against the inner and outer arch capsules.
  */
 export async function test_motions_mounted_tread(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -101,8 +101,8 @@ export async function test_motions_mounted_tread(): Promise<void> {
   );
   // The half-space edge is located by GJK's native 1 nm distance bound.
   const precision: number = 1e-9 + 64 * Number.EPSILON;
-  const lower: number = -0.07 + 0.033152189578;
-  const upper: number = 0.07 - 0.09080387346;
+  const lower: number = -0.07 + 0.043528857044;
+  const upper: number = 0.07 - 0.087415468998;
   TestValidator.predicate(
     "the actual foot profile fits only after its ball moves transversely",
     left.length === 1 &&
@@ -122,15 +122,16 @@ export async function test_motions_mounted_tread(): Promise<void> {
       prepareMountTread({ ...input, depth: 0.03 }).length === 0,
   );
 
-  const selected: number = -0.035;
+  const selected: number = -0.024;
   const exact: readonly prepareMountTread.ICandidate[] = prepareMountTread({
     ...input,
     x: selected,
   });
   TestValidator.predicate(
-    "a solved abscissa is kept exactly, and a point in the steel is refused",
+    "a solved abscissa is kept exactly and both rails refuse a misplaced foot",
     exact.length === 1 &&
       exact[0]!.ball.x === selected &&
+      prepareMountTread({ ...input, x: -0.035 }).length === 0 &&
       prepareMountTread({ ...input, x: 0 }).length === 0,
   );
 
@@ -219,16 +220,16 @@ export async function test_motions_mounted_tread(): Promise<void> {
       .map((shape: IAutoMoviePhysicalShape) => ({ pose: local, shape })),
     rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 7),
   });
-  // The original native evidence measured the same prefix and suffix at
-  // 10 nm bracket resolution. Both independently rounded ends may differ.
+  // Subtract each arch capsule's centre segment from its limiting toe hull.
+  // The crossing of the capsule radius against that hull gives the ball range.
   const observation: number = 2e-8;
   TestValidator.predicate(
     "the authored classic iron keeps its finite aperture and pad contact",
     nclose(actual.halfExtents.x * 2, 0.121006522055, precision) &&
       stock.some(
         (foot: prepareMountTread.ICandidate): boolean =>
-          nclose(foot.range[0], -0.049634625008, observation) &&
-          nclose(foot.range[1], -0.02186466011, observation) &&
+          nclose(foot.range[0], -0.050100032378, observation) &&
+          nclose(foot.range[1], -0.020911042141, observation) &&
           foot.range[0] < -0.036183395673 &&
           foot.range[1] > -0.036183395673 &&
           foot.ball.y === 0 &&
