@@ -306,6 +306,94 @@ export namespace FamilyConicFit {
     );
   }
 
+  /** A feature line on its own station domain (`lined`). */
+  export interface ILine {
+    /** The line's featured layout. */
+    layout: C.ILayout;
+
+    /** The first station the line stands on, mm: the blend's weight is 0 here and before. */
+    from: number;
+
+    /** The last station the line stands on, mm: the blend's weight is 0 here and after. */
+    to: number;
+
+    /** The taper at each end of the domain, mm, over which the weight rises from 0 to 1. */
+    taper: number;
+
+    /** The line family's knots, on the domain's core (`from + taper` to `to - taper`), mm. */
+    knots: number[];
+  }
+
+  /** A plain family and a line on its own domain, fitted and read blended (`lined`). */
+  export interface ILined {
+    /** The plain family, over the whole course. */
+    plain: IResult;
+
+    /** The line's family, over its domain's core. */
+    line: IResult;
+
+    /** Each row's largest radial miss of the blended surface, mm. */
+    rows: { s: number; heldout: boolean; maximumMm: number }[];
+  }
+
+  /**
+   * The line's weight at station `s`: 0 outside its domain, 1 on its core, and over each taper the quintic `10u^3 - 15u^4 + 6u^5` of
+   * the share `u` crossed, whose first and second derivatives vanish at both ends (the engine's mixed span's weight,
+   * `IAutoMovieLoftSectionConnect.ISpanMixed`), so the blended surface is C2 along the stations wherever both families are.
+   */
+  export function blend(line: Pick<ILine, "from" | "to" | "taper">, s: number): number {
+    const u: number = Math.min(1, Math.max(0, Math.min(s - line.from, line.to - s) / line.taper));
+    return u * u * u * (10 - 15 * u + 6 * u * u);
+  }
+
+  /**
+   * A plain family and a feature line on its own station domain, fitted and read blended. A conic arc keeps one curvature sign, and
+   * between a groove's concave arcs and the convex skin where the groove is gone lies a straight arc, whose tangent lines meet nowhere
+   * ahead and which no conic joins; a groove carried by one family over stations where it fades must pass there, and is refused on every
+   * station between. So the line ends, as a feature that fades out is ended in surface modelling: a variable fillet reaches zero size
+   * only at an edge's endpoint, split there for it (SolidWorks' split line), a width-controlled blend fails where its dihedral goes to
+   * zero (Onshape), and a feature that washes into a face is closed by a transition patch tangent to both sides, never by a degenerate
+   * feature (SolidWorks surfacing practice). Here the line's family carries its domain's core and the plain family the whole course, and
+   * over each taper the transition patch is their blend along every ray, `r = w r_line + (1 - w) r_plain` (`blend`): both sections are
+   * star-shaped about the one course point, so the blend is, and it is no conic chain and needs none of a chain's admissibility.
+   *
+   * The plain family is fitted to every row the weight does not give wholly to the line, the line's to the rows on its core, where its
+   * groove lives at every station; over the tapers its fields run on by the natural cubic's straight extension, the groove kept, and the
+   * blend takes it to the plain section.
+   */
+  export function lined(
+    rows: readonly IRow[],
+    plainKnots: readonly number[],
+    plainLayout: C.ILayout,
+    line: ILine,
+    margin: number = ADMISSIBLE_MARGIN,
+  ): ILined {
+    const plain: IResult = fit(rows.filter((row: IRow): boolean => blend(line, row.s) < 1), plainKnots, plainLayout, 2, undefined, margin);
+    const own: IResult = fit(rows.filter((row: IRow): boolean => blend(line, row.s) === 1), line.knots, line.layout, 2, undefined, margin);
+    function section(result: IResult, s: number): IAutoMovieViewChain.ISection | null {
+      if (result.fault !== null) return null;
+      const read: IAutoMovieViewChain.ISection = C.chain(at(result.knots, result.values, s), result.layout);
+      return read.fault === null ? read : null;
+    }
+    return {
+      plain,
+      line: own,
+      rows: rows.map((row: IRow): { s: number; heldout: boolean; maximumMm: number } => {
+        const w: number = blend(line, row.s);
+        const [a, b]: (IAutoMovieViewChain.ISection | null)[] = [w < 1 ? section(plain, row.s) : null, w > 0 ? section(own, row.s) : null];
+        if ((w < 1 && a === null) || (w > 0 && b === null)) return { s: row.s, heldout: row.heldout, maximumMm: Infinity };
+        let most: number = 0;
+        for (const p of row.points) {
+          if (row.free?.(p) === true) continue;
+          const phi: number = Math.atan2(p[1], p[0]);
+          const r: number = (w < 1 ? (1 - w) * Q.radius(a!, phi) : 0) + (w > 0 ? w * Q.radius(b!, phi) : 0);
+          most = Math.max(most, Math.abs(r - Math.hypot(p[0], p[1])));
+        }
+        return { s: row.s, heldout: row.heldout, maximumMm: most };
+      }),
+    };
+  }
+
   /**
    * The radial misfit of a given family at every row's observed points, with no fitting: the skin's and the invented points' apart
    * (`IRow.free`), and the worst skin point's phase.
