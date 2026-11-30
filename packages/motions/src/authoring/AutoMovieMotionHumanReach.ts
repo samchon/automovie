@@ -10,6 +10,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
@@ -17,7 +18,9 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanModifier,
+  IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -33,12 +36,13 @@ import type {
 import { AutoMovieMotionHumanArm } from "../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmPlannedData } from "../compose/internal/AutoMovieMotionHumanArmPlannedData";
 import { motionHumanClearanceSubjects } from "../compose/internal/motionHumanClearanceSubjects";
-import { AutoMovieMotionHumanBend } from "../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanHand } from "../compose/internal/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach as HumanReachCheck } from "../compose/internal/AutoMovieMotionHumanReach";
 import { motionHumanReachCourse } from "../compose/internal/motionHumanReachCourse";
 import { motionHumanReachVariation } from "../compose/internal/motionHumanReachVariation";
 import { motionHumanStroke } from "../compose/internal/motionHumanStroke";
+import { motionHumanTrace } from "../compose/internal/motionHumanTrace";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../posture/internal/HumanFrame";
 import { HumanHand } from "../posture/internal/HumanHand";
@@ -46,7 +50,11 @@ import { HumanTrunkPose } from "../compose/internal/HumanTrunkPose";
 import { poseBones } from "../posture/internal/poseBones";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFoot } from "./AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
+import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
@@ -106,13 +114,33 @@ export namespace AutoMovieMotionHumanReach {
    * keeps the planner's gap plus the kept `clearance` from them, going around
    * them where the straight course would pass through.
    *
+   * A `trace` stage carries the effector along its path in the path's frame
+   * from `at` to `until`: the path is laid out, timed and sized as
+   * `AutoMovieMotionHumanTrace.along` lays out, times and sizes it (the
+   * minimum-jerk path, timed time-optimally under `trace.velocity` and
+   * `trace.acceleration` and stretched over the window, one size drawn per
+   * pass), so it starts and ends at rest and joins the stages around it with
+   * matched rates. The effector is held on the path's first point the way a
+   * goal holds it (its frame, its `contact` as the goal's freedom) and moved
+   * rigidly with the path, so the hand keeps the turn it meets the path with.
+   * With `contact`, a `bear` window of no load opens on a site frame's entity
+   * over each stretch the path lies on the surface. Bring the effector onto
+   * the path's start with a goal stage at `AutoMovieMotionHumanTrace.start`.
+   *
    * Refuses with `reach` (axis `stages[i].goal.target`) when a goal lies
    * beyond what the recourse allows, with `feasible` the reachable distance
-   * range from the shoulder; with `parameter` (axis `stages`) for an empty
-   * list or stages out of clock order, and (axis `upright`) for an upright
-   * instant before the last stage's leave; and with `participant` (axis
-   * `subjects`) for a kept entity with no colliders the performance places.
-   * The planner refuses a trajectory it cannot keep clear.
+   * range from the shoulder, and (axis `stages[i].path.points[k]`) for a
+   * traced point beyond the arm's reach on the posture beneath the trace at
+   * the smallest or the largest size a pass can be drawn at; with `parameter`
+   * (axis `stages`) for an empty list or stages out of clock order, (axis
+   * `stages[i].until`) for a trace window shorter than its path's
+   * time-optimal timing, (axis `stages[i].effector`) for a trace with no
+   * effector named on it or on a goal stage before it, and (axis `upright`)
+   * for an upright instant before the last stage's leave; as
+   * `AutoMovieMotionHumanTrace.along` refuses a path's points and a circle's
+   * radius; and with `participant` (axis `subjects`) for a kept entity with
+   * no colliders the performance places. The planner refuses a trajectory it
+   * cannot keep clear.
    *
    * @param context The occurrence's context.
    * @param props The phases, the arm, the stages, the bend, the recourse, the
@@ -306,15 +334,18 @@ export namespace AutoMovieMotionHumanReach {
         ...(props.knee === undefined ? {} : { bend: props.knee }),
       }),
     );
+    const written: IAutoMovieMotionHumanPrimitive = direct(
+      context,
+      `${props.side}Leg`,
+      origin(context, "leg", props.side),
+      course,
+      props.phases.duration,
+    );
     return {
       primitives: [
-        direct(
-          context,
-          `${props.side}Leg`,
-          origin(context, "leg", props.side),
-          course,
-          props.phases.duration,
-        ),
+        course.contacts === undefined || course.contacts.length === 0
+          ? written
+          : { ...written, contacts: [...course.contacts] },
       ],
       modifiers: [],
       events: shared(course, props.phases.duration),
@@ -1149,12 +1180,7 @@ function planArm(
       ...(props.elbow === undefined ? {} : { bend: props.elbow }),
     }),
   );
-  const leans: IAutoMovieMotionHumanAuthoring.ILean[] = recourse(
-    context,
-    props,
-    course,
-    uses,
-  );
+  const { leans, parts: recruits } = recourse(context, props, course, uses);
   // The bone the hand's region rides: the other arm's for a dependent arm,
   // else the performer's own segment a goal lays the hand on.
   const rides: AutoMovieHumanoidBone | undefined =
@@ -1200,8 +1226,12 @@ function planArm(
   // every goal no lean was offered for; the lean part judges its own.
   const judged: IAutoMovieMotionHumanPrimitive = {
     ...arm,
+    ...(course.contacts === undefined || course.contacts.length === 0
+      ? {}
+      : { contacts: [...(arm.contacts ?? []), ...course.contacts] }),
     prepare: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
       judge(context, props, leans, before);
+      judgeTraces(context, props.side, course.traces ?? [], before);
       arm.prepare?.(before);
     },
   };
@@ -1230,32 +1260,50 @@ function planArm(
       },
     });
   }
-  return {
-    primitives,
-    modifiers: [],
-    events: shared(course, props.phases.duration),
-    claims: [],
-    defaults: uses,
-    leans,
-    attachments: [],
-    variations,
-  };
+  return merge([
+    {
+      primitives,
+      modifiers: [],
+      events: shared(course, props.phases.duration),
+      claims: [],
+      defaults: uses,
+      leans,
+      attachments: [],
+      variations,
+    },
+    ...recruits,
+  ]);
 }
 
 /*
  * The recourse of every goal stage beyond the arm's reach within its margin at
  * its arrival, climbing the ladder in order: a lean is listed for the act's one
  * trunk solve, from the stage's reach to the upright instant (the arm's return,
- * or the action's end); a rung that cannot close the gap where the target lies
- * (a lowering for a target above the shoulder, a rise for one below it) is
- * passed; a ladder with no rung left refuses the goal.
+ * or the action's end); a lowering is the least upright crouch
+ * (`AutoMovieMotionHumanTrunk.crouch`) that sinks the shoulder within reach;
+ * a turn the least turn of the trunk about the vertical
+ * (`AutoMovieMotionHumanTrunk.turn`) that swings it within reach; a rise the
+ * least heel rise onto both balls (`AutoMovieMotionHumanFoot.rock`) that
+ * lifts it within reach, held from the goal's arrival to its leave; each
+ * recruited once for the act, as far as its farthest goal needs. A step is
+ * the base's one adjustment step toward the goal's stance
+ * (`AutoMovieMotionHumanStep.stance`, walked by
+ * `AutoMovieMotionHumanStep.toward`) within the approach, taken once. A rung that
+ * cannot close the gap where the target lies (a lowering for a target above
+ * the shoulder or too far out, a turn beyond the trunk's twist, a rise for a
+ * target below the shoulder) is passed; a ladder with no rung left refuses
+ * the goal. A goal a lowering or a turn serves is judged again at prepare, on
+ * the posture they give.
  */
 function recourse(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IArm<string>,
   course: ICourse,
   uses: IAutoMovieMotionHumanDefault.IUse[],
-): IAutoMovieMotionHumanAuthoring.ILean[] {
+): {
+  leans: IAutoMovieMotionHumanAuthoring.ILean[];
+  parts: IAutoMovieMotionHumanAuthoring.IPart[];
+} {
   const leans: IAutoMovieMotionHumanAuthoring.ILean[] = [];
   const limb: IAutoMovieMotionHumanReach.Limb = `${props.side}Arm`;
   const upright: number =
@@ -1273,6 +1321,37 @@ function recourse(
   let ladder: readonly IAutoMovieMotionHumanReach.Recourse[] | undefined =
     props.recourse;
   let opened: number = course.start;
+  let openedName: string = props.from ?? "start";
+  const uprightName: string = props.upright ?? props.back ?? "end";
+  // The trunk has one owner per act, so each rung recruits it once: as deep
+  // and as far as its farthest goal needs, from the first goal it serves to
+  // the upright instant.
+  const recruited: Partial<Record<"lower" | "turn", IRecruit>> = {};
+  // The base rises on the toes once and steps once for the act.
+  const based: {
+    risen?: { angle: number; from: string; peak: string; until: string };
+    stepped?: { root: IAutoMovieRigidTransform; from: string; to: string };
+  } = {};
+  function recruit(
+    rung: "lower" | "turn",
+    amount: number,
+    from: string,
+    opening: number,
+    arrival: number,
+    leave: number,
+  ): void {
+    const known: IRecruit | undefined = recruited[rung];
+    if (known === undefined) {
+      recruited[rung] = {
+        amount,
+        from,
+        rise: arrival - opening,
+        fall: Math.max(0, upright - Math.max(leave, arrival)),
+      };
+      return;
+    }
+    if (Math.abs(amount) > Math.abs(known.amount)) known.amount = amount;
+  }
   props.stages.forEach(
     (stage: IAutoMovieMotionHumanReach.Stage<string>, i: number): void => {
       if (stage.type !== "goal") return;
@@ -1289,6 +1368,7 @@ function recourse(
           undefined
       ) {
         opened = until;
+        openedName = stage.until ?? stage.at;
         return;
       }
       // A stated ladder climbs nothing when the act is built: its lean rung
@@ -1305,6 +1385,7 @@ function recourse(
             to: Math.max(upright, until),
           });
         opened = until;
+        openedName = stage.until ?? stage.at;
         return;
       }
       const reach: IAutoMovieMotionHumanReach.IMeasured = measured(
@@ -1322,7 +1403,9 @@ function recourse(
         uses,
       );
       const reached: number = opened;
+      const reachedName: string = openedName;
       opened = until;
+      openedName = stage.until ?? stage.at;
       if (reach.slack >= 0) return;
       if (ladder === undefined) {
         const valued: IAutoMovieMotionHumanDefault.IValued =
@@ -1333,6 +1416,7 @@ function recourse(
           : [];
       }
       const above: boolean = targetAboveShoulder(context, props.side, stage.goal, at);
+      const gap: IGap = gapOf(context, props.side, stage.goal, at, reach.reach);
       for (const rung of ladder) {
         if (rung === "lean") {
           leans.push({
@@ -1345,32 +1429,42 @@ function recourse(
           return;
         }
         if (rung === "lower") {
-          if (above) continue;
-          pendingAuthoringMember(
-            "AutoMovieMotionHumanReach recourse lower (the bend law's stoop or squat)",
-            "L39",
-            [context, stage],
-          );
+          const drop: number | null = above ? null : lowering(gap);
+          if (drop === null) continue;
+          recruit("lower", drop, reachedName, reached, at, until);
+          return;
         }
-        if (rung === "turn")
-          pendingAuthoringMember(
-            "AutoMovieMotionHumanReach recourse turn",
-            "L39",
-            [context, stage],
-          );
-        if (rung === "step")
-          pendingAuthoringMember(
-            "AutoMovieMotionHumanReach recourse step (AutoMovieMotionHumanStep.stance)",
-            "M2",
-            [context, stage],
-          );
+        if (rung === "turn") {
+          const yaw: number | null = turning(context, gap);
+          if (yaw === null) continue;
+          recruit("turn", yaw, reachedName, reached, at, until);
+          return;
+        }
+        if (rung === "step") {
+          if (based.stepped !== undefined) return;
+          const stance: IAutoMovieMotionHumanStep.IStance =
+            AutoMovieMotionHumanStep.stance(context, {
+              goals: [stage.goal],
+              candidates: ["stay", "step"],
+            });
+          if (stance.candidate === "stay") continue;
+          based.stepped = { root: stance.root, from: reachedName, to: stage.at };
+          return;
+        }
         // A rise onto the toes only lifts the shoulder.
-        if ((rung as string) === "rise" && above)
-          pendingAuthoringMember(
-            "AutoMovieMotionHumanReach recourse rise (AutoMovieMotionHumanFoot's heel lift)",
-            "M2",
-            [context, stage],
-          );
+        if (rung === "rise") {
+          const angle: number | null = above ? rising(context, gap) : null;
+          if (angle === null) continue;
+          if (based.risen === undefined)
+            based.risen = {
+              angle,
+              from: reachedName,
+              peak: stage.at,
+              until: stage.until ?? stage.at,
+            };
+          else based.risen.angle = Math.max(based.risen.angle, angle);
+          return;
+        }
       }
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -1382,8 +1476,222 @@ function recourse(
       });
     },
   );
-  return leans;
+  const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [];
+  const lower: IRecruit | undefined = recruited.lower;
+  if (lower !== undefined)
+    parts.push(
+      AutoMovieMotionHumanTrunk.crouch(context, {
+        phases: props.phases,
+        from: lower.from,
+        to: uprightName,
+        rise: lower.rise,
+        fall: lower.fall,
+        depth: lower.amount,
+        pitch: 0,
+      }),
+    );
+  const turn: IRecruit | undefined = recruited.turn;
+  if (turn !== undefined)
+    parts.push(
+      AutoMovieMotionHumanTrunk.turn(context, {
+        phases: props.phases,
+        from: turn.from,
+        to: uprightName,
+        rise: turn.rise,
+        fall: turn.fall,
+        by: { type: "yaw", degrees: turn.amount },
+      }),
+    );
+  const risen: (typeof based)["risen"] = based.risen;
+  if (risen !== undefined)
+    for (const foot of ["left", "right"] as const)
+      parts.push(
+        AutoMovieMotionHumanFoot.rock(context, {
+          phases: props.phases,
+          side: foot,
+          point: "ball",
+          angle: risen.angle,
+          from: risen.from,
+          peak: risen.peak,
+          until: risen.until,
+          to: uprightName,
+        }),
+      );
+  const stepped: (typeof based)["stepped"] = based.stepped;
+  if (stepped !== undefined)
+    parts.push(
+      AutoMovieMotionHumanStep.toward(context, {
+        phases: props.phases,
+        target: { type: "world", transform: stepped.root },
+        from: stepped.from,
+        to: stepped.to,
+      }),
+    );
+  return { leans, parts };
 }
+
+/*
+ * The least rise onto the balls of both feet that lifts the shoulder to bring
+ * a target above it within reach, degrees of heel rise, within the ankle's
+ * plantar flexion. The shoulder must rise by `L` solving
+ * `h^2 + (v_y - L)^2 = R^2`, its least root, for the target's horizontal
+ * offset `h` and height `v_y` over the shoulder. Rocking the foot by `a`
+ * about the ball lifts the ankle, which sits `d` behind the ball and `e`
+ * above it, by `d sin a + e (cos a - 1)`, so `a` solves
+ * `sqrt(d^2 + e^2) sin(a + atan2(e, d)) = L + e`. None where the horizontal
+ * offset alone is beyond reach, or the rise passes the ankle's range.
+ */
+function rising(
+  context: IAutoMovieMotionHumanActionContext,
+  gap: IGap,
+): number | null {
+  const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    gap.target,
+    gap.shoulder,
+  );
+  const across: number = v.x * v.x + v.z * v.z;
+  if (across >= gap.reach * gap.reach) return null;
+  const lift: number = v.y - Math.sqrt(gap.reach * gap.reach - across);
+  if (!(lift > 0)) return null;
+  const ball: IAutoMovieVector3 = context.body.surfaces.sockets.ballLeft.point;
+  const d: number = Math.hypot(ball.x, ball.z);
+  const e: number = -ball.y;
+  const lever: number = Math.hypot(d, e);
+  if (lift + e > lever) return null;
+  const degrees: number =
+    ((Math.asin((lift + e) / lever) - Math.atan2(e, d)) * 180) / Math.PI;
+  const flexion: IAutoMovieMotionHumanLimits.IRange | undefined =
+    AutoMovieMotionHumanLimits.of(context).joints.leftFoot?.flexion;
+  const room: number =
+    flexion === undefined
+      ? Infinity
+      : Math.max(Math.abs(flexion.minimum), Math.abs(flexion.maximum));
+  return degrees > 0 && degrees <= room ? degrees : null;
+}
+
+/*
+ * A rung's recruitment of the trunk: how deep (metres) or how far (degrees,
+ * toward the left positive), from which instant, over which ramps.
+ */
+interface IRecruit {
+  amount: number;
+  from: string;
+  rise: number;
+  fall: number;
+}
+
+/*
+ * A goal's place against the shoulder at its arrival on the entry posture:
+ * the shoulder, the hips' point the trunk turns about, the target and the
+ * arm's reach within its margin, world metres.
+ */
+interface IGap {
+  shoulder: IAutoMovieVector3;
+  pivot: IAutoMovieVector3;
+  target: IAutoMovieVector3;
+  reach: number;
+}
+
+function gapOf(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  goal: IAutoMovieMotionHumanEffectorGoal,
+  seconds: number,
+  reach: number,
+): IGap {
+  const target: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+    target: goal.target,
+    seconds,
+  }).position;
+  return {
+    shoulder: HumanReachCheck.check(
+      context.body,
+      context.entry.posture,
+      `${side}Arm`,
+      target,
+    ).root,
+    pivot: context.entry.posture.root,
+    target,
+    reach,
+  };
+}
+
+/*
+ * The least drop of an upright crouch (the hips sinking straight down, the
+ * trunk upright) that brings a target below the shoulder within reach: the
+ * shoulder sinks with the hips, so the drop `d` solves
+ * `h^2 + (v_y + d)^2 = R^2` for the target's horizontal offset `h` and height
+ * `v_y` from the shoulder, its least root. None where the target's horizontal
+ * offset alone is beyond reach, which no lowering closes.
+ */
+function lowering(gap: IGap): number | null {
+  const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    gap.target,
+    gap.shoulder,
+  );
+  const across: number = v.x * v.x + v.z * v.z;
+  if (across >= gap.reach * gap.reach) return null;
+  const drop: number = -v.y - Math.sqrt(gap.reach * gap.reach - across);
+  return drop > 0 ? drop : null;
+}
+
+/*
+ * The least turn of the trunk about the vertical through the hips that
+ * brings a target within reach, degrees toward the performer's left, within
+ * the trunk's axial range. Turning by `θ` carries the shoulder's horizontal
+ * offset `r` from the hips round to azimuth `α_r + θ`, so with `t` the
+ * target's offset and `v_y` its height above the shoulder the distance is
+ * `|t|^2 + |r|^2 - 2|t||r|cos(α_t - α_r - θ) + v_y^2`; it is within the reach
+ * `R` while the angle's cosine is at least
+ * `c = (|t|^2 + |r|^2 + v_y^2 - R^2) / (2|t||r|)`, so the least turn is the
+ * azimuth gap less `acos(c)`. None where no azimuth reaches (`c > 1`) or the
+ * turn passes the range the lumbar and thoracic joints twist through.
+ */
+function turning(
+  context: IAutoMovieMotionHumanActionContext,
+  gap: IGap,
+): number | null {
+  const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    gap.shoulder,
+    gap.pivot,
+  );
+  const t: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    gap.target,
+    gap.pivot,
+  );
+  const rh: number = Math.hypot(r.x, r.z);
+  const th: number = Math.hypot(t.x, t.z);
+  if (rh === 0 || th === 0) return null;
+  const vy: number = gap.target.y - gap.shoulder.y;
+  const c: number =
+    (th * th + rh * rh + vy * vy - gap.reach * gap.reach) / (2 * th * rh);
+  if (c > 1) return null;
+  let phi: number = Math.atan2(t.x, t.z) - Math.atan2(r.x, r.z);
+  phi -= 2 * Math.PI * Math.round(phi / (2 * Math.PI));
+  const turn: number =
+    Math.sign(phi) * Math.max(0, Math.abs(phi) - Math.acos(Math.max(-1, c)));
+  const degrees: number = (turn * 180) / Math.PI;
+  if (degrees === 0) return null;
+  // The trunk turns by its lumbar and thoracic twist, each within its range.
+  const joints: IAutoMovieMotionHumanLimits["joints"] =
+    AutoMovieMotionHumanLimits.of(context).joints;
+  const room: number = TRUNK_TWIST.reduce(
+    (sum: number, bone: AutoMovieHumanoidBone): number => {
+      const twist: IAutoMovieMotionHumanLimits.IRange | undefined =
+        joints[bone]?.twist;
+      if (twist === undefined) return sum;
+      return sum + (degrees > 0 ? twist.maximum : -twist.minimum);
+    },
+    0,
+  );
+  return Math.abs(degrees) <= room ? degrees : null;
+}
+
+/*
+ * The joints the trunk's turn twists (`AutoMovieMotionHumanTrunk.turn`): the
+ * lumbar and the thoracic.
+ */
+const TRUNK_TWIST: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
 
 /*
  * Millimetres to the unit, for a refusal's reason.
@@ -1701,6 +2009,54 @@ function judge(
         });
     },
   );
+}
+
+/*
+ * The reach refusal of every trace stage at prepare: each point of the path,
+ * at the smallest and the largest size a pass can be drawn at, measured from
+ * the shoulder on the posture beneath the stage's opening, the frame read
+ * there, against the arm's full reach to the effector. A point beyond it
+ * refuses, so no refusal depends on the seed.
+ */
+function judgeTraces(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  traces: readonly ITraced[],
+  before: IAutoMovieMotionHumanPrimitive.Reader,
+): void {
+  for (const trace of traces)
+    trace.points.forEach((point: IAutoMovieVector3, index: number): void => {
+      const k: number = index % trace.count;
+      const reach: IAutoMovieMotionHumanReach.IMeasured = measured(
+        context,
+        {
+          limb: `${side}Arm`,
+          side,
+          target: {
+            type: "offset",
+            of: trace.frame,
+            transform: {
+              position: point,
+              rotation: AutoMovieEngineQuaternion.identity(),
+            },
+          },
+          seconds: trace.at,
+          effector: trace.effector,
+          margin: { type: "share", share: 1 },
+        },
+        [],
+        before,
+      );
+      if (reach.slack < 0)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: `stages[${trace.index}].path.points[${k}]`,
+          value: reach.distance,
+          feasible: { kind: "range", minimum: 0, maximum: reach.reach, unit: "m" },
+          reason: `on the posture beneath it at ${trace.at} s, point ${k} lies up to ${mm(reach.distance)} mm from the ${side} shoulder over the sizes a pass may be drawn at, beyond the arm's ${mm(reach.reach)} mm`,
+          fix: "move the path or the performer nearer, so every point is within the arm's reach at the path's smallest and largest drawn size",
+        });
+    });
 }
 
 /*
@@ -2023,6 +2379,7 @@ function merge(
     defaults: parts.flatMap((p) => p.defaults),
     leans: parts.flatMap((p) => p.leans),
     attachments: parts.flatMap((p) => p.attachments),
+    variations: parts.flatMap((p) => p.variations ?? []),
   };
 }
 

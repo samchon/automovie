@@ -1,0 +1,185 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanTrace,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrace } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrace";
+import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
+
+/**
+ * A `trace` stage carries the arm's effector along a path, joined to the goal
+ * stage that brings it onto the path's start.
+ *
+ * On an m-average performer standing facing +Z, the right palm is sent to the
+ * start of an L-shaped path (0.15 m along +X, then 0.1 m along +Z) lying in a
+ * level frame 0.3 m below and 0.45 m ahead of the right shoulder, settles,
+ * traces the path over 1.2 s and returns:
+ *
+ * 1. The part reports the path's timing defaults (`trace.velocity`,
+ *    `trace.acceleration`, `contact.touch`) and the pass's drawn size
+ *    (`trace.amplitude`).
+ * 2. The palm is on the path's start when the trace opens and on its end, at
+ *    the drawn size, when it closes: the end is the start plus the size times
+ *    the path's span in the frame's XZ plane, at the start's height. Both
+ *    within the 1 cm the planner holds a goal to.
+ * 3. A trace window shorter than the path's time-optimal timing is refused
+ *    with `parameter` on `stages[1].until`.
+ * 4. A trace with no effector on it and no goal stage before it is refused
+ *    with `parameter` on `stages[0].effector`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the reported defaults, the path's two ends and the two refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Composes Reach.arm's part into an act and reads the palm off the plan's posture by forward kinematics.
+ * @evidence contracts/development/testing.md#independent-expectations The ends are the path's own points scaled by the size the part reports, read from the resolved hand frame, never from the owner's goal.
+ */
+export async function test_motions_authoring_reach_trace(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
+  const phases = AutoMovieMotionHumanPhases.of(context, {
+    reach: 0.6,
+    settle: 0.1,
+    trace: 1.2,
+    back: 0.6,
+  });
+  const shoulder: IAutoMovieVector3 = poseBones(body, context.entry.pose).get(
+    "rightUpperArm",
+  )!.worldPosition;
+  const origin: IAutoMovieVector3 = {
+    x: shoulder.x,
+    y: shoulder.y - 0.3,
+    z: shoulder.z + 0.45,
+  };
+  const frame: IAutoMovieMotionFrameTarget = {
+    type: "world",
+    transform: { position: origin, rotation: AutoMovieEngineQuaternion.identity() },
+  };
+  const path: IAutoMovieMotionHumanTrace.Path = {
+    type: "polyline",
+    points: [
+      { x: 0, y: 0, z: 0 },
+      { x: 0.15, y: 0, z: 0 },
+      { x: 0.15, y: 0, z: 0.1 },
+    ],
+  };
+  const props: IAutoMovieMotionHumanReach.IArm<string> = {
+    phases,
+    side: "right",
+    stages: [
+      {
+        type: "goal",
+        goal: {
+          effector: { type: "hand", side: "right" },
+          target: AutoMovieMotionHumanTrace.start(context, { path, frame }),
+          align: "contact",
+        },
+        at: "settle",
+      },
+      { type: "trace", path, frame, at: "trace", until: "back" },
+    ],
+    from: "start",
+    back: "end",
+  };
+  const part: IAutoMovieMotionHumanAuthoring.IPart =
+    AutoMovieMotionHumanReach.arm(context, props);
+  const size: number | undefined = (part.variations ?? []).find(
+    (use) => use.key === "trace.amplitude",
+  )?.value;
+  TestValidator.predicate(
+    "the part reports the path's timing defaults and the pass's size",
+    ["trace.velocity", "trace.acceleration", "contact.touch"].every((key) =>
+      part.defaults.some((use) => use.key === key),
+    ) && size !== undefined,
+  );
+
+  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.act(
+    context,
+    {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [part],
+    },
+  );
+  function palm(seconds: number): IAutoMovieVector3 {
+    return HumanHand.frame(
+      body,
+      poseBones(body, resolveHumanPosture(body, plan.posture(seconds))),
+      "right",
+      "palm",
+      "relaxed",
+    ).point;
+  }
+  const last: IAutoMovieVector3 = path.points[path.points.length - 1]!;
+  const end: IAutoMovieVector3 = {
+    x: origin.x + size! * last.x,
+    y: origin.y,
+    z: origin.z + size! * last.z,
+  };
+  TestValidator.predicate(
+    "the palm is on the path's start when the trace opens and on its drawn end when it closes",
+    AutoMovieEngineVector3.distance(palm(phases.at("trace")), origin) < 0.01 &&
+      AutoMovieEngineVector3.distance(palm(phases.at("back")), end) < 0.01,
+  );
+
+  const hurried = AutoMovieMotionHumanPhases.of(context, {
+    reach: 0.6,
+    settle: 0.1,
+    trace: 0.02,
+    back: 0.6,
+  });
+  TestValidator.predicate(
+    "a window shorter than the path's timing is refused",
+    refused(
+      () =>
+        AutoMovieMotionHumanReach.arm(context, { ...props, phases: hurried }),
+      "parameter",
+      "stages[1].until",
+    ),
+  );
+  TestValidator.predicate(
+    "a trace with no effector is refused",
+    refused(
+      () =>
+        AutoMovieMotionHumanReach.arm(context, {
+          ...props,
+          stages: [{ type: "trace", path, frame, at: "trace", until: "back" }],
+        }),
+      "parameter",
+      "stages[0].effector",
+    ),
+  );
+}
+
+function refused(run: () => unknown, kind: string, axis: string): boolean {
+  try {
+    run();
+    return false;
+  } catch (error) {
+    return (
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === kind &&
+      error.axis === axis
+    );
+  }
+}
