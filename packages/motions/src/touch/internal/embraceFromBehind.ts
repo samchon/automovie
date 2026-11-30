@@ -134,18 +134,21 @@ function planEmbraceFromBehind(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     partner.bones(context.start);
 
-  // The partner's back: the torso's colliders where the partner stands
-  // at the start, the spine's, the chest's and the upper chest's.
+  // Bind the partner's entry colliders once for the stance residuals. Godot's
+  // GodotConvexPolygonShape3D::_setup similarly prepares the fixed geometry
+  // before get_closest_point_to supplies each new probe.
   const torso: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
     [...bones].filter(
       ([bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): boolean =>
         embraceFromBehindSolve.TORSO.has(bone),
     ),
   );
+  const backDistance: ReturnType<typeof HumanColliders.reading>["segment"] =
+    HumanColliders.reading(partner.body, torso).segment;
   function back(
     point: IAutoMovieVector3,
   ): IAutoMovieMotionHumanColliders.IDistance {
-    return HumanColliders.distance(partner.body, torso, point);
+    return backDistance(point, point);
   }
   // The chin rests on the top of the shoulder, the shoulder's region:
   // rested halfway to the neck's side, the head lay in the partner's neck.
@@ -157,14 +160,15 @@ function planEmbraceFromBehind(
   // The shoulder the head rests on: the colliders of the region's bone.
   const carrying: AutoMovieHumanoidBone =
     partner.body.surfaces.regions[shoulder].bone;
+  const topDistance: ReturnType<typeof HumanColliders.reading>["segment"] =
+    HumanColliders.reading(
+      partner.body,
+      new Map([[carrying, bones.get(carrying)!]]),
+    ).segment;
   function top(
     point: IAutoMovieVector3,
   ): IAutoMovieMotionHumanColliders.IDistance {
-    return HumanColliders.distance(
-      partner.body,
-      new Map([[carrying, bones.get(carrying)!]]),
-      point,
-    );
+    return topDistance(point, point);
   }
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const stance: IAutoMovieMotionHumanRise.Stance = {

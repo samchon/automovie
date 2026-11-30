@@ -94,7 +94,10 @@ export function HumanArmFrame(
   // that would otherwise be two parts and count each contact twice.
   const others: IAutoMovieMotionHumanColliders.IPlaced[] = [];
   const parts: Map<IAutoMovieMotionHumanColliders.IPlaced, number> = new Map();
+  // A key screens hulls by vertex count. Multiple records with that key can
+  // have different hulls, so keep the prior candidates by external ordinal.
   const placedKeys: Map<string, number> = new Map();
+  const previous: (number | undefined)[] = [];
   for (const segment of base.others) {
     if (parts.has(segment)) continue;
     const p: IAutoMovieMotionHumanColliders.IPlaced["pose"]["position"] =
@@ -105,13 +108,17 @@ export function HumanArmFrame(
     // readings of one segment may carry equal shape lists that are not one
     // record (a mirrored side's, reflected per reading).
     const key: string = `${segment.bone}|${shapesKey(segment.shapes)}|${p.x}|${p.y}|${p.z}|${q.x}|${q.y}|${q.z}|${q.w}`;
-    let part: number | undefined = placedKeys.get(key);
-    if (part === undefined) {
-      part = model.parts.length + others.length;
+    const first: number | undefined = placedKeys.get(key);
+    let at: number | undefined = first;
+    while (at !== undefined && !sameHulls(others[at]!.shapes, segment.shapes))
+      at = previous[at];
+    if (at === undefined) {
+      at = others.length;
       others.push(segment);
-      placedKeys.set(key, part);
+      placedKeys.set(key, at);
+      if (first !== undefined) previous[at] = first;
     }
-    parts.set(segment, part);
+    parts.set(segment, model.parts.length + at);
   }
   const resting: ReadonlySet<number> = new Set(
     (base.rests ?? [])
@@ -149,35 +156,7 @@ export function HumanArmFrame(
   const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] = [];
   const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
     HumanColliders.placed(body, resolved);
-  // The arm's probes are read against every segment of the body the tangle
-  // audit reads them against: all but the arm's own, and the other arm's
-  // where it is solved too. A narrower set (the fit's trunk and thighs,
-  // `HumanArmClearance.obstacles`) let a planned course lay a thumb in a
-  // shank the audit then refused (a small body's hand passing its knee
-  // as it sits onto a chair).
-  const opposite: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const read: IAutoMovieMotionHumanColliders.IPlaced[] = placed.filter(
-    (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean => {
-      const group: string = AutoMovieMotionHumanAuditTangleModel.group(
-        segment.bone,
-      );
-      if (
-        segment.bone === bones.upper ||
-        segment.bone === bones.lower ||
-        group === bones.hand
-      )
-        return false;
-      return (
-        alone ||
-        !(
-          segment.bone === `${opposite}UpperArm` ||
-          segment.bone === `${opposite}LowerArm` ||
-          group === `${opposite}Hand`
-        )
-      );
-    },
-  );
-  for (const segment of [...read, ...others]) {
+  function placeShapes(segment: IAutoMovieMotionHumanColliders.IPlaced): void {
     const part: number = parts.get(segment) ?? own.get(segment.bone) ?? -1;
     for (const shape of segment.shapes)
       shapes.push(
@@ -190,30 +169,6 @@ export function HumanArmFrame(
         ),
       );
   }
-  // Segments no human body carries (a prop, an animal) follow the other
-  // bodies' parts, each named by its subject and part (`subject:part`): solids
-  // read exactly against the arm's own colliders at each waypoint, by their
-  // convex distance (`IShape.external`, `HumanArmTrajectoryOverlap.embedded`),
-  // and swept by the arm's surface probes between waypoints; no corner of
-  // theirs is probed.
-  const externals: readonly IAutoMovieMotionHumanColliders.IExternal[] =
-    base.externals ?? [];
-  externals.forEach(
-    (segment: IAutoMovieMotionHumanColliders.IExternal, i: number): void => {
-      for (const shape of segment.shapes)
-        shapes.push({
-          ...S.bounded(
-            `${segment.subject}:${segment.part}`,
-            model.parts.length + others.length + i,
-            segment.pose,
-            shape,
-            HumanArmShapeBox.prepare(shape),
-          ),
-          external: true,
-          ...(segment.rigid === true ? { rigid: true as const } : {}),
-        });
-    },
-  );
 
   // The arm's own colliders and their probes, the audit's corners, each
   // carried into the frame of the arm's segment it rides on.
@@ -238,30 +193,32 @@ export function HumanArmFrame(
     hand: unturn,
   };
 
-  // The body's segments whose corners the arm is read against, the other
-  // arm's left out where it is solved too: their corners are placed once
-  // the arm's own reach is known (below), so a segment that lies beyond
-  // it places none.
+  // One classification serves the arm's own colliders and the other segments'
+  // shapes and probes. Keep every segment the tangle audit reads against the arm
+  // except the other arm when it is solved too. Obstacle probes are placed once
+  // the arm's own reach is known, so a segment beyond it needs none.
   const obstacles: number[] = [];
   placed.forEach(
     (segment: IAutoMovieMotionHumanColliders.IPlaced, i: number): void => {
+      const group: string = AutoMovieMotionHumanAuditTangleModel.group(
+        segment.bone,
+      );
       const owner: BuiltOwner =
         segment.bone === bones.upper
           ? "upper"
           : segment.bone === bones.lower
             ? "lower"
-            : AutoMovieMotionHumanAuditTangleModel.group(segment.bone) ===
-                bones.hand
+            : group === bones.hand
               ? "hand"
               : null;
       if (owner === null) {
         const arm: boolean =
           segment.bone === `${other}UpperArm` ||
           segment.bone === `${other}LowerArm` ||
-          AutoMovieMotionHumanAuditTangleModel.group(segment.bone) ===
-            `${other}Hand`;
+          group === `${other}Hand`;
         if (!alone && arm) return;
         obstacles.push(i);
+        placeShapes(segment);
         return;
       }
       const by: IAutoMovieResolvedBone = frames[owner];
@@ -314,6 +271,32 @@ export function HumanArmFrame(
         surface.push(point);
         byOwner[owner].push(point);
       }
+    },
+  );
+  for (const segment of others) placeShapes(segment);
+
+  // Segments no human body carries (a prop, an animal) follow the other
+  // bodies' parts, each named by its subject and part (`subject:part`): solids
+  // read exactly against the arm's own colliders at each waypoint, by their
+  // convex distance (`IShape.external`, `HumanArmTrajectoryOverlap.embedded`),
+  // and swept by the arm's surface probes between waypoints; no corner of
+  // theirs is probed.
+  const externals: readonly IAutoMovieMotionHumanColliders.IExternal[] =
+    base.externals ?? [];
+  externals.forEach(
+    (segment: IAutoMovieMotionHumanColliders.IExternal, i: number): void => {
+      for (const shape of segment.shapes)
+        shapes.push({
+          ...S.bounded(
+            `${segment.subject}:${segment.part}`,
+            model.parts.length + others.length + i,
+            segment.pose,
+            shape,
+            HumanArmShapeBox.prepare(shape),
+          ),
+          external: true,
+          ...(segment.rigid === true ? { rigid: true as const } : {}),
+        });
     },
   );
   function of(owner: BuiltOfOwner): IBuiltOf {
@@ -467,9 +450,8 @@ const NEAR: number = HumanArmTrajectoryTerms.REACH;
 const MARGIN: number = 1e-9;
 
 /*
- * A shape list's values as text: each shape's kind, transform and size, and a
- * hull's point count, which with its transform and its segment's bone tell one
- * profile's shapes from another's.
+ * A shape list's coarse key: each shape's kind, transform and dimensions or
+ * hull vertex count. A matching key still requires `sameHulls`.
  */
 function shapesKey(
   shapes: IAutoMovieMotionHumanColliders.IPlaced["shapes"],
@@ -493,6 +475,31 @@ function shapesKey(
       },
     )
     .join(";");
+}
+
+/*
+ * Check hull coordinates in matching shape lists without serializing them.
+ * Primitive dimensions, shape order, transforms and hull counts are already
+ * equal by `shapesKey`.
+ */
+function sameHulls(
+  first: IAutoMovieMotionHumanColliders.IPlaced["shapes"],
+  second: IAutoMovieMotionHumanColliders.IPlaced["shapes"],
+): boolean {
+  if (first === second) return true;
+  for (let i: number = 0; i < first.length; ++i) {
+    const shape = first[i]!;
+    if (shape.kind !== "hull") continue;
+    const other = second[i]!;
+    if (other.kind !== "hull") return false;
+    if (shape.points === other.points) continue;
+    for (let j: number = 0; j < shape.points.length; ++j) {
+      const a: IAutoMovieVector3 = shape.points[j]!;
+      const b: IAutoMovieVector3 = other.points[j]!;
+      if (a.x !== b.x || a.y !== b.y || a.z !== b.z) return false;
+    }
+  }
+  return true;
 }
 
 /*

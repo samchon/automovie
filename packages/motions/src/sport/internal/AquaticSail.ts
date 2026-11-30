@@ -17,6 +17,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { poseBones } from "../../posture/internal/poseBones";
 import { AquaticCrew } from "./AquaticCrew";
 import { AquaticPosture } from "./AquaticPosture";
@@ -248,6 +249,7 @@ export namespace AquaticSail {
         },
       });
     }
+    const site = AutoMovieMotionHumanObject.articulateSite(carrier.prop);
     // A handle carried on a universal joint (a hinged tiller extension, a
     // sheet's tail from its block): the hand carries it. The joint is the
     // handle's `rides` chain, a lift hinge on a swing wheel; their drives aim
@@ -289,6 +291,12 @@ export namespace AquaticSail {
         state: Readonly<Record<string, number>>,
         id: string,
       ): IAutoMovieTransform {
+        const projected: IAutoMovieAffordance | undefined = site?.call(
+          carrier.prop,
+          id,
+          state,
+        );
+        if (projected?.id === id) return projected.frame;
         return carrier.prop.articulate!(state).affordances.find(
           (a: IAutoMovieAffordance): boolean => a.id === id,
         )!.frame;

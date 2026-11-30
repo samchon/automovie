@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmPlannedData } from "../../compose/internal/AutoMovieMotionHumanArmPlannedData";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -427,7 +427,7 @@ export namespace HumanSwungLeg {
    * The frame grid a swing is scanned on, seconds: the display leg chain's
    * (`AutoMovieMotionHumanArmCourse.STEP`).
    */
-  const STEP: number = AutoMovieMotionHumanArmCourse.STEP;
+  const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
 
   /*
    * How near a bound a fitted angle reads as pinned there, degrees: a tenth of

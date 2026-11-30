@@ -631,7 +631,7 @@ export namespace AutoMovieMotionHumanArmPlanned {
  * The spacing of the trajectory's waypoints, seconds at most: the frame grid
  * (`AutoMovieMotionHumanArmCourse.STEP`).
  */
-const STEP: number = AutoMovieMotionHumanArmCourse.STEP;
+const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
 
 /*
  * The alternatives of `PlannedPlan`'s site.

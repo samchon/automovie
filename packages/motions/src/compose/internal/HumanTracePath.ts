@@ -329,10 +329,10 @@ function nearest(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
 ): number {
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target,
-    seconds: 0,
-  });
+  const frame: IAutoMovieRigidTransform =
+    target.type === "world"
+      ? target.transform
+      : AutoMovieMotionHumanFrame.at(context, { target, seconds: 0 });
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(frame.rotation),
     AutoMovieEngineVector3.subtract(context.entry.posture.root, frame.position),

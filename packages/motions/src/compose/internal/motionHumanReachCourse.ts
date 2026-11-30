@@ -127,12 +127,19 @@ export namespace motionHumanReachCourse {
         surface,
         props.shape,
       );
+      // Like Godot's TwoBoneIK3D::_init_joints, bind the fixed rig geometry
+      // separately from the current target frame.
+      const align: ReturnType<typeof HumanHand.prepareAlignment> =
+        HumanHand.prepareAlignment(rest);
+      const offset: Readonly<IAutoMovieVector3> = Object.freeze({
+        ...rest.point,
+      });
       return (
         posture: IAutoMovieMotionHumanPosture,
         seconds: number,
       ): IAutoMovieHumanLimbGoal => {
         const at: IAutoMovieRigidTransform = frame(posture, seconds);
-        const rotation: IAutoMovieQuaternion = HumanHand.align(rest, {
+        const rotation: IAutoMovieQuaternion = align({
           normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
           forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, AHEAD),
         });
@@ -142,6 +149,7 @@ export namespace motionHumanReachCourse {
           point: at.position,
           rotation,
           bend: hint(context, props, posture, seconds),
+          offset,
         });
       };
     }

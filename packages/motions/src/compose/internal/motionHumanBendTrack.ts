@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
 import { AutoMovieMotionHumanBendWalk } from "./AutoMovieMotionHumanBendWalk";
 import { motionHumanBendPreparation } from "./motionHumanBendPreparation";
 
@@ -102,4 +102,4 @@ export function motionHumanBendTrack(
  * The knots' spacing, seconds: the frame grid the planner's holds are sampled
  * on (`AutoMovieMotionHumanArmCourse.STEP`).
  */
-const STEP: number = AutoMovieMotionHumanArmCourse.STEP;
+const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;

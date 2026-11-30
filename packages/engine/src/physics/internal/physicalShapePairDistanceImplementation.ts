@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { closestPointsBetweenSegments } from "../../math/internal/closestPointsBetweenSegments";
+import { pointSegmentDistance } from "../../math/internal/pointSegmentDistance";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
 import "../internal/physicalHullEdges";
 import { PhysicalShapePairDistanceImplementationData } from "./PhysicalShapePairDistanceImplementationData";
@@ -70,11 +70,19 @@ function physicalShapePairDistance(
       pose.rotation,
       shape.transform.rotation,
     );
+    // Adjacent hull wires borrow the same local corner. Each fixed placement
+    // transforms that corner once, including when a later wire is culled.
+    const placed: Map<IAutoMovieVector3, IAutoMovieVector3> | undefined =
+      shape.kind === "hull" ? new Map() : undefined;
     function world(p: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      const known: IAutoMovieVector3 | undefined = placed?.get(p);
+      if (known !== undefined) return known;
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         centre,
         AutoMovieEngineQuaternion.rotateVector(rotation, p),
       );
+      placed?.set(p, point);
+      return point;
     }
     const frame: AutoMovieEnginePhysicsPairDistanceTypes.IWires =
       physicalShapePairDistanceWires(shape);
@@ -97,9 +105,7 @@ function physicalShapePairDistance(
       const from: IAutoMovieVector3 = world(a);
       const to: IAutoMovieVector3 = a === b ? from : world(b);
       if (
-        closestPointsBetweenSegments(from, to, middle, middle).distance -
-          around -
-          frame.radius >=
+        pointSegmentDistance(middle, from, to) - around - frame.radius >=
         least
       )
         continue;

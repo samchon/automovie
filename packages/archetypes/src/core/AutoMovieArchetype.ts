@@ -375,20 +375,29 @@ export class AutoMovieArchetype<
       AutoMovieArchetypeMass.IProperties | null
     >,
   ): ReturnType<typeof AutoMovieArchetypeArticulation.prepare> | undefined {
-    if (!(#rest in model)) return undefined;
-    if (Object.getPrototypeOf(model) !== AutoMovieArchetype.prototype)
+    if (
+      !AutoMovieArchetype.#usesDefaultArticulation(model) ||
+      model.#rest.spans.length
+    )
       return undefined;
-    if (Object.hasOwn(model, "articulate")) return undefined;
-    if (model.#rest.spans.length) return undefined;
     return AutoMovieArchetypeArticulation.prepare(
       model.#rest.archetype,
       model.#rest,
     );
   }
 
+  static #usesDefaultArticulation(model: object): boolean {
+    return (
+      #rest in model &&
+      Object.getPrototypeOf(model) === AutoMovieArchetype.prototype &&
+      !Object.hasOwn(model, "articulate")
+    );
+  }
+
   /**
    * Prepare a model-space reader for a single named contact at absolute
-   * travels. Flexible spans and overridden posers use the full model adapter.
+   * travels. Spans can share the direct reader while their anchors stay in the
+   * frames the model already admitted. Held span contacts use the full pose.
    */
   public prepareArticulateSite():
     | ((
@@ -396,9 +405,41 @@ export class AutoMovieArchetype<
         state: Readonly<Partial<Record<string, number>>>,
       ) => IAutoMovieAffordance | undefined)
     | undefined {
-    const project: ReturnType<typeof AutoMovieArchetype.projection> =
-      AutoMovieArchetype.projection(this);
-    if (project === undefined) return undefined;
+    if (!AutoMovieArchetype.#usesDefaultArticulation(this)) return undefined;
+    const spans: readonly AutoMovieArchetypeSpan.ISpan[] = this.#rest.spans;
+    const spanGuard =
+      spans.length === 0
+        ? undefined
+        : {
+            anchors: new Map<string, IAutoMovieTransform>(),
+            held: new Set<string>(),
+          };
+    const project = AutoMovieArchetypeArticulation.prepare(
+      this.#rest.archetype,
+      this.#rest,
+    );
+    if (spanGuard !== undefined) {
+      // Read the admitted pose from independent inputs; followers are resolved
+      // again by the same travel rules.
+      const inputs: Map<string, number> = new Map();
+      for (const contact of this.#rest.affordances) {
+        const travel: number = this.#travels.get(contact.id) ?? 0;
+        if (contact.follows === undefined && travel !== 0)
+          inputs.set(contact.id, travel);
+      }
+      const admitted: AutoMovieArchetypeArticulation.IProjection =
+        project(inputs);
+      for (const span of spans)
+        for (const end of [span.from, span.to]) {
+          if (end.type === "part") return undefined;
+          if (end.overhang !== undefined) spanGuard.held.add(end.affordance);
+          if (!spanGuard.anchors.has(end.affordance))
+            spanGuard.anchors.set(
+              end.affordance,
+              admitted.frame(end.affordance)!,
+            );
+        }
+    }
     const contacts: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
       this.#rest.affordances.map(
         (contact: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [
@@ -412,10 +453,14 @@ export class AutoMovieArchetype<
       state: Readonly<Partial<Record<string, number>>>,
     ): IAutoMovieAffordance | undefined => {
       const contact: IAutoMovieAffordance | undefined = contacts.get(id);
-      if (contact === undefined) return undefined;
+      if (contact === undefined || spanGuard?.held.has(id)) return undefined;
       const pose: AutoMovieArchetypeArticulation.IProjection = project(
         AutoMovieArchetypeArticulation.travels(state),
       );
+      if (spanGuard !== undefined)
+        for (const [anchor, admitted] of spanGuard.anchors)
+          if (!sameCarrierFrame(admitted, pose.frame(anchor)!))
+            return undefined;
       return { ...contact, frame: pose.frame(id)! };
     };
   }
@@ -556,6 +601,25 @@ export class AutoMovieArchetype<
       ),
     };
   }
+}
+
+/* Compare the anchor origin and the rigid frame a held span reads. */
+function sameCarrierFrame(
+  left: IAutoMovieTransform,
+  right: IAutoMovieTransform,
+): boolean {
+  return (
+    Object.is(left.translation.x, right.translation.x) &&
+    Object.is(left.translation.y, right.translation.y) &&
+    Object.is(left.translation.z, right.translation.z) &&
+    Object.is(left.rotation.x, right.rotation.x) &&
+    Object.is(left.rotation.y, right.rotation.y) &&
+    Object.is(left.rotation.z, right.rotation.z) &&
+    Object.is(left.rotation.w, right.rotation.w) &&
+    Object.is(left.scale.x, right.scale.x) &&
+    Object.is(left.scale.y, right.scale.y) &&
+    Object.is(left.scale.z, right.scale.z)
+  );
 }
 
 /** Companion types of {@link AutoMovieArchetype}. */

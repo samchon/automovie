@@ -195,6 +195,10 @@ export function speedProfile(
   const length: number = s;
   const first: number = props.start;
   const last: number = t;
+  // Short profiles already have a bounded scan and need no extra arrays.
+  const indexed: boolean = phases.length > 8;
+  const phaseAtTime = indexed ? preparePhaseSearch(phases, "end") : null;
+  const phaseAtDistance = indexed ? preparePhaseSearch(phases, "to") : null;
   function at(seconds: number): IAutoMovieSpeedProfile.IState {
     // Held at the start before the first second, then moving at the start speed from it.
     if (seconds < first) return { distance: 0, speed: 0, acceleration: 0 };
@@ -202,11 +206,13 @@ export function speedProfile(
       return { distance: 0, speed: props.speed, acceleration: 0 };
     const clamped: number = Math.min(last, seconds);
     let phase: IAutoMovieSpeedProfile.IPhase = phases[phases.length - 1]!;
-    for (const candidate of phases)
-      if (clamped <= candidate.end) {
-        phase = candidate;
-        break;
-      }
+    if (phaseAtTime !== null) phase = phaseAtTime(clamped) ?? phase;
+    else
+      for (const candidate of phases)
+        if (clamped <= candidate.end) {
+          phase = candidate;
+          break;
+        }
     if (phase.anchor === "end") {
       // Braking, read back from where the phase ends: its speed there is `speed`, its rate minus `acceleration`.
       const left: number = phase.end - clamped;
@@ -229,9 +235,10 @@ export function speedProfile(
   }
   function when(distance: number): number {
     const d: number = Math.max(0, Math.min(length, distance));
-    const phase: IAutoMovieSpeedProfile.IPhase | undefined = phases.find(
-      (p: IAutoMovieSpeedProfile.IPhase): boolean => d <= p.to,
-    );
+    const phase: IAutoMovieSpeedProfile.IPhase | undefined =
+      phaseAtDistance !== null
+        ? phaseAtDistance(d)
+        : phases.find((p: IAutoMovieSpeedProfile.IPhase): boolean => d <= p.to);
     if (phase === undefined) return phases.length === 0 ? first : last;
     if (phase.to === phase.from) return phase.start;
     if (phase.anchor === "end") {
@@ -275,5 +282,36 @@ export function speedProfile(
     ),
     at,
     when,
+  };
+}
+
+/*
+ * As in Godot's Curve3D::_find_interval, bisect prepared endpoints. Keep only
+ * phases that reach a new maximum: a hold repeats an endpoint, and roundoff
+ * can make a nominally empty cruise end before its acceleration phase.
+ */
+function preparePhaseSearch(
+  phases: readonly IAutoMovieSpeedProfile.IPhase[],
+  key: "end" | "to",
+): (value: number) => IAutoMovieSpeedProfile.IPhase | undefined {
+  const endpoints: number[] = [];
+  const reaching: IAutoMovieSpeedProfile.IPhase[] = [];
+  for (const phase of phases) {
+    const end: number = phase[key];
+    const previous: number | undefined = endpoints[endpoints.length - 1];
+    if (Number.isNaN(end) || (previous !== undefined && end <= previous))
+      continue;
+    endpoints.push(end);
+    reaching.push(phase);
+  }
+  return (value: number): IAutoMovieSpeedProfile.IPhase | undefined => {
+    let low: number = 0;
+    let high: number = endpoints.length;
+    while (low < high) {
+      const middle: number = (low + high) >>> 1;
+      if (value <= endpoints[middle]!) high = middle;
+      else low = middle + 1;
+    }
+    return reaching[low];
   };
 }

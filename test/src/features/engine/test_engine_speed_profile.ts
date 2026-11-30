@@ -16,8 +16,10 @@ import { TestValidator } from "@nestia/e2e";
  *    m/s.
  * 2. A 3 s seconds stretch from 6 to 0 m/s brakes at 2 m/s squared over 9 m, then
  *    a 2 s seconds stretch at rest holds still, then a 10 m distance stretch
- *    from rest to rest capped at 20 peaks at the square root of 2 L a b over (a
- *    + b).
+ *    from rest to rest capped at 20 peaks at the square root of 2 L a b over
+ *    (a
+ *
+ *    - B).
  * 3. At 2000 seconds the distance never falls, the speed never changes faster than
  *    the rates nor jumps, and every stretch ends at its mark; `when` returns
  *    the second a distance is first reached, a held distance at its hold's
@@ -28,6 +30,9 @@ import { TestValidator } from "@nestia/e2e";
  *    rest.
  * 6. A mark beyond reach, a cap below a mark, and a seconds stretch faster than
  *    the rates throw.
+ * 7. At a triangular profile's peak, the accelerating phase owns its end even when
+ *    the zero-length cruise rounds just below it. Trailing holds keep the first
+ *    arrival at the shared distance.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Lays profiles and samples them; a wrong peak, a stretch that misses its mark, a speed change faster than the rates, a jump, a mover that moves before its start or during a hold, a `when` that does not invert `at`, or an impossible profile laid anyway is caught.
  * @evidence contracts/development/testing.md#independent-expectations Constant-acceleration kinematics worked here: v = v0 + a t, s = v0 t + a t squared over 2, and v squared = v0 squared + 2 a s; the peak of a rest-to-rest stretch where accelerating and braking distances sum to its length.
@@ -143,6 +148,36 @@ export function test_engine_speed_profile(): void {
     }
     if (!threw) findings.push(`${name} is laid`);
   }
+
+  // 7. The zero-length cruise of this triangle rounds backwards by one ulp.
+  // Include enough trailing phases to exercise the prepared search.
+  const triangle: IAutoMovieSpeedProfile.IProfile =
+    AutoMovieEngineMotionTrajectory.speedProfile({
+      start: 0,
+      speed: 0,
+      acceleration: 2,
+      deceleration: 2,
+      stretches: [
+        { kind: "distance", length: 1, speed: 0, cap: 2 },
+        ...Array.from(
+          { length: 12 },
+          (): IAutoMovieSpeedProfile.ISeconds => ({
+            kind: "seconds",
+            seconds: 1,
+            speed: 0,
+          }),
+        ),
+      ],
+    });
+  const accelerating: IAutoMovieSpeedProfile.IPhase = triangle.phases[0]!;
+  if (
+    triangle.at(accelerating.end).acceleration !== 2 ||
+    triangle.when(accelerating.to) !== accelerating.end
+  )
+    findings.push("the accelerating phase does not own the triangular peak");
+  if (triangle.when(triangle.length) !== triangle.phases[2]!.end)
+    findings.push("the trailing holds do not preserve first arrival");
+
   TestValidator.equals(
     "a speed profile meets its marks within its rates",
     findings,

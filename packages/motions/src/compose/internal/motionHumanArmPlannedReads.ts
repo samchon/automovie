@@ -20,7 +20,7 @@ import type { prepareHumanPoseResolution } from "../../posture/internal/prepareH
 import type { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
-import { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
 import { AutoMovieMotionHumanArmObservation } from "./AutoMovieMotionHumanArmObservation";
 import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
 import { motionHumanArmAimed } from "./motionHumanArmAimed";
@@ -480,7 +480,7 @@ type IPlannedReadEntry = {
  * The spacing of the trajectory's waypoints, seconds at most: the frame grid
  * (`AutoMovieMotionHumanArmCourse.STEP`).
  */
-const STEP: number = AutoMovieMotionHumanArmCourse.STEP;
+const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
 /*
  * How far from the instant resolved last an instant's base continues its fits,
  * seconds: a frame of the grid and a half, so the next frame does and a

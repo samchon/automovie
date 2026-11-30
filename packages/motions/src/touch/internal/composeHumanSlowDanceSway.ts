@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanDance } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { shiftStandingWeight } from "../../everyday/internal/shiftStandingWeight";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
  * Stage a slow dance's sway on planted feet: the weight goes over one foot and
@@ -20,16 +20,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function composeHumanSlowDanceSway<
   Chain extends AutoMovieMotionHumanChainCore,
 >(chain: Chain, params: IAutoMovieMotionHumanDance.ISlowDanceSway): Chain {
-  if (params.count < 1)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "count",
-      value: params.count,
-      reason: "a sway is repeated a whole number of times, one or more",
-      fix: "give a positive whole count",
-    });
+  const count: number = HumanBound.integer("count", params.count);
   let out: Chain = chain;
-  for (let i: number = 0; i < params.count; ++i)
+  for (let i: number = 0; i < count; ++i)
     for (const sign of [1, -1])
       out = out.registered(shiftStandingWeight.name, {
         by: sign * params.by,

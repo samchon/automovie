@@ -19,7 +19,7 @@ import { HumanArmTrajectoryContext } from "../../posture/internal/HumanArmTrajec
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
 import { AutoMovieMotionHumanArmPlanned } from "./AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionInterval } from "./AutoMovieMotionInterval";
 
@@ -343,4 +343,4 @@ export namespace AutoMovieMotionHumanArmFollow {
  * The correction's grid, seconds: the frame grid the planner's hold is sampled
  * on (`AutoMovieMotionHumanArmCourse.STEP`).
  */
-const STEP: number = AutoMovieMotionHumanArmCourse.STEP;
+const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;

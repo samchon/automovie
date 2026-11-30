@@ -156,7 +156,6 @@ function planPlaceOverHead(
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
     partner.bones(context.start);
   const loop: ReturnType<typeof context.prop> = context.prop(p.prop);
-  const start: IAutoMovieRigidTransform = loop.frame(context.start);
   // The loop's inside: its centre half the opening's length in from its
   // back edge, and its half-breadth.
   const opening: IAutoMovieAffordance = site("opening");
@@ -178,29 +177,22 @@ function planPlaceOverHead(
       HumanHand.offset(body, side, "grip").point,
       HumanHand.offset(body, side, "palm").point,
     ) + AutoMovieMotionHumanAuditSkin.BUILT;
-  function along(
-    from: IAutoMovieRigidTransform,
-    handGap?: placeOverHeadPath.IProps["handGap"],
-  ): placeOverHeadPath.IPath {
-    return placeOverHeadPath.prepare({
-      start: from,
-      wear,
-      front,
-      centre,
-      halfBreadth: inner,
-      body: partner.body,
-      bones,
-      ...(handGap === undefined ? {} : { handGap }),
-      clearance,
-    });
-  }
+  const placement: placeOverHeadPath.IPlacement = placeOverHeadPath.prepare({
+    wear,
+    front,
+    centre,
+    halfBreadth: inner,
+    body: partner.body,
+    bones,
+    clearance,
+  });
   // The holding hand first presents the loop level before the chest,
   // turned as it will go over the head, where the other hand takes it:
   // its nearest edge `PRESENT` off the chest, `BELOW` the shoulders.
   const lead: IAutoMovieMotionHumanPosture = context.entry.posture;
   const presented: IAutoMovieRigidTransform = (() => {
     const rotation: IAutoMovieRigidTransform["rotation"] =
-      along(start).apex.rotation;
+      placement.apex.rotation;
     const at: IAutoMovieVector3 = HumanFrame.point(
       { origin: lead.root, yaw: lead.yaw },
       {
@@ -257,7 +249,7 @@ function planPlaceOverHead(
     body,
     context.entry.pose,
   );
-  const path: placeOverHeadPath.IPath = along(
+  const path: placeOverHeadPath.IPath = placement.path(
     presented,
     placeOverHeadHandGap({
       body,

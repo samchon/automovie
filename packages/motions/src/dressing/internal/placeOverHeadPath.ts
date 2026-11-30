@@ -41,11 +41,6 @@ export namespace placeOverHeadPath {
    */
   export interface IProps {
     /*
-     * The loop's world frame as the hand holds it at entry.
-     */
-    start: IAutoMovieRigidTransform;
-
-    /*
      * The loop's back point (`wear`) in its own frame, metres.
      */
     wear: IAutoMovieVector3;
@@ -80,11 +75,6 @@ export namespace placeOverHeadPath {
      * metres: the gripping hand's depth below its handle and the audit's skin.
      */
     clearance: number;
-
-    /*
-     * Prepared geometric distances of the chosen hands and rigid loop.
-     */
-    handGap?: IHandGap;
   }
 
   /*
@@ -145,6 +135,21 @@ export namespace placeOverHeadPath {
      * Where the assisting hand releases, as a fraction of the stroke.
      */
     assistUntil?: number;
+  }
+
+  /*
+   * The fixed receiving geometry, ready before the loop is presented.
+   */
+  export interface IPlacement {
+    /*
+     * The frame above the crown that determines the loop's presentation turn.
+     */
+    apex: IAutoMovieRigidTransform;
+
+    /*
+     * Complete the path from the presented loop and the chosen hands' gaps.
+     */
+    path: (start: IAutoMovieRigidTransform, handGap?: IHandGap) => IPath;
   }
 
   /*
@@ -225,11 +230,11 @@ export namespace placeOverHeadPath {
   }
 
   /*
-   * Prepare the path.
-   * Parameter props: The loop and the partner.
-   * Returns: The path.
+   * Bind the loop to the partner's fixed receiving frames before adding the
+   * presentation and the hand clearances. As in Godot's skeleton binding,
+   * the reference geometry is resolved before the varying transforms.
    */
-  export function prepare(props: IProps): IPath {
+  export function prepare(props: IProps): IPlacement {
     function region(
       name: AutoMovieHumanoidRegion,
     ): ReturnType<typeof StrikingBody.region> {
@@ -302,11 +307,12 @@ export namespace placeOverHeadPath {
     // The hands hold the front until the loop is worn, so its front comes no
     // nearer the chest than they can: a loop whose front is already within
     // that clearance when level cannot be lowered onto the chest by hand.
-    if (gap(0) <= 0)
+    const levelGap: number = gap(0);
+    if (levelGap <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "prop",
-        value: gap(0) + REST + props.clearance,
+        value: levelGap + REST + props.clearance,
         feasible: {
           kind: "range",
           minimum: REST + props.clearance,
@@ -316,7 +322,7 @@ export namespace placeOverHeadPath {
         reason: `the loop's front, held level at the nape, lies within the holding hands' clearance of ${(1000 * (REST + props.clearance)).toFixed(0)} mm off the partner's chest`,
         fix: "use a loop whose front hangs farther from the nape",
       });
-    let fall: number = 90;
+    let limit: number = 90;
     for (let d: number = STEP; d <= 90; d += STEP)
       if (gap(d) <= 0) {
         let lo: number = Math.max(0, d - STEP);
@@ -326,7 +332,7 @@ export namespace placeOverHeadPath {
           if (gap(mid) > 0) lo = mid;
           else hi = mid;
         }
-        fall = lo;
+        limit = lo;
         break;
       }
     const apex: IKey = {
@@ -340,96 +346,103 @@ export namespace placeOverHeadPath {
       ),
       pivot: props.centre,
     };
-    let neckKey: IKey = {
+    const neckLevel: IKey = {
       frame: aligned(level, props.centre, neck),
       pivot: props.wear,
     };
-    const handGap: IProps["handGap"] = props.handGap;
-    let released: boolean = false;
-    if (handGap !== undefined) {
-      const settled: number | undefined = settledFall(
-        fall,
-        (degrees: number): number => handGap.shoulders(atFall(degrees)),
-      );
-      if (settled !== undefined) fall = settled;
-      else {
-        // Use half the opening's spare radial clearance to pass behind the
-        // head. Check the complete passage before letting the assistant go.
-        const spare: number = props.halfBreadth - props.body.measure.headRadius;
-        const behind: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          neck,
-          AutoMovieEngineVector3.scale(forward, spare / 2),
-        );
-        neckKey = {
-          frame: aligned(level, props.centre, behind),
-          pivot: props.wear,
-        };
-        const sweeps: IHandGap["sweeps"] = handGap.sweeps;
-        const carrierFall: number | undefined =
-          sweeps !== undefined && clear(apex, neckKey, sweeps.assisted)
-            ? carriedFall(neckKey, fall, atFall, sweeps.carried)
-            : undefined;
-        if (carrierFall === undefined)
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "reach",
-            axis: "prop",
-            value: handGap.shoulders(atFall(0)),
-            reason:
-              "the loop cannot clear the partner during handover at the nape",
-            fix: "use a loop whose grips reach farther from the partner or adjust their entry pose",
-          });
-        fall = carrierFall;
-        released = true;
-      }
-    }
-    const worn: IAutoMovieRigidTransform = atFall(fall);
-    const keys: IKey[] = [
-      { frame: props.start, pivot: props.centre },
-      apex,
-      neckKey,
-    ];
-    if (!released) keys.push({ frame: atFall(0), pivot: props.wear });
-    keys.push({ frame: worn, pivot: props.wear });
 
-    // The last segment includes the front's travel about the nape as well
-    // as any translation of the pivot.
-    const turnLength: number = fallArc(props.front, props.wear, fall);
-    const lengths: number[] = keys
-      .slice(0, -1)
-      .map((key: IKey, i: number): number => {
-        const final: boolean = i + 2 === keys.length;
-        if (final && !released) return Math.max(1e-6, turnLength);
-        const travel: number = AutoMovieEngineVector3.distance(
-          pivotOf(key.frame, key.pivot),
-          pivotOf(keys[i + 1]!.frame, key.pivot),
+    return { apex: apex.frame, path };
+
+    function path(start: IAutoMovieRigidTransform, handGap?: IHandGap): IPath {
+      let fall: number = limit;
+      let neckKey: IKey = neckLevel;
+      let released: boolean = false;
+      if (handGap !== undefined) {
+        const settled: number | undefined = settledFall(
+          fall,
+          (degrees: number): number => handGap.shoulders(atFall(degrees)),
         );
-        return Math.max(1e-6, travel + (final ? turnLength : 0));
-      });
-    const total: number = lengths.reduce(
-      (a: number, b: number): number => a + b,
-      0,
-    );
-    return {
-      apex: keys[1]!.frame,
-      worn,
-      length: total,
-      ...(released ? { assistUntil: 1 - lengths.at(-1)! / total } : {}),
-      at: (progress: number): IAutoMovieRigidTransform => {
-        let left: number = Math.min(1, Math.max(0, progress)) * total;
-        for (let i: number = 0; i < lengths.length; ++i) {
-          if (left <= lengths[i]! || i === lengths.length - 1) {
-            const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-              Math.min(1, left / lengths[i]!),
-            );
-            const a: IKey = keys[i]!;
-            const b: IKey = keys[i + 1]!;
-            return between(a, b, s);
-          }
-          left -= lengths[i]!;
+        if (settled !== undefined) fall = settled;
+        else {
+          // Use half the opening's spare radial clearance to pass behind the
+          // head. Check the complete passage before letting the assistant go.
+          const spare: number =
+            props.halfBreadth - props.body.measure.headRadius;
+          const behind: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            neck,
+            AutoMovieEngineVector3.scale(forward, spare / 2),
+          );
+          neckKey = {
+            frame: aligned(level, props.centre, behind),
+            pivot: props.wear,
+          };
+          const sweeps: IHandGap["sweeps"] = handGap.sweeps;
+          const carrierFall: number | undefined =
+            sweeps !== undefined && clear(apex, neckKey, sweeps.assisted)
+              ? carriedFall(neckKey, fall, atFall, sweeps.carried)
+              : undefined;
+          if (carrierFall === undefined)
+            throw new AutoMovieMotionHumanRefusal({
+              kind: "reach",
+              axis: "prop",
+              value: handGap.shoulders(atFall(0)),
+              reason:
+                "the loop cannot clear the partner during handover at the nape",
+              fix: "use a loop whose grips reach farther from the partner or adjust their entry pose",
+            });
+          fall = carrierFall;
+          released = true;
         }
-        return worn;
-      },
-    };
+      }
+      const worn: IAutoMovieRigidTransform = atFall(fall);
+      const keys: IKey[] = [
+        { frame: start, pivot: props.centre },
+        apex,
+        neckKey,
+      ];
+      if (!released) keys.push({ frame: atFall(0), pivot: props.wear });
+      keys.push({ frame: worn, pivot: props.wear });
+
+      // The last segment includes the front's travel about the nape as well
+      // as any translation of the pivot.
+      const turnLength: number = fallArc(props.front, props.wear, fall);
+      const lengths: number[] = keys
+        .slice(0, -1)
+        .map((key: IKey, i: number): number => {
+          const final: boolean = i + 2 === keys.length;
+          if (final && !released) return Math.max(1e-6, turnLength);
+          const travel: number = AutoMovieEngineVector3.distance(
+            pivotOf(key.frame, key.pivot),
+            pivotOf(keys[i + 1]!.frame, key.pivot),
+          );
+          return Math.max(1e-6, travel + (final ? turnLength : 0));
+        });
+      const total: number = lengths.reduce(
+        (a: number, b: number): number => a + b,
+        0,
+      );
+      return {
+        apex: keys[1]!.frame,
+        worn,
+        length: total,
+        ...(released ? { assistUntil: 1 - lengths.at(-1)! / total } : {}),
+        at: (progress: number): IAutoMovieRigidTransform => {
+          let left: number = Math.min(1, Math.max(0, progress)) * total;
+          for (let i: number = 0; i < lengths.length; ++i) {
+            if (left <= lengths[i]! || i === lengths.length - 1) {
+              const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+                Math.min(1, left / lengths[i]!),
+              );
+              const a: IKey = keys[i]!;
+              const b: IKey = keys[i + 1]!;
+              return between(a, b, s);
+            }
+            left -= lengths[i]!;
+          }
+          return worn;
+        },
+      };
+    }
   }
 
   /** The `sweeps` of `IHandGap`. */

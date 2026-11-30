@@ -11,7 +11,7 @@ import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajecto
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { AutoMovieMotionHumanArmCourse } from "./AutoMovieMotionHumanArmCourse";
+import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
 import { AutoMovieMotionHumanArmObservation } from "./AutoMovieMotionHumanArmObservation";
 import { AutoMovieMotionHumanArmRide } from "./AutoMovieMotionHumanArmRide";
 import type { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
@@ -367,7 +367,7 @@ export namespace motionHumanArmPlannedProblem {
  * The spacing of the trajectory's waypoints, seconds at most: the frame grid
  * (`AutoMovieMotionHumanArmCourse.STEP`).
  */
-const STEP: number = AutoMovieMotionHumanArmCourse.STEP;
+const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
 /*
  * The intervals a reach or a return is first cut into at most, by its arc:
  * TrajOpt plans an arm's whole path on eleven timesteps, ten intervals

@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanTrace,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
@@ -28,7 +29,8 @@ import { vclose } from "../../internal/vclose";
  * in a level frame 0.4 m ahead at waist height:
  *
  * 1. `start` with `near` lies on the rim at the point nearest the performer:
- *    toward the entry root's horizontal direction from the centre.
+ *    toward the entry root's horizontal direction from the centre, even in a
+ *    turned world frame.
  * 2. Over a 2 s window, the palm's goal at eleven evenly spaced seconds lies
  *    within 1.2 % of the drawn radius from the drawn rim (the radius times the
  *    pass's reported size, the sagitta of a 24-point circle), in the frame's
@@ -61,8 +63,9 @@ export async function test_motions_authoring_trace_circle(): Promise<void> {
     transform: { position: centre, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
   const radius: number = 0.06;
+  const path: IAutoMovieMotionHumanTrace.ICircle = { type: "circle", radius };
   const start: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanTrace.start(context, {
-    path: { type: "circle", radius },
+    path,
     frame,
   });
   // The rim point nearest the performer, in the level frame: toward the
@@ -78,11 +81,32 @@ export async function test_motions_authoring_trace_circle(): Promise<void> {
         z: radius * Math.sin(toward),
       }),
   );
+  const turned: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanTrace.start(
+    context,
+    {
+      path,
+      frame: {
+        type: "world",
+        transform: {
+          position: { x: root.x, y: centre.y, z: root.z - 0.4 },
+          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+            { x: 0, y: 1, z: 0 },
+            90,
+          ),
+        },
+      },
+    },
+  );
+  TestValidator.predicate(
+    "the near point in a quarter-turned frame lies along its local -X",
+    turned.type === "offset" &&
+      vclose(turned.transform.position, { x: -radius, y: 0, z: 0 }),
+  );
 
   const part: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanTrace.along(context, {
     phases,
     effector: { type: "hand", side: "right", surface: "palm" },
-    path: { type: "circle", radius },
+    path,
     frame,
     from: "stir",
     to: "after",

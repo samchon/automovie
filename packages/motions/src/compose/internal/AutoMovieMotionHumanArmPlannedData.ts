@@ -1,4 +1,7 @@
 export namespace AutoMovieMotionHumanArmPlannedData {
+  /* The shared display frame interval, seconds. */
+  export const STEP: number = 1 / 30;
+
   /*
    * The farthest probe's travel between two waypoints of a reach first cut,
    * metres (provisional: a sampling density, not a bound; the solve splits any

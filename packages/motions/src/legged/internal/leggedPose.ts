@@ -344,6 +344,34 @@ export namespace leggedPose {
           (): IAutoMovieQuaternion => AutoMovieEngineQuaternion.identity(),
         ),
     );
+    // Include explicitly cued gaits that lie outside the table's speed order.
+    const gaits: Map<Gait, IGait> = new Map();
+    for (const stride of footfalls.strides) {
+      if (gaits.has(stride.gait)) continue;
+      const gait: IAutoMovieGaitTable.IGait<Effector> = leggedTable.gait(
+        reading,
+        stride.gait,
+      );
+      const beats: number = leggedTable.leaded(reading, stride.gait) ? 1 : 2;
+      gaits.set(stride.gait, {
+        minimum: leggedTable.range(reading, stride.gait).minimum ?? 0,
+        bob: gait.bob,
+        bobRate: 2 * Math.PI * beats,
+        nodHalf: gait.nod.range / 2,
+        nodTiming: gait.nod.timing,
+        rises: limbs.map((limb: ILimb<Link>): number => rise(limb, gait)),
+      });
+    }
+    const fore: Record<IAutoMovieMotionLegged.Lead, number> = {
+      left: reading.table.limbs.findIndex(
+        (limb: IAutoMovieGaitTable.ILimb<Effector>): boolean =>
+          limb.pair === "fore" && limb.side === "left",
+      ),
+      right: reading.table.limbs.findIndex(
+        (limb: IAutoMovieGaitTable.ILimb<Effector>): boolean =>
+          limb.pair === "fore" && limb.side === "right",
+      ),
+    };
 
     function during(
       seconds: number,
@@ -360,8 +388,7 @@ export namespace leggedPose {
       return strides[low]!;
     }
     // The share of a gait's motion the speed calls for: 1 at its slowest.
-    function going(gait: Gait, speed: number): number {
-      const minimum: number = leggedTable.range(reading, gait).minimum ?? 0;
+    function going(minimum: number, speed: number): number {
       return minimum > 0 ? Math.min(1, speed / minimum) : 1;
     }
     // A swing's apex above the line between its plants, metres.
@@ -381,16 +408,12 @@ export namespace leggedPose {
       const state: IAutoMovieMotionCourse.IState = course.at(seconds);
       const stride: IAutoMovieMotionLegged.IStride<Gait, Effector> =
         during(seconds);
-      const gait: IAutoMovieGaitTable.IGait<Effector> = leggedTable.gait(
-        reading,
-        stride.gait,
-      );
-      const share: number = going(stride.gait, state.speed);
+      const gait: IGait = gaits.get(stride.gait)!;
+      const share: number = going(gait.minimum, state.speed);
       const phase: number = leggedTable.wrap(footfalls.cycle.turns(seconds));
-      const beats: number = leggedTable.leaded(reading, stride.gait) ? 1 : 2;
       const sink: number =
         ((share * gait.bob * props.withers) / 2) *
-        (1 - Math.cos(2 * Math.PI * beats * phase));
+        (1 - Math.cos(gait.bobRate * phase));
 
       let placement: IAutoMovieTransform = state.placement;
       if (ground !== undefined) {
@@ -430,47 +453,51 @@ export namespace leggedPose {
       if (neck !== undefined && nodAxis !== null)
         links[neck] = AutoMovieEngineQuaternion.fromAxisAngle(
           nodAxis,
-          share * nod(reading, gait, stride, phase),
+          share * nod(gait, stride, phase, fore[stride.lead]),
         );
       // Each foot's target and its sole's attitude.
-      const goals: IGoal[] = limbs.map((limb: ILimb<Link>): IGoal => {
-        const foot: IAutoMovieMotionStride.IFoot = limb.stride.sample(seconds);
-        let target: IAutoMovieVector3 = foot.position;
-        if (!foot.planted) {
-          // The swing's own stride gives its lift: the stance it left.
-          const left: number = limb.stride.stances[foot.stance]?.index ?? 0;
-          const swung: Gait =
-            footfalls.strides[
-              Math.min(limb.strides[left] ?? 0, footfalls.strides.length - 1)
-            ]!.gait;
-          target = {
-            x: target.x,
-            y:
-              target.y +
-              going(swung, state.speed) *
-                rise(limb, leggedTable.gait(reading, swung)) *
-                Math.sin(Math.PI * foot.swing),
-            z: target.z,
-          };
-        }
-        const rotation: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle(
-              { x: 0, y: 1, z: 0 },
-              foot.heading,
-            ),
-            limb.attitude,
-          );
-        return {
-          target,
-          rotation,
-          // The tip's joint, where the sole held at its attitude puts it.
-          tip: AutoMovieEngineVector3.subtract(
+      const goals: IGoal[] = limbs.map(
+        (limb: ILimb<Link>, k: number): IGoal => {
+          const foot: IAutoMovieMotionStride.IFoot =
+            limb.stride.sample(seconds);
+          let target: IAutoMovieVector3 = foot.position;
+          if (!foot.planted) {
+            // The swing's own stride gives its lift: the stance it left.
+            const left: number = limb.stride.stances[foot.stance]?.index ?? 0;
+            const swung: Gait =
+              footfalls.strides[
+                Math.min(limb.strides[left] ?? 0, footfalls.strides.length - 1)
+              ]!.gait;
+            const swing: IGait = gaits.get(swung)!;
+            target = {
+              x: target.x,
+              y:
+                target.y +
+                going(swing.minimum, state.speed) *
+                  swing.rises[k]! *
+                  Math.sin(Math.PI * foot.swing),
+              z: target.z,
+            };
+          }
+          const rotation: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineQuaternion.fromAxisAngle(
+                { x: 0, y: 1, z: 0 },
+                foot.heading,
+              ),
+              limb.attitude,
+            );
+          return {
             target,
-            AutoMovieEngineQuaternion.rotateVector(rotation, limb.point),
-          ),
-        };
-      });
+            rotation,
+            // The tip's joint, where the sole held at its attitude puts it.
+            tip: AutoMovieEngineVector3.subtract(
+              target,
+              AutoMovieEngineQuaternion.rotateVector(rotation, limb.point),
+            ),
+          };
+        },
+      );
       let body: IAutoMovieEntity.IPosed<Link, string> = prepared.pose({
         root,
         links: { ...links },
@@ -498,13 +525,10 @@ export namespace leggedPose {
       return { root, links, body, goals };
     }
 
-    // The tail follows the link it hangs from, prepared at its first read:
-    // its chain reads that link's frame through the whole plan, a pure
-    // function of the plan, so reads in any order see the same tail.
-    let following: IAutoMovieSecondaryChain.IPrepared | null | undefined;
-    function tailing(): IAutoMovieSecondaryChain.IPrepared | null {
-      if (following !== undefined) return following;
-      if (tail === null) return (following = null);
+    // Prepare the tail's whole response before a caller samples the plan.
+    // The same carriage supplies its knot frames and the frame at a sample.
+    function prepareTail(): IAutoMovieSecondaryChain.IPrepared | null {
+      if (tail === null) return null;
       const chained:
         | IAutoMovieSecondaryChain.ISuccess
         | IAutoMovieSecondaryChain.IFailure =
@@ -531,8 +555,9 @@ export namespace leggedPose {
           from,
           to: last,
         });
-      return (following = chained.success ? chained.value : null);
+      return chained.success ? chained.value : null;
     }
+    const secondary: IAutoMovieSecondaryChain.IPrepared | null = prepareTail();
 
     function pose(requested: number): IAutoMovieMotionPose<Link> {
       const seconds: number = Math.min(last, Math.max(from, requested));
@@ -554,8 +579,7 @@ export namespace leggedPose {
           },
         );
       });
-      const chain: IAutoMovieSecondaryChain.IPrepared | null = tailing();
-      if (tail !== null && chain !== null) {
+      if (tail !== null && secondary !== null) {
         // The segment's swing is a world turn of its rigid carriage; as the
         // tail's own joint it is that turn seen in the tail's carried frame.
         const carriage: IAutoMovieQuaternion = body.links[tail.link].rotation;
@@ -563,7 +587,7 @@ export namespace leggedPose {
           AutoMovieEngineQuaternion.multiply(
             AutoMovieEngineQuaternion.inverse(carriage),
             AutoMovieEngineQuaternion.multiply(
-              chain.sample(seconds).segments[0]!.swing,
+              secondary.sample(seconds).segments[0]!.swing,
               carriage,
             ),
           ),
@@ -603,23 +627,20 @@ export namespace leggedPose {
    * range, by its timing.
    */
   function nod<Gait extends string, Effector extends string>(
-    reading: leggedTable.IReading<Gait, Effector>,
-    gait: IAutoMovieGaitTable.IGait<Effector>,
+    gait: IGait,
     stride: IAutoMovieMotionLegged.IStride<Gait, Effector>,
     phase: number,
+    leading: number,
   ): number {
-    const half: number = gait.nod.range / 2;
-    if (gait.nod.timing === "support")
+    if (gait.nodTiming === "support")
       return (
-        -half * Math.cos(4 * Math.PI * (phase - stride.footfalls[0]!.duty))
+        -gait.nodHalf *
+        Math.cos(4 * Math.PI * (phase - stride.footfalls[0]!.duty))
       );
-    if (gait.nod.timing === "bob") return -half * Math.cos(4 * Math.PI * phase);
-    const leading: number = reading.table.limbs.findIndex(
-      (limb: IAutoMovieGaitTable.ILimb<Effector>): boolean =>
-        limb.pair === "fore" && limb.side === stride.lead,
-    );
+    if (gait.nodTiming === "bob")
+      return -gait.nodHalf * Math.cos(4 * Math.PI * phase);
     return (
-      half *
+      gait.nodHalf *
       Math.cos(2 * Math.PI * (phase - stride.footfalls[leading]!.touchdown))
     );
   }
@@ -651,6 +672,16 @@ export namespace leggedPose {
     tip: IAutoMovieVector3;
     /* Its pendulum frequency, hertz. */
     frequency: number;
+  }
+
+  /* Body and swing constants shared by all strides of one gait. */
+  interface IGait {
+    minimum: number;
+    bob: number;
+    bobRate: number;
+    nodHalf: number;
+    nodTiming: IAutoMovieGaitTable.INod["timing"];
+    rises: readonly number[];
   }
 
   /* The body at a second before its limbs and tail are posed. */

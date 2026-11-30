@@ -41,7 +41,8 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  * 8. With five gears, the rider pedals at a cadence within the half-step band of
  *    the preferred 80 rpm whenever the wheel is fast enough for the top gear's
  *    band and slow enough for the bottom one's, shifts at `shift<k>`, and the
- *    crank never jumps across a shift.
+ *    crank never jumps across a shift. A shared grid knot is read once per
+ *    shift level, and a shift landing at the knot uses its exact second.
  * 9. Leaned past a 20 degree strike angle in a left bend, the rider stops
  *    pedalling: the crank stands still from `cornerStart` to `cornerEnd` with
  *    the right (outside) pedal down, a whole number of turns, and it never
@@ -279,18 +280,50 @@ export function test_motions_entity_vehicle_two_wheel(): void {
     acceleration: 0.8,
     deceleration: 1,
   });
+  const sharedKnot: number =
+    road.knots[0]! + (road.knots[1]! - road.knots[0]!) / 4;
+  let sharedKnotReads: number = 0;
   const shifting: IAutoMovieMotionEntityPlan = drive({
     entity: geared.entity,
     vehicle: geared.vehicle,
-    course: road,
+    course: {
+      ...road,
+      at: (seconds: number): IAutoMovieMotionCourse.IState => {
+        if (seconds === sharedKnot) ++sharedKnotReads;
+        return road.at(seconds);
+      },
+    },
     cadence: 80,
   });
+  TestValidator.equals(
+    "each shift level reads a shared grid knot once",
+    sharedKnotReads,
+    gears.length - 1,
+  );
   const developments: number[] = gears
     .map(
       (gear: IAutoMovieVehicle.IGear): number =>
         (2 * Math.PI * r * gear.chainring) / gear.sprocket,
     )
     .sort((a: number, b: number): number => a - b);
+  const seamCadence: number =
+    60 *
+    (road.at(sharedKnot).speed /
+      Math.sqrt(developments[0]! * developments[1]!));
+  const seamShift: IAutoMovieMotionEntityPlan = drive({
+    entity: geared.entity,
+    vehicle: geared.vehicle,
+    course: road,
+    cadence: seamCadence,
+  });
+  TestValidator.equals(
+    "a shift landing on the grid seam owns that exact second",
+    seamShift.instants.find(
+      (instant: IAutoMovieMotionEntityPlan.IInstant): boolean =>
+        instant.name === "shift1",
+    )?.seconds,
+    sharedKnot,
+  );
   let step: number = 1;
   for (let i: number = 1; i < developments.length; ++i)
     step = Math.max(step, developments[i]! / developments[i - 1]!);

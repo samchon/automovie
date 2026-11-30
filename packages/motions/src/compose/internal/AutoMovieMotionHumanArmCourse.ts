@@ -21,6 +21,7 @@ import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
+import { AutoMovieMotionHumanArmPlannedData } from "./AutoMovieMotionHumanArmPlannedData";
 
 /*
  * An arm group's action laid without trajectory optimisation: kept when it
@@ -255,7 +256,7 @@ export namespace AutoMovieMotionHumanArmCourse {
    * chain continues on (`AutoMovieMotionHumanArmChain`): the optimiser's own
    * waypoint spacing, not a value of its own.
    */
-  export const STEP: number = 1 / 30;
+  export const STEP: number = AutoMovieMotionHumanArmPlannedData.STEP;
 
   /*
    * A span's frame grid, seconds: the span's four instants and its knots

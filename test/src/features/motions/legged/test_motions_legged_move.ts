@@ -39,8 +39,9 @@ import { qclose } from "../../internal/qclose";
  * 2. The cruise is trotted, and there the root lies `bob * withers / 2 * (1 -
  *    cos(4 pi phase))` below the course's placement, `phase` the published
  *    stride clock's share.
- * 3. Standing at the start, the root is the course's placement and the neck and
- *    the tail at rest; accelerating away, the tail swings off its carriage.
+ * 3. The first pose reads the course at the requested second alone. Standing at
+ *    the start, the root is the course's placement and the neck and the tail at
+ *    rest; accelerating away, the tail swings off its carriage.
  * 4. A swinging hoof rises above the ground.
  * 5. Before the plan's start it holds its first pose, and after its end its last.
  * 6. The same props give the same poses twice, and reads forward, backward and
@@ -81,6 +82,8 @@ export function test_motions_legged_move(): void {
     });
   if (!planned.success) throw new Error(planned.reason);
   const course: IAutoMovieMotionCourse.IPlan = planned.plan;
+  let firstSample: number | null = null;
+  let offSampleReads: number = 0;
   const props: IAutoMovieMotionLegged.IMove<
     AutoMovieArchetypeQuadrupedGait.Gait,
     string,
@@ -88,7 +91,13 @@ export function test_motions_legged_move(): void {
   > = {
     table: AutoMovieArchetypeEquineGait.TABLE,
     body: { withers, hip: rest.links.leftHindFemur.position.y, mass: 500 },
-    course,
+    course: {
+      ...course,
+      at: (seconds: number): IAutoMovieMotionCourse.IState => {
+        if (firstSample !== null && seconds !== firstSample) ++offSampleReads;
+        return course.at(seconds);
+      },
+    },
     entity,
     neck: "neck",
     tail: "tail",
@@ -99,6 +108,15 @@ export function test_motions_legged_move(): void {
     AutoMovieQuadrupedLink
   > = move(props);
   const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = moved.plan;
+  firstSample = plan.from;
+  const standing: IAutoMovieMotionPose<AutoMovieQuadrupedLink> =
+    plan.pose(firstSample);
+  firstSample = null;
+  TestValidator.equals(
+    "the first pose reads the course only at its own second",
+    offSampleReads,
+    0,
+  );
   const sole: (seconds: number, effector: string) => IAutoMovieVector3 = (
     seconds: number,
     effector: string,
@@ -170,9 +188,6 @@ export function test_motions_legged_move(): void {
   );
 
   // 3. A stand is still.
-  const standing: IAutoMovieMotionPose<AutoMovieQuadrupedLink> = plan.pose(
-    plan.from,
-  );
   TestValidator.equals(
     "standing, the root is the course's placement",
     standing.root.position,
