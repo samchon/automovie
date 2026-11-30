@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineGravity,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -25,8 +26,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -236,16 +237,30 @@ export namespace trampolineBounce {
     const duration: number = t + 0.2;
     instants.push({ name: "relax", seconds: t });
 
-    // The feet's height above the bed's rest at a second.
     const final: IPhase = phases[phases.length - 1]!;
-    function phaseAt(s: number): IPhase {
-      return (
-        phases.find((ph: IPhase): boolean => s >= ph.from && s <= ph.to) ??
-        final
-      );
+    const ends: number[] = [];
+    let furthest: number = 0;
+    for (const phase of phases) {
+      // Adjacent ends can differ by roundoff when a flight is very short.
+      furthest = Math.max(furthest, phase.to);
+      ends.push(furthest);
     }
-    function feet(s: number): number {
-      const ph: IPhase = phaseAt(s);
+    function phaseEnd(index: number): number {
+      return ends[index]!;
+    }
+    function phaseAt(s: number): IPhase {
+      const index: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+        phases.length,
+        phaseEnd,
+        s,
+      );
+      const phase: IPhase | undefined = phases[index];
+      // The earlier phase owns a shared endpoint. A gap still uses the
+      // final phase, as do samples outside the authored spans.
+      return phase !== undefined && s >= phase.from ? phase : final;
+    }
+    // The feet's height above the bed's rest at a second.
+    function feet(ph: IPhase, s: number): number {
       const u: number = Math.max(0, Math.min(ph.to - ph.from, s - ph.from));
       if (s > final.to) return 0;
       if (ph.kind === "flight") return ph.inSpeed * u - 0.5 * g * u * u;
@@ -262,21 +277,6 @@ export namespace trampolineBounce {
       }
       return -ph.depth * Math.cos((v * ph.outSpeed) / ph.depth);
     }
-    // How far through a flight, 0 off the bed's contact and its apex at 1.
-    function shaped(s: number): number {
-      const ph: IPhase = phaseAt(s);
-      return ph.kind === "flight"
-        ? Math.sin((Math.PI * (s - ph.from)) / (ph.to - ph.from))
-        : 0;
-    }
-    // How deep the bed is, a share of its deflection, for the knees' give.
-    function sunk(s: number): number {
-      const ph: IPhase = phaseAt(s);
-      return ph.kind === "flight" || s > final.to
-        ? 0
-        : Math.min(1, -feet(s) / Math.max(1e-9, ph.depth));
-    }
-
     const rest: IAutoMovieVector3 = body.rest.get("hips")!;
     const standingHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       entry.root,
@@ -304,8 +304,18 @@ export namespace trampolineBounce {
         posture: IAutoMovieMotionHumanPosture,
         s: number,
       ): IAutoMovieMotionHumanPosture => {
-        const air: number = shaped(s);
-        const give: number = sunk(s);
+        const phase: IPhase = phaseAt(s);
+        const onBed: boolean = phase.kind !== "flight";
+        const lift: number = feet(phase, s);
+        // The flight shape peaks at the apex. On the bed the knees give by
+        // the share of the contact's full deflection.
+        const air: number = onBed
+          ? 0
+          : Math.sin((Math.PI * (s - phase.from)) / (phase.to - phase.from));
+        const give: number =
+          !onBed || s > final.to
+            ? 0
+            : Math.min(1, -lift / Math.max(1e-9, phase.depth));
         const key: IAutoMovieMotionHumanExerciseKey.IKey = ExerciseKey.from(
           body,
           {},
@@ -318,7 +328,6 @@ export namespace trampolineBounce {
             spread: (shape.spread ?? 0) * air,
           },
         );
-        const lift: number = feet(s);
         const hips: IAutoMovieVector3 = {
           x: standingHips.x,
           y: standingHips.y + lift - GIVE * body.measure.stature * give,
@@ -335,7 +344,6 @@ export namespace trampolineBounce {
             rest,
           ),
         );
-        const onBed: boolean = phaseAt(s).kind !== "flight";
         // The feet ride the bed on it; in the air each foot leaves the bed's
         // place for where the shape's joints carry it as the shape comes in
         // (`air`), so the take-off and the landing meet the bed's goal.

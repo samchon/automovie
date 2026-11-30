@@ -1,7 +1,35 @@
-/** Find adjoining segments on ordered sample clocks. */
+/** Find keys and adjoining segments on ordered sample clocks. */
 export namespace AutoMovieEngineKeyframeSearch {
   /** Choose which segment owns an exact interior key. */
   export type Tie = "previous" | "next";
+
+  /**
+   * Find the first key at or after a sample time.
+   *
+   * Keys must be nondecreasing. Equal times select the first matching key, so
+   * this can find the earliest ending span at a shared boundary. To sample the
+   * span itself, also compare the sample time to the selected span's start.
+   *
+   * @param length The number of keys, which may be zero.
+   * @param timeAt The time of a key, in seconds, by its zero-based index.
+   * @param time The sample time, in seconds.
+   * @returns The first qualifying index, or `length` when none qualifies.
+   */
+  export function firstAtOrAfter(
+    length: number,
+    timeAt: (index: number) => number,
+    time: number,
+  ): number {
+    // Godot's lower-bound Span::bisect (core/templates/span.h).
+    let low: number = 0;
+    let high: number = length;
+    while (low < high) {
+      const middle: number = low + Math.floor((high - low) / 2);
+      if (timeAt(middle) < time) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  }
 
   /**
    * Find the lower index of the segment around a time on an ordered clock.

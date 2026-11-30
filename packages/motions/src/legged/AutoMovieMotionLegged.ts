@@ -104,15 +104,18 @@ export namespace AutoMovieMotionLegged {
    * chain is brought to its foot by FABRIK under the rig's joint limits
    * (`AutoMovieEngineMotionChain.reach`; Aristidou and Lasenby, "FABRIK: A
    * fast, iterative solver for the Inverse Kinematics problem", Graphical
-   * Models 73:243-260, 2011), the sole held flat at the foot's heading; a foot
-   * the limits or the limb's length keep from its target stops short of it. The
-   * pose is a pure function of film seconds and holds its endpoints outside the
-   * plan. A tail named by `props.tail` trails its parent through the engine's
-   * damped secondary motion. It moves independently of planted limbs.
+   * Models 73:243-260, 2011). The sole holds its heading at the plant and
+   * aligns to the terrain when `props.ground.normal` supplies a normal. The
+   * sole turns between plant attitudes during the swing. Where a plant has no
+   * terrain normal, it carries its rest attitude at the stance's heading. A
+   * foot the limits or the limb's length keep from its target stops short of
+   * it. The pose is a pure function of film seconds and holds its endpoints
+   * outside its plan. A tail named by `props.tail` trails its parent through
+   * the engine's damped secondary motion. It moves independently of planted
+   * limbs.
    *
-   * Excluded: the carpus's and hock's fold in the swing
-   * (`IAutoMovieGaitTable.IGait.fold`) beyond what the foot's path and the
-   * limits give, and any tilt of a planted sole to the ground's slope.
+   * The foot's path and the joint limits determine how the carpus and hock fold
+   * in the swing. The gait table's independent `fold` angle remains unused.
    *
    * To draw the result, pose a model with `AutoMovieEngineEntity.draw`; to let
    * a person ride or lead the animal, give `plan` to the performance as an
@@ -150,8 +153,9 @@ export namespace AutoMovieMotionLegged {
    *   refuses, an entity the engine does not admit (`entity`), a limb no
    *   effector carries (`entity.effectors`), a chain link off a spherical joint
    *   or a chain with no parent (`entity.rig`). Use a spherical neck joint
-   *   outside the limb chains (`neck`) and a separate free spherical tail
-   *   branch with a body centre away from its joint (`tail`).
+   *   outside the limb chains (`neck`), a separate free spherical tail branch
+   *   with a body centre away from its joint (`tail`) and upward directions for
+   *   every supplied terrain normal (`ground.normal`).
    */
   export function move<
     Gait extends string,

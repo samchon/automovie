@@ -1,11 +1,13 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+
 /**
  * A ground height field that entity-agnostic motion kernels read: the height of
  * the walking, driving or floating surface under a plan position.
  *
  * Heights are world metres along `+Y`, the canonical up, at world plan
  * coordinates `x` and `z`. A stride plants its feet on it and a ground fit
- * reads it under hooves, tyre patches or hull points. A kernel reads it only
- * at the plan positions it needs, so the field may be a closed form, a terrain
+ * reads it under hooves, tyre patches or hull points. A kernel reads it only at
+ * the plan positions it needs, so the field may be a closed form, a terrain
  * lookup or a sea surface sampled at one film second.
  */
 export interface IAutoMovieMotionGround {
@@ -17,4 +19,15 @@ export interface IAutoMovieMotionGround {
    * @returns The surface height there.
    */
   height: (x: number, z: number) => number;
+
+  /**
+   * The surface normal under a world plan position, when the terrain has one. A
+   * planted hoof can align its contact frame to this direction.
+   *
+   * @param x World `x`, metres.
+   * @param z World `z`, metres.
+   * @returns A finite world direction with positive `y`, or `null` where the
+   *   surface has no known normal. Its length is immaterial.
+   */
+  normal?: (x: number, z: number) => IAutoMovieVector3 | null;
 }

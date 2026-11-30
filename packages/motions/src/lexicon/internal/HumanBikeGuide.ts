@@ -410,12 +410,13 @@ function planHumanBikeGuide(
       };
     });
   }
+  const handleGrip: AquaticProp.IGrip = AquaticProp.prepareGrip(body, side);
   const taken: motionPrepared.IValue<IAutoMovieHumanLimbGoal> = holding(
     (
       at: IAutoMovieMotionHumanPosture,
       rig: AquaticProp.IContacts,
     ): IAutoMovieHumanLimbGoal =>
-      AquaticProp.hold(body, at, side, rig.require(grip, "handle").world),
+      handleGrip.hold(at, rig.require(grip, "handle").world),
   );
   const rested: motionPrepared.IValue<IAutoMovieHumanLimbGoal> = holding(
     (

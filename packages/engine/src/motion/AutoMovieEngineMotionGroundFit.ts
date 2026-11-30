@@ -10,24 +10,59 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { spatialFrame } from "./internal/spatial/spatialFrame";
 
 /**
- * Ground fitting for any body on support points: the least-squares ground
- * plane under them and the body placed on it. Hooves, tyre patches and hull
- * points share it.
+ * Ground fitting for any body on support points: the least-squares ground plane
+ * under them and the body placed on it. Hooves, tyre patches and hull points
+ * share it.
  */
 export namespace AutoMovieEngineMotionGroundFit {
   /**
+   * Place `+Y` along a known surface normal while `+Z` keeps its plan heading.
+   * A single contact can use this when the terrain provides its normal.
+   *
+   * @param heading World heading, degrees about `+Y` from `+Z` toward `+X`.
+   * @param normal Finite upward world direction. Its length is immaterial.
+   * @returns The world rotation of the surface frame.
+   * @throws {RangeError} If the heading or surface direction is invalid.
+   */
+  export function orientation(
+    heading: number,
+    normal: IAutoMovieVector3,
+  ): IAutoMovieQuaternion {
+    const scale: number = Math.max(
+      Math.abs(normal.x),
+      Math.abs(normal.y),
+      Math.abs(normal.z),
+    );
+    if (!Number.isFinite(heading) || !Number.isFinite(scale) || normal.y <= 0)
+      throw new RangeError(
+        "A surface frame needs a finite heading and upward normal",
+      );
+    const x: number = normal.x / scale;
+    const y: number = normal.y / scale;
+    const z: number = normal.z / scale;
+    const length: number = Math.hypot(x, y, z);
+    const rotation: IAutoMovieQuaternion = spatialFrame.onPlane(
+      (heading / 180) * Math.PI,
+      { x: x / length, y: y / length, z: z / length },
+    );
+    if (!Number.isFinite(rotation.w))
+      throw new RangeError("The normal is too steep to set the surface frame");
+    return rotation;
+  }
+
+  /**
    * The least-squares height plane `y = a + b x + c z` through world points.
    *
-   * The plane passes through the points' centroid; its slopes solve the
-   * centred 2 × 2 block of the 3 × 3 normal equations of the height residuals
-   * (the centring eliminates `a` exactly and keeps the system well scaled far
-   * from the origin). Three or more points in general position give the
-   * unique plane, so four points on a common plane give it exactly. When the
-   * points' plan positions are collinear, or nearly so, below a relative
-   * determinant of `1e-12`, only the slope along their line is determined; the
-   * plane then keeps that slope and is level across it, the fit two hooves of
-   * a trot diagonal or a two-wheeler's tyre patches have. Points at a single
-   * plan position give a level plane at their mean height.
+   * The plane passes through the points' centroid; its slopes solve the centred
+   * 2 × 2 block of the 3 × 3 normal equations of the height residuals (the
+   * centring eliminates `a` exactly and keeps the system well scaled far from
+   * the origin). Three or more points in general position give the unique
+   * plane, so four points on a common plane give it exactly. When the points'
+   * plan positions are collinear, or nearly so, below a relative determinant of
+   * `1e-12`, only the slope along their line is determined; the plane then
+   * keeps that slope and is level across it, the fit two hooves of a trot
+   * diagonal or a two-wheeler's tyre patches have. Points at a single plan
+   * position give a level plane at their mean height.
    *
    * @param points World points, metres.
    * @returns The plane, or a refusal for no points.
@@ -97,21 +132,21 @@ export namespace AutoMovieEngineMotionGroundFit {
   }
 
   /**
-   * Place a body on the ground over its support points: keep its plan
-   * position and heading, turn its up onto the fitted ground plane's normal
-   * and set its height so the support points' centroid lies on the plane.
+   * Place a body on the ground over its support points: keep its plan position
+   * and heading, turn its up onto the fitted ground plane's normal and set its
+   * height so the support points' centroid lies on the plane.
    *
-   * The ground is read under each support point at the body's level
-   * placement, the plane is fitted through those heights (`plane`), and the
-   * body's up is set to the plane's normal with its forward in the plane at
-   * exactly its level heading, so a car on a side slope still points where
-   * it was steered. The support points' centroid keeps its level plan
-   * position and lands on the plane, which fixes the translation in closed
-   * form. Tilting moves the other points horizontally by a second-order
-   * amount, which, with any unevenness the plane does not follow, the
-   * residuals report: a strut's travel or a leg's extra reach, not hidden
-   * error. Support points that lie on a plane parallel to the body's own
-   * `XZ` plane, set on a planar ground, have zero residuals.
+   * The ground is read under each support point at the body's level placement,
+   * the plane is fitted through those heights (`plane`), and the body's up is
+   * set to the plane's normal with its forward in the plane at exactly its
+   * level heading, so a car on a side slope still points where it was steered.
+   * The support points' centroid keeps its level plan position and lands on the
+   * plane, which fixes the translation in closed form. Tilting moves the other
+   * points horizontally by a second-order amount, which, with any unevenness
+   * the plane does not follow, the residuals report: a strut's travel or a
+   * leg's extra reach, not hidden error. Support points that lie on a plane
+   * parallel to the body's own `XZ` plane, set on a planar ground, have zero
+   * residuals.
    *
    * @param props The support points, the level placement and the ground.
    * @returns The placement, plane and residuals, or a refusal for no support

@@ -30,6 +30,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { leggedGround } from "./leggedGround";
 import { leggedTable } from "./leggedTable";
 
 /*
@@ -39,7 +40,7 @@ import { leggedTable } from "./leggedTable";
  * (`AutoMovieEngineMotionGroundFit.fit`) and sunk by the gait's bob, the head
  * nodded about its neck, and each limb's chain brought to its foot by FABRIK
  * under the rig's joint limits (`AutoMovieEngineMotionChain.reach`), the sole
- * held flat at the foot's heading.
+ * held at its planted heading and aligned to a supplied surface normal.
  *
  * The trunk sinks `going * bob * withers / 2 * (1 - cos(2 pi beats phase))`
  * below its course height, as many times a stride as the gait has beats (one
@@ -206,6 +207,22 @@ export namespace leggedPose {
           placed.reason,
           "plan a course the feet can be planted along",
         );
+      let orientation: ILimb<Link>["orientation"];
+      try {
+        orientation = leggedGround.plan(
+          ground,
+          placed.value.stances,
+          rest.links[effector.link].rotation,
+          effector.contact.rotation,
+        );
+      } catch (error) {
+        return refuse(
+          "ground.normal",
+          limb.effector,
+          error instanceof Error ? error.message : String(error),
+          "give finite upward normals at the hoof's plants",
+        );
+      }
       const n: number = effector.chain.length;
       // The leg's straight reach from its first joint to its tip's joint:
       // the offsets of every link after the first.
@@ -223,7 +240,7 @@ export namespace leggedPose {
         chain,
         parent,
         point: effector.contact.position,
-        attitude: rest.links[effector.link].rotation,
+        orientation,
         sole: { x: sole.x, y: sole.y, z: sole.z },
         stride: placed.value,
         strides: own.map(
@@ -479,14 +496,7 @@ export namespace leggedPose {
               z: target.z,
             };
           }
-          const rotation: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.fromAxisAngle(
-                { x: 0, y: 1, z: 0 },
-                foot.heading,
-              ),
-              limb.attitude,
-            );
+          const rotation: IAutoMovieQuaternion = limb.orientation(foot);
           return {
             target,
             rotation,
@@ -696,7 +706,7 @@ export namespace leggedPose {
   interface IGoal {
     /* The sole's target, world metres. */
     target: IAutoMovieVector3;
-    /* The tip link's world attitude, the sole flat at the foot's heading. */
+    /* The tip link's world attitude for the sole's heading and ground. */
     rotation: IAutoMovieQuaternion;
     /* Where that puts the tip link's joint, world metres. */
     tip: IAutoMovieVector3;
@@ -711,8 +721,8 @@ export namespace leggedPose {
     chain: IAutoMovieMotionChain.ILink[];
     parent: Link;
     point: IAutoMovieVector3;
-    /* The tip link's world rotation at rest, the model at the origin. */
-    attitude: IAutoMovieQuaternion;
+    /* The tip link's world rotation for the sampled foot. */
+    orientation: (foot: IAutoMovieMotionStride.IFoot) => IAutoMovieQuaternion;
     /* The sole's position at rest, in the model's frame. */
     sole: IAutoMovieVector3;
     stride: IAutoMovieMotionStride.IPlan;

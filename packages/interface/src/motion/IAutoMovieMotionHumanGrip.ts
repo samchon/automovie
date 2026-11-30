@@ -40,6 +40,30 @@ import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
  * since its finger thickness is unknown.
  */
 export namespace IAutoMovieMotionHumanGrip {
+  /** The part of a round handle on which a hand may slide. */
+  export interface ICylinderSlide {
+    /** The arm's shoulder in world metres, projected onto the bar. */
+    shoulder: IAutoMovieVector3;
+
+    /** The graspable length in metres, centred on the supplied handle. */
+    length: number;
+  }
+
+  /** The wrist and contact geometry of a hand on a round handle. */
+  export interface ICylinderTarget {
+    /** The wrist position in world metres. */
+    point: IAutoMovieVector3;
+
+    /** The hand's world rotation from rest. */
+    rotation: IAutoMovieQuaternion;
+
+    /** The grip socket in hand-space metres relative to the wrist. */
+    contact: IAutoMovieVector3;
+
+    /** The roll axis in hand space, through `contact` on the handle. */
+    freedom: IAutoMovieMotionContactFreedom.ICylinder;
+  }
+
   /**
    * A hand that reaches a site, closes on it, moves through stages and opens.
    *
