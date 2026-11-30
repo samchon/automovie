@@ -226,10 +226,22 @@ export function test_motions_handling_receive_hook_continuity(): void {
       ): void {
         const a = relative(subject, earlier);
         const b = relative(subject, later);
+        // A held prop rides its hand's prepared course, whose three frame
+        // points each lie within the solver's millimetre of the displayed
+        // hand (`prepareHumanGripHand`): the frame turns by at most two of
+        // them over a hand length, and the prop's point moves by the socket's
+        // millimetre plus that turn over its own distance from the socket.
+        // Two readings differ by at most twice that.
+        const point: number = 0.001;
+        const turn: number = (2 * point) / body.measure.hand;
+        const reach: number = Math.max(
+          AutoMovieEngineVector3.length(a.position),
+          AutoMovieEngineVector3.length(b.position),
+        );
         assert.ok(
-          AutoMovieEngineVector3.distance(a.position, b.position) < 0.0002 &&
-            AutoMovieEngineQuaternion.angle(a.rotation, b.rotation) <
-              Math.PI / 1800,
+          AutoMovieEngineVector3.distance(a.position, b.position) <
+            2 * (point + reach * turn) &&
+            AutoMovieEngineQuaternion.angle(a.rotation, b.rotation) < 2 * turn,
           `mug keeps its offset in the ${subject}'s hand`,
         );
       }

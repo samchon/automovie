@@ -62,7 +62,9 @@ import { prepareHumanSegment } from "./prepareHumanSegment";
  * the one who carries it, so the reads end at a performer who rides nothing
  * carried by hand, and none returns to the span being solved: no performer is
  * carried, through others' hands, by the prop its own hand holds. The live hand
- * and the course it is later read on agree within the course's millimetre. *
+ * and the course it is later read on agree within the course's millimetre,
+ * and exactly at each custody instant of the span's props, which is a knot of
+ * the course: an offset seated on the live hand there holds on the course. *
  * Parameter self: The resolved performance, every action placed.
  */
 export function prepareHumanPerformance(
@@ -132,6 +134,9 @@ export function prepareHumanPerformance(
   // course once and attach it to each grip that will read it during playback.
   const handSpans: Map<string, IAutoMovieMotionHumanPerformanceState.IGrip[]> =
     new Map();
+  // Each span's custody instants: where another span of a prop it carries
+  // starts or ends while it holds.
+  const handoffs: Map<string, Set<number>> = new Map();
   for (const grips of self.grips.values())
     for (const grip of grips)
       if (grip.bone === undefined && grip.mount === undefined) {
@@ -141,11 +146,17 @@ export function prepareHumanPerformance(
           handSpans.get(key) ?? [];
         span.push(grip);
         handSpans.set(key, span);
+        const instants: Set<number> = handoffs.get(key) ?? new Set();
+        for (const other of grips)
+          for (const t of [other.from, other.to])
+            if (grip.from < t && t < to) instants.add(t);
+        handoffs.set(key, instants);
       }
-  for (const span of handSpans.values()) {
+  for (const [key, span] of handSpans) {
     const hand: ReturnType<typeof prepareHumanGripHand> = prepareHumanGripHand(
       self,
       span[0]!,
+      [...handoffs.get(key)!].sort((a: number, b: number): number => a - b),
     );
     for (const grip of span) grip.hand = hand;
   }

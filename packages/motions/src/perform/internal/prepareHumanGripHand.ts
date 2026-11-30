@@ -30,14 +30,20 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
  * (Gram-Schmidt). Action and overlay boundaries separate independently fitted
  * courses. They meet at the same sampled frame with zero fitted rates. When
  * the following action keeps the entry frame, its later frames cannot change
- * the earlier interpolation.
+ * the earlier interpolation. Each custody instant inside the span (another
+ * span of a prop it carries starts or ends: a handover's closing grip) is a
+ * required knot, so the course is the displayed hand there exactly and a
+ * prop handed on at that second does not step by the course's error (the
+ * knots AutoKnots retains at event times).
  * Parameter self: The performance, its actions prepared.
  * Parameter grip: The hand span.
+ * Parameter handoffs: The custody instants inside the span, film seconds.
  * Returns: The hand frame at a film second of the span.
  */
 export function prepareHumanGripHand(
   self: IAutoMovieMotionHumanPerformanceState,
   grip: IAutoMovieMotionHumanPerformanceState.IGrip,
+  handoffs: readonly number[] = [],
 ): (seconds: number) => IAutoMovieRigidTransform {
   // A hand that holds its prop from before the film (`IAutoMovieMotionHumanProp
   // .held`) is shown from the film's first second.
@@ -114,6 +120,7 @@ export function prepareHumanGripHand(
         evaluate: coordinates,
         tolerance,
         finest: FINEST,
+        requiredTimes: handoffs,
       }).course.position;
 
     const times: number[] = [
@@ -136,6 +143,7 @@ export function prepareHumanGripHand(
             t === start ? first : t === end ? last : coordinates(t),
           tolerance,
           finest: FINEST,
+          requiredTimes: handoffs,
         }).course,
       );
       opening = last;
