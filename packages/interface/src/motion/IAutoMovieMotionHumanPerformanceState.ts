@@ -18,6 +18,7 @@ import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPro
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether";
+import type { IAutoMovieMotionJointTiming } from "./IAutoMovieMotionJointTiming";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
 import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
 import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
@@ -269,16 +270,45 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     subject: string;
   };
 
-  /** One cached mutual-action meeting and the performer who computed it. */
+  /**
+   * One cached mutual act, keyed by its name and its sorted cast: its contact
+   * meeting, its agreed phase timing, or both.
+   */
   export type IMeetingEntry = {
     /**
      * Scene subject id of the performer owning the anchored action, or of the
      * performer that first computed the cached meeting.
      */
     subject: string;
-    /** Resolved mutual-action meeting shared by the two performers. */
-    meeting: IAutoMovieMotionMeeting;
+    /**
+     * Resolved mutual-action meeting shared by the two performers; absent for
+     * an act that only agrees its phase timing.
+     */
+    meeting?: IAutoMovieMotionMeeting;
+    /** The act's phase timing (`IAutoMovieMotionHumanActionContext.timing`). */
+    timing?: IAutoMovieMotionHumanPerformanceState.IJointTimingEntry;
   };
+
+  /** A mutual act's phase timing: each role's stated needs and their agreement. */
+  export interface IJointTimingEntry {
+    /** Each role's stated needs so far, by subject id. */
+    needs: Record<string, IAutoMovieMotionHumanPerformanceState.IJointNeeds>;
+
+    /** The agreed timing every role reads, once a role has agreed it. */
+    agreed?: IAutoMovieMotionJointTiming;
+
+    /** The subject id of the performer that agreed it. */
+    by?: string;
+  }
+
+  /** One role's stated needs of a mutual act's phases. */
+  export interface IJointNeeds {
+    /** The film second the role sets out, seconds. */
+    start: number;
+
+    /** Its least length of each phase, seconds, in the act's phase order. */
+    needs: IAutoMovieMotionJointTiming.INeed[];
+  }
 
   /** One span in which a prop is held in a hand or worn on a bone. */
   export interface IGrip {

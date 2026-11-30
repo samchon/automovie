@@ -29,6 +29,7 @@ import { HumanForce } from "./HumanForce";
 import { HumanPerformanceAhead } from "./HumanPerformanceAhead";
 import { HumanPerformanceAim } from "./HumanPerformanceAim";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
+import { HumanPerformanceJoint } from "./HumanPerformanceJoint";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceMeeting } from "./HumanPerformanceMeeting";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
@@ -390,6 +391,7 @@ export namespace HumanPerformancePlace {
         start,
         family,
       ),
+      timing: HumanPerformanceJoint.reader(self, intent.subject, start),
       action: HumanPerformancePlaceAction(
         self,
         named,

@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
+  IAutoMovieMotionJointTiming,
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
@@ -15,12 +16,14 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { AutoMovieMotionHumanTarget } from "./AutoMovieMotionHumanTarget";
 import { AutoMovieMotionMeetingData } from "./AutoMovieMotionMeetingData";
+import { agreeMotionJointTiming } from "./agreeMotionJointTiming";
 
 /*
  * The meeting of a mutual action.
  * Parameter kind: The kind.
- * Parameter roles: The roles present, in any order.
- * Parameter context: The film second the meeting starts at.
+ * Parameter roles: The roles present, in any order, each from the second it
+ * sets out (`start`).
+ * Parameter context: The film second a role without its own start sets out at.
  * Parameter window: The film seconds it holds over; its natural instants when
  * absent.
  * Returns: The meeting.
@@ -138,13 +141,33 @@ export function motionMeeting(
     (r: IAutoMovieMotionMeetingRole): IAutoMovieMotionMeetingTiming =>
       kind.timing(r, world),
   );
+  // The instants are agreed as three phases ending at `ready`, `stroke` and
+  // `relax` (`agreeMotionJointTiming`, the one agreement a mutual act's
+  // phases use): the contact waits for the latest role's own arrival from the
+  // second it sets out, and the dwell lasts the longest any role needs.
+  const agreed: IAutoMovieMotionJointTiming = agreeMotionJointTiming(
+    ordered.map(
+      (
+        r: IAutoMovieMotionMeetingRole,
+        i: number,
+      ): agreeMotionJointTiming.IRole => {
+        const t: IAutoMovieMotionMeetingTiming = timings[i]!;
+        return {
+          subject: r.subject,
+          start: r.start ?? context.start,
+          needs: [
+            { name: "ready", least: t.ready },
+            { name: "stroke", least: t.stroke - t.ready },
+            { name: "relax", least: t.relax - t.stroke },
+          ],
+        };
+      },
+    ),
+  );
   function latest(key: keyof IAutoMovieMotionMeetingTiming): number {
-    return (
-      context.start +
-      Math.max(
-        ...timings.map((t: IAutoMovieMotionMeetingTiming): number => t[key]),
-      )
-    );
+    return agreed.phases.find(
+      (p: IAutoMovieMotionJointTiming.IPhase): boolean => p.name === key,
+    )!.to;
   }
 
   // A window moves the whole meeting later to its start and holds the
@@ -206,8 +229,8 @@ export function motionMeeting(
  * the place of each shared contact, and the film seconds all arrive at, hold
  * and leave.
  *
- * A meeting is computed once, by a pure function of where the roles stand when
- * it starts, and every role's law reads the same record, so no law derives its
+ * A meeting is computed once, by a pure function of where and when each role
+ * sets out, and every role's law reads the same record, so no law derives its
  * partner's side of a contact. The roles are put in one order (by role name,
  * then by subject) before anything is computed, so the record is the same
  * whichever role asks first. A role with no performer is left out: the contacts

@@ -21,6 +21,7 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
 import type { IAutoMovieMotionHumanPropReader } from "./IAutoMovieMotionHumanPropReader";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionJointTiming } from "./IAutoMovieMotionJointTiming";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
 import type { IAutoMovieMotionMeetingKind } from "./IAutoMovieMotionMeetingKind";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
@@ -210,6 +211,48 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
       | readonly IAutoMovieMotionHumanActionContext.IPartner[],
     window?: IAutoMovieMotionMeeting.IWindow,
   ): IAutoMovieMotionMeeting;
+
+  /**
+   * The agreed timing of the named phases of a mutual act this performer does
+   * with others (`IAutoMovieMotionJointTiming`): this role states the least
+   * length its own law needs for each phase, from this action's start, and
+   * every role of the act reads back the same agreed seconds, each phase as
+   * long as its slowest role needs. The partners' earlier actions are placed
+   * first, so each role's set-out second is known; a partner whose own part
+   * waits on this one is agreed without its needs and checked when it plans.
+   * Absent outside a performance, where a law times its phases alone.
+   *
+   * @example
+   *   const agreed = context.timing?.(
+   *     "assistedTransfer",
+   *     "helper",
+   *     { role: "helped", subject: "ann" },
+   *     [
+   *       { name: "clasped", least: 0.9 },
+   *       { name: "standing", least: 0.4 },
+   *     ],
+   *   );
+   *
+   * @param act The mutual act's name, the same for every role; with the cast it
+   *   keys the record, as a meeting's kind does.
+   * @param role This performer's role in it.
+   * @param partner The other performer and their role, or every other one.
+   * @param needs This role's least length of each phase, seconds, in the act's
+   *   one phase order.
+   * @returns The agreed timing.
+   * @throws {AutoMovieMotionHumanRefusal} A `parameter` refusal on `needs` for
+   *   a negative need or phases two roles list in different orders; a
+   *   `participant` refusal on `roles` when this role needs longer for a phase
+   *   than the timing its partner already agreed gives it.
+   */
+  timing?(
+    act: string,
+    role: string,
+    partner:
+      | IAutoMovieMotionHumanActionContext.IPartner
+      | readonly IAutoMovieMotionHumanActionContext.IPartner[],
+    needs: readonly IAutoMovieMotionJointTiming.INeed[],
+  ): IAutoMovieMotionJointTiming;
 
   /**
    * One of the film's cue tracks

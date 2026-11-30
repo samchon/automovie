@@ -237,6 +237,7 @@ export type * from "./IAutoMovieMotionHumanTouchUpright";
 export type * from "./IAutoMovieMotionHumanTrunk";
 export type * from "./IAutoMovieMotionHumanVariation";
 export type * from "./IAutoMovieMotionHumanVariationPlace";
+export type * from "./IAutoMovieMotionJointTiming";
 export type * from "./IAutoMovieMotionManner";
 export type * from "./IAutoMovieMotionMeeting";
 export type * from "./IAutoMovieMotionMeetingKind";

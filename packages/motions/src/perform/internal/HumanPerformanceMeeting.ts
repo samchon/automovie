@@ -18,12 +18,16 @@ import { motionMeeting } from "../../compose/internal/motionMeeting";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
+import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
 
 /*
  * The action context's meeting reader (`IHumanActionContext.meeting`): one
- * record per meeting, computed by the role planned first from where every role
- * stands at its start, and read by every other role while it lies ahead of its
- * own start. Each role states whether a seat bears it then
+ * record per meeting, computed by the role planned first from where and when
+ * every role sets out, and read by every other role while it lies ahead of its
+ * own start. A partner's actions are placed before the record is computed, so
+ * each role sets out when its own earlier actions end and the contact waits
+ * for the later arrival (`motionMeeting`), as a handshake or a high five meets
+ * when the slower hand arrives. Each role states whether a seat bears it then
  * (`motionMeeting.IRole.seated`): this role from its entry's supports,
  * a partner from the seat window its placed action holds open at that second.
  */
@@ -51,7 +55,11 @@ export namespace HumanPerformanceMeeting {
     function skill(of: string): IAutoMovieMotionHumanSkill {
       const person: IAutoMovieMotionHumanSegment.IPerson =
         HumanPerformanceRead.person(self, of);
-      return HumanPerformanceStyle.skill(person.performer, family, person.skill);
+      return HumanPerformanceStyle.skill(
+        person.performer,
+        family,
+        person.skill,
+      );
     }
     return (
       kind: IAutoMovieMotionMeetingKind,
@@ -72,31 +80,36 @@ export namespace HumanPerformanceMeeting {
         ),
         entry: { posture: entry.posture, pose: entry.pose },
         skill: skill(subject),
+        start,
       };
-      const others: readonly IAutoMovieMotionHumanActionContext.IPartner[] =
+      const others: readonly IPartner[] =
         partner === undefined ? [] : "subject" in partner ? [partner] : partner;
       if (others.length === 0)
         return motionMeeting(kind, [own], context, window);
 
       // The role planned first computes the meeting; every other reads
-      // that record while it still lies ahead of its own start. The key
-      // names the whole cast in one order, so each role finds it.
-      const key: string = `${kind.name}|${[
-        subject,
-        ...others.map(
-          (other: IAutoMovieMotionHumanActionContext.IPartner): string =>
-            other.subject,
-        ),
-      ]
-        .sort(AutoMovieEngineText.compareCodeUnits)
-        .join("|")}|${window?.from ?? ""}|${window?.to ?? ""}`;
-      const kept = self.meetings.get(key);
-      if (
-        kept !== undefined &&
-        kept.subject !== subject &&
-        kept.meeting.instants.relax > start
-      )
-        return kept.meeting;
+      // that record while it still lies ahead of its own start.
+      const key: string = HumanPerformanceMeeting.key(
+        kind.name,
+        [subject, ...others.map((o: IPartner): string => o.subject)],
+        window,
+      );
+      function reused(): IAutoMovieMotionMeeting | undefined {
+        const kept: IEntry | undefined = self.meetings.get(key);
+        return kept?.meeting !== undefined &&
+          kept.subject !== subject &&
+          kept.meeting.instants.relax > start
+          ? kept.meeting
+          : undefined;
+      }
+      const early: IAutoMovieMotionMeeting | undefined = reused();
+      if (early !== undefined) return early;
+      // A partner placed whole plans the meeting in its own part, reading
+      // this role where its placed actions end, and this role reads that
+      // record.
+      HumanPerformanceMeeting.place(self, others);
+      const planned: IAutoMovieMotionMeeting | undefined = reused();
+      if (planned !== undefined) return planned;
       const meeting: IAutoMovieMotionMeeting = motionMeeting(
         kind,
         [
@@ -105,22 +118,28 @@ export namespace HumanPerformanceMeeting {
             (
               other: IAutoMovieMotionHumanActionContext.IPartner,
             ): IAutoMovieMotionMeetingRole => {
+              const at: number = HumanPerformanceMeeting.setsOut(
+                self,
+                other.subject,
+                start,
+              );
               const posture: IAutoMovieMotionHumanPosture =
-                HumanPerformanceRead.posture(self, other.subject, start);
+                HumanPerformanceRead.posture(self, other.subject, at);
               return {
                 name: other.role,
                 subject: other.subject,
                 body: HumanPerformanceRead.person(self, other.subject).performer
                   .body,
                 posture,
-                bones: HumanPerformanceRead.bones(self, other.subject, start),
+                bones: HumanPerformanceRead.bones(self, other.subject, at),
+                start: at,
                 seated: seated(
                   HumanPerformanceRead.segments(self, other.subject),
-                  start,
+                  at,
                 ),
                 entry: {
                   posture,
-                  pose: HumanPerformanceRead.pose(self, other.subject, start),
+                  pose: HumanPerformanceRead.pose(self, other.subject, at),
                 },
                 skill: skill(other.subject),
               };
@@ -130,9 +149,78 @@ export namespace HumanPerformanceMeeting {
         context,
         window,
       );
-      self.meetings.set(key, { subject, meeting });
+      // The act's phase timing, if one is agreed under the same key, stays.
+      self.meetings.set(key, { ...self.meetings.get(key), subject, meeting });
       return meeting;
     };
+  }
+
+  /*
+   * The cache key of a mutual act: its name, its whole cast in one order and
+   * its window, so each role of it finds the one record.
+   * Parameter name: The act's name (a meeting's kind, a timed act's name).
+   * Parameter cast: Every performer's subject id, in any order.
+   * Parameter window: The film seconds a meeting holds over; none for a timing.
+   * Returns: The key.
+   */
+  export function key(
+    name: string,
+    cast: readonly string[],
+    window?: IAutoMovieMotionMeeting.IWindow,
+  ): string {
+    return `${name}|${[...cast]
+      .sort(AutoMovieEngineText.compareCodeUnits)
+      .join("|")}|${window?.from ?? ""}|${window?.to ?? ""}`;
+  }
+
+  /*
+   * Place each partner's actions before a mutual act's record is computed, as
+   * any read of a person whose part still waits is
+   * (`placeDemandedHumanPerformer`), so the record knows the second each
+   * partner sets out. A partner whose part waits on this one (a cycle) is
+   * left where its placed actions end, holding its last pose.
+   * Parameter self: The resolving performance.
+   * Parameter others: The partners.
+   */
+  export function place(
+    self: IAutoMovieMotionHumanPerformanceState,
+    others: readonly IPartner[],
+  ): void {
+    for (const other of others)
+      placeDemandedHumanPerformer(
+        self,
+        HumanPerformanceRead.person(self, other.subject),
+        other.subject,
+        Infinity,
+        (): string => "partner",
+        true,
+      );
+  }
+
+  /*
+   * The second a partner sets out for its part of a mutual act while that part
+   * waits: where its placed actions end, or later where the part holding its
+   * next actions starts (`horizon`), the partner holding its last pose until
+   * then.
+   * Parameter self: The resolving performance.
+   * Parameter of: The partner's subject id.
+   * Parameter start: The reading action's start, read once all the partner's
+   * actions are placed.
+   * Returns: Film seconds.
+   */
+  export function setsOut(
+    self: IAutoMovieMotionHumanPerformanceState,
+    of: string,
+    start: number,
+  ): number {
+    const person: IAutoMovieMotionHumanSegment.IPerson =
+      HumanPerformanceRead.person(self, of);
+    return (self.intended.get(of)?.length ?? 0) > person.segments.length
+      ? Math.max(
+          person.segments.at(-1)?.end ?? 0,
+          self.horizon?.(of) ?? -Infinity,
+        )
+      : start;
   }
 
   /*
@@ -179,3 +267,13 @@ type IReaderContext = { start: number };
 type ReaderPartner =
   | IAutoMovieMotionHumanActionContext.IPartner
   | readonly IAutoMovieMotionHumanActionContext.IPartner[];
+
+/*
+ * Another performer of a mutual act.
+ */
+type IPartner = IAutoMovieMotionHumanActionContext.IPartner;
+
+/*
+ * One cached mutual act.
+ */
+type IEntry = IAutoMovieMotionHumanPerformanceState.IMeetingEntry;

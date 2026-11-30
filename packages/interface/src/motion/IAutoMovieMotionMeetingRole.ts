@@ -30,6 +30,15 @@ export interface IAutoMovieMotionMeetingRole {
   >;
 
   /**
+   * The film second the performer's own part of the meeting starts, seconds,
+   * from which its approach runs; the meeting's start
+   * (`IAutoMovieMotionMeeting.IOfContext.start`) when absent. Partners whose
+   * earlier actions end at different seconds set out at different seconds, and
+   * the contact waits for the later arrival.
+   */
+  start?: number;
+
+  /**
    * Whether a seat bears the performer then, so a reach may lean the trunk over
    * the seat; standing when absent.
    */

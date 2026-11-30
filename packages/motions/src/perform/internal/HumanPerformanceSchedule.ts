@@ -15,7 +15,6 @@ import type {
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanResponse,
   IAutoMovieMotionHumanSegment,
-  IAutoMovieMotionMeeting,
   IAutoMovieSchedule,
   IAutoMovieScheduleAlignment,
   IAutoMovieScheduleContext,
@@ -498,17 +497,17 @@ type IProximityPlaced = { start: number; duration: number };
 /*
  * The record of `IAlign2`'s site.
  */
-type IAlign2 = { subject: string; meeting: IAutoMovieMotionMeeting };
+type IAlign2 = IAutoMovieMotionHumanPerformanceState.IMeetingEntry;
 
 /*
  * The record of `IAlign`'s site.
  */
-type IAlign = { subject: string; meeting: IAutoMovieMotionMeeting };
+type IAlign = IAutoMovieMotionHumanPerformanceState.IMeetingEntry;
 
 /*
  * The record of `IAlignMeetingsItem`'s site.
  */
-type IAlignMeetingsItem = { subject: string; meeting: IAutoMovieMotionMeeting };
+type IAlignMeetingsItem = IAutoMovieMotionHumanPerformanceState.IMeetingEntry;
 
 /*
  * The record of `IResolvePlaced`'s site.
