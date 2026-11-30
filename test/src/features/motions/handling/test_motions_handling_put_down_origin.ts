@@ -24,7 +24,8 @@ import { vclose } from "../../internal/vclose";
 const PLACEMENT: number = 0.01;
 
 /**
- * A lateral grip deposits a carton with its origin on the marked point.
+ * A grip on a side handle deposits a carton with its origin on the marked
+ * point.
  *
  * Scenarios:
  *
@@ -37,7 +38,7 @@ const PLACEMENT: number = 0.01;
  *    lower at `placed` and back by the put down's end; the standing body alone
  *    refused it.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the lateral grip, free and fixed attitude, retained origin and infeasible mark cases.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the side handle, free and fixed attitude, retained origin and infeasible mark cases.
  * @evidence contracts/development/testing.md#behavioral-verification Runs the public chain and performance against a stock carton and a stored body, then samples the displayed origin after placement and release.
  * @evidence contracts/development/testing.md#independent-expectations Compares the world-space origin directly with the authored mark at the ordinary held-object task bound of 0.01 m. A mark 3 m in front exceeds the actor's arm reach.
  */
@@ -45,7 +46,12 @@ export async function test_motions_handling_put_down_origin(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const carton: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "carton",
-    AutoMovieArchetypeBox.create({ width: 0.43, height: 0.33, depth: 0.36 }),
+    AutoMovieArchetypeBox.create({
+      width: 0.43,
+      height: 0.33,
+      depth: 0.36,
+      sideHandles: true,
+    }),
     { at: { x: -0.32, y: 0.73, z: 0.37 }, yaw: 0 },
   );
   const mark: IAutoMovieVector3 = { x: 0, y: 0.86, z: 0.57 };
@@ -87,7 +93,7 @@ export async function test_motions_handling_put_down_origin(): Promise<void> {
       props: [carton],
       composition: AutoMovieMotionHumanChain.subject("actor")
         .stand({ hold: 0.4 })
-        .pickUp({ prop: "carton", handle: "right", hand: "left" })
+        .pickUp({ prop: "carton", handle: "left", hand: "left" })
         .walk({ to: { x: -0.32, y: 0, z: 0.2 } })
         .putDown(
           options.type === undefined

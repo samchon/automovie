@@ -214,6 +214,7 @@ export function wardrobeFootPassage(
     pitch: number,
     at: IFootPose,
     bend: IAutoMovieVector3,
+    heldRoot?: IAutoMovieVector3,
   ): IAutoMovieMotionHumanPosture {
     const leaned: IAutoMovieMotionHumanPosture = {
       ...start,
@@ -221,10 +222,13 @@ export function wardrobeFootPassage(
     };
     return {
       ...leaned,
-      root: AutoMovieEngineVector3.add(
-        leaned.root,
-        AutoMovieEngineVector3.subtract(occupied, socket(leaned)),
-      ),
+      root:
+        heldRoot === undefined
+          ? AutoMovieEngineVector3.add(
+              leaned.root,
+              AutoMovieEngineVector3.subtract(occupied, socket(leaned)),
+            )
+          : { ...heldRoot },
       limbs: {
         ...start.limbs,
         [limb]: { point: at.point, rotation: at.rotation, bend },
@@ -295,20 +299,24 @@ export function wardrobeFootPassage(
         ? 0
         : Math.asin(Math.min(1, (lever.y + rise) / radius)) -
           Math.atan2(lever.y, sweep);
+    // Bind the toe pivot and hinge axis once, as Godot's hinge binds its joint
+    // frame before evaluation. Only the heel raise and foot lift vary in time.
+    const ankleFromToe: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      worn.point,
+      toe,
+    );
+    const heelTurn: ReturnType<
+      typeof AutoMovieEngineQuaternion.prepareAxisAngle
+    > = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     function hover(raised: number, heelUp: number): IFootPose {
-      const turn: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          axis,
-          (pitch * heelUp * 180) / Math.PI,
-        );
+      const turn: IAutoMovieQuaternion = heelTurn(
+        (pitch * heelUp * 180) / Math.PI,
+      );
       return {
         point: AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
             toe,
-            AutoMovieEngineQuaternion.rotateVector(
-              turn,
-              AutoMovieEngineVector3.subtract(worn.point, toe),
-            ),
+            AutoMovieEngineQuaternion.rotateVector(turn, ankleFromToe),
           ),
           { x: 0, y: lift * raised, z: 0 },
         ),
@@ -371,15 +379,17 @@ export function wardrobeFootPassage(
         }
       }
     const hovered: IFootPose = hover(1, 1);
+    const raise = prepareBetween(plantFoot, remove ? worn : hovered);
+    const replant = remove ? prepareBetween(hovered, plantFoot) : undefined;
+    const midway: number = remove ? (grip + pass) / 2 : (pass + finish) / 2;
     // Where the foot is a number of seconds in: entering, it rises to the
     // hover, holds it while the footwear slides in under it, lowers its toes
     // and then its heel; leaving, it moves to where it wore the footwear,
     // raises its heel and then its toes, holds the hover while the footwear
     // slides out, and returns to its plant.
     function foot(seconds: number): IFootPose {
-      const midway: number = remove ? (grip + pass) / 2 : (pass + finish) / 2;
-      if (!remove) {
-        if (seconds <= up) return between(plantFoot, hovered, seconds / up);
+      if (seconds <= up) return raise(seconds / up);
+      if (replant === undefined) {
         if (seconds <= pass) return hovered;
         if (seconds <= midway)
           return hover(1 - eased((seconds - pass) / (midway - pass)), 1);
@@ -387,33 +397,37 @@ export function wardrobeFootPassage(
           return hover(0, 1 - eased((seconds - midway) / (finish - midway)));
         return worn;
       }
-      if (seconds <= up) return between(plantFoot, worn, seconds / up);
       if (seconds <= grip) return worn;
       if (seconds <= midway)
         return hover(0, eased((seconds - grip) / (midway - grip)));
       if (seconds <= pass)
         return hover(eased((seconds - midway) / (pass - midway)), 1);
       if (seconds <= finish) return hovered;
-      return between(hovered, plantFoot, (seconds - finish) / (total - finish));
+      return replant((seconds - finish) / (total - finish));
     }
-    function posture(seconds: number): IAutoMovieMotionHumanPosture {
-      return posed(
-        eased(Math.min(seconds, total - seconds) / up),
-        lean,
-        foot(seconds),
-        bend,
-      );
-    }
-
-    // The footwear beside the foot on the working hand's side of the body by
-    // its own width and the air: the side from the other shoulder toward the
-    // working one.
     const wornPosture: IAutoMovieMotionHumanPosture = posed(
       1,
       lean,
       worn,
       bend,
     );
+    // Only the working foot moves during the hold. Reuse the resolved seat
+    // correction while the trunk remains at this exact lean.
+    const heldRoot: IAutoMovieVector3 = { ...wornPosture.root };
+    function posture(seconds: number): IAutoMovieMotionHumanPosture {
+      const share: number = eased(Math.min(seconds, total - seconds) / up);
+      return posed(
+        share,
+        lean,
+        foot(seconds),
+        bend,
+        share === 1 ? heldRoot : undefined,
+      );
+    }
+
+    // The footwear beside the foot on the working hand's side of the body by
+    // its own width and the air: the side from the other shoulder toward the
+    // working one.
     const outward: number =
       AutoMovieEngineVector3.dot(
         across,
@@ -868,13 +882,20 @@ interface IFootPose {
 }
 
 /*
- * The foot a minimum-jerk share of the way from one pose to another.
+ * Bind two stationary foot poses for a minimum-jerk transfer.
  */
-function between(from: IFootPose, to: IFootPose, share: number): IFootPose {
-  const s: number = eased(share);
-  return {
-    point: AutoMovieEngineVector3.lerp(from.point, to.point, s),
-    rotation: AutoMovieEngineQuaternion.slerp(from.rotation, to.rotation, s),
+function prepareBetween(
+  from: IFootPose,
+  to: IFootPose,
+): (share: number) => IFootPose {
+  const point = AutoMovieEngineVector3.prepareLerp(from.point, to.point);
+  const rotation = AutoMovieEngineQuaternion.prepareSlerp(
+    from.rotation,
+    to.rotation,
+  );
+  return (share: number): IFootPose => {
+    const s: number = eased(share);
+    return { point: point(s), rotation: rotation(s) };
   };
 }
 
@@ -882,9 +903,7 @@ function between(from: IFootPose, to: IFootPose, share: number): IFootPose {
  * A minimum-jerk share of a clamped progress.
  */
 function eased(progress: number): number {
-  return AutoMovieEngineMotionSampling.minimumJerk(
-    Math.min(1, Math.max(0, progress)),
-  ).s;
+  return AutoMovieEngineMotionSampling.minimumJerkShare(progress);
 }
 
 /*

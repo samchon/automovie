@@ -52,6 +52,8 @@ namespace part_hand_to_face_region {
    * 1. Read with `level` the mouth's normal is the horizontal part of the plain
    *    reading's, of unit length, at the same point.
    * 2. With no region the place is the held sheet's.
+   * 3. The flat face resting at the ear follows a translating carrier. Its
+   *    supporting normal is unchanged by translation or by the read order.
    */
   export async function verify(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -95,6 +97,37 @@ namespace part_hand_to_face_region {
         handToFaceSheet.place(context, context.entry.posture, "right").point,
         ROUNDING,
       ),
+    );
+    const carrier: IAutoMovieMotionHumanActionContext.ICarrier = {
+      name: "stand",
+      posture: (seconds: number): IAutoMovieMotionHumanPosture => ({
+        ...context.entry.posture,
+        root: {
+          ...context.entry.posture.root,
+          x: context.entry.posture.root.x + seconds / 4,
+        },
+      }),
+    };
+    const ear: ReturnType<ReturnType<typeof handToFaceRegion>> =
+      handToFaceRegion(
+        { ...context, carrier },
+        handToFaceRows.ROWS.phone,
+        bones,
+        "right",
+      )("right", "earRight");
+    const later: IPlace = ear(carrier.posture(1), 1);
+    const first: IPlace = ear(carrier.posture(0), 0);
+    const repeated: IPlace = ear(carrier.posture(1), 1);
+    TestValidator.predicate(
+      "the ear and its supporting normal follow the sampled carrier",
+      vclose(
+        later.point,
+        { ...first.point, x: first.point.x + 0.25 },
+        ROUNDING,
+      ) &&
+        vclose(later.normal, first.normal, ROUNDING) &&
+        vclose(repeated.point, later.point, ROUNDING) &&
+        vclose(repeated.normal, later.normal, ROUNDING),
     );
   }
 }

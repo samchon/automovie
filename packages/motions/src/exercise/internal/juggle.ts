@@ -20,15 +20,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
+import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { juggleTiming } from "./juggleTiming";
@@ -205,12 +206,16 @@ export namespace juggle {
     const root: IAutoMovieVector3 = { ...entry.root, y: 0 };
     const yaw: number = entry.yaw;
     const half: number = (dwell + vacancy) / 2;
-    function throwAt(side: AutoMovieHumanSide): IAutoMovieVector3 {
-      return point(body, root, yaw, side, -INSIDE);
+    function slots(
+      side: AutoMovieHumanSide,
+    ): Record<IEvent["kind"], IAutoMovieVector3> {
+      return {
+        rest: point(body, root, yaw, side, 0),
+        throw: point(body, root, yaw, side, -INSIDE),
+        catch: point(body, root, yaw, side, INSIDE),
+      };
     }
-    function catchAt(side: AutoMovieHumanSide): IAutoMovieVector3 {
-      return point(body, root, yaw, side, INSIDE);
-    }
+    const points = { left: slots("left"), right: slots("right") };
     const held: Record<AutoMovieHumanSide, IHeld[]> = { left: [], right: [] };
     const launches: IAutoMovieMotionPropLaunch[] = [];
     const instants: IAutoMovieMotionClockInstant[] = [];
@@ -242,7 +247,7 @@ export namespace juggle {
         p.pattern === "shower" && from === "left" ? flight / 3 : flight;
       const caught: number = t + air;
       const point0: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        throwAt(from),
+        points[from].throw,
         {
           x: 0,
           y: radius,
@@ -250,7 +255,7 @@ export namespace juggle {
         },
       );
       const point1: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        catchAt(to),
+        points[to].catch,
         {
           x: 0,
           y: radius,
@@ -300,77 +305,91 @@ export namespace juggle {
 
     // Each hand: at its throw point when throwing, its catch point when
     // catching, scooping between, out to the catch in the vacancy.
-    function events(side: AutoMovieHumanSide): IEvent[] {
-      return held[side]
+    function prepareArm(
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanPrimitive {
+      const events: readonly IEvent[] = held[side]
         .flatMap((h: IHeld): IEvent[] => [
           { at: h.from, kind: "catch" },
           { at: h.to, kind: "throw" },
         ])
         .filter((e: IEvent): boolean => e.at > 0 && e.at < end)
         .sort((a: IEvent, b: IEvent): number => a.at - b.at);
-    }
-    const left: readonly IEvent[] = events("left");
-    const right: readonly IEvent[] = events("right");
-    function hand(side: AutoMovieHumanSide, t: number): IAutoMovieVector3 {
-      const list: readonly IEvent[] = side === "left" ? left : right;
-      const home: IAutoMovieVector3 = point(body, root, yaw, side, 0);
-      let before: IEvent = { at: 0, kind: "rest" };
-      let after: IEvent = { at: end, kind: "rest" };
-      for (const e of list) {
-        if (e.at <= t) before = e;
-        else {
-          after = e;
-          break;
-        }
-      }
-      function spot(e: IEvent): IAutoMovieVector3 {
-        return e.kind === "throw"
-          ? throwAt(side)
-          : e.kind === "catch"
-            ? catchAt(side)
-            : home;
-      }
-      const a: IAutoMovieVector3 = spot(before);
-      const b: IAutoMovieVector3 = spot(after);
-      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.max(
-          0,
-          Math.min(1, (t - before.at) / Math.max(1e-9, after.at - before.at)),
-        ),
+      const opening: IEvent = { at: 0, kind: "rest" };
+      const closing: IEvent = { at: end, kind: "rest" };
+      const spots = points[side];
+      const channel = side === "left" ? "leftArm" : "rightArm";
+      // The palm cups up under the ball, with the fingers ahead.
+      const rotation = HumanHand.rotation(side, {
+        fingers: HumanFrame.forward(yaw),
+        palm: { x: 0, y: 1, z: 0 },
+      });
+      // Keep the elbow out and below the hand as the palm rotates.
+      const pole: IAutoMovieVector3 = HumanFrame.point(
+        { origin: { x: 0, y: 0, z: 0 }, yaw },
+        { x: side === "left" ? 1 : -1, y: -1, z: -1 },
       );
-      const dip: number =
-        before.kind === "catch" && after.kind === "throw"
-          ? SCOOP * Math.sin(Math.PI * u)
-          : 0;
-      return {
-        ...AutoMovieEngineVector3.lerp(a, b, u),
-        y: a.y + (b.y - a.y) * u - dip,
-      };
-    }
-    function palm(
-      side: AutoMovieHumanSide,
-      t: number,
-    ): IAutoMovieMotionHumanArmTarget.ITarget {
-      const at: IAutoMovieVector3 = hand(side, t);
-      return {
-        surface: "palm",
-        shape: "relaxed",
-        point: at,
-        // The palm cupped up under the ball, the fingers ahead.
-        rotation: HumanHand.rotation(side, {
-          fingers: HumanFrame.forward(yaw),
-          palm: { x: 0, y: 1, z: 0 },
-        }),
-        bend: AutoMovieEngineVector3.add(
-          at,
-          AutoMovieEngineVector3.scale(
-            HumanFrame.point(
-              { origin: { x: 0, y: 0, z: 0 }, yaw },
-              { x: side === "left" ? 1 : -1, y: -1, z: -1 },
-            ),
-            0.3,
+      const bend: IAutoMovieVector3 = AutoMovieEngineVector3.scale(pole, 0.3);
+      function elbowPole(): IAutoMovieVector3 {
+        return pole;
+      }
+      function eventAt(index: number): number {
+        return events[index]!.at;
+      }
+      function palm(t: number): IAutoMovieMotionHumanArmTarget.ITarget {
+        // The strict upper bound keeps the last event in stable order at a tie.
+        const next: number = PreparedHumanIntervals.upperBound(
+          events.length,
+          eventAt,
+          t,
+        );
+        const before: IEvent = events[next - 1] ?? opening;
+        const after: IEvent = events[next] ?? closing;
+        const a: IAutoMovieVector3 = spots[before.kind];
+        const b: IAutoMovieVector3 = spots[after.kind];
+        const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+          Math.max(
+            0,
+            Math.min(1, (t - before.at) / Math.max(1e-9, after.at - before.at)),
           ),
-        ),
+        );
+        const dip: number =
+          before.kind === "catch" && after.kind === "throw"
+            ? SCOOP * Math.sin(Math.PI * u)
+            : 0;
+        const at: IAutoMovieVector3 = {
+          ...AutoMovieEngineVector3.lerp(a, b, u),
+          y: a.y + (b.y - a.y) * u - dip,
+        };
+        return {
+          surface: "palm",
+          shape: "relaxed",
+          point: at,
+          rotation: { ...rotation },
+          bend: AutoMovieEngineVector3.add(at, bend),
+        };
+      }
+      return {
+        channels: [channel],
+        reads: ["root", "trunk"],
+        from: 0,
+        to: end,
+        write: (
+          posture: IAutoMovieMotionHumanPosture,
+          t: number,
+        ): IAutoMovieMotionHumanPosture => ({
+          ...posture,
+          limbs: {
+            ...posture.limbs,
+            [channel]: motionHumanElbowPlace(
+              body,
+              posture,
+              side,
+              AutoMovieMotionHumanArm.goal(body, side, palm(t)),
+              elbowPole,
+            ),
+          },
+        }),
       };
     }
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
@@ -393,36 +412,7 @@ export namespace juggle {
     const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
       base: AutoMovieMotionHumanBase.still(end, entry, contacts),
       clock: motionClock(end, instants),
-      primitives: (["left", "right"] as const).map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => ({
-          channels: [side === "left" ? "leftArm" : "rightArm"],
-          reads: ["root", "trunk"],
-          from: 0,
-          to: end,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            t: number,
-          ): IAutoMovieMotionHumanPosture => ({
-            ...posture,
-            limbs: {
-              ...posture.limbs,
-              // The elbow placed out and below the hand, so the hand's
-              // rotation cannot flip it across the arm.
-              [side === "left" ? "leftArm" : "rightArm"]: motionHumanElbowPlace(
-                body,
-                posture,
-                side,
-                AutoMovieMotionHumanArm.goal(body, side, palm(side, t)),
-                (): IAutoMovieVector3 =>
-                  HumanFrame.point(
-                    { origin: { x: 0, y: 0, z: 0 }, yaw },
-                    { x: side === "left" ? 1 : -1, y: -1, z: -1 },
-                  ),
-              ),
-            },
-          }),
-        }),
-      ),
+      primitives: [prepareArm("left"), prepareArm("right")],
     });
     return { ...composed, launches };
   }

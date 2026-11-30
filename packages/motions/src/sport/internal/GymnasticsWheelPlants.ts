@@ -168,19 +168,23 @@ export function GymnasticsWheelPlants(
   function last(l: ILaid): number {
     return l.closes ? l.to : Math.min(duration, l.to + lead);
   }
-  function solve(l: ILaid, at: number): IKeyed {
-    const posture: IAutoMovieMotionHumanPosture = carried(at);
-    {
-      const key: AutoMovieHumanLimb = l.hand
-        ? l.side === "left"
-          ? "leftArm"
-          : "rightArm"
-        : l.side === "left"
-          ? "leftLeg"
-          : "rightLeg";
-      const middle: AutoMovieHumanoidBone = l.hand
-        ? `${l.side}LowerArm`
-        : `${l.side}LowerLeg`;
+  function prepareLimb(l: ILaid): (at: number) => IKeyed {
+    const key: AutoMovieHumanLimb = l.hand ? `${l.side}Arm` : `${l.side}Leg`;
+    const middle: AutoMovieHumanoidBone = l.hand
+      ? `${l.side}LowerArm`
+      : `${l.side}LowerLeg`;
+    const upper: AutoMovieHumanoidBone = `${l.side}UpperArm`;
+    const knuckle: AutoMovieHumanoidBone = `${l.side}MiddleProximal`;
+    const read = poseBones.prepare(
+      body,
+      new Set<AutoMovieHumanoidBone>([
+        l.bone,
+        middle,
+        ...(l.hand ? [upper, knuckle] : []),
+      ]),
+    );
+    return (at: number): IKeyed => {
+      const posture: IAutoMovieMotionHumanPosture = carried(at);
       // The elbow or the knee kept where the carried shape holds it, so the
       // laid limb takes the same branch as the carried one. A straight
       // arm's elbow lies on the line from the shoulder to the hand and
@@ -190,23 +194,7 @@ export function GymnasticsWheelPlants(
       const free: IAutoMovieMotionHumanPosture = { ...posture, limbs: {} };
       const shown: IAutoMoviePose = resolveHumanPosture(body, free);
       const carriedBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(
-          body,
-          shown,
-          undefined,
-          new Set<AutoMovieHumanoidBone>([
-            l.bone,
-            middle,
-            ...(l.hand
-              ? ([
-                  l.side === "left" ? "leftUpperArm" : "rightUpperArm",
-                  l.side === "left"
-                    ? "leftMiddleProximal"
-                    : "rightMiddleProximal",
-                ] as const)
-              : []),
-          ]),
-        );
+        read(shown);
       const carriedEnd: IAutoMovieResolvedBone = carriedBones.get(l.bone)!;
       const elbow: IAutoMovieVector3 = carriedBones.get(middle)!.worldPosition;
       const bend: IAutoMovieVector3 = l.hand
@@ -225,17 +213,8 @@ export function GymnasticsWheelPlants(
         ? GymnasticsPalmRise(
             l.side,
             { ...l.goal(posture), bend },
-            carriedBones.get(
-              l.side === "left" ? "leftUpperArm" : "rightUpperArm",
-            )!.worldPosition,
-            GymnasticsPalmRise.knuckle(
-              carriedEnd,
-              carriedBones.get(
-                l.side === "left"
-                  ? "leftMiddleProximal"
-                  : "rightMiddleProximal",
-              )!,
-            ),
+            carriedBones.get(upper)!.worldPosition,
+            GymnasticsPalmRise.knuckle(carriedEnd, carriedBones.get(knuckle)!),
             l.fingers,
           )
         : { goal: { ...l.goal(posture), bend }, joints: {} };
@@ -261,7 +240,7 @@ export function GymnasticsWheelPlants(
           ...risen.joints,
         }),
       };
-    }
+    };
   }
   const windows: readonly IPrepared[] = laid.map(
     (window: ILaid): IPrepared => ({
@@ -270,7 +249,7 @@ export function GymnasticsWheelPlants(
         start(window),
         last(window),
         step,
-        (at: number): IKeyed => solve(window, at),
+        prepareLimb(window),
       ),
     }),
   );

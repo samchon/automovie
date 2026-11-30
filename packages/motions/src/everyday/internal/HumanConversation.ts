@@ -160,6 +160,20 @@ type IPlanGlancesMean = { on: number; away: number };
 type PlanGlancesRole = "speaking" | "listening";
 
 type GlanceDraw = "duration" | "direction" | "side";
+type GlanceSample = (channel: GlanceDraw, index: number) => number;
+
+function prepareGlanceSample(
+  random: IAutoMovieRandom,
+  subject: string,
+  anchor: string,
+): GlanceSample {
+  let stream: IAutoMovieRandom | undefined;
+  const channels: Partial<Record<GlanceDraw, IAutoMovieRandom>> = {};
+  return (channel, index) => {
+    stream ??= random.stream("conversation.gaze", subject, anchor);
+    return (channels[channel] ??= stream.stream(channel)).float(index);
+  };
+}
 
 /*
  * Apply the shared speaker/listener cadence to each span's selected face.
@@ -175,11 +189,12 @@ function planGlances<Turn extends IAutoMovieMotionHumanConversation.ITurn>(
   const out: IAutoMovieMotionHumanGaze.ILayer[] = [];
   const anchors: Set<string> = new Set();
   let draw: number = 0;
+  const sequential: GlanceSample = () => random.float(draw++);
   for (const turn of turns) {
     // A span must end: its glances are drawn until its end.
     HumanBound.within("turns.to", turn.to, turn.from, Infinity, "s", "both");
     const anchor: string | undefined = turn.anchor;
-    let streams: Record<GlanceDraw, IAutoMovieRandom> | undefined;
+    let sample: GlanceSample = sequential;
     if (anchor !== undefined) {
       if (anchor.length === 0 || anchors.has(anchor))
         throw new AutoMovieMotionHumanRefusal({
@@ -191,19 +206,7 @@ function planGlances<Turn extends IAutoMovieMotionHumanConversation.ITurn>(
           fix: "give this turn a distinct anchor",
         });
       anchors.add(anchor);
-      const stream: IAutoMovieRandom = random.stream(
-        "conversation.gaze",
-        subject,
-        anchor,
-      );
-      streams = {
-        duration: stream.stream("duration"),
-        direction: stream.stream("direction"),
-        side: stream.stream("side"),
-      };
-    }
-    function sample(channel: GlanceDraw, index: number): number {
-      return streams?.[channel].float(index) ?? random.float(draw++);
+      sample = prepareGlanceSample(random, subject, anchor);
     }
     const role: PlanGlancesRole =
       turn.speaker === subject ? "speaking" : "listening";

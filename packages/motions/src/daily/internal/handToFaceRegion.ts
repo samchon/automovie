@@ -56,70 +56,66 @@ export function handToFaceRegion(
 ): (
   side: AutoMovieHumanSide,
   name: AutoMovieHumanoidRegion | null,
-) => (
-  posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
-) => Pick<IAutoMovieMotionHumanTarget.IPlace, HandToFaceRegionResult> {
+) => ReadPlace {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
+  const moving: boolean = context.carrier !== undefined;
   // With no carrier the region is read on the entry's bones at every
   // instant, so its seat is read once per region.
   const still: Map<AutoMovieHumanoidRegion, IAutoMovieVector3> = new Map();
-  return (side: AutoMovieHumanSide, name: AutoMovieHumanoidRegion | null) =>
-    (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): Pick<IAutoMovieMotionHumanTarget.IPlace, HandToFaceRegionResult2> => {
-      if (name === null) return handToFaceSheet.place(context, posture, side);
+  return (
+    side: AutoMovieHumanSide,
+    name: AutoMovieHumanoidRegion | null,
+  ): ReadPlace => {
+    if (name === null)
+      return (posture: IAutoMovieMotionHumanPosture): Place =>
+        handToFaceSheet.place(context, posture, side);
+
+    // Bind the target and its fixed collider demand before sampling. Godot's
+    // AnimationMixer resolves its track cache before _blend_process reads it
+    // (scene/animation/animation_mixer.cpp).
+    const target: IAutoMovieMotionTarget = { kind: "self", region: name };
+    const bone: AutoMovieHumanoidBone = body.surfaces.regions[name].bone;
+    const asked: ReadonlySet<AutoMovieHumanoidBone> = new Set([bone]);
+    const lateral: boolean = /^(left|right)/.test(bone);
+    const placeCollider:
+      | ReturnType<typeof HumanColliders.preparePlaced>
+      | undefined =
+      flat === side ? HumanColliders.preparePlaced(body, asked) : undefined;
+
+    return (posture: IAutoMovieMotionHumanPosture, seconds: number): Place => {
       let shown: ReturnType<typeof poseBones> | undefined;
-      const read: () => ReturnType<typeof poseBones> =
-        context.carrier === undefined
-          ? (): ReturnType<typeof poseBones> => bones
-          : (): ReturnType<typeof poseBones> => {
-              // Only the region's bone is read: the solve and the forward
-              // kinematics are asked for it alone, whose frame equals the
-              // whole resolution's (`resolveHumanPosture.seeded`).
-              const bone: AutoMovieHumanoidBone =
-                body.surfaces.regions[name].bone;
-              const asked: ReadonlySet<AutoMovieHumanoidBone> =
-                new Set<AutoMovieHumanoidBone>([bone]);
-              shown ??= poseBones(
-                body,
-                resolveHumanPosture.seeded(
-                  body,
-                  /^(left|right)/.test(bone)
-                    ? posture
-                    : { ...posture, limbs: {} },
-                  undefined,
-                  undefined,
-                  undefined,
-                  asked,
-                ).pose,
-                undefined,
-                asked,
-              );
-              return shown;
-            };
-      const touched: Pick<
-        IAutoMovieMotionHumanTarget.IPlace,
-        HandToFaceRegionPlace
-      > = touchRegionFrame(
+      function read(): ReturnType<typeof poseBones> {
+        if (!moving) return bones;
+        // Resolve only the requested world's bone on this instant's posture.
+        return (shown ??= poseBones(
+          body,
+          resolveHumanPosture.seeded(
+            body,
+            lateral ? posture : { ...posture, limbs: {} },
+            undefined,
+            undefined,
+            undefined,
+            asked,
+          ).pose,
+          undefined,
+          asked,
+        ));
+      }
+      const touched: Place = touchRegionFrame(
         context,
-        { kind: "self", region: name } satisfies IAutoMovieMotionTarget,
+        target,
         context.start + seconds,
         posture,
         read,
       );
-      const place: Pick<
-        IAutoMovieMotionHumanTarget.IPlace,
-        HandToFaceRegionPlace
-      > =
-        flat !== side
+      const place: Place =
+        placeCollider === undefined
           ? touched
           : {
               ...touched,
               normal:
-                (context.carrier === undefined ? still.get(name) : undefined) ??
-                seated(name, touched, read()),
+                (moving ? undefined : still.get(name)) ??
+                seated(name, touched, placeCollider(read())[0]),
             };
       const level: number = Math.hypot(place.normal.x, place.normal.z);
       return row.level === true && level > 1e-6
@@ -133,6 +129,7 @@ export function handToFaceRegion(
           }
         : place;
     };
+  };
 
   // The normal a flat face rests on at the region: the region's own turned
   // onto the nearest supporting plane of its collider there
@@ -141,18 +138,12 @@ export function handToFaceRegion(
   // region's own normal is kept where none does, or the bone carries none.
   function seated(
     name: AutoMovieHumanoidRegion,
-    place: Pick<IAutoMovieMotionHumanTarget.IPlace, HandToFaceRegionPlace>,
-    shown: ReturnType<typeof poseBones>,
+    place: Place,
+    part: IAutoMovieMotionHumanColliders.IPlaced | undefined,
   ): IAutoMovieVector3 {
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       place.normal,
     );
-    const bone: AutoMovieHumanoidBone = body.surfaces.regions[name].bone;
-    const part: IAutoMovieMotionHumanColliders.IPlaced | undefined =
-      HumanColliders.placed(body, shown).find(
-        (placed: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-          placed.bone === bone,
-      );
     let rested: IAutoMovieVector3 = normal;
     for (const shape of part?.shapes ?? []) {
       const candidate: IAutoMovieVector3 =
@@ -183,7 +174,7 @@ export function handToFaceRegion(
       )
         rested = candidate;
     }
-    if (context.carrier === undefined) still.set(name, rested);
+    if (!moving) still.set(name, rested);
     return rested;
   }
 }
@@ -194,17 +185,9 @@ export function handToFaceRegion(
  */
 const ROUNDING: number = 1e-8;
 
-/*
- * The alternatives of `HandToFaceRegionPlace`'s site.
- */
-type HandToFaceRegionPlace = "point" | "normal";
+type Place = Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">;
 
-/*
- * The alternatives of `HandToFaceRegionResult2`'s site.
- */
-type HandToFaceRegionResult2 = "point" | "normal";
-
-/*
- * The alternatives of `HandToFaceRegionResult`'s site.
- */
-type HandToFaceRegionResult = "point" | "normal";
+type ReadPlace = (
+  posture: IAutoMovieMotionHumanPosture,
+  seconds: number,
+) => Place;

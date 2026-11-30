@@ -54,32 +54,25 @@ export function placeOverHeadHandGap(
   );
   const upper: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     HumanColliders.preparePlaced(partner.body, UPPER)(partner.bones);
-  function distances(
-    parts: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  ): readonly Query[] {
-    return parts.flatMap(
-      (part: IAutoMovieMotionHumanColliders.IPlaced): Query[] =>
-        part.shapes.map(
-          (shape: IAutoMoviePhysicalShape): Query =>
-            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-              part.pose,
-              shape,
-            ),
-        ),
-    );
+  const shapes: readonly IAutoMoviePhysicalShape[] = props.shapes;
+  const shoulders: IShapeReading[] = [];
+  const clear: IShapeReading[] = [];
+  for (const part of upper) {
+    const atShoulder: boolean = SHOULDERS.has(part.bone);
+    if (!atShoulder && shapes.length === 0) continue;
+    for (const shape of part.shapes) {
+      const reading: IShapeReading = prepareShape(part.pose, shape);
+      if (atShoulder) shoulders.push(reading);
+      if (shapes.length !== 0) clear.push(reading);
+    }
   }
-  const shoulders: readonly Query[] = distances(
-    upper.filter((part) => SHOULDERS.has(part.bone)),
-  );
   function shoulderGap(frame: IAutoMovieRigidTransform): number {
     return Math.min(
       nearest(holding, wrist(side, props.holding(frame)), shoulders),
       nearest(grasping, wrist(other, props.grasping(frame)), shoulders),
     );
   }
-  const shapes: readonly IAutoMoviePhysicalShape[] = props.shapes;
   if (shapes.length === 0) return { shoulders: shoulderGap };
-  const clear: readonly Query[] = distances(upper);
   const heldAt: IAutoMovieRigidTransform = wrist(side, props.holding(ORIGIN));
   const assistedAt: IAutoMovieRigidTransform = wrist(
     other,
@@ -206,14 +199,58 @@ const SHAPE_ROUNDING: number = 1e-9;
 function nearest(
   points: readonly IAutoMovieVector3[],
   frame: IAutoMovieRigidTransform,
-  distances: readonly Query[],
+  distances: readonly IShapeReading[],
 ): number {
   let result: number = Infinity;
   for (const point of points) {
     const at: IAutoMovieVector3 = HumanWornItem.point(frame, point);
-    for (const gap of distances) result = Math.min(result, gap(at, at));
+    for (const { min, max, distance } of distances) {
+      // Godot culls shape casts with world boxes before solving contacts. Here
+      // the largest signed face distance bounds the shape's signed distance,
+      // even inside its box. Keep the exact query near every tie.
+      const lower: number = Math.max(
+        min.x - at.x,
+        at.x - max.x,
+        min.y - at.y,
+        at.y - max.y,
+        min.z - at.z,
+        at.z - max.z,
+      );
+      if (lower > result + Math.abs(result) * BOUND_ROUNDING) continue;
+      result = Math.min(result, distance(at, at));
+    }
   }
   return result;
+}
+
+/** Account for the rounding of bounds, rigid transforms and exact distances. */
+const BOUND_ROUNDING: number = 32 * Number.EPSILON;
+
+/** Prepare the enclosing world box and the exact reader for one fixed shape. */
+function prepareShape(
+  pose: IAutoMovieRigidTransform,
+  shape: IAutoMoviePhysicalShape,
+): IShapeReading {
+  const { min, max } = AutoMovieEnginePhysics.physicalShapeBounds(pose, shape);
+  const padding: number =
+    BOUND_ROUNDING *
+    Math.max(
+      1,
+      Math.abs(min.x),
+      Math.abs(min.y),
+      Math.abs(min.z),
+      Math.abs(max.x),
+      Math.abs(max.y),
+      Math.abs(max.z),
+    );
+  return {
+    min: { x: min.x - padding, y: min.y - padding, z: min.z - padding },
+    max: { x: max.x + padding, y: max.y + padding, z: max.z + padding },
+    distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+      pose,
+      shape,
+    ),
+  };
 }
 
 /*
@@ -277,8 +314,12 @@ function probes(
 }
 
 /*
- * The prepared signed distance to a fixed partner shape.
+ * The conservative world bounds and exact signed distance for one shape.
  */
-type Query = ReturnType<
-  typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
->;
+interface IShapeReading {
+  min: IAutoMovieVector3;
+  max: IAutoMovieVector3;
+  distance: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+  >;
+}

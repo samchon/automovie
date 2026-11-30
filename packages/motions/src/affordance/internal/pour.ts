@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPour,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -45,10 +46,10 @@ export const pour: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPour.IPar
   /**
    * Reads the liquid balance in millilitres from this pour's flow events.
    * `seconds` is relative to the start of the matched `plan`. Transfer is
-   * uniform from `flowStart` to `flowEnd`. The recipient takes only the
-   * volume it has room for, and the rest is reported as spill. A
-   * `parameter` refusal on `transferMl` asks for feasible authored volumes.
-   * A refusal on `time` asks for the pour's plan with ordered flow events.
+   * uniform from `flowStart` to `flowEnd`. The recipient takes only the volume
+   * it has room for, and the rest is reported as spill. A `parameter` refusal
+   * on `transferMl` asks for feasible authored volumes. A refusal on `time`
+   * asks for the pour's plan with ordered flow events.
    */
   liquid: typeof liquid;
 } = {
@@ -97,7 +98,7 @@ function act(
   standing(context);
   const side: AutoMovieHumanSide = p.hand ?? "right";
   movable(context.prop(p.source).prop);
-  recipient(context, p.source, p.target);
+  const receiving: IRecipient = recipient(context, p.source, p.target);
 
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
@@ -154,7 +155,7 @@ function act(
       Math.sin(radians),
     ),
   );
-  const above: IAutoMovieMotionFrameTarget = {
+  const aboveMouth: IAutoMovieMotionFrameTarget.IOffset = {
     type: "offset",
     of: { type: "site", entity: p.target, site: "mouth" },
     transform: {
@@ -163,7 +164,24 @@ function act(
     },
     axes: "world",
   };
-  const held = (attitude: IAutoMovieVector3): IAutoMovieMotionHumanEffectorGoal => ({
+  // The recipient's root and sites may be placed by the performance. Bind
+  // the admitted mouth only when that placement is certified for every stage.
+  const above: IAutoMovieMotionFrameTarget =
+    receiving.reader.restsThrough?.(context.start + phases.duration) === true
+      ? {
+          type: "world",
+          transform: AutoMovieMotionHumanFrame.at(context, {
+            target: {
+              ...aboveMouth,
+              of: { type: "world", transform: receiving.opening },
+            },
+            seconds: 0,
+          }),
+        }
+      : aboveMouth;
+  const held = (
+    attitude: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanEffectorGoal => ({
     effector: { type: "held", prop: p.source, site: "lip" },
     target: above,
     align: "frame",
@@ -182,7 +200,12 @@ function act(
         from: "start",
         stages: [
           { type: "goal", goal: held(UP), at: "tipStart", until: "tipStart" },
-          { type: "goal", goal: held(tipped), at: "flowStart", until: "flowEnd" },
+          {
+            type: "goal",
+            goal: held(tipped),
+            at: "flowStart",
+            until: "flowEnd",
+          },
           {
             type: "goal",
             goal: held(UP),
@@ -224,8 +247,9 @@ function liquid(
 ): IAutoMovieMotionHumanPour.ILiquid {
   volumes(params);
   const share = (name: string): number | null =>
-    plan.events.find((event: IAutoMovieMotionEvent): boolean => event.name === name)
-      ?.share ?? null;
+    plan.events.find(
+      (event: IAutoMovieMotionEvent): boolean => event.name === name,
+    )?.share ?? null;
   const from: number | null = share("flowStart");
   const to: number | null = share("flowEnd");
   if (
@@ -246,7 +270,8 @@ function liquid(
   const start: number = plan.duration * from;
   const end: number = plan.duration * to;
   const amount: number =
-    params.transferMl * Math.max(0, Math.min(1, (seconds - start) / (end - start)));
+    params.transferMl *
+    Math.max(0, Math.min(1, (seconds - start) / (end - start)));
   const caught: number = Math.min(amount, params.capacityMl - params.targetMl);
   return {
     sourceMl: params.sourceMl - amount,
@@ -283,7 +308,8 @@ function admit(p: IAutoMovieMotionHumanPour.IParams, tempo: number): void {
       axis: "timing",
       value: p.timing,
       feasible: { kind: "range", minimum: null, maximum: 10, unit: "s" },
-      reason: "the five authored stages need at most 10 seconds and a positive tempo",
+      reason:
+        "the five authored stages need at most 10 seconds and a positive tempo",
       fix: "shorten the stages or give a positive tempo",
     });
   if (p.tilt < 35 || p.tilt > 90)
@@ -370,15 +396,24 @@ function movable(source: IAutoMovieMotionHumanProp): void {
 }
 
 /*
- * Refuse a recipient that is not a distinct, fixed, rigid vessel with an
- * upright circular mouth 5 to 150 mm in radius.
+ * The admitted mouth and the reader that can certify its placement.
+ */
+interface IRecipient {
+  reader: IAutoMovieMotionHumanPropReader;
+  opening: IAutoMovieRigidTransform;
+}
+
+/*
+ * Read the opening of a distinct, fixed, rigid vessel with an upright
+ * circular mouth 5 to 150 mm in radius. Refuse other recipients.
  */
 function recipient(
   context: IAutoMovieMotionHumanActionContext,
   source: string,
   subject: string,
-): void {
-  const target: IAutoMovieMotionHumanProp = context.prop(subject).prop;
+): IRecipient {
+  const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
+  const target: IAutoMovieMotionHumanProp = reader.prop;
   const mouth: IAutoMovieAffordance | undefined = target.affordances?.find(
     (site: IAutoMovieAffordance): boolean =>
       site.id === "mouth" && site.kind === "socket" && site.rides === undefined,
@@ -400,10 +435,13 @@ function recipient(
       target.subject,
       "the distinct recipient needs a fixed rigid mouth socket and a rim lip",
     );
-  const opening: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "site", entity: subject, site: "mouth" },
-    seconds: 0,
-  });
+  const opening: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    context,
+    {
+      target: { type: "site", entity: subject, site: "mouth" },
+      seconds: 0,
+    },
+  );
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     edge.frame.translation,
     mouth.frame.translation,
@@ -423,12 +461,15 @@ function recipient(
       subject,
       "the recipient needs an upright circular opening with a rim 5 to 150 mm from its mouth centre",
     );
+  return { reader, opening };
 }
 
 /*
  * The rigid rim lip a vessel declares.
  */
-function rim(prop: IAutoMovieMotionHumanProp): IAutoMovieAffordance | undefined {
+function rim(
+  prop: IAutoMovieMotionHumanProp,
+): IAutoMovieAffordance | undefined {
   return prop.affordances?.find(
     (site: IAutoMovieAffordance): boolean =>
       site.id === "lip" && site.kind === "ledge" && site.rides === undefined,

@@ -26,10 +26,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanBound } from "../../law/internal/HumanBound";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
@@ -47,21 +49,86 @@ import { pickUpStance } from "./pickUpStance";
 import { preparePickUpDigitCourse } from "./preparePickUpDigitCourse";
 
 /*
- * Plan a pick-up's reach, grasp and lift from the action context and an
- * optional resolved interception: the posture, contacts, events and hold.
- *
- * Moved unchanged from `pickUp` to keep that file under the repository's
- * 500-line limit; its caller and behaviour are unchanged.
+ * Plan a moving pick-up's reach, grasp and lift at a resolved interception.
  */
 export function planPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
-  interception?: ReturnType<typeof pickUpIntercept>,
+  interception: ReturnType<typeof pickUpIntercept>,
 ): IAutoMovieMotionHumanActionPlan {
+  return plan(context, { interception })!;
+}
+
+export namespace planPickUpGrasp {
+  /*
+   * A standing power grasp around a single rigid capsule can require the
+   * closure and wrist to be fitted together. Prepare that course only when
+   * the displayed fingers cannot seat on the capsule at the first wrist.
+   */
+  export function calibrated(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
+  ): IAutoMovieMotionHumanActionPlan | undefined {
+    const { params, entry } = context;
+    if (
+      context.carrier !== undefined ||
+      entry.base.kind !== "standing" ||
+      params.use !== undefined ||
+      entry.holds.left === params.prop ||
+      entry.holds.right === params.prop
+    )
+      return undefined;
+    const reader = context.prop(params.prop);
+    const { prop } = reader;
+    if (
+      prop.shapes?.length !== 1 ||
+      prop.shapes[0]?.kind !== "capsule" ||
+      prop.fixed === true ||
+      prop.soft !== undefined ||
+      prop.motion !== undefined ||
+      prop.hasArticulations === true ||
+      prop.mounted !== undefined ||
+      prop.worn !== undefined ||
+      prop.held !== undefined ||
+      reader.holderAt?.(context.start) !== undefined ||
+      reader.mountAt?.(context.start) !== undefined ||
+      reader.launchAt?.(context.start) !== undefined
+    )
+      return undefined;
+    const aperture = prop.affordances?.find(
+      (site) => site.id === params.handle,
+    );
+    if (aperture === undefined || (aperture.grip ?? "power") !== "power")
+      return undefined;
+    const target = pickUpAlong(
+      context,
+      HumanGrasp.at(prop, params.handle, reader.frame(context.start)),
+    );
+    if (Math.abs(target.width - 2 * prop.shapes[0].radius) >= 1e-8)
+      return undefined;
+    const lift =
+      params.lift ??
+      AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" })
+        .value;
+    HumanBound.least("lift", lift, 0, "m");
+    return plan(context, { target, lift });
+  }
+}
+
+function plan(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
+  options:
+    | { interception: ReturnType<typeof pickUpIntercept> }
+    | { target: IAutoMovieMotionHumanGrasp.ITarget; lift: number },
+): IAutoMovieMotionHumanActionPlan | undefined {
+  const interception =
+    "interception" in options ? options.interception : undefined;
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
   const steadied: boolean =
     context.entry.holds[side === "left" ? "right" : "left"] ===
     context.params.prop;
-  const lift: number = context.params.lift ?? (steadied ? 0 : 0.1);
+  const lift: number =
+    "lift" in options
+      ? options.lift
+      : (context.params.lift ?? (steadied ? 0 : 0.1));
   if (lift < 0) throw new Error("A pick up lifts a non-negative height");
   if (steadied && lift > 0)
     throw new AutoMovieMotionHumanRefusal({
@@ -82,16 +149,7 @@ export function planPickUpGrasp(
   // The grip is taken from the side of its axis the arm can reach with the
   // hand turned as asked (a cylinder grips alike from any azimuth).
   const authored: IAutoMovieMotionHumanGrasp.ITarget =
-    interception?.target ??
-    pickUpAlong(
-      context,
-      HumanGrasp.target(
-        context,
-        context.params.prop,
-        context.params.handle,
-        context.start,
-      ),
-    );
+    "target" in options ? options.target : options.interception.target;
   const carried: IAutoMovieVector3 | undefined =
     interception === undefined
       ? undefined
@@ -111,23 +169,16 @@ export function planPickUpGrasp(
   );
   const collider =
     authored.colliders.length === 1 ? authored.colliders[0] : undefined;
-  const fixable =
-    interception === undefined &&
-    !steadied &&
-    context.entry.base.kind === "standing" &&
-    context.params.use === undefined &&
-    authored.grip === "power" &&
-    collider?.shape.kind === "capsule" &&
-    Math.abs(authored.width - 2 * collider.shape.radius) < 1e-8;
-  const first = fixable
-    ? HumanGrip.close(
-        body,
-        side,
-        authored.grip,
-        original.found.chosen.shown,
-        authored.colliders,
-      )
-    : undefined;
+  const first =
+    interception === undefined
+      ? HumanGrip.close(
+          body,
+          side,
+          authored.grip,
+          original.found.chosen.shown,
+          authored.colliders,
+        )
+      : undefined;
   const aperture = HumanPrehension.aperture(authored.width);
   const candidate =
     first !== undefined &&
@@ -165,6 +216,8 @@ export function planPickUpGrasp(
       preparedDigits = candidate;
     }
   }
+  if (interception === undefined && preparedDigits === undefined)
+    return undefined;
   const { found, lowered, raise }: pickUpStance.IChosen = chosenStance;
   const { chosen, bend, stance }: pickUpSearch.ISearched = found;
   const held: IAutoMovieMotionHumanPosture = stance.posture;
@@ -288,7 +341,30 @@ export function planPickUpGrasp(
   // rises in one time.
   const liftOff: number = reach + loading;
   const end: number = liftOff + rise;
-  const up: number = lowered === null && !rising ? 0 : reach;
+  const carry =
+    preparedDigits === undefined || lift === 0
+      ? undefined
+      : AutoMovieMotionHumanFrame.at(context, {
+          target: { type: "place", name: "carry", side },
+          seconds: 0,
+        }).position;
+  const wristAtLift = { ...grasp.point, y: grasp.point.y + lift };
+  const carryWrist =
+    carry === undefined
+      ? undefined
+      : AutoMovieEngineVector3.add(
+          carry,
+          AutoMovieEngineVector3.subtract(grasp.point, target.point),
+        );
+  const up: number = Math.max(
+    lowered === null && !rising ? 0 : reach,
+    carryWrist === undefined
+      ? 0
+      : HumanPrehension.nominal(
+          AutoMovieEngineVector3.distance(wristAtLift, carryWrist),
+          0,
+        ),
+  );
   const duration: number = end + up;
   const transport: IAutoMovieMotionHumanPrehension.ITransport =
     HumanPrehension.transport(
@@ -343,9 +419,20 @@ export function planPickUpGrasp(
     duration,
     events: [
       { name: "gripClosed", share: reach / duration },
-      { name: "liftOff", share: liftOff / duration },
-      { name: "lifted", share: end / duration },
-      ...(up === 0 ? [] : [{ name: "upright", share: 1 }]),
+      ...(preparedDigits === undefined
+        ? []
+        : [{ name: "grip", share: reach / duration }]),
+      ...(preparedDigits !== undefined && lift === 0
+        ? []
+        : [{ name: "liftOff", share: liftOff / duration }]),
+      {
+        name: "lifted",
+        share:
+          (preparedDigits !== undefined && lift === 0 ? reach : end) / duration,
+      },
+      ...(preparedDigits === undefined && up === 0
+        ? []
+        : [{ name: "upright", share: 1 }]),
     ],
     contacts: [
       // Each foot keeps the contact the entry has it in: a seated body's
@@ -420,12 +507,18 @@ export function planPickUpGrasp(
           1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - end) / up);
         base = rising
           ? raisedAt(raise.share * m, m, resolution, projection)
-          : lowered!.at(m, resolution, projection);
+          : way(m, resolution, projection);
       }
       /*
        * The wrist's transport, lift and optional conveyor displacement.
        */
       function point(at: number): IAutoMovieVector3 {
+        if (carryWrist !== undefined && at > end)
+          return AutoMovieEngineVector3.lerp(
+            wristAtLift,
+            carryWrist,
+            AutoMovieEngineMotionSampling.minimumJerkShare((at - end) / up),
+          );
         const wrist: IAutoMovieVector3 =
           at < reach
             ? transport.wrist(at)
@@ -497,6 +590,13 @@ export function planPickUpGrasp(
     rest,
     span: { start: 0, ready: reach, relax: end, end },
     after: "angles",
+    ...(carryWrist === undefined
+      ? {}
+      : {
+          transports: [
+            { start: end, ready: duration, relax: duration, end: duration },
+          ],
+        }),
   });
 
   if (preparedDigits === undefined) return coursed;

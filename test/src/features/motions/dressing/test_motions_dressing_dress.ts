@@ -25,6 +25,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanDress,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanObject,
@@ -33,7 +34,6 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { dress } from "../../../../../packages/motions/src/dressing/internal/dress";
 import { HumanPropFrame } from "../../../../../packages/motions/src/perform/internal/HumanPropFrame";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -247,7 +247,7 @@ export async function test_motions_dressing_dress(): Promise<void> {
     // 5. Refusal, seed-independent.
     for (const seed of ["unit", "other"]) {
       const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        dress.plan(contextFor(item, seed, {})),
+        AutoMovieMotionHumanDress.dress.plan(contextFor(item, seed, {})),
       );
       TestValidator.predicate(
         `${item}: an empty hand refuses (${seed})`,
@@ -412,7 +412,7 @@ function planItem(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
   try {
-    return dress.plan(context);
+    return AutoMovieMotionHumanDress.dress.plan(context);
   } catch (error) {
     throw new Error(`The stock ${context.params.item} dressing did not plan.`, {
       cause: error,

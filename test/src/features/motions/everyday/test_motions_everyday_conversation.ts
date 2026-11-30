@@ -28,6 +28,7 @@ import { vclose } from "../../internal/vclose";
  *   a participant's gaze over authored turns in a group:
  * - `anchored_turns`: either reader replays the isolated turn after earlier
  *   edits.
+ * - Anchored turns derive each random channel as its first glance needs it.
  * - `conversation_share`: `AutoMovieMotionHumanConversation.share` is the share
  *   of a film span the gaze requests spend on a person's face:
  *
@@ -39,6 +40,7 @@ export async function test_motions_everyday_conversation(): Promise<void> {
   part_conversation_gaze.verify();
   part_conversation_group_gaze.verify();
   verifyAnchoredTurns();
+  verifyGlanceStreams();
   part_conversation_share.verify();
 }
 
@@ -110,6 +112,50 @@ function verifyAnchoredTurns(): void {
       "turns.anchor",
     );
   }
+}
+
+/* Fixed draws give the longer turns repeated aversions in each role. */
+function verifyGlanceStreams(): void {
+  const root: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
+    AutoMovieEngineRandom.deriveSeed("glance-channels"),
+  );
+  const channels: string[] = [];
+  const random: IAutoMovieRandom = {
+    ...root,
+    stream: (...ids) => {
+      const turn: IAutoMovieRandom = root.stream(...ids);
+      return {
+        ...turn,
+        stream: (...keys) => {
+          channels.push(`${ids[2]}:${keys[0]}`);
+          return { ...turn.stream(...keys), float: () => 0.5 };
+        },
+      };
+    },
+  };
+  AutoMovieMotionHumanConversation.gaze({
+    subject: "a",
+    partner: "b",
+    eyes: 1.6,
+    random,
+    turns: [
+      { speaker: "b", from: 0, to: 1, anchor: "brief" },
+      { speaker: "b", from: 1, to: 13, anchor: "listener" },
+      { speaker: "a", from: 13, to: 25, anchor: "speaker" },
+    ],
+  });
+  TestValidator.equals(
+    "each sampled channel is derived once per turn",
+    channels,
+    [
+      "brief:duration",
+      "listener:duration",
+      "listener:side",
+      "speaker:duration",
+      "speaker:direction",
+      "speaker:side",
+    ],
+  );
 }
 
 namespace part_conversation_gaze {

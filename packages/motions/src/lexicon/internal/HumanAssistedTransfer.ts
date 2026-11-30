@@ -40,7 +40,8 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
  * the second seat, each new support bearing before the old one lets go. Its
  * hand reaches the stated clasp point and stays there from `clasped` to
  * `destinationSupported` (`AutoMovieMotionHumanReach.arm`), and the helper's
- * hand grips that palm where it is at every second
+ * hand grips that palm where it is at every second, with the palms opposed
+ * and the helper free to turn within the plane of the clasp
  * (`AutoMovieMotionHumanGrip.on`). The paired measurements of Riccoboni et
  * al. (2021, https://pubmed.ncbi.nlm.nih.gov/33070065/) observe the helper
  * and the occupant separately over the same motion, as these two roles do.
@@ -122,6 +123,10 @@ function act(
           phases,
           target: { type: "site", entity: params.partner, site: palm },
           side,
+          freedom: {
+            type: "slab",
+            normal: context.body.surfaces.sockets[palm].normal,
+          },
           at: "stand",
           release: "release",
           back: "end",

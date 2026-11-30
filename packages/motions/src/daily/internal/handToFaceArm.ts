@@ -32,11 +32,6 @@ export function handToFaceArm(
   const lay: IAutoMovieMotionHumanTouch.ITouch["lay"] = props.upright
     ? "upright"
     : "tangent";
-  const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    body,
-    atFace,
-    side,
-  );
 
   // The place at the face and, for a held vessel, where it is held while
   // the drinker drinks: each read once, since over a carrier a read
@@ -59,7 +54,7 @@ export function handToFaceArm(
           side,
           effector,
           at,
-          hang,
+          AutoMovieMotionHumanBend.hang(body, atFace, side),
           drinking(),
         )
       : undefined);
@@ -114,27 +109,7 @@ export function handToFaceArm(
         )
       : tipped.goal;
   const reference: IAutoMovieMotionHumanHandToFaceArm.IArm["reference"] =
-    tipped === undefined
-      ? AutoMovieMotionHumanTouchLaid.laid(
-          body,
-          atFace,
-          side,
-          effector,
-          at,
-          tangent,
-          bend,
-          lay,
-          facing,
-          undefined,
-          undefined,
-          vessel?.lean,
-        )
-      : AutoMovieMotionHumanTouchLaid.reference(
-          body,
-          atFace,
-          side,
-          tipped.goal,
-        );
+    AutoMovieMotionHumanTouchLaid.reference(body, atFace, side, goal);
   return {
     lay,
     bend,

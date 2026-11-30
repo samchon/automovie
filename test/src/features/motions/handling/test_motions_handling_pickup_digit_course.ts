@@ -28,12 +28,12 @@ const ERROR = 0.001;
 const CONTACT = 0.002;
 
 /**
- * Check an embedded power grip across the actual approach, loaded lift and
- * later seeks.
+ * Check an embedded power grip across the actual approach, loaded lift,
+ * transport to carry and later seeks.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines displayed digit approach, closure, five contact witnesses, stable held offset and replay for a staged bottle pickup.
  * @evidence contracts/development/testing.md#behavioral-verification Composes actual playback for three stored rigs and two seeds, reads 481 approach samples and tests grip, loaded lift and fresh out-of-order playback.
- * @evidence contracts/development/testing.md#independent-expectations The 81 mm opening peaks in [0.6, 0.7]. Independent capsule distance bounds penetration and contact at all five fingers, and the hand-local bottle offset stays within 1 mm during lift.
+ * @evidence contracts/development/testing.md#independent-expectations The 81 mm opening peaks in [0.6, 0.7]. Independent capsule distance bounds penetration and contact at all five fingers. The hand-local bottle offset stays within 1 mm during lift and carry, which brings the bottle in after the lift.
  */
 export function test_motions_handling_pickup_digit_course(): void {
   for (const population of ["f-small", "m-average", "m-tall"]) {
@@ -72,6 +72,22 @@ export function test_motions_handling_pickup_digit_course(): void {
       const close = FamilyCaseKit.event(take, "gripClosed", SUBJECT);
       const lift = FamilyCaseKit.event(take, "liftOff", SUBJECT);
       const end = FamilyCaseKit.event(take, "lifted", SUBJECT);
+      const upright = FamilyCaseKit.event(take, "upright", SUBJECT);
+      TestValidator.equals(
+        `${name} grip names the closure`,
+        FamilyCaseKit.event(take, "grip", SUBJECT),
+        close,
+      );
+      // The performer stands at the origin. Carry brings the bottle closer
+      // across the floor, both inward from the side and back toward the body.
+      const raised = take.prop("bottle", end).position;
+      const carried = take.prop("bottle", upright).position;
+      TestValidator.predicate(
+        `${name} carry brings in the lifted bottle`,
+        end < upright &&
+          Math.hypot(carried.x, carried.z) <
+            Math.hypot(raised.x, raised.z) - 0.05,
+      );
       const aperture = HumanGrip.prepareAperture(body, "right");
       const samples = Array.from({ length: SWEEP + 1 }, (_, i) => {
         const time = (i * close) / SWEEP;
@@ -116,7 +132,7 @@ export function test_motions_handling_pickup_digit_course(): void {
       }
       const held = offset(lift);
       for (let k = 0; k <= 24; ++k) {
-        const time = lift + ((end - lift) * k) / 24;
+        const time = lift + ((upright - lift) * k) / 24;
         TestValidator.predicate(
           `${name} held bottle`,
           AutoMovieEngineVector3.distance(held, offset(time)) <= ERROR,
@@ -124,6 +140,7 @@ export function test_motions_handling_pickup_digit_course(): void {
       }
       const fresh = new AutoMovieMotionHumanPerformance(input);
       for (const time of [
+        upright,
         end,
         close * 0.94,
         lift,

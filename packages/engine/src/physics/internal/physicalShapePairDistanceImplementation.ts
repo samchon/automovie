@@ -12,7 +12,7 @@ import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEngine
 import "../internal/physicalHullEdges";
 import { PhysicalShapePairDistanceImplementationData } from "./PhysicalShapePairDistanceImplementationData";
 import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
-import "./physicalShapeHull";
+import { physicalShapeHull } from "./physicalShapeHull";
 import { physicalShapeQueryImplementation } from "./physicalShapeQueryImplementation";
 
 /*
@@ -54,6 +54,29 @@ function physicalShapePairDistance(
   poseB: IAutoMovieRigidTransform,
   shapeB: IAutoMoviePhysicalShape,
 ): number {
+  let hulls:
+    | Map<IAutoMoviePhysicalShape.IHull, IAutoMoviePhysicalShape.IHull>
+    | undefined;
+  function bound(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
+    // As in GodotConvexPolygonShape3D::_setup, one built hull supplies
+    // the fixed support data. Both wire passes share it for this pair.
+    if (shape.kind !== "hull" || shape.hull !== undefined) return shape;
+    hulls ??= new Map();
+    const previous: IAutoMoviePhysicalShape.IHull | undefined =
+      hulls.get(shape);
+    if (previous !== undefined) return previous;
+    const prepared: IAutoMoviePhysicalShape.IHull = {
+      kind: "hull",
+      id: shape.id,
+      material: shape.material,
+      transform: shape.transform,
+      points: shape.points,
+    };
+    prepared.hull = physicalShapeHull(prepared);
+    hulls.set(shape, prepared);
+    return prepared;
+  }
+
   let least: number = Infinity;
   for (const [pose, shape, otherPose, other] of [
     [poseA, shapeA, poseB, shapeB],
@@ -85,7 +108,7 @@ function physicalShapePairDistance(
       return point;
     }
     const frame: AutoMovieEnginePhysicsPairDistanceTypes.IWires =
-      physicalShapePairDistanceWires(shape);
+      physicalShapePairDistanceWires(bound(shape));
 
     // The other shape lies inside the sphere about its bounds, so a wire is
     // no nearer it than the wire is to that sphere, inside the shape or out:
@@ -109,7 +132,10 @@ function physicalShapePairDistance(
         least
       )
         continue;
-      distance ??= physicalShapeQueryImplementation.prepare(otherPose, other);
+      distance ??= physicalShapeQueryImplementation.prepare(
+        otherPose,
+        bound(other),
+      );
       least = Math.min(least, distance(from, to) - frame.radius);
     }
   }

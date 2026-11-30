@@ -22,6 +22,41 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
+import { planPickUpGrasp } from "./planPickUpGrasp";
+
+const authoredPickUp = AutoMovieMotionHumanAuthoring.law({
+  name: "pickUp",
+  // Over a carrier, as a seated rider takes a revolver from its holster,
+  // it claims only the reaching arm and its hand.
+  overlay: true,
+  interrupts: {
+    stand: [
+      {
+        window: { start: 0, end: "gripClosed" },
+        kind: "inertialize",
+        entry: 0,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
+      },
+      {
+        window: { start: "lifted", end: 1 },
+        kind: "inertialize",
+        entry: 0,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
+        keep: ["grip"],
+      },
+    ],
+    walk: [
+      {
+        window: { start: "lifted", end: 1 },
+        kind: "inertialize",
+        entry: 0,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
+        keep: ["grip"],
+      },
+    ],
+  },
+  plan: planPickUp,
+});
 
 /*
  * Reaching for a prop's grip, grasping it, lifting it clear and bringing it in
@@ -54,39 +89,11 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * reach.
  */
 export const pickUp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPickUp.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "pickUp",
-    // Over a carrier, as a seated rider takes a revolver from its holster,
-    // it claims only the reaching arm and its hand.
-    overlay: true,
-    interrupts: {
-      stand: [
-        {
-          window: { start: 0, end: "gripClosed" },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        },
-        {
-          window: { start: "lifted", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("deliberate"),
-          keep: ["grip"],
-        },
-      ],
-      walk: [
-        {
-          window: { start: "lifted", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("deliberate"),
-          keep: ["grip"],
-        },
-      ],
-    },
-    plan: planPickUp,
-  });
+  {
+    ...authoredPickUp,
+    plan: (context) =>
+      planPickUpGrasp.calibrated(context) ?? authoredPickUp.plan(context),
+  };
 
 function planPickUp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
