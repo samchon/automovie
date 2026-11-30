@@ -7,8 +7,8 @@
     "automovie": "lib/bin.js"
   },
   "scripts": {
-    "build": "rimraf lib && ttsc && node -e \"require('node:fs').copyFileSync('../../README.md', 'README.md')\"",
-    "prepack": "node ../../scripts/copy-package-notices.mjs",
+    "build": "rimraf lib && ttsc",
+    "prepack": "node ../../scripts/copy-package-files.ts",
     "start": "ttsx src/bin.ts",
     "evidence": "evidence"
   },
@@ -64,12 +64,16 @@
   },
   "peerDependencies": {
     "@automovie/render": "workspace:^",
+    "esbuild": "catalog:vite",
     "ffmpeg-static": "catalog:media",
     "playwright-core": "catalog:media",
     "vite": "catalog:vite"
   },
   "peerDependenciesMeta": {
     "@automovie/render": {
+      "optional": true
+    },
+    "esbuild": {
       "optional": true
     },
     "ffmpeg-static": {
@@ -87,6 +91,7 @@
     "@automovie/render": "workspace:^",
     "@ttsc/evidence": "catalog:samchon",
     "@types/node": "catalog:utils",
+    "esbuild": "catalog:vite",
     "rimraf": "catalog:utils",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",

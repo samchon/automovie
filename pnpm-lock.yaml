@@ -504,6 +504,9 @@ importers:
       '@wrtnlabs/evidence':
         specifier: catalog:samchon
         version: 0.11.1(ttsc@0.38.3(typescript@7.0.2))
+      esbuild:
+        specifier: catalog:vite
+        version: 0.21.5
       rimraf:
         specifier: catalog:utils
         version: 6.1.3

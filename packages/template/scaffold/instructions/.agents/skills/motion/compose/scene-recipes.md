@@ -12,6 +12,4 @@ The giver releases at the played `release` event after the receiver's grip close
 
 For a withdrawn offer, set `outcome: "withdraw"`. The mug stays with the giver and the receiver's hand stays empty. Keep the transfer pending when the receiver or the receiving grip is unavailable. Confirm reach, hand ownership and visibility again when a body, support, prop or camera changes.
 
-The repository's [installed passage rehearsal](https://github.com/samchon/automovie/blob/master/experimental/e2e-template/installedPassageFilm.ts) runs this recipe in a generated production against packages packed from the same commit. It draws both performers and the mug from one performance and measures the receiving grip.
-
 Choose the entrance and exit under passage judgment. Use the [law route](../laws/authoring.md) when the beat requires mechanics that the installed actions cannot express.

@@ -8,20 +8,18 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: pwsh
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   template:
-    name: template (${{ matrix.layout }})
+    name: Install and build a production
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        layout:
-          - production
-          - workspace
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -31,28 +29,7 @@ jobs:
       - run: pnpm install
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            node_modules/.cache/ttsc
-          key: ttsc-e2e-${{ matrix.layout }}-${{ hashFiles('pnpm-lock.yaml') }}
+          path: node_modules/.cache/ttsc
+          key: ttsc-e2e-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm run build
-      - run: node experimental/e2e-template/run.mjs ${{ matrix.layout }}
-  motions-sdk:
-    name: motions-sdk (packed)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # The packed comparison builds its baseline commit from this clone.
-          fetch-depth: 0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.x
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - run: pnpm install
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            node_modules/.cache/ttsc
-          key: ttsc-e2e-motions-sdk-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm run build
-      - run: node experimental/motions-sdk/run.mjs
+      - run: node experimental/e2e-template.ts

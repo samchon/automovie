@@ -8,7 +8,7 @@ Keep `AutoMovieCliCommand.readArguments`, its JSDoc and the [CLI reference](../.
 
 Keep `@automovie/render`, `playwright-core`, `ffmpeg-static` and `vite` as optional peers. `run` returns 0 or 1. The executable sets `process.exitCode`.
 
-Edit the root `README.md`. The CLI build copies it into this package.
+Edit the root `README.md`. Packaging copies it into this package.
 
 ## Verify
 

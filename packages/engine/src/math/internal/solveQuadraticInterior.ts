@@ -4,10 +4,9 @@
  *
  * Modified for AutoMovie: TypeScript specialization for diagonal PSD QPs
  * with zero/nonnegative cones and engine-owned numerical workspaces.
- * Adapted from Clarabel.rs 0.11.1, revision
- * 25540f559592068d0c8a80e46ded1b21760212a1.
+ * Adapted from Clarabel.rs 0.11.1.
  * Original source: src/solver/core/solver.rs; src/solver/implementations/default/variables.rs; src/solver/implementations/default/info.rs
- * License and provenance: see THIRD_PARTY_NOTICES.md, Clarabel entry.
+ * Apache License text: createQuadraticFactor.ts in this directory.
  */
 import type {
   IAutoMovieCreateQuadraticFactor,

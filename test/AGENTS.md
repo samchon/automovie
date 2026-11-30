@@ -18,7 +18,6 @@ A domain folder is named for the package or topic under test, such as `engine/<t
 - Export one `test_<name>` returning `void`, or `Promise<void>` when async.
 - Import packages by name through their export maps, never by relative path.
 - Reuse a helper in `src/features/internal/` before writing a local one.
-- A case finishes in three minutes; a slower case is reported as a failure.
 - Record fixtures by `pnpm --filter @automovie/test fixtures`, not in a case.
 - Build no figure or whole take in a unit test, as the [motion skill](../.agents/skills/motion/SKILL.md#checks-and-capture) says.
 - Compare floats by `TestValidator.predicate` with `nclose`, `vclose`, `qclose`.

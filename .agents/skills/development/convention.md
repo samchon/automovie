@@ -41,7 +41,7 @@ An empty three.js `Box3`, for example, holds infinite bounds by design. Branch a
 
 Each algorithm has one owner, so search for it before writing a helper.
 
-Port each algorithm whole from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source. Invent none, and copy no source under any other license. Cite the source as an upstream reference. Add each Apache-2.0 port to `THIRD_PARTY_NOTICES.md` in the same change.
+Port each algorithm whole from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source. Invent none, and copy no source under any other license. Keep the upstream reference and required attribution with the adapted source.
 
 ## Comments
 

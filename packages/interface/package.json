@@ -5,7 +5,7 @@
   "main": "src/index.ts",
   "scripts": {
     "build": "rimraf lib && ttsc",
-    "prepack": "node ../../scripts/copy-package-notices.mjs",
+    "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"
   },
   "keywords": [
