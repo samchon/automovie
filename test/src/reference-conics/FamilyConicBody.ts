@@ -2518,7 +2518,10 @@ export namespace FamilyConicBody {
           });
           // A plate is read only off a piece closed across its root: a free loop (the lobule's free edge, the helix's top over the head) has
           // no cranial face, and the plate ends where the pieces do.
-          const read: C.P[] | null = section === null ? null : part.plate === undefined ? section.points : section.kind === "excursion" ? X.plate(section.points, part.plate.thickness, part.plate.into, typeof part.plate.deepest === "number" ? part.plate.deepest : part.plate.deepest(s), part.plate.rim ?? 0) : null;
+          // A part with its own clip (the crus beside the plate) keeps only its side of it, as a skin-read part does; the plate is narrowed
+          // by its own reading (`X.plate`) instead. Returned before the clip, a part's excursion sections held the plate's front and the
+          // concha's wall beside the crus, and its clip changed nothing.
+          const read: C.P[] | null = section === null ? null : part.plate === undefined ? (part.clip === undefined ? section.points : without(section.points, frame, part.clip)) : section.kind === "excursion" ? X.plate(section.points, part.plate.thickness, part.plate.into, typeof part.plate.deepest === "number" ? part.plate.deepest : part.plate.deepest(s), part.plate.rim ?? 0) : null;
           if (read === null || part.roll === undefined) return read;
           const angle: number = AutoMovieEngineNaturalSpline.evaluate(AutoMovieEngineNaturalSpline.create(part.roll.knots, part.roll.values), s);
           const [c, n]: [number, number] = [Math.cos(angle), Math.sin(angle)];
