@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -21,9 +20,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { support } from "../../compose/locomotion/support";
 import { supportContact } from "../../compose/locomotion/supportContact";
-import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -58,32 +57,24 @@ export function HumanCrutchWalkPlan(
     const subject: string = side === "left" ? params.left : params.right;
     const read: ReturnType<typeof context.prop> = context.prop(subject);
     const start: IAutoMovieRigidTransform = read.frame(context.start);
-    const affordances: readonly IAutoMovieAffordance[] =
-      read.prop.affordances ?? [];
-    const grip: IAutoMovieAffordance | undefined = affordances.find(
-      (a: IAutoMovieAffordance): boolean => a.id === "grip",
+    const { grip, tip }: crutchWalkCourse.ISites = crutchWalkCourse.stagedSites(
+      side,
+      subject,
+      start,
+      read.prop.affordances ?? [],
+      ground,
     );
-    const tip: IAutoMovieAffordance | undefined = affordances.find(
-      (a: IAutoMovieAffordance): boolean => a.id === "tip",
+    const moves: crutchWalkCourse.IAdvance[] = crutchWalkCourse.advances(
+      start,
+      params,
+      timing,
+      tip,
     );
-    if (grip === undefined || tip === undefined)
-      return crutchWalkCourse.refuse(
-        side,
-        subject,
-        "a crutch declares a grip and a tip",
-      );
-    const localTip: IAutoMovieVector3 = tip.frame.translation;
-    if (Math.abs(crutchWalkCourse.tipAt(start, localTip).y - ground) > FLOOR)
-      return crutchWalkCourse.refuse(
-        side,
-        subject,
-        "the crutch does not start on its tip on the floor",
-      );
     return {
       start,
-      grip: grip.frame.translation,
-      tip: localTip,
-      moves: crutchWalkCourse.advances(start, params, timing, localTip),
+      tip,
+      moves,
+      gripOffset: crutchWalkCourse.prepareGripOffset(moves, grip),
     };
   }
   const crutches: Record<AutoMovieHumanSide, ICrutch> = {
@@ -119,14 +110,8 @@ export function HumanCrutchWalkPlan(
   // Ground targets constrain the horizontal toe position. On a raised floor
   // the fitted target is the toe joint, at its displayed offset above the sole.
   const initial: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: {
-      ...toesAtEntry[0]!,
-      y: ground <= HumanFoot.BEARING ? 0 : toesAtEntry[0]!.y,
-    },
-    right: {
-      ...toesAtEntry[1]!,
-      y: ground <= HumanFoot.BEARING ? 0 : toesAtEntry[1]!.y,
-    },
+    left: crutchWalkCourse.footOnFloor(toesAtEntry[0]!, ground),
+    right: crutchWalkCourse.footOnFloor(toesAtEntry[1]!, ground),
   };
   function tipAt(side: AutoMovieHumanSide, seconds: number): IAutoMovieVector3 {
     return crutchWalkCourse.tipAt(
@@ -307,44 +292,6 @@ export function HumanCrutchWalkPlan(
   // that key; between the keys of an advance the crutch rises over its own
   // lift, so each hand is carried by the grip's offset from the support's
   // minimum-jerk chord (the same share the advance blends by).
-  function gripAt(
-    side: AutoMovieHumanSide,
-    seconds: number,
-  ): IAutoMovieVector3 {
-    const frame: IAutoMovieRigidTransform = crutchWalkCourse.frameAt(
-      crutches[side].moves,
-      crutches[side].start,
-      seconds,
-    );
-    return AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        crutches[side].grip,
-      ),
-    );
-  }
-  const offset =
-    (seconds: number): ((side: AutoMovieHumanSide) => IAutoMovieVector3) =>
-    (side: AutoMovieHumanSide): IAutoMovieVector3 => {
-      const move: crutchWalkCourse.IAdvance | undefined = crutches[
-        side
-      ].moves.find(
-        (m: crutchWalkCourse.IAdvance): boolean =>
-          seconds > m.from && seconds < m.to,
-      );
-      if (move === undefined) return STILL;
-      return AutoMovieEngineVector3.subtract(
-        gripAt(side, seconds),
-        AutoMovieEngineVector3.lerp(
-          gripAt(side, move.from),
-          gripAt(side, move.to),
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (seconds - move.from) / (move.to - move.from),
-          ),
-        ),
-      );
-    };
   const carried: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds,
     channels,
@@ -353,31 +300,27 @@ export function HumanCrutchWalkPlan(
   ): IAutoMovieMotionHumanPosture =>
     carryCrutchHands(
       plan.posture(seconds, channels, resolution, projection),
-      offset(seconds),
+      (side: AutoMovieHumanSide): IAutoMovieVector3 =>
+        crutches[side].gripOffset(seconds),
     );
 
   // A three-point gait holds the injured leg off the floor once the hands
   // bear, held by the end of the first advance (`crutchHeldLeg`).
-  const hold: ReturnType<typeof crutchHeldLeg> = crutchHeldLeg({
-    body,
-    side: injured,
-    lifted: timing.ready,
-    held: timing.stations[0]!.plant,
-    hip: HELD.hip,
-    knee: HELD.knee,
-    read: (seconds: number): IAutoMovieMotionHumanPosture =>
-      plan.posture(seconds),
-  });
-  const posture: IAutoMovieMotionHumanActionPlan["posture"] =
-    pattern !== "threePoint"
-      ? carried
-      : (
-          seconds,
-          channels,
-          resolution,
-          projection,
-        ): IAutoMovieMotionHumanPosture =>
-          hold(carried(seconds, channels, resolution, projection), seconds);
+  let posture: IAutoMovieMotionHumanActionPlan["posture"] = carried;
+  if (pattern === "threePoint") {
+    const hold: ReturnType<typeof crutchHeldLeg> = crutchHeldLeg({
+      body,
+      side: injured,
+      lifted: timing.ready,
+      held: timing.stations[0]!.plant,
+      hip: HELD.hip,
+      knee: HELD.knee,
+      read: (seconds: number): IAutoMovieMotionHumanPosture =>
+        plan.posture(seconds),
+    });
+    posture = (seconds, channels, resolution, projection) =>
+      hold(carried(seconds, channels, resolution, projection), seconds);
+  }
   // The feet bear where their planned toes stand still on the floor
   // (`HumanContactWindow.fromPath`), on the support each stance names.
   // Each toe joint stands at least as high as it bears on the floor at
@@ -435,10 +378,6 @@ export function HumanCrutchWalkPlan(
 }
 
 /*
- * How far a staged crutch tip may stand off the floor, metres.
- */
-const FLOOR: number = 0.01;
-/*
  * How far a swung-through foot lands past the crutch tips, metres: 12 inches,
  * "Land on your good foot, about 12 inches in front of the crutches" (UMass
  * Memorial Health, "Discharge Instructions: Using Crutches
@@ -474,11 +413,6 @@ const PAD: number = 0.05;
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
- * No offset: a planted crutch's grip lies on the support course.
- */
-const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-/*
  * One staged crutch with its own contact points and prepared advances.
  */
 interface ICrutch {
@@ -486,11 +420,6 @@ interface ICrutch {
    * The staged frame at the action's start.
    */
   start: IAutoMovieRigidTransform;
-
-  /*
-   * The grip's place in the crutch's frame, metres.
-   */
-  grip: IAutoMovieVector3;
 
   /*
    * The tip's place in the crutch's frame, metres.
@@ -501,4 +430,7 @@ interface ICrutch {
    * Its advances over the walk.
    */
   moves: crutchWalkCourse.IAdvance[];
+
+  /* The grip displacement from its support chord at the requested second. */
+  gripOffset: (seconds: number) => IAutoMovieVector3;
 }

@@ -4,6 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanCrutchWalk,
   IAutoMovieQuaternion,
@@ -12,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanFoot } from "../../posture/internal/HumanFoot";
 
 /*
  * The crutch walk's clock and each crutch's course over its stations, shared by
@@ -183,10 +186,46 @@ export namespace crutchWalkCourse {
   ): IAutoMovieVector3 {
     return localTip === undefined
       ? frame.position
-      : AutoMovieEngineVector3.add(
-          frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, localTip),
-        );
+      : placePoint(frame, localTip);
+  }
+
+  /* A crutch's declared points in its own frame. */
+  export interface ISites {
+    grip: IAutoMovieVector3;
+    tip: IAutoMovieVector3;
+  }
+
+  /* Read the sites of a crutch whose named tip stands on the entered floor. */
+  export function stagedSites(
+    side: AutoMovieHumanSide,
+    subject: string,
+    start: IAutoMovieRigidTransform,
+    affordances: readonly IAutoMovieAffordance[],
+    ground: number,
+  ): ISites {
+    const grip: IAutoMovieAffordance | undefined = affordances.find(
+      (site: IAutoMovieAffordance): boolean => site.id === "grip",
+    );
+    const tip: IAutoMovieAffordance | undefined = affordances.find(
+      (site: IAutoMovieAffordance): boolean => site.id === "tip",
+    );
+    if (grip === undefined || tip === undefined)
+      return refuse(side, subject, "a crutch declares a grip and a tip");
+    if (Math.abs(tipAt(start, tip.frame.translation).y - ground) > FLOOR)
+      return refuse(
+        side,
+        subject,
+        "the crutch does not start on its tip on the floor",
+      );
+    return { grip: grip.frame.translation, tip: tip.frame.translation };
+  }
+
+  /* A raised floor fits the toe joint at its displayed height above the sole. */
+  export function footOnFloor(
+    toe: IAutoMovieVector3,
+    ground: number,
+  ): IAutoMovieVector3 {
+    return { ...toe, y: ground <= HumanFoot.BEARING ? 0 : toe.y };
   }
 
   /*
@@ -260,35 +299,90 @@ export namespace crutchWalkCourse {
       if (seconds <= move.from) return stable;
       if (seconds < move.to) {
         const share: number = (seconds - move.from) / (move.to - move.from);
-        const blend: number =
-          AutoMovieEngineMotionSampling.minimumJerkShare(share);
-        const position: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-          move.floor[0].position,
-          move.floor[1].position,
-          blend,
+        return advancing(
+          move,
+          share,
+          AutoMovieEngineMotionSampling.minimumJerkShare(share),
         );
-        return {
-          position: {
-            ...position,
-            y:
-              position.y +
-              LIFT *
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  2 * Math.min(share, 1 - share),
-                ),
-          },
-          rotation: AutoMovieEngineQuaternion.slerp(
-            move.floor[0].rotation,
-            move.floor[1].rotation,
-            blend,
-          ),
-        };
       }
       stable = move.floor[1];
     }
     return stable;
   }
+
+  /* Prepare the grip chords so a hand samples only the active crutch frame. */
+  export function prepareGripOffset(
+    moves: readonly IAdvance[],
+    grip: IAutoMovieVector3,
+  ): (seconds: number) => IAutoMovieVector3 {
+    const chords: Array<readonly [IAutoMovieVector3, IAutoMovieVector3]> =
+      moves.map(
+        (move: IAdvance): readonly [IAutoMovieVector3, IAutoMovieVector3] => [
+          placePoint(move.floor[0], grip),
+          placePoint(move.floor[1], grip),
+        ],
+      );
+    return (seconds: number): IAutoMovieVector3 => {
+      const index: number = moves.findIndex(
+        (move: IAdvance): boolean => seconds > move.from && seconds < move.to,
+      );
+      if (index < 0) return STILL;
+      const move: IAdvance = moves[index]!;
+      const share: number = (seconds - move.from) / (move.to - move.from);
+      const blend: number =
+        AutoMovieEngineMotionSampling.minimumJerkShare(share);
+      return AutoMovieEngineVector3.subtract(
+        placePoint(advancing(move, share, blend), grip),
+        AutoMovieEngineVector3.lerp(...chords[index]!, blend),
+      );
+    };
+  }
 }
+
+/* The shared frame between the two planted poses of one advance. */
+function advancing(
+  move: crutchWalkCourse.IAdvance,
+  share: number,
+  blend: number,
+): IAutoMovieRigidTransform {
+  const position: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    move.floor[0].position,
+    move.floor[1].position,
+    blend,
+  );
+  return {
+    position: {
+      ...position,
+      y:
+        position.y +
+        crutchWalkCourse.LIFT *
+          AutoMovieEngineMotionSampling.minimumJerkShare(
+            2 * Math.min(share, 1 - share),
+          ),
+    },
+    rotation: AutoMovieEngineQuaternion.slerp(
+      move.floor[0].rotation,
+      move.floor[1].rotation,
+      blend,
+    ),
+  };
+}
+
+function placePoint(
+  frame: IAutoMovieRigidTransform,
+  point: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
+    frame.position,
+    AutoMovieEngineQuaternion.rotateVector(frame.rotation, point),
+  );
+}
+
+/* How far a staged crutch tip may stand off the floor, metres. */
+const FLOOR: number = 0.01;
+
+/* A planted grip is already on its support chord. */
+const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /*
  * World vertical.
