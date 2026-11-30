@@ -3,12 +3,86 @@ import {
   type IAutoMoviePlanProductionRenderJobProps,
   type IAutoMovieProductionRenderJobPlan,
 } from "@automovie/interface";
+import * as THREE from "three";
 
+import type { AutoMovieRenderDrawSubjects } from "../draw/AutoMovieRenderDrawSubjects";
+import type { IAutoMovieRenderDrawSubject } from "../draw/IAutoMovieRenderDrawSubject";
+import type { IAutoMovieRenderFilm } from "./IAutoMovieRenderFilm";
+import type { IAutoMovieRenderFilmProduction } from "./IAutoMovieRenderFilmProduction";
+import { createFilmSubject } from "./internal/createFilmSubject";
 import { planProductionRenderJob as planProductionRenderJobImplementation } from "./internal/planProductionRenderJob";
 import { productionVisualDeliveryOccurrence as productionVisualDeliveryOccurrenceImplementation } from "./internal/productionVisualDeliveryOccurrence";
 
 /** Public operations for Auto Movie Render Film. */
 export namespace AutoMovieRenderFilm {
+  /**
+   * Wrap a named film for playback, capture and delivery through the same draw
+   * subject. Each mount owns a fresh scene. Placement and film readers share
+   * the film's closed time interval, and shot placement keeps the original
+   * shot-local second. When supplied, `readVerdicts` reads a mounted human
+   * performance once across capture and delivery samples.
+   */
+  export function subject<VerdictSource>(
+    name: string,
+    film: IAutoMovieRenderFilm<VerdictSource>,
+    readVerdicts?: (
+      source: VerdictSource,
+    ) => IAutoMovieRenderFilmProduction.IVerdicts,
+  ): IAutoMovieRenderDrawSubject {
+    return createFilmSubject(name, film, readVerdicts);
+  }
+
+  /**
+   * Build the subject factory a production's `src/subjects.ts` exports. Each
+   * key selects that film in any host. The optional verdict reader applies to
+   * every film that supplies a human performance.
+   */
+  export function subjects<VerdictSource>(
+    films: Readonly<Record<string, IAutoMovieRenderFilm<VerdictSource>>>,
+    readVerdicts?: (
+      source: VerdictSource,
+    ) => IAutoMovieRenderFilmProduction.IVerdicts,
+  ): AutoMovieRenderDrawSubjects {
+    return (): Readonly<Record<string, IAutoMovieRenderDrawSubject>> =>
+      Object.fromEntries(
+        Object.entries(films).map(
+          ([name, film]: [string, IAutoMovieRenderFilm<VerdictSource>]): [
+            string,
+            IAutoMovieRenderDrawSubject,
+          ] => [name, subject(name, film, readVerdicts)],
+        ),
+      );
+  }
+
+  /** A film with no scene objects and a neutral background and camera. */
+  export function empty(
+    timing: Omit<IAutoMovieRenderFilm, "create">,
+  ): IAutoMovieRenderFilm {
+    return {
+      ...timing,
+      create: async (): Promise<IAutoMovieRenderFilmProduction> => {
+        const scene: THREE.Scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x17202c);
+        const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+          45,
+          (timing.width ?? 1280) / (timing.height ?? 720),
+          0.1,
+          100,
+        );
+        camera.position.set(0, 1.5, 5);
+        camera.lookAt(0, 1, 0);
+        return {
+          scene,
+          camera,
+          seek: (): void => scene.updateMatrixWorld(true),
+          dispose: (): void => {
+            scene.clear();
+          },
+        };
+      },
+    };
+  }
+
   /** Name one timeline segment occurrence for visual delivery identity. */
   export function productionVisualDeliveryOccurrence(
     segment: IAutoMovieFilmTimeline["segments"][number],

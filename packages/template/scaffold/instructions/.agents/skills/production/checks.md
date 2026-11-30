@@ -1,6 +1,6 @@
 # Production checks
 
-Before drafting, define verifiable phase and delivery criteria. Register the subject and named checks in `src/executable/check.ts`. State each check's expectation, scope and evidence. List required IDs under `required[stage]`.
+Before drafting, define verifiable phase and delivery criteria. Create `src/executable/check.ts` with a default export of the subject's typed `IAutoMovieProductionCheck` targets from `@automovie/interface`. State each check's expectation, scope and evidence. List required IDs under `required[stage]`.
 
 ## First witness
 

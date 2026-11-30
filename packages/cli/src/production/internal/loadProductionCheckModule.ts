@@ -2,7 +2,7 @@ import { importProductionCheckEntry } from "#production-check-entry";
 import { AutoMovieEngineText } from "@automovie/engine";
 import type { IAutoMovieProductionCheck } from "@automovie/interface";
 import { createHash } from "node:crypto";
-import { readFileSync, realpathSync, statSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import {
   type LoadHookSync,
   type ResolveHookSync,
@@ -13,9 +13,9 @@ import {
 import * as path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { readErrorCode } from "../../file/internal/readErrorCode";
 import { createProductionCheckInputScope } from "./createProductionCheckInputScope";
 import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
+import { resolveProductionImport } from "./resolveProductionImport";
 
 /*
  * Load check definitions and bind their local sources to the bytes Node loaded.
@@ -84,7 +84,7 @@ export async function loadProductionCheckModule(
       parent === undefined ? undefined : edges.get(parent);
     const result: ReturnType<ResolveHookSync> =
       children !== undefined && parent !== undefined
-        ? resolveProjectImport(directory, parent, specifier, context, next)
+        ? resolveProductionImport(directory, parent, specifier, context, next)
         : next(specifier, context);
     if (children !== undefined || specifier === entryUrl) {
       const filename: string | undefined = fromUrl(result.url);
@@ -250,43 +250,6 @@ function isInstalledPackageFile(
     );
   } catch {
     return false;
-  }
-}
-
-function resolveProjectImport(
-  root: string,
-  parent: string,
-  specifier: string,
-  context: Parameters<ResolveHookSync>[1],
-  next: Parameters<ResolveHookSync>[2],
-): ReturnType<ResolveHookSync> {
-  try {
-    return next(specifier, context);
-  } catch (error) {
-    const code: unknown = readErrorCode(error);
-    if (
-      (code !== "ERR_MODULE_NOT_FOUND" &&
-        code !== "MODULE_NOT_FOUND" &&
-        code !== "ERR_UNSUPPORTED_DIR_IMPORT") ||
-      (!specifier.startsWith("./") && !specifier.startsWith("../")) ||
-      path.extname(specifier) !== "" ||
-      /[?#\\]/u.test(specifier) ||
-      !isProductionCheckPathWithin(root, parent)
-    )
-      throw error;
-    for (const candidate of [
-      `${specifier}.ts`,
-      `${specifier.replace(/\/$/u, "")}/index.ts`,
-    ]) {
-      const file: string = path.resolve(path.dirname(parent), candidate);
-      if (
-        isProductionCheckPathWithin(root, file) &&
-        statSync(file, { throwIfNoEntry: false })?.isFile() === true &&
-        isProductionCheckPathWithin(root, realpathSync.native(file))
-      )
-        return next(candidate, context);
-    }
-    throw error;
   }
 }
 

@@ -35,6 +35,7 @@ export function readCheckOptions(
 
   return {
     module: parsed.module?.[0] ?? "src/executable/check.ts",
+    explicitModule: parsed.module !== undefined,
     subjects: [...new Set(parsed.subject ?? [])],
     only: [...new Set(parsed.only ?? [])],
     require: parsed.require?.[0] ?? null,
@@ -45,6 +46,7 @@ export function readCheckOptions(
 
 interface IReadCheckOptionsResult {
   module: string;
+  explicitModule: boolean;
   subjects: string[];
   only: string[];
   require: string | null;

@@ -1,5 +1,5 @@
-import { type AutoMovieCommand } from "../AutoMovieCommand";
 import { AutoMovieCliScaffold } from "../../scaffold/AutoMovieCliScaffold";
+import { type AutoMovieCommand } from "../AutoMovieCommand";
 
 /*
  * Resolve one complete CLI request before any scaffold publication begins.
@@ -32,8 +32,12 @@ export function readCommandArguments(
   if (command === "render") return { command: "render", args: [...rest] };
   if (command === "review") return { command: "review", args: [...rest] };
   if (command === "check") return { command: "check", args: [...rest] };
+  if (command === "physics") return { command: "physics", args: [...rest] };
+  if (command === "candidate") return { command: "candidate", args: [...rest] };
+  if (command === "motion-take")
+    return { command: "motion-take", args: [...rest] };
   throw new Error(
-    `Unknown command ${JSON.stringify(command)}; the commands are create, add, capture, inspect, render, review and check (see --help).`,
+    `Unknown command ${JSON.stringify(command)}. See automovie --help.`,
   );
 }
 

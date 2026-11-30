@@ -28,7 +28,7 @@ Actors who use overlapping floors or cross between supports cite the appropriate
 
 ## Shots and films
 
-<!-- @reference `AutoMovieEngineFilm.defineShot` and `AutoMovieEngineFilm.compileDefinedShot` in `@automovie/engine`, `IAutoMovieEngineShotRuntime`'s `frameFormat` in `@automovie/interface`, `AutoMovieRenderFlame.prepare` and `AutoMovieRenderSurfaceGraphic.prepare` in `@automovie/render`, and `IFilmProduction` in `src/IFilmProduction.ts`. -->
+<!-- @reference `AutoMovieEngineFilm.defineShot` and `AutoMovieEngineFilm.compileDefinedShot` in `@automovie/engine`, `IAutoMovieEngineShotRuntime`'s `frameFormat` in `@automovie/interface`, and `AutoMovieRenderFlame.prepare`, `AutoMovieRenderSurfaceGraphic.prepare` and `IAutoMovieRenderFilmProduction` in `@automovie/render`. -->
 
 Supply the place's prepared stage to `AutoMovieEngineFilm.defineShot` and the prepared runtime records to `AutoMovieEngineFilm.compileDefinedShot`.
 
@@ -38,7 +38,7 @@ After building a shot's scene, mount its flames with `AutoMovieRenderFlame.prepa
 
 A feed layer stays empty until the film's `beforeDraw` calls the graphics' `renderFeeds` with the film's `optics`.
 
-Give a film whose `playback` sequence has a transition a `seekShot` member, because every picture inside a transition is refused without it. Its JSDoc in `src/IFilmProduction.ts` sets what it places, which second each member then reads and the seconds it is asked for.
+Give a film whose `playback` sequence has a transition a `seekShot` member, because every picture inside a transition is refused without it. `IAutoMovieRenderFilmProduction` in `@automovie/render` specifies what it places and which clock each member reads.
 
 ## Shared modules
 

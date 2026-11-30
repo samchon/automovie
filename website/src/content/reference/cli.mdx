@@ -4,7 +4,7 @@ title: CLI
 
 # CLI
 
-The `automovie` package provides one command. `create` and `add` install the scaffold; `capture`, `inspect`, `render` and `review` are the hosts that draw, serve, export and record a production.
+The `automovie` package provides the production command. `create` and `add` write the scaffold. `capture`, `inspect`, `render` and `review` draw, serve, export and record a production.
 
 ```text
 npx automovie create <directory> [--workspace] [--name <name>] [--force]
@@ -14,6 +14,9 @@ automovie capture --file <video> [--out <dir>] [<request>]
 automovie inspect --module <file> [--props <json>] [--port <n>] [<request>]
 automovie render --module <file> [--subject <name>] [--props <json>] [--out <dir>] [--backend software|gpu]
 automovie review --url <inspector address> --seconds <s> [--out <dir>]
+automovie physics <input-module.ts> <output.amphys> [maximum-bytes]
+automovie motion-take <save|open|branch> <source-module> <artifact> [output-seconds] [entry] [before|after]
+automovie candidate <open|present|request|complete|rate> [options]
 ```
 
 `automovie --help` prints this usage and `automovie --version` the installed version.
@@ -43,6 +46,14 @@ automovie review --url <inspector address> --seconds <s> [--out <dir>]
 ## review
 
 `review` records real-time playback of the running inspector page at `--url`, for `--seconds` of wall time after pressing its Play button. It writes a video and `playback.json` of the readings and page errors into `--out`, or `media/automovie/review` by default. It exits 1 when the page reported a script error.
+
+## Production utilities
+
+`physics` calls the production module's `createPhysicalInput()` export and writes a precomputed playback archive with a JSON record beside it.
+
+`motion-take` saves, opens or branches a take against the production's authored source and installed dependencies. It prints the take as JSON.
+
+`candidate` records or summarizes delivery candidates in `docs/acceptance`.
 
 ## Options
 
@@ -110,5 +121,6 @@ A production's `package.json` wraps the commands:
 | `pnpm run render` | `automovie render --module src/subjects.ts` |
 | `pnpm run review` | `automovie review` |
 | `pnpm run review:setup` | `playwright-core install ffmpeg chromium-headless-shell` |
-| `pnpm run physics` | A simulated performance computed once into an archive |
-| `pnpm run motion:take` | Saving, opening or branching a registered take |
+| `pnpm run physics` | `automovie physics` |
+| `pnpm run motion:take` | `automovie motion-take` |
+| `pnpm run candidate` | `automovie candidate` |

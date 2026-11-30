@@ -1,11 +1,13 @@
-import { AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import { AutoMovieRenderInspectionCamera } from "@automovie/render";
+import {
+  AutoMovieRenderFilm,
+  AutoMovieRenderInspectionCamera,
+  type IAutoMovieRenderDrawScene,
+  type IAutoMovieRenderFilmProduction,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import type { IFilmProduction } from "../../../../../packages/template/scaffold/production/src/IFilmProduction";
-import { inspectFilmProduction } from "../../../../../packages/template/scaffold/production/src/inspectFilmProduction";
 import { InspectionScene } from "../../internal/InspectionScene";
 
 /**
@@ -28,12 +30,11 @@ import { InspectionScene } from "../../internal/InspectionScene";
  * 5. An instanced crowd at 0.6 m and a plane at 1.3 m whose displacement map
  *    reaches 0.5 m toward the lens are listed as skipped and leave the check
  *    unsupported; an instanced crowd at 5 m is not listed.
- * 6. The scaffold's `inspectFilmProduction` hands a production's
- *    `inspectionCamera` `nearSurface` to the observation as a required limit,
- *    and without one the frame only warns.
+ * 6. The draw subject hands a production's `inspectionCamera` `nearSurface` to the
+ *    observation as a required limit, and without one the frame only warns.
  *
  * Guards: a snapshot that drops instanced or displaced meshes silently, or
- * admits a displaced mesh by its undisplaced box, misses scenario 5; a scaffold
+ * admits a displaced mesh by its undisplaced box, misses scenario 5; an adapter
  * that drops `nearSurface` reports scenario 6 as a warning.
  */
 export async function test_render_scene_camera_near_surface(): Promise<void> {
@@ -226,43 +227,50 @@ export async function test_render_scene_camera_near_surface(): Promise<void> {
   // 6. A production's authored limit reaches the placed observation.
   wall.position.set(0, 0, -0.8);
   stage.updateMatrixWorld(true);
-  const geometry: Awaited<
-    ReturnType<typeof AutoMovieEnginePhysicalGeometry.prepare>
-  > = await AutoMovieEnginePhysicalGeometry.prepare();
-  function production(
+  async function production(
     nearSurface?: AutoMovieRenderInspectionCamera.INearSurfaceLimit,
-  ): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
-    return inspectFilmProduction({
-      name: "near",
-      production: {
-        scene: stage,
-        camera,
-        inspectionCamera: (): IFilmProduction.IInspectionCamera => ({
-          targets: [{ path: "hero", target: subject }],
-          ...(nearSurface === undefined ? {} : { nearSurface }),
+  ): Promise<IAutoMovieInspectionDiagnostics> {
+    const draw: IAutoMovieRenderDrawScene = await AutoMovieRenderFilm.subject(
+      "near",
+      {
+        durationSeconds: 1,
+        fps: 10,
+        width: 100,
+        height: 100,
+        create: async (): Promise<IAutoMovieRenderFilmProduction> => ({
+          scene: stage,
+          camera,
+          inspectionCamera:
+            (): IAutoMovieRenderFilmProduction.IInspectionCamera => ({
+              targets: [{ path: "hero", target: subject }],
+              ...(nearSurface === undefined ? {} : { nearSurface }),
+            }),
+          seek: (): void => {},
+          dispose: (): void => {},
         }),
-        seek: (): void => {},
-        dispose: (): void => {},
       },
-      geometry,
-      sample: {
+    ).create();
+    try {
+      return draw.inspectPlaced!({
         time: { filmSeconds: 0 },
         scene: stage,
         camera,
         width: 100,
         height: 100,
         mode: "capture",
-      },
-    });
+      });
+    } finally {
+      draw.dispose();
+    }
   }
   TestValidator.equals(
     "a production's limit is required and refuses",
-    report(production({ distance: 1, maxCoverage: 0.5 })),
+    report(await production({ distance: 1, maxCoverage: 0.5 })),
     [true, true, "camera-near-surface-dominates", "error", "set/wall"],
   );
   TestValidator.equals(
     "without one the production warns",
-    report(production()),
+    report(await production()),
     [false, true, "camera-near-surface-dominates", "warning", "set/wall"],
   );
 

@@ -5,12 +5,6 @@ import { run as runCli } from "./internal/run";
 /** Parse and run the installed `automovie` command. */
 export namespace AutoMovieCliCommand {
   /**
-   * Parsed request, discriminated by `command`. Its scaffold fields and
-   * remaining production tokens are defined by {@link AutoMovieCommand}.
-   */
-  export type Request = AutoMovieCommand;
-
-  /**
    * Parse the tokens after the executable and script.
    *
    * An empty list requests help. `-h` and `--help` request help, and `-v` and
@@ -23,16 +17,16 @@ export namespace AutoMovieCliCommand {
    * nonblank and begin with a character other than a hyphen. The scaffold
    * validates the name during execution.
    *
-   * `capture`, `inspect`, `render`, `review` and `check` return a fresh array
-   * of the remaining tokens in order, including an empty array when no tokens
-   * remain. Each operation validates those tokens during execution.
+   * Production commands return a fresh array of the remaining tokens in order,
+   * including an empty array when no tokens remain. Each operation validates
+   * those tokens during execution.
    *
    * @param args Command tokens without the executable and script.
    * @returns A request discriminated by its command.
    * @throws Error for an unknown command, extra tokens after a standalone flag,
    *   or a refused create or add request.
    */
-  export function readArguments(args: readonly string[]): Request {
+  export function readArguments(args: readonly string[]): AutoMovieCommand {
     return readCommandArguments(args);
   }
 
@@ -52,7 +46,9 @@ export namespace AutoMovieCliCommand {
    * directory. Inspect serves its page until stopped. Review can record the
    * Inspector or save and reopen a file-bound review. Check reads observations.
    * Use `--run` to execute selected checks and `--require` to require the named
-   * stage.
+   * stage. Physics writes a prepared simulation archive. Motion-take saves,
+   * opens or branches a motion take. Candidate records or summarizes delivery
+   * reviews.
    *
    * The returned status is 0 for a successful dispatch and 1 for failed
    * captures, Inspector playback script errors, a blocked requested check stage

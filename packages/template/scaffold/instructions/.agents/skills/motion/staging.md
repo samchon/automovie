@@ -42,7 +42,7 @@ Inspect each shot's full action at delivery aspect and scale.
 - Aim a camera close to a wall or in an opening away from the bare wall.
 - Check screen direction, eyelines and light against the intended join.
 
-Inspection warns when surfaces nearer than 1 m cover more than half a frame. Return `nearSurface` from `inspectionCamera` where the shot needs that limit enforced, as its JSDoc in `src/IFilmProduction.ts` sets.
+Inspection warns when surfaces nearer than 1 m cover more than half a frame. Set `nearSurface` in `inspectionCamera` to apply the shot's limit, using `IAutoMovieRenderFilmProduction` from `@automovie/render`.
 
 Use diagnostic views for hidden physical relationships. Judge audience understanding in the film camera. Fix framing within the beat's placement or revise the screenplay's camera or space entry. Send lighting defects to the light entity and gaze, contact or penetration to the performing module.
 

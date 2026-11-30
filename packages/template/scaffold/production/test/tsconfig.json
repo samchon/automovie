@@ -5,5 +5,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["index.ts", "helpers", "features"]
+  "include": ["index.ts", "features"]
 }

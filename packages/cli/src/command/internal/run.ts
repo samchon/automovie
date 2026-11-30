@@ -6,13 +6,16 @@ import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { AutoMovieCliCandidate } from "../../candidate/AutoMovieCliCandidate";
 import { AutoMovieCliCapture } from "../../capture/AutoMovieCliCapture";
 import { AutoMovieCliInspect } from "../../inspect/AutoMovieCliInspect";
+import { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
+import { AutoMovieCliPhysics } from "../../physics/AutoMovieCliPhysics";
 import { check } from "../../production/internal/check";
 import { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import { AutoMovieCliReview } from "../../review/AutoMovieCliReview";
 import { AutoMovieCliScaffold } from "../../scaffold/AutoMovieCliScaffold";
-import type { AutoMovieCliCommand } from "../AutoMovieCliCommand";
+import type { AutoMovieCommand } from "../AutoMovieCommand";
 import { readCommandArguments } from "./readCommandArguments";
 
 /*
@@ -56,7 +59,7 @@ import { readCommandArguments } from "./readCommandArguments";
  */
 export async function run(argv: readonly string[]): Promise<number> {
   try {
-    const command: AutoMovieCliCommand.Request = readCommandArguments(
+    const command: AutoMovieCommand = readCommandArguments(
       argv.slice(2),
     );
     if (command.command === "help") {
@@ -96,6 +99,28 @@ export async function run(argv: readonly string[]): Promise<number> {
         root: process.cwd(),
         env: process.env,
       });
+    if (command.command === "physics") {
+      console.log(await AutoMovieCliPhysics.run(process.cwd(), command.args));
+      return 0;
+    }
+    if (command.command === "candidate") {
+      console.log(
+        await AutoMovieCliCandidate.run({
+          root: process.cwd(),
+          args: command.args,
+        }),
+      );
+      return 0;
+    }
+    if (command.command === "motion-take") {
+      console.log(
+        await AutoMovieCliMotionTake.run({
+          root: process.cwd(),
+          args: command.args,
+        }),
+      );
+      return 0;
+    }
     if (command.command === "add") {
       const root: string = process.cwd();
       if (!fs.existsSync(path.join(root, "pnpm-workspace.yaml")))
@@ -153,6 +178,9 @@ Usage:
   automovie review --url <inspector address> --seconds <s> [--out <dir>]
   automovie review --file <video> (--at <s> | --from <s> --to <s>) --note <text> [--out <dir>]
   automovie review --mark <review.json> [--file <video>] [--out <dir>]
+  automovie physics <input-module.ts> <output.amphys> [maximum-bytes]
+  automovie motion-take <save|open|branch> <source-module> <artifact> [output-seconds] [entry] [before|after]
+  automovie candidate <open|present|request|complete|rate> [options]
 
 Commands:
   create          A single production, or with --workspace a pnpm workspace
@@ -175,6 +203,9 @@ Commands:
   review          Record real-time playback of the running inspector page as a
                   video with playback.json. Needs playwright-core and
                   Playwright's ffmpeg (npx playwright-core install ffmpeg).
+  physics         Precompute a playback archive from a production input module.
+  motion-take     Save, open or branch a source-bound motion take.
+  candidate       Record or summarize a production's first delivery candidates.
 
 Options:
   --workspace     Create a pnpm workspace root instead of a single production.

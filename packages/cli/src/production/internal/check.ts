@@ -1,4 +1,6 @@
 import type { IAutoMovieProductionCheck } from "@automovie/interface";
+import { statSync } from "node:fs";
+import * as path from "node:path";
 
 import { loadProductionCheckModule } from "./loadProductionCheckModule";
 import { readCheckOptions } from "./readCheckOptions";
@@ -16,8 +18,14 @@ export async function check(props: ICheckProps): Promise<number> {
   const options: ReturnType<typeof readCheckOptions> = readCheckOptions(
     props.args,
   );
+  // A new production defines checks only when it has authored criteria.
   const module: Awaited<ReturnType<typeof loadProductionCheckModule>> =
-    await loadProductionCheckModule(props.root, options.module);
+    options.explicitModule ||
+    statSync(path.resolve(props.root, options.module), {
+      throwIfNoEntry: false,
+    }) !== undefined
+      ? await loadProductionCheckModule(props.root, options.module)
+      : { targets: [], sources: (): ReadonlyMap<string, string> => new Map() };
   const report: IAutoMovieProductionCheck.IReport = await runProductionCheck({
     root: props.root,
     env: props.env,

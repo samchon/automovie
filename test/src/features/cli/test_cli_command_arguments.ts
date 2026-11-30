@@ -1,5 +1,5 @@
 import { TestValidator } from "@nestia/e2e";
-import { AutoMovieCliCommand } from "automovie";
+import { AutoMovieCliCommand, type AutoMovieCommand } from "automovie";
 
 import { throwsError } from "../internal/predicates";
 
@@ -14,8 +14,8 @@ import { throwsError } from "../internal/predicates";
  *    `--force` and `--name <name>` in any order.
  * 3. `add` splits `shorts/<name>` or `series/<name>` into its family and one
  *    directory segment, with optional single `--force` and `--name`.
- * 4. `capture`, `render`, `review` and `check` keep their option tokens in order.
- *    `capture` and `check` also accept an empty token list.
+ * 4. Production commands keep their option tokens in order. `capture` and `check`
+ *    also accept an empty token list.
  * 5. Unknown and removed commands (`start` and `sync` among them), unknown or
  *    repeated options, a missing `--name` value, missing, extra or blank
  *    directories, an unknown family, an unportable or padded segment, and a
@@ -55,9 +55,11 @@ export function test_cli_command_arguments(): void {
     render: IProductionRequest<"render">;
     review: IProductionRequest<"review">;
     check: IProductionRequest<"check">;
+    physics: IProductionRequest<"physics">;
+    candidate: IProductionRequest<"candidate">;
+    "motion-take": IProductionRequest<"motion-take">;
   }
 
-  type Request = AutoMovieCliCommand.Request;
   type Command = keyof IExpectedRequests;
   type Fields<Value> = { [Key in keyof Value]: Value[Key] };
   type Equal<Left, Right> =
@@ -68,16 +70,16 @@ export function test_cli_command_arguments(): void {
       : false;
   type BranchChecks = {
     [Name in Command]: Equal<
-      Fields<Extract<Request, ICommand<Name>>>,
+      Fields<Extract<AutoMovieCommand, ICommand<Name>>>,
       Fields<IExpectedRequests[Name]>
     >;
   };
   type VerifiedRequest<Passed extends true> = Passed extends true
-    ? Request
+    ? AutoMovieCommand
     : never;
   type RequestChecks =
-    | Equal<Request["command"], Command>
-    | Equal<ReturnType<typeof AutoMovieCliCommand.readArguments>, Request>
+    | Equal<AutoMovieCommand["command"], Command>
+    | Equal<ReturnType<typeof AutoMovieCliCommand.readArguments>, AutoMovieCommand>
     | BranchChecks[Command];
 
   function read(...args: string[]): VerifiedRequest<RequestChecks> {
@@ -197,10 +199,22 @@ export function test_cli_command_arguments(): void {
     command: "check",
     args: [],
   });
+  TestValidator.equals(
+    "production utilities keep their input tokens",
+    [
+      read("physics", "input.ts", "take.amphys"),
+      read("candidate", "open", "--output", "take"),
+      read("motion-take", "save", "take.ts", "take.json", "0.5"),
+    ],
+    [
+      { command: "physics", args: ["input.ts", "take.amphys"] },
+      { command: "candidate", args: ["open", "--output", "take"] },
+      { command: "motion-take", args: ["save", "take.ts", "take.json", "0.5"] },
+    ],
+  );
   // Each refusal names its correction: the one command, the one option, the
   // directory count, a non-blank directory, or a standalone flag.
-  const commandCorrection: string =
-    "the commands are create, add, capture, inspect, render, review and check";
+  const commandCorrection: string = "See automovie --help.";
   const invalid: readonly (readonly [readonly string[], string])[] = [
     [["unknown"], commandCorrection],
     [["start", "project"], commandCorrection],
@@ -238,6 +252,6 @@ export function test_cli_command_arguments(): void {
   for (const [args, correction] of invalid)
     TestValidator.predicate(
       `refuses ${JSON.stringify(args)}`,
-      throwsError((): AutoMovieCliCommand.Request => read(...args), correction),
+      throwsError((): AutoMovieCommand => read(...args), correction),
     );
 }
