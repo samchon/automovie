@@ -98,52 +98,67 @@ export namespace AutoMovieEngineEntity {
       links,
       parents,
     );
+    // The rig's world frames at a pose, of every link or, with `only`, of
+    // those links and their ancestors (`IAutoMovieArticulatedRigReader.read`).
+    function read(
+      pose: IAutoMovieMotionPose<Link>,
+      only?: ReadonlySet<Link>,
+    ): Record<Link, IAutoMovieRigidTransform> {
+      const angles: Map<Link, Rotation> = new Map();
+      for (const [link, rotation] of Object.entries(pose.links) as [
+        Link,
+        IAutoMovieQuaternion | undefined,
+      ][]) {
+        const joint: IAutoMovieJoint | undefined = joints.get(link);
+        if (rotation === undefined) continue;
+        if (joint?.type !== "spherical")
+          throw new RangeError(`No spherical link ${link} to rotate`);
+        angles.set(
+          link,
+          AutoMovieEngineKinematics.decomposeJointRotation(
+            rotation,
+            joint.axes,
+          ),
+        );
+      }
+      const travels: Map<Link, number> = new Map();
+      for (const [link, value] of Object.entries(pose.travels) as [
+        Link,
+        number | undefined,
+      ][])
+        if (value !== undefined) travels.set(link, value);
+      const world: ReadonlyMap<Link, IAutoMovieTransform> = rig.read(
+        angles,
+        {
+          translation: pose.root.position,
+          rotation: pose.root.rotation,
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        travels,
+        only,
+      );
+      const frames: Record<Link, IAutoMovieRigidTransform> = {} as Record<
+        Link,
+        IAutoMovieRigidTransform
+      >;
+      for (const [link, frame] of world)
+        frames[link] = {
+          position: frame.translation,
+          rotation: frame.rotation,
+        };
+      return frames;
+    }
     return {
       entity,
+      links: (
+        pose: IAutoMovieMotionPose<Link>,
+        only: ReadonlySet<Link>,
+      ): Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> =>
+        read(pose, only),
       pose: (
         pose: IAutoMovieMotionPose<Link>,
       ): IAutoMovieEntity.IPosed<Link, Site> => {
-        const angles: Map<Link, Rotation> = new Map();
-        for (const [link, rotation] of Object.entries(pose.links) as [
-          Link,
-          IAutoMovieQuaternion | undefined,
-        ][]) {
-          const joint: IAutoMovieJoint | undefined = joints.get(link);
-          if (rotation === undefined) continue;
-          if (joint?.type !== "spherical")
-            throw new RangeError(`No spherical link ${link} to rotate`);
-          angles.set(
-            link,
-            AutoMovieEngineKinematics.decomposeJointRotation(
-              rotation,
-              joint.axes,
-            ),
-          );
-        }
-        const travels: Map<Link, number> = new Map();
-        for (const [link, value] of Object.entries(pose.travels) as [
-          Link,
-          number | undefined,
-        ][])
-          if (value !== undefined) travels.set(link, value);
-        const world: ReadonlyMap<Link, IAutoMovieTransform> = rig.read(
-          angles,
-          {
-            translation: pose.root.position,
-            rotation: pose.root.rotation,
-            scale: { x: 1, y: 1, z: 1 },
-          },
-          travels,
-        );
-        const frames: Record<Link, IAutoMovieRigidTransform> = {} as Record<
-          Link,
-          IAutoMovieRigidTransform
-        >;
-        for (const [link, frame] of world)
-          frames[link] = {
-            position: frame.translation,
-            rotation: frame.rotation,
-          };
+        const frames: Record<Link, IAutoMovieRigidTransform> = read(pose);
         const placed: Record<Site, IAutoMovieRigidTransform> = {} as Record<
           Site,
           IAutoMovieRigidTransform

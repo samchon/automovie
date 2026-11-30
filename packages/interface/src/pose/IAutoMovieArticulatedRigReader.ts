@@ -24,7 +24,11 @@ export interface IAutoMovieArticulatedRigReader<Bone extends string> {
    * @param root Optional finite rigid model-space placement with unit scale.
    * @param travels One-degree-of-freedom links' values: degrees for revolute
    *   and continuous joints, metres for prismatic ones; absent means zero.
-   * @returns A fresh map of independently owned world transforms.
+   * @param only The links a caller reads; absent, every link. Only these and
+   *   their ancestors are composed, each to the same frame a full read gives,
+   *   and only their spherical values are checked against their limits.
+   * @returns A fresh map of independently owned world transforms: every link,
+   *   or with `only` the requested links and their ancestors.
    * @throws {RangeError} For unknown names, a value given to a link of another
    *   joint type, a value outside its limit, a coupled joint named without a
    *   reversible coupling, conflicting leader and follower values, a non-rigid
@@ -38,5 +42,6 @@ export interface IAutoMovieArticulatedRigReader<Bone extends string> {
     >,
     root?: IAutoMovieTransform,
     travels?: ReadonlyMap<Bone, number>,
+    only?: ReadonlySet<Bone>,
   ): ReadonlyMap<Bone, IAutoMovieTransform>;
 }

@@ -68,6 +68,8 @@ export function prepareArticulatedRig<Bone extends string>(
   if (ordered.length !== nodes.size)
     throw new RangeError("An articulated rig must be connected and acyclic");
   const resolution: readonly IPrepared<Bone>[] = couplingOrder(ordered, nodes);
+  // The links a scoped read composes, by its requested set.
+  const scopes: WeakMap<ReadonlySet<Bone>, ReadonlySet<Bone>> = new WeakMap();
   // An interlock must name a one-axis joint of the rig to be held by.
   for (const node of resolution) {
     const joint: IJoint = node.joint;
@@ -84,7 +86,32 @@ export function prepareArticulatedRig<Bone extends string>(
       joints: ReadonlyMap<Bone, Rotation> = new Map(),
       root?: IAutoMovieTransform,
       travels: ReadonlyMap<Bone, number> = new Map(),
+      only?: ReadonlySet<Bone>,
     ): ReadonlyMap<Bone, IAutoMovieTransform> => {
+      // A read of some links composes them and their ancestors alone, in the
+      // same parent-first order by the same expressions, so each frame is the
+      // full read's (ozz's LocalToModelJob converts only the joint range its
+      // `from` and `to` name; ozz-animation 744eb9d,
+      // include/ozz/animation/runtime/local_to_model_job.h:86-99). The set of
+      // links composed is kept for the requested set.
+      let needed: ReadonlySet<Bone> | undefined;
+      if (only !== undefined) {
+        needed = scopes.get(only);
+        if (needed === undefined) {
+          const closure: Set<Bone> = new Set();
+          for (const bone of only) {
+            if (!nodes.has(bone))
+              throw new RangeError(`No articulated bone ${bone}`);
+            for (
+              let at: Bone | null = bone;
+              at !== null && !closure.has(at);
+              at = nodes.get(at)!.parent
+            )
+              closure.add(at);
+          }
+          scopes.set(only, (needed = closure));
+        }
+      }
       for (const bone of joints.keys())
         if (nodes.get(bone)?.joint.type !== "spherical")
           throw new RangeError(`No spherical articulated bone ${bone}`);
@@ -106,6 +133,7 @@ export function prepareArticulatedRig<Bone extends string>(
             }
           : rigid(root);
       for (const node of ordered) {
+        if (needed !== undefined && !needed.has(node.bone)) continue;
         const parent: IAutoMovieTransform =
           node.parent === null ? origin : world.get(node.parent)!;
         const rotation: Rotation | undefined = joints.get(node.bone);

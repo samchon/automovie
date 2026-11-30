@@ -483,6 +483,27 @@ export namespace leggedPose {
       return gaits.get(footfalls.strides[index]!.gait)!;
     }
 
+    // The links a carriage is read at: each limb's first joint (the height
+    // cap) and the link it hangs from (its reach), and the tail's parent (its
+    // anchor) and its own link (its carriage). Only these and their
+    // ancestors are posed (`IAutoMovieEntity.IPrepared.links`), each to the
+    // frame the whole pose gives it, as ozz's local-to-model job converts
+    // only the joints asked for.
+    const carriedLinks: ReadonlySet<Link> = new Set<Link>([
+      ...limbs.flatMap((limb: ILimb<Link>): Link[] => [
+        limb.chain[0]!.link as Link,
+        limb.parent,
+      ]),
+      ...(tail === null ? [] : [tail.parent, tail.link]),
+    ]);
+    function carriedFrames(
+      pose: IAutoMovieMotionPose<Link>,
+    ): Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> {
+      return prepared.links === undefined
+        ? prepared.pose(pose).links
+        : prepared.links(pose, carriedLinks);
+    }
+
     // The body at a second without its limbs and tail posed: its root, its
     // neck's nod and the feet's goals, the height capped by the legs.
     function carried(seconds: number): ICarried<Link> {
@@ -567,18 +588,16 @@ export namespace leggedPose {
           };
         },
       );
-      let body: IAutoMovieEntity.IPosed<Link, string> = prepared.pose({
-        root,
-        links: { ...links },
-        travels: {},
-      });
+      let body: ICarriedBody<Link> = {
+        links: carriedFrames({ root, links: { ...links }, travels: {} }),
+      };
       // The legs cap the body's height: it sinks as far as the farthest tip
       // needs to lie within its leg's soft reach of the leg's first joint, so
       // no leg is laid flat and every reach keeps its sole's attitude.
       let drop: number = 0;
       limbs.forEach((limb: ILimb<Link>, k: number): void => {
         const joint: IAutoMovieVector3 =
-          body.links[limb.chain[0]!.link as Link].position;
+          body.links[limb.chain[0]!.link as Link]!.position;
         const tip: IAutoMovieVector3 = goals[k]!.tip;
         const across: number = Math.hypot(joint.x - tip.x, joint.z - tip.z);
         const above: number = joint.y - tip.y;
@@ -590,7 +609,9 @@ export namespace leggedPose {
       });
       if (drop > 0) {
         root.position = { ...root.position, y: root.position.y - drop };
-        body = prepared.pose({ root, links: { ...links }, travels: {} });
+        body = {
+          links: carriedFrames({ root, links: { ...links }, travels: {} }),
+        };
       }
       return { root, links, body, goals, speed: state.speed };
     }
@@ -601,7 +622,7 @@ export namespace leggedPose {
     ): readonly IAutoMovieQuaternion[] {
       const limb: ILimb<Link> = limbs[k]!;
       const goal: IGoal = context.goals[k]!;
-      const parent: IAutoMovieRigidTransform = context.body.links[limb.parent];
+      const parent: IAutoMovieRigidTransform = context.body.links[limb.parent]!;
       const reached: IAutoMovieMotionChain.IReachResult =
         AutoMovieEngineMotionChain.reach({
           chain: limb.chain,
@@ -812,7 +833,7 @@ export namespace leggedPose {
                     leggedSwingFold.folded(
                       fold,
                       limb.chain,
-                      context.body.links[limb.parent],
+                      context.body.links[limb.parent]!,
                       solved.get(key.seconds)!,
                       goal.tip,
                       goal.rotation,
@@ -858,7 +879,7 @@ export namespace leggedPose {
           ],
           anchor: (seconds: number): IAutoMovieTransform => {
             const frame: IAutoMovieRigidTransform =
-              carried(seconds).body.links[tail.parent];
+              carried(seconds).body.links[tail.parent]!;
             return {
               translation: frame.position,
               rotation: frame.rotation,
@@ -885,7 +906,7 @@ export namespace leggedPose {
             ? reach(context, k)
             : leggedArticulation.close(
                 limb.chain,
-                body.links[limb.parent],
+                body.links[limb.parent]!,
                 articulated.at(seconds),
                 goal.tip,
                 goal.rotation,
@@ -900,7 +921,7 @@ export namespace leggedPose {
       if (tail !== null && secondary !== null) {
         // The segment's swing is a world turn of its rigid carriage; as the
         // tail's own joint it is that turn seen in the tail's carried frame.
-        const carriage: IAutoMovieQuaternion = body.links[tail.link].rotation;
+        const carriage: IAutoMovieQuaternion = body.links[tail.link]!.rotation;
         links[tail.link] = AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
             AutoMovieEngineQuaternion.inverse(carriage),
@@ -1040,9 +1061,14 @@ export namespace leggedPose {
   interface ICarried<Link extends string> {
     root: IAutoMovieRigidTransform;
     links: Partial<Record<Link, IAutoMovieQuaternion>>;
-    body: IAutoMovieEntity.IPosed<Link, string>;
+    body: ICarriedBody<Link>;
     goals: IGoal[];
     speed: number;
+  }
+
+  /* The world frames of the links a carriage reads (`carriedLinks`). */
+  interface ICarriedBody<Link extends string> {
+    links: Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>>;
   }
 
   /* A foot's goal at one second. */

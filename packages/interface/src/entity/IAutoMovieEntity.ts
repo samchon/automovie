@@ -75,6 +75,26 @@ export namespace IAutoMovieEntity {
      *   reversible coupling.
      */
     pose(pose: IAutoMovieMotionPose<Link>): IPosed<Link, Site>;
+
+    /**
+     * Some links' frames at a pose, without the rest of the entity.
+     *
+     * Each frame is the one `pose` gives that link. Only the requested links
+     * and their ancestors are composed, and no site or effector is placed, so a
+     * caller that reads a few links of a large rig at many seconds pays for
+     * those alone. Every travel is resolved and checked, as couplings tie them;
+     * a rotation is checked only on a composed link.
+     *
+     * @param pose The root placement and joint values.
+     * @param only The links to read; keep one set for repeated reads.
+     * @returns The requested links' and their ancestors' world frames.
+     * @throws {RangeError} As `pose` does, and for a requested link the rig
+     *   lacks.
+     */
+    links?(
+      pose: IAutoMovieMotionPose<Link>,
+      only: ReadonlySet<Link>,
+    ): Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>>;
   }
 
   /** An entity's world frames at one pose. */
