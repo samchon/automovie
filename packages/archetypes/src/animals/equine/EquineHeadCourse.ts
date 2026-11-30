@@ -130,13 +130,14 @@ export namespace EquineHeadCourse {
   ): IPath {
     const direct: IPath = { direct: true, via: start };
     if (obstacles.length === 0) return direct;
+    const prepared: IPreparedObstacle[] = obstacles.map(prepareObstacle);
     let best: IClearance = clearance(
       bars,
       radii,
       start,
       goal,
       direct,
-      obstacles,
+      prepared,
     );
     if (best.gap >= 0) return direct;
     for (const dip of DIPS) {
@@ -150,7 +151,7 @@ export namespace EquineHeadCourse {
         start,
         goal,
         path,
-        obstacles,
+        prepared,
       );
       if (clear.gap >= 0) return path;
       if (clear.gap > best.gap) best = clear;
@@ -229,7 +230,7 @@ export namespace EquineHeadCourse {
     start: EquineHeadReach.ITurn,
     goal: EquineHeadReach.ITurn,
     path: IPath,
-    obstacles: readonly IObstacle[],
+    obstacles: readonly IPreparedObstacle[],
   ): IClearance {
     let least: IClearance = { gap: Infinity, where: "" };
     const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(bars.head, {
@@ -275,8 +276,8 @@ export namespace EquineHeadCourse {
       const allowance: number = k === CHECKS ? TOUCH : 0;
       for (const obstacle of obstacles) {
         const neck: number =
-          gap(bars.root, poll, radii.neck, obstacle) + allowance;
-        const head: number = gap(poll, tip, radii.head, obstacle) + allowance;
+          obstacle.gap(bars.root, poll, radii.neck) + allowance;
+        const head: number = obstacle.gap(poll, tip, radii.head) + allowance;
         if (neck < least.gap)
           least = {
             gap: neck,
@@ -293,29 +294,43 @@ export namespace EquineHeadCourse {
   }
 
   /*
-   * The clearance between a capsule and an obstacle.
+   * Bind the current obstacle before checking the neck and head at each share.
    */
-  function gap(
-    from: IAutoMovieVector3,
-    to: IAutoMovieVector3,
-    radius: number,
-    obstacle: IObstacle,
-  ): number {
-    if (obstacle.kind === "solid")
-      return (
-        AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-          ORIGIN,
-          obstacle.shape,
+  function prepareObstacle(obstacle: IObstacle): IPreparedObstacle {
+    if (obstacle.kind === "solid") {
+      // Godot's convex polygon shape builds its hull in _setup and reuses it
+      // for segment queries. This reader belongs to the current obstacle pose.
+      const distance: ReturnType<
+        typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+      > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+        ORIGIN,
+        obstacle.shape,
+      );
+      return {
+        id: obstacle.id,
+        gap: (
+          from: IAutoMovieVector3,
+          to: IAutoMovieVector3,
+          radius: number,
+        ): number => distance(from, to) - radius,
+      };
+    }
+    return {
+      id: obstacle.id,
+      gap: (
+        from: IAutoMovieVector3,
+        to: IAutoMovieVector3,
+        radius: number,
+      ): number =>
+        AutoMovieEngineMath.closestPointsBetweenSegments(
           from,
           to,
-        ) - radius
-      );
-    return (
-      AutoMovieEngineMath.closestPointsBetweenSegments(from, to, obstacle.from, obstacle.to)
-        .distance -
-      radius -
-      obstacle.radius
-    );
+          obstacle.from,
+          obstacle.to,
+        ).distance -
+        radius -
+        obstacle.radius,
+    };
   }
 
   /*
@@ -348,6 +363,12 @@ const TOUCH: number = 1e-3;
  * The unit quaternion.
  */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+/* One current obstacle's signed separation from a moving capsule. */
+interface IPreparedObstacle {
+  id: string;
+  gap(from: IAutoMovieVector3, to: IAutoMovieVector3, radius: number): number;
+}
 
 /*
  * A course's least clearance and where it is least.
