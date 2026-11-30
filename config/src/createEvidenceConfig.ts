@@ -1,13 +1,5 @@
+import type { ICreateEvidenceConfigProps } from "#config/ICreateEvidenceConfigProps";
 import type { IEvidenceConfig } from "@wrtnlabs/evidence";
-
-/** Selects the declaration kinds and source extensions in a package. */
-export interface ICreateEvidenceConfigProps {
-  /** Check documented declarations and types, plus functions by default. */
-  scope?: "functions" | "types";
-
-  /** Extensions without a leading dot. Defaults to `["ts"]`. */
-  extensions?: readonly ("ts" | "tsx" | "mts" | "cts")[];
-}
 
 /**
  * Checks declarations in `src/` and its immediate topic directories. Packages
