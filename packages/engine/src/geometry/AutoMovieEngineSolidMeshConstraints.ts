@@ -233,45 +233,49 @@ export namespace AutoMovieEngineSolidMeshConstraints {
     }
     const edges: IAutoMovieSolidMeshConstraints.IEdge[] = [...pieces.values()];
 
-    // Two pieces whose ranges of the first coordinate are apart cannot cross.
-    const range: [number, number][] = edges.map(
-      (edge: IAutoMovieSolidMeshConstraints.IEdge): [number, number] => {
-        const p: number = vertices.get(edge.a)![0];
-        const q: number = vertices.get(edge.b)![0];
-        return [Math.min(p, q), Math.max(p, q)];
+    // Jolt 7f019b736a52 (AABox::Overlaps, MIT) rejects disjoint closed bounds
+    // before a narrow-phase test. Here the second range lives in the selected
+    // phase image, so it can only reject a pair after image admission.
+    const phasePeriod: number = period ?? 0;
+    const prepared: IPreparedSubconstraint[] = edges.map(
+      (edge: IAutoMovieSolidMeshConstraints.IEdge): IPreparedSubconstraint => {
+        const a: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.a)!;
+        const target: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.b)!;
+        const b: Readonly<AutoMovieVector2Tuple> = [
+          target[0],
+          target[1] + edge.turn * phasePeriod,
+        ];
+        return {
+          a,
+          b,
+          target,
+          turn: edge.turn,
+          minX: Math.min(a[0], b[0]),
+          maxX: Math.max(a[0], b[0]),
+          minY: Math.min(a[1], b[1]),
+          maxY: Math.max(a[1], b[1]),
+        };
       },
     );
-    for (let i: number = 0; i < edges.length; i++)
-      for (let j: number = i + 1; j < edges.length; j++) {
-        if (range[i]![1] < range[j]![0] || range[j]![1] < range[i]![0])
-          continue;
-        const edge: IAutoMovieSolidMeshConstraints.IEdge = edges[i]!;
-        const other: IAutoMovieSolidMeshConstraints.IEdge = edges[j]!;
-        const a: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.a)!;
-        const endpoint: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.b)!;
-        const b: Readonly<AutoMovieVector2Tuple> = [
-          endpoint[0],
-          endpoint[1] + edge.turn * (period ?? 0),
-        ];
-        const origin: Readonly<AutoMovieVector2Tuple> = vertices.get(other.a)!;
-        const shifts: number[] | null = images(origin[1], a[1], b[1], period);
+    for (let i: number = 0; i < prepared.length; i++) {
+      const { a, b, minX, maxX, minY, maxY }: IPreparedSubconstraint =
+        prepared[i]!;
+      for (let j: number = i + 1; j < prepared.length; j++) {
+        const other: IPreparedSubconstraint = prepared[j]!;
+        if (maxX < other.minX || other.maxX < minX) continue;
+        const shifts: number[] | null = images(other.a[1], a[1], b[1], period);
         if (shifts === null)
           return {
             success: false,
             reason: "subconstraint cover image is not representable",
           };
         for (const turn of shifts) {
-          const target: Readonly<AutoMovieVector2Tuple> = vertices.get(
-            other.b,
-          )!;
-          const c: Readonly<AutoMovieVector2Tuple> = [
-            origin[0],
-            origin[1] + turn * (period ?? 0),
-          ];
-          const d: Readonly<AutoMovieVector2Tuple> = [
-            target[0],
-            target[1] + (turn + other.turn) * (period ?? 0),
-          ];
+          const cy: number = other.a[1] + turn * phasePeriod;
+          const dy: number =
+            other.target[1] + (turn + other.turn) * phasePeriod;
+          if (maxY < Math.min(cy, dy) || Math.max(cy, dy) < minY) continue;
+          const c: Readonly<AutoMovieVector2Tuple> = [other.a[0], cy];
+          const d: Readonly<AutoMovieVector2Tuple> = [other.target[0], dy];
           const crosses: boolean =
             orientSolidChart(a, b, c) * orientSolidChart(a, b, d) < 0 &&
             orientSolidChart(c, d, a) * orientSolidChart(c, d, b) < 0;
@@ -282,8 +286,21 @@ export namespace AutoMovieEngineSolidMeshConstraints {
             };
         }
       }
+    }
     return { success: true, value: edges };
   }
+}
+
+/* Endpoints and closed bounds in a subconstraint's own cover image. */
+interface IPreparedSubconstraint {
+  a: Readonly<AutoMovieVector2Tuple>;
+  b: Readonly<AutoMovieVector2Tuple>;
+  target: Readonly<AutoMovieVector2Tuple>;
+  turn: number;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
 }
 
 /*

@@ -105,7 +105,9 @@ export function triangulateSolidBoundary(
   }
   while (working.length >= 3) {
     let at: number = -1;
-    let best: readonly number[] | undefined;
+    let bestArc: number = Infinity;
+    let bestId: number = Infinity;
+    let bestLift: number = Infinity;
     for (let index: number = 0; index < working.length; index++) {
       const b: Corner = corners[working[index]!]!;
       const gap: number = Math.abs(
@@ -113,9 +115,8 @@ export function triangulateSolidBoundary(
           working[(index + 1) % working.length]!,
       );
       const arc: number = Math.min(gap, corners.length - gap);
-      const score: readonly number[] = [arc, b.id, b.lift];
       if (
-        (best !== undefined && !precedes(score, best)) ||
+        (at >= 0 && !precedes(arc, b, bestArc, bestId, bestLift)) ||
         !ear(
           corners,
           working,
@@ -129,7 +130,9 @@ export function triangulateSolidBoundary(
       )
         continue;
       at = index;
-      best = score;
+      bestArc = arc;
+      bestId = b.id;
+      bestLift = b.lift;
     }
     if (at < 0)
       return {
@@ -239,21 +242,32 @@ function ear(
     !represented(a, b, c, period, indexed, phaseLimit)
   )
     return false;
-  return working.every((index: number): boolean => {
+  // Godot 7c97c2977's Triangulate::snip reads the ear's coordinates once.
+  // Keep the bounds closed as in Jolt 7f019b736a52's AABox::Contains (MIT).
+  // A point outside this rectangle is outside the ear and the diagonal's box.
+  const minX: number = Math.min(a.point[0], b.point[0], c.point[0]);
+  const maxX: number = Math.max(a.point[0], b.point[0], c.point[0]);
+  const minY: number = Math.min(a.point[1], b.point[1], c.point[1]);
+  const maxY: number = Math.max(a.point[1], b.point[1], c.point[1]);
+  for (const index of working) {
     const candidate: Corner = corners[index]!;
+    const x: number = candidate.point[0];
+    const y: number = candidate.point[1];
+    if (x < minX || maxX < x || y < minY || maxY < y) continue;
     if (
-      [a, b, c].some(
-        (corner: Corner): boolean =>
-          candidate.id === corner.id && candidate.lift === corner.lift,
-      )
+      (candidate.id === a.id && candidate.lift === a.lift) ||
+      (candidate.id === b.id && candidate.lift === b.lift) ||
+      (candidate.id === c.id && candidate.lift === c.lift)
     )
-      return true;
+      continue;
     const outside: boolean =
       orientSolidChart(a.point, b.point, candidate.point) < 0 ||
       orientSolidChart(b.point, c.point, candidate.point) < 0 ||
       orientSolidChart(c.point, a.point, candidate.point) < 0;
-    return outside && separable(a, c, candidate, period, indexed, phaseLimit);
-  });
+    if (!outside || !separable(a, c, candidate, period, indexed, phaseLimit))
+      return false;
+  }
+  return true;
 }
 
 /*
@@ -275,12 +289,18 @@ function locality(corners: readonly Corner[]): number {
  * Equal keys keep the first supplied occurrence, preserving the weak-walk tie
  * premise.
  */
-function precedes(a: readonly number[], b: readonly number[]): boolean {
-  for (let k: number = 0; k < a.length; k++) {
-    if (a[k]! < b[k]!) return true;
-    if (a[k]! > b[k]!) return false;
-  }
-  return false;
+function precedes(
+  arc: number,
+  tip: Corner,
+  bestArc: number,
+  bestId: number,
+  bestLift: number,
+): boolean {
+  if (arc < bestArc) return true;
+  if (arc > bestArc) return false;
+  if (tip.id < bestId) return true;
+  if (tip.id > bestId) return false;
+  return tip.lift < bestLift;
 }
 
 /*
