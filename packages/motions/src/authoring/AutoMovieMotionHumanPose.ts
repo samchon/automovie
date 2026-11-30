@@ -9,11 +9,13 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -31,6 +33,7 @@ import { prepareHumanFloorRest } from "../posture/internal/prepareHumanFloorRest
 import type { prepareHumanPoseResolution } from "../posture/internal/prepareHumanPoseResolution";
 import type { prepareHumanPostureProjection } from "../posture/internal/prepareHumanPostureProjection";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
  * Poses the whole body: key postures on the act's clock, angles added over
@@ -52,8 +55,9 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
  * `AutoMovieMotionHumanTrunk.lean`'s, a head roll
  * `AutoMovieMotionHumanLook.tilt`'s, a moving hand or foot
  * `AutoMovieMotionHumanReach`'s or `AutoMovieMotionHumanFoot`'s, and a
- * ballistic arc `AutoMovieMotionHumanFlight.ballistic`'s. Skill and seed
- * change nothing here: a key is exactly what the law states.
+ * ballistic arc `AutoMovieMotionHumanFlight.ballistic`'s. A key is exactly
+ * what the law states; skill and seed reach the owner only through an added
+ * angle the law gives as a skill range (`add`).
  */
 export namespace AutoMovieMotionHumanPose {
   /**
@@ -329,10 +333,13 @@ export namespace AutoMovieMotionHumanPose {
    * curled hand over a reach. For a whole pose stated outright use `keys`; for
    * a head roll use `AutoMovieMotionHumanLook.tilt`. Angles are degrees in
    * each bone's clinical axes; the sum is not checked against the range, so
-   * keep the added angles within what the posture beneath leaves. Skill and
-   * seed change nothing here.
+   * keep the added angles within what the posture beneath leaves. An angle
+   * given as a skill range is read once, at the performer's skill with their
+   * style and the instance's scatter (`AutoMovieMotionHumanVariation.quantity`),
+   * and reported in the part's `variations`; every other angle is as given.
    *
-   * @param _context The occurrence's context, which the angles do not read.
+   * @param context The occurrence's context, whose performer reads a ranged
+   *   angle.
    * @param props The phases, the window and the angles.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as the phases'
@@ -342,16 +349,22 @@ export namespace AutoMovieMotionHumanPose {
    *   peak from 0 to 1).
    */
   export function add<Instant extends string>(
-    _context: IAutoMovieMotionHumanActionContext,
+    context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPose.IAdd<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    const bones: AutoMovieHumanoidBone[] = Object.keys(
+    const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
+    const angles: IAutoMovieMotionHumanJoints.Angles = degrees(
+      context,
       props.angles,
+      variations,
+    );
+    const bones: AutoMovieHumanoidBone[] = Object.keys(
+      angles,
     ) as AutoMovieHumanoidBone[];
     const modifier: IAutoMovieMotionHumanModifier = {
       name: `pose.add ${props.from}-${props.to} ${bones.join(",")}`,
       stage: "layer",
-      channels: AutoMovieMotionHumanJoints.channels(props.angles),
+      channels: AutoMovieMotionHumanJoints.channels(angles),
       influence: props.phases.influence(props),
       write: (
         write: IAutoMovieMotionHumanModifier.IWrite,
@@ -361,13 +374,16 @@ export namespace AutoMovieMotionHumanPose {
         };
         for (const bone of bones) {
           const was: readonly [number, number, number] = joints[bone] ?? ZERO;
-          const more: readonly [number, number, number] = props.angles[bone]!;
+          const more: readonly [number, number, number] = angles[bone]!;
           joints[bone] = [was[0] + more[0], was[1] + more[1], was[2] + more[2]];
         }
         return { ...write.posture, joints };
       },
     };
-    return part({ modifiers: [modifier] });
+    return {
+      ...part({ modifiers: [modifier] }),
+      ...(variations.length === 0 ? {} : { variations }),
+    };
   }
 
   /**
@@ -505,6 +521,37 @@ type AngleRange = NonNullable<
  * The angles of a bone the posture holds none for.
  */
 const ZERO: readonly [number, number, number] = [0, 0, 0];
+
+/*
+ * The angles in degrees, each ranged angle read once at the performer's skill
+ * (`AutoMovieMotionHumanVariation.quantity`) and its reading recorded.
+ */
+function degrees(
+  context: IAutoMovieMotionHumanActionContext,
+  angles: IAutoMovieMotionHumanPose.Angles,
+  variations: IAutoMovieMotionHumanVariation.IUse[],
+): IAutoMovieMotionHumanJoints.Angles {
+  const read = (angle: IAutoMovieMotionHumanPose.Angle): number => {
+    if (typeof angle === "number") return angle;
+    const quantified: IAutoMovieMotionHumanVariation.IQuantified =
+      AutoMovieMotionHumanVariation.quantity(context, { range: angle });
+    variations.push(quantified.use);
+    return quantified.value;
+  };
+  const result: Partial<
+    Record<AutoMovieHumanoidBone, readonly [number, number, number]>
+  > = {};
+  for (const [bone, triple] of Object.entries(angles) as [
+    AutoMovieHumanoidBone,
+    readonly [
+      IAutoMovieMotionHumanPose.Angle,
+      IAutoMovieMotionHumanPose.Angle,
+      IAutoMovieMotionHumanPose.Angle,
+    ],
+  ][])
+    result[bone] = [read(triple[0]), read(triple[1]), read(triple[2])];
+  return result;
+}
 
 /*
  * The world origin and the identity attitude, the `world` frame.

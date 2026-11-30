@@ -100,6 +100,12 @@ export namespace climbStairsStep {
      * metres.
      */
     start: number;
+
+    /*
+     * Each step's relative duration, in step order, positive: the steps share
+     * the time to the arrival in these proportions.
+     */
+    durations: readonly number[];
   }
 
   /*
@@ -240,15 +246,22 @@ export namespace climbStairsStep {
       lead,
     );
 
-    // The clock: the steps share the time to the arrival evenly, the swing at
-    // the end of each, and the feet hold on the last tread to the end.
+    // The clock: the steps share the time to the arrival in their relative
+    // durations, the swing at the end of each, and the feet hold on the last
+    // tread to the end.
     const duration: number = p.phases.duration;
-    const period: number = p.phases.at(p.to) / steps.length;
+    const weights: readonly number[] = steps.map(
+      (_: unknown, j: number): number => values.durations[j] ?? 1,
+    );
+    const total: number = weights.reduce((a: number, b: number): number => a + b, 0);
     const instants: IAutoMovieMotionClockInstant[] = [];
-    steps.forEach((_: unknown, j: number): void => {
+    let landed: number = 0;
+    weights.forEach((weight: number, j: number): void => {
+      const period: number = (p.phases.at(p.to) * weight) / total;
+      landed += period;
       instants.push(
-        { name: `toeOff${j + 1}`, seconds: (j + 1 - values.swing) * period },
-        { name: `treadContact${j + 1}`, seconds: (j + 1) * period },
+        { name: `toeOff${j + 1}`, seconds: landed - values.swing * period },
+        { name: `treadContact${j + 1}`, seconds: landed },
       );
     });
     const clock: IAutoMovieMotionClock = motionClock(duration, instants);

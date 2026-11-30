@@ -257,14 +257,27 @@ export namespace AquaticScull {
           // (`AutoMovieMotionHumanBend.forearmLevel`), at every instant, so
           // the course takes that swivel through the finish rather than
           // carrying the catch's.
+          const grip: AquaticProp.IContact["world"] = handleAt(live, title);
           const held: IAutoMovieHumanLimbGoal = AquaticProp.hold(
             body,
             posture,
             side,
-            handleAt(live, title),
+            grip,
           );
           posture.limbs[`${side}Arm`] = {
             ...held,
+            // The fingers hook a round scull handle, which the hand rolls in
+            // them to square and feather the blade (Nolte, Rowing Faster,
+            // 2011), so the hand is held in every turn but its roll about the
+            // handle's axis.
+            freedom: {
+              type: "cylinder",
+              axis: AutoMovieEngineQuaternion.rotateVector(grip.rotation, {
+                x: 1,
+                y: 0,
+                z: 0,
+              }),
+            },
             bend: AutoMovieMotionHumanBend.forearmLevel({
               body,
               posture,

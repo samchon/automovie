@@ -74,6 +74,88 @@ export namespace DunkData {
   );
 
   /*
+   * How far the apex clears the hang's height, metres, so the hands meet the
+   * ring just after the top of the arc, as a dunker grabs it on the way down;
+   * a novice leaves less to spare.
+   */
+  export const APEX: IAutoMovieMotionHumanVariation.IRange = metres(
+    "dunk.apex",
+    0.02,
+    0.06,
+    "the root's height at the ring contact against its apex in measured dunks",
+  );
+
+  /*
+   * The ball's centre above the ring's opening at the release, metres: a
+   * size-7 ball's radius (0.12 m, FIBA Official Basketball Rules, Equipment
+   * 3.4.1) and the ball's clearance of the metal.
+   */
+  export const LIFT: IAutoMovieMotionHumanVariation.IRange = metres(
+    "dunk.lift",
+    0.2,
+    0.3,
+    "the ball's clearance of the ring at a dunk's release",
+  );
+
+  /*
+   * Seconds a dunker hangs from the ring when the scene states none.
+   */
+  export const HANG: IAutoMovieMotionHumanVariation.IRange = seconds(
+    "dunk.hang",
+    0.4,
+    "measured rim-hang durations after dunks",
+  );
+
+  /*
+   * How far toward the court the root hangs from the grip, and how much
+   * farther the feet land, metres.
+   */
+  export const HANG_OUT: IAutoMovieMotionHumanVariation.IRange = metres(
+    "dunk.hangOut",
+    0.12,
+    0.18,
+    "where the body hangs from the ring in measured dunks",
+  );
+  export const LAND_OUT: IAutoMovieMotionHumanVariation.IRange = metres(
+    "dunk.landOut",
+    0.15,
+    0.25,
+    "where the feet land after a rim hang in measured dunks",
+  );
+
+  /*
+   * The let-go's push off the ring, as an apex above the hang, metres.
+   */
+  export const PUSH_OFF: IAutoMovieMotionHumanVariation.IRange = metres(
+    "dunk.pushOff",
+    0.01,
+    0.03,
+    "the push off the ring as a dunker lets go",
+  );
+
+  /*
+   * How far the root sinks below its standing height at the landing's deepest
+   * give, metres; drop landings flex the knees 60 to 80 degrees (Self and
+   * Paine 2001, Med Sci Sports Exerc 33:1338), a novice's landing stiffer.
+   */
+  export const CROUCH: IAutoMovieMotionHumanVariation.IRange = metres(
+    "dunk.crouch",
+    0.1,
+    0.18,
+    "the root's sink at the deepest give of a dunk landing",
+  );
+
+  /*
+   * The landing feet's spacing across the court line, metres.
+   */
+  export const FEET_APART: IAutoMovieMotionHumanVariation.IRange = metres(
+    "dunk.feetApart",
+    0.25,
+    0.35,
+    "the feet's spacing at a dunk landing",
+  );
+
+  /*
    * Every range the discipline declares.
    */
   export const RANGES: readonly IAutoMovieMotionHumanVariation.IRange[] = [
@@ -84,68 +166,28 @@ export namespace DunkData {
     STRIDE_PUSH,
     THROW,
     ABSORB,
+    APEX,
+    LIFT,
+    HANG,
+    HANG_OUT,
+    LAND_OUT,
+    PUSH_OFF,
+    CROUCH,
+    FEET_APART,
   ];
 
   /*
-   * How far the apex clears the hang's height, metres, so the hands meet the
-   * ring just after the top of the arc, as a dunker grabs it on the way down
-   * (provisional, missing: the root's height at the ring contact against its
-   * apex in measured dunks).
-   */
-  export const APEX: number = 0.04;
-
-  /*
-   * The least seconds the rise before the release may last.
+   * The least seconds the rise before the release may last, and the least a
+   * slap of the ring holds it: bounds, not quantities.
    */
   export const MIN_RISE: number = 0.05;
-
-  /*
-   * The ball's centre above the ring's opening at the release, metres: a
-   * size-7 ball's radius (0.12 m, FIBA Official Basketball Rules, Equipment
-   * 3.4.1) and a ball's clearance of the metal (provisional).
-   */
-  export const LIFT: number = 0.25;
-
-  /*
-   * How far below the opening the throw aims, metres: through the net's depth
-   * (0.40 to 0.45 m, FIBA Basketball Equipment 2.4).
-   */
-  export const NET: number = 0.45;
-
-  /*
-   * Seconds a dunker hangs from the ring when the scene states none, and the
-   * least a slap of the ring holds it (provisional, missing: measured hang and
-   * slap durations).
-   */
-  export const HANG: number = 0.4;
   export const SLAP: number = 0.1;
 
   /*
-   * How far toward the court the root hangs from the grip, and how much
-   * farther the feet land, metres (provisional, missing: hang and landing
-   * places in measured dunks).
+   * How far below the opening the throw aims, metres: through the net's depth
+   * (0.40 to 0.45 m, FIBA Basketball Equipment 2.4), the hoop's own measure.
    */
-  export const HANG_OUT: number = 0.15;
-  export const LAND_OUT: number = 0.2;
-
-  /*
-   * The let-go's push off the ring, as an apex above the hang, metres
-   * (provisional).
-   */
-  export const PUSH_OFF: number = 0.02;
-
-  /*
-   * How far the root sinks below its standing height at the landing's deepest
-   * give, metres (provisional, missing: dunk landing kinematics; drop landings
-   * flex the knees 60 to 80 degrees, Self and Paine 2001, Med Sci Sports
-   * Exerc 33:1338).
-   */
-  export const CROUCH: number = 0.15;
-
-  /*
-   * The landing feet's spacing across the court line, metres (provisional).
-   */
-  export const FEET_APART: number = 0.3;
+  export const NET: number = 0.45;
 
   /*
    * The postures the stances stay nearest, clinical degrees (flexion,
@@ -196,6 +238,25 @@ function legs(
       rightUpperLeg: [right[0], 0, 0],
       rightLowerLeg: [right[1], 0, 0],
     },
+  };
+}
+
+/*
+ * A provisional range of metres from novice to elite.
+ */
+function metres(
+  key: string,
+  novice: number,
+  elite: number,
+  missing: string,
+): IAutoMovieMotionHumanVariation.IRange {
+  return {
+    key,
+    novice,
+    elite,
+    unit: "m",
+    source: { type: "provisional", missing },
+    scatter: [0.1, 0.04],
   };
 }
 

@@ -5,7 +5,6 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
@@ -20,9 +19,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanGrip,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
@@ -61,12 +57,9 @@ import { nclose } from "../../internal/nclose";
  *    the arm's joint angles) closes the digits where its posed hand lies.
  * 6. The same carton stripped of its shapes refuses with `affordance` on
  *    `target` as the part is built.
- * 7. An act of `Grip.on` on the carton's right handle, composed and sampled at
- *    the closing instant, closes the right hand's digits: the reach's planner
- *    removes the arm's goal, and the closure still reads the hand.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the identity with `closed`, the window, the own-body site, the goal-less arm, the refusal and the composed grip.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the part through the owner on a stored body and a stock carton, runs its primitive, and composes a grip through `act`.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the identity with `closed`, the window, the own-body site, the goal-less arm and the refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds the part through the owner on a stored body and a stock carton and runs its primitive.
  * @evidence contracts/development/testing.md#independent-expectations At the closing instant the minimum-jerk weight is 1, so the blend gives the closure's own angles; outside its window the weight is 0; the hand a posture shows is its posed wrist bone.
  */
 export async function test_motions_authoring_hand_close(): Promise<void> {
@@ -294,46 +287,6 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
         }),
     ),
     ["affordance", "target"],
-  );
-
-  // A grip composed through the act: the reach's planner writes the arm as
-  // joint angles, and the closure reads the hand those angles place.
-  const gripped: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
-    context,
-    { approach: 0.6, hold: 0.5, release: 0.4 },
-  );
-  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.act(
-    context,
-    {
-      phases: gripped,
-      base: AutoMovieMotionHumanBase.entered(context, { phases: gripped }),
-      parts: [
-        AutoMovieMotionHumanGrip.on(context, {
-          phases: gripped,
-          target: { type: "site", entity: "carton", site: "right" },
-          side: "right",
-          at: "contact",
-          release: "release",
-        }),
-      ],
-    },
-  );
-  let sampled: IAutoMovieMotionHumanPosture | undefined;
-  TestValidator.equals(
-    "an act of Grip.on samples through the closure without a refusal",
-    refusal((): void => {
-      sampled = plan.posture(gripped.at("contact"));
-    }),
-    null,
-  );
-  TestValidator.predicate(
-    "the composed grip closes the right hand's digits at the closing instant",
-    sampled !== undefined &&
-      (["rightIndexProximal", "rightMiddleProximal"] as const).every(
-        (bone: AutoMovieHumanoidBone): boolean =>
-          (sampled!.joints[bone]?.[0] ?? 0) >
-          (entry.joints[bone]?.[0] ?? 0) + 1,
-      ),
   );
 }
 

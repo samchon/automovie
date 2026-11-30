@@ -55,6 +55,17 @@ export namespace AutoMovieMotionHumanBearing {
    * the AHA pediatric guideline (at least one third of the anteroposterior
    * diameter).
    *
+   * @example
+   *   // The casualty's own law, lying while the rescuer compresses 5 cm.
+   *   const part = AutoMovieMotionHumanBearing.compress(context, {
+   *     phases,
+   *     site: { type: "site", site: "sternum" },
+   *     by: { type: "link", entity: rescuer, link: "rightHand" },
+   *     depth: 0.05,
+   *     from: "contact",
+   *     to: "release",
+   *   });
+   *
    * @param context The occurrence's context.
    * @param props The phases, the chest site, the pressing contact, the depth
    *   and the window.

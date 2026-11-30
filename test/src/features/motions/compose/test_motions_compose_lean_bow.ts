@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanLean } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { throwsError } from "../../internal/throwsError";
@@ -20,7 +20,7 @@ import { vclose } from "../../internal/vclose";
 const ROUNDING: number = 1e-12;
 
 /**
- * A bow pitches the trunk about the hips: `AutoMovieMotionHumanLean.tip` adds a
+ * A bow pitches the trunk about the hips: `HumanTrunkPose.tip` adds a
  * forward pitch and moves the root so the hip joint, `root + R h` with h the
  * rest hips, stays where the heading puts it, moved back along the heading by
  * `back`; `bow` without its balance option writes the peak pitch times the
@@ -63,7 +63,7 @@ export async function test_motions_compose_lean_bow(): Promise<void> {
   }
 
   // 1. The pivot.
-  const tipped: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanLean.tip(
+  const tipped: IAutoMovieMotionHumanPosture = HumanTrunkPose.tip(
     body,
     standing,
     30,
@@ -78,14 +78,14 @@ export async function test_motions_compose_lean_bow(): Promise<void> {
   TestValidator.predicate(
     "the hips move back along the heading",
     vclose(
-      hip(AutoMovieMotionHumanLean.tip(body, standing, 30, 0.05)),
+      hip(HumanTrunkPose.tip(body, standing, 30, 0.05)),
       AutoMovieEngineVector3.add(hip(standing), { x: -0.05, y: 0, z: 0 }),
       ROUNDING,
     ),
   );
 
   // 3. The bow.
-  const bow: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLean.bow(
+  const bow: IAutoMovieMotionHumanPrimitive = HumanTrunkPose.bow(
     {
       body,
       standing,
@@ -111,7 +111,7 @@ export async function test_motions_compose_lean_bow(): Promise<void> {
     "a peak of zero is refused",
     throwsError(
       (): unknown =>
-        AutoMovieMotionHumanLean.bow(
+        HumanTrunkPose.bow(
           { body, standing, peak: 0, from: 0, to: 1, weight: (): number => 1 },
           null,
         ),

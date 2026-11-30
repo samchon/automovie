@@ -36,7 +36,7 @@ import { operateDrive } from "../affordance/internal/operateDrive";
 import { AutoMovieMotionHumanArm } from "../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanGripOn } from "../compose/internal/AutoMovieMotionHumanGripOn";
 import { HumanCustody } from "../compose/internal/HumanCustody";
-import { motionHumanGripUse } from "../compose/internal/motionHumanGripUse";
+import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
 import { motionHumanReachCourse } from "../compose/internal/motionHumanReachCourse";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -911,12 +911,13 @@ export namespace AutoMovieMotionHumanGrip {
    * trace of `AutoMovieMotionHumanReach.arm` moves the hand; for a rigid site
    * the digits close on, use `on`.
    *
-   * Inputs: `prop`, the soft prop's subject; `side`, the hand; `at`, the
-   * instant the fingers are closed in the cloth; `until`, the instant they let
-   * go.
+   * Inputs: `prop`, the soft prop's subject; `side`, the hand; `from`, the
+   * instant the fingers start to close (`at` when absent), so a hand brought
+   * down onto cloth over a body arrives gathered; `at`, the instant the
+   * fingers are closed in the cloth; `until`, the instant they let go.
    *
    * Result: one primitive claiming the hand's finger channel (`leftHand` or
-   * `rightHand`) from `at` to `until`, a fist rising over the window's first
+   * `rightHand`) from `from` to `until`, a fist rising over the window's first
    * tenth and falling over its last (`AutoMovieMotionHumanHand.shape`); a
    * `grip` contact window on the prop over the same span, by which the soft
    * prop binds the particle nearest the hand's grip socket when the grip
@@ -927,7 +928,8 @@ export namespace AutoMovieMotionHumanGrip {
    * @param props The phases, the hand, the prop and the window.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `until` when it does
-   *   not come after `at`: name the release after the closure.
+   *   not come after `at`, and on `at` when `from` comes after it: name the
+   *   instants in order.
    */
   export function soft<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -936,13 +938,15 @@ export namespace AutoMovieMotionHumanGrip {
     const duration: number = props.phases.duration;
     const at: number = props.phases.at(props.at);
     const until: number = props.phases.at(props.until);
+    if (props.from !== undefined)
+      ordered("at", props.phases.at(props.from), at, false);
     ordered("until", at, until, true);
     return merged([
       AutoMovieMotionHumanHand.shape(context, {
         phases: props.phases,
         side: props.side,
         shape: "fist",
-        from: props.at,
+        from: props.from ?? props.at,
         to: props.until,
       }),
       AutoMovieMotionHumanAuthoring.part({
@@ -1028,49 +1032,64 @@ function affordance<Instant extends string>(
   prop: string,
   seconds: number,
 ): IGrasp {
-  const held: IHeldGrasp = props.use === undefined
-    ? ((): IHeldGrasp => {
-        const read: IAutoMovieMotionHumanGrip.IHeld = AutoMovieMotionHumanGrip.at(
-          context,
-          {
-            target: props.target,
-            side: props.side,
-            ...(props.grip === undefined ? {} : { grip: props.grip }),
-            seconds,
-          },
-        );
-        return {
-          point: read.goal.point,
-          rotation: read.goal.rotation!,
-          joints: read.closure.joints,
-          aperture: read.aperture,
-          freedom: read.goal.freedom,
-        };
-      })()
-    : ((): IHeldGrasp => {
-        // The grasp chosen so its grip also holds the tool presented for
-        // its use (`motionHumanGripUse`).
-        const chosen: motionHumanGripUse.IChosen = motionHumanGripUse(context, {
-          prop,
-          site: props.target.site,
-          side: props.side,
-          ...(props.grip === undefined ? {} : { grip: props.grip }),
-          use: props.use!,
-          seconds,
-        });
-        return {
-          point: chosen.wrist.point,
-          rotation: chosen.wrist.rotation,
-          joints: AutoMovieMotionHumanHand.closed(context.body, {
-            side: props.side,
-            grip: chosen.grip,
-            hand: chosen.wrist,
-            colliders: chosen.colliders,
-          }).joints,
-          aperture: chosen.aperture,
-          freedom: chosen.freedom,
-        };
-      })();
+  const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
+  if (
+    !(reader.prop.affordances ?? []).some(
+      (a: IAutoMovieAffordance): boolean => a.id === props.target.site,
+    )
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "affordance",
+      value: props.target.site,
+      feasible: {
+        kind: "alternatives",
+        values: (reader.prop.affordances ?? []).map(
+          (a: IAutoMovieAffordance): string => a.id,
+        ),
+      },
+      reason: `the prop ${prop} declares no affordance ${props.target.site}`,
+      fix: "name an affordance the prop declares",
+    });
+  // The grasp the arm reaches best among those the affordance's shape (and
+  // a later use) admits (`motionHumanGripChoice`), so the hand's attitude on
+  // the site is one the wrist can hold.
+  const chosen: motionHumanGripChoice.IChosen = motionHumanGripChoice(context, {
+    prop,
+    site: props.target.site,
+    side: props.side,
+    ...(props.grip === undefined ? {} : { grip: props.grip }),
+    ...(props.use === undefined ? {} : { use: props.use }),
+    seconds,
+  });
+  const closure: IAutoMovieMotionHumanGrip.ICloseResult =
+    AutoMovieMotionHumanHand.closed(context.body, {
+      side: props.side,
+      grip: chosen.grip,
+      hand: chosen.wrist,
+      colliders: chosen.colliders,
+    });
+  const inside: [string, number] | undefined = Object.entries(
+    closure.gaps,
+  ).find(([, gap]: [string, number | undefined]): boolean => (gap ?? 0) < 0) as
+    | [string, number]
+    | undefined;
+  if (inside !== undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "affordance",
+      value: props.target.site,
+      feasible: null,
+      reason: `the ${inside[0]} would close ${(-inside[1] * 1000).toFixed(1)} mm inside the part`,
+      fix: "choose another grip kind or affordance",
+    });
+  const held: IHeldGrasp = {
+    point: chosen.wrist.point,
+    rotation: chosen.wrist.rotation,
+    joints: closure.joints,
+    aperture: chosen.aperture,
+    freedom: chosen.freedom,
+  };
   const rotation: IAutoMovieQuaternion = held.rotation;
   const rest: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
     context.body,

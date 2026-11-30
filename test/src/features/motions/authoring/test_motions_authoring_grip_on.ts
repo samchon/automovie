@@ -15,6 +15,8 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanGrip } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
@@ -36,6 +38,9 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *    handle from `contact` to `release` held by the right hand, a grip
  *    contact window on the carton over the same shares, no hold, and the
  *    defaults `grip.preshapePeak`, `grip.closure` and `grip.open`.
+ *    Composed through `AutoMovieMotionHumanAuthoring.act` with either hand
+ *    on its own handle and sampled at `contact`, the arm's planner admits the
+ *    grasp the grip chose, raising no refusal.
  * 2. The same grip with no release takes the carton: one hold of the carton
  *    from the `contact` share, the claim carrying the carton
  *    (`custody: "entity"`) past the action, the window to the action's end.
@@ -156,6 +161,29 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
       ),
     ),
   );
+
+  // 1b. Composed through the act and sampled at the closure: the arm's
+  // planner admits the grasp the grip chose.
+  for (const side of ["left", "right"] as const)
+    TestValidator.equals(
+      `the ${side} hand's grip of its handle composes and plans through the closure`,
+      refusal(() =>
+        AutoMovieMotionHumanAuthoring.act(context, {
+          phases,
+          base: AutoMovieMotionHumanBase.entered(context, { phases }),
+          parts: [
+            AutoMovieMotionHumanGrip.on(context, {
+              phases,
+              target: { type: "site", entity: "carton", site: side },
+              side,
+              at: "contact",
+              release: "release",
+            }),
+          ],
+        }).posture(contact),
+      ),
+      null,
+    );
 
   // 2. A take.
   const taken: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanGrip.on(

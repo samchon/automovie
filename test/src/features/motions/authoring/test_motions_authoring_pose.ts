@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -16,6 +17,7 @@ import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/
 import { AutoMovieMotionHumanPose } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -45,6 +47,10 @@ import { vclose } from "../../internal/vclose";
  *    root and heading; a key 1 m forward and pitched 30 degrees places the
  *    root 1 m ahead with a pitch of 30; the midpoint second is halfway, 0.5 m
  *    and 15 degrees. The part is a primitive on the root and the trunk.
+ * 6. An added neck flexion given as a skill range (10 degrees novice, 20
+ *    elite, no scatter) adds 10 for a novice and 20 for an elite, reports the
+ *    one reading, and replays for the same performer; a plain angle reports
+ *    none.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the key interpolation, the refusals, the additive layer and the root's placement.
  * @evidence contracts/development/testing.md#behavioral-verification Builds pose parts through the owner and reads their writers' postures and refusals.
@@ -242,5 +248,38 @@ export async function test_motions_authoring_pose(): Promise<void> {
       nclose(rooted(middle).pitch, entry.pitch + 15, 1e-6) &&
       JSON.stringify(placed.primitives[0]!.channels) ===
         JSON.stringify(["root", "trunk"]),
+  );
+
+  const NOD: IAutoMovieMotionHumanVariation.IRange = {
+    key: "test.nod",
+    novice: 10,
+    elite: 20,
+    unit: "degrees",
+    source: { type: "cited", citation: "a test range" },
+  };
+  const ranged = (level: "novice" | "elite") => {
+    const part: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanPose.add(
+      { ...context, skill: HumanSkill.resolve({ level }, "unit") },
+      { phases, from: "start", to: "end", angles: { neck: [NOD, 0, 0] } },
+    );
+    const written: IAutoMovieMotionHumanPosture = part.modifiers[0]!.write({
+      posture: entry,
+      seconds: contact,
+      before: () => entry,
+    });
+    return {
+      added: written.joints.neck![0] - (entry.joints.neck?.[0] ?? 0),
+      variations: part.variations ?? [],
+    };
+  };
+  const novice = ranged("novice");
+  TestValidator.predicate(
+    "a ranged angle is read at the performer's skill and reported; a plain one reports none",
+    nclose(novice.added, 10, 1e-9) &&
+      nclose(ranged("elite").added, 20, 1e-9) &&
+      novice.variations.length === 1 &&
+      novice.variations[0]!.key === "test.nod" &&
+      JSON.stringify(ranged("novice")) === JSON.stringify(novice) &&
+      added.variations === undefined,
   );
 }

@@ -1,331 +1,199 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGuitarNote,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
-import { poseBones } from "../../posture/internal/poseBones";
-import { GuitarNoteData } from "./GuitarNoteData";
-import { guitarNoteEntry } from "./guitarNoteEntry";
 import { resolveGuitarStringContact } from "./resolveGuitarStringContact";
 
 /*
  * A left index stops one string while the right index crosses it on a
  * stationary guitar. The left stops at the chosen fret bar's crossing with the
- * string. The right crosses that same string at the soundboard centre's
- * projection, on the bridge side of the stop. The right fingertip crosses
- * during one continuous sweep and lifts clear as the left continues holding.
+ * string; the right crosses that same string at the soundboard centre's
+ * projection, on the bridge side of the stop (`resolveGuitarStringContact`).
+ * Each fingertip comes down onto the string straight along the soundboard's
+ * normal from a lift of an eighth of the hand
+ * (`AutoMovieMotionHumanReach.arm`'s setback); the right crosses the string in
+ * one sweep between the neighbouring strings, centred on the pluck, and lifts
+ * clear as the left keeps holding until the release.
  *
  * ElKoura and Singh (2003),
  * [Handrix](https://www.dgp.toronto.edu/~gelkoura/handrix/paper.html), motivate
  * the fretting-hand contact. Pérez-Carrillo (2019), [Finger-String Interaction
  * Analysis in Guitar Playing With Optical Motion
  * Capture](https://doi.org/10.3389/fcomp.2019.00008), observes approach,
- * transverse contact and clearance in the right hand. The sweep and clearances
- * here are staging choices from the string spacing and hand size. The action
- * depicts contacts on rigid bars for a staged shot. The author places and
- * supports the guitar and sets the three contact times. Both hands must be free
- * and within reach of the guitar.
+ * transverse contact and clearance in the right hand. The author places and
+ * supports the guitar and sets the three contact times; both hands must be
+ * free and within reach of the guitar.
+ *
+ * Events: `stop`, `pluck` and `release`.
  */
 export const guitarNote: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGuitarNote> =
-  {
+  AutoMovieMotionHumanAuthoring.law({
     name: "guitarNote",
     interrupts: {},
-    plan,
-  };
-
-/*
- * Resolve the staged instrument and plan the synchronized contact paths.
- * Parameter context: The action's start, performer and authored note.
- * Returns: The held base and two time-addressable fingertip motions.
- * For invalid times, an incompatible guitar or occupied
- * hands, or a wrist beyond the arm's geometric reach.
- */
-function plan(context: Context): IAutoMovieMotionHumanActionPlan {
-  const {
-    stopAt,
-    pluckAt,
-    releaseAt,
-    duration,
-  }: IAutoMovieMotionHumanGuitarNote = context.params;
-  guitarNoteEntry.timing(context.params);
-  guitarNoteEntry.hands(context.entry.holds);
-
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(
-    context.params.prop,
-  );
-  guitarNoteEntry.instrument(context.params.prop, reader.prop);
-  const sites: ReturnType<typeof resolveGuitarStringContact> =
-    resolveGuitarStringContact(context.params, reader.prop.affordances ?? []);
-  const frame: IAutoMovieRigidTransform = reader.frame(context.start);
-  function world(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, point),
-    );
-  }
-  const stop: IAutoMovieVector3 = world(sites.stop);
-  const pluck: IAutoMovieVector3 = world(sites.pluck);
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    frame.rotation,
-    sites.normal,
-  );
-  const sweep: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    frame.rotation,
-    sites.sweep,
-  );
-  const lift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    normal,
-    context.body.measure.hand / 8,
-  );
-  const rightBefore: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    pluck,
-    sweep,
-  );
-  const rightAfter: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    pluck,
-    sweep,
-  );
-  const halfSweep: number = Math.min(pluckAt - stopAt, releaseAt - pluckAt) / 2;
-  const begins: number = pluckAt - halfSweep;
-  const ends: number = pluckAt + halfSweep;
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
-    context,
-    duration,
-  );
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(context.body, context.entry.pose);
-  const left: ReturnType<typeof handPath> = handPath(
-    context,
-    bones,
-    "left",
-    stop,
-    normal,
-  );
-  const right: ReturnType<typeof handPath> = handPath(
-    context,
-    bones,
-    "right",
-    pluck,
-    normal,
-  );
-
-  return {
-    duration,
-    contacts: base.contacts,
-    hands: ["left", "right"],
-    contact: "pluck",
-    events: [
-      { name: "stop", share: stopAt / duration },
-      { name: "pluck", share: pluckAt / duration },
-      { name: "release", share: releaseAt / duration },
-    ],
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const hold: IAutoMovieMotionHumanPosture = base.posture(seconds);
-      if (seconds <= 0) return hold;
-      const leftPrep: number = stopAt / 2;
-
-      // Land on the fret first, then keep the tip still until release.
-      const down: number = ease(seconds, leftPrep, stopAt);
-      const up: number = ease(seconds, releaseAt, duration);
-      const leftTip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        stop,
-        AutoMovieEngineVector3.scale(lift, 1 - down + up),
-      );
-
-      // The centre of this continuous right-hand sweep is the decisive instant.
-      const rightPrep: number = begins / 2;
-      const rightDown: number = ease(seconds, rightPrep, begins);
-      const rightUp: number = ease(seconds, ends, releaseAt);
-      const crossing: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        rightBefore,
-        rightAfter,
-        ease(seconds, begins, ends),
-      );
-      const rightTip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        crossing,
-        AutoMovieEngineVector3.scale(lift, 1 - rightDown + rightUp),
-      );
-      return right(
-        left(hold, leftTip, ease(seconds, 0, leftPrep)),
-        rightTip,
-        ease(seconds, 0, rightPrep),
-      );
-    },
-  };
-}
-
-/*
- * Build one arm and index goal from its displayed wrist and the soundboard's
- * normal.
- */
-function handPath(
-  context: Context,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  side: AutoMovieHumanSide,
-  contact: IAutoMovieVector3,
-  normal: IAutoMovieVector3,
-): (
-  hold: IAutoMovieMotionHumanPosture,
-  tip: IAutoMovieVector3,
-  weight: number,
-) => IAutoMovieMotionHumanPosture {
-  const entry: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
-  const shoulder: IAutoMovieVector3 = bones.get(
-    `${side}UpperArm`,
-  )!.worldPosition;
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    contact,
-    shoulder,
-  );
-  const along: IAutoMovieVector3 = reject(toward, normal);
-  const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
-    fingers:
-      AutoMovieEngineVector3.length(along) > GuitarNoteData.COINCIDENCE
-        ? along
-        : AutoMovieEngineVector3.normalize(
-            AutoMovieEngineVector3.cross(
-              normal,
-              Math.abs(normal.x) < 0.9
-                ? { x: 1, y: 0, z: 0 }
-                : { x: 0, y: 0, z: 1 },
-            ),
-          ),
-    palm: AutoMovieEngineVector3.scale(normal, -1),
+    plan: act,
   });
-  const wristOffset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    HumanHand.offset(context.body, side, "indexTip", "relaxed").point,
-  );
-  const reach: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(toward, wristOffset),
-  );
-  const upper: number = context.body.measure.upperArm;
-  const lower: number = context.body.measure.forearm;
-  if (Math.abs(upper - lower) > reach || reach > upper + lower)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: side === "left" ? "fret" : "string",
-      value: reach,
-      feasible: {
-        kind: "range",
-        unit: "m",
-        minimum: Math.abs(upper - lower),
-        maximum: upper + lower,
-      },
-      reason:
-        "the stopped note requires a wrist outside the arm's geometric reach",
-      fix: "reposition the staged guitar within both arms' reach",
-    });
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    context.body,
-    context.entry.posture,
-    side,
-    0.1,
-  );
-  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
-    side,
-    "relaxed",
-  );
-  const closed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
-    side,
-    "fist",
-  );
-  const fingerBones: AutoMovieHumanoidBone[] = Object.keys(
-    relaxed,
-  ) as AutoMovieHumanoidBone[];
-  return (
-    hold: IAutoMovieMotionHumanPosture,
-    tip: IAutoMovieVector3,
-    weight: number,
-  ): IAutoMovieMotionHumanPosture => {
-    const joints: IAutoMovieMotionHumanPosture["joints"] = { ...hold.joints };
-    for (const bone of fingerBones) {
-      const neutral: readonly [number, number, number] = relaxed[bone]!;
-      const shape: readonly [number, number, number] = bone.includes("Index")
-        ? neutral
-        : closed[bone]!;
-      joints[bone] = blendHumanJoint(
-        context.body,
-        bone,
-        hold.joints[bone] ?? neutral,
-        shape,
-        weight,
-      );
-    }
+
+/*
+ * The note's act: the left index lands on the stop by `stopAt` and holds it,
+ * the right index sweeps across the string centred on `pluckAt`, and both lift
+ * away by the end.
+ * Parameter context: The guitar, the fret, the string and the three times.
+ * Returns: The act.
+ * When the times do not rise strictly, a hand holds something, or the guitar
+ * is not fixed on its own: refused on `stopAt`, `hands` or `prop`.
+ */
+function act(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGuitarNote>,
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const p: IAutoMovieMotionHumanGuitarNote = context.params;
+  admit(context);
+  const reader: IAutoMovieMotionHumanPropReader = context.prop(p.prop);
+  const affordances: readonly IAutoMovieAffordance[] =
+    reader.prop.affordances ?? [];
+  const sites: ReturnType<typeof resolveGuitarStringContact> =
+    resolveGuitarStringContact(p, affordances);
+  // The soundboard's frame turns every target: its +Y the board's normal.
+  const board: IAutoMovieQuaternion = affordances.find(
+    (a: IAutoMovieAffordance): boolean => a.id === "body",
+  )!.frame.rotation;
+  function on(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
     return {
-      ...hold,
-      joints,
-      limbs: {
-        ...hold.limbs,
-        [`${side}Arm`]: {
-          point: AutoMovieEngineVector3.lerp(
-            entry.worldPosition,
-            AutoMovieEngineVector3.subtract(tip, wristOffset),
-            weight,
-          ),
-          rotation: AutoMovieEngineQuaternion.slerp(
-            entry.worldRotation,
-            rotation,
-            weight,
-          ),
-          bend,
-        },
-      },
-      digits: {
-        ...hold.digits,
-        ...(weight < 1
-          ? {}
-          : { [`${side}Index`]: { point: tip, surface: "tip" } }),
-      },
+      type: "offset",
+      of: { type: "root", entity: p.prop },
+      transform: { position: point, rotation: board },
     };
+  }
+
+  // The sweep is centred on the pluck and as long as the shorter of the
+  // stretches to the stop and to the release.
+  const half: number = Math.min(p.pluckAt - p.stopAt, p.releaseAt - p.pluckAt) / 2;
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "approach", length: p.stopAt, fixed: true, event: false },
+        { name: "stop", length: p.pluckAt - half - p.stopAt, fixed: true },
+        { name: "sweep", length: half, fixed: true, event: false },
+        { name: "pluck", length: half, fixed: true },
+        {
+          name: "cleared",
+          length: p.releaseAt - p.pluckAt - half,
+          fixed: true,
+          event: false,
+        },
+        { name: "release", length: p.duration - p.releaseAt, fixed: true },
+      ],
+    });
+  const lift: number = context.body.measure.hand / 8;
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    decisive: "pluck",
+    parts: [
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
+        side: "left",
+        shape: "point",
+        stages: [
+          {
+            type: "goal",
+            goal: {
+              effector: { type: "hand", side: "left", surface: "indexTip" },
+              target: on(sites.stop),
+              align: "contact",
+              setback: lift,
+            },
+            at: "stop",
+            until: "release",
+          },
+        ],
+        back: "end",
+      }),
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
+        side: "right",
+        shape: "point",
+        stages: [
+          {
+            type: "goal",
+            goal: {
+              effector: { type: "hand", side: "right", surface: "indexTip" },
+              target: on(AutoMovieEngineVector3.subtract(sites.pluck, sites.sweep)),
+              align: "contact",
+              setback: lift,
+            },
+            at: "sweep",
+          },
+          {
+            type: "goal",
+            goal: {
+              effector: { type: "hand", side: "right", surface: "indexTip" },
+              target: on(AutoMovieEngineVector3.add(sites.pluck, sites.sweep)),
+              align: "contact",
+            },
+            at: "cleared",
+          },
+        ],
+        back: "end",
+      }),
+    ],
   };
 }
 
 /*
- * The part of a vector crossing a unit normal.
+ * Admits strictly rising times, two free hands and a guitar staged fixed on
+ * its own support.
  */
-function reject(
-  value: IAutoMovieVector3,
-  normal: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.subtract(
-    value,
-    AutoMovieEngineVector3.scale(
-      normal,
-      AutoMovieEngineVector3.dot(value, normal),
-    ),
-  );
+function admit(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGuitarNote>,
+): void {
+  const { stopAt, pluckAt, releaseAt, duration, prop } = context.params;
+  if (
+    !(0 < stopAt && stopAt < pluckAt && pluckAt < releaseAt && releaseAt < duration)
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "stopAt",
+      value: [stopAt, pluckAt, releaseAt, duration],
+      reason: "the note needs strictly increasing times from entry to clearance",
+      fix: "give 0 < stopAt < pluckAt < releaseAt < duration in seconds",
+    });
+  const holds: IAutoMovieMotionHumanActionContext["entry"]["holds"] =
+    context.entry.holds;
+  if (holds.left !== undefined || holds.right !== undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "channel",
+      axis: "hands",
+      value: holds,
+      reason: "the stopped note uses both index fingers",
+      fix: "place the guitar on a support and free both hands before the note",
+    });
+  const model: IAutoMovieMotionHumanPropReader["prop"] = context.prop(prop).prop;
+  if (
+    model.fixed !== true ||
+    model.motion !== undefined ||
+    model.worn !== undefined ||
+    model.mounted !== undefined
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "prop",
+      value: prop,
+      reason: "guitarNote takes a stationary, independently staged guitar",
+      fix: "stage the guitar on its support with a fixed frame",
+    });
 }
-
-/*
- * Minimum-jerk progress between two ordered instants, clamped at the ends.
- */
-function ease(seconds: number, from: number, to: number): number {
-  return AutoMovieMotionInterval.progress(from, to, seconds);
-}
-
-/*
- * A staged guitar note's inputs and entry state.
- */
-type Context =
-  IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGuitarNote>;

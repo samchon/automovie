@@ -22,17 +22,18 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 /*
  * Pull a cover up while lying, or push it off. Each hand's way runs over its
  * own side of the lying body, from the front of the hip, where a lying arm's
- * reach ends, over the upper abdomen to the chest (`WAY`), each region `OVER` out along its normal, read on the
- * posture the body lies in at the start. Pulling, both hands go palm down to
- * the thigh end by `ready`, gather the soft cover there
- * (`AutoMovieMotionHumanGrip.soft`: the prop binds its particle nearest each
- * hand) and draw it up the way to the chest by `strokeEnd`
- * (`AutoMovieMotionHumanReach.arm`'s trace stage), where they let go and
- * return; pushing runs the way from the chest down. Each movement is timed by
- * the distance it travels (`transport`), and the hands rest a beat as they
- * close in the cloth and a beat at the end of the way. A performer not lying
- * on the back (the sternum less than half the chest's depth above the upper
- * back) is refused.
+ * reach ends, over the upper abdomen to the chest (`WAY`), each region `OVER`
+ * out along its normal, read on the posture the body lies in at the start.
+ * Pulling, both hands, closing as they go, come palm down to the hip end by
+ * `ready`, gather the soft cover there (`AutoMovieMotionHumanGrip.soft`: the
+ * prop binds its particle nearest each hand) and draw it up the way to the
+ * chest by `strokeEnd` (`AutoMovieMotionHumanReach.arm`'s trace stage), where
+ * they let go and rest on the drawn cover; pushing runs the way from the chest
+ * down. The approach is timed by the distance it travels (`transport`), the
+ * draw by its way at the drawing pace (`AutoMovieMotionHumanTrace.length`),
+ * and the hands rest a beat as they close in the cloth, a beat at the end of
+ * the way and a beat as they open. A performer not lying on the back (the
+ * sternum less than half the chest's depth above the upper back) is refused.
  *
  * Events: `start`, `ready`, `gathered`, `strokeEnd`, `relax` and `end`.
  */
@@ -67,13 +68,13 @@ const DRAW: number = 0.6;
  * hip to the chest.
  */
 const WAY: Readonly<Record<AutoMovieHumanSide, readonly AutoMovieHumanoidRegion[]>> = {
-  left: ["pocketFrontLeft", "spleen", "chestLeft"],
-  right: ["pocketFrontRight", "liver", "chestRight"],
+  left: ["pocketFrontLeft", "spleen", "shoulderLeft"],
+  right: ["pocketFrontRight", "liver", "shoulderRight"],
 };
 
 /*
  * A pull cover's act: both arms reach the way's start, trace it while the
- * hands gather the cover, and return, over the lying base.
+ * hands gather the cover, and rest there, over the lying base.
  * Parameter context: The cover, the direction and the body lying on its back.
  * Returns: The act.
  * When the body does not lie on its back.
@@ -113,10 +114,7 @@ function act(
     }).position;
   const reach: number = Math.max(
     ...(["left", "right"] as const).map((side: AutoMovieHumanSide): number =>
-      Math.max(
-        distance(hand(side), ways[side][0]!),
-        distance(hand(side), ways[side].at(-1)!),
-      ),
+      distance(hand(side), ways[side][0]!),
     ),
   );
   // The draw lasts as the longer way takes at the drawing pace, never less
@@ -138,7 +136,8 @@ function act(
         { name: "ready", length: BEAT, still: true },
         { name: "gathered", length: stroke, fixed: true },
         { name: "strokeEnd", length: BEAT, still: true },
-        { name: "relax", length: { type: "transport", reach } },
+        // The fingers open and the hands rest on the drawn cover.
+        { name: "relax", length: BEAT, still: true },
       ],
     });
   function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart[] {
@@ -168,12 +167,12 @@ function act(
             until: "strokeEnd",
           },
         ],
-        back: "end",
       }),
       AutoMovieMotionHumanGrip.soft(context, {
         phases,
         side,
         prop: p.prop,
+        from: "start",
         at: "ready",
         until: "relax",
       }),

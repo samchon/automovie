@@ -56,6 +56,52 @@ export namespace IAutoMovieMotionVehicleDrive {
     cadence?: number;
   }
 
+  /**
+   * A towed vehicle drawn by another entity: a cart behind a horse, a trailer
+   * behind a car, a limber behind a team. Its coupling follows a site of the
+   * leader, and its wheels roll without slipping sideways, so it trails along
+   * the leader's path as a tractrix (`AutoMovieMotionVehicle.tow`).
+   *
+   * @example
+   *   const towed = AutoMovieMotionVehicle.tow({
+   *     entity: AutoMovieEngineEntity.fromModel(cart),
+   *     vehicle: AutoMovieArchetypeCart.towed(cart),
+   *     leader: AutoMovieEngineEntity.reader(horse.plan),
+   *     site: "hitch",
+   *     from: 0,
+   *     to: 12,
+   *   });
+   */
+  export interface ITowProps<Link extends string = string> {
+    /** The towed vehicle's entity: its rig names every link the sheet names. */
+    entity: IAutoMovieEntity<Link>;
+
+    /** The towed vehicle's sheet. */
+    vehicle: IAutoMovieVehicle.ITowed<Link>;
+
+    /**
+     * The entity that draws it, read at film seconds, such as a horse's or a
+     * car's planned entity (`AutoMovieEngineEntity.reader`). Its root's origin
+     * stands on the ground the towed wheels roll on.
+     */
+    leader: IAutoMovieMotionEntityReader;
+
+    /**
+     * The leader's site the coupling follows, such as the hitch of a car or the
+     * end of a horse's shafts or traces.
+     */
+    site: string;
+
+    /**
+     * The film second the tow begins: the towed vehicle starts straight behind
+     * the leader, its drawbar along the leader's heading then.
+     */
+    from: number;
+
+    /** The film second the tow ends, after `from`; it holds its last pose after. */
+    to: number;
+  }
+
   /** A freewheeling stretch of the course. */
   export interface ICoast {
     /** Where it begins, course metres from the start; nonnegative. */

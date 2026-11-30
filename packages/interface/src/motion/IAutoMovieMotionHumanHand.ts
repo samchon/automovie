@@ -233,6 +233,48 @@ export namespace IAutoMovieMotionHumanHand {
     drive?: string;
   }
 
+  /**
+   * Several digit tips of one hand pressed down at once, each on its own key
+   * or string, while the arm holds the hand over them: a chord.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IChord<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The hand. */
+    side: AutoMovieHumanSide;
+    /** The keys, at least one, each pressed by a different digit. */
+    keys: readonly IChordKey[];
+    /** The instant the tips, resting on their keys, start down. */
+    from: Instant;
+    /** The instant the tips are fully down. */
+    at: Instant;
+    /**
+     * The instant they start to lift; held down for the defaults key
+     * `press.hold` after `at` when absent.
+     */
+    until?: Instant;
+    /**
+     * The instant they are back up on their keys; as long after the lift
+     * starts as the descent took when absent.
+     */
+    to?: Instant;
+  }
+
+  /** One key of a chord and the digit that presses it. */
+  export interface IChordKey {
+    /** The pressing digit's surface. */
+    digit: DigitSurface;
+    /**
+     * The pressed point's frame: its origin on the key's top, its +Y out of
+     * the key, so the tip travels along -Y.
+     */
+    target: IAutoMovieMotionFrameTarget;
+    /** How far the tip goes down, metres, positive. */
+    travel: number;
+  }
+
   /** One note of a piano passage. */
   export interface INote {
     /** The key's or string's contact frame. */

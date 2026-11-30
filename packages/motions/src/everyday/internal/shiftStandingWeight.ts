@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanShiftStandingWeight,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -27,9 +28,9 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * centre-of-pressure shifts (https://pubmed.ncbi.nlm.nih.gov/9924098/) reflect
  * the force distribution. A shift that would carry the centre of mass off the
  * feet (`AutoMovieMotionHumanBalance.measure` on the fully shifted posture) is
- * refused. The default transfer of 0.8 s is provisional (missing: the
- * duration of a deliberate lateral weight transfer in quiet standing). The
- * law stages the kinematics and leaves each foot's load unstated.
+ * refused. With no duration the transfer takes the performer's draw of
+ * `TRANSFER`, about 0.8 s (provisional). The law stages the kinematics and
+ * leaves each foot's load unstated.
  *
  * Events: `shifted` when the hips arrive, and on a return `release` when they
  * leave and `returned` at the end.
@@ -49,9 +50,21 @@ export const shiftStandingWeight: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
   });
 
 /*
- * The transfer's seconds when none is given (provisional).
+ * The transfer's seconds when none is given, varied by the performer's draw.
  */
-const TRANSFER: number = 0.8;
+const TRANSFER: IAutoMovieMotionHumanVariation.IRange = {
+  key: "shiftStandingWeight.transfer",
+  novice: 0.8,
+  elite: 0.8,
+  unit: "s",
+  axis: "timing",
+  scatter: [0.15, 0.1],
+  source: {
+    type: "provisional",
+    missing:
+      "the duration of a deliberate lateral weight transfer in quiet standing, from force-plate studies",
+  },
+};
 
 /*
  * The shift's act: the transfer, the hold and the optional return over a
@@ -64,9 +77,11 @@ const TRANSFER: number = 0.8;
 function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanShiftStandingWeight>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
-  const { by, duration = TRANSFER, hold = 0, returnSeconds } = context.params;
+  const { by, duration, hold = 0, returnSeconds } = context.params;
   HumanBound.above("by", Math.abs(by), 0, "m");
-  HumanBound.above("duration", duration, 0, "s");
+  if (duration !== undefined) HumanBound.above("duration", duration, 0, "s");
+  const transfer: IAutoMovieMotionHumanPhases.Length =
+    duration ?? { type: "range", range: TRANSFER };
   HumanBound.least("hold", hold, 0, "s");
   if (returnSeconds !== undefined)
     HumanBound.above("returnSeconds", returnSeconds, 0, "s");
@@ -101,11 +116,11 @@ function act(
       phases:
         returnSeconds === undefined
           ? [
-              { name: "transfer", length: duration, fixed: true, event: false },
+              { name: "transfer", length: transfer, fixed: true, event: false },
               { name: "shifted", length: hold, still: true },
             ]
           : [
-              { name: "transfer", length: duration, fixed: true, event: false },
+              { name: "transfer", length: transfer, fixed: true, event: false },
               { name: "shifted", length: hold, still: true },
               { name: "release", length: returnSeconds, fixed: true },
             ],
@@ -119,8 +134,8 @@ function act(
         phases,
         from: "start",
         to: "end",
-        rise: duration,
-        fall: returnSeconds ?? 0,
+        rise: phases.at("shifted"),
+        fall: returnSeconds === undefined ? 0 : phases.duration - phases.at("release"),
         // The performer's left is a quarter turn from the facing.
         toward: { type: "heading", azimuth: by > 0 ? 90 : -90 },
         shift: Math.abs(by),

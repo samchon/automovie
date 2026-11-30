@@ -19,6 +19,7 @@ import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajecto
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSegment } from "./HumanSegment";
 import { HumanSegmentPose } from "./HumanSegmentPose";
 import type { prepareHumanSegmentPose } from "./prepareHumanSegmentPose";
@@ -54,13 +55,16 @@ export namespace HumanSegmentCarry {
     let ridingLeft: boolean = false;
     let ridingRight: boolean = false;
     for (const held of person.holds) {
-      // A prop held from the film's start rides the hand as it is shown; no
-      // action's last pose holds the arm, so nothing is carried.
-      if (held.source === undefined) continue;
-      const captured: number = Math.max(held.from, held.source.end);
+      // A prop held from the film's start is captured from the initial
+      // posture, before any action.
+      const captured: number =
+        held.source === undefined
+          ? -Infinity
+          : Math.max(held.from, held.source.end);
       if (
         held.source === segment ||
-        (captured >= seconds &&
+        (held.source !== undefined &&
+          captured >= seconds &&
           (captured !== seconds || held.source.end >= segment.end)) ||
         held.from > seconds ||
         (seconds >= held.until &&
@@ -231,23 +235,25 @@ export namespace HumanSegmentCarry {
     prepared?: prepareHumanSegmentPose.IPrepared,
   ): IAutoMovieMotionHumanSegment.ICarry {
     const source: IAutoMovieMotionHumanSegment | undefined = held.source;
-    // `borne` never carries a prop held from the film's start.
-    if (source === undefined)
-      throw new Error(
-        `The ${held.side} hand's hold of ${held.prop} from the film's start has no action to capture a carry from`,
-      );
-    const at: number = Math.max(held.from, source.end);
-    const pose: IAutoMoviePose = HumanSegmentPose(
-      person,
-      source,
-      at,
-      prepared,
-    );
-    const goal: IAutoMovieHumanLimbGoal | undefined = courseArmGoal
-      .goals(source.plan)
-      .posture(at - source.start).limbs[
-      held.side === "left" ? "leftArm" : "rightArm"
-    ];
+    // A prop held from the film's start is held as the person's initial
+    // posture holds it, the arm riding the chest.
+    const pose: IAutoMoviePose =
+      source === undefined
+        ? resolveHumanPosture(person.performer.body, person.initial)
+        : HumanSegmentPose(
+            person,
+            source,
+            Math.max(held.from, source.end),
+            prepared,
+          );
+    const goal: IAutoMovieHumanLimbGoal | undefined =
+      source === undefined
+        ? undefined
+        : courseArmGoal
+            .goals(source.plan)
+            .posture(Math.max(held.from, source.end) - source.start).limbs[
+            held.side === "left" ? "leftArm" : "rightArm"
+          ];
     const frame: IAutoMovieMotionHumanSegment.CarryFrame = goal?.on ?? CARRIED;
     const map: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
       person,

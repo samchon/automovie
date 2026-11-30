@@ -574,100 +574,95 @@ export namespace AutoMovieMotionHumanHand {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IPress<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-    const starts: number = props.phases.at(props.from);
-    const down: number = props.phases.at(props.at);
-    if (!(down > starts))
+    return pressing(
+      context,
+      props,
+      [{ digit: props.digit, target: props.target, travel: props.travel }],
+      "",
+      props.drive,
+    );
+  }
+
+  /**
+   * Presses several fingertips of one hand down at once, each on its own key
+   * or string, and lets them back up together: a chord on a keyboard, two
+   * strings stopped on a fretboard.
+   *
+   * Use it where one hand holds two or more digits down over the same window,
+   * in a law whose arm part keeps the hand over the keys (a reach). A single
+   * digit is `press`; two hands are one `chord` each, since each hand's digits
+   * are one finger channel.
+   *
+   * Inputs:
+   *
+   * - `keys`: at least one, each a different `digit` (a tip or a pad), its
+   *   `target` (the key's frame, read at every second: its origin on the key's
+   *   top, +Y out of the key) and its `travel` (how far that key goes down,
+   *   metres, positive; a fretted string's depth to the fret).
+   * - `from`, `at`, `until`, `to`: as `press` takes them, shared by every key.
+   *
+   * Each digit's surface is asked onto its key's point lowered by its travel
+   * times one minimum-jerk depth (Flash and Hogan 1985), facing against the
+   * key's +Y; the digit fit reaches each from where the arm holds the hand.
+   *
+   * Result: one primitive claiming the hand's finger channel from `from` to
+   * `to`, writing every key's digit goal; the events `pressed` at `at` and
+   * `lifted` when the lift starts; `press.hold` reported when it was read.
+   * Skill and seed change nothing.
+   *
+   * @example
+   * // An E minor shape's two fretted strings, held by index and middle.
+   * AutoMovieMotionHumanHand.chord(context, {
+   *   phases, side: "left", from: "reach", at: "stop", until: "release",
+   *   keys: [
+   *     { digit: "middleTip", target: fret2String5, travel: 0.002 },
+   *     { digit: "ringTip", target: fret2String4, travel: 0.002 },
+   *   ],
+   * });
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the hand, the keys and the instants.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `keys` for no key:
+   *   name at least one. `parameter` on `keys[i].digit` for a digit two keys
+   *   name: give each key its own digit. `parameter` on `keys[i].travel` for a
+   *   travel that is not positive: give the key's travel in metres. `parameter`
+   *   on `at` where it is not after `from`: name the fully-down instant after
+   *   the start.
+   */
+  export function chord<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanHand.IChord<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    if (props.keys.length === 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
-        axis: "at",
-        value: String(props.at),
-        reason: `the press is fully down at ${down.toFixed(3)} s, not after it starts down at ${starts.toFixed(3)} s`,
-        fix: "name an instant for `at` after `from`",
+        axis: "keys",
+        value: 0,
+        reason: "a chord presses at least one key",
+        fix: "name at least one key",
       });
-    if (!(props.travel > 0))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "travel",
-        value: props.travel,
-        reason: "a press moves the tip down by a positive travel",
-        fix: "give the key's travel in metres, positive",
-      });
-    const lifts: number = Math.min(
-      props.phases.duration,
-      props.until === undefined
-        ? down + defaulted(context, "press.hold", uses)
-        : props.phases.at(props.until),
-    );
-    const up: number = Math.min(
-      props.phases.duration,
-      props.to === undefined ? lifts + (down - starts) : props.phases.at(props.to),
-    );
-    const [name, part] = DIGIT_SURFACES[props.digit];
-    const key: AutoMovieHumanDigit = `${props.side}${name}`;
-    // Minimum-jerk depth: down from `from` to `at`, held, and up to `to`.
-    function depth(seconds: number): number {
-      const s: number =
-        seconds < lifts
-          ? (seconds - starts) / (down - starts)
-          : 1 - (seconds - lifts) / Math.max(up - lifts, Number.EPSILON);
-      const u: number = Math.min(1, Math.max(0, s));
-      return u * u * u * (10 - 15 * u + 6 * u * u);
-    }
-    const driven: IAutoMovieMotionHumanAuthoring.IDrive | undefined =
-      props.drive === undefined
-        ? undefined
-        : pressDrive(context, props.target, props.drive, {
-            from: starts / props.phases.duration,
-            to: up / props.phases.duration,
-            depth,
+    const seen: Set<IAutoMovieMotionHumanHand.DigitSurface> = new Set();
+    props.keys.forEach(
+      (key: IAutoMovieMotionHumanHand.IChordKey, i: number): void => {
+        const finger: string = DIGIT_SURFACES[key.digit][0];
+        if (
+          [...seen].some(
+            (digit: IAutoMovieMotionHumanHand.DigitSurface): boolean =>
+              DIGIT_SURFACES[digit][0] === finger,
+          )
+        )
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `keys[${i}].digit`,
+            value: key.digit,
+            reason: `an earlier key of the chord is pressed by the ${finger.toLowerCase()} too`,
+            fix: "give each key its own digit",
           });
-    return AutoMovieMotionHumanAuthoring.part({
-      attachments: driven === undefined ? [] : [driven],
-      primitives: [
-        {
-          channels: [`${props.side}Hand`],
-          from: starts,
-          to: up,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-            before?: IAutoMovieMotionHumanPrimitive.Reader,
-          ): IAutoMovieMotionHumanPosture => {
-            if (seconds < starts || seconds > up) return posture;
-            const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-              context,
-              { target: props.target, seconds, before },
-            );
-            const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-              frame.rotation,
-              { x: 0, y: 1, z: 0 },
-            );
-            return {
-              ...posture,
-              digits: {
-                ...posture.digits,
-                [key]: {
-                  point: AutoMovieEngineVector3.addScaled(
-                    frame.position,
-                    normal,
-                    -props.travel * depth(seconds),
-                  ),
-                  normal,
-                  surface: part,
-                  contact: true,
-                },
-              },
-            };
-          },
-        },
-      ],
-      events: [
-        { name: "pressed", share: down / props.phases.duration },
-        { name: "lifted", share: lifts / props.phases.duration },
-      ],
-      defaults: uses,
-    });
+        seen.add(key.digit);
+      },
+    );
+    return pressing(context, props, props.keys, "keys", undefined);
   }
 
   /**
@@ -1018,6 +1013,123 @@ function pressDrive(
       return rest * (1 - d) + declared * d;
     },
   };
+}
+
+/*
+ * One hand's press primitive (`press`, `chord`): every key's digit asked onto
+ * its key's point lowered by its travel times one minimum-jerk depth, down
+ * from `from` to `at`, held, and back up by `to`; with `drive`, the first
+ * key's prop articulation driven on the same depth. `axis` names the keys'
+ * field in a travel refusal (`keys[i].travel`; `travel` for one press).
+ */
+function pressing<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: Pick<
+    IAutoMovieMotionHumanHand.IChord<Instant>,
+    "phases" | "side" | "from" | "at" | "until" | "to"
+  >,
+  keys: readonly IAutoMovieMotionHumanHand.IChordKey[],
+  axis: string,
+  drive: string | undefined,
+): IAutoMovieMotionHumanAuthoring.IPart {
+  const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+  const starts: number = props.phases.at(props.from);
+  const down: number = props.phases.at(props.at);
+  if (!(down > starts))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "at",
+      value: String(props.at),
+      reason: `the press is fully down at ${down.toFixed(3)} s, not after it starts down at ${starts.toFixed(3)} s`,
+      fix: "name an instant for `at` after `from`",
+    });
+  keys.forEach((key: IAutoMovieMotionHumanHand.IChordKey, i: number): void => {
+    if (!(key.travel > 0))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: axis === "" ? "travel" : `${axis}[${i}].travel`,
+        value: key.travel,
+        reason: "a press moves the tip down by a positive travel",
+        fix: "give the key's travel in metres, positive",
+      });
+  });
+  const lifts: number = Math.min(
+    props.phases.duration,
+    props.until === undefined
+      ? down + defaulted(context, "press.hold", uses)
+      : props.phases.at(props.until),
+  );
+  const up: number = Math.min(
+    props.phases.duration,
+    props.to === undefined ? lifts + (down - starts) : props.phases.at(props.to),
+  );
+  // Minimum-jerk depth: down from `from` to `at`, held, and up to `to`.
+  function depth(seconds: number): number {
+    const s: number =
+      seconds < lifts
+        ? (seconds - starts) / (down - starts)
+        : 1 - (seconds - lifts) / Math.max(up - lifts, Number.EPSILON);
+    const u: number = Math.min(1, Math.max(0, s));
+    return u * u * u * (10 - 15 * u + 6 * u * u);
+  }
+  const driven: IAutoMovieMotionHumanAuthoring.IDrive | undefined =
+    drive === undefined
+      ? undefined
+      : pressDrive(context, keys[0]!.target, drive, {
+          from: starts / props.phases.duration,
+          to: up / props.phases.duration,
+          depth,
+        });
+  return AutoMovieMotionHumanAuthoring.part({
+    attachments: driven === undefined ? [] : [driven],
+    primitives: [
+      {
+        channels: [`${props.side}Hand`],
+        from: starts,
+        to: up,
+        write: (
+          posture: IAutoMovieMotionHumanPosture,
+          seconds: number,
+          before?: IAutoMovieMotionHumanPrimitive.Reader,
+        ): IAutoMovieMotionHumanPosture => {
+          if (seconds < starts || seconds > up) return posture;
+          const digits: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {
+            ...posture.digits,
+          };
+          for (const key of keys) {
+            const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+              context,
+              { target: key.target, seconds, before },
+            );
+            const normal: IAutoMovieVector3 =
+              AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+                x: 0,
+                y: 1,
+                z: 0,
+              });
+            const [name, part] = DIGIT_SURFACES[key.digit];
+            const digit: AutoMovieHumanDigit = `${props.side}${name}`;
+            digits[digit] = {
+              point: AutoMovieEngineVector3.addScaled(
+                frame.position,
+                normal,
+                -key.travel * depth(seconds),
+              ),
+              normal,
+              surface: part,
+              contact: true,
+            };
+          }
+          return { ...posture, digits };
+        },
+      },
+    ],
+    events: [
+      { name: "pressed", share: down / props.phases.duration },
+      { name: "lifted", share: lifts / props.phases.duration },
+    ],
+    defaults: uses,
+  });
 }
 
 /* Each digit surface's digit and which of its surfaces it is. */

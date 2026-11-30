@@ -171,7 +171,7 @@ export namespace prepareHumanSegment {
   > {
     /*
      * The action that took the hold; absent for a prop held from the film's
-     * start, which rides no action.
+     * start.
      */
     source?: ISpan;
   }
@@ -193,7 +193,6 @@ export namespace prepareHumanSegment {
     return (
       person.holds.some(
         (held: IRider): boolean =>
-          held.source !== undefined &&
           held.source !== segment &&
           held.from <= segment.end &&
           held.until + HumanSegment.FADE >= segment.entryTime,

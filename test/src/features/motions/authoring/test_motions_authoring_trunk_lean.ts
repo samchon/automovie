@@ -50,8 +50,8 @@ import { nclose } from "../../internal/nclose";
  *    a `hips` lean reports none.
  * 9. Reading the seconds in another order gives the same postures.
  * 10. The `ankles` share, 5 degrees forward, adds 5 to the pitch about the
- *     planted ankles' midpoint: the root keeps its distance from it and moves
- *     forward, and the legs keep their goals.
+ *     planted ankles' midpoint: the root keeps its distance from it and its
+ *     sagittal plane, and the legs keep their goals.
  * 11. After a 0.8 s wait, a lean from `approach` that prepares the approach
  *     opens at the approach less the performer's anticipatory lead
  *     (`Variation.anticipation`), an elite's earlier than a novice's, and
@@ -285,9 +285,12 @@ export async function test_motions_authoring_trunk_lean(): Promise<void> {
     ) / 1e9,
     0,
   );
-  TestValidator.predicate(
-    "a forward tip carries the root forward",
-    tipped.root.z > entry.root.z,
+  // A tip along the facing (+Z) turns about the body's side axis, so the
+  // root stays in its sagittal plane.
+  TestValidator.equals(
+    "a forward tip keeps the root in its sagittal plane",
+    Math.round((tipped.root.x - entry.root.x) * 1e9) / 1e9,
+    0,
   );
   TestValidator.equals(
     "a tip about the ankles leaves the legs' goals",

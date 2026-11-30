@@ -5,12 +5,15 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { struckSurface } from "./struckSurface";
 
@@ -24,8 +27,11 @@ import { struckSurface } from "./struckSurface";
  * raised point, the surface and the raised point again as one course, so the
  * face reverses at the surface without stopping before it; the stick stays in
  * the hand (`AutoMovieMotionHumanCustody.carry`) and is the act's tool, its
- * face the working point (`AutoMovieMotionHumanCustody.tool`). The raise and
- * the return are free-space movements timed over the face's travel.
+ * face the working point (`AutoMovieMotionHumanCustody.tool`). The raise, the
+ * throw, the rebound and the return are free-space movements timed over the
+ * face's travel at the performer's skill; the stroke's height scatters from
+ * stroke to stroke as a struck tool's amplitude does (Bril et al. 2010), read
+ * through `AutoMovieMotionHumanVariation.quantity`.
  *
  * Events: `ready` with the face raised, `contact1` as it meets the surface,
  * `recover` as the arm starts back; `contact1` is decisive.
@@ -80,11 +86,13 @@ export function stickStrike(
   };
   // The surface's contact frame faces straight up (`struckSurface`), so its
   // +Y is the stroke's height above it.
+  const height: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: HEIGHT });
   const raised: IAutoMovieMotionFrameTarget = {
     type: "offset",
     of: surface,
     transform: {
-      position: { x: 0, y: HEIGHT, z: 0 },
+      position: { x: 0, y: height.value, z: 0 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
   };
@@ -103,8 +111,16 @@ export function stickStrike(
           length: { type: "transport", reach: travel },
           event: false,
         },
-        { name: "ready", length: DOWN },
-        { name: "contact1", length: UP },
+        // The throw down and the rebound, each a free-space move of the
+        // stroke's height.
+        {
+          name: "ready",
+          length: { type: "transport", reach: height.value },
+        },
+        {
+          name: "contact1",
+          length: { type: "transport", reach: height.value },
+        },
         { name: "recover", length: { type: "transport", reach: travel } },
       ],
     });
@@ -143,6 +159,7 @@ export function stickStrike(
         tip: "face",
         from: "grip",
       }),
+      AutoMovieMotionHumanAuthoring.part({ variations: [height.use] }),
     ],
     decisive: "contact1",
   };
@@ -170,15 +187,17 @@ export namespace stickStrike {
 }
 
 /*
- * The face's height above the surface at the top of a full stroke, metres
- * (provisional, missing: a measured stick-tip height of a snare full stroke).
+ * The face's height above the surface at the top of a full stroke, metres,
+ * scattered stroke to stroke as a struck tool's amplitude is.
  */
-const HEIGHT: number = 0.25;
-
-/*
- * The throw down from the top onto the surface and the rebound back up to it,
- * seconds (provisional, missing: measured down- and upstroke times of a single
- * full stroke; together a beat at 120 beats per minute).
- */
-const DOWN: number = 0.2;
-const UP: number = 0.3;
+const HEIGHT: IAutoMovieMotionHumanVariation.IRange = {
+  key: "stickStrike.height",
+  novice: 0.25,
+  elite: 0.25,
+  unit: "m",
+  source: {
+    type: "provisional",
+    missing: "a measured stick-tip height of a snare full stroke",
+  },
+  scatter: [0.12, 0.03],
+};

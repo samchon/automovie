@@ -68,11 +68,8 @@ export namespace measureAutoMovieHumanoidBody {
  * parametric humanoid or an imported character.
  *
  * The rig must be in the canonical VRM 1.0 frame at its T-pose rest (+Y up,
- * facing +Z, the left toward +X). Heights are read above the plane of the rest
- * soles, the foot and toe colliders' lowest point (sides averaged), the plane
- * the sole sockets sit on, so a profile whose soles leave Y = 0 measures its
- * own floor. Heights and spacings are read from rest joint centres (sides
- * averaged); segment lengths are
+ * facing +Z, the left toward +X, the floor at Y = 0). Heights and spacings are
+ * read from rest joint centres (sides averaged); segment lengths are
  * joint-to-joint distances; the stature, the head radius, the foot extents
  * (over the foot and, when the profile jointed them, the toes), the chest
  * extents and the limb radii are read from the colliders of the matching
@@ -403,34 +400,26 @@ function measureHumanoidBodyRun(
     return max - min;
   }
   const eyes: boolean = rest.has("leftEye") && rest.has("rightEye");
-  // The floor is the plane of the rest soles, the foot colliders' lowest
-  // point, which the sole sockets sit on; every height is read above it.
-  const floor: number = sides((s: "left" | "right"): number => foot(s).min.y);
-  function height(y: number): number {
-    return y - floor;
-  }
   return {
-    stature: height(top),
+    stature: top,
     mass: profile.mass,
-    hipHeight: sides((s: "left" | "right"): number =>
-      height(at(bone(s, "UpperLeg")).y),
+    hipHeight: sides(
+      (s: "left" | "right"): number => at(bone(s, "UpperLeg")).y,
     ),
     hipHalfWidth: distance("leftUpperLeg", "rightUpperLeg") / 2,
-    waistHeight: height(at("spine").y),
-    chestHeight: height(at("chest").y),
-    neckHeight: height(at("neck").y),
-    headHeight: height(at("head").y),
-    eyeHeight: height(
-      eyes ? (at("leftEye").y + at("rightEye").y) / 2 : at("head").y,
-    ),
+    waistHeight: at("spine").y,
+    chestHeight: at("chest").y,
+    neckHeight: at("neck").y,
+    headHeight: at("head").y,
+    eyeHeight: eyes ? (at("leftEye").y + at("rightEye").y) / 2 : at("head").y,
     headRadius:
       Math.min(
         head.max.x - head.min.x,
         head.max.y - head.min.y,
         head.max.z - head.min.z,
       ) / 2,
-    shoulderHeight: sides((s: "left" | "right"): number =>
-      height(at(bone(s, "UpperArm")).y),
+    shoulderHeight: sides(
+      (s: "left" | "right"): number => at(bone(s, "UpperArm")).y,
     ),
     shoulderHalfWidth: distance("leftUpperArm", "rightUpperArm") / 2,
     upperArm: sides((s: "left" | "right"): number =>
@@ -446,9 +435,7 @@ function measureHumanoidBodyRun(
     shank: sides((s: "left" | "right"): number =>
       distance(bone(s, "LowerLeg"), bone(s, "Foot")),
     ),
-    ankleHeight: sides((s: "left" | "right"): number =>
-      height(at(bone(s, "Foot")).y),
-    ),
+    ankleHeight: sides((s: "left" | "right"): number => at(bone(s, "Foot")).y),
     footLength: sides(
       (s: "left" | "right"): number => foot(s).max.z - foot(s).min.z,
     ),

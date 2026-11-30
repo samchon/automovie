@@ -1,0 +1,86 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanDressPartner,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+
+/*
+ * The act of dressing a partner (`dressPartner`), with a slack tie from the
+ * worn item when it binds (`bindPartner`): the reach aimed at the partner's
+ * region, the item laid and worn there (`AutoMovieMotionHumanCustody.place`),
+ * the hand staying the named pause, and the arm's return.
+ */
+export function planDressPartner(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
+  bond?: IAutoMovieMotionHumanCustody.IBond,
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const params: IAutoMovieMotionHumanDressPartner = context.params;
+  if (params.partner === context.subject)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "participant",
+      axis: "partner",
+      value: params.partner,
+      reason: "a performer dresses itself with dress or wardrobe",
+      fix: "name another performer as the partner",
+    });
+  const side: AutoMovieHumanSide = params.side ?? "right";
+  const region: IAutoMovieMotionFrameTarget.ISite = {
+    type: "site",
+    entity: params.partner,
+    site: params.region,
+  };
+  const reach: number = AutoMovieMotionHumanReach.measure(context, {
+    limb: side === "left" ? "leftArm" : "rightArm",
+    side,
+    target: region,
+    seconds: 0,
+    effector: {
+      type: "held",
+      prop: params.prop,
+      ...(params.point === undefined ? {} : { site: params.point }),
+    },
+  }).travel;
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        {
+          name: "approach",
+          length: { type: "aimed", reach, target: 0 },
+          event: false,
+        },
+        {
+          name: "stroke",
+          length: AutoMovieMotionHumanPhases.pause(params.hold ?? "beat"),
+        },
+        { name: "relax", length: { type: "transport", reach } },
+      ],
+    });
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanCustody.place(context, {
+        phases,
+        prop: params.prop,
+        side,
+        target: { type: "wear", on: region },
+        ...(params.point === undefined ? {} : { via: params.point }),
+        ...(bond === undefined ? {} : { bond }),
+        from: "start",
+        at: "stroke",
+        to: "end",
+      }),
+    ],
+    decisive: "stroke",
+  };
+}

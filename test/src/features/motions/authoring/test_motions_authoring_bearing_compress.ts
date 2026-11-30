@@ -13,6 +13,7 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanBearing } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -31,7 +32,9 @@ import { nclose } from "../../internal/nclose";
  * 2. Every joint, limb goal, root and heading of the posture is as it was.
  * 3. The part is one `layer` modifier on the trunk channel, reporting the
  *    `compress.limit` default.
- * 4. Refusals: a depth of 0 with `parameter` on `depth`; a depth beyond the
+ * 4. The resolved pose carries the written compression to the drawing, and a
+ *    posture without one resolves to a pose without one.
+ * 5. Refusals: a depth of 0 with `parameter` on `depth`; a depth beyond the
  *    `compress.limit` share of the chest depth with `reach` on `depth`, the
  *    feasible maximum being that share; a contact on an unplaced performer
  *    with `participant` on `by`.
@@ -130,7 +133,17 @@ export async function test_motions_authoring_bearing_compress(): Promise<void> {
         .join() === "compress.limit",
   );
 
-  // 4. Refusals.
+  // 4. The resolved pose carries the compression to the drawing.
+  TestValidator.equals(
+    "the resolved pose carries the posture's compression",
+    [
+      resolveHumanPosture(body, pressed.written).compression,
+      resolveHumanPosture(body, rest).compression,
+    ],
+    [pressed.written.compression, undefined],
+  );
+
+  // 5. Refusals.
   const most: number = body.measure.chestDepth / 3;
   const zero: AutoMovieMotionHumanRefusal | undefined = refusal((): unknown =>
     AutoMovieMotionHumanBearing.compress(context, props(world(0, 0.17), 0)),

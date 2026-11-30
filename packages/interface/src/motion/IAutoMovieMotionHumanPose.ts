@@ -2,9 +2,9 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
-import type { IAutoMovieMotionHumanJoints } from "./IAutoMovieMotionHumanJoints";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
 
 /**
@@ -123,10 +123,23 @@ export namespace IAutoMovieMotionHumanPose {
 
     /**
      * The clinical angles added at the influence's full weight, degrees by
-     * bone, each bone's `[flexion, abduction, twist]`.
+     * bone, each bone's `[flexion, abduction, twist]`; an angle that differs
+     * with skill is a range read at the performer's skill with their style
+     * and the instance's scatter (`AutoMovieMotionHumanVariation.quantity`).
      */
-    angles: IAutoMovieMotionHumanJoints.Angles;
+    angles: IAutoMovieMotionHumanPose.Angles;
   }
+
+  /**
+   * Clinical `[flexion, abduction, twist]` degrees by bone, each angle a
+   * number or a skill range in degrees.
+   */
+  export type Angles = Partial<
+    Record<AutoMovieHumanoidBone, readonly [Angle, Angle, Angle]>
+  >;
+
+  /** One clinical angle: degrees, or a skill range in degrees (`unit: "degrees"`). */
+  export type Angle = number | IAutoMovieMotionHumanVariation.IRange;
 
   /**
    * One key of the root's rigid placement.

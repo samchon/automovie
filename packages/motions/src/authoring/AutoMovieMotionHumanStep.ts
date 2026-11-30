@@ -20,6 +20,7 @@ import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
  * Moves the body's support in whole steps: travelling to a root frame,
@@ -428,6 +429,15 @@ export namespace AutoMovieMotionHumanStep {
     const lean: IAutoMovieMotionHumanDefault.INumbered = read("stairs.lean");
     const settle: IAutoMovieMotionHumanDefault.INumbered = read("stairs.settle");
     const start: IAutoMovieMotionHumanDefault.INumbered = read("stairs.start");
+    // Each step's own time, drawn step by step around the cadence's.
+    const durations: IAutoMovieMotionHumanVariation.IQuantified[] = Array.from(
+      { length: climbStairsStep.timing(context.body, props).steps },
+      (_: unknown, j: number): IAutoMovieMotionHumanVariation.IQuantified =>
+        AutoMovieMotionHumanVariation.quantity(context, {
+          range: STAIR_STEP,
+          repeat: j,
+        }),
+    );
     return AutoMovieMotionHumanAuthoring.part({
       ...climbStairsStep.part(
         context,
@@ -438,7 +448,14 @@ export namespace AutoMovieMotionHumanStep {
           swing: swing.value,
           lean: lean.value,
           start: start.value,
+          durations: durations.map(
+            (d: IAutoMovieMotionHumanVariation.IQuantified): number => d.value,
+          ),
         },
+      ),
+      variations: durations.map(
+        (d: IAutoMovieMotionHumanVariation.IQuantified): IAutoMovieMotionHumanVariation.IUse =>
+          d.use,
       ),
       defaults: [
         clearance.use,
@@ -451,6 +468,25 @@ export namespace AutoMovieMotionHumanStep {
     });
   }
 }
+
+/*
+ * A stair step's relative duration: the cadence's own step at every skill,
+ * scattered from step to step, more for a novice than for an elite.
+ */
+const STAIR_STEP: IAutoMovieMotionHumanVariation.IRange = {
+  key: "stairs.step",
+  novice: 1,
+  elite: 1,
+  unit: "",
+  source: {
+    type: "provisional",
+    missing:
+      "the step-to-step variability of stair stepping time by skill; level walking's stride time varies by a few per cent (Hausdorff 2005)",
+  },
+  axis: "timing",
+  scatter: [0.06, 0.03],
+  style: 0,
+};
 
 /*
  * A goal's needed step and its horizontal direction from the entry root.

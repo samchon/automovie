@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
@@ -1244,6 +1245,7 @@ function planArm(
       end: course.end ?? props.phases.duration,
     },
     ...(rides === undefined ? {} : { on: rides }),
+    ...(props.rests === undefined ? {} : { rests: props.rests }),
     ...(group === undefined
       ? {}
       : group.kind === "together"
@@ -2493,6 +2495,38 @@ function ridden(
     if (bone !== undefined && bones.includes(bone)) return bone;
   }
   return undefined;
+}
+
+/*
+ * The planner group both arms share (`AutoMovieMotionHumanReach.both`): one
+ * problem for hands that meet, or each arm beside the other.
+ */
+interface IGroup {
+  kind: "together" | "beside";
+  plan: IAutoMovieMotionHumanArmPlanned.ITogether;
+}
+
+/*
+ * Whether both arms have a goal on one named place of the body (clasped
+ * hands, both hands behind the head), where the hands meet.
+ */
+function sharedPlace(
+  left: IAutoMovieMotionHumanReach.IArm<string>,
+  right: IAutoMovieMotionHumanReach.IArm<string>,
+): boolean {
+  function places(arm: IAutoMovieMotionHumanReach.IArm<string>): Set<string> {
+    const out: Set<string> = new Set();
+    for (const stage of arm.stages) {
+      if (stage.type !== "goal") continue;
+      let target: IAutoMovieMotionFrameTarget = stage.goal.target;
+      while (target.type === "offset") target = target.of;
+      if (target.type === "place") out.add(target.name);
+    }
+    return out;
+  }
+  const mine: Set<string> = places(left);
+  for (const name of places(right)) if (mine.has(name)) return true;
+  return false;
 }
 
 

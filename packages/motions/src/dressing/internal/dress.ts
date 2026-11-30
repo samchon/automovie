@@ -1,3 +1,4 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -90,12 +91,24 @@ function planDress(
     type: "site",
     site: WORN[params.item],
   };
-  // The steadying hand's place on the head: a hat's palm on the temple, a
-  // pair of glasses' index fingertip at the ear.
-  const steadied: IAutoMovieMotionFrameTarget.ISite = {
-    type: "site",
-    site: params.item === "hat" ? `temple${Other}` : `ear${Other}`,
-  };
+  // The steadying hand's place on the head: a hat's palm on the temple, its
+  // fingers up along the head (the temple's +Z, which a contact lays the
+  // fingers along, runs down toward the jaw, so the frame is turned half a
+  // turn about its normal); a pair of glasses' index fingertip at the ear.
+  const steadied: IAutoMovieMotionFrameTarget =
+    params.item === "hat"
+      ? {
+          type: "offset",
+          of: { type: "site", site: `temple${Other}` },
+          transform: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+              { x: 0, y: 1, z: 0 },
+              180,
+            ),
+          },
+        }
+      : { type: "site", site: `ear${Other}` };
   const reach: number = AutoMovieMotionHumanReach.measure(context, {
     limb: holder === "left" ? "leftArm" : "rightArm",
     side: holder,

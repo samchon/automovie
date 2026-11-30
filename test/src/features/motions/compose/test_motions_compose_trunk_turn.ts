@@ -7,8 +7,8 @@ import {
   motionClock
 } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import {
-  AutoMovieMotionHumanTrunk
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrunk";
+  HumanTrunkPose
+} from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -40,7 +40,7 @@ export function test_motions_compose_trunk_turn(): void {
     limbs: {},
   };
   const primitive: IAutoMovieMotionHumanPrimitive =
-    AutoMovieMotionHumanTrunk.turn(
+    HumanTrunkPose.turn(
       clock,
       ["start", "apex"],
       ["release", "end"],

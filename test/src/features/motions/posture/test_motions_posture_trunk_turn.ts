@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanTrunkTurn } from "../../../../../packages/motions/src/posture/internal/HumanTrunkTurn";
+import { HumanTrunkPose } from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -24,7 +24,7 @@ type Range = NonNullable<
 >;
 
 /**
- * `HumanTrunkTurn.turned` turns the trunk toward a side by a share of its
+ * `HumanTrunkPose.turned` turns the trunk toward a side by a share of its
  * range: the spine and the chest each bend to the side (abduction toward its
  * minimum for the left) and twist toward it (twist toward its maximum for the
  * left) by that share of the way from the present angle to the range's end, and
@@ -121,7 +121,7 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
   }
 
   // 1. Left.
-  const left: IAutoMovieMotionHumanPosture = HumanTrunkTurn.turned(
+  const left: IAutoMovieMotionHumanPosture = HumanTrunkPose.turned(
     body,
     upright,
     0.4,
@@ -138,7 +138,7 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
   TestValidator.predicate(
     "the trunk toward the right",
     agree(
-      read(HumanTrunkTurn.turned(body, upright, 0.4, "right")),
+      read(HumanTrunkPose.turned(body, upright, 0.4, "right")),
       expected(0.4, -1),
     ),
   );
@@ -147,14 +147,14 @@ export async function test_motions_posture_trunk_turn(): Promise<void> {
   TestValidator.predicate(
     "a negative share turns the other way",
     agree(
-      read(HumanTrunkTurn.turned(body, upright, -0.4, "left")),
-      read(HumanTrunkTurn.turned(body, upright, 0.4, "right")),
+      read(HumanTrunkPose.turned(body, upright, -0.4, "left")),
+      read(HumanTrunkPose.turned(body, upright, 0.4, "right")),
     ),
   );
 
   // 4. No share.
   TestValidator.predicate(
     "no share, no turn",
-    agree(read(HumanTrunkTurn.turned(body, upright, 0, "left")), read(upright)),
+    agree(read(HumanTrunkPose.turned(body, upright, 0, "left")), read(upright)),
   );
 }

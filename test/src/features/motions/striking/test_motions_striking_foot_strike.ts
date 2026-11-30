@@ -33,7 +33,9 @@ import { nclose } from "../../internal/nclose";
  *    above where it stood: a quarter of the leg (thigh plus shank), the
  *    ballistic apex v²/2g at half the flight.
  * 4. A strike at nothing (`none`) is refused on `at`.
- * 5. The same parameters give the same postures at the same seconds.
+ * 5. Two seeds draw two different executions, each within the cited range
+ *    widened by two spreads, and refuse a strike at nothing alike.
+ * 6. The same parameters give the same postures at the same seconds.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the timing, the turn, the jump and the refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the foot-strike law on a synthetic context and reads its events, duration, root heading and height.
@@ -98,6 +100,29 @@ export async function test_motions_striking_foot_strike(): Promise<void> {
         );
       }
     })(),
+  );
+
+  // Two seeds: each side kick's execution a valid draw (within two spreads of
+  // the cited range's ends), the two different, and the same refusal for both.
+  const range = STRIKING_RANGES.footSide;
+  const [a, b] = ["first", "second"].map((seed: string): number =>
+    impact(footStrike.plan(motionActionContext(body, side, { seed }))),
+  );
+  TestValidator.predicate(
+    "two seeds draw two valid executions, and refuse alike",
+    [a!, b!].every(
+      (t: number): boolean =>
+        t >= range.elite * (1 - 2 * range.scatter[0]) && t <= range.novice * (1 + 2 * range.scatter[0]),
+    ) &&
+      a !== b &&
+      ["first", "second"].every((seed: string): boolean => {
+        try {
+          footStrike.plan(motionActionContext(body, { ...side, at: { kind: "none" } }, { seed }));
+          return false;
+        } catch (error) {
+          return error instanceof AutoMovieMotionHumanRefusal && error.axis === "at";
+        }
+      }),
   );
 
   const again: IAutoMovieMotionHumanActionPlan = footStrike.plan(context(side));

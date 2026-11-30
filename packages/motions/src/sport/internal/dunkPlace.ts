@@ -22,20 +22,18 @@ import { DunkData } from "./DunkData";
  * bar (`rimLeft`, `rimRight`) nearer its shoulder. Hanging, the root lies
  * straight below the grip (the bars' midpoint for two) by the arm's reach
  * from the shoulder joint to the fingers' grip and the shoulder's height above
- * the root at the plant, `DunkData.HANG_OUT` toward the court; the feet land
- * `DunkData.LAND_OUT` farther out at the plant's root height.
+ * the root at the plant, `hangOut` toward the court; the feet land `landOut`
+ * farther out at the plant's root height.
  * Parameter context: The dunk's context at the plant.
- * Parameter hoop: The hoop's entity subject.
- * Parameter sides: The hands that hook the ring.
- * Parameter lead: The hand the arm is measured on.
+ * Parameter props: The hoop, the hooking hands, the measured hand and the
+ * two placements.
  * Returns: The places.
  */
 export function dunkPlace(
   context: IAutoMovieMotionHumanActionContext,
-  hoop: string,
-  sides: readonly AutoMovieHumanSide[],
-  lead: AutoMovieHumanSide,
+  props: dunkPlace.IProps,
 ): dunkPlace.IPlace {
+  const { hoop, sides, lead } = props;
   const site = (name: string): IAutoMovieMotionFrameTarget.ISite => ({
     type: "site",
     entity: hoop,
@@ -90,11 +88,11 @@ export function dunkPlace(
   );
   const hung: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     { x: grip.x, y: grip.y - reach - (shoulder.y - root.y), z: grip.z },
-    AutoMovieEngineVector3.scale(court, DunkData.HANG_OUT),
+    AutoMovieEngineVector3.scale(court, props.hangOut),
   );
   const landed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     { x: hung.x, y: root.y, z: hung.z },
-    AutoMovieEngineVector3.scale(court, DunkData.LAND_OUT),
+    AutoMovieEngineVector3.scale(court, props.landOut),
   );
   return {
     bars,
@@ -121,7 +119,11 @@ export namespace dunkPlace {
    */
   export function stances(
     place: IPlace,
-    props: { sides: readonly AutoMovieHumanSide[]; plant?: AutoMovieHumanSide },
+    props: {
+      sides: readonly AutoMovieHumanSide[];
+      plant?: AutoMovieHumanSide;
+      feetApart: number;
+    },
   ): IAutoMovieMotionHumanBase.IHangStance<string>[] {
     const floor = (
       side: AutoMovieHumanSide,
@@ -157,7 +159,7 @@ export namespace dunkPlace {
             place.landed,
             AutoMovieEngineVector3.scale(
               place.across,
-              ((side === "left" ? 1 : -1) * DunkData.FEET_APART) / 2,
+              ((side === "left" ? 1 : -1) * props.feetApart) / 2,
             ),
           ),
         ),
@@ -199,6 +201,36 @@ export namespace dunkPlace {
       },
       { at: "end", holds: feet, prefer: DunkData.UPRIGHT },
     ];
+  }
+
+  /*
+   * What a dunk's places are read from.
+   */
+  export interface IProps {
+    /*
+     * The hoop's entity subject.
+     */
+    hoop: string;
+
+    /*
+     * The hands that hook the ring.
+     */
+    sides: readonly AutoMovieHumanSide[];
+
+    /*
+     * The hand the arm is measured on.
+     */
+    lead: AutoMovieHumanSide;
+
+    /*
+     * How far toward the court the root hangs from the grip, metres.
+     */
+    hangOut: number;
+
+    /*
+     * How much farther toward the court the feet land, metres.
+     */
+    landOut: number;
   }
 
   /*

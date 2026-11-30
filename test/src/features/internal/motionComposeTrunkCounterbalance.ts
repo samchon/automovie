@@ -12,7 +12,7 @@ import {
   AutoMovieMotionHumanStance,
 } from "@automovie/motions";
 
-import { AutoMovieMotionHumanTrunk } from "../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import { HumanBalance } from "../../../../packages/motions/src/everyday/internal/HumanBalance";
 import { HumanTrunk } from "../../../../packages/motions/src/everyday/internal/HumanTrunk";
 import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
@@ -167,7 +167,7 @@ export namespace motionComposeTrunkCounterbalance {
       function at(
         posture: IAutoMovieMotionHumanPosture,
       ): IAutoMovieMotionHumanPrimitive {
-        return AutoMovieMotionHumanTrunk.counterbalance(
+        return HumanTrunkPose.counterbalance(
           body,
           CLOCK,
           RISE,
@@ -250,7 +250,7 @@ export namespace motionComposeTrunkCounterbalance {
             ["base", "balance"],
           );
         const bare: IAutoMovieMotionHumanPrimitive =
-          AutoMovieMotionHumanTrunk.counterbalance(
+          HumanTrunkPose.counterbalance(
             withoutMass(body),
             CLOCK,
             RISE,

@@ -8,6 +8,7 @@ import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDow
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
+import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkGait";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
@@ -286,11 +287,16 @@ export namespace IAutoMovieMotionHumanBase {
     | IAutoMovieMotionFrameTarget.IOffset<IAutoMovieMotionFrameTarget.ISite>
     | IAutoMovieMotionFrameTarget.ISurface;
 
-  /** A body point that can hold in a hang. */
+  /**
+   * A body point that can hold in a hang: a hand, a foot, a knee, or the
+   * pelvis bearing on a seat (a body moved from one seat to another through
+   * its feet, as a stand-pivot transfer moves it).
+   */
   export type IHoldEffector =
     | IAutoMovieMotionHumanEffector.IHand
     | IAutoMovieMotionHumanEffector.IFoot
-    | IAutoMovieMotionHumanEffector.IKnee;
+    | IAutoMovieMotionHumanEffector.IKnee
+    | IAutoMovieMotionHumanEffector.IPelvis;
 
   /** A body seated on something. */
   export interface ISeated {
@@ -400,6 +406,13 @@ export namespace IAutoMovieMotionHumanBase {
      * own when absent.
      */
     manner?: IAutoMovieMotionManner;
+
+    /**
+     * A styled walk's own gait (a stroll, a trudge, a limp), field by field
+     * over the walking pace's gait; the pace's gait alone when absent. Only a
+     * walking pace takes one: a running pace with a gait is refused.
+     */
+    gait?: Partial<IAutoMovieMotionHumanWalkGait>;
   }
 
   /**

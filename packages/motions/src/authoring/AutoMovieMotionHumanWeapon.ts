@@ -498,6 +498,20 @@ export namespace AutoMovieMotionHumanWeapon {
     const covered: number =
       AutoMovieEngineMotionSampling.minimumJerkShare(contact);
     // The follow-through at a peak speed, metres, and the unit's time from it.
+    // A target the entry posture reaches bounds it by the limb's slack there,
+    // no shorter than the contact's own tolerance (the defaults'
+    // `contact.point`); a target beyond it is brought in by another part of
+    // the act (a step, a lean), whose posture at the contact is not known
+    // here, so its follow-through is the unit's own.
+    const tolerance: IAutoMovieMotionHumanDefault.INumbered | undefined =
+      measured.slack > 0
+        ? AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" })
+        : undefined;
+    if (tolerance !== undefined) defaults.push(tolerance.use);
+    const room: number =
+      tolerance === undefined
+        ? Infinity
+        : Math.max(measured.slack, tolerance.value);
     const follow = (peak: number): number =>
       Math.min(
         (Math.min(
@@ -507,7 +521,7 @@ export namespace AutoMovieMotionHumanWeapon {
           peak *
           (1 - covered)) /
           1.875,
-        Math.max(measured.slack, 0),
+        room,
       );
     const unit = (peak: number): number =>
       (1.875 * follow(peak)) / (peak * (1 - covered));

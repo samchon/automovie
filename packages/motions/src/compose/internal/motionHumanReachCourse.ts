@@ -26,6 +26,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -188,13 +189,26 @@ export namespace motionHumanReachCourse {
         });
       };
     }
+    if (effector.type === "elbow" || effector.type === "forearm")
+      return folded(
+        context,
+        props,
+        "arm",
+        effector.type === "forearm" ? (effector.at ?? 0.5) : 0,
+        frame,
+        (posture: IAutoMovieMotionHumanPosture, seconds: number) =>
+          hint(context, props, posture, seconds),
+      );
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "goal.effector",
       value: effector.type,
-      feasible: { kind: "alternatives", values: ["hand", "held", "worn"] },
-      reason: `an arm's reach puts a hand surface or a held or worn prop's point on its goal, not the ${effector.type}`,
-      fix: "name a hand surface or a held prop's point as the effector",
+      feasible: {
+        kind: "alternatives",
+        values: ["hand", "held", "worn", "elbow", "forearm"],
+      },
+      reason: `an arm's reach puts a hand surface, a held or worn prop's point, the elbow or the forearm on its goal, not the ${effector.type}`,
+      fix: "name a hand surface, a held prop's point, the elbow or the forearm as the effector",
     });
   }
 
@@ -214,14 +228,14 @@ export namespace motionHumanReachCourse {
     props: IGoal,
   ): Read {
     const effector: IAutoMovieMotionHumanEffector = props.goal.effector;
-    if (effector.type !== "foot")
+    if (effector.type !== "foot" && effector.type !== "knee")
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "goal.effector",
         value: effector.type,
-        feasible: { kind: "alternatives", values: ["foot"] },
-        reason: `a leg's reach puts a foot point on its goal, not the ${effector.type}`,
-        fix: "name a foot point as the effector",
+        feasible: { kind: "alternatives", values: ["foot", "knee"] },
+        reason: `a leg's reach puts a foot point or the knee on its goal, not the ${effector.type}`,
+        fix: "name a foot point or the knee as the effector",
       });
     if (props.bend !== undefined && props.bend.type !== "pole")
       throw new AutoMovieMotionHumanRefusal({
@@ -232,6 +246,26 @@ export namespace motionHumanReachCourse {
         reason: "the bend presets and elbow rules place an elbow, not a knee",
         fix: "name a pole the knee bends toward, or leave the knee to the heading",
       });
+    const knee = (
+      posture: IAutoMovieMotionHumanPosture,
+      seconds: number,
+    ): IAutoMovieVector3 =>
+      props.bend?.type === "pole"
+        ? AutoMovieMotionHumanFrame.at(context, {
+            target: props.bend.target,
+            seconds,
+            before: (): IAutoMovieMotionHumanPosture => posture,
+          }).position
+        : AutoMovieMotionHumanBend.knee(context.body, posture, props.side);
+    if (effector.type === "knee")
+      return folded(
+        context,
+        props,
+        "leg",
+        0,
+        effectorFrame(context, props),
+        knee,
+      );
     const socket: IAutoMovieHumanoidSurfaces.IFrame = soleSocket(
       context,
       props.side,
@@ -260,14 +294,7 @@ export namespace motionHumanReachCourse {
           AutoMovieEngineQuaternion.rotateVector(rotation, contact),
         ),
         rotation,
-        bend:
-          props.bend?.type === "pole"
-            ? AutoMovieMotionHumanFrame.at(context, {
-                target: props.bend.target,
-                seconds,
-                before: (): IAutoMovieMotionHumanPosture => posture,
-              }).position
-            : AutoMovieMotionHumanBend.knee(context.body, posture, props.side),
+        bend: knee(posture, seconds),
         contact,
         ...freed(context, props, seconds, at.position, rotation),
       };
@@ -599,6 +626,115 @@ function freed(
 }
 
 /*
+ * A middle-joint goal's read (an elbow, a forearm's point or a knee laid on
+ * the effector frame): the limb folded at the middle joint's flexion range end
+ * (`AutoMovieMotionHumanLimits`), as a strike with the elbow or the knee folds
+ * the distal segment fully behind the striking joint. The fold lies in the
+ * plane through the root joint (the shoulder or the hip), the middle joint
+ * and the bend's hint, the distal segment folding away from the hint, the side
+ * the joint points to. A forearm point `share` along the forearm sets the
+ * elbow back from it by that share of the forearm, the fold read once more
+ * from there. The end joint's goal is the folded segment's end, and the bend
+ * is the middle joint's own place, so the solve bends the limb onto it. The
+ * root joint and the hint are read on the posture so far at each second.
+ */
+function folded(
+  context: IAutoMovieMotionHumanActionContext,
+  props: motionHumanReachCourse.IGoal,
+  limb: "arm" | "leg",
+  share: number,
+  frame: (
+    posture: IAutoMovieMotionHumanPosture,
+    seconds: number,
+  ) => IAutoMovieRigidTransform,
+  toward: (
+    posture: IAutoMovieMotionHumanPosture,
+    seconds: number,
+  ) => IAutoMovieVector3,
+): motionHumanReachCourse.Read {
+  const side: AutoMovieHumanSide = props.side;
+  const lower: number =
+    limb === "arm" ? context.body.measure.forearm : context.body.measure.shank;
+  const middle: AutoMovieHumanoidBone =
+    limb === "arm" ? `${side}LowerArm` : `${side}LowerLeg`;
+  const root: AutoMovieHumanoidBone =
+    limb === "arm" ? `${side}UpperArm` : `${side}UpperLeg`;
+  const flexion: number =
+    AutoMovieMotionHumanLimits.of(context).joints[middle]?.flexion.maximum ?? 0;
+  const fold: number = (flexion * Math.PI) / 180;
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    seconds: number,
+  ): IAutoMovieHumanLimbGoal => {
+    const at: IAutoMovieVector3 = frame(posture, seconds).position;
+    const shoulder: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+      target: { type: "link", link: root },
+      seconds,
+      before: (): IAutoMovieMotionHumanPosture => posture,
+    }).position;
+    const pole: IAutoMovieVector3 = toward(posture, seconds);
+    // The distal segment's direction with the middle joint at `joint`: the
+    // upper segment's line turned by the fold, away from the hint.
+    function distal(joint: IAutoMovieVector3): IAutoMovieVector3 {
+      const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.subtract(joint, shoulder),
+      );
+      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        pole,
+        joint,
+      );
+      const square: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        offset,
+        AutoMovieEngineVector3.scale(
+          along,
+          AutoMovieEngineVector3.dot(offset, along),
+        ),
+      );
+      // A hint on the upper segment's line names no side: fold downward.
+      const away: IAutoMovieVector3 =
+        AutoMovieEngineVector3.length(square) > 1e-9
+          ? AutoMovieEngineVector3.normalize(
+              AutoMovieEngineVector3.scale(square, -1),
+            )
+          : AutoMovieEngineVector3.normalize(
+              AutoMovieEngineVector3.subtract(
+                DOWN,
+                AutoMovieEngineVector3.scale(
+                  along,
+                  AutoMovieEngineVector3.dot(DOWN, along),
+                ),
+              ),
+            );
+      return AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(along, Math.cos(fold)),
+        AutoMovieEngineVector3.scale(away, Math.sin(fold)),
+      );
+    }
+    let joint: IAutoMovieVector3 = at;
+    let direction: IAutoMovieVector3 = distal(joint);
+    if (share > 0) {
+      joint = AutoMovieEngineVector3.subtract(
+        at,
+        AutoMovieEngineVector3.scale(direction, share * lower),
+      );
+      direction = distal(joint);
+    }
+    return {
+      point: AutoMovieEngineVector3.add(
+        joint,
+        AutoMovieEngineVector3.scale(direction, lower),
+      ),
+      bend: joint,
+    };
+  };
+}
+
+/*
+ * Straight down, the fold's side when the hint names none.
+ */
+const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+
+/*
  * The elbow's hint at a second: the named preset's place, the pole's origin,
  * or the hanging arm's place for an elbow placed by a rule.
  */
@@ -852,7 +988,4 @@ function reacted(
   variations: IAutoMovieMotionHumanVariation.IUse[],
 ): number {
   const reaction: IAutoMovieMotionHumanVariation.IReacted =
-    AutoMovieMotionHumanVariation.reaction(context, { stimulus: partner });
-  variations.push(...reaction.uses);
-  return reaction.seconds;
-}
+    AutoMovieMotionHumanVariation.reaction(context, {

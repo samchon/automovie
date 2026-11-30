@@ -2,6 +2,7 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
+import type { IAutoMovieMotionHumanArmCarry } from "./IAutoMovieMotionHumanArmCarry";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionGoal } from "./IAutoMovieMotionGoal";
 import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
@@ -177,6 +178,14 @@ export namespace IAutoMovieMotionHumanReach {
      * trunk, which the planner always clears; nothing more when absent.
      */
     keep?: IKeep;
+    /**
+     * The arm's segments that lie on another bone of the performer over the
+     * hold, where the touch is the pose rather than a collision: crossed
+     * arms' forearm over the other forearm (`{ part: "lowerArm", on:
+     * "leftLowerArm" }`), a self-hug's forearm across the chest. The arm
+     * keeps clear of every other bone. None when absent.
+     */
+    rests?: readonly IAutoMovieMotionHumanArmCarry.ICarryRest[];
   }
 
   /**

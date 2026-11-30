@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { shiftStandingWeight } from "../../../../../packages/motions/src/everyday/internal/shiftStandingWeight";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
@@ -27,14 +29,19 @@ const PLANT: number = 0.003;
  *
  * On an m-average performer standing at the origin facing +Z:
  *
+ * The root is read against the quiet stand under the shift, built by
+ * `AutoMovieMotionHumanBase.stand` on the same context over the same phases,
+ * whose seeded sway the shift carries.
+ *
  * 1. Shifting 0.04 m left over 0.8 s with no return: `shifted` falls at
- *    0.8 s, the root has moved 0.04 m along +X from its entry there and at
- *    the end, and neither foot has moved more than 3 mm.
+ *    0.8 s, the hips have travelled 0 m at the start and 0.04 m along +X at
+ *    0.8 s and at the end, and neither foot has moved more than 3 mm.
  * 2. Shifting 0.04 m right, holding 0.5 s and returning over 0.6 s: `shifted`
- *    at 0.8 s, `release` at 1.3 s and `returned` at 1.9 s, the root 0.04 m
- *    along -X at `release` and back where it started at the end.
+ *    at 0.8 s, `release` at 1.3 s and `returned` at 1.9 s, the hips 0.04 m
+ *    along -X at `release` and back at the end.
  * 3. Determinism: sampling the first plan backward gives the same roots as
- *    forward.
+ *    forward; with no duration, the drawn transfer replays under one seed and
+ *    differs under another.
  * 4. Refusals: a 0.5 m shift, past the average stance's half width, on `by`;
  *    a zero distance on `by`; a negative hold on `hold`.
  *
@@ -49,27 +56,53 @@ export async function test_motions_everyday_shift_standing_weight(): Promise<voi
   ): IAutoMovieMotionHumanActionPlan {
     return shiftStandingWeight.plan(motionActionContext(body, params));
   }
-  // The shift's travel owns the root over its window, so the root is read as
-  // the entry's plus the travel.
   function root(p: IAutoMovieMotionHumanActionPlan, seconds: number): IAutoMovieVector3 {
     return p.posture(seconds).root;
+  }
+  // The quiet stand under the shift, on the same context and over the same
+  // phases, sways the root along the same seeded path; the hips' travel is the
+  // shift's root less the stand's.
+  function travel(
+    params: IAutoMovieMotionHumanShiftStandingWeight & { duration: number },
+  ): (seconds: number) => IAutoMovieVector3 {
+    const context = motionActionContext(body, params);
+    const shift: IAutoMovieMotionHumanActionPlan = shiftStandingWeight.plan(context);
+    const stand: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.stand(context, {
+      phases: AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          { name: "transfer", length: params.duration, fixed: true, event: false },
+          { name: "shifted", length: params.hold ?? 0, still: true },
+          ...(params.returnSeconds === undefined
+            ? []
+            : [{ name: "release", length: params.returnSeconds, fixed: true }]),
+        ],
+      }),
+    });
+    return (seconds: number): IAutoMovieVector3 => {
+      const at: IAutoMovieVector3 = shift.posture(seconds).root;
+      const sway: IAutoMovieVector3 = stand.posture(seconds).root;
+      return { x: at.x - sway.x, y: at.y - sway.y, z: at.z - sway.z };
+    };
   }
   function feet(p: IAutoMovieMotionHumanActionPlan, seconds: number): IAutoMovieVector3[] {
     const bones = poseBones(body, resolveHumanPosture(body, p.posture(seconds)));
     return [bones.get("leftFoot")!.worldPosition, bones.get("rightFoot")!.worldPosition];
   }
 
-  const held: IAutoMovieMotionHumanActionPlan = plan({ by: 0.04 });
-  const start: IAutoMovieVector3 = root(held, 0);
+  const held: IAutoMovieMotionHumanActionPlan = plan({ by: 0.04, duration: 0.8 });
+  const heldTravel: (seconds: number) => IAutoMovieVector3 = travel({
+    by: 0.04,
+    duration: 0.8,
+  });
   TestValidator.predicate(
     "shifted at the transfer's end",
     Math.abs(instant(held, "shifted") - 0.8) < ROUNDING,
   );
-  for (const seconds of [0.8, held.duration])
+  for (const seconds of [0, 0.8, held.duration])
     TestValidator.predicate(
-      `the hips 0.04 m left at ${seconds} s`,
-      Math.abs(root(held, seconds).x - start.x - 0.04) < ROUNDING &&
-        Math.abs(root(held, seconds).z - start.z) < ROUNDING,
+      `the hips ${seconds === 0 ? 0 : 0.04} m left at ${seconds} s`,
+      Math.abs(heldTravel(seconds).x - (seconds === 0 ? 0 : 0.04)) < ROUNDING &&
+        Math.abs(heldTravel(seconds).z) < ROUNDING,
     );
   const entered: IAutoMovieVector3[] = feet(held, 0);
   const shifted: IAutoMovieVector3[] = feet(held, held.duration);
@@ -80,6 +113,7 @@ export async function test_motions_everyday_shift_standing_weight(): Promise<voi
 
   const back: IAutoMovieMotionHumanActionPlan = plan({
     by: -0.04,
+    duration: 0.8,
     hold: 0.5,
     returnSeconds: 0.6,
   });
@@ -89,15 +123,16 @@ export async function test_motions_everyday_shift_standing_weight(): Promise<voi
       Math.abs(instant(back, "release") - 1.3) < ROUNDING &&
       Math.abs(instant(back, "returned") - 1.9) < ROUNDING,
   );
+  const backTravel: (seconds: number) => IAutoMovieVector3 = travel({
+    by: -0.04,
+    duration: 0.8,
+    hold: 0.5,
+    returnSeconds: 0.6,
+  });
   TestValidator.predicate(
-    "the hips 0.04 m right at release",
-    Math.abs(root(back, 1.3).x - root(back, 0).x + 0.04) < ROUNDING,
-  );
-  // Once the travel has returned, the stand's own sway carries the root again:
-  // a novice's 4.8 mm RMS (`Base.stand`), so back within 10 mm.
-  TestValidator.predicate(
-    "the hips back at the end",
-    distance(root(back, back.duration), root(back, 0)) < 0.01,
+    "the hips 0.04 m right at release and back at the end",
+    Math.abs(backTravel(1.3).x + 0.04) < ROUNDING &&
+      Math.abs(backTravel(back.duration).x) < ROUNDING,
   );
 
   const seconds: number[] = [0, 0.2, 0.4, 0.6, 0.8];
@@ -105,6 +140,19 @@ export async function test_motions_everyday_shift_standing_weight(): Promise<voi
     "sampled backward as forward",
     JSON.stringify([...seconds].reverse().map((s: number) => root(held, s)).reverse()),
     JSON.stringify(seconds.map((s: number) => root(held, s))),
+  );
+
+  // With no duration the transfer is the performer's draw: the same seed
+  // replays it, another seed draws another.
+  function drawn(seed: string): number {
+    return instant(
+      shiftStandingWeight.plan(motionActionContext(body, { by: 0.04 }, { seed })),
+      "shifted",
+    );
+  }
+  TestValidator.predicate(
+    "the drawn transfer replays and varies by seed",
+    drawn("shift") === drawn("shift") && drawn("shift") !== drawn("shift-2"),
   );
 
   for (const [params, axis] of [

@@ -65,7 +65,7 @@ import { nclose } from "../../internal/nclose";
  *     `gaze.turnRate`); the eyes alone report their share and the timing.
  * 11. The part is one `aim`-stage modifier on the head and the trunk, its influence
  *     the window at the asked peak.
- * 12. After a 1 s wait, an eyes look with a quiet eye serving the approach
+ * 12. After a 2 s wait (longer than an elite's 0.972 s quiet eye), an eyes look with a quiet eye serving the approach
  *     has its `gazeOn` at the approach less the performer's quiet-eye
  *     duration (`Variation.anticipation`), an elite's window opening earlier
  *     than a novice's, and reports that one reading.
@@ -298,7 +298,7 @@ export async function test_motions_authoring_look_at(): Promise<void> {
   // movement opens, an elite's longer, and reports that one reading.
   const aimed: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
     context,
-    { wait: 1, approach: 0.6, hold: 0.5, release: 0.4 },
+    { wait: 2, approach: 0.6, hold: 0.5, release: 0.4 },
   );
   const quiet = (level: "novice" | "elite") => {
     const skilled: IAutoMovieMotionHumanActionContext = {

@@ -6,31 +6,24 @@ import {
 import type {
   AutoMovieHumanLimb,
   AutoMovieMotionHumanChannel,
-  IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionClockInstant,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanMountRider,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSurface,
-  IAutoMovieMotionTarget,
   IAutoMoviePose,
   IAutoMoviePoseResolution,
-  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../../compose/internal/AutoMovieMotionHumanArm";
-import { composeMotionHumanAction } from "../../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../../compose/internal/motionClock";
+import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../../law/internal/HumanBound";
-import { HumanMountRider } from "../../../lexicon/internal/HumanMountRider";
 import { HumanSurfaceGlide } from "../../internal/HumanSurfaceGlide";
 import { pivotSurfaceFoot } from "../../internal/pivotSurfaceFoot";
 import { admitSnowGlide } from "./admitSnowGlide";
@@ -247,11 +240,6 @@ export function planSnowGlide(
  * The ski's local forward axis.
  */
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-
-/*
- * The axis a handle is wrapped about: its affordance frame's local +X.
- */
-const HANDLE: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
 /*
  * Emit simultaneous support events in chronological order.

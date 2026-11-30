@@ -316,6 +316,13 @@ export namespace IAutoMovieMotionHumanGrip {
     /** The soft prop's subject. */
     prop: string;
 
+    /**
+     * The instant the fingers start to close, so the hand arrives gathered
+     * and its fingers never trail into the body the cloth lies on; `at` when
+     * absent.
+     */
+    from?: Instant;
+
     /** The instant the fingers are closed in the cloth. */
     at: Instant;
 

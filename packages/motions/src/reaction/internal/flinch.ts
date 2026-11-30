@@ -31,7 +31,9 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * 1991, Brain 114:1891) starts with the eye blink at 30 to 50 ms, the head at
  * about 60 ms and the arms near 100 ms and peaks within about 0.2 s, so the
  * flinch reaches its `stroke` at `RISE`, a reflex the manner never stretches,
- * and returns over `RETURN`, which the manner's pace does stretch. The body
+ * and returns over `RETURN`; both, and every size below, are read at the
+ * performer's skill with their style and this flinch's scatter
+ * (`AutoMovieMotionHumanVariation`). The body
  * above the hips tilts rigidly away from the threat about the hip joints
  * (`AutoMovieMotionHumanTrunk.lean`, share `hips`) by `LEAN` and the hips
  * travel away by `SHIFT` of the stature, the neck flexes by `DUCK` of its

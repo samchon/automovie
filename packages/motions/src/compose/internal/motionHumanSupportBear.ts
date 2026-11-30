@@ -75,12 +75,15 @@ export function motionHumanSupportBear(
       });
   }
   // A flat palm may turn about its own normal on the surface (the hand's
-  // frame, as every freedom's vectors are); a sole is held whole.
+  // frame, as every freedom's vectors are); a sole is held whole. A bearing
+  // palm presses into its surface, so it opposes the target's +Y whatever the
+  // target's type (a body place's or a surface's default would align them).
   const goal: IAutoMovieMotionHumanEffectorGoal =
     props.effector.type === "hand"
       ? {
           effector: props.effector,
           target: props.target,
+          align: "contact",
           freedom: {
             type: "slab",
             normal: AutoMovieEngineVector3.normalize(
@@ -117,6 +120,8 @@ export function motionHumanSupportBear(
               ...(props.to === undefined ? {} : { until: props.to }),
             },
           ],
+          // A hand that lets go goes back to where the act holds it.
+          ...(props.to === undefined ? {} : { back: "end" }),
         })
       : props.effector.type === "foot"
         ? AutoMovieMotionHumanReach.leg(context, {

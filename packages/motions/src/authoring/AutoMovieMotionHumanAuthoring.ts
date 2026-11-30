@@ -64,6 +64,62 @@ import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
  * Variation: composing adds none of its own. Skill and seed reach the plan
  * through the parts the commands built, and their readings are reported in
  * the plan's `variations` and `defaults`.
+ *
+ * @example
+ *   A law that presses a doorbell with the right index fingertip and lets go:
+ *   the phases time the reach as a half-metre hand transport each way
+ *   (`AutoMovieMotionHumanReach.measure` gives the real distance), the base
+ *   keeps the stance the performer entered in, and one arm part carries the
+ *   fingertip to the bell and back.
+ *
+ *   ```typescript
+ *   const pressBell = AutoMovieMotionHumanAuthoring.law<{
+ *     bell: IAutoMovieMotionTarget;
+ *   }>({
+ *     name: "pressBell",
+ *     interrupts: {},
+ *     plan: (context) => {
+ *       const target: IAutoMovieMotionFrameTarget = {
+ *         type: "world",
+ *         transform: {
+ *           position: context.aim(context.params.bell, context.start).point,
+ *           rotation: { x: 0, y: 0, z: 0, w: 1 },
+ *         },
+ *       };
+ *       const phases = AutoMovieMotionHumanPhases.sequence(context, {
+ *         phases: [
+ *           { name: "reach", length: { type: "transport", reach: 0.5 } },
+ *           { name: "press", length: 0.3, still: true },
+ *           { name: "release", length: { type: "transport", reach: 0.5 } },
+ *         ],
+ *       });
+ *       return {
+ *         phases,
+ *         base: AutoMovieMotionHumanBase.entered(context, { phases }),
+ *         parts: [
+ *           AutoMovieMotionHumanReach.arm(context, {
+ *             phases,
+ *             side: "right",
+ *             stages: [
+ *               {
+ *                 type: "goal",
+ *                 goal: {
+ *                   effector: { type: "hand", side: "right", surface: "indexTip" },
+ *                   target,
+ *                 },
+ *                 at: "press",
+ *                 until: "release",
+ *               },
+ *             ],
+ *             from: "start",
+ *             back: "end",
+ *           }),
+ *         ],
+ *         decisive: "press",
+ *       };
+ *     },
+ *   });
+ *   ```
  */
 export namespace AutoMovieMotionHumanAuthoring {
   /** The modifier stages in run order (`IAutoMovieMotionModifier.Stage`). */
@@ -474,7 +530,11 @@ export namespace AutoMovieMotionHumanAuthoring {
       ...(flights.length === 0 ? {} : { flight: flights[0]! }),
       ...(limits.length === 0 ? {} : { limits }),
       ...(forces.length === 0 ? {} : { forces }),
-      ...(ends === undefined ? {} : { base: ends }),
+      // The base the act ends on: a part's, else the base plan's own (a
+      // floor transition ends lying), so the next action enters from it.
+      ...((ends ?? props.base.base) === undefined
+        ? {}
+        : { base: ends ?? props.base.base }),
     };
     const composedPlan: IAutoMovieMotionHumanActionPlan =
       modifiers.length === 0 && weapons.length === 0
@@ -1031,8 +1091,4 @@ function records<T extends IAutoMovieMotionHumanAuthoring.Attachment>(
     .filter(
       (a: IAutoMovieMotionHumanAuthoring.Attachment): a is T => a.type === type,
     )
-    .map((a: T): Omit<T, "type"> => {
-      const { type: _, ...record } = a;
-      return record;
-    });
-}
+  

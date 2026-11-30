@@ -2,6 +2,7 @@ import * as motions from "@automovie/motions";
 
 import { jump } from "../../../../packages/motions/src/compose/airborne/jump";
 import { HumanGaze } from "../../../../packages/motions/src/compose/internal/HumanGaze";
+import { HumanTrunkPose } from "../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import { stand } from "../../../../packages/motions/src/compose/locomotion/stand";
 import { kickBall } from "../../../../packages/motions/src/ballStrike/internal/kickBall";
 import { HumanIceGlide } from "../../../../packages/motions/src/carrier/internal/HumanIceGlide";
@@ -200,7 +201,6 @@ import { HumanRandomSeeds } from "../../../../packages/motions/src/posture/inter
 import { HumanSeidelProgram } from "../../../../packages/motions/src/posture/internal/HumanSeidelProgram";
 import { HumanSequentialConvex } from "../../../../packages/motions/src/posture/internal/HumanSequentialConvex";
 import { HumanSequentialConvexFunctions } from "../../../../packages/motions/src/posture/internal/HumanSequentialConvexFunctions";
-import { HumanTrunkTurn } from "../../../../packages/motions/src/posture/internal/HumanTrunkTurn";
 import { flinch } from "../../../../packages/motions/src/reaction/internal/flinch";
 import { give } from "../../../../packages/motions/src/reaction/internal/give";
 import { knockdown } from "../../../../packages/motions/src/reaction/internal/knockdown";
@@ -275,7 +275,7 @@ const PRIVATE: Readonly<Record<string, unknown>> = {
   HumanQuinticSegment,
   HumanKnot,
   HumanKnotTiming,
-  HumanTrunkTurn,
+  HumanTrunkPose,
   HumanLimbFit,
   HumanPosturePreparation,
   HumanAuditModel,

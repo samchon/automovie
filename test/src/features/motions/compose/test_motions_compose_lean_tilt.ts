@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanLean
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLean";
+  HumanTrunkPose
+} from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -28,7 +28,7 @@ export function test_motions_compose_lean_tilt(): void {
     joints: {},
     limbs: {},
   };
-  const tilt: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLean.tilt({
+  const tilt: IAutoMovieMotionHumanPrimitive = HumanTrunkPose.tilt({
     from: 0,
     to: 1,
     angles: (seconds: number) => ({ pitch: 12 * seconds, roll: -10 * seconds }),

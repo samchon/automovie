@@ -10,7 +10,7 @@ import type {
 import { AutoMovieMotionHumanStance } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanLean } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -25,7 +25,7 @@ const SLIP: number = 1e-3;
 const FEET: readonly AutoMovieHumanoidBone[] = ["leftFoot", "rightFoot"];
 
 /**
- * `AutoMovieMotionHumanLean.sway` carries the hips by a floor-frame shift in
+ * `HumanTrunkPose.sway` carries the hips by a floor-frame shift in
  * the performer's own frame and tilts the trunk, over planted feet: it claims
  * the root and the trunk over its span, reads its angles and shift at the
  * second it writes, lowers the hips as far as the planted legs need, keeps both
@@ -64,7 +64,7 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
 
   // 1. Claims and reads.
   const asked: number[] = [];
-  const sway: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLean.sway({
+  const sway: IAutoMovieMotionHumanPrimitive = HumanTrunkPose.sway({
     body,
     from: 0.5,
     to: 2,
@@ -123,7 +123,7 @@ export async function test_motions_compose_lean_sway(): Promise<void> {
   // 4. The performer's frame.
   const facing: IAutoMovieMotionHumanPosture =
     AutoMovieMotionHumanStance.stand.posture(body, { x: 0, y: 0, z: 0 }, 90);
-  const ahead: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanLean.sway({
+  const ahead: IAutoMovieMotionHumanPosture = HumanTrunkPose.sway({
     body,
     from: 0,
     to: 1,

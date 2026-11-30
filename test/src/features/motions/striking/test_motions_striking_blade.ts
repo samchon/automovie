@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanTrunk
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrunk";
+  HumanTrunkPose
+} from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import {
   StrikingBlade
 } from "../../../../../packages/motions/src/striking/internal/StrikingBlade";
@@ -33,7 +33,7 @@ const POSTURE: IAutoMovieMotionHumanPosture = {
  */
 export function test_motions_striking_blade(): void {
   const turned = StrikingBlade.turned(POSTURE, 20);
-  const chest: number = AutoMovieMotionHumanTrunk.CHEST;
+  const chest: number = HumanTrunkPose.CHEST;
   TestValidator.predicate(
     "the turn",
     nclose(turned.joints.chest![2], 5 + 20 * chest, 1e-12) &&

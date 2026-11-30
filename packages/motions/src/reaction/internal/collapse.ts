@@ -26,8 +26,8 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * A staged collapse in a chosen direction and tone, for a faint or a fatal hit
  * (`IAutoMovieMotionHumanCollapse`).
  *
- * An optional sag softens the knees and slumps the trunk first
- * (`AutoMovieMotionHumanTrunk.crouch`). The legs then give way: the knees, or
+ * An optional sag slumps the trunk first (`AutoMovieMotionHumanTrunk.lean`,
+ * along the spine), the feet still bearing. The legs then give way: the knees, or
  * for `backward` the seat, meet the floor `LANDED` after the sag, about the
  * pelvis's free fall slowed by the buckling legs, a protective body's hands
  * reach it `HANDS` later and the body is down `SETTLE` after that; these are
@@ -133,10 +133,10 @@ const SIZE: IAutoMovieMotionHumanVariation.IRange = {
 };
 
 /*
- * The sag at full weight: the knees' flexion and the trunk's forward
- * inclination, degrees (provisional stage readings).
+ * The sag at full weight: the trunk's forward slump, degrees (provisional
+ * stage reading).
  */
-const SAG: { knee: number; pitch: number } = { knee: 15, pitch: 4 };
+const SAG: { pitch: number } = { pitch: 4 };
 
 /*
  * The in-place fold at the knees' landing and at rest, degrees: the hips'
@@ -146,7 +146,7 @@ const SAG: { knee: number; pitch: number } = { knee: 15, pitch: 4 };
 const FOLD: Readonly<Record<"knees" | "down", { hip: number; knee: number; pitch: number }>> =
   {
     knees: { hip: 95, knee: 130, pitch: 30 },
-    down: { hip: 110, knee: 140, pitch: 25 },
+    down: { hip: 95, knee: 135, pitch: 25 },
   };
 
 /*
@@ -219,18 +219,15 @@ function act(
       AutoMovieMotionHumanAuthoring.part({ variations: [size.use] }),
       ...(sag > 0
         ? [
-            AutoMovieMotionHumanTrunk.crouch(context, {
+            AutoMovieMotionHumanTrunk.lean(context, {
               phases,
               from: "start",
               to: "knees",
               rise: phases.at("sag"),
               fall: phases.at("knees") - phases.at("sag"),
-              depth: {
-                type: "knee",
-                degrees: SAG.knee * size.value,
-                heels: "flat",
-              },
-              pitch: SAG.pitch * size.value,
+              toward: { type: "heading", azimuth: 0 },
+              angle: SAG.pitch * size.value,
+              share: "spine",
             }),
           ]
         : []),
@@ -298,9 +295,10 @@ function folded(
 ): IAutoMovieMotionHumanAuthoring.IPart {
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   function key(
-    at: "knees" | "down",
+    at: "knees" | "hands" | "down",
   ): IAutoMovieMotionHumanPose.IKey<CollapseInstant> {
-    const fold: { hip: number; knee: number; pitch: number } = FOLD[at];
+    const fold: { hip: number; knee: number; pitch: number } =
+      FOLD[at === "down" ? "down" : "knees"];
     const legs: IAutoMovieMotionHumanJoints.Angles = {
       leftUpperLeg: [fold.hip, 5, 0],
       rightUpperLeg: [fold.hip, 5, 0],
@@ -322,7 +320,9 @@ function folded(
     phases,
     keys: [
       { at: "sag", posture: { ...entry, limbs: {} } },
+      // The knees land and stop before the trunk settles over them.
       key("knees"),
+      key("hands"),
       key("down"),
     ],
     support: { type: "surface", under: entry.root },

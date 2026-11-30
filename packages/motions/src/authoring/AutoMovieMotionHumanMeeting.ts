@@ -252,6 +252,18 @@ export namespace AutoMovieMotionHumanMeeting {
    * performers), computed once for all roles; Fitts's law for the approach
    * (Fitts 1954); each entry's own sources.
    *
+   * @example
+   *   // Each partner's law names the same roles; this one is the initiator.
+   *   const shared = AutoMovieMotionHumanMeeting.share(context, {
+   *     kind: "handshake",
+   *     roles: [
+   *       { name: "initiator", subject: context.subject, side: "right" },
+   *       { name: "responder", subject: partner, side: "right" },
+   *     ],
+   *   });
+   *   const palm = shared.frames.initiator; // where this right palm meets
+   *   const second = shared.at; // when, since this action's start
+   *
    * @param context The occurrence's context.
    * @param props The kind, its roles, the prop, the given second and the hold.
    * @returns The meeting, each role's contact frame and the contact's second.

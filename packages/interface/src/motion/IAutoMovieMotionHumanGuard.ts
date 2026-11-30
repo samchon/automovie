@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
@@ -58,6 +59,43 @@ export namespace IAutoMovieMotionHumanGuard {
      * when absent.
      */
     sides?: readonly ("left" | "right")[];
+  }
+
+  /**
+   * The fighting stance taken and held (`AutoMovieMotionHumanGuard.take`):
+   * the feet stepped to the stance's places, the root sunk and turned, the
+   * chin tucked, then a light bounce.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ITake<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The instant the stance starts to form. */
+    from: Instant;
+
+    /** The instant the stance is set. */
+    to: Instant;
+
+    /**
+     * The instant the stance is held until, bouncing from `to`; the act's
+     * end when absent.
+     */
+    until?: Instant;
+
+    /** Which side leads; the entry's lead when absent. */
+    lead?: "left" | "right";
+
+    /**
+     * What the stance's line faces, read at `from`; the entry's own line when
+     * absent (a staggered entry's line from the rear foot to the lead, a
+     * square one's heading).
+     */
+    facing?: IAutoMovieMotionFrameTarget;
+
+    /** Whether the held stance bounces through the knees; `true` when absent. */
+    bounce?: boolean;
   }
 
   /**

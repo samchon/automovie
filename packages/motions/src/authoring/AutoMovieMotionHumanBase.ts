@@ -824,15 +824,16 @@ export namespace AutoMovieMotionHumanBase {
    * arrival), read at the action's start; `via`, frames passed on the way;
    * `pace`, a walking or a running pace (`normal` when absent); `facing`, where
    * the chest faces while walking (`path` when absent); `manner`, the
-   * performer's manner the gait steps in (the gait's own when absent).
+   * performer's manner the gait steps in (the gait's own when absent);
+   * `gait`, a styled walk's gait fields over the walking pace's.
    *
    * Result: `seconds` from the first step to rest on the arrival frame,
    * `steps`, the heel strikes of both feet with the closing step, and
    * `lastFootfall`, the seconds to the last heel strike. The same route read by
    * `travel` from the action's start plans the same walk, so the two agree.
    *
-   * Refusals: the gait law's own, for a destination it cannot reach in whole
-   * steps.
+   * Refusals: `parameter` (axis `gait`) for a gait with a running pace; the
+   * gait law's own, for a destination it cannot reach in whole steps.
    *
    * Variation: the performer's manner through the gait law.
    *
@@ -870,7 +871,8 @@ export namespace AutoMovieMotionHumanBase {
    * carry to a table, a sidestep along cover). Measure the route with `route`
    * first and size the travel's phase from it.
    *
-   * Inputs: the route (`target`, `via`, `pace`, `facing`), with the target
+   * Inputs: the route (`target`, `via`, `pace`, `facing`, `manner`, `gait`),
+   * with the target
    * read at `from`; `phases`, the act's phases, which the base lasts; `from`,
    * the instant the first step starts; `to`, the instant by which the body has
    * arrived.
@@ -889,7 +891,8 @@ export namespace AutoMovieMotionHumanBase {
    * `parameter` (axis `from`) when the route takes longer than the window from
    * `from` to `to`, with the latest second `from` may open at as the feasible
    * maximum, or no feasible value when even the act's start is too late (fix:
-   * size the travel's phase by `route`); the gait law's own refusals.
+   * size the travel's phase by `route`); `route`'s refusals; the gait law's
+   * own refusals.
    *
    * Variation: the performer's manner through the gait law; the stand's sway
    * after the arrival, as `stand` varies it.
@@ -1247,15 +1250,17 @@ function stagedName(
 function holdPart(
   effector: IAutoMovieMotionHumanBase.IHoldEffector,
 ): IAutoMovieMotionHumanSupport.Part {
-  return HOLD_PARTS[effector.type][effector.side];
+  return effector.type === "pelvis"
+    ? "seat"
+    : HOLD_PARTS[effector.type][effector.side];
 }
 
 /*
- * Each hold effector's support part, by side.
+ * Each sided hold effector's support part, by side.
  */
 const HOLD_PARTS: Readonly<
   Record<
-    IAutoMovieMotionHumanBase.IHoldEffector["type"],
+    Exclude<IAutoMovieMotionHumanBase.IHoldEffector["type"], "pelvis">,
     Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanSupport.Part>>
   >
 > = {
@@ -1332,8 +1337,12 @@ function frictional(
         (a: (typeof rubbing)[number], b: (typeof rubbing)[number]): number =>
           Math.abs(a.at - middle) - Math.abs(b.at - middle),
       )[0];
-    if (own === undefined) continue;
-    const effector: IAutoMovieMotionHumanBase.IHoldEffector = own.hold.effector;
+    // A seat bears the pelvis itself: no limb leans off its normal.
+    if (own === undefined || own.hold.effector.type === "pelvis") continue;
+    const effector: Exclude<
+      IAutoMovieMotionHumanBase.IHoldEffector,
+      IAutoMovieMotionHumanEffector.IPelvis
+    > = own.hold.effector;
     const bones: ReturnType<typeof poseBones> = poseBones(
       context.body,
       resolveHumanPosture.seeded(context.body, plan.posture(middle)).pose,
@@ -1382,7 +1391,7 @@ function frictional(
  */
 const FRICTION_BONES: Readonly<
   Record<
-    IAutoMovieMotionHumanBase.IHoldEffector["type"],
+    Exclude<IAutoMovieMotionHumanBase.IHoldEffector["type"], "pelvis">,
     Readonly<Record<AutoMovieHumanSide, AutoMovieHumanoidBone>>
   >
 > = {
@@ -1638,6 +1647,7 @@ function routed(
     facing,
     props.pace,
     props.manner,
+    props.gait,
   ]);
   const known: Map<string, IAutoMovieMotionHumanActionPlan> =
     ROUTED.get(context) ?? new Map();
@@ -1654,19 +1664,34 @@ function routed(
     ...(props.manner === undefined ? {} : { manner: props.manner }),
   };
   const pace: IAutoMovieMotionHumanBase.IRoute["pace"] = props.pace;
+  if (pace !== undefined && running(pace) && props.gait !== undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "gait",
+      value: pace,
+      reason: `a ${pace} runs, and only a walk takes a styled gait`,
+      fix: "give a walking pace (slow, normal, fast) with the gait, or drop the gait",
+    });
+  // A walking pace walks in its own gait, a styled walk's fields laid over it.
+  const params: IAutoMovieMotionHumanWalkParams = {
+    ...common,
+    ...(pace === undefined || running(pace) ? {} : { pace }),
+    ...(facing === undefined
+      ? {}
+      : { facing: { type: "toward", toward: facing } }),
+  };
   const plan: IAutoMovieMotionHumanActionPlan =
     pace !== undefined && running(pace)
       ? runLaw.plan({ ...context, params: { ...common, pace } })
-      : walkLaw.plan({
-          ...context,
-          params: {
-            ...common,
-            ...(pace === undefined ? {} : { pace }),
-            ...(facing === undefined
-              ? {}
-              : { facing: { type: "toward", toward: facing } }),
-          },
-        });
+      : props.gait === undefined
+        ? walkLaw.plan({ ...context, params })
+        : walkLaw.locomote(
+            { ...context, params },
+            {
+              ...walkLaw.walking(walkLaw.FROUDE[params.pace ?? "normal"]),
+              ...props.gait,
+            },
+          );
   known.set(key, plan);
   return plan;
 }

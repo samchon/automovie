@@ -2216,10 +2216,25 @@ export namespace AutoMovieEngineKinematics {
   }
 
   /**
-   * Measure a humanoid body from its canonical rest rig and physical profile.
-   * Heights are read above the plane of the rest soles, so a rig raised or
-   * sunk as a whole measures the same, and the hand breadth is read across
-   * the hand colliders' knuckle line.
+   * Measure a humanoid body from its canonical rest rig and physical profile:
+   * the joint heights, spacings, segment lengths and extents that motion laws
+   * scale from (`IAutoMovieBodyMeasure`).
+   *
+   * The rig must stand at its canonical T-pose rest with +Y up, facing +Z and
+   * the floor at Y = 0, so every height is the rest height above that floor;
+   * lengths are joint-centre distances. Extents (stature, head, feet, chest,
+   * limb radii) are read from the profile's colliders, and the hand breadth
+   * across the hand colliders' knuckle line. Use
+   * `measureAutoMovieHumanoidBodyWithSurfaces` when the body's surfaces are
+   * needed too, so both are read in one pass.
+   *
+   * @param skeleton The rig at its canonical rest, metres.
+   * @param profile The physical profile on the rig's bones.
+   * @param neutral Prepared neutral collider bounds to reuse; read from the
+   *   profile when omitted.
+   * @returns The body's measure, metres and kilograms.
+   * @throws {Error} When the rig lacks a humanoid bone the measure reads, or
+   *   the profile lacks the segment of one.
    */
   export function measureAutoMovieHumanoidBody(
     skeleton: IAutoMovieSkeleton,

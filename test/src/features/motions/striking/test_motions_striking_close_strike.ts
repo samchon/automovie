@@ -28,7 +28,9 @@ import { nclose } from "../../internal/nclose";
  *    root has turned a whole turn about +Y on the lead foot.
  * 3. A strike at nothing (`none`) is refused on `at`; a feint share outside
  *    (0, 1) on `feint`.
- * 4. The same parameters give the same postures at the same seconds.
+ * 4. Two seeds draw two different deliveries, each within the cited range
+ *    widened by two spreads, and refuse a bad feint alike.
+ * 5. The same parameters give the same postures at the same seconds.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the timing, the spin and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the close-strike law on a synthetic context and reads its events, duration and root heading.
@@ -94,6 +96,24 @@ export async function test_motions_striking_close_strike(): Promise<void> {
     "a strike at nothing and a feint out of range are refused",
     refused(() => closeStrike.plan(context({ ...params, at: { kind: "none" } })), "at") &&
       refused(() => closeStrike.plan(context({ ...params, feint: 0 })), "feint"),
+  );
+
+  // Two seeds: each delivery a valid draw (within two spreads of the cited
+  // range's ends), the two different, and the same refusal for both.
+  const range = STRIKING_RANGES.punchDelivery;
+  const [a, b] = ["first", "second"].map((seed: string): number =>
+    impact(closeStrike.plan(motionActionContext(body, params, { seed }))),
+  );
+  TestValidator.predicate(
+    "two seeds draw two valid deliveries, and refuse alike",
+    [a!, b!].every(
+      (t: number): boolean =>
+        t >= range.elite * (1 - 2 * range.scatter[0]) && t <= range.novice * (1 + 2 * range.scatter[0]),
+    ) &&
+      a !== b &&
+      ["first", "second"].every((seed: string): boolean =>
+        refused(() => closeStrike.plan(motionActionContext(body, { ...params, feint: 0 }, { seed })), "feint"),
+      ),
   );
 
   const again: IAutoMovieMotionHumanActionPlan = closeStrike.plan(context(params));

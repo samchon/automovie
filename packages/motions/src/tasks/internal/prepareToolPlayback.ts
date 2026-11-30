@@ -176,7 +176,6 @@ function course(
         segment.start + ready) ||
     person.holds.some(
       (hold) =>
-        hold.source !== undefined &&
         hold.source !== segment &&
         hold.from <= segment.end &&
         segment.entryTime <= hold.until + HumanSegment.FADE &&

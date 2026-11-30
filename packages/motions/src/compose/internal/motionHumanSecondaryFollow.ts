@@ -124,13 +124,22 @@ export function motionHumanSecondaryFollow<Instant extends string>(
   const driverOnly: ReadonlySet<AutoMovieHumanoidBone> = new Set([
     props.driver,
   ]);
+  // Only the requested bones' frames are resolved in full: a limb the chain
+  // does not hang from is not fitted for them.
   function placed(
     posture: IAutoMovieMotionHumanPosture,
     names: ReadonlySet<AutoMovieHumanoidBone>,
   ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
     return poseBones(
       body,
-      resolveHumanPosture(body, posture),
+      resolveHumanPosture.seeded(
+        body,
+        posture,
+        undefined,
+        {},
+        undefined,
+        names,
+      ).pose,
       undefined,
       names,
     );
@@ -237,6 +246,7 @@ export function motionHumanSecondaryFollow<Instant extends string>(
           },
           from,
           to,
+          step: STEP,
         });
       if (result.success === false)
         throw new AutoMovieMotionHumanRefusal({
@@ -414,3 +424,12 @@ const ZERO: readonly [number, number, number] = [0, 0, 0];
  * The unit scale of a rigid frame.
  */
 const UNIT: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
+
+/*
+ * The driver's knot spacing, seconds. A body's own motion is band-limited
+ * well under 10 Hz (gait kinematics are low-pass filtered at about 6 Hz,
+ * Winter, Biomechanics and Motor Control of Human Movement, 4th ed., ch. 2),
+ * so knots at 60 Hz sample the drive at over three times its Nyquist rate,
+ * and the oscillator is exact between them.
+ */
+const STEP: number = 1 / 60;

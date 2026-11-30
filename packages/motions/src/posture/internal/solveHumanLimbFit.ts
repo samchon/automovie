@@ -23,7 +23,11 @@ import { mirrorHumanLimbSource } from "./mirrorHumanLimbSource";
 import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
 
 /*
- * Solve one limb fit directly, every time, with no memory of earlier fits.
+ * Solve one limb fit directly, every time, its answer independent of earlier
+ * fits. The seed each fit chooses is kept for its body's limb
+ * (`HumanLimbIncumbent.record`) and starts the next cold fit's bounded search
+ * there, which changes how many swivels that search scores and never which
+ * one it chooses.
  *
  * The fit runs on the records it reads and no others (`HumanLimbView.of`): its
  * chain's, its attachment's and its colliders' bones with their ancestors,
@@ -201,6 +205,8 @@ function solved(
   } catch (error) {
     throw left ? HumanLimbVanishedRefusal.reflected(error) : error;
   }
+  // The chosen seed starts the next cold fit's bounded search of this limb.
+  HumanLimbIncumbent.record(body, limb, out.seed);
 
   // The solved records go back into the whole pose, a left limb's renamed
   // to its own side; a leg's toes are replaced where they stand.

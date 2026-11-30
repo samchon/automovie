@@ -73,8 +73,8 @@ import { wireFlight as wireFlightLaw } from "../reaction/internal/wireFlight";
 export namespace AutoMovieMotionHumanFall {
   /**
    * A staged collapse in a chosen direction and tone, for a faint or a fatal
-   * hit (`IAutoMovieMotionHumanCollapse`). An optional sag softens the knees
-   * first; the knees, or for `backward` the seat, meet the floor 0.45 s after
+   * hit (`IAutoMovieMotionHumanCollapse`). An optional sag slumps the trunk
+   * first; the knees, or for `backward` the seat, meet the floor about 0.45 s after
    * the legs give way and the body is down 1.1 s after, through the floor
    * transition of its direction (`AutoMovieMotionHumanBase.lieDown`): onto
    * the back, face down or onto the falling side. `inPlace` folds onto the

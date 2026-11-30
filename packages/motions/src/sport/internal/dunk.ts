@@ -86,21 +86,35 @@ function act(
       fix: 'give gather: "stride" with the take-off foot, or leave takeoff out',
     });
   const plant: AutoMovieHumanSide = params.takeoff ?? other(lead);
+  // Every quantity the dunk varies, read at the performer's skill and
+  // reported in the plan's variations.
+  const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
+  const read = (range: IAutoMovieMotionHumanVariation.IRange): number => {
+    const quantified: IAutoMovieMotionHumanVariation.IQuantified =
+      AutoMovieMotionHumanVariation.quantity(context, { range });
+    uses.push(quantified.use);
+    return quantified.value;
+  };
   const hang: number = HumanBound.least(
     "hang",
-    params.hang ?? DunkData.HANG,
+    params.hang ?? read(DunkData.HANG),
     DunkData.SLAP,
     "s",
   );
   const sides: readonly AutoMovieHumanSide[] =
     (params.hands ?? 2) === 2 ? ["left", "right"] : [lead];
-  const place: dunkPlace.IPlace = dunkPlace(context, params.hoop, sides, lead);
+  const place: dunkPlace.IPlace = dunkPlace(context, {
+    hoop: params.hoop,
+    sides,
+    lead,
+    hangOut: read(DunkData.HANG_OUT),
+    landOut: read(DunkData.LAND_OUT),
+  });
 
-  // The leap the hang needs against the performer's jump.
-  const rise: number = place.hung.y - place.root.y + DunkData.APEX;
-  const jump: number = AutoMovieMotionHumanVariation.quantity(context, {
-    range: DunkData.RISE,
-  }).value;
+  // The leap the hang needs against the performer's jump at their skill (a
+  // range without scatter, so the refusal never depends on the seed).
+  const rise: number = place.hung.y - place.root.y + read(DunkData.APEX);
+  const jump: number = read(DunkData.RISE);
   if (rise > jump)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
@@ -120,12 +134,10 @@ function act(
   }).seconds;
   const dropping: number = AutoMovieMotionHumanFlight.solve(context, {
     from: world(place.hung),
-    to: world({ ...place.landed, y: place.landed.y - DunkData.CROUCH }),
-    apex: DunkData.PUSH_OFF,
+    to: world({ ...place.landed, y: place.landed.y - read(DunkData.CROUCH) }),
+    apex: read(DunkData.PUSH_OFF),
   }).seconds;
-  const throwing: number = AutoMovieMotionHumanVariation.quantity(context, {
-    range: DunkData.THROW,
-  }).value;
+  const throwing: number = read(DunkData.THROW);
   const phases: IAutoMovieMotionHumanPhases<Instant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -166,6 +178,7 @@ function act(
       stances: dunkPlace.stances(place, {
         sides,
         plant: stride ? plant : undefined,
+        feetApart: read(DunkData.FEET_APART),
       }),
     },
   );
@@ -204,7 +217,7 @@ function act(
                 type: "goal",
                 goal: {
                   effector: { type: "held", prop: params.ball },
-                  target: opening(DunkData.LIFT),
+                  target: opening(read(DunkData.LIFT)),
                 },
                 at: "release",
               },
@@ -225,6 +238,16 @@ function act(
           seconds: throwing,
         },
       }),
+      {
+        primitives: [],
+        modifiers: [],
+        events: [],
+        claims: [],
+        defaults: [],
+        leans: [],
+        attachments: [],
+        variations: uses,
+      },
     ],
   };
 }

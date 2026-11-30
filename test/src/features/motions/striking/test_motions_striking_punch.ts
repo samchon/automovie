@@ -28,7 +28,9 @@ import { nclose } from "../../internal/nclose";
  *    (`punchRecovery`); `impact` is the plan's contact.
  * 2. A feint shows `shown` at its instant and keeps the same timing.
  * 3. A feint share outside (0, 1) is refused on `feint`.
- * 4. The same parameters give the same postures at the same seconds.
+ * 4. Two seeds draw two different deliveries, each within the cited range
+ *    widened by two spreads, and refuse a bad feint alike.
+ * 5. The same parameters give the same postures at the same seconds.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the timing, the contact, the feint and the refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the punch law on a synthetic context and reads its events, duration and postures.
@@ -89,6 +91,32 @@ export async function test_motions_striking_punch(): Promise<void> {
         );
       }
     })(),
+  );
+
+  // Two seeds: each delivery a valid draw (within two spreads of the cited
+  // range's ends, the draw's truncation), the two different, and the same
+  // refusal for both.
+  const seeded = (seed: string): IAutoMovieMotionHumanActionPlan =>
+    punch.plan(motionActionContext(body, params, { seed }));
+  const impactOf = (p: IAutoMovieMotionHumanActionPlan): number =>
+    p.events.find((event) => event.name === "impact")!.share * p.duration;
+  const range = STRIKING_RANGES.punchDelivery;
+  const [a, b] = [impactOf(seeded("first")), impactOf(seeded("second"))];
+  TestValidator.predicate(
+    "two seeds draw two valid deliveries, and refuse alike",
+    [a, b].every(
+      (t: number): boolean =>
+        t >= range.elite * (1 - 2 * range.scatter[0]) && t <= range.novice * (1 + 2 * range.scatter[0]),
+    ) &&
+      a !== b &&
+      ["first", "second"].every((seed: string): boolean => {
+        try {
+          punch.plan(motionActionContext(body, { ...params, feint: 1.2 }, { seed }));
+          return false;
+        } catch (error) {
+          return error instanceof AutoMovieMotionHumanRefusal && error.axis === "feint";
+        }
+      }),
   );
 
   const again: IAutoMovieMotionHumanActionPlan = punch.plan(context(params));

@@ -9,7 +9,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
 import { everydayVerdicts } from "../../../../../packages/motions/src/executable/cases/internal/everydayVerdicts";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
@@ -85,8 +85,8 @@ export function test_motions_exercise_squat_geometry(): void {
 
   const standing = slow.posture(ACTOR, 0);
   const shape = { body, standing, depth: 0.12, pitch: 15 };
-  const omitted = AutoMovieMotionHumanTrunk.prepareCrouch(shape);
-  const zero = AutoMovieMotionHumanTrunk.prepareCrouch({ ...shape, back: 0 });
+  const omitted = HumanTrunkPose.prepareCrouch(shape);
+  const zero = HumanTrunkPose.prepareCrouch({ ...shape, back: 0 });
   for (const share of [0, 0.37, 1])
     TestValidator.equals(
       `omitted backward travel at ${share}`,

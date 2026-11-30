@@ -62,7 +62,10 @@ const REST: number = 0.5;
  *    end stays open to the act's.
  * 7. Pace orders the measured seconds of a 6 m route: slow > normal > fast and
  *    jog > run > sprint. A faster manner (`pace` 1.5) takes fewer seconds
- *    than a slower one (0.75), and the same manner measures identically.
+ *    than a slower one (0.75), and the same manner measures identically. An
+ *    empty `gait` walks as the pace does, a gait of a lower Froude number
+ *    takes more seconds, and a gait with a running pace is refused with
+ *    `parameter` (axis `gait`).
  * 8. `facing` toward a point keeps the chest on that point while the body
  *    walks sideways along it.
  * 9. Refusals: `base` (axis `base`) for a body entered seated; `parameter`
@@ -292,6 +295,25 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
         manner: { pace: 1.5 },
       }),
     ),
+  );
+
+  // 7, continued: a styled walk's gait laid over the pace's.
+  TestValidator.equals(
+    "an empty gait walks as the pace does",
+    JSON.stringify(AutoMovieMotionHumanBase.route(context, { target: far, gait: {} })),
+    JSON.stringify(AutoMovieMotionHumanBase.route(context, { target: far })),
+  );
+  TestValidator.predicate(
+    "a gait of a lower Froude number takes more seconds",
+    seconds({ gait: { froude: 0.1 } }) > seconds({}),
+  );
+  const runningGait: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => AutoMovieMotionHumanBase.route(context, { target: far, pace: "run", gait: {} }),
+  );
+  TestValidator.predicate(
+    "a gait with a running pace is refused on gait",
+    runningGait?.kind === "parameter" && runningGait.axis === "gait",
   );
 
   // 8: facing toward a point while sidestepping.

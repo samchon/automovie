@@ -17,7 +17,7 @@ import {
   AutoMovieMotionHumanStance,
 } from "@automovie/motions";
 
-import { AutoMovieMotionHumanTrunk } from "../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import { motionClock } from "../../../../packages/motions/src/compose/internal/motionClock";
 import { HumanBalance } from "../../../../packages/motions/src/everyday/internal/HumanBalance";
 import { HumanFoot } from "../../../../packages/motions/src/posture/internal/HumanFoot";
@@ -101,7 +101,7 @@ export namespace motionComposeTrunk {
     // 1. A turn of the trunk on the pelvis.
     for (const degrees of [30, -20] as const) {
       const turn: IAutoMovieMotionHumanPrimitive =
-        AutoMovieMotionHumanTrunk.turn(CLOCK, RISE, FALL, degrees);
+        HumanTrunkPose.turn(CLOCK, RISE, FALL, degrees);
       all.equals(
         `${name}: a turn of ${degrees} claims the trunk`,
         turn.channels,
@@ -114,7 +114,7 @@ export namespace motionComposeTrunk {
         all.check(
           `${name}: a turn of ${degrees} at ${seconds} s turns the chest by it and the spine by its share, chest ${chest.toFixed(2)} spine ${spine.toFixed(2)} pelvis ${facing(pose, "hips").toFixed(2)}`,
           Math.abs(chest - degrees) <= 1 &&
-            Math.abs(spine - (1 - AutoMovieMotionHumanTrunk.CHEST) * degrees) <=
+            Math.abs(spine - (1 - HumanTrunkPose.CHEST) * degrees) <=
               1 &&
             Math.abs(facing(pose, "hips")) <= 1e-6 &&
             gap(pose.get("hips")!.worldPosition, hips) <= 1e-9,
@@ -146,7 +146,7 @@ export namespace motionComposeTrunk {
       ] as const) {
         const cell: string = `${name}: sunk by ${share} hip heights, inclined ${inclination}, ${back * 1000} mm back, heading ${yaw}`;
         const pose: Bones = bones(
-          AutoMovieMotionHumanTrunk.sunk(
+          HumanTrunkPose.sunk(
             body,
             turned,
             share * hipHeight,
@@ -224,7 +224,7 @@ export namespace motionComposeTrunk {
       pitch: number,
       balance?: IAutoMovieMotionHumanBalance,
     ): IAutoMovieMotionHumanPrimitive {
-      return AutoMovieMotionHumanTrunk.crouch({
+      return HumanTrunkPose.crouch({
         balance,
         body,
         standing,
@@ -348,7 +348,7 @@ export namespace motionComposeTrunk {
     const angles: IAutoMovieMotionHumanPosture =
       AutoMovieMotionHumanAcrobatics.GymnasticsFlight.frozen(body, standing);
     const bare: IAutoMovieMotionHumanPrimitive =
-      AutoMovieMotionHumanTrunk.crouch({
+      HumanTrunkPose.crouch({
         body: withoutMass(body),
         standing: angles,
         clock: CLOCK,

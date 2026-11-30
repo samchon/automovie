@@ -419,12 +419,16 @@ export namespace HumanCustody {
   export function rebound(
     point: IAutoMovieVector3,
     hand: IAutoMovieVector3,
-    floor: number,
+    surface: number,
     seconds: number,
     restitution: number,
     g: number,
+    ball?: IReboundBall,
   ): IAutoMovieVector3 | undefined {
     const T: number = seconds;
+    // A ball's origin meets the surface when its underside does: the surface
+    // raised by the origin's height above the underside.
+    const floor: number = surface + (ball?.lift ?? 0);
     // A surface that returns no speed brings nothing back.
     if (!(point.y > floor) || !(hand.y > floor) || !(restitution > 0))
       return undefined;
@@ -443,11 +447,52 @@ export namespace HumanCustody {
       else high = mid;
     }
     const t: number = (low + high) / 2;
+    // The horizontal: the gap over the time for a frictionless bounce. A ball
+    // the surface grips loses part of its sliding at the bounce by Coulomb's
+    // impulse `min(mu (1 + e) |v_n|, |v_t| k / (1 + k))` (the engine's own
+    // bounce, `AutoMovieEnginePhysicalProjectile.continueFlight`, a ball
+    // released without spin), so it keeps `1 / (1 + k)` of its horizontal
+    // speed when gripped and loses the impulse when it slides; the push is
+    // the speed that still covers the gap by `T`.
+    const gap: IAutoMovieVector3 = { x: hand.x - point.x, y: 0, z: hand.z - point.z };
+    const length: number = Math.hypot(gap.x, gap.z);
+    let speed: number = length / T;
+    if (ball !== undefined && ball.friction > 0 && length > 0) {
+      const impulse: number =
+        ball.friction * (1 + restitution) * Math.abs(down(t) - g * t);
+      const gripped: number = length / (t + (T - t) / (1 + ball.gyration));
+      speed =
+        impulse >= (gripped * ball.gyration) / (1 + ball.gyration)
+          ? gripped
+          : (length + impulse * (T - t)) / T;
+    }
+    const scale: number = length > 0 ? speed / length : 0;
     return {
-      x: (hand.x - point.x) / T,
+      x: gap.x * scale,
       y: down(t),
-      z: (hand.z - point.z) / T,
+      z: gap.z * scale,
     };
+  }
+
+  /*
+   * What a ball's bounce reads beyond a point's: how far its origin stands
+   * above its underside, and its friction and gyration on the surface.
+   */
+  export interface IReboundBall {
+    /*
+     * The origin's height above the ball's underside at the release, metres.
+     */
+    lift: number;
+
+    /*
+     * Coulomb's friction coefficient on the surface; 0 for none.
+     */
+    friction: number;
+
+    /*
+     * The gyration ratio `I / (m r²)`: 2/5 a solid, 2/3 a thin shell.
+     */
+    gyration: number;
   }
 
   /*

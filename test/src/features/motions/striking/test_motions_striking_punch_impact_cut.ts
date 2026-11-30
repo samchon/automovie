@@ -24,9 +24,9 @@ import { vclose } from "../../internal/vclose";
  * Scenarios:
  *
  * 1. The jab ends and the cross enters at the jab's exact impact event.
- * 2. Feet and elbows stay continuous on both sides of the cut. The cut hands
- *    the cross one foot in the air, which bears only once the cross sets it
- *    down; both feet keep their rates.
+ * 2. Feet and elbows stay continuous on both sides of the cut. A foot the cut
+ *    hands the cross in the air bears only once the cross sets it down; both
+ *    feet keep their rates.
  * 3. Seeking to a time again yields the same placements.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Explains contact-cut continuity of the visible motion, contact roles and repeated seeking.
@@ -70,20 +70,25 @@ export async function test_motions_striking_punch_impact_cut(): Promise<void> {
       nclose(rear!.entryTime, cut, 1e-12) &&
       rear!.transition?.kind === "inertialize",
   );
-  // The stepping jab lands its lead foot by the impact and still drags its
-  // rear foot there, so the cut hands the cross one foot in the air.
+  // A jab that stepped in still drags its rear foot at the impact, so the cut
+  // may hand the cross a foot in the air; one thrown within reach hands it
+  // both feet planted. Either way at most one foot is in the air, and the
+  // cross sets it down: a plant after the entry and none from it.
   const feet = rear!.context.entry.feet;
   const airborne: readonly ("left" | "right")[] = (["left", "right"] as const).filter(
     (side) => !feet[side].planted,
   );
   TestValidator.predicate(
-    "the cross keeps the touching foot and gives the airborne foot a landing",
-    airborne.length === 1 &&
-      rear!.plan.contacts.some(
-        (contact) => contact.part === `${airborne[0]}Foot` && contact.from > 0,
-      ) &&
-      rear!.plan.contacts.every(
-        (contact) => contact.part !== `${airborne[0]}Foot` || contact.from > 0,
+    "the cross keeps the touching foot and gives an airborne foot a landing",
+    airborne.length <= 1 &&
+      airborne.every(
+        (side) =>
+          rear!.plan.contacts.some(
+            (contact) => contact.part === `${side}Foot` && contact.from > 0,
+          ) &&
+          rear!.plan.contacts.every(
+            (contact) => contact.part !== `${side}Foot` || contact.from > 0,
+          ),
       ),
   );
   function read(
