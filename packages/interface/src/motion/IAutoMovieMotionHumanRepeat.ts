@@ -88,12 +88,23 @@ export namespace IAutoMovieMotionHumanRepeat {
     travel: number;
   }
 
-  /** A meeting's shared point oscillated (a handshake's pump). */
+  /**
+   * A meeting's shared point oscillated (a handshake's pump): the acting
+   * performer's role contact frame moved along world up and back each cycle.
+   * The point that strokes is the command's `effector`.
+   *
+   * Every role of the meeting repeats it in its own act over the same film
+   * window, so its cycles are equal shares of that window at the nominal
+   * amplitude, with no performer's scatter: the joined hands move as one.
+   */
   export interface IMeeting {
     type: "meeting";
-    /** The shared meeting. */
+    /** The shared meeting, which places the acting performer in a role. */
     meeting: IAutoMovieMotionHumanMeeting.IShared;
-    /** The amplitude, metres. */
+    /**
+     * The travel along world up at each cycle's turn, metres; negative pumps
+     * down first.
+     */
     amplitude: number;
   }
 

@@ -25,7 +25,6 @@ import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Repeats a stroke a whole number of times over a window: a wave, a hammer, a
@@ -59,7 +58,11 @@ export namespace AutoMovieMotionHumanRepeat {
    * window opens; a trace runs its closed path once per cycle, on
    * `AutoMovieMotionHumanTrace`'s minimum-jerk path and time-optimal timing
    * stretched over the cycle, scaled about its first point by the cycle's
-   * amplitude. A twist or an aim turns the goal the posture beneath holds (its
+   * amplitude. A meeting stroke moves the acting performer's role contact
+   * along world up by the amplitude times the swing, on equal cycles at the
+   * nominal amplitude that every role shares, so the joined hands stay
+   * together (no draw is read). A twist or an aim turns the goal the posture
+   * beneath holds (its
    * own, or its posed hand), about the held point or the wrist. A joint
    * stroke is one `layer`-stage modifier adding its angles, scaled by each
    * cycle's swing, over the posture beneath, on the channels of its bones.
@@ -84,7 +87,9 @@ export namespace AutoMovieMotionHumanRepeat {
    *   `effector`) for a pivot,
    *   slide, twist or aim with no point to stroke (fix: name the effector);
    *   `affordance` (axis `effector.prop`) for a held prop no hand holds as
-   *   the stroke begins (fix: take hold of the prop before the stroke).
+   *   the stroke begins (fix: take hold of the prop before the stroke);
+   *   `participant` (axis `stroke.meeting`) for a meeting the performer
+   *   takes no role in (fix: repeat it in a placed performer's act).
    */
   export function of<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -110,7 +115,8 @@ export namespace AutoMovieMotionHumanRepeat {
    * defaults key `repeat.speed` when absent, Starke and Baber 2017's
    * sawing). The excursion is the distance between a between stroke's two
    * targets, a slide's travel, or the arc a pivot's face sweeps about the
-   * wrist or the elbow on the entry posture. A trace runs its closed path
+   * wrist or the elbow on the entry posture, or a meeting's amplitude. A
+   * trace runs its closed path
    * once per cycle instead, never faster than the path's time-optimal timing
    * at the hand's rate limits (`AutoMovieMotionHumanTrace.length`).
    *
@@ -165,7 +171,8 @@ export namespace AutoMovieMotionHumanRepeat {
   /**
    * Where a stroke starts, as a frame target an approach goal can take: a
    * between stroke's first goal's target, a slide's or a pivot's goal, a
-   * trace's first point (`AutoMovieMotionHumanTrace.start`).
+   * trace's first point (`AutoMovieMotionHumanTrace.start`), a meeting's
+   * role contact frame.
    *
    * Use it as the target of the goal that brings the hand to the stroke
    * before `of` takes over. Skill and seed change nothing here.
@@ -194,11 +201,10 @@ export namespace AutoMovieMotionHumanRepeat {
           frame: stroke.frame,
         });
       case "meeting":
-        return pendingAuthoringMember(
-          "AutoMovieMotionHumanRepeat.start of a meeting stroke",
-          "A4",
-          [context, stroke],
-        );
+        return {
+          type: "world",
+          transform: motionHumanStroke.meetingFrame(context, stroke),
+        };
       case "twist":
       case "aim":
       case "joint":
@@ -411,11 +417,7 @@ function excursion(
       );
     }
     case "meeting":
-      return pendingAuthoringMember(
-        "AutoMovieMotionHumanRepeat.length of a meeting stroke",
-        "A4",
-        [context, stroke],
-      );
+      return Math.abs(stroke.amplitude);
     case "twist":
     case "aim":
     case "joint":

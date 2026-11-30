@@ -10,6 +10,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -35,6 +36,7 @@ import { vclose } from "../../internal/vclose";
  *    length above its knee.
  * 5. A place with no side is refused on `target.side`, and a leg taking a
  *    hand's place on `target.limb`.
+ * 6. Reading the places again, in reverse order, gives the same frames.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each place's frame, its riding of the body and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the public frame owner on place targets and compares them with the body's own bones, regions and measures.
@@ -205,18 +207,22 @@ export async function test_motions_authoring_frame_place_body(): Promise<void> {
       ),
     );
 
+    // 6. Order independence.
+    const names = ["aboveKnee", "chinOnFists", "behindHead"] as const;
+    const first: string[] = names.map((place) =>
+      JSON.stringify(read({ type: "place", name: place, side: "left" }, crouched)),
+    );
+    const reversed: string[] = [...names]
+      .reverse()
+      .map((place) =>
+        JSON.stringify(read({ type: "place", name: place, side: "left" }, crouched)),
+      )
+      .reverse();
+    TestValidator.equals(`${name}: reads do not depend on order`, reversed, first);
+
     // 5. Refusals.
-    const refused = (axisName: string, run: () => unknown): boolean => {
-      try {
-        run();
-        return false;
-      } catch (error: unknown) {
-        return (
-          error instanceof AutoMovieMotionHumanRefusal &&
-          error.axis === axisName
-        );
-      }
-    };
+    const refused = (axisName: string, run: () => unknown): boolean =>
+      captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axisName;
     TestValidator.predicate(
       `${name}: a sideless body place and a leg at a hand's place are refused`,
       refused("target.side", () => read({ type: "place", name: "behindHead" })) &&

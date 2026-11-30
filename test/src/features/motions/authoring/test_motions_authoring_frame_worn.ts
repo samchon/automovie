@@ -16,6 +16,7 @@ import { stand } from "../../../../../packages/motions/src/compose/locomotion/st
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
@@ -220,16 +221,8 @@ export async function test_motions_authoring_frame_worn(): Promise<void> {
 
   // 4. Refusals.
   const refused = (kind: string, axis: string, run: () => unknown): boolean => {
-    try {
-      run();
-      return false;
-    } catch (error: unknown) {
-      return (
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === kind &&
-        error.axis === axis
-      );
-    }
+    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, run);
+    return refusal?.kind === kind && refusal.axis === axis;
   };
   const { worn: _worn, ...loose } = glove;
   TestValidator.predicate(

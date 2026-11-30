@@ -70,6 +70,25 @@ export namespace humanFrameScope {
   }
 
   /*
+   * A posture's posed bones on a body, memoised per body and posture object:
+   * the whole body when `requested` is absent, else the requested bones
+   * resolved exactly. Every owner that poses the acting performer's own
+   * posture reads it here, so one posture is resolved once however many
+   * owners read it at a second.
+   * Parameter body: The body.
+   * Parameter posture: The posture, never mutated after it is read.
+   * Parameter requested: The bones a read needs; the whole body when absent.
+   * Returns: The posed bones.
+   */
+  export function posed(
+    body: IAutoMovieMotionHumanBody,
+    posture: IAutoMovieMotionHumanPosture,
+    requested?: ReadonlySet<AutoMovieHumanoidBone>,
+  ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return posedOf(body, posture, requested);
+  }
+
+  /*
    * A performer's body colliders placed in the world at an action second, as
    * closure solids (`IAutoMovieCurlChainUntilContact.ICollider`): the acting
    * performer's on its posture so far (the `before` reader's, else the
@@ -248,31 +267,14 @@ function placedBody(
       props.before,
       props.seconds,
     );
-    if (props.links === undefined)
-      return {
-        body: context.body,
-        bones: poseBones(
-          context.body,
-          resolveHumanPosture(context.body, posture),
-        ),
-      };
-    // Only the links a read tests are resolved exactly, as the acting
-    // reader resolves them (`resolveHumanPosture.seeded`).
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(props.links);
+    // Only the links a read tests are resolved exactly, as the acting reader
+    // resolves them.
     return {
       body: context.body,
-      bones: poseBones(
+      bones: posedOf(
         context.body,
-        resolveHumanPosture.seeded(
-          context.body,
-          posture,
-          undefined,
-          {},
-          undefined,
-          requested,
-        ).pose,
-        undefined,
-        requested,
+        posture,
+        props.links === undefined ? undefined : new Set(props.links),
       ),
     };
   }
@@ -289,6 +291,84 @@ function placedBody(
     ),
   };
 }
+
+/*
+ * A posture's posed bones on its body, memoised per body and posture: the
+ * whole body when `requested` is absent, else only the requested bones
+ * resolved exactly (`resolveHumanPosture.seeded`; a world limb goal no
+ * requested bone depends on may stay unfitted). Postures are never mutated,
+ * so one posture object read by many frames at one second (a law's targets,
+ * a hit, a place) is resolved once; a whole-body pose already resolved serves
+ * every requested read of the same posture.
+ */
+function posedOf(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanPosture,
+  requested: ReadonlySet<AutoMovieHumanoidBone> | undefined,
+): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  let byPosture:
+    | WeakMap<
+        IAutoMovieMotionHumanPosture,
+        Map<string, ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>>
+      >
+    | undefined = POSED.get(body);
+  if (byPosture === undefined) {
+    byPosture = new WeakMap();
+    POSED.set(body, byPosture);
+  }
+  let byRequest:
+    | Map<string, ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>>
+    | undefined = byPosture.get(posture);
+  if (byRequest === undefined) {
+    byRequest = new Map();
+    byPosture.set(posture, byRequest);
+  }
+  const whole = byRequest.get(WHOLE);
+  if (whole !== undefined) return whole;
+  const key: string =
+    requested === undefined
+      ? WHOLE
+      : [...requested]
+          .sort((a: string, b: string): number => a.localeCompare(b))
+          .join(",");
+  const known = byRequest.get(key);
+  if (known !== undefined) return known;
+  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    requested === undefined
+      ? poseBones(body, resolveHumanPosture(body, posture))
+      : poseBones(
+          body,
+          resolveHumanPosture.seeded(
+            body,
+            posture,
+            undefined,
+            {},
+            undefined,
+            requested,
+          ).pose,
+          undefined,
+          requested,
+        );
+  byRequest.set(key, bones);
+  return bones;
+}
+
+/*
+ * The posed bones resolved so far, by body, posture and request; weakly held,
+ * so they go with the postures that produced them.
+ */
+const POSED: WeakMap<
+  IAutoMovieMotionHumanBody,
+  WeakMap<
+    IAutoMovieMotionHumanPosture,
+    Map<string, ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>>
+  >
+> = new WeakMap();
+
+/*
+ * The request key of a whole-body pose.
+ */
+const WHOLE: string = "*";
 
 /*
  * The acting performer's posture at an action second: the `before` reader's,
@@ -314,26 +394,11 @@ function acting(
   function posture(film: number): IAutoMovieMotionHumanPosture {
     return postureOf(context, before, film - context.start);
   }
-  // Only the bones a read names are resolved exactly; a world limb goal no
-  // named bone depends on may stay unfitted (`resolveHumanPosture.seeded`).
   function posed(
     film: number,
     names: ReadonlySet<AutoMovieHumanoidBone>,
   ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(names);
-    return poseBones(
-      context.body,
-      resolveHumanPosture.seeded(
-        context.body,
-        posture(film),
-        undefined,
-        {},
-        undefined,
-        requested,
-      ).pose,
-      undefined,
-      requested,
-    );
+    return posedOf(context.body, posture(film), names);
   }
   function bone(
     film: number,

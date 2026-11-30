@@ -17,6 +17,7 @@ import { TestValidator } from "@nestia/e2e";
 import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanTarget } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTarget";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -210,19 +211,11 @@ export async function test_motions_authoring_frame_carrier(): Promise<void> {
   // 4. A held prop no hand holds.
   TestValidator.predicate(
     "a prop no hand holds is refused",
-    ((): boolean => {
-      try {
-        AutoMovieMotionHumanFrame.at(base, {
-          target: { type: "held", prop: "cup" },
-          seconds: 0,
-        });
-        return false;
-      } catch (error: unknown) {
-        return (
-          error instanceof AutoMovieMotionHumanRefusal &&
-          error.axis === "target.prop"
-        );
-      }
-    })(),
+    captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      AutoMovieMotionHumanFrame.at(base, {
+        target: { type: "held", prop: "cup" },
+        seconds: 0,
+      }),
+    )?.axis === "target.prop",
   );
 }

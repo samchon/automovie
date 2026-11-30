@@ -22,6 +22,7 @@ import { AutoMovieMotionHumanWarp } from "../../../../../packages/motions/src/au
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
@@ -303,14 +304,8 @@ export async function test_motions_authoring_warp_effector(): Promise<void> {
   TestValidator.equals("the postures do not depend on read order", backward, forward);
 
   // 6. Refusals.
-  const refused = (axis: string, run: () => unknown): boolean => {
-    try {
-      run();
-      return false;
-    } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
-    }
-  };
+  const refused = (axis: string, run: () => unknown): boolean =>
+    captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axis;
   TestValidator.predicate(
     "a head effector and a negative weight are refused",
     refused("effector", () =>

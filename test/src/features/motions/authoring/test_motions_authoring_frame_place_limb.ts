@@ -14,6 +14,7 @@ import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/sr
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
@@ -201,14 +202,8 @@ export async function test_motions_authoring_frame_place_limb(): Promise<void> {
   );
 
   // 3. Refusals.
-  const refused = (axis: string, run: () => unknown): boolean => {
-    try {
-      run();
-      return false;
-    } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
-    }
-  };
+  const refused = (axis: string, run: () => unknown): boolean =>
+    captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axis;
   TestValidator.predicate(
     "a sideless carry and a carrying leg are refused",
     refused("target.side", () =>

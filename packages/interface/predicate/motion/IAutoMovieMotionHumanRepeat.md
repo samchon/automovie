@@ -72,7 +72,7 @@ One tag, one goal, one line and one travel.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-A pump oscillates a shared meeting point by an amplitude, so both partners' hands move as one.
+A pump oscillates a shared meeting point by an amplitude along world up, so both partners' hands move as one: every role repeats it over the same film window on equal cycles at the nominal amplitude, with no performer's scatter, because a scatter drawn per performer would part the joined hands.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 

@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/s
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanWarp } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanWarp";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -75,6 +76,8 @@ const HAND: IAutoMovieVector3 = { x: -0.25, y: 1.1, z: 0.35 };
  * 9. Reading the seconds in another order gives the same postures.
  * 10. A landing instant not after the opening, a weight of 1.5 and a rotation
  *     rate of 0.5 are refused on `at`, `mask` and `mask.rotationRate`.
+ * 11. The root's per-sample steps at 1/240 s over the whole action sum to the
+ *     authored travel plus the displacement: the warp adds no drift.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the landing, the share, the plants, the mask, the live target, the point, the modes, the turned posture, order independence and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Composes acts of the warp over a synthetic gliding plan and reads their postures and the head's frame.
@@ -450,15 +453,34 @@ export async function test_motions_authoring_warp_root(): Promise<void> {
     .reverse();
   TestValidator.equals("the postures do not depend on read order", backward, forward);
 
+  // 11. No drift: the per-sample root steps over the whole action at 1/240 s
+  // sum to the authored travel plus the displacement. The warp is a closed
+  // form in time, so the sum telescopes; 1e-12 m bounds 480 steps' rounding.
+  let warpedTravel: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  for (let k: number = 0; k < 480; ++k) {
+    warpedTravel = AutoMovieEngineVector3.add(
+      warpedTravel,
+      AutoMovieEngineVector3.subtract(
+        warped.posture((k + 1) / 240).root,
+        warped.posture(k / 240).root,
+      ),
+    );
+  }
+  TestValidator.predicate(
+    "the per-sample root steps sum to the travel plus the displacement",
+    vclose(
+      warpedTravel,
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.subtract(glide(2).root, glide(0).root),
+        translation,
+      ),
+      1e-12,
+    ),
+  );
+
   // 10. Refusals.
-  const refused = (axis: string, run: () => unknown): boolean => {
-    try {
-      run();
-      return false;
-    } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
-    }
-  };
+  const refused = (axis: string, run: () => unknown): boolean =>
+    captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axis;
   TestValidator.predicate(
     "a landing not after the opening, a weight above 1 and a slow turn are refused",
     refused("at", () =>

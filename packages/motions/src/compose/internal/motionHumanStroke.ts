@@ -21,15 +21,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { pendingAuthoringMember } from "../../authoring/internal/pendingAuthoringMember";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanTracePath } from "./HumanTracePath";
 import { motionHumanReachCourse } from "./motionHumanReachCourse";
+import { motionHumanTrace } from "./motionHumanTrace";
 
 /*
  * A repeated stroke, the one generator behind `AutoMovieMotionHumanRepeat.of`
@@ -176,6 +175,85 @@ export namespace motionHumanStroke {
   }
 
   /*
+   * The clock a meeting stroke's roles share: `count` equal cycles over the
+   * window, each at the nominal amplitude, no draw read. Two partners pumping
+   * one joined contact move as one, so neither performer's scatter applies:
+   * every role lays the same cycles over the same film window, read through
+   * its phases, and the contact stays shared. Refuses as `clock` does.
+   */
+  export function shared(props: {
+    count: number;
+    at: number;
+    until: number;
+    envelope?: "flat" | "sine2";
+  }): IClock {
+    if (!Number.isInteger(props.count) || props.count < 1)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "count",
+        value: props.count,
+        reason: "a repeated stroke makes a whole number of cycles, at least one",
+        fix: "give a positive whole count",
+      });
+    if (!(props.until > props.at))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "until",
+        value: props.until,
+        feasible: {
+          kind: "range",
+          minimum: props.at,
+          maximum: null,
+          unit: "s",
+          open: "minimum",
+        },
+        reason: "a repeated stroke's last cycle ends after its first begins",
+        fix: "name an end instant after the start instant",
+      });
+    const bounds: number[] = [];
+    const amplitudes: number[] = [];
+    for (let n: number = 0; n < props.count; ++n) {
+      bounds.push(props.at + ((props.until - props.at) * n) / props.count);
+      amplitudes.push(
+        props.envelope === "sine2"
+          ? Math.sin((Math.PI * (n + 0.5)) / props.count) ** 2
+          : 1,
+      );
+    }
+    bounds.push(props.until);
+    return { bounds, amplitudes, variations: [] };
+  }
+
+  /*
+   * The acting performer's contact frame in a meeting stroke's shared
+   * meeting: its role's frame, world. Refuses with `participant` (axis
+   * `stroke.meeting`) when the performer takes no role in it.
+   */
+  export function meetingFrame(
+    context: IAutoMovieMotionHumanActionContext,
+    stroke: IAutoMovieMotionHumanRepeat.IMeeting,
+  ): IAutoMovieRigidTransform {
+    const role = stroke.meeting.meeting.roles.find(
+      (r): boolean => r.subject === context.subject,
+    );
+    const frame: IAutoMovieRigidTransform | undefined =
+      role === undefined ? undefined : stroke.meeting.frames[role.name];
+    if (frame === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "participant",
+        axis: "stroke.meeting",
+        value: context.subject,
+        feasible: {
+          kind: "alternatives",
+          values: stroke.meeting.meeting.roles.map((r) => r.subject),
+        },
+        reason: `${context.subject} takes no role with a contact in the ${stroke.meeting.meeting.kind} meeting`,
+        fix: "repeat the stroke in the act of a performer the meeting places",
+      });
+    return frame;
+  }
+
+  /*
    * Where a second falls on the clock: the first cycle's start before the
    * window, the last cycle's end after it.
    */
@@ -272,7 +350,8 @@ export namespace motionHumanStroke {
     context: IAutoMovieMotionHumanActionContext,
     props: IArm,
   ): IStroked {
-    const timing: IClock = clock(context, props);
+    const timing: IClock =
+      props.stroke.type === "meeting" ? shared(props) : clock(context, props);
     const read: motionHumanReachCourse.Read = strokeRead(context, props, timing);
     const events: { name: string; seconds: number }[] =
       props.events === undefined
@@ -516,12 +595,34 @@ function strokeRead(
         };
       };
     }
-    case "meeting":
-      return pendingAuthoringMember(
-        "AutoMovieMotionHumanRepeat meeting stroke (the shared point of AutoMovieMotionHumanMeeting)",
-        "A4",
-        [context, stroke],
-      );
+    case "meeting": {
+      // The joined contact pumps along world up on the clock every role
+      // shares (`shared`), so the partners' hands stay together.
+      const effector: IAutoMovieMotionHumanEffector = needed(props, stroke);
+      const contact: motionHumanReachCourse.Read = props.reader({
+        effector,
+        target: {
+          type: "world",
+          transform: motionHumanStroke.meetingFrame(context, stroke),
+        },
+      });
+      return (posture, seconds) => {
+        const goal: IAutoMovieHumanLimbGoal = contact(posture, seconds);
+        const lift: IAutoMovieVector3 = {
+          x: 0,
+          y: stroke.amplitude * share(seconds),
+          z: 0,
+        };
+        return {
+          ...goal,
+          point: AutoMovieEngineVector3.add(goal.point, lift),
+          bend: AutoMovieEngineVector3.add(goal.bend, lift),
+          ...(goal.contact === undefined
+            ? {}
+            : { contact: AutoMovieEngineVector3.add(goal.contact, lift) }),
+        };
+      };
+    }
     case "joint":
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -559,21 +660,12 @@ function traceLoop(
 function traceTimed(
   context: IAutoMovieMotionHumanActionContext,
   closed: readonly IAutoMovieVector3[],
-  uses: IAutoMovieMotionHumanDefault.IUse[] | undefined,
+  uses: IAutoMovieMotionHumanDefault.IUse[] = [],
 ): HumanTracePath.ITimed {
-  const valued = (key: IAutoMovieMotionHumanDefault.Key): number => {
-    const read: IAutoMovieMotionHumanDefault.IValued =
-      AutoMovieMotionHumanDefaults.value(context, { key });
-    uses?.push(read.use);
-    return read.value as number;
-  };
   return HumanTracePath.time(
     closed,
-    {
-      velocity: valued("trace.velocity"),
-      acceleration: valued("trace.acceleration"),
-    },
-    valued("contact.touch"),
+    motionHumanTrace.limits(context, uses),
+    motionHumanTrace.defaulted(context, "contact.touch", uses),
   );
 }
 

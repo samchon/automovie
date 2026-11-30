@@ -218,33 +218,14 @@ export namespace AutoMovieMotionHumanFrame {
         fix: "aim the ray at the body from outside it, or lengthen it",
       });
     const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(found.normal);
-    const square = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(
-        v,
-        AutoMovieEngineVector3.scale(y, AutoMovieEngineVector3.dot(v, y)),
-      );
     // The ray's direction across the normal; where the ray meets the skin
     // head-on, the world's +Z across it, or its +X under a level surface.
     const across: IAutoMovieVector3 = [
-      square(props.direction),
-      square({ x: 0, y: 0, z: 1 }),
-      square({ x: 1, y: 0, z: 0 }),
+      square(props.direction, y),
+      square({ x: 0, y: 0, z: 1 }, y),
+      square({ x: 1, y: 0, z: 0 }, y),
     ].find((v: IAutoMovieVector3): boolean => AutoMovieEngineVector3.length(v) > 1e-9)!;
-    const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(across);
-    const x: IAutoMovieVector3 = AutoMovieEngineVector3.cross(y, z);
-    const out: number[] = [0, 0, 0, 1];
-    AutoMovieEngineSweepRotation.fromBasis(
-      [x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z],
-      0,
-      3,
-      6,
-      out,
-      0,
-    );
-    return {
-      position: found.point,
-      rotation: { x: out[0]!, y: out[1]!, z: out[2]!, w: out[3]! },
-    };
+    return framed(found.point, y, AutoMovieEngineVector3.normalize(across));
   }
 
   /**

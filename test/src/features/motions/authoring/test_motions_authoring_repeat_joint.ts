@@ -12,6 +12,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/s
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
 import { motionHumanStroke } from "../../../../../packages/motions/src/compose/internal/motionHumanStroke";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -169,14 +170,8 @@ export async function test_motions_authoring_repeat_joint(): Promise<void> {
   );
 
   // 4. Refusals.
-  const refused = (axis: string, run: () => unknown): boolean => {
-    try {
-      run();
-      return false;
-    } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
-    }
-  };
+  const refused = (axis: string, run: () => unknown): boolean =>
+    captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axis;
   const twist = {
     type: "twist",
     effector: { type: "hand", side: "right" },

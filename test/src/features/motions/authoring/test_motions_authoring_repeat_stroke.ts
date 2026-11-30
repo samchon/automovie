@@ -14,6 +14,7 @@ import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/a
 import { AutoMovieMotionHumanVariationDraw } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanVariationDraw";
 import { motionHumanStroke } from "../../../../../packages/motions/src/compose/internal/motionHumanStroke";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -245,14 +246,8 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
   TestValidator.equals("reads do not depend on order", backward, forward);
 
   // 7. Refusals.
-  const refused = (axis: string, run: () => unknown): boolean => {
-    try {
-      run();
-      return false;
-    } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
-    }
-  };
+  const refused = (axis: string, run: () => unknown): boolean =>
+    captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axis;
   TestValidator.predicate(
     "a fractional or zero count, a still window and a pointless slide are refused",
     refused("count", () =>

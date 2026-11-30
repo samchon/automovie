@@ -15,6 +15,7 @@ import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/a
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
@@ -166,16 +167,8 @@ export async function test_motions_authoring_frame_hit(): Promise<void> {
 
   // 4. Refusals.
   const refused = (kind: string, axisName: string, run: () => unknown): boolean => {
-    try {
-      run();
-      return false;
-    } catch (error: unknown) {
-      return (
-        error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === kind &&
-        error.axis === axisName
-      );
-    }
+    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, run);
+    return refusal?.kind === kind && refusal.axis === axisName;
   };
   TestValidator.predicate(
     "a zero direction and a ray aimed away are refused",
