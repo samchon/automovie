@@ -94,6 +94,7 @@ export async function test_motions_authoring_reach_held_axis(): Promise<void> {
       contact: 0,
       back: 0,
       uses: [],
+      variations: [],
     })(context.entry.posture, 0);
   }
   const lined: IAutoMovieHumanLimbGoal = goal(true);

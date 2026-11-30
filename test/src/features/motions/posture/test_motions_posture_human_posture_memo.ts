@@ -220,6 +220,7 @@ export async function test_motions_posture_human_posture_memo(): Promise<void> {
   ): void {
     seen(path, a, b);
     if (typeof a !== "object" || a === null) return;
+    if (typeof b !== "object" || b === null) return;
     for (const key of Object.keys(a))
       walk(
         `${path}.${key}`,

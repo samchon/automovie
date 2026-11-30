@@ -48,6 +48,7 @@ export async function test_motions_executable_motion_capture(): Promise<void> {
   const body: IAutoMovieHumanCanonicalBody.IBody = {
     skeleton: fixture.skeleton,
     profile: fixture.profile,
+    anthropometry: fixture.anthropometry,
     joints: [],
   };
   function pose(): IAutoMoviePose {

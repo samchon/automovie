@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { lieDownPoses } from "./lieDownPoses";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
  * The floor rise's authored posture keys and reference duration. They live

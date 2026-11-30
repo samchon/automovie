@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import { floorEntry } from "../../floor/internal/floorEntry";
+import { floorEntry } from "../../compose/floor/floorEntry";
 
 /*
  * Classify the entry.

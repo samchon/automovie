@@ -51,7 +51,7 @@ import { crawlSolvedPitch } from "./crawlSolvedPitch";
 import { crawlUnder } from "./crawlUnder";
 import { crawlWayDown } from "./crawlWayDown";
 import { crawlWhole } from "./crawlWhole";
-import { floorEntry } from "./floorEntry";
+import { floorEntry } from "../../compose/floor/floorEntry";
 import { prepareDryKneeSupport } from "./prepareDryKneeSupport";
 
 /*

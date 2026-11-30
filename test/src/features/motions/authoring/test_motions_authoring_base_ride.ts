@@ -17,6 +17,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { captureRefusal } from "../../internal/captureRefusal";
@@ -211,24 +212,30 @@ export async function test_motions_authoring_base_ride(): Promise<void> {
     ["parameter", "feet"],
   );
   // 8. No share stated: the ride.leanShare default, its use reported.
+  const defaultedContext: IAutoMovieMotionHumanActionContext<object> = deck(
+    body,
+    rest,
+    (t: number): number => 2 * t - 2.45 * t * t,
+  );
   const defaulted: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanBase.ride(
-      deck(body, rest, (t: number): number => 2 * t - 2.45 * t * t),
-      { phases, site: TREAD, posture: "seat" },
-    );
+    AutoMovieMotionHumanBase.ride(defaultedContext, {
+      phases,
+      site: TREAD,
+      posture: "seat",
+    });
   const defaultedUp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     humanPostureHeading(defaulted.posture(0.2)),
     { x: 0, y: 1, z: 0 },
   );
+  const leanShare: number = AutoMovieMotionHumanDefaults.number(defaultedContext, {
+    key: "ride.leanShare",
+  }).value;
   TestValidator.predicate(
     "an absent share reads ride.leanShare and reports it",
     defaulted.defaults?.length === 1 &&
       defaulted.defaults[0]!.key === "ride.leanShare" &&
-      nclose(
-        Math.acos(defaultedUp.y),
-        defaulted.defaults[0]!.value * Math.atan(4.9 / g),
-        1e-6,
-      ),
+      defaulted.defaults[0]!.value === leanShare &&
+      nclose(Math.acos(defaultedUp.y), leanShare * Math.atan(4.9 / g), 1e-6),
   );
   // 3. Contacts.
   TestValidator.predicate(

@@ -37,7 +37,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { LieOnSurfaceData } from "./LieOnSurfaceData";
-import { lieDownPoses } from "./lieDownPoses";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { lieOnSurfaceFits } from "./lieOnSurfaceFits";
 import { lieOnSurfaceSeat } from "./lieOnSurfaceSeat";
 import { lieOnSurfaceSite } from "./lieOnSurfaceSite";

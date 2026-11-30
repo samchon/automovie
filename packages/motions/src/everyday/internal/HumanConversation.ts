@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanGaze } from "./HumanGaze";
+import { HumanGaze } from "../../compose/internal/HumanGaze";
 import { HumanProxemics } from "./HumanProxemics";
 
 /*

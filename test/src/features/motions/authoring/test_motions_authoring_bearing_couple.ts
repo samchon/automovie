@@ -372,7 +372,7 @@ export function test_motions_authoring_bearing_couple(): void {
   const props = (
     role: IAutoMovieMotionHumanBearing.CoupleRole,
     on: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieMotionHumanBearing.ICouple => ({
+  ): IAutoMovieMotionHumanBearing.ICouple<string> => ({
     role,
     partners: PARTNERS,
     key: PIGGYBACK,
@@ -469,7 +469,10 @@ export function test_motions_authoring_bearing_couple(): void {
     "the lift rises above where the body will ride",
     halfway.root.y > landed.root.y &&
       borne.defaults.some(
-        (use): boolean => use.key === "lift.height" && use.value > 0,
+        (use): boolean =>
+          use.key === "lift.height" &&
+          typeof use.value === "number" &&
+          use.value > 0,
       ),
   );
 

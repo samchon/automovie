@@ -61,6 +61,7 @@ export async function test_motions_authoring_reach_elbow(): Promise<void> {
       contact: 0,
       back: 0,
       uses: [],
+      variations: [],
       ...(bend === undefined ? {} : { bend }),
     })(context.entry.posture, 0);
   }
@@ -98,6 +99,7 @@ export async function test_motions_authoring_reach_elbow(): Promise<void> {
       contact: 0,
       back: 0,
       uses: [],
+      variations: [],
       bend: { type: "level" },
     });
   } catch (error) {

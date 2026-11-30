@@ -1,6 +1,7 @@
 import * as motions from "@automovie/motions";
 
 import { jump } from "../../../../packages/motions/src/compose/airborne/jump";
+import { HumanGaze } from "../../../../packages/motions/src/compose/internal/HumanGaze";
 import { stand } from "../../../../packages/motions/src/compose/locomotion/stand";
 import { kickBall } from "../../../../packages/motions/src/ballStrike/internal/kickBall";
 import { HumanIceGlide } from "../../../../packages/motions/src/carrier/internal/HumanIceGlide";
@@ -29,7 +30,6 @@ import { instance } from "../../../../packages/motions/src/ensemble/internal/ins
 import { HUMAN_EVERYDAY_LAWS } from "../../../../packages/motions/src/everyday/internal/HUMAN_EVERYDAY_LAWS";
 import { HumanBalance } from "../../../../packages/motions/src/everyday/internal/HumanBalance";
 import { HumanEffort } from "../../../../packages/motions/src/everyday/internal/HumanEffort";
-import { HumanGaze } from "../../../../packages/motions/src/everyday/internal/HumanGaze";
 import { HumanProxemics } from "../../../../packages/motions/src/everyday/internal/HumanProxemics";
 import { HumanTrunk } from "../../../../packages/motions/src/everyday/internal/HumanTrunk";
 import { armPhrase } from "../../../../packages/motions/src/everyday/internal/armPhrase";

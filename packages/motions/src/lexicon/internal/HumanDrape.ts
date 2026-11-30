@@ -25,7 +25,8 @@ import { HumanBound } from "../../law/internal/HumanBound";
  *
  * A limp body has no muscle tone, so gravity alone shapes it. It is folded
  * over the saddle's ridge to the hip's full flexion, and it settles where its
- * centre of mass lies over the ridge (`AutoMovieMotionHumanBalance.poise`):
+ * centre of mass lies over the ridge, to the owner's tolerance
+ * (`AutoMovieMotionHumanBalance.poise`):
  * the heavier trunk hangs nearer the vertical than the legs. Every free
  * segment hangs plumb: the arms straight down beyond the head, flexed at the
  * shoulder by 180 degrees less the trunk's tilt; the head straight down,

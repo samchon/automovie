@@ -12,6 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -36,13 +37,15 @@ import { HumanBound } from "../../law/internal/HumanBound";
 export const step: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStep.IParams> =
   AutoMovieMotionHumanAuthoring.law({
     name: "step",
-    interrupts: {
-      step: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0, blend: 0.1 }],
-      guard: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0, blend: 0.15 }],
-      punch: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0, blend: 0.1 }],
-      kick: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0, blend: 0.1 }],
-      defend: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0, blend: 0.1 }],
-    },
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "step", window: "anytime", blend: 0.1 },
+        { target: "guard", window: "anytime", blend: 0.15 },
+        { target: "punch", window: "anytime", blend: 0.1 },
+        { target: "kick", window: "anytime", blend: 0.1 },
+        { target: "defend", window: "anytime", blend: 0.1 },
+      ],
+    }),
     plan: planStep,
   });
 

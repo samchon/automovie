@@ -20,8 +20,8 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { knockdown } from "../../reaction/internal/knockdown";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { floorArmRoom } from "./floorArmRoom";
 
@@ -219,7 +219,7 @@ export namespace floorEntry {
    * swing the hips through the air between two tilted bodies, whose roots lie
    * far from their hips. Where the blended angles would put a limb deeper under
    * the floor than the two ends have it, the body is raised by the difference
-   * (`knockdown.prepareRest`). That rise is solved here at evenly spaced
+   * (`prepareHumanFloorRest`). That rise is solved here at evenly spaced
    * weights, as many as keep every arm within the audit's allowance between two
    * of them (`floorArmRoom.count`), and read between them from a knot course
    * (`prepareHumanKnotCourse`, Flash and Hogan's minimum-jerk path), so a read
@@ -265,14 +265,17 @@ export namespace floorEntry {
     // The floor is a constraint on the way: angles blended between two
     // postures that rest on the floor can dip a limb under it, so the body is
     // raised by whatever sinks deeper than the two ends themselves do.
-    const floor: ReturnType<typeof knockdown.prepareRest> =
-      knockdown.prepareRest(body);
+    const floor: ReturnType<typeof prepareHumanFloorRest> =
+      prepareHumanFloorRest(body);
     const read: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
     const project: ReturnType<typeof prepareHumanPostureProjection> =
       prepareHumanPostureProjection(body);
     function sunk(posture: IAutoMovieMotionHumanPosture): number {
-      return Math.max(0, floor(posture, read, project) - posture.root.y);
+      return Math.max(
+        0,
+        floor({ ...posture, limbs: {} }, read, project).floor - posture.root.y,
+      );
     }
     const sunkFrom: number = sunk(from);
     const sunkTo: number = sunk(to);

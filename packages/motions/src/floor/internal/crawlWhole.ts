@@ -9,7 +9,7 @@ import type {
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { crawl } from "./crawl";
 import { crawlDown } from "./crawlDown";
-import { floorEntry } from "./floorEntry";
+import { floorEntry } from "../../compose/floor/floorEntry";
 
 /*
  * The crawl's one primitive over every channel: the way down (`crawlDown`)

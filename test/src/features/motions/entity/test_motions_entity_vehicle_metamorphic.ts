@@ -38,7 +38,6 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  * @evidence contracts/development/testing.md#independent-expectations Each expectation is the other plan's value under the symmetry, never a value the law computed for itself; a handed rule, a clock read or an order dependence fails them.
  */
 export function test_motions_entity_vehicle_metamorphic(): void {
-  const { entity, vehicle } = vehicleEntities.car();
   const base: IAutoMovieMotionCourse.ICourse = {
     start: { x: 0, z: 0, heading: 0 },
     legs: [

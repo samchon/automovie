@@ -72,6 +72,15 @@ export interface IAutoMovieMotionHumanPosture {
    * absent.
    */
   digits?: Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>>;
+
+  /**
+   * The chest wall's compression, metres along the chest region's inward
+   * normal (its −Y), as a chest yields under CPR compressions while the spine,
+   * the shoulders and the head stay still (AHA 2025). It belongs to the
+   * `trunk` channel and blends linearly; 0 when absent. It moves no joint:
+   * render draws it as the chest's deformation.
+   */
+  compression?: number;
 }
 
 export namespace IAutoMovieMotionHumanPosture {

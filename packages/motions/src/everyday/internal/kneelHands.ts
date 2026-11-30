@@ -54,7 +54,7 @@ export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
     AutoMovieMotionHumanArm.together(context.handover, true, context.tempo);
   function hand(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
     return braceOnThigh(
-      body,
+      context,
       side,
       AutoMovieMotionHumanArm.angles(context.entry.pose, side),
       duration,

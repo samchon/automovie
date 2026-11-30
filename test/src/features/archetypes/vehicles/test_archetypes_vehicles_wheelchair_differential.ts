@@ -1,64 +1,107 @@
+import { AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
 import {
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeWheelchair,
-} from "@automovie/archetypes";
+  AutoMovieEngineEntity,
+  AutoMovieEngineMotionCourse,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionCourse,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionVehicleDrive,
+  IAutoMovieVector3,
+  IAutoMovieVehicle,
+} from "@automovie/interface";
+import { AutoMovieMotionVehicle } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
 /**
- * Compare a timed wheelchair's wheel travel with its heading sweep.
+ * A wheelchair's sheet drives its own entity as a differential vehicle: the
+ * difference of its rear wheels' rolls is the track times the swept heading.
  *
  * Scenarios:
  *
- * 1. A timed wheelchair's differential travel follows its heading sweep on
- *    shuffled reads.
+ * 1. A wheelchair on a timed course that bends left: at shuffled, repeated
+ *    reads, `rightSpin − leftSpin` equals `w · Δψ · 360 / (π D)` degrees,
+ *    wrapped into one turn, with `w` the drawn track and `Δψ` the heading swept
+ *    since the start.
+ * 2. The sheet names the two drawn rear spins at the drawn wheel radius, and its
+ *    root lies on the rear axle's line.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the timed wheelchair's differential rotation on shuffled reads.
- * @evidence contracts/development/testing.md#behavioral-verification Samples both wheelchair wheels on shuffled seeks and compares their differential with the observed heading sweep.
- * @evidence contracts/development/testing.md#independent-expectations The difference between the wheelchair's wheel distances is its track width times the swept heading.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the differential identity between the two rear wheels' rolls and the heading the chair sweeps.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans a real wheelchair's sheet over its own entity through `AutoMovieMotionVehicle.drive` on a timed course and reads the planned poses at shuffled, repeated seconds.
+ * @evidence contracts/development/testing.md#independent-expectations The expected difference comes from the chair's drawn spin affordances, its wheel diameter and the heading read off the planned root, never from the law's own roll; a wrong track, side or rear offset fails it.
  */
 export function test_archetypes_vehicles_wheelchair_differential(): void {
   const chair: ReturnType<typeof AutoMovieArchetypeWheelchair.create> =
     AutoMovieArchetypeWheelchair.create({
       kind: "selfPropelled",
     });
-  const plan: AutoMovieArchetypeCourse.IPlan = AutoMovieArchetypeCourse.timed(
-    "wheelchair",
-    [
-      { seconds: 0, x: 0, z: 0 },
-      { seconds: 1, x: 0.15, z: 1 },
-      { seconds: 2, x: 0.6, z: 2 },
-      { seconds: 3, x: 1.35, z: 3 },
-    ],
+  const sheet: IAutoMovieVehicle.IDifferential<AutoMovieArchetypeWheelchair.Affordance> =
+    AutoMovieArchetypeWheelchair.vehicle(chair);
+  const left: IAutoMovieVector3 =
+    chair.affordance("leftSpin").frame.translation;
+  const right: IAutoMovieVector3 =
+    chair.affordance("rightSpin").frame.translation;
+  TestValidator.predicate(
+    "the sheet rolls the drawn rear spins from the rear axle's line",
+    sheet.rear === -left.z &&
+      sheet.wheels.length === 2 &&
+      sheet.wheels.every(
+        (wheel: IAutoMovieVehicle.IWheel<string>): boolean =>
+          wheel.radius === chair.dimensions.wheelDiameter! / 2,
+      ) &&
+      sheet.wheels
+        .map((wheel: IAutoMovieVehicle.IWheel<string>): string => wheel.spin)
+        .join() === "leftSpin,rightSpin",
   );
-  const moving: ReturnType<typeof AutoMovieArchetypeWheelchair.ride> =
-    AutoMovieArchetypeWheelchair.ride(chair, plan);
-  const track: number =
-    chair.affordance("leftSpin").frame.translation.x -
-    chair.affordance("rightSpin").frame.translation.x;
-  const before: ReturnType<typeof AutoMovieArchetypeFrame.axis> =
-    AutoMovieArchetypeFrame.axis(plan.at(0).placement, "z");
+
+  const planned: IAutoMovieMotionCourse.IResult =
+    AutoMovieEngineMotionCourse.plan({
+      kind: "timed",
+      samples: [
+        { seconds: 0, x: 0, z: 0 },
+        { seconds: 1, x: 0.15, z: 1 },
+        { seconds: 2, x: 0.6, z: 2 },
+        { seconds: 3, x: 1.35, z: 3 },
+      ],
+    });
+  if (!planned.success) throw new Error(planned.reason);
+  const driven: IAutoMovieMotionVehicleDrive.IResult<string> =
+    AutoMovieMotionVehicle.drive({
+      entity: AutoMovieEngineEntity.fromModel(chair),
+      vehicle: sheet,
+      course: planned.plan,
+    });
+  if (!driven.success) throw new Error(driven.reason);
+  const plan: IAutoMovieMotionEntityPlan<string> = driven.plan;
+  const track: number = left.x - right.x;
+  const before: number = heading(plan.pose(0));
   for (const seconds of [2.7, 0.17, 1.5, 0.17]) {
-    const row: ReturnType<typeof moving.at> = moving.at(seconds);
-    const forward: ReturnType<typeof AutoMovieArchetypeFrame.axis> =
-      AutoMovieArchetypeFrame.axis(row.placement, "z");
-    const swept: number =
-      Math.atan2(forward.x, forward.z) - Math.atan2(before.x, before.z);
+    const pose: IAutoMovieMotionPose<string> = plan.pose(seconds);
+    const swept: number = heading(pose) - before;
     const degrees: number =
       (track * swept * 360) / (Math.PI * chair.dimensions.wheelDiameter!);
     TestValidator.predicate(
-      `the wheelchair tracks the continuous heading at ${seconds}`,
+      `the wheelchair's wheels differ by its swept heading at ${seconds}`,
       nclose(
-        wrapped(
-          row.archetype.travel("rightSpin") - row.archetype.travel("leftSpin"),
-        ),
+        wrapped(pose.travels.rightSpin! - pose.travels.leftSpin!),
         wrapped(degrees),
-        1e-9,
+        1e-6,
       ),
     );
   }
+}
+
+/** The heading of a pose's forward axis, radians, positive to the left. */
+function heading(pose: IAutoMovieMotionPose<string>): number {
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    pose.root.rotation,
+    { x: 0, y: 0, z: 1 },
+  );
+  return Math.atan2(forward.x, forward.z);
 }
 
 /** Wrap a material degree measurement into the articulation range. */

@@ -888,15 +888,28 @@ function throwOver(
     fall,
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
   );
-  const fixed: AutoMovieEngineMotionAirborneRotation.ICachedHistory =
+  // A history the engine cannot cache over the window is read once at its
+  // start, the body being rigid.
+  const fixed: AutoMovieEngineMotionAirborneRotation.ICachedHistory | undefined =
     AutoMovieEngineMotionAirborneRotation.fixed(model, body.skeleton, local, {
       from: 0,
       to: end,
     });
+  let rigid: IAutoMovieIntegrateAirborneRotation.IInstant | undefined;
+  if (fixed === undefined) {
+    const history: AutoMovieEngineMotionAirborneRotation.ICachedHistory =
+      AutoMovieEngineMotionAirborneRotation.history(model, () => local);
+    try {
+      rigid = history(0);
+    } finally {
+      history.clear();
+    }
+  }
   let flight: IAutoMovieIntegrateAirborneRotation.IFlight;
   try {
     flight = AutoMovieEngineMotionAirborneRotation.integrate({
-      history: fixed,
+      history:
+        fixed ?? ((): IAutoMovieIntegrateAirborneRotation.IInstant => rigid!),
       t0: 0,
       t1: end,
       q0: AutoMovieEngineQuaternion.normalize(
@@ -905,7 +918,7 @@ function throwOver(
       momentum,
     });
   } finally {
-    fixed.clear();
+    fixed?.clear();
   }
   function turnIn(tau: number): IAutoMovieQuaternion {
     return AutoMovieEngineQuaternion.normalize(

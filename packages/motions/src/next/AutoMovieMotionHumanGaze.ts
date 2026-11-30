@@ -1,7 +1,7 @@
 import { GAZE_RECRUITS } from "../compose/internal/GAZE_RECRUITS";
 import { glance as glanceLaw } from "../compose/internal/glance";
 import { lookPrimitive as lookPrimitiveLaw } from "../compose/internal/lookPrimitive";
-import { HumanGaze as HumanGazeSource } from "../everyday/internal/HumanGaze";
+import { HumanGaze as HumanGazeSource } from "../compose/internal/HumanGaze";
 import { look as lookLaw } from "../everyday/internal/look";
 
 /**
@@ -60,7 +60,7 @@ export namespace AutoMovieMotionHumanGaze {
    * the head and trunk timing. Both fit within the authored duration. A target
    * outside the joint ranges can remain out of sight.
    */
-  export import look = lookLaw;
+  export const look: typeof lookLaw = lookLaw;
 
   /**
    * Gaze as a goal: the eyes' lines brought onto a target, with the eyes, the

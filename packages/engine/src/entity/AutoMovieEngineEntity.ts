@@ -157,6 +157,82 @@ export namespace AutoMovieEngineEntity {
   }
 
   /**
+   * Draw a model at one of its entity's poses: each part a link body names
+   * moves rigidly with that link, and every other part stays where the model
+   * has it.
+   *
+   * A body part's transform becomes `L(pose) · L(rest)⁻¹ · T`, where `L` is
+   * its link's frame with the root at the origin, `T` the part's transform in
+   * the model (identity when absent) and the rest the pose with every joint at
+   * rest; its scale is kept. The pose's `root` is not applied, so the caller
+   * places the drawn model, as a ride's sample places its archetype. The rest
+   * frames are solved once per prepared entity and kept.
+   *
+   * @param model The model the entity was lowered from, at rest.
+   * @param prepared The model's entity, prepared.
+   * @param pose The pose to draw at; its `root` is ignored.
+   * @returns A new model, its parts moved; the input is unchanged.
+   * @throws {RangeError} As `prepared.pose` refuses the pose.
+   */
+  export function draw<Link extends string, Site extends string>(
+    model: IAutoMovieModel,
+    prepared: IAutoMovieEntity.IPrepared<Link, Site>,
+    pose: IAutoMovieMotionPose<Link>,
+  ): IAutoMovieModel {
+    let rest: Readonly<Record<Link, IAutoMovieRigidTransform>> | undefined =
+      RESTS.get(prepared) as
+        | Readonly<Record<Link, IAutoMovieRigidTransform>>
+        | undefined;
+    if (rest === undefined) {
+      rest = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
+      RESTS.set(prepared, rest);
+    }
+    const now: Readonly<Record<Link, IAutoMovieRigidTransform>> = prepared.pose({
+      root: ORIGIN,
+      links: pose.links,
+      travels: pose.travels,
+    }).links;
+    const carriers: Map<string, Link> = new Map();
+    for (const body of prepared.entity.bodies)
+      for (const part of body.parts) carriers.set(part, body.link);
+    return {
+      ...model,
+      parts: model.parts.map(
+        (part: IAutoMovieModelPart): IAutoMovieModelPart => {
+          const link: Link | undefined = carriers.get(part.id);
+          if (link === undefined) return part;
+          const from: IAutoMovieRigidTransform = rest[link];
+          const to: IAutoMovieRigidTransform = now[link];
+          // The link's motion from rest, applied in the model's frame.
+          const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+            to.rotation,
+            AutoMovieEngineQuaternion.inverse(from.rotation),
+          );
+          const own: IAutoMovieTransform = part.transform ?? {
+            translation: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          };
+          return {
+            ...part,
+            transform: {
+              translation: AutoMovieEngineVector3.add(
+                to.position,
+                AutoMovieEngineQuaternion.rotateVector(
+                  turn,
+                  AutoMovieEngineVector3.subtract(own.translation, from.position),
+                ),
+              ),
+              rotation: AutoMovieEngineQuaternion.multiply(turn, own.rotation),
+              scale: { ...own.scale },
+            },
+          };
+        },
+      ),
+    };
+  }
+
+  /**
    * Lower a model into an entity: the model's own `entity` when it declares
    * one, otherwise one built from its humanoid `skeleton` and its articulation
    * affordances.
@@ -571,6 +647,18 @@ const IDENTITY: IAutoMovieTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
   scale: { x: 1, y: 1, z: 1 },
 };
+
+/* The world origin as a pose's root. */
+const ORIGIN: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
+
+/* Each prepared entity's link frames at rest, the root at the origin. */
+const RESTS: WeakMap<
+  IAutoMovieEntity.IPrepared<string, string>,
+  Readonly<Record<string, IAutoMovieRigidTransform>>
+> = new WeakMap();
 
 /*
  * A frame at rest re-expressed in its link's rest frame: base⁻¹ · frame,

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanPunch,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
@@ -64,7 +65,8 @@ export namespace AutoMovieMotionHumanStrikeLaws {
    * glove low before it reaches the guard. A feint shows a share of the
    * delivery without contact and returns in the same time.
    */
-  export import punch = punchLaw;
+  export const punch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPunch.IParams> =
+    punchLaw;
 
   /*
    * A kick: the round kick's lower shin or the push kick's ball of the foot

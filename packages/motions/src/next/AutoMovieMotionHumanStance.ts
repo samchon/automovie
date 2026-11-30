@@ -43,7 +43,7 @@ import { AutoMovieMotionHumanStanceRows } from "./internal/AutoMovieMotionHumanS
  * - `shiftStandingWeight`: An intentional lateral pelvis shift with both feet
  *   planted on the ground.
  * - `braceOnThigh`: A palm carried from the angles the arm held onto its own
- *   thigh just above the knee (`braceOnThighPoint`), the hand support of a low
+ *   thigh just above the knee (Frame's `aboveKnee` place), the hand support of a low
  *   posture, read on the legs the action has placed.
  *
  * Presets, named parameter values spread into a law's parameters beside the

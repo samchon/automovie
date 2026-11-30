@@ -21,7 +21,7 @@ import type {
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanArm } from "../internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmTarget } from "../internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBend } from "../internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanArmJointCourse } from "../internal/motionHumanArmJointCourse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";

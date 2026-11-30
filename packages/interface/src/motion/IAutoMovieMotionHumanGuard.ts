@@ -1,3 +1,4 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
@@ -57,6 +58,27 @@ export namespace IAutoMovieMotionHumanGuard {
      * when absent.
      */
     sides?: readonly ("left" | "right")[];
+  }
+
+  /**
+   * The fighting stance a performer stands in at the entry
+   * (`AutoMovieMotionHumanGuard.stance`), read from where its feet stand.
+   */
+  export interface IStance {
+    /** The leading side: the foot that stands farther along the heading. */
+    lead: "left" | "right";
+
+    /** The other side. */
+    rear: "left" | "right";
+
+    /**
+     * The stance's line, the horizontal unit vector from the rear ankle to
+     * the lead's, world; the heading's forward when the feet stand level.
+     */
+    line: IAutoMovieVector3;
+
+    /** The stance's length, metres: the ankles' horizontal distance. */
+    length: number;
   }
 
   /** Parameters. */

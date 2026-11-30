@@ -33,7 +33,7 @@ import { diveCrouched } from "./diveCrouched";
 import { diveCrouchedOn } from "./diveCrouchedOn";
 import { diveFootRoll } from "./diveFootRoll";
 import { diveLift } from "./diveLift";
-import { floorEntry } from "./floorEntry";
+import { floorEntry } from "../../compose/floor/floorEntry";
 
 /*
  * A fall onto the floor on purpose from a stance: a goalkeeper's dive to the

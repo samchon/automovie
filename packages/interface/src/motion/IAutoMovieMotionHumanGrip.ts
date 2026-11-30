@@ -51,7 +51,7 @@ export namespace IAutoMovieMotionHumanGrip {
     /**
      * The site gripped: a prop's affordance (`entity` the prop, `site` the
      * affordance id), a partner's touch site (`entity` the partner, `site` a
-     * body region such as `rightPalm`), or one of the performer's own regions
+     * body region such as `palmRight`), or one of the performer's own regions
      * (`entity` absent).
      */
     target: IAutoMovieMotionFrameTarget.ISite;

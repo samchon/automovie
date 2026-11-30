@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { floorEntry } from "./floorEntry";
-import { lieDown } from "./lieDown";
+import { lieDownPoses } from "./lieDownPoses";
 
 /*
  * The route's keys: the entry's own tilt and joints (the frozen stand, or the
@@ -26,7 +26,9 @@ export function lieDownKeys(
           joints: stoodPose.joints,
         }
       : { pitch: entered.pitch, roll: entered.roll, joints: entered.joints },
-    ...route.map(([key]) => lieDown.POSES[key as keyof typeof lieDown.POSES]),
+    ...route.map(
+      ([key]) => lieDownPoses.POSES[key as keyof typeof lieDownPoses.POSES],
+    ),
   ];
 }
 

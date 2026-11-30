@@ -217,6 +217,13 @@ export namespace IAutoMovieMotionHumanBalance {
     from: Instant;
     /** The instant it ends. */
     to: Instant;
+    /**
+     * What leans: the whole body over the ankles (`root`, the hips carried
+     * along the floor), or the trunk tipped about the hips (`trunk`, the
+     * head, arms and trunk leaning away from a load held at the side or
+     * before the body); `root` when absent.
+     */
+    by?: "root" | "trunk";
   }
 
   /**

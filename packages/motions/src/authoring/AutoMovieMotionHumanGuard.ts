@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { motionHumanGuard } from "../compose/internal/motionHumanGuard";
@@ -78,7 +79,11 @@ export namespace AutoMovieMotionHumanGuard {
         fix: "name at least one arm, or hold both by leaving sides out",
       });
     const guard: ReturnType<typeof motionHumanGuard.prepare> =
-      motionHumanGuard.prepare(context.body, props.lead ?? lead(context), props.style);
+      motionHumanGuard.prepare(
+        context.body,
+        props.lead ?? stance(context).lead,
+        props.style,
+      );
     const primitives: IAutoMovieMotionHumanPrimitive[] = sides.map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => {
         const limb: "leftArm" | "rightArm" = `${side}Arm`;
@@ -96,20 +101,51 @@ export namespace AutoMovieMotionHumanGuard {
     );
     return AutoMovieMotionHumanAuthoring.part({ primitives });
   }
+
+  /**
+   * The fighting stance the performer stands in at the entry: its lead, its
+   * line from the rear ankle to the lead's, and its length.
+   *
+   * Use it to orient footwork and strikes on the stance actually stood in,
+   * so any stature and any stance width read their own. The lead is the foot
+   * that stands farther along the entry's heading; a square stance (the feet
+   * within 2 cm of level across the heading) leads with the left, and its
+   * line is the heading's forward.
+   *
+   * Refusals: none. Skill and seed change nothing here.
+   *
+   * @param context The occurrence's context, whose entry stands the feet.
+   * @returns The stance.
+   */
+  export function stance(
+    context: IAutoMovieMotionHumanActionContext,
+  ): IAutoMovieMotionHumanGuard.IStance {
+    const r: number = (context.entry.posture.yaw * Math.PI) / 180;
+    const heading: IAutoMovieVector3 = { x: Math.sin(r), y: 0, z: Math.cos(r) };
+    const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      context.entry.feet.right.ankle,
+      context.entry.feet.left.ankle,
+    );
+    const ahead: number = AutoMovieEngineVector3.dot(apart, heading);
+    const level: boolean = Math.abs(ahead) <= LEVEL;
+    const lead: AutoMovieHumanSide = !level && ahead > 0 ? "right" : "left";
+    const span: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      { x: apart.x, y: 0, z: apart.z },
+      lead === "right" ? 1 : -1,
+    );
+    const length: number = AutoMovieEngineVector3.length(span);
+    return {
+      lead,
+      rear: lead === "left" ? "right" : "left",
+      line: level || length === 0 ? heading : AutoMovieEngineVector3.scale(span, 1 / length),
+      length,
+    };
+  }
 }
 
 /*
- * The entry's leading side: the foot that stands farther along its heading.
+ * How far apart along the heading two ankles may stand and still stand
+ * level, metres: a square stance's placement noise, far below a fighting
+ * stance's stagger of about half a metre.
  */
-function lead(context: IAutoMovieMotionHumanActionContext): AutoMovieHumanSide {
-  const r: number = (context.entry.posture.yaw * Math.PI) / 180;
-  return AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(
-      context.entry.feet.right.ankle,
-      context.entry.feet.left.ankle,
-    ),
-    { x: Math.sin(r), y: 0, z: Math.cos(r) },
-  ) > 0
-    ? "right"
-    : "left";
-}
+const LEVEL: number = 0.02;

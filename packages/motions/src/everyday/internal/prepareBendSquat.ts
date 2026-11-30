@@ -9,6 +9,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
@@ -26,7 +27,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
 import { bendLower } from "./bendLower";
-import { braceOnThighPoint } from "./braceOnThighPoint";
+import { braceOnThigh } from "./braceOnThigh";
 import { seatedPairDepth } from "./seatedPairDepth";
 
 /*
@@ -37,13 +38,14 @@ import { seatedPairDepth } from "./seatedPairDepth";
  * intervals. Playback reads the one resulting contact key.
  */
 export function prepareBendSquat(
-  body: IAutoMovieMotionHumanBody,
+  context: IAutoMovieMotionHumanActionContext,
   standing: IAutoMovieMotionHumanPosture,
   nominal: IAutoMovieMotionHumanPosture,
   strategy: Strategy,
   side: AutoMovieHumanSide,
   wrist: Wrist,
 ): Course | undefined {
+  const body: IAutoMovieMotionHumanBody = context.body;
   function native(
     p: IAutoMovieMotionHumanPosture,
   ): ReturnType<typeof poseBones> {
@@ -66,7 +68,8 @@ export function prepareBendSquat(
     Math.min(...HumanFoot.sockets(body, upright, s).map((f) => f.point.y)),
   );
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const braced = braceOnThighPoint(body, other, { x: 0, y: 1, z: 0 });
+  // The other palm presses down on its thigh above the knee.
+  const braced: braceOnThigh.Read = braceOnThigh.palm(context, other, "up");
   const palm = HumanHand.offset(body, other, "palm", "flat");
   const span: number = body.measure.upperArm + body.measure.forearm;
   function clinical(bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint {
@@ -217,7 +220,7 @@ export function prepareBendSquat(
       resolution(),
     );
     const placed = HumanColliders.placed(body, bones);
-    const site = braced(bones);
+    const site: braceOnThigh.IBrace = braced(p, 0);
     const braceWrist = AutoMovieEngineVector3.subtract(
       site.point,
       AutoMovieEngineQuaternion.rotateVector(site.rotation, palm.point),

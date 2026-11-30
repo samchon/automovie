@@ -14,7 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { HumanGaze } from "../../everyday/internal/HumanGaze";
+import { HumanGaze } from "../../compose/internal/HumanGaze";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";

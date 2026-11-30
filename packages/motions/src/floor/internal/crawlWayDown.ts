@@ -10,7 +10,7 @@ import { kneel } from "../../everyday/internal/kneel";
 import { crawl } from "./crawl";
 import { crawlDown } from "./crawlDown";
 import { crawlFeet } from "./crawlFeet";
-import { floorEntry } from "./floorEntry";
+import { floorEntry } from "../../compose/floor/floorEntry";
 
 /*
  * The way down from standing onto all fours (`crawlDown`), or none when the

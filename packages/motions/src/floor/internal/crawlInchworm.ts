@@ -24,7 +24,7 @@ import { prepareHumanPostureProjection } from "../../posture/internal/prepareHum
 import { crawlChain } from "./crawlChain";
 import { crawlFrame } from "./crawlFrame";
 import { crawlInchwormPose } from "./crawlInchwormPose";
-import { floorEntry } from "./floorEntry";
+import { floorEntry } from "../../compose/floor/floorEntry";
 
 /*
  * The inchworm, the crawl's `inchworm` kind: from standing the body folds until

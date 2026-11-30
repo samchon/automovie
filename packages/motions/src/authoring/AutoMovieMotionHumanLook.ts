@@ -32,7 +32,7 @@ import { AutoMovieMotionHumanJoints } from "../compose/internal/AutoMovieMotionH
 import { motionHumanChain } from "../compose/internal/motionHumanChain";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { HumanGaze } from "../everyday/internal/HumanGaze";
+import { HumanGaze } from "../compose/internal/HumanGaze";
 import { HumanArmSwing } from "../posture/internal/HumanArmSwing";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";

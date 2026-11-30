@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDunk,
@@ -44,6 +45,69 @@ const RISE: IAutoMovieMotionHumanVariation.IRange = {
 };
 
 /*
+ * A provisional range of seconds, the same for every skill until measured.
+ */
+function seconds(
+  key: string,
+  value: number,
+  missing: string,
+): IAutoMovieMotionHumanVariation.IRange {
+  return {
+    key,
+    novice: value,
+    elite: value,
+    unit: "s",
+    source: { type: "provisional", missing },
+  };
+}
+
+/*
+ * The take-off's seconds on the floor, split at the deepest load: a two-foot
+ * jump stop's braking and push (0.12 and 0.13), a one-foot stride's (0.08 and
+ * 0.09). Vint and Hinrichs 1996 compare one- and two-foot running jumps
+ * without the dunk's ball.
+ */
+const STOP_BRAKE: IAutoMovieMotionHumanVariation.IRange = seconds(
+  "dunk.stop.brake",
+  0.12,
+  "the braking time of a two-foot jump-stop take-off in measured dunks",
+);
+const STOP_PUSH: IAutoMovieMotionHumanVariation.IRange = seconds(
+  "dunk.stop.push",
+  0.13,
+  "the propulsive time of a two-foot jump-stop take-off in measured dunks",
+);
+const STRIDE_BRAKE: IAutoMovieMotionHumanVariation.IRange = seconds(
+  "dunk.stride.brake",
+  0.08,
+  "the braking time of a one-foot stride take-off in measured dunks",
+);
+const STRIDE_PUSH: IAutoMovieMotionHumanVariation.IRange = seconds(
+  "dunk.stride.push",
+  0.09,
+  "the propulsive time of a one-foot stride take-off in measured dunks",
+);
+
+/*
+ * Seconds from the ball's release above the ring to the hands on it, the time
+ * the ball takes through the opening.
+ */
+const THROW: IAutoMovieMotionHumanVariation.IRange = seconds(
+  "dunk.throw",
+  0.1,
+  "the release-to-grip interval in measured dunks",
+);
+
+/*
+ * Seconds of the landing's give and recovery.
+ */
+const ABSORB: IAutoMovieMotionHumanVariation.IRange = seconds(
+  "dunk.absorb",
+  0.35,
+  "the duration of a dunk landing's give and recovery",
+);
+
+/*
  * A basketball dunk from the take-off plant (`IAutoMovieMotionHumanDunk`).
  *
  * The body loads on the plant and leaves the floor: off both feet after a jump
@@ -62,6 +126,17 @@ const RISE: IAutoMovieMotionHumanVariation.IRange = {
  * the plant to the ring, against the centre-of-mass rise of a running jump at
  * the performer's skill (`RISE`). A dunk the performer cannot jump is refused,
  * as most adults cannot dunk on a regulation ring.
+ *
+ * The dunk follows the approach cut at the take-off foot's strike: a `run`
+ * toward the ring cut at that foot's contact (the penultimate step already
+ * taken), or a gather that stops the body there. It reads the body where it
+ * plants, so the flight's horizontal speed is the plant's distance from the
+ * hang over the flight's time; a plant far from the ring makes a long, low
+ * leap, one under it a vertical one.
+ *
+ * Its timings are the discipline's ranges, read at the performer's skill and
+ * reported in the plan's variations; the placements below are provisional,
+ * each naming the measurement it lacks.
  */
 export const dunk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDunk.IParams> =
   AutoMovieMotionHumanAuthoring.law({
@@ -70,7 +145,7 @@ export const dunk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDunk.IPar
     interrupts: {},
     discipline: {
       name: "dunk",
-      ranges: [RISE],
+      ranges: [RISE, STOP_BRAKE, STOP_PUSH, STRIDE_BRAKE, STRIDE_PUSH, THROW, ABSORB],
     },
     plan: act,
   });
@@ -142,10 +217,20 @@ function act(
     AutoMovieEngineVector3.distance(shoulder, joint("LowerArm")) +
     AutoMovieEngineVector3.distance(joint("LowerArm"), joint("Hand")) +
     AutoMovieEngineVector3.distance(joint("Hand"), joint("MiddleProximal"));
-  // Hanging, the root lies straight below the hands by the arm and the trunk,
-  // `HANG_OUT` in front of the ring.
+  // Hanging, the root lies straight below the grip (the hands' bars, their
+  // midpoint for two) by the arm and the trunk, `HANG_OUT` toward the court.
+  const grip: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    sides
+      .map((side: AutoMovieHumanSide): IAutoMovieVector3 => at(site(bars.get(side)!)).position)
+      .reduce(
+        (sum: IAutoMovieVector3, point: IAutoMovieVector3): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.add(sum, point),
+        { x: 0, y: 0, z: 0 },
+      ),
+    1 / sides.length,
+  );
   const hung: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    { x: rim.position.x, y: rim.position.y - reach - (shoulder.y - root.y), z: rim.position.z },
+    { x: grip.x, y: grip.y - reach - (shoulder.y - root.y), z: grip.z },
     AutoMovieEngineVector3.scale(court, HANG_OUT),
   );
   const rise: number = hung.y - root.y;
@@ -182,17 +267,27 @@ function act(
     to: world({ ...landed, y: landed.y - CROUCH }),
     apex: PUSH_OFF,
   }).seconds;
-  const load: number = stride ? STRIDE_LOAD : STOP_LOAD;
+  const throwing: number = AutoMovieMotionHumanVariation.quantity(context, {
+    range: THROW,
+  }).value;
   const phases: IAutoMovieMotionHumanPhases<Instant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "plant", length: load / 2, event: false },
-        { name: "load", length: load / 2, event: false },
-        { name: "takeoff", length: rising - THROW },
-        { name: "release", length: THROW },
+        {
+          name: "plant",
+          length: { type: "range", range: stride ? STRIDE_BRAKE : STOP_BRAKE },
+          event: false,
+        },
+        {
+          name: "load",
+          length: { type: "range", range: stride ? STRIDE_PUSH : STOP_PUSH },
+          event: false,
+        },
+        { name: "takeoff", length: Math.max(rising - throwing, MIN_PHASE) },
+        { name: "release", length: throwing },
         { name: "grab", length: hang },
         { name: "letGo", length: dropping },
-        { name: "land", length: ABSORB },
+        { name: "land", length: { type: "range", range: ABSORB } },
       ],
       manner: params.manner,
     });
@@ -242,13 +337,13 @@ function act(
         ),
       ),
   );
-  const base: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanBase.hang(
+  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.hang(
     context,
     {
       phases,
       stances: [
-        { at: "load", holds: planted, free: swing, prefer: stride ? DRIVE_LOAD : LOADED },
-        { at: "takeoff", holds: planted, free: swing, prefer: stride ? DRIVE : EXTENDED },
+        { at: "load", holds: planted, free: swing, prefer: stride ? driven(plant, false) : LOADED },
+        { at: "takeoff", holds: planted, free: swing, prefer: stride ? driven(plant, true) : EXTENDED },
         { at: "grab", holds: ring, free: [{ type: "foot", side: "left" }, { type: "foot", side: "right" }], prefer: HANGING },
         { at: "letGo", holds: ring, prefer: HANGING },
         { at: "land", holds: feet, free: hands, prefer: LANDING },
@@ -318,7 +413,7 @@ function act(
         prop: params.ball,
         sides,
         at: "release",
-        aim: { type: "target", target: through, seconds: THROW },
+        aim: { type: "target", target: through, seconds: throwing },
       }),
     ],
   };
@@ -371,21 +466,9 @@ function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
 const APEX: number = 0.04;
 
 /*
- * Seconds on the floor at the take-off: a two-foot jump stop's braking and
- * push (0.25) and a one-foot stride's (0.17), each split in half at the
- * deepest load (provisional, missing: the ground contact times of one- and
- * two-foot running take-offs in dunks; Vint and Hinrichs 1996 compare the two
- * jumps without the dunk's ball).
+ * The least seconds the rise before the release may last.
  */
-const STOP_LOAD: number = 0.25;
-const STRIDE_LOAD: number = 0.17;
-
-/*
- * Seconds from the ball's release above the ring to the hands on it, the time
- * the ball takes through the opening (provisional, missing: the release-to-
- * grip interval in measured dunks).
- */
-const THROW: number = 0.1;
+const MIN_PHASE: number = 0.05;
 
 /*
  * The ball's centre above the ring's opening at the release, metres: a size-7
@@ -424,12 +507,11 @@ const PUSH_OFF: number = 0.02;
 
 /*
  * How far the root sinks below its standing height at the landing's deepest
- * give, metres, and the seconds of the give and the recovery (provisional,
- * missing: dunk landing kinematics; drop landings flex the knees 60 to 80
- * degrees, Self and Paine 2001, Med Sci Sports Exerc 33:1338).
+ * give, metres (provisional, missing: dunk landing kinematics; drop landings
+ * flex the knees 60 to 80 degrees, Self and Paine 2001, Med Sci Sports Exerc
+ * 33:1338).
  */
 const CROUCH: number = 0.15;
-const ABSORB: number = 0.35;
 
 /*
  * The landing feet's spacing across the court line, metres (provisional).
@@ -462,26 +544,29 @@ const EXTENDED: IAutoMovieMotionHumanBase.IHangStance["prefer"] = {
     rightLowerLeg: [5, 0, 0],
   },
 };
-const DRIVE_LOAD: IAutoMovieMotionHumanBase.IHangStance["prefer"] = {
-  pitch: 15,
-  roll: 0,
-  joints: {
-    leftUpperLeg: [45, 0, 0],
-    rightUpperLeg: [45, 0, 0],
-    leftLowerLeg: [50, 0, 0],
-    rightLowerLeg: [50, 0, 0],
-  },
-};
-const DRIVE: IAutoMovieMotionHumanBase.IHangStance["prefer"] = {
-  pitch: 5,
-  roll: 0,
-  joints: {
-    leftUpperLeg: [80, 0, 0],
-    rightUpperLeg: [80, 0, 0],
-    leftLowerLeg: [90, 0, 0],
-    rightLowerLeg: [90, 0, 0],
-  },
-};
+/*
+ * A stride take-off's posture on its plant foot: loaded, the plant leg
+ * flexed (hip 45, knee 50) as the swing leg comes through (hip 30, knee 70);
+ * at the take-off, the plant leg extended (hip and knee 5) as it leaves the
+ * floor and the swing knee driven up (hip 80, knee 90), the free leg's drive
+ * of a one-foot running jump (Vint and Hinrichs 1996).
+ */
+function driven(
+  plant: AutoMovieHumanSide,
+  extended: boolean,
+): IAutoMovieMotionHumanBase.IHangStance["prefer"] {
+  const swing: AutoMovieHumanSide = other(plant);
+  return {
+    pitch: extended ? 5 : 15,
+    roll: 0,
+    joints: {
+      [`${plant}UpperLeg`]: [extended ? 5 : 45, 0, 0],
+      [`${plant}LowerLeg`]: [extended ? 5 : 50, 0, 0],
+      [`${swing}UpperLeg`]: [extended ? 80 : 30, 0, 0],
+      [`${swing}LowerLeg`]: [extended ? 90 : 70, 0, 0],
+    },
+  };
+}
 const HANGING: IAutoMovieMotionHumanBase.IHangStance["prefer"] = {
   pitch: 0,
   roll: 0,

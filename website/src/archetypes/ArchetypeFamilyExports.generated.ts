@@ -285,6 +285,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeEquineGait",
     "AutoMovieArchetypeQuadrupedHeadAttachment",
     "AutoMovieArchetypeQuadrupedEars",
+    "AutoMovieArchetypeQuadrupedEntity",
     "AutoMovieArchetypeQuadrupedBody",
     "AutoMovieArchetypeQuadrupedEquipment",
     "AutoMovieArchetypeQuadrupedLead",

@@ -267,6 +267,14 @@ export namespace IAutoMovieMotionHumanAuthoring {
      * simulates the body instead of the act's posture. None when absent.
      */
     physical?: IAutoMovieMotionHumanActionPlan.IPhysicalWindow;
+
+    /**
+     * What this occurrence lets an overlay take, where its parameters decide
+     * it apart from the law (`IAutoMovieMotionHumanActionLaw.yields`): a stair
+     * climb gripping the rail with one hand keeps that arm from overlays. The
+     * plan reports it as its `yields`; the law's when absent.
+     */
+    yields?: IAutoMovieMotionHumanActionPlan["yields"];
   }
 
   /**

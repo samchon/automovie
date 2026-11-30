@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
 
-import { lieDownPoses } from "./lieDownPoses";
+import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*
  * The seated key `lieOnSurface` starts and ends on, on a support's edge.

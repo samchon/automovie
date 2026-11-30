@@ -36,6 +36,7 @@ import { operateDrive } from "../affordance/internal/operateDrive";
 import { AutoMovieMotionHumanArm } from "../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanGripOn } from "../compose/internal/AutoMovieMotionHumanGripOn";
 import { HumanCustody } from "../compose/internal/HumanCustody";
+import { motionHumanGripUse } from "../compose/internal/motionHumanGripUse";
 import { motionHumanReachCourse } from "../compose/internal/motionHumanReachCourse";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -84,6 +85,12 @@ export namespace AutoMovieMotionHumanGrip {
    * - `along`: on a round affordance with a declared length, where along it
    *   the hand takes it, 0 at its −X end and 1 at its +X end (the middle when
    *   absent); the hand's slide stays within the bar.
+   * - `use`: the later use the grasp is chosen for (a knife taken so its
+   *   blade can cut, a hammer so its head can strike): among every turn about
+   *   the handle and tilt about the approach, the grasp the arm reaches best
+   *   whose grip also holds the tool presented ahead on the line of its use
+   *   (grasps ranked by reachability, Miller et al. 2003). The hold records
+   *   the use, so the next action reads it.
    * - `freedom`: what the closed hand may turn or slide on the site, in the
    *   closed hand's frame; the affordance's own (`freedom`) when absent, and
    *   `fixed` on a body.
@@ -151,8 +158,9 @@ export namespace AutoMovieMotionHumanGrip {
    *   `AutoMovieMotionHumanCustody.place` for its destination; `parameter` on
    *   `stages[i].goal.effector` for a held line (`axis`) on the prop just
    *   gripped: lay the prop's point instead, or grip it in an earlier action;
-   *   `parameter` on `use` while a grasp chosen for a later use is not
-   *   available here: grip without `use`; and the refusals of
+   *   `parameter` on `use` for a use on a body site; `affordance` on `use`
+   *   when no grasp the arm reaches also holds the tool presented for its
+   *   use: grip another affordance or name another line; and the refusals of
    *   `AutoMovieMotionHumanReach.arm` and `AutoMovieMotionHumanHand.close`.
    */
   export function on<Instant extends string>(
@@ -214,13 +222,13 @@ export namespace AutoMovieMotionHumanGrip {
         reason: "only a worn prop keeps a tie after it is placed",
         fix: "wear the prop to tie it, or drop the bond",
       });
-    if (props.use !== undefined)
+    if (props.use !== undefined && prop === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "use",
         value: props.use.line,
-        reason: "a grasp chosen for a later use is taken by the pick-up's grasp search, not by a single grip",
-        fix: "grip without use",
+        reason: "only a prop's grasp is chosen for a later use",
+        fix: "grip a prop's affordance, or grip without use",
       });
     const holding: string | undefined = context.entry.holds[props.side];
     if (holding !== undefined && holding !== prop)
@@ -357,6 +365,7 @@ export namespace AutoMovieMotionHumanGrip {
                 prop: prop!,
                 from: at / duration,
                 ...(grasp.fingers === undefined ? {} : { fingers: grasp.fingers }),
+                ...(props.use === undefined ? {} : { use: props.use }),
               },
             ]
           : props.place === undefined
@@ -1000,16 +1009,50 @@ function affordance<Instant extends string>(
   prop: string,
   seconds: number,
 ): IGrasp {
-  const held: IAutoMovieMotionHumanGrip.IHeld = AutoMovieMotionHumanGrip.at(
-    context,
-    {
-      target: props.target,
-      side: props.side,
-      ...(props.grip === undefined ? {} : { grip: props.grip }),
-      seconds,
-    },
-  );
-  const rotation: IAutoMovieQuaternion = held.goal.rotation!;
+  const held: IHeldGrasp = props.use === undefined
+    ? ((): IHeldGrasp => {
+        const read: IAutoMovieMotionHumanGrip.IHeld = AutoMovieMotionHumanGrip.at(
+          context,
+          {
+            target: props.target,
+            side: props.side,
+            ...(props.grip === undefined ? {} : { grip: props.grip }),
+            seconds,
+          },
+        );
+        return {
+          point: read.goal.point,
+          rotation: read.goal.rotation!,
+          joints: read.closure.joints,
+          aperture: read.aperture,
+          freedom: read.goal.freedom,
+        };
+      })()
+    : ((): IHeldGrasp => {
+        // The grasp chosen so its grip also holds the tool presented for
+        // its use (`motionHumanGripUse`).
+        const chosen: motionHumanGripUse.IChosen = motionHumanGripUse(context, {
+          prop,
+          site: props.target.site,
+          side: props.side,
+          ...(props.grip === undefined ? {} : { grip: props.grip }),
+          use: props.use!,
+          seconds,
+        });
+        return {
+          point: chosen.wrist.point,
+          rotation: chosen.wrist.rotation,
+          joints: AutoMovieMotionHumanHand.closed(context.body, {
+            side: props.side,
+            grip: chosen.grip,
+            hand: chosen.wrist,
+            colliders: chosen.colliders,
+          }).joints,
+          aperture: chosen.aperture,
+          freedom: chosen.freedom,
+        };
+      })();
+  const rotation: IAutoMovieQuaternion = held.rotation;
   const rest: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
     context.body,
     props.side,
@@ -1019,7 +1062,7 @@ function affordance<Instant extends string>(
   // forward, the alignment the reach reads a hand surface's goal by.
   const socket: IAutoMovieRigidTransform = {
     position: AutoMovieEngineVector3.add(
-      held.goal.point,
+      held.point,
       AutoMovieEngineQuaternion.rotateVector(rotation, rest.point),
     ),
     rotation: AutoMovieEngineQuaternion.normalize(
@@ -1038,7 +1081,7 @@ function affordance<Instant extends string>(
   });
   let offset: IAutoMovieRigidTransform = HumanPropFrame.relative(site, socket);
   let freedom: IAutoMovieMotionContactFreedom | undefined =
-    props.freedom ?? held.goal.freedom;
+    props.freedom ?? held.freedom;
   if (props.along !== undefined) {
     const moved: IAlong = along(
       context,
@@ -1069,11 +1112,23 @@ function affordance<Instant extends string>(
     open: HumanPreshape.open(
       context.body,
       props.side,
-      held.closure.joints,
+      held.joints,
       held.aperture,
     ).joints,
-    fingers: held.closure.joints,
+    fingers: held.joints,
   };
+}
+
+/**
+ * The grasp `affordance` lays on the site: the wrist, the hand's rotation,
+ * the closed digits, the grasped width and the freedom it leaves.
+ */
+interface IHeldGrasp {
+  point: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  joints: IAutoMovieMotionHumanPosture["joints"];
+  aperture: number;
+  freedom: IAutoMovieMotionContactFreedom | undefined;
 }
 
 /**

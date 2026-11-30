@@ -39,7 +39,7 @@ import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanP
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanBalance } from "./HumanBalance";
-import { HumanGaze } from "./HumanGaze";
+import { HumanGaze } from "../../compose/internal/HumanGaze";
 import { admitBendBrace } from "./admitBendBrace";
 import { bend } from "./bend";
 import { bendFloorHand } from "./bendFloorHand";
@@ -167,7 +167,7 @@ export function planBendStrategy(
     strategy === "stoop"
       ? undefined
       : prepareBendSquat(
-          body,
+          context,
           atContact,
           bendLower.lower(
             body,
@@ -397,7 +397,7 @@ export function planBendStrategy(
     },
   );
   const brace: IAutoMovieMotionHumanPrimitive = braceOnThigh(
-    body,
+    context,
     free,
     AutoMovieMotionHumanArm.angles(context.entry.pose, free),
     moving,
@@ -405,7 +405,7 @@ export function planBendStrategy(
     armSpan,
     arms,
     apart,
-    squat === undefined ? undefined : { x: 0, y: 1, z: 0 },
+    squat === undefined ? "surface" : "up",
   );
   function fingers(hand: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
     return hand !== side || !floorContact

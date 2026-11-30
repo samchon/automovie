@@ -158,6 +158,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    * - `forces`: the parts' forces on other performers, in action seconds,
    *   which the performance delivers to each subject;
    * - `base`: the base a part `ends` on, else the act's;
+   * - `yields`: the act's own, else the law's;
    * - weapons: the primitives' and then the parts' capsules, each read on the
    *   posture without the modifiers that ride it. A committed stop reaches
    *   each weapon's own contacts and prepares every modifier again, and the
@@ -445,6 +446,7 @@ export namespace AutoMovieMotionHumanAuthoring {
       ...(props.physical === undefined
         ? {}
         : { physicalWindow: props.physical }),
+      ...(props.yields === undefined ? {} : { yields: props.yields }),
       ...(holds.length === 0 ? {} : { holds }),
       ...(wears.length === 0 ? {} : { wears }),
       ...(mounts.length === 0 ? {} : { mounts }),

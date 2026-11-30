@@ -77,16 +77,20 @@ export async function test_motions_authoring_meeting_share(): Promise<void> {
   const context: IAutoMovieMotionHumanActionContext<object> = {
     ...motionActionContext(body, {}, { subject: "a", posture: rest }),
     start: 4,
-    meeting: ((
+    meeting: (
       kind: IAutoMovieMotionMeetingKind,
       role: string,
-      partners: IAutoMovieMotionHumanActionContext.IPartner[],
+      partner?:
+        | IAutoMovieMotionHumanActionContext.IPartner
+        | readonly IAutoMovieMotionHumanActionContext.IPartner[],
     ): IAutoMovieMotionMeeting => {
+      const partners: readonly IAutoMovieMotionHumanActionContext.IPartner[] =
+        partner === undefined ? [] : "subject" in partner ? [partner] : partner;
       asked.push(
         `${kind.name}:${kind.roles.join("+")}:${role}:${partners.map((p: IAutoMovieMotionHumanActionContext.IPartner): string => `${p.role}=${p.subject}`).join(",")}`,
       );
       return meeting;
-    }) as IAutoMovieMotionHumanActionContext["meeting"],
+    },
     action: (anchor: string): IAutoMovieMotionHumanPlacedAction => {
       if (anchor !== "give-1") throw new Error(`no anchor ${anchor}`);
       return partner;

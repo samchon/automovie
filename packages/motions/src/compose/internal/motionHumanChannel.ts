@@ -244,6 +244,9 @@ export namespace motionHumanChannel {
     const rotation: IAutoMovieHumanPostureRotation | undefined = (
       owns("root") ? written : base
     ).rotation;
+    // The chest's compression goes with the trunk.
+    const compression: number | undefined = (owns("trunk") ? written : base)
+      .compression;
     return {
       root: owns("root") ? written.root : base.root,
       yaw: owns("root") ? written.yaw : base.yaw,
@@ -253,6 +256,7 @@ export namespace motionHumanChannel {
       limbs,
       ...(digits === undefined ? {} : { digits }),
       ...(rotation === undefined ? {} : { rotation }),
+      ...(compression === undefined ? {} : { compression }),
     };
   }
 }

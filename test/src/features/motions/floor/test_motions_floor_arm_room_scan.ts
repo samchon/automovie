@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import {
   floorArmRoom
-} from "../../../../../packages/motions/src/floor/internal/floorArmRoom";
+} from "../../../../../packages/motions/src/compose/floor/floorArmRoom";
 import { TestValidator } from "@nestia/e2e";
 
 /**

@@ -104,6 +104,12 @@ The comment states what the base is, gives an example, where the plan reports it
 
 The comment states which windows these are, gives examples, their unit, where the act puts them, and the default.
 
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.IAct.yields
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what the field withholds or grants, gives an example, where the plan reports it, and the default.
+
 # src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.IPart.forces
 
 ## @evidence contracts/development/common.md#meaningful-documentation

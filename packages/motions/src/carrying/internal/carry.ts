@@ -1,82 +1,84 @@
-import {
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionName,
   AutoMovieMotionHumanChannelClaim,
-  IAutoMovieAngleRange,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionClock,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarry,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionManner,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { walk } from "../../compose/locomotion/walk";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { carryPlace } from "./carryPlace";
 import { loadedWalkPace } from "./loadedWalkPace";
+
+/*
+ * The cancel row into standing, putting down or handing over: from the last
+ * footfall, inertialized over 0.3 s. Declared before the law, which reads it
+ * as it loads.
+ */
+const ROW: IAutoMovieMotionHumanInterruptRow = {
+  window: { start: "lastFootfall", end: 1 },
+  kind: "inertialize",
+  entry: 0,
+  blend: 0.3,
+};
 
 /*
  * Walking to a floor point while carrying a load or pushing a wheeled one: a
  * bag in one hand, a box in both hands before the body, a child on the hip, or
  * a cart or stroller pushed by its handle.
  *
- * The walk is the walk law's own (`walk.plan`), the base every unclaimed
- * channel keeps, so footfalls, pelvis and the free arm's swing are the walk's;
- * the load claims the arms that hold it, which stop swinging (arm swing is
- * suppressed on the loaded side), slows a held load's walk by its mass
- * (`loadedWalkPace`), and leans the trunk by its mass, a share of the body's
- * mass in [0, 0.25] (the issue's band):
+ * The walk is the travelling base (`AutoMovieMotionHumanBase.travel`), so
+ * footfalls, pelvis and a free arm's swing are the gait's; a held load slows
+ * it by its mass (`loadedWalkPace`), a pushed one rolls on its wheels. The
+ * load is a share of the body's mass in [0, 0.25] (the issue's band). The
+ * loaded hands reach their holds over the defaults key `carry.ramp`
+ * (`AutoMovieMotionHumanReach`) and keep them, which stops their swing:
  *
- * - `oneHand`: the loaded arm hangs straight beside the body with the hand closed
- *   on the handle, and the trunk leans laterally away from the load (Zhang, Ye
- *   and Wang 2010, Comput Methods Biomech Biomed Engin 13:339).
- * - `twoHands`: both palms press the sides of a box as wide as 0.8 of the
- *   shoulders, held at waist height a third of the arm before the root or
- *   beyond the abdomen by the forearm's radius, and the trunk leans back over
- *   it (Chaffin et al. 2006's front load).
- * - `hip`: the hand of the hip side lies palm up under the child's seat before
- *   that hip, and the trunk leans away to the other side.
- * - `push`: both hands grip a handle at the elbow's height a forearm before the
- *   shoulders, the upper arms hanging, a shoulder width apart, and the trunk
- *   leans forward (Hoozemans et al. 1998 on handle height in pushing).
+ * - `oneHand`: the loaded arm hangs straight below its shoulder (the `hang`
+ *   place) with the hand closed on the handle (Zhang, Ye and Wang 2010,
+ *   Comput Methods Biomech Biomed Engin 13:339).
+ * - `twoHands`: both palms press the sides of a box `carry.boxWidth` of the
+ *   shoulders wide, at waist height `carry.boxReach` arm lengths before the
+ *   hips (Chaffin et al. 2006's front load).
+ * - `hip`: the hand of the hip side lies palm up under the child's seat,
+ *   beside the thigh and `carry.hipAhead` arm lengths before the hip joint.
+ * - `push`: both hands grip a handle at the elbow's height a forearm before
+ *   the shoulders, the upper arms hanging (Hoozemans et al. 1998 on handle
+ *   height in pushing).
  *
- * A held load's lean is the trunk's balance over the hips (`tilt`): the trunk
- * leans until its own weight's moment about the hips matches the load's, the
- * head, arms and trunk weighing 0.678 of the body with their centre 0.626 of
- * the way from the hips to the shoulders (Winter 2009, Biomechanics and Motor
- * Control of Human Movement, Table 4.1). It is an upper bound: the legs also
- * tilt toward the free side (Zhang, Ye and Wang 2010). A pushed handle's
- * forward lean is `PUSH` degrees per unit of the cart's mass share, with no
- * located study of the slope (a push's force is the cart's rolling resistance,
- * which the law does not know). The lean is shared between the chest and the
- * spine and grows in over the first `RAMP` seconds. The load itself is not a
- * prop yet, so no grip window is declared. Events: the walk's. An overlay may
- * take the head and, under a one-hand or hip load, the free arm and hand (the
- * plan's `yields`), so a wave or a phone rides a carry as it rides a walk.
+ * The body leans into the load (`AutoMovieMotionHumanBalance.leanInto`): a
+ * held load hangs its mass from the holding hands, a pushed cart resists at
+ * its handle by its rolling resistance (`carry.rolling`) times its weight.
+ * The holds ride the body's root frame, so a box keeps its width. The load is
+ * not a prop yet, so no grip window is declared. Events: `held`, when the
+ * loaded hands have their holds, and `lastFootfall`, the walk's closing step. An overlay may take the head and, under a one-hand or
+ * hip load, the free arm and hand (the plan's `yields`).
  *
  * Not yet: shoulder straps, backpacks, overhead and head loads, a level tray,
  * the child in the arms, on the shoulders or in a carrier, pulling a trolley or
- * a suitcase, the cart as a moving support (A2), changing hands (`shiftLoad`)
- * and the frozen hand offset of a held prop.
+ * a suitcase, the cart as a moving support, changing hands (`shiftLoad`) and
+ * the load as a held prop (`AutoMovieMotionHumanCustody.carry`).
  */
 export namespace carry {
   /*
@@ -89,347 +91,146 @@ export namespace carry {
    * its last footfall.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    stand: [
-      {
-        window: { start: "lastFootfall", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: 0.3,
-      },
-    ],
-    putDown: [
-      {
-        window: { start: "lastFootfall", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: 0.3,
-      },
-    ],
-    handOver: [
-      {
-        window: { start: "lastFootfall", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: 0.3,
-      },
-    ],
+    stand: [ROW],
+    putDown: [ROW],
+    handOver: [ROW],
   };
-
-  /*
-   * The head, arms and trunk's share of the body's mass (Winter 2009, Table
-   * 4.1).
-   */
-  export const HAT_MASS: number = 0.678;
-
-  /*
-   * Where the head, arms and trunk's centre of mass lies from the hips to the
-   * shoulders, as a share (Winter 2009, Table 4.1).
-   */
-  export const HAT_CENTRE: number = 0.626;
-
-  /*
-   * A pushed handle's forward trunk lean per unit of the cart's mass share,
-   * degrees; no located study gives it.
-   */
-  export const PUSH: number = 40;
-
-  /*
-   * The trunk's lean that balances a held load over the hips, degrees: the
-   * head, arms and trunk tip by `asin(s d / (HAT_MASS h))`, with `s` the load's
-   * mass share, `d` the load's offset from the hips' midline (the shoulder's
-   * half width for a hanging bag, the hip's for a child, the box's reach ahead)
-   * and `h` the height of the trunk's centre above the hips. A pushed handle
-   * leans by `PUSH`.
-   * Parameter body: The body.
-   * Parameter how: How the load is held.
-   * Parameter load: The load's mass share.
-   * Returns: Degrees of lean, away from a side load, back from a front one,
-   * forward over a pushed handle.
-   */
-  export function tilt(
-    body: ITiltBody,
-    how: IAutoMovieMotionHumanCarry.How,
-    load: number,
-  ): number {
-    if (how === "push") return PUSH * load;
-    const m: Pick<IAutoMovieMotionHumanBody["measure"], TiltMeasure> =
-      body.measure;
-    const offset: number =
-      how === "oneHand"
-        ? m.shoulderHalfWidth
-        : how === "hip"
-          ? m.hipHalfWidth
-          : (m.upperArm + m.forearm) / 3;
-    const above: number = HAT_CENTRE * (m.shoulderHeight - m.hipHeight);
-    return (
-      (Math.asin(Math.min(1, (load * offset) / (HAT_MASS * above))) * 180) /
-      Math.PI
-    );
-  }
-
-  /*
-   * Seconds over which the hold and the lean grow in (provisional).
-   */
-  export const RAMP: number = 0.4;
-
-  /*
-   * The one-hand load's hanging arm, clinical `[flexion, abduction, twist]`
-   * degrees. The load pulls the arm straight down, so the elbow sits at its
-   * range's full extension (`AutoMovieEngineDefaultHumanoidRom`), and the upper arm is
-   * abducted just enough that the straight arm's wrist clears the thigh: the
-   * wrist's line, a forearm's radius in from the wrist's outer side, lies
-   * beside the thigh's outer surface (the hip joint's half width plus the
-   * thigh's radius), reached from the shoulder's half width over the arm's
-   * length. A body whose shoulders stand wider than that hangs its arm plumb.
-   * Parameter body: The body.
-   * Parameter side: The loaded arm.
-   * Returns: The upper arm's and the elbow's angles.
-   * When the range-of-motion table gives the elbow no flexion.
-   */
-  export function hang(body: IHangBody, side: AutoMovieHumanSide): IHangResult {
-    const m: Pick<IAutoMovieMotionHumanBody["measure"], HangMeasure> =
-      body.measure;
-    const elbow: IAutoMovieAngleRange | null | undefined =
-      AutoMovieEngineDefaultHumanoidRom[`${side}LowerArm`]?.flexion;
-    if (elbow === null || elbow === undefined)
-      throw new Error("The range-of-motion table gives the elbow no flexion");
-    const out: number =
-      m.hipHalfWidth + m.thighRadius + m.forearmRadius - m.shoulderHalfWidth;
-    const abduction: number =
-      (Math.asin(Math.min(1, Math.max(0, out) / (m.upperArm + m.forearm))) *
-        180) /
-      Math.PI;
-    return { upper: [0, abduction, 0], lower: [elbow.min, 0, 0] };
-  }
 
   /*
    * Plan a carry.
    * Parameter context: The action's context.
    * Returns: The plan.
-   * When the load's share lies outside [0, 0.25], or the
-   * walk refuses its destination.
+   * Refuses (parameter, `load`) when the load's share lies outside
+   * [0, 0.25]; the walk refuses a destination it cannot reach.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarry.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
-    const body: IAutoMovieMotionHumanBody = context.body;
     const p: IAutoMovieMotionHumanCarry.IParams = context.params;
     const how: IAutoMovieMotionHumanCarry.How = p.kind;
     const loaded: AutoMovieHumanSide = p.hand ?? "right";
-    // A tenth of the body's mass when the author names none, the
-    // contract's default (`IAutoMovieMotionHumanCarry.IParams.load`).
+    // A tenth of the body's mass when the author names none, the contract's
+    // default (`IAutoMovieMotionHumanCarry.IParams.load`).
     const load: number = p.load ?? 0.1;
     HumanBound.within("load", load, 0, 0.25, "of the body's mass");
-    const base: IAutoMovieMotionHumanActionPlan = walk.plan({
-      ...context,
-      params: {
-        to: p.to,
-        ...(p.pace === undefined ? {} : { pace: p.pace }),
-        // A held load slows the walk by its mass (`loadedWalkPace`); a pushed one rolls on its wheels.
-        manner: {
-          ...p.manner,
-          pace:
-            (p.manner?.pace ?? 1) * (how === "push" ? 1 : loadedWalkPace(load)),
+    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+    function read(key: IAutoMovieMotionHumanDefault.Key): number {
+      const numbered: IAutoMovieMotionHumanDefault.INumbered =
+        AutoMovieMotionHumanDefaults.number(context, { key });
+      uses.push(numbered.use);
+      return numbered.value;
+    }
+
+    // The walk: to the point, facing along the way, slowed by a held load.
+    const entry: IAutoMovieVector3 = context.entry.posture.root;
+    const manner: IAutoMovieMotionManner = {
+      ...p.manner,
+      pace:
+        (p.manner?.pace ?? 1) * (how === "push" ? 1 : loadedWalkPace(load)),
+    };
+    const route: IAutoMovieMotionHumanBase.IRoute = {
+      target: {
+        type: "world",
+        transform: {
+          position: p.to,
+          rotation: heading(Math.atan2(p.to.x - entry.x, p.to.z - entry.z)),
         },
       },
-    });
-    const duration: number = base.duration;
-    const clock: IAutoMovieMotionClock = motionClock(
-      duration,
-      base.events.map(
-        (
-          e: IAutoMovieMotionHumanActionPlan["events"][number],
-        ): IPlanClockResult => ({
-          name: e.name,
-          seconds: e.share * duration,
-        }),
-      ),
-    );
-    function ramp(seconds: number): number {
-      return AutoMovieEngineMotionSampling.minimumJerkShare(seconds / RAMP);
-    }
-
-    // The trunk's lean: lateral away from a one-hand or hip load, back over a
-    // front box, forward over a pushed handle; chest and spine share it.
-    const degrees: number = tilt(body, how, load);
-    // A positive lateral bend of the trunk leans it to the body's right.
-    const away: number = loaded === "left" ? 1 : -1;
-    function lean(share: number): readonly [number, number, number] {
-      return how === "oneHand" || how === "hip"
-        ? [0, away * degrees * share * 0.5, 0]
-        : how === "twoHands"
-          ? [-degrees * share * 0.5, 0, 0]
-          : [degrees * share * 0.5, 0, 0];
-    }
-    const trunk: IAutoMovieMotionHumanPrimitive = {
-      channels: ["trunk"],
-      from: 0,
-      to: duration,
-      write: (
-        posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-      ): IAutoMovieMotionHumanPosture => {
-        const add: readonly [number, number, number] = lean(ramp(seconds));
-        function sum(
-          held: readonly [number, number, number] | undefined,
-        ): readonly [number, number, number] {
-          return [
-            (held?.[0] ?? 0) + add[0],
-            (held?.[1] ?? 0) + add[1],
-            (held?.[2] ?? 0) + add[2],
-          ];
-        }
-        return {
-          ...posture,
-          joints: {
-            ...posture.joints,
-            chest: sum(posture.joints.chest),
-            spine: sum(posture.joints.spine),
-          },
-        };
-      },
+      ...(p.pace === undefined ? {} : { pace: p.pace }),
+      manner,
     };
+    const routed: IAutoMovieMotionHumanBase.IRouted =
+      AutoMovieMotionHumanBase.route(context, route);
+    const ramp: number = Math.min(read("carry.ramp"), routed.lastFootfall / 2);
+    const phases: IAutoMovieMotionHumanPhases<Instant> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          { name: "lift", length: ramp, fixed: true, event: false },
+          { name: "held", length: routed.lastFootfall - ramp, fixed: true },
+          {
+            name: "lastFootfall",
+            length: routed.seconds - routed.lastFootfall,
+            fixed: true,
+          },
+        ],
+      });
 
-    // The loaded arms: a hanging closed hand for one-hand loads, hand goals
-    // on the hold places otherwise.
-    const arms: IAutoMovieMotionHumanPrimitive[] = [];
-    for (const side of ["left", "right"] as const) {
-      if ((how === "oneHand" || how === "hip") && side !== loaded) {
-        // Keep the unloaded arm's swing while giving its forearm space
-        // for the torso's lateral compensation and its own girth.
-        const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-        const shift: number =
-          (m.shoulderHeight - m.hipHeight) *
-          Math.sin((degrees * Math.PI) / 180);
-        const room: number =
-          (Math.atan2(shift + m.forearmRadius, m.upperArm) * 180) / Math.PI;
-        const upper: AutoMovieHumanoidBone = `${side}UpperArm`;
-        arms.push({
-          channels: [`${side}Arm`],
-          reads: [`${side}Arm`],
-          from: 0,
-          to: duration,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanPosture => {
-            const joint: IAutoMovieMotionHumanArmAngles.IAngles["upper"] =
-              posture.joints[upper] ?? [0, 0, 0];
-            return {
-              ...posture,
-              joints: {
-                ...posture.joints,
-                [upper]: [joint[0], joint[1] + room * ramp(seconds), joint[2]],
-              },
-            };
+    // The holds, each in the body's root frame.
+    const holds: readonly IHold[] = places(context.body, how, loaded, read);
+    const arms: IAutoMovieMotionHumanReach.IArm<Instant>[] = holds.map(
+      (hold: IHold): IAutoMovieMotionHumanReach.IArm<Instant> => ({
+        phases,
+        side: hold.side,
+        from: "start",
+        stages: [
+          {
+            type: "goal",
+            at: "held",
+            goal: {
+              effector: { type: "hand", side: hold.side, surface: hold.surface },
+              target: hold.target,
+            },
           },
-        });
-        continue;
-      }
-      if (how === "oneHand") {
-        // The arm and the fingers move from the entry's own angles to the
-        // hanging hold over the ramp, so the carry starts where the entry
-        // left the arm and the hand closes on the handle continuously.
-        const rest: IAutoMovieMotionHumanArmAngles.IAngles =
-          AutoMovieMotionHumanArm.angles(context.entry.pose, side);
-        const hung: ReturnType<typeof hang> = hang(body, side);
-        const upper: JointBlend = blendHumanJoint.between(
-          body,
-          `${side}UpperArm`,
-          rest.upper,
-          hung.upper,
-        );
-        const lower: JointBlend = blendHumanJoint.between(
-          body,
-          `${side}LowerArm`,
-          rest.lower,
-          hung.lower,
-        );
-        const wrist: JointBlend = blendHumanJoint.between(
-          body,
-          `${side}Hand`,
-          rest.hand,
-          [0, 0, 0],
-        );
-        const close: (
-          weight: number,
-        ) => IAutoMovieMotionHumanPosture["joints"] = prepareHumanShapeBlend(
-          rest.fingers ?? {},
-          HumanHand.shape(side, "fist"),
-        );
-        arms.push({
-          channels: [`${side}Arm`, `${side}Hand`],
-          from: 0,
-          to: duration,
-          write: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanPosture => {
-            const s: number = ramp(seconds);
-            return {
-              ...posture,
-              joints: {
-                ...posture.joints,
-                ...close(s),
-                [`${side}UpperArm`]: upper(s),
-                [`${side}LowerArm`]: lower(s),
-                [`${side}Hand`]: wrist(s),
-              },
-            };
-          },
-        });
-        continue;
-      }
-      const held: ReturnType<typeof HumanHandTarget.prepareGoal> =
-        HumanHandTarget.prepareGoal(body, side, {
-          surface: how === "push" ? "grip" : "palm",
-          bend: how === "hip" ? "akimbo" : "front",
-        });
-      arms.push(
-        AutoMovieMotionHumanArm.carried({
-          body,
-          side,
-          from: 0,
-          to: duration,
-          rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
-          weight: ramp,
-          goal: (
-            posture: IAutoMovieMotionHumanPosture,
-            _seconds: number,
-            resolution?: FK,
-          ): IAutoMovieHumanLimbGoal => {
-            const at: NonNullable<IAutoMovieMotionHumanCarry.IPlaceResult> =
-              carryPlace(body, posture, how, side, loaded, resolution)!;
-            // The child's seat is supported from the outer side, with the fingers
-            // pointing inward. On a cart this same transverse direction is the
-            // grip socket's bar axis, so the fingers wrap a horizontal handle.
-            const forward: IAutoMovieVector3 | undefined =
-              how === "twoHands"
-                ? undefined
-                : HumanFrame.point(
-                    { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-                    {
-                      x: side === "left" ? -1 : 1,
-                      y: 0,
-                      z: 0,
-                    },
-                  );
-            return held(posture, at, forward);
-          },
-        }),
-      );
-    }
-    // The head and an arm no load holds are the walk's to yield, as a
-    // walk's own are: a one-hand or hip load leaves the other arm free.
+        ],
+        recourse: [],
+        ...(hold.shape === undefined ? {} : { shape: hold.shape }),
+      }),
+    );
+    // Two loaded hands reach together (left first, as `places` lists them).
+    const reach: IAutoMovieMotionHumanAuthoring.IPart =
+      arms.length === 2
+        ? AutoMovieMotionHumanReach.both(context, {
+            left: arms[0]!,
+            right: arms[1]!,
+          })
+        : AutoMovieMotionHumanReach.arm(context, arms[0]!);
+
+    // The lean into the load: its weight from the hands, or a cart's rolling
+    // resistance against the push at the handle.
+    const force: IAutoMovieMotionHumanBalance.Force =
+      how === "push"
+        ? {
+            type: "force",
+            newtons: {
+              x: 0,
+              y: 0,
+              z:
+                -read("carry.rolling") *
+                load *
+                context.body.profile.mass *
+                AutoMovieEngineGravity.STANDARD,
+            },
+            at: { type: "root" },
+          }
+        : {
+            type: "weight",
+            share: load,
+            at: holds.map((hold: IHold): IAutoMovieMotionFrameTarget => hold.target),
+          };
+    const lean: IAutoMovieMotionHumanAuthoring.IPart =
+      AutoMovieMotionHumanBalance.leanInto(context, {
+        phases,
+        force,
+        from: "start",
+        to: "end",
+      });
+
+    // The head and an arm no load holds are the walk's to yield, as a walk's
+    // own are: a one-hand or hip load leaves the other arm free.
     const free: readonly AutoMovieHumanSide[] =
       how === "oneHand" || how === "hip"
         ? [loaded === "left" ? "right" : "left"]
         : [];
     return {
-      ...composeMotionHumanAction({
-        base,
-        clock,
-        primitives: [trunk, ...arms],
+      ...AutoMovieMotionHumanAuthoring.act(context, {
+        phases,
+        base: AutoMovieMotionHumanBase.travel(context, {
+          ...route,
+          phases,
+          from: "start",
+          to: "end",
+        }),
+        parts: [reach, lean, AutoMovieMotionHumanAuthoring.part({ defaults: uses })],
       }),
       yields: [
         "head",
@@ -442,58 +243,138 @@ export namespace carry {
       ],
     };
   }
+}
 
-  /** The `body` argument of `tilt`. */
-  export interface ITiltBody {
-    measure: Pick<IAutoMovieMotionHumanBody["measure"], TiltMeasure>;
+/*
+ * The carry's instants.
+ */
+type Instant = "start" | "lift" | "held" | "lastFootfall" | "end";
+
+/*
+ * One loaded hand's hold.
+ */
+interface IHold {
+  side: AutoMovieHumanSide;
+  surface: IAutoMovieMotionHumanHand.Surface;
+  target: IAutoMovieMotionFrameTarget;
+  shape?: IAutoMovieMotionHumanHand.Shape;
+}
+
+/*
+ * The loaded hands' holds. A box's palms and a cart's grips lie in the body's
+ * root frame (+X left, +Y up, +Z ahead), measured from the rest hips, so a
+ * rigid load keeps its width as the body walks; a hanging bag's hand is the
+ * `hang` place.
+ */
+function places(
+  body: IAutoMovieMotionHumanBody,
+  how: IAutoMovieMotionHumanCarry.How,
+  loaded: AutoMovieHumanSide,
+  read: (key: IAutoMovieMotionHumanDefault.Key) => number,
+): IHold[] {
+  const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
+  const arm: number = m.upperArm + m.forearm;
+  const hips: IAutoMovieVector3 = body.rest.get("hips")!;
+  function rested(bone: "UpperArm" | "UpperLeg", side: AutoMovieHumanSide): IAutoMovieVector3 {
+    const at: IAutoMovieVector3 = body.rest.get(`${side}${bone}`)!;
+    return { x: at.x - hips.x, y: at.y - hips.y, z: at.z - hips.z };
   }
-
-  /** The `body` argument of `hang`. */
-  export interface IHangBody {
-    measure: Pick<IAutoMovieMotionHumanBody["measure"], HangMeasure>;
+  function rooted(
+    position: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieMotionFrameTarget {
+    return { type: "offset", of: { type: "root" }, transform: { position, rotation } };
+  }
+  switch (how) {
+    case "oneHand":
+      return [
+        {
+          side: loaded,
+          surface: "grip",
+          target: { type: "place", name: "hang", side: loaded },
+          shape: "fist",
+        },
+      ];
+    case "twoHands": {
+      const width: number = read("carry.boxWidth") * m.shoulderHalfWidth;
+      const ahead: number = read("carry.boxReach") * arm;
+      // Each palm on a side face, whose outward normal (+Y) points out to
+      // that side.
+      return SIDES.map((side: AutoMovieHumanSide): IHold => {
+        const out: number = side === "left" ? 1 : -1;
+        return {
+          side,
+          surface: "palm",
+          target: rooted(
+            { x: out * width, y: m.waistHeight - hips.y, z: ahead },
+            turnZ(-90 * out),
+          ),
+        };
+      });
+    }
+    case "push":
+      // The handle's bar runs across (+X), its grip faces up.
+      return SIDES.map((side: AutoMovieHumanSide): IHold => {
+        const shoulder: IAutoMovieVector3 = rested("UpperArm", side);
+        const out: number = side === "left" ? 1 : -1;
+        return {
+          side,
+          surface: "grip",
+          target: rooted(
+            {
+              x: shoulder.x + out * m.forearmRadius,
+              y: shoulder.y - m.upperArm,
+              z: shoulder.z + m.forearm,
+            },
+            IDENTITY,
+          ),
+          shape: "fist",
+        };
+      });
+    case "hip": {
+      // The seat's underside faces down onto the upturned palm, beside the
+      // thigh's outer surface.
+      const hip: IAutoMovieVector3 = rested("UpperLeg", loaded);
+      const out: number = loaded === "left" ? 1 : -1;
+      return [
+        {
+          side: loaded,
+          surface: "palm",
+          target: rooted(
+            {
+              x: hip.x + out * (m.thighRadius + m.hand / 2),
+              y: hip.y,
+              z: hip.z + read("carry.hipAhead") * arm,
+            },
+            turnZ(180),
+          ),
+        },
+      ];
+    }
   }
 }
 
 /*
- * The record of `IPlanClockResult`'s site.
+ * A turn about +Y by an angle in radians.
  */
-type IPlanClockResult = { name: string; seconds: number };
+function heading(radians: number): IAutoMovieQuaternion {
+  return { x: 0, y: Math.sin(radians / 2), z: 0, w: Math.cos(radians / 2) };
+}
 
 /*
- * The measures a load's lean reads (`carry.tilt`).
+ * A turn about +Z by an angle in degrees.
  */
-type TiltMeasure =
-  | "shoulderHalfWidth"
-  | "hipHalfWidth"
-  | "upperArm"
-  | "forearm"
-  | "shoulderHeight"
-  | "hipHeight";
+function turnZ(degrees: number): IAutoMovieQuaternion {
+  const half: number = (degrees * Math.PI) / 360;
+  return { x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) };
+}
 
 /*
- * The measures a hanging arm reads (`carry.hang`).
+ * The sides.
  */
-type HangMeasure =
-  | "hipHalfWidth"
-  | "thighRadius"
-  | "forearmRadius"
-  | "shoulderHalfWidth"
-  | "upperArm"
-  | "forearm";
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /*
- * The record of `IHangResult`'s site.
+ * The identity turn.
  */
-type IHangResult = {
-  upper: readonly [number, number, number];
-  lower: readonly [number, number, number];
-};
-/*
- * A same-body FK loan scoped to the current posture evaluation.
- */
-type FK = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2];
-
-/*
- * One joint's immutable start-to-end interpolation.
- */
-type JointBlend = ReturnType<typeof blendHumanJoint.between>;
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

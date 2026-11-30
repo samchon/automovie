@@ -38,6 +38,39 @@ export namespace IAutoMovieMotionHumanBearing {
   }
 
   /**
+   * A chest yielding under another performer's compressions over a window
+   * (`AutoMovieMotionHumanBearing.compress`): a casualty's chest wall under a
+   * rescuer's hands in CPR.
+   */
+  export interface ICompress<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The phases the window is named on. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /**
+     * The performer's own chest site that yields, its `+Y` the chest's
+     * outward normal; read on the posture so far.
+     */
+    site: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The partner's contact that presses (the heel of the rescuer's lower
+     * hand), read live with no delay.
+     */
+    by: IAutoMovieMotionFrameTarget;
+
+    /** The deepest the chest yields, metres; positive. */
+    depth: number;
+
+    /** The instant the chest starts to yield. */
+    from: Instant;
+
+    /** The instant it stops yielding, fully recoiled. */
+    to: Instant;
+  }
+
+  /**
    * The roles of a body borne on others (`AutoMovieMotionHumanBearing.couple`):
    * the first bearer, the borne body and a second helper on the other side.
    */

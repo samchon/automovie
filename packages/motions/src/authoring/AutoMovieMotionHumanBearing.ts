@@ -4,12 +4,13 @@ import type {
   IAutoMovieMotionHumanBearing,
 } from "@automovie/interface";
 
+import { motionHumanBearingCompress } from "../compose/internal/motionHumanBearingCompress";
 import { motionHumanBearingCouple } from "../compose/internal/motionHumanBearingCouple";
 import { motionHumanSupportBear } from "../compose/internal/motionHumanSupportBear";
 
 /**
- * Supports that bear the body: a body part on a surface, and a body borne on
- * other performers.
+ * Supports that bear the body: a body part on a surface, a body borne on other
+ * performers, and a chest yielding under another's hands.
  *
  * A new support bears before the support it replaces is released, so the body
  * is never left unsupported (motion laws, contacts.md "Supports"). A support on
@@ -17,6 +18,57 @@ import { motionHumanSupportBear } from "../compose/internal/motionHumanSupportBe
  * solved once for the whole group, so every role's law reads one record.
  */
 export namespace AutoMovieMotionHumanBearing {
+  /**
+   * Let the chest wall yield under a partner's compressions over a window: a
+   * casualty's chest under a rescuer's hands in CPR.
+   *
+   * Use it in the compressed performer's own law, on `Base.lie`, while the
+   * partner's law presses (`Base.kneel`, `Reach.both` with the heel of one hand
+   * on this site and the other on top, `Repeat.of` a slide along the site's
+   * −Y). The partner plans first, and this reads it. A grappling resistance is
+   * `AutoMovieMotionHumanForce`; a body carried by others is `couple`.
+   *
+   * Inputs: `phases`, the act's phases; `site`, this performer's chest site,
+   * `+Y` its outward normal; `by`, the partner's pressing contact; `depth`,
+   * the deepest the chest yields, metres; `from` and `to`, the window.
+   *
+   * Result: a part with one `layer`-stage modifier on the trunk channel that
+   * writes the posture's `compression`: at every second the penetration of
+   * `by` along the site's −Y, read live with no delay, clamped to `[0,
+   * depth]`, so the chest follows the hand down and recoils fully when it
+   * lifts. No joint moves: the spine, the shoulders and the head stay as the
+   * base holds them, and render draws the chest's deformation. It reports the
+   * `compress.limit` default, and no event or claim.
+   *
+   * Refusals:
+   *
+   * - `parameter` (axis `depth`): a depth that is not positive;
+   * - `reach` (axis `depth`): a depth beyond the chest's yield, the
+   *   `compress.limit` share of the body's chest depth; give one within it;
+   * - `participant` (axis `by`): the pressing contact names a performer or
+   *   prop the performance does not place; press with one it places.
+   *
+   * Variation: none; the yield is a pure function of the partner's contact.
+   *
+   * Source: AHA 2025 adult BLS (compressions 5 to 6 cm deep at 100 to 120 per
+   * minute with full recoil, only the chest wall moving); the yield limit of
+   * the AHA pediatric guideline (at least one third of the anteroposterior
+   * diameter).
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the chest site, the pressing contact, the depth
+   *   and the window.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter`, `reach` or
+   *   `participant`, as above.
+   */
+  export function compress<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBearing.ICompress<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return motionHumanBearingCompress(context, props);
+  }
+
   /**
    * Put a body part on a surface and let it carry weight there over a window:
    * the sitting bones on a chair or a partner's lap, the back against a wall, a

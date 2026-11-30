@@ -14,7 +14,7 @@ import { motionClock } from "../../../../../packages/motions/src/compose/interna
 import { crutchStairsFlight } from "../../../../../packages/motions/src/lexicon/internal/crutchStairsFlight";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
-import { climbStairs } from "../../../../../packages/motions/src/terrain/internal/climbStairs";
+import { climbStairsFlight } from "../../../../../packages/motions/src/compose/stairs/climbStairsFlight";
 import { climbStairsPelvis } from "../../../../../packages/motions/src/compose/stairs/climbStairsPelvis";
 import { climbStairsPlants } from "../../../../../packages/motions/src/compose/stairs/climbStairsPlants";
 import { climbStairsToes } from "../../../../../packages/motions/src/compose/stairs/climbStairsToes";
@@ -261,6 +261,9 @@ namespace part_climb_stairs_toes {
 }
 
 namespace part_climb_stairs_flight {
+  /** The first nosing's distance ahead of the toes, metres (`stairs.start`). */
+  const START: number = 0.05;
+
   /**
    * A flight's last tread and the crutches' last move use the same count.
    *
@@ -277,7 +280,7 @@ namespace part_climb_stairs_flight {
   ): void {
     const left: IAutoMovieVector3 = { x: 0.125, y: 0, z: 0 };
     const right: IAutoMovieVector3 = { x: -0.125, y: 0, z: 0 };
-    const body: Parameters<typeof climbStairs.flight>[0] = {
+    const body: Parameters<typeof climbStairsFlight.flight>[0] = {
       surfaces,
       rest: new Map<AutoMovieHumanoidBone, IAutoMovieVector3>([
         ["leftFoot", left],
@@ -287,7 +290,7 @@ namespace part_climb_stairs_flight {
       ]),
       measure: { hipHeight: 0.75, footLength: 0.25 },
     };
-    const posture: Parameters<typeof climbStairs.flight>[1] = {
+    const posture: Parameters<typeof climbStairsFlight.flight>[1] = {
       yaw: 0,
       limbs: {
         leftLeg: { point: left, bend: left },
@@ -306,7 +309,7 @@ namespace part_climb_stairs_flight {
         tread: 0.25,
       };
       const flight: IAutoMovieMotionHumanClimbStairsFlight.IFlight =
-        climbStairs.flight(body, posture, stairs);
+        climbStairsFlight.flight(body, posture, stairs, START);
       const crutches: crutchStairsFlight.IClimb = crutchStairsFlight.resolve(
         { ...stairs, left: "left", right: "right", seconds: 2 },
         body.measure.hipHeight,
@@ -315,7 +318,7 @@ namespace part_climb_stairs_flight {
       TestValidator.predicate(
         `both readers finish after ${treads} whole treads`,
         flight.count === treads &&
-          climbStairs.surface(flight, flight.first + 1) === height &&
+          climbStairsFlight.surface(flight, flight.first + 1) === height &&
           crutches.moves.length === treads &&
           crutches.moves.at(-1)?.to === end,
       );

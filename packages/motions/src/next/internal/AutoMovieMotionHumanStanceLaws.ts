@@ -250,7 +250,7 @@ export namespace AutoMovieMotionHumanStanceLaws {
    * the place follows the body the arms hang from: breathing and sway carry the
    * hands with it. A hand at `side` is not moved.
    */
-  export import rest = restLaw;
+  export const rest: typeof restLaw = restLaw;
 
   /*
    * A small ceremonial curtsy. The Royal Household describes a small curtsy as
@@ -321,9 +321,9 @@ export namespace AutoMovieMotionHumanStanceLaws {
 
   /*
    * A palm carried from the angles the arm held onto its own thigh just above
-   * the knee (`braceOnThighPoint`), the hand support of a low posture, read on
-   * the legs the action has placed.
-   * Parameter body: The body.
+   * the knee (the frame owner's `aboveKnee` place), the hand support of a low
+   * posture, read on the legs the action has placed.
+   * Parameter context: The action's context.
    * Parameter side: The hand and thigh.
    * Parameter rest: The arm's angles at weight 0.
    * Parameter duration: The action's duration, seconds; the arm is written over all
@@ -332,6 +332,8 @@ export namespace AutoMovieMotionHumanStanceLaws {
    * Parameter span: The reach, hold and return instants, when the caller has them.
    * Parameter group: The other arm on the same body.
    * Parameter apart: Whether the grouped arms remain on their own sides.
+   * Parameter normal: `up` presses the palm straight down, `surface` lays it
+   * on the skin.
    * Returns: The primitive, on the arm's channel.
    */
   export const braceOnThigh: typeof braceOnThighLaw = braceOnThighLaw;

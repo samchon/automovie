@@ -71,6 +71,8 @@ const FULL: IAutoMovieMotionInfluence = {
  *    second they write and add 1 give 24 on the plateau, and one read of the
  *    plan writes each of them exactly once: the posture before a modifier is
  *    the kept prefix, not the modifiers before it run again.
+ * 10. An act yielding only the left arm reports that as the plan's yields;
+ *     one that declares none leaves the law's to stand (no plan yields).
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name stage order, weighting, list order, commutation, channel masking, preparation and the channel claims.
  * @evidence contracts/development/testing.md#behavioral-verification Composes acts from probe primitives and modifiers and reads their plans' postures, preparation calls and channels.
@@ -264,6 +266,21 @@ export async function test_motions_authoring_act_stack(): Promise<void> {
     "one read writes each modifier once on the kept prefixes",
     nclose(plateau, 24, EXACT) &&
       writes.every((count: number): boolean => count === 1),
+  );
+
+  TestValidator.equals(
+    "an act's own yields reach the plan; none leaves the law's",
+    [
+      AutoMovieMotionHumanAuthoring.act(context, {
+        phases,
+        base,
+        parts: [],
+        yields: ["leftArm"],
+      }).yields,
+      AutoMovieMotionHumanAuthoring.act(context, { phases, base, parts: [] })
+        .yields,
+    ],
+    [["leftArm"], undefined],
   );
 }
 

@@ -14,6 +14,7 @@ import type {
 
 import { motionHumanShuffle } from "../compose/internal/motionHumanShuffle";
 import { motionHumanStepping } from "../compose/internal/motionHumanStepping";
+import { climbStairsStep } from "../compose/stairs/climbStairsStep";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
@@ -308,6 +309,139 @@ export namespace AutoMovieMotionHumanStep {
       contacts: stepped.contacts,
       events: stepped.events,
       defaults: [clearance.use],
+    });
+  }
+
+  /**
+   * How long a flight of stairs takes to climb at the body's stair cadence:
+   * the steps the pattern takes and their seconds, and the settle on the last
+   * tread.
+   *
+   * Use it to lay out the phases of an act that climbs with {@link climb}:
+   * the climb's phase lasts `seconds` and the settle after it `settle`.
+   *
+   * Result: step over step takes one step per tread and a last step that
+   * brings the trailing foot to the last tread; step by step takes two steps
+   * per tread. Each step lasts `60 / 90` seconds at the reference hip height,
+   * 90 steps a minute (Mian, Narici, Minetti and Baltzopoulos 2007, Gait
+   * Posture 26:463), scaled by the square root of the hip height (dynamic
+   * similarity, Alexander 1984). The settle is `stairs.settle` steps. Skill
+   * and seed change nothing here; the phases' manner varies the timing.
+   *
+   * @param context The occurrence's context, whose body is measured.
+   * @param props The tread count and the pattern.
+   * @returns The steps, their seconds and the settle's seconds.
+   */
+  export function climbing(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanStep.IClimbing,
+  ): IAutoMovieMotionHumanStep.IClimbed {
+    const timed: { steps: number; period: number } = climbStairsStep.timing(
+      context.body,
+      props,
+    );
+    const settle: number = AutoMovieMotionHumanDefaults.number(context, {
+      key: "stairs.settle",
+    }).value;
+    return {
+      steps: timed.steps,
+      seconds: timed.steps * timed.period,
+      settle: settle * timed.period,
+    };
+  }
+
+  /**
+   * Climbs a flight of stairs up or down from the act's start, ending with
+   * both feet on the last tread.
+   *
+   * Use it for a staircase, a step up onto a platform or the treads of a
+   * moving escalator. Time its phases with {@link climbing}. For a ladder,
+   * `AutoMovieMotionHumanBase.hang`; for level ground, {@link toward}.
+   *
+   * Inputs: the flight lies ahead along the entry heading, its first nosing
+   * `start` metres ahead of the toes (`stairs.start` when absent), `count`
+   * treads of `riser` and `tread` metres (0.17 and 0.28 when absent, inside
+   * the 2010 ADA ranges of 504.2), rising for `up` and falling below the floor
+   * for `down`. `pattern` steps one foot per tread (`stepOverStep`, the
+   * default) or both feet on each (`stepByStep`), the `lead` foot first. `on`
+   * names the prop the treads belong to; `rail` the hand and the bar it
+   * takes. The steps share the time from the start to `to` evenly and the
+   * feet hold on the last tread after it.
+   *
+   * Result: each foot lands with the middle of its sole on the middle of its
+   * tread at its standing lateral place; a sole too long for the tread with
+   * `stairs.edge` to spare hangs its heel over the nosing going up and its
+   * toes going down. A swinging foot takes the shortest path that keeps every
+   * sole point above the surface under it and `stairs.clearance` above each
+   * edge it passes: going up it lifts beside the riser and follows the
+   * nosings, going down it moves forward and lowers once its heel is past the
+   * nosing. Each swing takes `stairs.swingShare` of its step. The pelvis
+   * moves between stances on minimum-jerk progress over the middle of the
+   * feet, as high as both legs reach, and lowers wherever either leg could not
+   * reach its foot. The trunk inclines by `stairs.lean` going up and by a
+   * walk's inclination going down (McFadyen and Winter 1988, J Biomech
+   * 21:733), shared by the lumbopelvic rhythm. The heel rises about the ball as
+   * the toes extend. The hanging arms swing clear of the thighs; a rail hand
+   * closes on the bar, slides along it while bearing and lets go before the
+   * last stance. A flight on a moving prop is carried by it. The part claims
+   * the root, the trunk, the legs, the arms and a rail hand over the whole
+   * act. Its contacts are each foot's plants (on the floor, the fixed floor
+   * frame or the prop `on` names) and the rail grip; its events `toeOff<n>`
+   * and `treadContact<n>` per step from 1, and `railContact` and
+   * `railRelease` with a rail. Skill and seed change nothing here.
+   *
+   * Source: tread footprints and clearance (2010 ADA Standards 504.2); the
+   * stair cadence (Mian et al. 2007); the trunk's inclination on stairs
+   * (McFadyen and Winter 1988).
+   *
+   * @param context The occurrence's context, whose entry stands before the
+   *   flight.
+   * @param props The phases, the flight, the pattern, the lead, the prop, the
+   *   rail and the arrival instant.
+   * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `count` when the
+   *   rounded count is below one, on `riser` above 0.35 of the hip height and
+   *   on `tread` below 0.6 of the foot (fix: a flight the body can climb);
+   *   `affordance` on `rail.point` when the bar is absent, moves or does not
+   *   run along the flight, and `reach` on `rail.point` when the grip misses
+   *   it (fix: stage the performer beside a fixed rail).
+   */
+  export function climb<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanStep.IClimb<Instant>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    const read = (
+      key: IAutoMovieMotionHumanDefault.Key,
+    ): IAutoMovieMotionHumanDefault.INumbered =>
+      AutoMovieMotionHumanDefaults.number(context, { key });
+    const clearance: IAutoMovieMotionHumanDefault.INumbered =
+      read("stairs.clearance");
+    const edge: IAutoMovieMotionHumanDefault.INumbered = read("stairs.edge");
+    const swing: IAutoMovieMotionHumanDefault.INumbered =
+      read("stairs.swingShare");
+    const lean: IAutoMovieMotionHumanDefault.INumbered = read("stairs.lean");
+    const settle: IAutoMovieMotionHumanDefault.INumbered = read("stairs.settle");
+    const start: IAutoMovieMotionHumanDefault.INumbered = read("stairs.start");
+    return AutoMovieMotionHumanAuthoring.part({
+      ...climbStairsStep.part(
+        context,
+        props,
+        {
+          clearance: clearance.value,
+          edge: edge.value,
+          swing: swing.value,
+          lean: lean.value,
+          start: start.value,
+        },
+      ),
+      defaults: [
+        clearance.use,
+        edge.use,
+        swing.use,
+        ...(props.direction === "down" ? [] : [lean.use]),
+        settle.use,
+        ...(props.start === undefined ? [start.use] : []),
+      ],
     });
   }
 }

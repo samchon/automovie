@@ -880,8 +880,9 @@ export namespace AutoMovieMotionHumanCustody {
    * its flight with `AutoMovieMotionHumanGrip.on` and `take`.
    *
    * Inputs: `phases` and `at`, the release instant; `prop`; `sides`, the
-   * releasing hands, each holding the prop as the action enters; `aim`, one
-   * of:
+   * releasing hands, each holding the prop as the action enters, or from
+   * `from`, the instant an earlier launch's rebound of the same act put it
+   * back in them (a dribble's next push); `aim`, one of:
    *
    * - `target`: a frame target read at the arrival second, so a moving receiver
    *   is led, reached `seconds` after release (more than 0): the velocity is
@@ -899,10 +900,14 @@ export namespace AutoMovieMotionHumanCustody {
    * The prop leaves from where the hand displays it at the release, read on the
    * composed posture, and flies under gravity (9.81 m/s² down).
    *
-   * Result: a grip window per hand that ends at the release, the launch record,
-   * and for a rebound each releasing hand's hold again from `at`.
+   * Result: a grip window per hand from `from` (the start when absent) that
+   * ends at the release, held without claiming the hand's channel, so a grip
+   * or a hand shape of the same act writes the digits; the launch record; and
+   * for a rebound each releasing hand's hold again from `at`.
    *
-   * Refusals: `affordance` (axis `prop`) when a hand does not hold the prop, or
+   * Refusals: `parameter` (axis `from`) when `from` is not before the
+   * release; `affordance` (axis `prop`) when a hand does not hold the prop as
+   * the action enters and no `from` is given, or
    * a rebounding prop declares no restitution; `parameter` (axis `aim.seconds`)
    * for a flight time that is not positive, and (axis `aim.at`) for a rebound
    * instant not after the release; `reach` (axis `aim.elevation`) when no
@@ -932,11 +937,30 @@ export namespace AutoMovieMotionHumanCustody {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ILaunch<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    props.sides.forEach((side: AutoMovieHumanSide): void => {
-      motionHumanHeld(context, side, props.prop);
-    });
     const at: number = props.phases.at(props.at);
     const duration: number = props.phases.duration;
+    // The hands take the prop at the entry, or from a rebound of the same act.
+    const taken: number =
+      props.from === undefined ? 0 : props.phases.at(props.from);
+    if (props.from === undefined)
+      props.sides.forEach((side: AutoMovieHumanSide): void => {
+        motionHumanHeld(context, side, props.prop);
+      });
+    else if (!(taken < at))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "from",
+        value: taken,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: at,
+          unit: "s",
+          open: "maximum",
+        },
+        reason: "the hands would release the prop before they take it",
+        fix: "take the prop back at an instant before its release",
+      });
     const aim: IAutoMovieMotionHumanCustody.Aim<Instant> = props.aim;
     if (aim.type === "target" && !(aim.seconds > 0))
       throw new AutoMovieMotionHumanRefusal({
@@ -986,11 +1010,9 @@ export namespace AutoMovieMotionHumanCustody {
     return part({
       defaults: scattered.defaults,
       variations: scattered.variations,
-      primitives: props.sides.map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive =>
-          keep(side, 0, at, [
-            HumanCustody.grip(side, props.prop, 0, at / duration),
-          ]),
+      contacts: props.sides.map(
+        (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow =>
+          HumanCustody.grip(side, props.prop, taken / duration, at / duration),
       ),
       attachments: [
         {

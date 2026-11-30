@@ -7,10 +7,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { flinch } from "../../reaction/internal/flinch";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { StrikingQuality } from "../../striking/internal/StrikingQuality";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -106,10 +104,8 @@ export function reactionCases(
           ),
           (start.get("head")!.worldPosition.y -
             start.get("hips")!.worldPosition.y) *
-            Math.sin(
-              (AutoMovieMotionHumanRange.lean(flinch.LEAN) * Math.PI) / 180,
-            ) +
-            AutoMovieMotionHumanRange.shift(body, flinch.SHIFT) +
+            Math.sin((FLINCH_LEAN * Math.PI) / 180) +
+            FLINCH_SHIFT * body.measure.stature +
             0.03,
           "mm",
         ),
@@ -242,6 +238,13 @@ export function reactionCases(
   }
   return out;
 }
+
+/*
+ * The flinch's full-intensity size its law documents: the trunk's tilt away
+ * from the threat, degrees, and the hips' travel, a share of the stature.
+ */
+const FLINCH_LEAN: number = 11.25;
+const FLINCH_SHIFT: number = 0.018;
 
 /*
  * A planted foot stays on the floor: within 5 mm in its plant windows.

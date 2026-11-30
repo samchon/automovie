@@ -109,6 +109,11 @@ export function mixHumanPosture(
             weight,
           ),
         };
+  // The chest's compression blends linearly, absent reading as none.
+  const compression: number | undefined =
+    from.compression === undefined && to.compression === undefined
+      ? undefined
+      : lerp(from.compression ?? 0, to.compression ?? 0);
   return {
     root: move(from.root, to.root),
     yaw: lerp(from.yaw, to.yaw),
@@ -118,5 +123,6 @@ export function mixHumanPosture(
     limbs,
     ...(rotation === undefined ? {} : { rotation }),
     ...(digits === undefined ? {} : { digits }),
+    ...(compression === undefined ? {} : { compression }),
   };
 }

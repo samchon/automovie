@@ -1,67 +1,57 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionClock,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanFirefight,
-  IAutoMovieMotionHumanHeld,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionPropDrive,
-  IAutoMovieMotionPropHold,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { workHeldPush } from "../../handling/internal/workHeldPush";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { HoseLineData } from "./HoseLineData";
-import { hoseBackup } from "./hoseBackup";
-import { hoseLineReaction } from "./hoseLineReaction";
 
 /*
  * One member of a two-member hose team holding a charged line against its
- * nozzle reaction. Register as `hoseLine`.
+ * nozzle reaction (IFSTA, Essentials of Fire Fighting, hose handling).
  *
- * The nozzle operator holds the line by its `nozzle` grip (taken up before);
- * the free hand swings the nozzle's `bail` open and keeps it there
- * (`workHeldPush`), while the holding wrist turns the stream's `tip` onto the
- * target and sweeps it side to side, as `extinguish` sweeps its horn. The
- * backup member, behind, grips the line at their `grip` with both hands without
- * carrying it, each a power grip from above sharing the grip's length, the hand
- * reaching across the body ahead: the hands follow that grip where the
- * operator's hold puts the line at each second. The line bends at the
- * operator's hold (its `flex`) against the sweep, so the run behind the nozzle
- * stays put and the backup's grip barely moves. Both members lean into the
- * reaction: the stream pushes the line back with `hoseLineReaction.REACTION`
- * newtons, which the team shares, so each member's trunk tips forward by
- * `atan(REACTION / 2 / (m g))` over the feet, the lean that brings the body's
- * weight to balance its share. `advance` is walked by the team before
- * (`AutoMovieMotionHumanFirefighting.hoseTeam`); here the members stand.
+ * The nozzle operator holds the line by its nozzle (taken up before). The free
+ * hand swings the nozzle's `bail` open as the stream starts and keeps it on the
+ * open bail through the sweeps (`AutoMovieMotionHumanGrip.drive`, a swing of
+ * the bail on its hinge); the shut-off is the next action's. The
+ * holding arm points the stream's `tip` (its +Y the stream) onto the target and
+ * sweeps it side to side, `SPAN` degrees about the vertical through the
+ * performer, `sweeps` times (`AutoMovieMotionHumanReach.arm`, an aim stroke);
+ * the line stays in that hand (`AutoMovieMotionHumanCustody.carry`).
+ *
+ * The backup member, behind, grips the line at their `grip` with both hands
+ * without carrying it, each a power grip sharing the grip's length, the hands
+ * following the grip where the operator's hold puts the line
+ * (`AutoMovieMotionHumanGrip.on`, released as the stream shuts).
+ *
+ * Both members lean into the reaction: the stream pushes the line back with
+ * `REACTION` newtons, which the team shares, so each member's trunk tips
+ * toward the line's work by `atan(REACTION / 2 / (m g))`, the lean that brings
+ * the body's weight to balance its share (`AutoMovieMotionHumanTrunk.lean`).
+ * `advance` is walked by the team before (`hoseTeam`); here the members stand.
  * Events: `strokeStart` as the stream opens, `strokeEnd` as it shuts.
  *
- * Refusals: an operator without a target or not holding the line, a line
- * without the named grip, bail or tip, and a grip beyond the arm.
+ * Refusals: `parameter` on `target` for an operator without one; `parameter`
+ * on `sweeps` for a count that is not a positive whole number; the owners'
+ * refusals of a line not held, a missing site and a grip beyond the arm.
  */
 export const hoseLine: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFirefight.IHoseLine> =
-  {
+  AutoMovieMotionHumanAuthoring.law({
     name: "hoseLine",
     interrupts: {
       any: [
@@ -72,268 +62,226 @@ export const hoseLine: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFiref
         },
       ],
     },
-    plan,
-  };
+    plan: planHoseLine,
+  });
 
 /*
- * Plan the member's role.
+ * The nozzle reaction of a 150 gpm fog stream at 100 psi, newtons: the IFSTA
+ * fog-nozzle formula NR = 0.0505 Q sqrt(P) gives 75.75 lbf, 337 N. The flow
+ * and pressure are a common hand line's.
  */
-function plan(
+const REACTION: number = 0.0505 * 150 * Math.sqrt(100) * 4.448;
+
+/*
+ * Gravity, metres per second squared.
+ */
+const G: number = 9.81;
+
+/*
+ * Seconds to set the hands and the lean, and to shut down (provisional,
+ * missing: a measured time for a nozzle operator to open or close a bail).
+ */
+const SET: number = 0.6;
+
+/*
+ * Seconds of one full sweep of the stream, side to side and back
+ * (provisional, missing: a measured sweep period of a hand line).
+ */
+const SWEEP: number = 1.2;
+
+/*
+ * Sweeps when none are asked.
+ */
+const SWEEPS: number = 3;
+
+/*
+ * The sweep's full angle, degrees (provisional, missing: a measured sweep
+ * width of a hand line over a fire's base).
+ */
+const SPAN: number = 30;
+
+function planHoseLine(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IHoseLine>,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanAuthoring.IAct {
   const p: IAutoMovieMotionHumanFirefight.IHoseLine = context.params;
-  const stand: hoseLineReaction.IStand = hoseLineReaction(
-    context.body.profile.mass,
-    p.sweeps,
-    context.tempo ?? 1,
-  );
-  const sweeps: number = stand.sweeps;
-  const clock: IAutoMovieMotionClock = stand.clock;
-  const lean: number = stand.lean;
-  const under: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
-    context,
-    clock.duration,
-  );
-  const base: IAutoMovieMotionHumanActionPlan = {
-    ...under,
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const posture: IAutoMovieMotionHumanPosture = under.posture(seconds);
-      const w: number = clock.envelope(
-        ["start", "ready"],
-        ["relax", "end"],
-        seconds,
-      );
-      const spine: readonly [number, number, number] = posture.joints.spine ?? [
-        0, 0, 0,
-      ];
-      return {
-        ...posture,
-        joints: {
-          ...posture.joints,
-          spine: [spine[0] + lean * w, spine[1], spine[2]],
-        },
-      };
-    },
+  const sweeps: number = p.sweeps ?? SWEEPS;
+  if (!(Number.isInteger(sweeps) && sweeps > 0))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "sweeps",
+      value: sweeps,
+      reason: "the stream sweeps a positive whole number of times",
+      fix: "give a whole count of sweeps, at least 1",
+    });
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "set", length: SET / 2, event: false },
+        { name: "open", length: SET / 2, event: false },
+        { name: "strokeStart", length: SWEEP * sweeps },
+        { name: "strokeEnd", length: SET },
+      ],
+    });
+  const lean: number =
+    (Math.atan(REACTION / 2 / (context.body.profile.mass * G)) * 180) /
+    Math.PI;
+  const work: IAutoMovieMotionFrameTarget =
+    p.target === undefined
+      ? { type: "site", entity: p.prop, site: p.grip }
+      : AutoMovieMotionHumanFrame.of(context, { target: p.target });
+  const leaning: IAutoMovieMotionHumanAuthoring.IPart =
+    AutoMovieMotionHumanTrunk.lean(context, {
+      phases,
+      toward: { type: "target", target: work },
+      angle: lean,
+      from: "start",
+      to: "end",
+      rise: SET,
+      fall: SET,
+    });
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      leaning,
+      ...(p.role === "nozzle"
+        ? nozzle(context, phases, sweeps)
+        : backup(context, phases)),
+    ],
+    decisive: "strokeStart",
   };
-  return p.role === "nozzle"
-    ? nozzle(context, p, clock, base, sweeps)
-    : hoseBackup(context, p, clock, base);
 }
 
 /*
- * The operator: the bail open by the free hand, the stream swept by the holding
- * wrist.
+ * The operator: the bail opened by the free hand, the stream swept by the
+ * holding arm.
  */
 function nozzle(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IHoseLine>,
-  p: IAutoMovieMotionHumanFirefight.IHoseLine,
-  clock: IAutoMovieMotionClock,
-  base: IAutoMovieMotionHumanActionPlan,
+  phases: IAutoMovieMotionHumanPhases<string>,
   sweeps: number,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanAuthoring.IPart[] {
+  const p: IAutoMovieMotionHumanFirefight.IHoseLine = context.params;
   if (p.target === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "target",
       value: "absent",
-      feasible: null,
       reason: "the nozzle operator aims the stream at a target",
       fix: "give the target the stream sweeps",
     });
   const side: AutoMovieHumanSide =
     context.entry.holds.left === p.prop ? "left" : "right";
-  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
-    context,
-    side,
-    p.prop,
-  );
-  const tip: IAutoMovieAffordance | undefined = held.affordances.find(
-    (a: IAutoMovieAffordance): boolean => a.id === "tip",
-  );
-  const bail: IAutoMovieAffordance | undefined = held.affordances.find(
-    (a: IAutoMovieAffordance): boolean => a.id === "bail",
-  );
-  if (tip === undefined || bail === undefined)
+  const free: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  // The target in the performer's own frame, swung half the span each way
+  // about the vertical through the performer: the sweep's two ends.
+  const root: IAutoMovieMotionFrameTarget = { type: "root" };
+  const fire: IAutoMovieVector3 = AutoMovieMotionHumanFrame.relative(context, {
+    target: AutoMovieMotionHumanFrame.of(context, { target: p.target }),
+    in: root,
+    seconds: 0,
+  }).position;
+  const end = (sign: number): IAutoMovieMotionFrameTarget => ({
+    type: "offset",
+    of: root,
+    transform: {
+      position: AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          (sign * SPAN) / 2,
+        ),
+        fire,
+      ),
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
+  });
+  return [
+    AutoMovieMotionHumanReach.arm(context, {
+      phases,
+      side,
+      stages: [
+        {
+          type: "stroke",
+          stroke: {
+            type: "aim",
+            effector: { type: "held", prop: p.prop, site: "tip" },
+            axis: { x: 0, y: 1, z: 0 },
+            between: [end(1), end(-1)],
+          },
+          count: sweeps,
+          at: "strokeStart",
+          until: "strokeEnd",
+        },
+      ],
+      back: "end",
+    }),
+    AutoMovieMotionHumanCustody.carry(context, {
+      phases,
+      prop: p.prop,
+      sides: [side],
+      from: "start",
+      to: "end",
+    }),
+    // The free hand takes the bail over the set's first half and swings it
+    // open, its declared travel, over the second, so the stream starts open.
+    AutoMovieMotionHumanGrip.drive(context, {
+      phases,
+      target: { type: "site", entity: p.prop, site: "bail" },
+      effector: { type: "hand", side: free, surface: "grip" },
+      mechanism: { type: "swing", angle: bailTravel(context, p.prop) },
+      at: "open",
+      until: "strokeStart",
+    }),
+  ];
+}
+
+/*
+ * The bail's declared opening, degrees; refuses `affordance` on `prop` for a
+ * line whose nozzle declares no bail with a travel.
+ */
+function bailTravel(
+  context: IAutoMovieMotionHumanActionContext,
+  prop: string,
+): number {
+  const travel: number | undefined = context
+    .prop(prop)
+    .prop.affordances?.find(
+      (a: IAutoMovieAffordance): boolean => a.id === "bail",
+    )?.travel;
+  if (travel === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "prop",
-      value: p.prop,
-      feasible: null,
-      reason: `${p.prop} declares no nozzle tip and bail`,
+      value: prop,
+      reason: `${prop} declares no nozzle bail with a travel`,
       fix: "hold a hose line whose nozzle declares `tip` and `bail`",
     });
-  const ready: number = clock.at("strokeStart");
-  const done: number = clock.at("strokeEnd");
-  const open: number = bail.travel ?? 0;
-  // The bail swings open as the stroke starts and stays open to its end.
-  const drives: IAutoMovieMotionPropDrive[] = [
-    {
-      prop: p.prop,
-      articulation: "bail",
-      from: 0,
-      to: 1,
-      travel: (seconds: number): number => {
-        const u: number = Math.min(
-          1,
-          Math.max(
-            0,
-            (seconds - (ready - hoseLineReaction.SET / 2)) /
-              (hoseLineReaction.SET / 2),
-          ),
-        );
-        const v: number = Math.min(
-          1,
-          Math.max(0, (seconds - done) / (hoseLineReaction.SET / 2)),
-        );
-        return open * (u * u * (3 - 2 * u)) * (1 - v * v * (3 - 2 * v));
-      },
-    },
-    // The line bends at the hold against the aim and the sweep, so the run
-    // behind the nozzle, and the backup's grip on it, keeps its place: the
-    // bend turns back the aim's heading and the sweep, and tips back its
-    // pitch, as the hold carries them in.
-    ...(held.affordances.some(
-      (a: IAutoMovieAffordance): boolean => a.id === "flexPitch",
-    )
-      ? [
-          {
-            prop: p.prop,
-            articulation: "flex",
-            from: 0,
-            to: 1,
-            travel: (seconds: number): number =>
-              -(heading * reached(seconds) + sweep(seconds)),
-          },
-          {
-            prop: p.prop,
-            articulation: "flexPitch",
-            from: 0,
-            to: 1,
-            travel: (seconds: number): number => tilt * reached(seconds),
-          },
-        ]
-      : []),
-  ];
-  const push: workHeldPush.IPush = workHeldPush(
-    context,
-    p.prop,
-    "bailTip",
-    side,
-    [{ articulation: "bail", to: open }],
+  return travel;
+}
+
+/*
+ * The backup: both hands on the line's grip, each on its half, without
+ * carrying it.
+ */
+function backup(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IHoseLine>,
+  phases: IAutoMovieMotionHumanPhases<string>,
+): IAutoMovieMotionHumanAuthoring.IPart[] {
+  const p: IAutoMovieMotionHumanFirefight.IHoseLine = context.params;
+  return (["left", "right"] as const).map(
+    (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart =>
+      AutoMovieMotionHumanGrip.on(context, {
+        phases,
+        target: { type: "site", entity: p.prop, site: p.grip },
+        side,
+        grip: "power",
+        // The two hands share the grip's length, each at the middle of its
+        // half.
+        along: side === "left" ? 0.25 : 0.75,
+        at: "strokeStart",
+        release: "strokeEnd",
+        back: "end",
+        take: false,
+      }),
   );
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(context.body, context.entry.pose);
-  const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
-  const frame: IAutoMovieRigidTransform = context
-    .prop(p.prop)
-    .frame(context.entry.seconds);
-  const outlet: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    frame.position,
-    AutoMovieEngineQuaternion.rotateVector(
-      frame.rotation,
-      tip.frame.translation,
-    ),
-  );
-  const stream: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(frame.rotation, tip.frame.rotation),
-    { x: 0, y: 1, z: 0 },
-  );
-  const at: IAutoMovieVector3 = context.aim(p.target, context.start).point;
-  const aimed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineMath.rotationBetween(
-        stream,
-        AutoMovieEngineVector3.subtract(at, outlet),
-      ),
-      hand.worldRotation,
-    ),
-  );
-  // The stream's heading off the aim at a second: side to side over the sweeps.
-  function sweep(seconds: number): number {
-    const u: number = Math.min(
-      1,
-      Math.max(0, (seconds - ready) / (done - ready)),
-    );
-    return (HoseLineData.SPAN / 2) * Math.sin(2 * Math.PI * sweeps * u);
-  }
-  // The aim's heading and pitch, degrees, as the line turns from its
-  // stream at entry to the target, and how far the hold has carried it in.
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(at, outlet),
-  );
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(stream);
-  const heading: number =
-    ((Math.atan2(toward.x, toward.z) - Math.atan2(along.x, along.z)) * 180) /
-    Math.PI;
-  const tilt: number =
-    ((Math.asin(Math.max(-1, Math.min(1, toward.y))) -
-      Math.asin(Math.max(-1, Math.min(1, along.y)))) *
-      180) /
-    Math.PI;
-  function reached(seconds: number): number {
-    return clock.envelope(["start", "ready"], ["relax", "end"], seconds);
-  }
-  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(context, held);
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    context.body,
-    context.entry.posture,
-    side,
-  );
-  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried({
-    body: context.body,
-    side,
-    from: 0,
-    to: clock.duration,
-    span: { start: 0, ready, relax: done, end: clock.duration },
-    // The whole clock is the law's own, lengthened by a slower tempo.
-    together: AutoMovieMotionHumanArm.together(
-      context.handover,
-      true,
-      context.tempo,
-    ),
-    rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
-    weight: (seconds: number): number =>
-      clock.envelope(["start", "ready"], ["relax", "end"], seconds),
-    goal: (
-      _posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IAutoMovieHumanLimbGoal => {
-      return {
-        point: hand.worldPosition,
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle(
-              { x: 0, y: 1, z: 0 },
-              sweep(seconds),
-            ),
-            aimed,
-          ),
-        ),
-        bend,
-      };
-    },
-  });
-  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base: {
-      ...base,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const posture: IAutoMovieMotionHumanPosture = base.posture(seconds);
-        return { ...posture, joints: { ...posture.joints, ...kept.fingers } };
-      },
-    },
-    clock,
-    primitives: [arm, push.arm(clock, drives)],
-    contact: "strokeStart",
-  });
-  return {
-    ...composed,
-    hands: [side, push.side],
-    contacts: [
-      ...composed.contacts,
-      motionHumanHeld.grip(held),
-      push.contact(clock),
-    ],
-    holds: [...(composed.holds ?? []), { ...kept, from: 1 }],
-    drives,
-  };
 }

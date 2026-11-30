@@ -478,6 +478,12 @@ export namespace IAutoMovieMotionHumanCustody {
     prop: string;
     /** The releasing hands. */
     sides: readonly AutoMovieHumanSide[];
+    /**
+     * The instant the releasing hands took the prop within the act, by an
+     * earlier launch's rebound (a dribble's next push), before `at`. They hold
+     * it as the action enters when absent.
+     */
+    from?: Instant;
     /** The release instant: custody ends and the flight begins. */
     at: Instant;
     /** Where the prop goes. */

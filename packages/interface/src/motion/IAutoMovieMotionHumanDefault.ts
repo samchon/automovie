@@ -37,6 +37,10 @@ export namespace IAutoMovieMotionHumanDefault {
    *   its feet land.
    * - `cover.*`: how far a peek's head crosses past a wall's end and how long
    *   it holds there.
+   * - `carry.ramp`, `carry.rolling`, `carry.boxWidth`, `carry.boxReach`,
+   *   `carry.hipAhead`: how long a carried load's hold grows in, a pushed
+   *   cart's rolling resistance, and where a box and a child on the hip are
+   *   held while a load is not yet a prop.
    * - `drive.*`: an operated part's press, turn, slide and swing.
    * - `step.*`, `balance.*`: a step's length, its first share, its foot
    *   clearance, a footwork step's share of the stance and its period, and the
@@ -100,6 +104,11 @@ export namespace IAutoMovieMotionHumanDefault {
     | "rope.stance"
     | "cover.exposure"
     | "cover.hold"
+    | "carry.ramp"
+    | "carry.rolling"
+    | "carry.boxWidth"
+    | "carry.boxReach"
+    | "carry.hipAhead"
     | "drive.press"
     | "drive.turn"
     | "drive.slide"
@@ -142,6 +151,7 @@ export namespace IAutoMovieMotionHumanDefault {
     | "press.hold"
     | "repeat.speed"
     | "ride.leanShare"
+    | "compress.limit"
     | "weapon.tail"
     | "weapon.dwell"
     | "strike.impactSpeed.arm"

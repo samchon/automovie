@@ -101,10 +101,12 @@ export namespace AutoMovieMotionHumanBalance {
    * `measure` and shift it with `keep`.
    *
    * The family's centre must move monotonically along `axis` as the share
-   * grows. The share is found by bisection on the centre's signed distance
-   * past `over` along `axis`, a fixed 40 halvings of [0, 1] (a share to
-   * 1e-12), each one posture solve, so the result is the same on every run.
-   * Skill and seed change nothing here.
+   * grows. The share is found on the centre's signed distance past `over`
+   * along `axis` by the Illinois variant of regula falsi (Dowell and Jarratt
+   * 1971), one posture solve per step, until the centre lies within 0.1 mm of
+   * the point along the axis or a fixed budget of 30 steps is spent; the
+   * result depends only on the family, so it is the same on every run. Skill
+   * and seed change nothing here.
    *
    * Refusals: `base` (axis `posture`) when the centre lies on one side of the
    * point at both ends of the family, so no member balances there; widen the
@@ -144,12 +146,31 @@ export namespace AutoMovieMotionHumanBalance {
         reason: `the centre of mass lies ${first > 0 ? "past" : "short of"} the point at both ends of the family`,
         fix: "widen the family or move the point between its ends",
       });
-    for (let i: number = 0; i < 40; ++i) {
-      const middle: number = (low + high) / 2;
-      if (past(middle) > 0 === last > 0) high = middle;
-      else low = middle;
+    // The Illinois variant of regula falsi (Dowell and Jarratt 1971): the
+    // centre moves smoothly along the family, so it converges superlinearly
+    // where bisection needs a solve per halved bracket. It stops at a tenth
+    // of a millimetre along the axis, or after a fixed budget, so the result
+    // depends only on the family.
+    let fLow: number = first;
+    let fHigh: number = last;
+    let side: number = 0;
+    let share: number = 0.5;
+    for (let i: number = 0; i < POISE_BUDGET; ++i) {
+      share = (low * fHigh - high * fLow) / (fHigh - fLow);
+      const value: number = past(share);
+      if (Math.abs(value) <= POISE_TOLERANCE) break;
+      if (value > 0 === fHigh > 0) {
+        high = share;
+        fHigh = value;
+        if (side === 1) fLow /= 2;
+        side = 1;
+      } else {
+        low = share;
+        fLow = value;
+        if (side === -1) fHigh /= 2;
+        side = -1;
+      }
     }
-    const share: number = (low + high) / 2;
     return { share, posture: props.posture(share) };
   }
 
@@ -427,6 +448,18 @@ const EMPTY: IAutoMovieMotionHumanAuthoring.IPart = {
   leans: [],
   attachments: [],
 };
+
+/*
+ * How far along its axis `poise` may leave the centre from the point, metres:
+ * a tenth of a millimetre, far below a displayed pixel at any framing.
+ */
+const POISE_TOLERANCE: number = 1e-4;
+
+/*
+ * The most posture solves `poise` spends after its two ends; the Illinois
+ * iteration reaches the tolerance in a handful on a smooth family.
+ */
+const POISE_BUDGET: number = 30;
 
 /*
  * One reading of a posture: the placed centre and soles, and their hull.

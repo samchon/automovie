@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { floorEntry } from "../../floor/internal/floorEntry";
+import { floorEntry } from "../../compose/floor/floorEntry";
 import { knockdown } from "../../reaction/internal/knockdown";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 

@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanGaze } from "../../../../../packages/motions/src/everyday/internal/HumanGaze";
-import { blendGazeJoint } from "../../../../../packages/motions/src/everyday/internal/blendGazeJoint";
+import { HumanGaze } from "../../../../../packages/motions/src/compose/internal/HumanGaze";
+import { blendGazeJoint } from "../../../../../packages/motions/src/compose/internal/blendGazeJoint";
 import { nclose } from "../../internal/nclose";
 
 namespace part_blend_gaze_joint {

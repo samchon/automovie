@@ -365,12 +365,12 @@ function travel(
   wait: number,
 ): IAct {
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "wait", length: wait, still: true, event: false },
-        { name: "walk", length, fixed: true },
-        { name: "rest", length: REST, still: true },
-      ],
-    });
+    phases: [
+      { name: "wait", length: wait, still: true, event: false },
+      { name: "walk", length, fixed: true },
+      { name: "rest", length: REST, still: true },
+    ],
+  });
   return {
     plan: AutoMovieMotionHumanBase.travel(context, {
       ...route,

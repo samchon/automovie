@@ -208,7 +208,7 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
     context,
     {
       phases,
-      target: { type: "site", site: "leftForearm" },
+      target: { type: "site", site: "forearmLeft" },
       side: "right",
       at: "contact",
       release: "release",
@@ -224,7 +224,7 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
           kind: "person",
           subject: context.subject,
           type: "region",
-          region: "leftForearm",
+          region: "forearmLeft",
         },
       ],
     ],
@@ -310,7 +310,7 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
     refusal(() =>
       AutoMovieMotionHumanGrip.on(context, {
         phases,
-        target: { type: "site", site: "leftForearm" },
+        target: { type: "site", site: "forearmLeft" },
         side: "right",
         at: "contact",
         take: true,

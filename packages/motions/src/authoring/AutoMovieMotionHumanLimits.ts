@@ -9,7 +9,8 @@ import type {
   IAutoMovieMotionHumanLimits,
 } from "@automovie/interface";
 
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 
 /**
  * The body's joint ranges, the one source every fit and every check reads, and
@@ -62,24 +63,81 @@ export namespace AutoMovieMotionHumanLimits {
   }
 
   /**
-   * Joint ranges narrowed over a window (a cast, a tight sleeve, an injury):
-   * every fit in the act measures against the narrowed ranges. Ranges only
-   * shrink.
+   * Joint ranges narrowed over a window (a cast, a tight sleeve, an injury).
    *
-   * Refuses with `parameter` (axis `joints.<bone>`) for a range that widens
-   * the body's own.
+   * The part carries one joint limit (`IAutoMovieMotionHumanAuthoring.ILimit`)
+   * over the window's seconds and writes no channel. `act` gathers it into the
+   * plan's `limits`, intersecting it with every other narrowing of the same
+   * joint that overlaps it in time. The posture resolver and the arm planner
+   * fit within the narrowed ranges while they fit, so a narrowing never breaks
+   * a contact by clamping after the fit. Ranges only shrink: each narrowed axis
+   * lies within the body's own (`of`), and a bone the body leaves free may be
+   * narrowed to any range. Skill and seed change nothing.
    *
    * @param context The occurrence's context.
    * @param props The phases, the narrowed ranges and the window.
    * @returns The part.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter`, when the window closes
+   *   before it opens (axis `to`), or an axis is narrowed to no range or past
+   *   the body's own range (axis `joints.<bone>.<axis>`, `feasible` the
+   *   body's range in degrees).
    */
   export function narrow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLimits.INarrow<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    return pendingAuthoringMember("AutoMovieMotionHumanLimits.narrow", "L39", [context, props]);
+    const from: number = props.phases.at(props.from);
+    const to: number = props.phases.at(props.to);
+    if (to < from)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "to",
+        value: props.to,
+        feasible: { kind: "range", minimum: from, maximum: null, unit: "s" },
+        reason: `the narrowing closes at ${to.toFixed(3)} s, before it opens at ${from.toFixed(3)} s`,
+        fix: "name a closing instant at or after the opening one",
+      });
+    const own: IAutoMovieMotionHumanLimits["joints"] = of(context).joints;
+    for (const [bone, joint] of Object.entries(props.joints) as [
+      AutoMovieHumanoidBone,
+      IAutoMovieMotionHumanLimits.IJoint,
+    ][])
+      for (const axis of AXES) {
+        const asked: IAutoMovieMotionHumanLimits.IRange = joint[axis];
+        const body: IAutoMovieMotionHumanLimits.IRange | undefined =
+          own[bone]?.[axis];
+        const empty: boolean = asked.minimum > asked.maximum;
+        if (
+          empty ||
+          (body !== undefined &&
+            (asked.minimum < body.minimum || asked.maximum > body.maximum))
+        )
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `joints.${bone}.${axis}`,
+            value: asked,
+            feasible: {
+              kind: "range",
+              minimum: body?.minimum ?? null,
+              maximum: body?.maximum ?? null,
+              unit: "degrees",
+            },
+            reason: empty
+              ? `${bone}'s ${axis} is narrowed to no range, ${asked.minimum} to ${asked.maximum} degrees`
+              : `${bone}'s ${axis} range ${asked.minimum} to ${asked.maximum} degrees widens the body's own ${body!.minimum} to ${body!.maximum}`,
+            fix: "narrow the axis to a range inside the body's own, its least angle first",
+          });
+      }
+    return AutoMovieMotionHumanAuthoring.part({
+      limits: [{ joints: props.joints, from, to }],
+    });
   }
 }
+
+/*
+ * The clinical axes a joint range has.
+ */
+const AXES = ["flexion", "abduction", "twist"] as const satisfies readonly (keyof IAutoMovieMotionHumanLimits.IJoint)[];
 
 /*
  * A bone's constraint: the rig's own, else the default humanoid table's, else

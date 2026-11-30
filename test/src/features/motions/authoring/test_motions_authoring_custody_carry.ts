@@ -206,7 +206,8 @@ export async function test_motions_authoring_custody_carry(): Promise<void> {
     "no goal untouched",
     entry.limbs.rightArm === undefined
       ? free.limbs.rightArm === undefined
-      : qclose(free.limbs.rightArm.rotation!, entry.limbs.rightArm.rotation!),
+      : free.limbs.rightArm !== undefined &&
+          qclose(free.limbs.rightArm.rotation!, entry.limbs.rightArm.rotation!),
   );
 
   TestValidator.error("left holds nothing", (): void => {

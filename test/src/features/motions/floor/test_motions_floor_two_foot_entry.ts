@@ -3,7 +3,7 @@ import {
 } from "@automovie/motions";
 import {
   floorEntry
-} from "../../../../../packages/motions/src/floor/internal/floorEntry";
+} from "../../../../../packages/motions/src/compose/floor/floorEntry";
 import { TestValidator } from "@nestia/e2e";
 
 /**

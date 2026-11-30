@@ -30,7 +30,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
 import { motionManner } from "../../compose/internal/motionManner";
-import { floorEntry } from "../../floor/internal/floorEntry";
+import { floorEntry } from "../../compose/floor/floorEntry";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanColliders } from "../../posture/internal/HumanColliders";

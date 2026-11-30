@@ -321,6 +321,36 @@ export namespace AutoMovieMotionHumanDefaults {
       "m",
       provisional("how far a trained quick peek's head crosses past a wall's end, one eye past the corner"),
     ),
+    "carry.ramp": entry(
+      "carry.ramp",
+      0.4,
+      "s",
+      provisional("how long a carried load's hold and the lean it needs take to grow in as a carry starts"),
+    ),
+    "carry.rolling": entry(
+      "carry.rolling",
+      0.02,
+      "",
+      provisional("the rolling resistance coefficient of a pushed cart or stroller on a level floor"),
+    ),
+    "carry.boxWidth": entry(
+      "carry.boxWidth",
+      0.8,
+      "",
+      provisional("a box carried in both hands, its width as a share of the shoulders' width, standing for the load's own size"),
+    ),
+    "carry.boxReach": entry(
+      "carry.boxReach",
+      1 / 3,
+      "",
+      provisional("how far before the hips a box carried in both hands is held, in arm lengths"),
+    ),
+    "carry.hipAhead": entry(
+      "carry.hipAhead",
+      0.2,
+      "",
+      provisional("how far before the hip joint a child carried on the hip sits, in arm lengths"),
+    ),
     "cover.hold": entry("cover.hold", 0.33, "s", {
       type: "cited",
       citation:
@@ -582,6 +612,11 @@ export namespace AutoMovieMotionHumanDefaults {
         "the fraction of the inverted-pendulum lean angle seated passengers and riders show under a carrier's longitudinal acceleration, measured by trunk inclination against acceleration in a moving vehicle or on a horse",
       ),
     ),
+    "compress.limit": entry("compress.limit", 1 / 3, "", {
+      type: "cited",
+      citation:
+        "AHA 2020 pediatric BLS (Topjian et al., Circulation 142:S469): compress at least one third of the anteroposterior chest diameter, the chest wall's yield as a share of the chest's depth",
+    }),
     "weapon.tail": entry(
       "weapon.tail",
       0.1,

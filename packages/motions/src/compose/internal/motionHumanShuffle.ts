@@ -162,6 +162,9 @@ export function motionHumanShuffle<Instant extends string>(
     left: [entry.left],
     right: [entry.right],
   };
+  // Each step's turning centre; a foot of a turning step that keeps the lead
+  // circles it on its way.
+  const centres: IAutoMovieVector3[] = [];
   for (let k: number = 0; k < count; ++k) {
     const left: IAutoMovieMotionHumanFoot.IPlacement = places.left[k]!;
     const right: IAutoMovieMotionHumanFoot.IPlacement = places.right[k]!;
@@ -169,6 +172,7 @@ export function motionHumanShuffle<Instant extends string>(
       props.pivot === undefined
         ? AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(left.ankle, right.ankle), 0.5)
         : HumanFoot.point(context.body, props.pivot, "ball", props.pivot === "left" ? left : right);
+    centres.push(centre);
     const mirrored: boolean = swap && k === count - 1;
     const facingK: IAutoMovieVector3 = heading(context.entry.posture.yaw + turn * k);
     for (const side of ["left", "right"] as const) {
@@ -216,7 +220,21 @@ export function motionHumanShuffle<Instant extends string>(
                 HumanFoot.heading(places[side][k]!.rotation) + turn * progress,
                 HumanFoot.pitch(places[side][k]!.rotation),
               )
-          : AutoMovieMotionHumanLeg.prepareArc(places[side][k]!, places[side][k + 1]!, rise),
+          : turn !== 0 && !(swap && k === count - 1)
+            ? (progress: number): IAutoMovieMotionHumanFoot.IPlacement => {
+                const s: number = Math.min(1, Math.max(0, progress));
+                const at: IAutoMovieMotionHumanFoot.IPlacement = turned(
+                  places[side][k]!,
+                  centres[k]!,
+                  turn * s,
+                  AutoMovieEngineVector3.scale(travel, s),
+                );
+                return {
+                  ankle: { ...at.ankle, y: at.ankle.y + 4 * rise * s * (1 - s) },
+                  rotation: at.rotation,
+                };
+              }
+            : AutoMovieMotionHumanLeg.prepareArc(places[side][k]!, places[side][k + 1]!, rise),
       );
     return (seconds: number): IAutoMovieMotionHumanFoot.IPlacement => {
       for (let k: number = 0; k < count; ++k) {

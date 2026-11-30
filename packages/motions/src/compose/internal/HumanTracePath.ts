@@ -202,54 +202,83 @@ export namespace HumanTracePath {
    * Parameter limit: The greatest rate and acceleration of each coordinate.
    * Parameter touch: The height within which a point lies on the surface,
    * metres.
-   * Returns: The timed path.
+   * Returns: The timed path, shared with every earlier call of the same
+   * points, limits and touch: the timing is pure, and a law sizes its phase
+   * by `length` before `along` times the same path again.
    */
   export function time(
     points: readonly IAutoMovieVector3[],
     limit: HumanKnotTiming.ILimit,
     touch: number,
   ): ITimed {
-    const on = (p: IAutoMovieVector3): boolean => Math.abs(p.y) <= touch;
-    const cuts: number[] = [0];
-    for (let k: number = 1; k + 1 < points.length; ++k)
-      if (on(points[k]!) && (!on(points[k - 1]!) || !on(points[k + 1]!)))
-        cuts.push(k);
-    cuts.push(points.length - 1);
-    const pieces: IPiece[] = [];
-    let clock: number = 0;
-    for (let i: number = 0; i + 1 < cuts.length; ++i) {
-      const knots: readonly IAutoMovieVector3[] = points.slice(
-        cuts[i]!,
-        cuts[i + 1]! + 1,
-      );
-      const course: prepareHumanKnotCourse.ICourse = prepareHumanKnotCourse(
-        knots.map((p) => ({ position: [p.x, p.y, p.z], dwell: 0 })),
-        {
-          kind: "optimal",
-          segments: knots.slice(1).map((): HumanKnotTiming.ILimit => limit),
-          precision: PRECISION,
-          overshoot: OVERSHOOT,
-        },
-      );
-      const duration: number = course.end - course.start;
-      pieces.push({ from: clock, to: clock + duration, course, surface: knots.every(on) });
-      clock += duration;
+    const key: string = JSON.stringify([points, limit.velocity, limit.acceleration, touch]);
+    const known: ITimed | undefined = TIMED.get(key);
+    if (known !== undefined) {
+      // Most recently used last, so the oldest entry is the one evicted.
+      TIMED.delete(key);
+      TIMED.set(key, known);
+      return known;
     }
-    return {
-      duration: clock,
-      surfaces: pieces
-        .filter((piece: IPiece): boolean => piece.surface)
-        .map((piece: IPiece): ISpan => ({ from: piece.from, to: piece.to })),
-      at: (seconds: number): IAutoMovieVector3 => {
-        let piece: IPiece = pieces[0]!;
-        for (const next of pieces) if (next.from <= seconds) piece = next;
-        const p: number[] = piece.course.position(
-          piece.course.start + seconds - piece.from,
-        );
-        return { x: p[0]!, y: p[1]!, z: p[2]! };
-      },
-    };
+    const timed: ITimed = timeOnce(points, limit, touch);
+    TIMED.set(key, timed);
+    if (TIMED.size > TIMED_CAPACITY)
+      TIMED.delete(TIMED.keys().next().value!);
+    return timed;
   }
+}
+
+/* The timings already computed, least recently used first. */
+const TIMED: Map<string, HumanTracePath.ITimed> = new Map();
+
+/* How many timings are kept: a production's distinct traced paths. */
+const TIMED_CAPACITY: number = 256;
+
+/* `HumanTracePath.time` without its memo. */
+function timeOnce(
+  points: readonly IAutoMovieVector3[],
+  limit: HumanKnotTiming.ILimit,
+  touch: number,
+): HumanTracePath.ITimed {
+  const on = (p: IAutoMovieVector3): boolean => Math.abs(p.y) <= touch;
+  const cuts: number[] = [0];
+  for (let k: number = 1; k + 1 < points.length; ++k)
+    if (on(points[k]!) && (!on(points[k - 1]!) || !on(points[k + 1]!)))
+      cuts.push(k);
+  cuts.push(points.length - 1);
+  const pieces: IPiece[] = [];
+  let clock: number = 0;
+  for (let i: number = 0; i + 1 < cuts.length; ++i) {
+    const knots: readonly IAutoMovieVector3[] = points.slice(
+      cuts[i]!,
+      cuts[i + 1]! + 1,
+    );
+    const course: prepareHumanKnotCourse.ICourse = prepareHumanKnotCourse(
+      knots.map((p) => ({ position: [p.x, p.y, p.z], dwell: 0 })),
+      {
+        kind: "optimal",
+        segments: knots.slice(1).map((): HumanKnotTiming.ILimit => limit),
+        precision: HumanTracePath.PRECISION,
+        overshoot: HumanTracePath.OVERSHOOT,
+      },
+    );
+    const duration: number = course.end - course.start;
+    pieces.push({ from: clock, to: clock + duration, course, surface: knots.every(on) });
+    clock += duration;
+  }
+  return {
+    duration: clock,
+    surfaces: pieces
+      .filter((piece: IPiece): boolean => piece.surface)
+      .map((piece: IPiece): HumanTracePath.ISpan => ({ from: piece.from, to: piece.to })),
+    at: (seconds: number): IAutoMovieVector3 => {
+      let piece: IPiece = pieces[0]!;
+      for (const next of pieces) if (next.from <= seconds) piece = next;
+      const p: number[] = piece.course.position(
+        piece.course.start + seconds - piece.from,
+      );
+      return { x: p[0]!, y: p[1]!, z: p[2]! };
+    },
+  };
 }
 
 /*

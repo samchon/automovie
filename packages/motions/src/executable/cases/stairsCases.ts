@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanClimbStairs,
   IAutoMovieMotionHumanClimbStairsFlight,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -9,7 +10,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { climbStairs } from "../../terrain/internal/climbStairs";
+import { climbStairsFlight } from "../../compose/stairs/climbStairsFlight";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -53,8 +54,21 @@ export function stairsCases(
             .node,
         );
       const segment = performance.segments("a")[0]!;
+      // The flight the climb planned on: its nosing distance is the default
+      // the plan reports when the parameters give none.
+      const start: number = Number(
+        segment.plan.defaults?.find(
+          (use: IAutoMovieMotionHumanDefault.IUse): boolean =>
+            use.key === "stairs.start",
+        )?.value ?? 0,
+      );
       const flight: IAutoMovieMotionHumanClimbStairsFlight.IFlight =
-        climbStairs.flight(who.body, segment.plan.posture(0), params);
+        climbStairsFlight.flight(
+          who.body,
+          segment.plan.posture(0),
+          params,
+          start,
+        );
       function planted(side: AutoMovieHumanSide, t: number): boolean {
         return segment.plan.contacts.some(
           (c) =>
@@ -93,7 +107,7 @@ export function stairsCases(
               socket: s.socket,
               y: s.point.y,
               z: local.z,
-              gap: s.point.y - climbStairs.surface(flight, local.z),
+              gap: s.point.y - climbStairsFlight.surface(flight, local.z),
             };
           });
           for (const g of gaps)
@@ -114,8 +128,8 @@ export function stairsCases(
               for (const edge of edges)
                 if (Math.abs(g.z - edge) <= 0.02) {
                   const top: number = Math.max(
-                    climbStairs.surface(flight, edge - 0.001),
-                    climbStairs.surface(flight, edge + 0.001),
+                    climbStairsFlight.surface(flight, edge - 0.001),
+                    climbStairsFlight.surface(flight, edge + 0.001),
                   );
                   const clear: number = g.y - top;
                   if (clear < nosing.value)

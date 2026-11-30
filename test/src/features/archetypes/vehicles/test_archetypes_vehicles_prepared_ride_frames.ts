@@ -20,7 +20,7 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios:
  *
- * 1. A wheelchair's fixed seat and rotating rims on shuffled seeks.
+ * 1. A wheelchair carried along a course: its seat and rims on shuffled seeks.
  * 2. A model-only callback is retained, while a narrow callback can avoid it; an
  *    unknown frame is refused.
  * 3. The Human prop adapter retains the projected selected travel.
@@ -45,8 +45,10 @@ export function test_archetypes_vehicles_prepared_ride_frames(): void {
     AutoMovieArchetypeWheelchair.create({
       kind: "selfPropelled",
     });
-  const wheeled: ReturnType<typeof AutoMovieArchetypeWheelchair.ride> =
-    AutoMovieArchetypeWheelchair.ride(chair, course);
+  const wheeled: AutoMovieArchetypeRide.IRide<
+    AutoMovieArchetypeWheelchair.Affordance,
+    AutoMovieArchetypeWheelchair.Dimension
+  > = AutoMovieArchetypeRide.along(chair, course);
   compare(wheeled, ["seat", "leftRim", "rightRim"]);
   let full: number = 0;
   const supplied: ReturnType<
