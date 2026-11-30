@@ -68,9 +68,6 @@ export namespace IAutoMovieMotionHumanTrace {
      */
     contact?: IAutoMovieMotionContactFreedom;
 
-    /** How far a pen-up segment lifts off the surface, metres; none when absent. */
-    lift?: number;
-
     /** The instant the effector starts along the path. */
     from: Instant;
 
@@ -84,5 +81,22 @@ export namespace IAutoMovieMotionHumanTrace {
     path: Path;
     /** Its frame. */
     frame: IAutoMovieMotionFrameTarget;
+  }
+
+  /** How long a path takes at a pace (`AutoMovieMotionHumanTrace.length`). */
+  export interface ILength {
+    /** The path. */
+    path: Path;
+    /**
+     * Its frame, read at the action's start for a circle's site radius and
+     * its `near` start.
+     */
+    frame: IAutoMovieMotionFrameTarget;
+    /**
+     * The pace along the path, metres per second, positive: the law's own
+     * cited pace, since a pen writing and a cloth wiping trace paths at
+     * speeds an order of magnitude apart.
+     */
+    speed: number;
   }
 }

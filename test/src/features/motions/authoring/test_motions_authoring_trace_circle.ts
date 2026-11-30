@@ -1,0 +1,117 @@
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { TestValidator } from "@nestia/e2e";
+
+import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanTrace } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrace";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
+
+/**
+ * A circle traced by `AutoMovieMotionHumanTrace.along` (a stir) stays on its
+ * rim and closes where it began, and starting `near` it begins at the rim's
+ * point nearest the performer.
+ *
+ * Scenarios, on a standing performer at the origin facing +Z and a 6 cm circle
+ * in a level frame 0.4 m ahead at waist height:
+ *
+ * 1. `start` with `near` lies on the rim at the point nearest the performer:
+ *    toward the entry root's horizontal direction from the centre.
+ * 2. Over a 2 s window, the palm's goal at eleven evenly spaced seconds lies
+ *    within 1.2 % of the radius from the rim (the sagitta of a 24-point
+ *    circle), in the frame's plane.
+ * 3. It ends where it began.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the near start, the rim, the plane and the closure.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds the part over a circle path, writes its primitive across the window and reads the palm goal's point.
+ * @evidence contracts/development/testing.md#independent-expectations The nearest rim point to the performer is the circle's centre plus the radius along the horizontal line to the performer's root; a curve through 24 rim points strays from the rim by at most the chord's sagitta, r(1 - cos(pi/24)), about 0.86 % of r.
+ */
+export async function test_motions_authoring_trace_circle(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const phases: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(
+    context,
+    {
+      phases: [
+        { name: "stir", length: 2, fixed: true },
+        { name: "after", length: 0.5, still: true },
+      ],
+    },
+  );
+  const centre: IAutoMovieVector3 = {
+    x: -0.15,
+    y: 0.55 * body.measure.stature,
+    z: 0.4,
+  };
+  const frame: IAutoMovieMotionFrameTarget = {
+    type: "world",
+    transform: { position: centre, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const radius: number = 0.06;
+  const start: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanTrace.start(context, {
+    path: { type: "circle", radius },
+    frame,
+  });
+  // The rim point nearest the performer, in the level frame: toward the
+  // entry root's horizontal direction from the centre.
+  const root: IAutoMovieVector3 = context.entry.posture.root;
+  const toward: number = Math.atan2(root.z - centre.z, root.x - centre.x);
+  TestValidator.predicate(
+    "a near circle starts at the rim point nearest the performer",
+    start.type === "offset" &&
+      vclose(start.transform.position, {
+        x: radius * Math.cos(toward),
+        y: 0,
+        z: radius * Math.sin(toward),
+      }),
+  );
+
+  const part: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanTrace.along(context, {
+    phases,
+    effector: { type: "hand", side: "right", surface: "palm" },
+    path: { type: "circle", radius },
+    frame,
+    from: "stir",
+    to: "after",
+  });
+  const primitive: IAutoMovieMotionHumanPrimitive = part.primitives[0]!;
+  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const before: IAutoMovieMotionHumanPrimitive.Reader = (): IAutoMovieMotionHumanPosture => entry;
+  primitive.prepare?.(before);
+  function palm(seconds: number): IAutoMovieVector3 {
+    const goal: IAutoMovieHumanLimbGoal = primitive.write(entry, seconds, before).limbs.rightArm!;
+    return AutoMovieEngineVector3.add(
+      goal.point,
+      AutoMovieEngineQuaternion.rotateVector(goal.rotation!, goal.contact!),
+    );
+  }
+  const from: number = phases.at("stir");
+  const to: number = phases.at("after");
+  let worst: number = 0;
+  let plane: number = 0;
+  for (let k: number = 0; k <= 10; ++k) {
+    const p: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      palm(from + ((to - from) * k) / 10),
+      centre,
+    );
+    worst = Math.max(worst, Math.abs(Math.hypot(p.x, p.z) - radius));
+    plane = Math.max(plane, Math.abs(p.y));
+  }
+  TestValidator.predicate(
+    "the palm stays on the rim within the 24-point sagitta, in the frame's plane",
+    worst <= 0.012 * radius && nclose(plane, 0),
+  );
+  TestValidator.predicate("the circle closes where it began", vclose(palm(from), palm(to)));
+}
