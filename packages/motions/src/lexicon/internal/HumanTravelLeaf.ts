@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTravelLeaf,
 } from "@automovie/interface";
@@ -145,9 +146,10 @@ export namespace HumanTravelLeaf {
             side,
             standing,
           });
+        const base: IAutoMovieMotionHumanActionPlan = walked ?? standing;
         return {
           phases,
-          base: walked ?? standing,
+          base,
           parts: [
             AutoMovieMotionHumanGrip.on(
               context,
@@ -158,6 +160,10 @@ export namespace HumanTravelLeaf {
                 from: "start",
                 at: "held",
                 take: false,
+                // The reach's recourse judges the handle on this base, as
+                // the reach check at prepare does.
+                beneath: (seconds: number): IAutoMovieMotionHumanPosture =>
+                  base.posture(seconds),
               },
               { fitDigits: true },
             ),

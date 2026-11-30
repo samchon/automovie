@@ -137,6 +137,13 @@ export namespace IAutoMovieMotionHumanGrip {
     /** The reach's allowed body recourse, or the reach defaults when absent. */
     recourse?: readonly IAutoMovieMotionHumanReach.Recourse[];
     /**
+     * The posture beneath the arm at an action second, the act's base as the
+     * law builds it before its parts, which the reach's recourse judges the
+     * grasp's reach on (`IAutoMovieMotionHumanReach.IArm.beneath`); the entry
+     * posture when absent.
+     */
+    beneath?: IAutoMovieMotionHumanReach.IArm["beneath"];
+    /**
      * What the closed hand may move freely on the site, in the closed hand's
      * frame, when the author states it (a hand sliding along a shaft, a rein or
      * a rope); the affordance's own (`AutoMovieMotionHumanGrip.freedom`) when

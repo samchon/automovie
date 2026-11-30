@@ -192,6 +192,9 @@ export namespace AutoMovieMotionHumanGrip {
    * - `freedom`: what the closed hand may turn or slide on the site, in the
    *   closed hand's frame; the affordance's own (`freedom`) when absent, and
    *   `fixed` on a body.
+   * - `beneath`: the act's base as the law builds it, which the reach's recourse
+   *   judges the grasp's reach on (`IAutoMovieMotionHumanReach.IArm.beneath`);
+   *   the entry posture when absent.
    * - `from`, the instant the arm leaves its entry (the action's start when
    *   absent); `at`, the instant the digits are closed on the site.
    * - `stages`: `AutoMovieMotionHumanReach.arm` stages in clock order. A stage
@@ -437,6 +440,7 @@ export namespace AutoMovieMotionHumanGrip {
         ...(props.back === undefined ? {} : { back: props.back }),
         ...(props.elbow === undefined ? {} : { elbow: props.elbow }),
         ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
+        ...(props.beneath === undefined ? {} : { beneath: props.beneath }),
       });
     const close: IAutoMovieMotionHumanAuthoring.IPart =
       AutoMovieMotionHumanHand.close(

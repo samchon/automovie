@@ -36,8 +36,10 @@ import { AutoMovieMotionHumanGripCandidates } from "./AutoMovieMotionHumanGripCa
  * palm's diagonal (`AutoMovieMotionHumanGripCandidates`); with a use, every
  * turn and the oblique tilts a use may need (`HumanGraspUse.AROUND`,
  * `OBLIQUE`), each also judged holding the tool presented on its use's line
- * (`HumanGraspUse.prepare`). An affordance its shape takes one way alone (no
- * symmetry, no tilt) is taken as declared, with no fit.
+ * (`HumanGraspUse.prepare`). A straight bar (a declared `length`) is taken
+ * from the end on the arm's own side, read from the entry posture
+ * (`AutoMovieMotionHumanGripCandidates.end`). An affordance its shape takes one
+ * way alone (no symmetry, no tilt) is taken so, with no fit.
  *
  * Refuses with `affordance` (axis `use`) when no grasp holds the use.
  */
@@ -63,6 +65,12 @@ export function motionHumanGripChoice(
       side: props.side,
       grip,
       symmetry: affordance?.symmetry ?? "none",
+      // A straight bar is taken from the end on the arm's own side, read from
+      // the posture the grasp is reached from (`AutoMovieMotionHumanGripCandidates.end`).
+      ...(affordance?.length === undefined
+        ? {}
+        : { length: affordance.length }),
+      posture: context.entry.posture,
     });
   const turns: readonly number[] =
     props.use === undefined ? family.turns : HumanGraspUse.AROUND;

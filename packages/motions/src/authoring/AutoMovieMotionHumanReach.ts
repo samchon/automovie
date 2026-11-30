@@ -1431,7 +1431,9 @@ function planArm(
 
 /*
  * The recourse of every goal stage beyond the arm's reach within its margin at
- * its arrival, climbing the ladder in order: a lean is listed for the act's one
+ * its arrival, on the posture beneath the arm there (IArm.beneath, the base
+ * the law builds first; the entry posture when absent), the posture the reach
+ * check at prepare reads, climbing the ladder in order: a lean is listed for the act's one
  * trunk solve, from the stage's reach to the upright instant (the arm's return,
  * or the action's end); a lowering is the least upright crouch
  * (`AutoMovieMotionHumanTrunk.crouch`) that sinks the shoulder within reach;
@@ -1478,6 +1480,12 @@ function recourse(
     });
   let ladder: readonly IAutoMovieMotionHumanReach.Recourse[] | undefined =
     props.recourse;
+  // The posture each goal's reach is judged on: the base beneath the arm at
+  // the goal's arrival when the law gives it, the posture the reach check at
+  // prepare reads (`judge`), so the two agree; the entry posture otherwise.
+  function beneath(seconds: number): IAutoMovieMotionHumanPosture {
+    return props.beneath?.(seconds) ?? context.entry.posture;
+  }
   let opened: number = course.start;
   let openedName: string = props.from ?? "start";
   const uprightName: string = props.upright ?? props.back ?? "end";
@@ -1616,6 +1624,7 @@ function recourse(
             : { margin: stage.goal.margin }),
         },
         uses,
+        props.beneath,
       );
       const reached: number = opened;
       const reachedName: string = openedName;
@@ -1637,8 +1646,16 @@ function recourse(
         props.side,
         stage.goal,
         at,
+        beneath(at),
       );
-      const gap: IGap = gapOf(context, props.side, stage.goal, at, reach.reach);
+      const gap: IGap = gapOf(
+        context,
+        props.side,
+        stage.goal,
+        at,
+        reach.reach,
+        beneath(at),
+      );
       for (const rung of ladder) {
         if (rung === "lean") {
           leans.push({
@@ -1813,9 +1830,10 @@ interface IRecruit {
 }
 
 /*
- * A goal's place against the shoulder at its arrival on the entry posture:
- * the shoulder, the hips' point the trunk turns about, the target and the
- * arm's reach within its margin, world metres.
+ * A goal's place against the shoulder at its arrival on the posture beneath
+ * (the law's base there, else the entry posture): the shoulder, the hips'
+ * point the trunk turns about, the target and the arm's reach within its
+ * margin, world metres.
  */
 interface IGap {
   shoulder: IAutoMovieVector3;
@@ -1830,19 +1848,17 @@ function gapOf(
   goal: IAutoMovieMotionHumanEffectorGoal,
   seconds: number,
   reach: number,
+  posture: IAutoMovieMotionHumanPosture,
 ): IGap {
   const target: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
     target: goal.target,
     seconds,
+    before: (): IAutoMovieMotionHumanPosture => posture,
   }).position;
   return {
-    shoulder: HumanReachCheck.check(
-      context.body,
-      context.entry.posture,
-      `${side}Arm`,
-      target,
-    ).root,
-    pivot: context.entry.posture.root,
+    shoulder: HumanReachCheck.check(context.body, posture, `${side}Arm`, target)
+      .root,
+    pivot: posture.root,
     target,
     reach,
   };
@@ -1933,26 +1949,24 @@ function mm(metres: number): string {
 }
 
 /*
- * Whether a goal's target lies above the arm's shoulder on the entry posture.
+ * Whether a goal's target lies above the arm's shoulder on the posture beneath
+ * (the law's base at the goal's arrival, else the entry posture).
  */
 function targetAboveShoulder(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   goal: IAutoMovieMotionHumanEffectorGoal,
   seconds: number,
+  posture: IAutoMovieMotionHumanPosture,
 ): boolean {
   const target: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
     target: goal.target,
     seconds,
+    before: (): IAutoMovieMotionHumanPosture => posture,
   }).position;
   return (
     target.y >
-    HumanReachCheck.check(
-      context.body,
-      context.entry.posture,
-      `${side}Arm`,
-      target,
-    ).root.y
+    HumanReachCheck.check(context.body, posture, `${side}Arm`, target).root.y
   );
 }
 

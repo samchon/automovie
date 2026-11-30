@@ -2,9 +2,9 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
-import type { IAutoMovieMotionHumanArmCarry } from "./IAutoMovieMotionHumanArmCarry";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionGoal } from "./IAutoMovieMotionGoal";
+import type { IAutoMovieMotionHumanArmCarry } from "./IAutoMovieMotionHumanArmCarry";
 import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
 import type { IAutoMovieMotionHumanClearance } from "./IAutoMovieMotionHumanClearance";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
@@ -41,8 +41,8 @@ export namespace IAutoMovieMotionHumanReach {
   /**
    * How a body is recruited when a goal lies beyond the limb, tried in order
    * (`lower`: stoop or squat; `lean`: the trunk; `turn`: the trunk about the
-   * vertical; `step`: one adjustment step). The same union as the defaults
-   * key `reach.recourse`.
+   * vertical; `step`: one adjustment step). The same union as the defaults key
+   * `reach.recourse`.
    */
   export type Recourse = IAutoMovieMotionHumanDefault.Recourse;
 
@@ -71,9 +71,10 @@ export namespace IAutoMovieMotionHumanReach {
   }
 
   /**
-   * The elbow at the height nearest the wrist's, the forearm held level and
-   * the elbow out to the arm's side, as a sculler draws the handles past the
-   * trunk (Nolte, Rowing Faster, 2nd ed., 2011; `AutoMovieMotionHumanBend.forearmLevel`).
+   * The elbow at the height nearest the wrist's, the forearm held level and the
+   * elbow out to the arm's side, as a sculler draws the handles past the trunk
+   * (Nolte, Rowing Faster, 2nd ed., 2011;
+   * `AutoMovieMotionHumanBend.forearmLevel`).
    */
   export interface IForearmLevel {
     type: "forearmLevel";
@@ -93,14 +94,18 @@ export namespace IAutoMovieMotionHumanReach {
     target: IAutoMovieMotionFrameTarget;
   }
 
-  /** One stage of a limb's trajectory: a goal held, a stroke repeated, or a path traced. */
-  export type Stage<Instant extends string = IAutoMovieMotionHumanPhases.Instant> =
-    | IGoalStage<Instant>
-    | IStrokeStage<Instant>
-    | ITraceStage<Instant>;
+  /**
+   * One stage of a limb's trajectory: a goal held, a stroke repeated, or a path
+   * traced.
+   */
+  export type Stage<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > = IGoalStage<Instant> | IStrokeStage<Instant> | ITraceStage<Instant>;
 
   /** A goal reached at an instant and held until another. */
-  export interface IGoalStage<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IGoalStage<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     type: "goal";
     /** The goal. */
     goal: IAutoMovieMotionHumanEffectorGoal;
@@ -111,7 +116,9 @@ export namespace IAutoMovieMotionHumanReach {
   }
 
   /** A stroke repeated between two instants, joined to the stages around it. */
-  export interface IStrokeStage<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IStrokeStage<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     type: "stroke";
     /** The stroke. */
     stroke: IAutoMovieMotionHumanRepeat.Stroke;
@@ -126,26 +133,32 @@ export namespace IAutoMovieMotionHumanReach {
     /** A prefix naming each cycle's decisive point; no events when absent. */
     events?: string;
     /**
-     * The amplitude's shape over the cycles: `sine2` scales cycle n by
-     * sin²(π(n + ½)/count); `flat` when absent.
+     * The amplitude's shape over the cycles: `sine2` scales cycle n by sin²(π(n
+     *
+     * - ½)/count); `flat` when absent.
      */
     envelope?: "flat" | "sine2";
   }
 
   /** A path traced between two instants, joined to the stages around it. */
-  export interface ITraceStage<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface ITraceStage<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     type: "trace";
     /** The path. */
     path: IAutoMovieMotionHumanTrace.Path;
-    /** The point that traces; the preceding goal stage's effector when absent (a fingertip, a held baton's tip). */
+    /**
+     * The point that traces; the preceding goal stage's effector when absent (a
+     * fingertip, a held baton's tip).
+     */
     effector?: IAutoMovieMotionHumanEffector;
     /** The frame in which the path is laid out. */
     frame: IAutoMovieMotionFrameTarget;
     /**
-     * How the effector faces the frame, as for a goal. `contact` opposes
-     * their normals. `frame` makes them coincide. If the stage inherits the
-     * preceding goal's effector, it also inherits that goal's alignment;
-     * otherwise it defaults to `frame`.
+     * How the effector faces the frame, as for a goal. `contact` opposes their
+     * normals. `frame` makes them coincide. If the stage inherits the preceding
+     * goal's effector, it also inherits that goal's alignment; otherwise it
+     * defaults to `frame`.
      */
     align?: IAutoMovieMotionHumanEffectorGoal["align"];
     /** The contact held while tracing; none for free space. */
@@ -161,22 +174,33 @@ export namespace IAutoMovieMotionHumanReach {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IArm<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IArm<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The arm. */
     side: AutoMovieHumanSide;
     /** The stages in clock order; at least one. */
     stages: readonly Stage<Instant>[];
-    /** The instant the arm leaves the entry posture; the action's start when absent. */
+    /**
+     * The instant the arm leaves the entry posture; the action's start when
+     * absent.
+     */
     from?: Instant;
-    /** The instant the arm is back at rest; it stays at the last stage when absent. */
+    /**
+     * The instant the arm is back at rest; it stays at the last stage when
+     * absent.
+     */
     back?: Instant;
     /** The elbow's bend; the side the entry pose bends to when absent. */
     elbow?: Elbow;
     /** The recruitment ladder; the defaults key `reach.recourse` when absent. */
     recourse?: readonly Recourse[];
-    /** The instant the recruited body is back on its base; it stays recruited when absent. */
+    /**
+     * The instant the recruited body is back on its base; it stays recruited
+     * when absent.
+     */
     upright?: Instant;
     /** The hand shape held along the trajectory; relaxed when absent. */
     shape?: IAutoMovieMotionHumanHand.Shape;
@@ -187,12 +211,21 @@ export namespace IAutoMovieMotionHumanReach {
     keep?: IKeep;
     /**
      * The arm's segments that lie on another bone of the performer over the
-     * hold, where the touch is the pose rather than a collision: crossed
-     * arms' forearm over the other forearm (`{ part: "lowerArm", on:
-     * "leftLowerArm" }`), a self-hug's forearm across the chest. The arm
-     * keeps clear of every other bone. None when absent.
+     * hold, where the touch is the pose rather than a collision: crossed arms'
+     * forearm over the other forearm (`{ part: "lowerArm", on: "leftLowerArm"
+     * }`), a self-hug's forearm across the chest. The arm keeps clear of every
+     * other bone. None when absent.
      */
     rests?: readonly IAutoMovieMotionHumanArmCarry.ICarryRest[];
+    /**
+     * The posture beneath the arm at an action second, seconds since the
+     * action's start: the act's base as the law builds it before its parts
+     * (`AutoMovieMotionHumanBase.stand`'s plan, a walk's), read at each goal's
+     * arrival. The recourse ladder judges reach on it, so it reads the same
+     * posture as the reach check at prepare, which a quiet stand's sway or a
+     * walk moves away from the entry. The entry posture when absent.
+     */
+    beneath?: (seconds: number) => IAutoMovieMotionHumanPosture;
   }
 
   /**
@@ -220,18 +253,24 @@ export namespace IAutoMovieMotionHumanReach {
   }
 
   /**
-   * A leg moved through its stages (a kick, a step onto a rung, a knee to a pad).
+   * A leg moved through its stages (a kick, a step onto a rung, a knee to a
+   * pad).
    *
    * @template Instant The instants the phases name.
    */
-  export interface ILeg<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface ILeg<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The leg. */
     side: AutoMovieHumanSide;
     /** The stages in clock order; at least one. */
     stages: readonly Stage<Instant>[];
-    /** The instant the leg leaves the entry posture; the action's start when absent. */
+    /**
+     * The instant the leg leaves the entry posture; the action's start when
+     * absent.
+     */
     from?: Instant;
     /** The instant the leg is back; it stays at the last stage when absent. */
     back?: Instant;
@@ -240,11 +279,14 @@ export namespace IAutoMovieMotionHumanReach {
   }
 
   /**
-   * A strike at speed: a goal met with a boundary velocity and followed through.
+   * A strike at speed: a goal met with a boundary velocity and followed
+   * through.
    *
    * @template Instant The instants the phases name.
    */
-  export interface IStrike<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IStrike<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The striking limb. */
@@ -253,18 +295,24 @@ export namespace IAutoMovieMotionHumanReach {
     side: AutoMovieHumanSide;
     /** The goal struck. */
     goal: IAutoMovieMotionHumanEffectorGoal;
-    /** What sets the speed at contact: a stated speed, or a released prop's launch. */
+    /**
+     * What sets the speed at contact: a stated speed, or a released prop's
+     * launch.
+     */
     drive: Drive;
     /**
      * The contact speed as a share of the strike's peak speed, in (0, 1]: a
-     * measured strike lands past its peak (0.78 for a lead straight punch,
-     * the defaults key `strike.impactSpeed`; 0.55 for a roundhouse kick). The
+     * measured strike lands past its peak (0.78 for a lead straight punch, the
+     * defaults key `strike.impactSpeed`; 0.55 for a roundhouse kick). The
      * effector then runs one minimum-jerk unit peaking at `speed / impact`
      * before `at` and meeting the contact where its speed has fallen to that
      * share. When absent, the speed peaks at the contact.
      */
     impact?: number;
-    /** The direction through the contact, a unit vector in the goal's target frame. */
+    /**
+     * The direction through the contact, a unit vector in the goal's target
+     * frame.
+     */
     through: IAutoMovieVector3;
     /** How far the effector follows through past the contact, metres. */
     follow: number;
@@ -325,7 +373,9 @@ export namespace IAutoMovieMotionHumanReach {
    *
    * @template Instant The instants the phases name.
    */
-  export interface IRedirect<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IRedirect<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The limb. */
@@ -336,7 +386,10 @@ export namespace IAutoMovieMotionHumanReach {
     target: IAutoMovieMotionFrameTarget;
     /** The instant the correction starts. */
     at: Instant;
-    /** The correction's duration, seconds; the aimed time over the change when absent. */
+    /**
+     * The correction's duration, seconds; the aimed time over the change when
+     * absent.
+     */
     time?: number;
   }
 
@@ -350,7 +403,10 @@ export namespace IAutoMovieMotionHumanReach {
     target: IAutoMovieMotionFrameTarget;
     /** The second, since the action's start. */
     seconds: number;
-    /** The effector whose travel is measured; the hand's palm (or the foot's sole) when absent. */
+    /**
+     * The effector whose travel is measured; the hand's palm (or the foot's
+     * sole) when absent.
+     */
     effector?: IAutoMovieMotionHumanEffector;
     /** The margin judged; the defaults key `reach.margin` when absent. */
     margin?: IAutoMovieMotionGoal.Margin;
@@ -364,22 +420,33 @@ export namespace IAutoMovieMotionHumanReach {
     reach: number;
     /** `reach - distance`, metres; negative beyond reach. */
     slack: number;
-    /** The trunk lean that would close a negative slack, degrees; 0 within reach. */
+    /**
+     * The trunk lean that would close a negative slack, degrees; 0 within
+     * reach.
+     */
     lean: number;
-    /** The step that would close it, metres; 0 within reach or when a lean suffices. */
+    /**
+     * The step that would close it, metres; 0 within reach or when a lean
+     * suffices.
+     */
     step: number;
 
-    /** The effector's straight-line travel from where the entry posture holds it to the target, metres: the reach of an aimed approach. */
+    /**
+     * The effector's straight-line travel from where the entry posture holds it
+     * to the target, metres: the reach of an aimed approach.
+     */
     travel: number;
   }
 
   /**
-   * Both arms moved through their stages together, where one arm's goal may
-   * lie on the other arm (crossed arms, a hand on the other elbow).
+   * Both arms moved through their stages together, where one arm's goal may lie
+   * on the other arm (crossed arms, a hand on the other elbow).
    *
    * @template Instant The instants the phases name.
    */
-  export interface IBoth<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IBoth<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The left arm; its `side` must be `left`. */
     left: IArm<Instant>;
     /** The right arm; its `side` must be `right`. */
@@ -390,7 +457,10 @@ export namespace IAutoMovieMotionHumanReach {
   export interface ISide {
     /** The goal; its effector's surface is kept, its side is the one chosen. */
     goal: IAutoMovieMotionHumanEffectorGoal;
-    /** The second the target is read at, since the action's start; 0 when absent. */
+    /**
+     * The second the target is read at, since the action's start; 0 when
+     * absent.
+     */
     seconds?: number;
   }
 
