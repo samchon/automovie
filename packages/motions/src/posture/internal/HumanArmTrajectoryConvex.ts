@@ -197,8 +197,8 @@ export namespace HumanArmTrajectoryConvex {
               });
           }
         }
-        // Swept probes, axis spheres and collider probes alike, as the
-        // iterate's reading found them (`HumanArmTrajectorySweep`): each
+        // Swept collider probes, as the iterate's reading found them
+        // (`HumanArmTrajectorySweep.links`): each
         // frame step's, both its ends already in the shape's frame at this
         // waypoint, each end's gradient carried back by its own turn.
         for (const sweep of at.swept[a]![k] ?? []) {

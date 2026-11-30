@@ -26,13 +26,18 @@ import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
  * and the task points) are read at every waypoint. The clearance is read at the
  * read waypoints (`contact`, an optimiser's knots, or every waypoint), each
  * pair at the waypoint (`HumanArmTrajectoryPairs.deepest`), and over each
- * interval to the next read waypoint every probe's course through every frame
- * between, each frame step its own sweep (`HumanArmTrajectorySweep`: the axis
- * spheres as capsules, the collider probes under their parts' cast hulls,
- * TrajOpt's hulls of consecutive poses): a reading that admits the trajectory
- * there admits it at every instant between, so no finer reading follows
- * (trajopt reads its timesteps and the casts between them, each subdivided cast
- * its own contact, and nothing finer).
+ * interval to the next read waypoint every collider probe's course through every
+ * frame between, each frame step its own sweep (`HumanArmTrajectorySweep.links`:
+ * the collider probes under their parts' cast hulls, TrajOpt's hulls of
+ * consecutive poses): a reading that admits the trajectory there admits it at
+ * every instant between, so no finer reading follows (trajopt reads its
+ * timesteps and the casts between them, each subdivided cast its own contact,
+ * and nothing finer). The course between waypoints is read with the waypoints'
+ * own collision model, the arm's colliders, as TrajOpt's continuous term casts
+ * the same active links' geometry its discrete term reads
+ * (`CastCollisionEvaluator`, tesseract-robotics/trajopt
+ * trajopt/src/collision_terms.cpp lines 976-1000 and 1050-1136 at commit
+ * 23335de0a6828163cebdd165dd440403a96d2dd7, Apache-2.0).
  *
  * A reading of an iterate that differs from an earlier one's only at some
  * waypoints (`kept`: a laid course's detour round, or an optimiser's trial that
@@ -258,8 +263,7 @@ export function HumanArmTrajectoryEvaluate(
             `probe ${p} moves ${(step / dt / 1000).toFixed(2)} m/s at ${times[k]!.toFixed(3)} s`,
         );
       }
-      // The axis spheres and the collider probes swept from a read waypoint
-      // to the next.
+      // The collider probes swept from a read waypoint to the next.
       const next: number = following[k]!;
       const sweeps: HumanArmTrajectorySweep.ISwept[] =
         c.still || !reads(k) || next < 0
@@ -272,14 +276,7 @@ export function HumanArmTrajectoryEvaluate(
                   k,
                   next,
                 );
-                return HumanArmTrajectorySweep.links(
-                  c,
-                  a,
-                  k,
-                  placed[a]!,
-                  near,
-                  HumanArmTrajectorySweep(c, a, k, placed[a]![k]!, near),
-                );
+                return HumanArmTrajectorySweep.links(c, a, k, placed[a]!, near);
               })();
       swept[a]![k] = sweeps;
       for (const sweep of sweeps) {
@@ -393,7 +390,7 @@ export function HumanArmTrajectoryEvaluate(
             turned > T.TURN
           ) {
             const lever: number =
-              ((1000 * c.setups[a]!.body.measure.hand) * Math.PI) / 180;
+              (1000 * c.setups[a]!.body.measure.hand * Math.PI) / 180;
             note(
               lever * turned,
               "site",

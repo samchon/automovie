@@ -33,8 +33,8 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * contact on its site's disc and each declared effector point within its
  * physical displacement bound; every collider probe of the arm (the tangle
  * audit's corners) no deeper in any shape than its allowance at every waypoint,
- * and the arm's axis spheres swept between two waypoints no deeper (the
- * sphere's motion is a capsule, TrajOpt's continuous check); two arms' probes
+ * and swept between two waypoints no deeper (its parts' cast hulls, TrajOpt's
+ * continuous check on the same colliders); two arms' probes
  * as clear of each other; the elbow's, wrist's and fingertips' speed within the
  * audit's travel bound; and, hard, the joints' ranges. The hand's contact is a
  * unilateral contact on its site: its place along the surface is within the
@@ -432,9 +432,8 @@ export namespace HumanArmTrajectoryModel {
     lifts: (HumanArmSurfaceLift.IReading | undefined)[][];
     /*
      * Each arm's probes' sweeps over each interval, by its first waypoint: the
-     * axis spheres' (`HumanArmTrajectorySweep.of`) and the collider probes'
-     * (`HumanArmTrajectorySweep.links`), as the reading found them; none for a
-     * still configuration.
+     * collider probes' (`HumanArmTrajectorySweep.links`), as the reading found
+     * them; none for a still configuration.
      */
     swept: HumanArmTrajectorySweep.ISwept[][][];
     /*

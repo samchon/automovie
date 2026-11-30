@@ -110,9 +110,7 @@ export function HumanArmTrajectoryAllowances(
   // holds lays its forearm over the gripped hand, as a two-handed pistol
   // grab's redirecting forearm lies over the gun hand. An own collider's
   // corner keeps the tangle audit's reference depth in that segment; an
-  // external collider has no own-body reference. An axis sphere keeps the
-  // depth the arm resting at the waypoint has
-  // (`HumanArmTrajectoryWaypoint.IWaypoint.placed`).
+  // external collider has no own-body reference.
   function give(still: boolean): number {
     return still ? 0 : T.DEPTH;
   }
@@ -145,11 +143,10 @@ export function HumanArmTrajectoryAllowances(
   );
 
   // Each probe against each shape of its frame, by `probe * shapes +
-  // shape`. An axis sphere's depth is read from the arm resting there; a
-  // shape outside the arm's reachable set (`HumanArmShapes.reachable`, taken
-  // from that same resting arm) stands at least the pairs' reach beyond
-  // every probe's sphere, so its exact distance exceeds the probe's radius
-  // and its depth is zero without a distance query.
+  // shape`. Only the collider probes are read against the shapes (the
+  // pairs and their sweeps, `HumanArmTrajectoryPairs.deepest`,
+  // `HumanArmTrajectorySweep.links`); an axis sphere's entry keeps the skin
+  // and no reader asks for it.
   const allowedTable: Float64Array[][] = points.map(
     (point: W.IWaypoint, k: number): Float64Array[] =>
       point.frames.map(
@@ -162,8 +159,6 @@ export function HumanArmTrajectoryAllowances(
           const out: Float64Array = new Float64Array(
             segments.length * shapes,
           ).fill(-skin);
-          const reachable: Uint8Array = new Uint8Array(shapes);
-          for (const i of point.reachable[a]!) reachable[i] = 1;
           const readDeclared: boolean = anyRests && sites[a]![k] !== undefined;
           frame.shapes.forEach(
             (
@@ -182,26 +177,17 @@ export function HumanArmTrajectoryAllowances(
                   ? forearmRests
                   : allSkin;
               const body: boolean = s.part >= 0 && s.part < model.parts.length;
-              // External corners have no reference depth. Without a rest,
-              // only reachable spheres can differ from their initial skin.
-              const limit: number =
-                body || kept !== allSkin
-                  ? segments.length
-                  : reachable[shape]
-                    ? G.SURFACE
-                    : 0;
-              for (let probe: number = 0; probe < limit; ++probe) {
-                const slack: number = kept[segments[probe]!]!;
-                let v: number;
-                if (probe >= G.SURFACE)
-                  v = (body ? -corner(frame, probe, s.part) : 0) - slack;
-                else if (reachable[shape]!) {
-                  const [p, r]: readonly [IAutoMovieVector3, number] =
-                    point.placed[a]!.probes[probe]!;
-                  v = Math.min(0, S.gap(frame, shape, p, p) - r) - slack;
-                } else v = -slack;
-                out[probe * shapes + shape] = v;
-              }
+              // External corners have no reference depth: without a rest,
+              // their collider probes keep the initial skin.
+              if (!body && kept === allSkin) return;
+              for (
+                let probe: number = G.SURFACE;
+                probe < segments.length;
+                ++probe
+              )
+                out[probe * shapes + shape] =
+                  (body ? -corner(frame, probe, s.part) : 0) -
+                  kept[segments[probe]!]!;
             },
           );
           return out;
@@ -242,26 +228,16 @@ export function HumanArmTrajectoryAllowances(
                       give(declared(a, k, own, s.bone)),
                     )
                   : allSkin;
-              for (let probe: number = 0; probe < segments.length; ++probe) {
+              // Only the collider probes are read against the other arm
+              // (`HumanArmTrajectoryOverlap.crossing`).
+              for (
+                let probe: number = G.SURFACE;
+                probe < segments.length;
+                ++probe
+              ) {
                 const slack: number = kept[segments[probe]!]!;
-                let v: number;
-                if (probe >= G.SURFACE)
-                  v = -corner(frame, probe, s.part) - slack;
-                else {
-                  const [p, r]: readonly [IAutoMovieVector3, number] =
-                    point.placed[a]!.probes[probe]!;
-                  v =
-                    Math.min(
-                      0,
-                      AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-                        s.pose,
-                        s.shape,
-                        p,
-                        p,
-                      ) - r,
-                    ) - slack;
-                }
-                out[probe * theirs.length + shape] = v;
+                out[probe * theirs.length + shape] =
+                  -corner(frame, probe, s.part) - slack;
               }
             },
           );

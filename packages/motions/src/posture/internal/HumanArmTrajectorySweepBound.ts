@@ -10,47 +10,14 @@ import type { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 
 /*
- * The motion bounds the arm's sweeps (`HumanArmTrajectorySweep`) certify frame
- * steps by, prepared once per course: conservative advancement (Mirtich 1996,
+ * The motion bound the arm's sweeps (`HumanArmTrajectorySweep.links`) certify
+ * frame steps by, prepared once per course: conservative advancement (Mirtich 1996,
  * "Impulse-based Dynamic Simulation of Rigid Body Systems", PhD thesis, UC
  * Berkeley, ch. 3) leaves a step unread while what the sweep reads there can
  * have moved less than the clearance a step already read showed, and these
  * bounds give that movement in closed form (`AutoMovieEngineMotionBound`).
  */
 export namespace HumanArmTrajectorySweepBound {
-  /*
-   * The bound on a probe's course over an interval, prepared once
-   * (`AutoMovieEngineMotionBound.prepare`): its chord lengths per frame step over the
-   * steps' seconds from the interval's first waypoint, the chords being the
-   * course `HumanArmTrajectorySweep.of` reads. None where the course has no
-   * step.
-   * Parameter c: The context, whose waypoint seconds time the steps.
-   * Parameter k: The interval's first waypoint.
-   * Parameter frames: The course's waypoints, from `k`, in course order.
-   * Parameter course: The probe's places at those waypoints, carried into the
-   * shape's frame at `k`, world metres.
-   * Returns: The bound in metres over seconds from `k`, or none.
-   */
-  export function chords(
-    c: ChordClock,
-    k: number,
-    frames: readonly number[],
-    course: readonly IAutoMovieVector3[],
-  ): AutoMovieEngineMotionBound.IPrepared | undefined {
-    const along: number[] = frames.map((g: number): number =>
-      Math.abs(c.times[g]! - c.times[k]!),
-    );
-    const speeds: number[] = [];
-    for (let i: number = 0; i + 1 < along.length; ++i)
-      speeds.push(
-        AutoMovieEngineVector3.distance(course[i]!, course[i + 1]!) /
-          (along[i + 1]! - along[i]!),
-      );
-    return speeds.length === 0
-      ? undefined
-      : AutoMovieEngineMotionBound.prepare(along, speeds);
-  }
-
   /*
    * The bound on a part's casts over an interval, prepared once
    * (`AutoMovieEngineMotionBound.prepare`): per frame step, the farthest any point of
@@ -110,8 +77,3 @@ export namespace HumanArmTrajectorySweepBound {
       : AutoMovieEngineMotionBound.prepare(along, speeds);
   }
 }
-
-/*
- * The frame times needed to bound a probe's chord travel.
- */
-type ChordClock = Pick<M.IContext, "times">;

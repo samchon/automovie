@@ -156,7 +156,10 @@ export function HumanArmTrajectoryContactCircle(
   // stood at by the site's free turns (`HumanContactFreedom.held`).
   for (const hand of site.rotation === undefined
     ? [before.hand]
-    : [before.hand, HumanContactFreedom.held(site.rotation, site.freedom, before.hand)])
+    : [
+        before.hand,
+        HumanContactFreedom.held(site.rotation, site.freedom, before.hand),
+      ])
     add(
       setup.rest.hand.translation,
       AutoMovieEngineVector3.subtract(
@@ -300,8 +303,10 @@ export function HumanArmTrajectoryContactCircle(
     if (
       site.freedom !== undefined &&
       site.rotation !== undefined &&
-      P.angle(chain.hand, HumanContactFreedom.held(site.rotation, site.freedom, chain.hand)) >
-        T.TURN
+      P.angle(
+        chain.hand,
+        HumanContactFreedom.held(site.rotation, site.freedom, chain.hand),
+      ) > T.TURN
     )
       return undefined;
     const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
@@ -340,14 +345,18 @@ export function HumanArmTrajectoryContactCircle(
       if (rejectsPair(pair.short)) return undefined;
     for (const pair of P.embedded(c, a, k, placed, refuses).values())
       if (rejectsPair(pair.short)) return undefined;
-    // One frame step, read as its chord, as the frame grid reads it.
-    if (start !== undefined && end !== undefined)
-      for (const sweep of HumanArmTrajectorySweep(c, a, interval, start, {
+    // One frame step, its colliders' cast, as the frame grid reads it.
+    if (start !== undefined && end !== undefined) {
+      const step: IAutoMovieMotionHumanArmGeometry.IPlaced[] = [];
+      step[interval] = start;
+      step[interval + 1] = end;
+      for (const sweep of HumanArmTrajectorySweep.links(c, a, interval, step, {
         at: interval + 1,
         placed: end,
         path: [{ at: interval + 1, placed: end }],
       }))
         if (1000 * (sweep.lower - sweep.clear) > M.TOLERANCE) return undefined;
+    }
     return q;
   }
   if (from === undefined) {
@@ -445,7 +454,12 @@ export namespace HumanArmTrajectoryContactCircle {
       c.frames[a]![k]!,
       q,
     ).hand;
-    return P.angle(hand, HumanContactFreedom.held(site.rotation, site.freedom, hand)) <= T.TURN;
+    return (
+      P.angle(
+        hand,
+        HumanContactFreedom.held(site.rotation, site.freedom, hand),
+      ) <= T.TURN
+    );
   }
 }
 
