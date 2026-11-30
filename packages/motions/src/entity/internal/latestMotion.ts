@@ -1,6 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-
-/* Find the latest movement begun by this second on an ordered clock. */
+/* Find the latest movement begun by this second, with ties going to the last. */
 export function latestMotion<Motion extends { start: number }>(
   motions: readonly Motion[],
   seconds: number,
@@ -9,12 +7,15 @@ export function latestMotion<Motion extends { start: number }>(
   if (first === undefined || seconds < first.start) return undefined;
   const last: Motion = motions[motions.length - 1]!;
   if (seconds >= last.start) return last;
-  return motions[
-    AutoMovieEngineKeyframeSearch.segment(
-      motions.length,
-      (index: number): number => motions[index]!.start,
-      seconds,
-      "next",
-    )
-  ];
+
+  // Narrow the ordered time bracket as in Godot Animation::_find. Keep exact
+  // matches in the begun side so a later track at the same second can win.
+  let begun: number = 0;
+  let ahead: number = motions.length - 1;
+  while (ahead - begun > 1) {
+    const middle: number = begun + Math.floor((ahead - begun) / 2);
+    if (seconds >= motions[middle]!.start) begun = middle;
+    else ahead = middle;
+  }
+  return motions[begun];
 }

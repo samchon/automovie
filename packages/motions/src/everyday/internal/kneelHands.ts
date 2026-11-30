@@ -25,31 +25,38 @@ import type { kneelPhaseTable } from "./kneelPhaseTable";
 export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
   const { context, body, clock, phases, next, duration }: kneelHands.IScope =
     scope;
-  // The hands come onto the thighs while the hips lower and leave them as
-  // the body starts to rise.
+  // A half kneel can reach the raised thigh as the first knee lands. With
+  // neither thigh raised, the upright trunk cannot reach the distal site.
+  // Land half a hand length below the hip instead, after both thighs settle.
   const firstUp: kneelPhaseTable.IPhase | undefined = next;
+  const half: boolean = (context.params.kind ?? "one") === "one";
+  const contact: string = half ? phases[2]!.name : "settled";
+  const segmentShare: number | undefined = half
+    ? undefined
+    : Math.min(1, body.measure.hand / (2 * body.measure.thigh));
   const handDown: ReturnType<typeof motionClock.prepare> = motionClock.prepare(
     clock,
     "lowering",
-    phases[2]!.name,
+    contact,
   );
   const handUp: ReturnType<typeof motionClock.prepare> | undefined =
     firstUp === undefined
       ? undefined
       : motionClock.prepare(clock, firstUp.name, "end");
-  function lowered(seconds: number): number {
-    return (
-      handDown.progress(seconds) *
-      (handUp === undefined ? 1 : 1 - handUp.progress(seconds))
-    );
-  }
   const armEnd: number = firstUp === undefined ? clock.at("settled") : duration;
   const armSpan: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: clock.at("lowering"),
-    ready: clock.at(phases[2]!.name),
+    ready: clock.at(contact),
     relax: firstUp === undefined ? armEnd : clock.at(firstUp.name),
     end: armEnd,
   };
+  function lowered(seconds: number): number {
+    // A held key needs no interpolation, as in Godot Animation::_interpolate
+    // (scene/resources/animation.cpp), where a stopped transition reads its key.
+    if (seconds < armSpan.ready) return handDown.progress(seconds);
+    if (handUp === undefined || seconds <= armSpan.relax) return 1;
+    return 1 - handUp.progress(seconds);
+  }
   const arms: IAutoMovieMotionHumanArmPlanned.ITogether =
     AutoMovieMotionHumanArm.together(context.handover, true, context.tempo);
   function hand(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
@@ -61,6 +68,9 @@ export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
       lowered,
       armSpan,
       arms,
+      true,
+      "surface",
+      segmentShare,
     );
   }
 

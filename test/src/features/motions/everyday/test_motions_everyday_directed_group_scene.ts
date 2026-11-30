@@ -59,15 +59,21 @@ export async function test_motions_everyday_directed_group_scene(): Promise<void
   const worker = actor("worker", -0.32, 0, 0);
   const visitor = actor("visitor", 0.23, 1.1, 180);
   const observer = actor("observer", -1.13, 1.05, 180);
+  // The left hand takes a round grip on its own side of the carton.
   const carton = AutoMovieMotionHumanObject.prop(
     "carton",
-    AutoMovieArchetypeBox.create({ width: 0.43, height: 0.33, depth: 0.36 }),
-    { at: point(-0.32, 0.73, 0.37), yaw: 0 },
+    AutoMovieArchetypeBox.create({
+      width: 0.43,
+      height: 0.33,
+      depth: 0.36,
+      sideHandles: true,
+    }),
+    { at: point(-0.32, 0.8, 0.45), yaw: 0 },
   );
   const subject = AutoMovieMotionHumanChain.subject;
   const composition = subject(worker.subject)
     .stand({ hold: 0.4 })
-    .pickUp({ prop: "carton", handle: "right", hand: "left" }, "acquire")
+    .pickUp({ prop: "carton", handle: "left", hand: "left" }, "acquire")
     .walk({ to: point(-0.32, 0, 0.65) }, "carry")
     .stand({ hold: 0.4 })
     .with(subject(visitor.subject).stand({ hold: 5, sway: 0 }))
@@ -122,7 +128,9 @@ export async function test_motions_everyday_directed_group_scene(): Promise<void
             to: finish,
           },
         ],
-        random: AutoMovieEngineRandom.createRandom(seed),
+        random: AutoMovieEngineRandom.createRandom(
+          AutoMovieEngineRandom.deriveSeed(seed, worker.subject, "dialogue"),
+        ),
         eyes: 1.6,
       }).map((request) => ({ ...request, with: "head" as const })),
     );

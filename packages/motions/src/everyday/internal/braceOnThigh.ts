@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
@@ -42,6 +43,8 @@ import { palmSagitta } from "./palmSagitta";
  * Parameter apart: Whether the grouped arms remain on their own sides.
  * Parameter normal: `up` presses the palm straight down (the place's +Y world
  * up), `surface` lays it on the skin.
+ * Parameter segmentShare: Position from hip to knee for a different contact
+ * on the front of the thigh. Absent uses the usual `aboveKnee` site.
  * Returns: The primitive, on the arm's channel.
  */
 export function braceOnThigh(
@@ -54,9 +57,15 @@ export function braceOnThigh(
   group?: IAutoMovieMotionHumanArmPlanned.ITogether,
   apart: boolean = true,
   normal: "surface" | "up" = "surface",
+  segmentShare?: number,
 ): IAutoMovieMotionHumanPrimitive {
   const body = context.body;
-  const brace: braceOnThigh.Read = braceOnThigh.palm(context, side, normal);
+  const brace: braceOnThigh.Read = braceOnThigh.palm(
+    context,
+    side,
+    normal,
+    segmentShare,
+  );
   const goal: ReturnType<
     typeof AutoMovieMotionHumanArmTarget.prepareSurfaceGoal
   > = AutoMovieMotionHumanArmTarget.prepareSurfaceGoal(
@@ -127,12 +136,14 @@ export namespace braceOnThigh {
    * Parameter context: The action's context.
    * Parameter side: The hand and thigh.
    * Parameter normal: The place's normal: the skin's, or world up.
+   * Parameter segmentShare: The prepared alternative site on the thigh.
    * Returns: The reader.
    */
   export function palm(
     context: IAutoMovieMotionHumanActionContext,
     side: AutoMovieHumanSide,
     normal: "surface" | "up",
+    segmentShare?: number,
   ): Read {
     const body = context.body;
     const hand: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
@@ -161,11 +172,20 @@ export namespace braceOnThigh {
           "flat",
         )(hand.normal),
       ) + palmSagitta(body);
+    const target: IAutoMovieMotionFrameTarget =
+      segmentShare === undefined
+        ? { type: "place", name: "aboveKnee", side, normal }
+        : {
+            type: "segment",
+            link: `${side}UpperLeg`,
+            share: segmentShare,
+            face: "front",
+          };
     return (posture, seconds) => {
       const place: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
         context,
         {
-          target: { type: "place", name: "aboveKnee", side, normal },
+          target,
           seconds,
           before: () => posture,
         },

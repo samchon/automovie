@@ -257,6 +257,18 @@ export function motionActionContext<P extends object>(
 
 /** The options of {@link motionActionContext}. */
 export namespace motionActionContext {
+  /** Resolve one isolated plan posture to the pose and bones it displays. */
+  export function display(
+    body: IAutoMovieMotionHumanBody,
+    posture: IAutoMovieMotionHumanPosture,
+  ): {
+    pose: IAutoMoviePose;
+    bones: ReturnType<typeof poseBones>;
+  } {
+    const pose: IAutoMoviePose = resolveHumanPosture(body, posture);
+    return { pose, bones: poseBones(body, pose) };
+  }
+
   /**
    * The context of an action entered where a plan ends: its last posture, on
    * the base it declares (standing when it declares none).

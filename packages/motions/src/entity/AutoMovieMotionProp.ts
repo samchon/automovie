@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionProp,
 } from "@automovie/interface";
 
+import { latestMotion } from "./internal/latestMotion";
 import { monotoneInverse } from "./internal/monotoneInverse";
 
 /**
@@ -29,13 +30,14 @@ export namespace AutoMovieMotionProp {
   /**
    * Plan an entity's own joint movements.
    *
-   * A link's value is its latest-begun track's profile at the second, and its
-   * first track's first value before that; a link with no track is absent from
-   * the pose. Each pendulum track publishes a `swing:<link>` cycle at its exact
-   * period. A track's `launch` value is published as `launch:<link>` at the
-   * first second the profile reaches it: within its move, or within its first
-   * half swing for a pendulum. The plan runs from the earliest track's start to
-   * the latest's end, infinite when a closer or pendulum never settles.
+   * A link's value is its latest-begun track's profile at the second, with ties
+   * going to the last authored track. It holds the first track's first value
+   * before any track begins. A link with no track is absent from the pose. Each
+   * pendulum track publishes a `swing:<link>` cycle at its exact period. A
+   * track's `launch` value is published as `launch:<link>` at the first second
+   * the profile reaches it: within its move, or within its first half swing for
+   * a pendulum. The plan runs from the earliest track's start to the latest's
+   * end, infinite when a closer or pendulum never settles.
    *
    * @param props The entity, its placement and its tracks. Before planning, the
    *   rig admits every pose the tracks reach: no joint past its limit, no
@@ -118,7 +120,7 @@ export namespace AutoMovieMotionProp {
             fix: "begin each track at the value the one before it ends at",
           };
       }
-      list.push({ plan, profile: track.profile });
+      list.push({ start: plan.start, plan, profile: track.profile });
       byLink.set(track.link, list);
       if (track.profile.type === "pendulum")
         cycles.push(
@@ -143,10 +145,8 @@ export namespace AutoMovieMotionProp {
     function travelsAt(seconds: number): Partial<Record<Link, number>> {
       const travels: Partial<Record<Link, number>> = {};
       for (const [link, list] of byLink) {
-        let chosen: IAutoMovieMotionProfile.IPlan = list[0]!.plan;
-        for (const entry of list)
-          if (seconds >= entry.plan.start) chosen = entry.plan;
-        travels[link] = chosen.at(seconds).value;
+        const chosen: IPlanned = latestMotion(list, seconds) ?? list[0]!;
+        travels[link] = chosen.plan.at(seconds).value;
       }
       return travels;
     }
@@ -226,6 +226,7 @@ export namespace AutoMovieMotionProp {
 
 /* One planned track and the profile it plans. */
 interface IPlanned {
+  start: number;
   plan: IAutoMovieMotionProfile.IPlan;
   profile: IAutoMovieMotionProfile;
 }

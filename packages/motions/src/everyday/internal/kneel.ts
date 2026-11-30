@@ -17,11 +17,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
+import { stand } from "../../compose/locomotion/stand";
 import { prepareDryKneeSupport } from "../../floor/internal/prepareDryKneeSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
@@ -58,7 +58,8 @@ import { prepareKneelPhases } from "./prepareKneelPhases";
  * Biomech 27:233) give the four kneeling postures. The hands rest on the thighs
  * as the body settles; on one knee only the raised leg's hand does, since the
  * kneeling thigh stands upright with its knee on the floor, and the other arm
- * hangs.
+ * hangs. When both knees bear, the hands come onto the thighs near the hips
+ * after the second knee has landed and the pelvis has settled.
  *
  * Each phase moves on minimum-jerk progress; its length is provisional, scaled
  * by the square root of the hip height (Alexander 1984) and by the manner's
@@ -427,7 +428,10 @@ export namespace kneel {
       primitives: [
         kneelBody,
         ...(kind === "one"
-          ? [hand(k === "left" ? "right" : "left"), open(k === "left" ? "right" : "left")]
+          ? [
+              hand(k === "left" ? "right" : "left"),
+              open(k === "left" ? "right" : "left"),
+            ]
           : [hand("left"), hand("right"), open("left"), open("right")]),
       ],
     });

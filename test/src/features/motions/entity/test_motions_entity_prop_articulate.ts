@@ -30,7 +30,8 @@ import { vclose } from "../../internal/vclose";
  *
  * 1. A door opened by hand on the minimum-jerk profile to 90 degrees, then
  *    released onto its closer, reads `to + (from − to)(1 + ω τ) e^(−ω τ)` with
- *    `ω = 2π f` after the release.
+ *    `ω = 2π f` after the release. The first track supplies the pose before it
+ *    starts. The last-authored track supplies the pose at a shared start.
  * 2. The leaf's collider, read through the rig's forward kinematics at the planned
  *    pose, sits half the leaf's width from the hinge at the door's angle about
  *    `+Y`: `(d cos θ, 1, −d sin θ)`.
@@ -56,9 +57,17 @@ export function test_motions_entity_prop_articulate(): void {
     start: 1,
     end: 2.5,
   };
+  const held: number = 90 + 1e-8;
+  const stop: IAutoMovieMotionProfile.IBraked = {
+    type: "braked",
+    from: 90,
+    to: 90,
+    start: 3,
+    rate: 1,
+  };
   const closing: IAutoMovieMotionProfile = {
     type: "damped",
-    from: 90,
+    from: held,
     to: 0,
     start: 4,
     frequency: 0.8,
@@ -68,6 +77,9 @@ export function test_motions_entity_prop_articulate(): void {
     placement: fixtureEntities.ORIGIN,
     tracks: [
       { link: "leaf", profile: opening },
+      { link: "leaf", profile: stop },
+      // The accepted join tolerance lets the pose distinguish these stops.
+      { link: "leaf", profile: { ...stop, from: held, to: held } },
       { link: "leaf", profile: closing },
     ],
   });
@@ -75,16 +87,18 @@ export function test_motions_entity_prop_articulate(): void {
   // 1. The closer's closed form.
   const omega: number = 2 * Math.PI * 0.8;
   for (const tau of [0, 0.3, 1, 2.5]) {
-    const expected: number = 90 * (1 + omega * tau) * Math.exp(-omega * tau);
+    const expected: number = held * (1 + omega * tau) * Math.exp(-omega * tau);
     TestValidator.predicate(
       `closer after ${tau} s`,
       nclose(door.pose(4 + tau).travels.leaf!, expected, 1e-9),
     );
   }
   TestValidator.equals(
-    "held open between tracks",
-    door.pose(3).travels.leaf,
-    90,
+    "the first track holds before opening and the last coincident stop owns its exact start",
+    [0.5, 3 - 1e-12, 3, 3.5].map(
+      (seconds: number): number | undefined => door.pose(seconds).travels.leaf,
+    ),
+    [0, 90, held, held],
   );
   TestValidator.equals("a closer never settles", door.to, Infinity);
 

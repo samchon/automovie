@@ -1,6 +1,6 @@
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
  * Kneeling from standing: on one knee (half kneel), on both knees upright, or
@@ -21,7 +21,9 @@ import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalanc
  * back and its knee lands beside the first, and for sitting back the hips turn
  * about the knees toward the heels until the knees flex `kneelKeys.SIT`
  * degrees. Pollard, Porter and Redfern (2011, J Appl Biomech 27:233) give the
- * four kneeling postures. The hands rest on the thighs as the body settles.
+ * four kneeling postures. In a half kneel, the raised thigh supports its hand
+ * just above the knee. With both knees down, each palm settles on the front of
+ * its thigh half a hand length below the hip.
  *
  * Each phase moves on minimum-jerk progress; its length is provisional, scaled
  * by the square root of the hip height (Alexander 1984) and by the manner's
