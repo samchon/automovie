@@ -34,7 +34,7 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_motions_legged_refusals(): void {
   const base: IAutoMovieMotionLegged.IProps<
-    AutoMovieArchetypeEquineGait.Gait,
+    AutoMovieArchetypeQuadrupedGait.Gait,
     string
   > = {
     table: AutoMovieArchetypeEquineGait.TABLE,
@@ -112,9 +112,7 @@ export function test_motions_legged_refusals(): void {
     "a cue for a gait the table lacks",
     {
       ...base,
-      cues: [
-        { from: 0, to: 1, gait: "tolt" as AutoMovieArchetypeEquineGait.Gait },
-      ],
+      cues: [{ from: 0, to: 1, gait: "tolt" }],
     },
     "cues[0].gait",
   );
@@ -143,7 +141,7 @@ export function test_motions_legged_refusals(): void {
 function axis(
   title: string,
   props: IAutoMovieMotionLegged.IProps<
-    AutoMovieArchetypeEquineGait.Gait,
+    AutoMovieArchetypeQuadrupedGait.Gait,
     string
   >,
   expected: string,

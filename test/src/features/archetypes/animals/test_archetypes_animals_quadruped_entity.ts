@@ -64,7 +64,7 @@ export function test_archetypes_animals_quadruped_entity(): void {
   TestValidator.predicate(
     "a dog stands on four paws",
     AutoMovieArchetypeQuadrupedEntity.of(
-      AutoMovieArchetypeDog.create({}, 1),
+      AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE }, 1),
     ).effectors.every((e: IAutoMovieEffector): boolean => e.kind === "paw"),
   );
 
