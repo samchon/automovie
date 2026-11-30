@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
-import { run } from "../../gait/internal/run";
-import { walk } from "../../gait/internal/walk";
+import { run } from "../../compose/locomotion/run";
+import { walk } from "../../compose/locomotion/walk";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";

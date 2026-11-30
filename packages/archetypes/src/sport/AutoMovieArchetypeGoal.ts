@@ -96,6 +96,8 @@ export namespace AutoMovieArchetypeGoal {
    * - `leftPost`, `rightPost`: the upright posts on `+X` and `-X` of a football
    *   goal, a volleyball or a tennis net, bars.
    * - `rim`, `board`: a basketball ring's front, a bar, and the backboard's face.
+   * - `rimLeft`, `rimRight`: a basketball ring's bars 45 degrees round from its
+   *   front on `+X` and `-X`.
    * - `rimOpening`: a basketball ring's circular opening, `+Y` up at the ring's
    *   centre.
    * - `top`: a net's top as a ledge along `X`: a volleyball net's whole top, a
@@ -107,6 +109,8 @@ export namespace AutoMovieArchetypeGoal {
     | "leftPost"
     | "rightPost"
     | "rim"
+    | "rimLeft"
+    | "rimRight"
     | "rimOpening"
     | "board"
     | "top";

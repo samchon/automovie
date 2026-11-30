@@ -9,13 +9,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../../../packages/motions/src/actions/internal/stand";
+import { stand } from "../../../../packages/motions/src/compose/locomotion/stand";
 import { motionActionContext } from "./motionActionContext";
 import { syntheticHumanPlan } from "./synthetic/syntheticHumanPlan";
 
 /**
  * A typed synthetic context for one performer of a cast whose members each
- * stand still at their own floor point facing +Z: every other member is a
+ * stand still at their own floor point and heading: every other member is a
  * partner holding its quiet stance, and the meeting solves a coupling kind
  * (`AutoMovieMotionHumanBearing.couple`) as the performance would, recording
  * each solve, so a unit test can plan any role of a body borne on others
@@ -36,7 +36,7 @@ export function motionCoupleContext<P extends object>(
   params: P = {} as P,
 ): IAutoMovieMotionHumanActionContext<P> {
   const standing = (who: string): IAutoMovieMotionHumanPosture =>
-    stand.posture(cast[who]!.body, cast[who]!.at, 0);
+    stand.posture(cast[who]!.body, cast[who]!.at, cast[who]!.yaw ?? 0);
   return motionActionContext(cast[subject]!.body, params, {
     subject,
     at: cast[subject]!.at,
@@ -83,7 +83,10 @@ export namespace motionCoupleContext {
     /** Its body. */
     body: IAutoMovieMotionHumanBody;
 
-    /** The floor point it stands at, facing +Z, world metres. */
+    /** The floor point it stands at, world metres. */
     at: IAutoMovieVector3;
+
+    /** Its heading about +Y, degrees; facing +Z when absent. */
+    yaw?: number;
   }
 }

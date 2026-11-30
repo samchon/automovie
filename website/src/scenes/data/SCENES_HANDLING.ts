@@ -1,7 +1,7 @@
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, counter, object, person, scene, to }: typeof SceneBuild =
+const { act, at, counter, object, person, scene, to }: typeof SceneBuild =
   SceneBuild;
 
 /** The lower end of the call button's travel band, in metres. */
@@ -32,6 +32,13 @@ function point(x: number, y: number, z: number): SceneBuild.PointTarget {
     frame: "world",
   };
 }
+
+/** The recycling basket's opening, where the lobbed bottles land. */
+const BASKET: SceneBuild.PropTarget = {
+  kind: "prop",
+  subject: "basket",
+  point: "inside",
+};
 
 /** Everyday handling with reachable supports, controls, grips and receptacles. */
 export const SCENES_HANDLING: readonly IScene[] = [
@@ -66,22 +73,51 @@ export const SCENES_HANDLING: readonly IScene[] = [
       id: "typing-at-the-counter",
       title: "Typing at the counter",
       summary:
-        "A receptionist types a guest's check-in, looking up to nod between entries.",
+        "A guest walks up to the front desk; the receptionist greets him, types his check-in, looks up to confirm with a nod, and points him to the lifts.",
       setting: "work",
-      roles: { rec: "receptionist" },
+      roles: { rec: "receptionist", gst: "guest" },
       needs: [],
     },
     "typing-at-the-counter",
+    // The guest stands at the desk's end, as a traveller at a left-luggage
+    // counter does, within the receptionist's social distance (Hall: 1.2 to
+    // 3.7 m); every look and nod of hers answers him. The typing is
+    // `type`'s two-finger typing, which waits on touch typing (S3-G25).
     [
       person("rec", "f1", 0, 0, 0, [
         act("type", { prop: "keyboard", text: "good morning" }),
-        act("look", { target: point(0.3, 1.6, 1.6), cue: "seen", duration: 1 }),
+        act("look", { target: at("gst", "face"), cue: "seen", duration: 1 }),
         act("gestureNod", { count: 1 }),
         act("type", { prop: "keyboard", text: "checking in mr lee" }),
-        act("look", { target: point(0.3, 1.6, 1.6), duration: 0.8 }),
-        act("gestureNod", { count: 1 }),
+        // He stands at the desk's end, beside her, so each look up at him is
+        // drawn by him.
+        act("look", { target: at("gst", "face"), cue: "seen", duration: 0.8 }),
+        act("gesturePalmsUp", { hold: 0.3 }),
         act("type", { prop: "keyboard", text: "room twelve" }),
-        act("okSign"),
+        act("look", { target: at("gst", "face"), cue: "seen", duration: 0.6 }),
+        act("pointAt", {
+          target: { ...point(-2, 1.4, 1.5), normal: { x: 1, y: 0, z: 0 } },
+          hand: "right",
+        }),
+        act("gestureNod", { count: 1 }),
+      ]),
+      person("gst", "m1", -2.6, -1.2, 60, [
+        act("walk", { to: to(-0.75, -0.02), face: 90 }),
+        act("holdOn", {
+          target: point(-0.5, SceneBuild.COUNTER_TOP, 0.4, { x: 0, y: 1, z: 0 }),
+          hand: "left",
+        }),
+        act("look", { target: at("rec", "face"), cue: "seen", duration: 2 }),
+        act("gestureNod", { count: 1 }),
+        act("stand", { hold: 3 }),
+        // Her point draws his look over his shoulder to the lifts.
+        act("look", {
+          target: point(-2, 1.4, 1.5),
+          cue: "signal",
+          duration: 0.8,
+        }),
+        act("gestureNod", { count: 1 }),
+        act("walk", { to: to(-2.4, 1.5) }),
       ]),
     ],
     [
@@ -140,7 +176,11 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("gestureWave", { hand: "left", count: 1 }),
       ]),
     ],
-    counter("counter", "mug", "createDrinkware", "mug", 0, 0),
+    [
+      ...counter("counter", "mug", "createDrinkware", "mug", 0, 0),
+      // The window she looks out of, its glass toward her.
+      object("window", "createWindow", "casement", 2.9, -0.6, 270),
+    ],
   ),
   scene(
     {
@@ -286,24 +326,29 @@ export const SCENES_HANDLING: readonly IScene[] = [
       id: "sorting-recycling",
       title: "Sorting recycling",
       summary:
-        "A volunteer tosses two bottles from a counter into a basket, one with each hand.",
+        "A volunteer lobs two bottles from a counter into a basket, underarm, one with each hand.",
       setting: "everyday",
       roles: { volunteer: "volunteer" },
       needs: [],
     },
     "sorting-recycling",
+    // A basket a metre off and below the hip takes a lob from below with a
+    // short arc (`underarm`); an overarm hurl would throw past it.
     [
       person("volunteer", "f1", 0, 0, 0, [
         act("pickUp", { prop: "bottle", handle: "body" }),
-        act("hurlBottle", {
+        act("look", { target: BASKET, duration: 0.6 }),
+        act("throwObject", {
           prop: "bottle",
-          target: { kind: "prop", subject: "basket", point: "inside" },
+          style: "underarm",
+          target: BASKET,
         }),
         act("pickUp", { prop: "bottle2", handle: "body", hand: "left" }),
-        act("hurlBottle", {
+        act("throwObject", {
           prop: "bottle2",
           hand: "left",
-          target: { kind: "prop", subject: "basket", point: "inside" },
+          style: "underarm",
+          target: BASKET,
         }),
         act("selfFistPump", { count: 1 }),
       ]),

@@ -1,6 +1,7 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 
@@ -43,6 +44,13 @@ export namespace IAutoMovieMotionHumanFoot {
     target: IAutoMovieMotionFrameTarget;
     /** The point that bears; the sole when absent. */
     point?: "ball" | "heel" | "sole" | "toe";
+    /**
+     * What the planted foot may move freely (a slab with a heel-down bias on a
+     * stirrup, a cylinder about a pedal's spindle); fixed when absent.
+     */
+    freedom?: IAutoMovieMotionContactFreedom;
+    /** `live` follows a moving surface (a pedal, a stirrup, a deck); `frozen` when absent. */
+    track?: "frozen" | "live";
     /** The instant the plant opens. */
     from: Instant;
     /** The instant it releases. */

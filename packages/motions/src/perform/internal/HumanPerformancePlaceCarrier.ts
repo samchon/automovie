@@ -11,7 +11,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
 import type { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 
 /*
@@ -34,26 +34,23 @@ export function HumanPerformancePlaceCarrier(
       Math.max(0, start + seconds - previous.start),
     );
   }
-  // The carrier's root, as the engine's frame reader reads an entity's: its
-  // posture's root turned by its yaw, pitch and roll, at overlay seconds.
+  // The carrier's root, as the engine's frame reader reads an entity's and
+  // the frame scope reads a performer's (`humanFrameScope.root`), at overlay
+  // seconds.
   const scope: IAutoMovieMotionEntityReader.IScope = {
     actor: "carrier",
     reader: (): IAutoMovieMotionEntityReader => ({
       entity: "carrier",
-      root: (seconds: number): IAutoMovieRigidTransform => {
-        const posture: IAutoMovieMotionHumanPosture = previous.plan.posture(
-          own(seconds),
-        );
-        return {
-          position: posture.root,
-          rotation: humanPostureHeading(posture),
-        };
-      },
+      root: (seconds: number): IAutoMovieRigidTransform =>
+        humanFrameScope.root(previous.plan.posture(own(seconds))),
       link: (link: string): never => {
         throw new Error(`The carrier's root frame reads no link ${link}`);
       },
       site: (site: string): never => {
         throw new Error(`The carrier's root frame reads no site ${site}`);
+      },
+      segment: (link: string): never => {
+        throw new Error(`The carrier's root frame reads no segment of ${link}`);
       },
       rate: (): null => null,
       cycle: (): undefined => undefined,

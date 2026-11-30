@@ -4,12 +4,17 @@ import { SceneBuild } from "./SceneBuild";
 
 const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
 
-/** The place-and-stop course for a two-wheeler after its rider takes the seat. */
+/**
+ * The place-and-stop course for a two-wheeler after its rider takes the seat.
+ * Each join into and out of the bend is eased over half a metre, so the
+ * steering and the lean read from the curvature turn without a jump.
+ */
 const TWO_WHEELS: NonNullable<IPlaygroundComposition.IObject["course"]> = {
   at: 4.6,
   cruise: 0.5,
   acceleration: 0.6,
   deceleration: 0.6,
+  transition: 0.5,
   legs: [
     { kind: "straight", length: 1.2 },
     { kind: "turn", radius: 3, angle: 15 },
@@ -48,6 +53,13 @@ interface ICarRider {
 }
 
 /**
+ * Film seconds by which each front door stands open: the hand on the handle by
+ * 0.6 s, then a one-second swing to 45° (an authored pace for a door opened in
+ * passing).
+ */
+const DOOR_OPEN: number = 1.6;
+
+/**
  * Seconds a car door takes to swing shut once its occupant is in (the authored
  * close this scene's doors have always taken).
  */
@@ -81,10 +93,12 @@ function carRide(): IScene {
       }),
     );
   }
+  // The hand reaches the handle by 0.6 s and swings the door open in one
+  // second, as a driver opens a door in passing.
   const door: IPlaygroundComposition.IJointKey[] = [
     { seconds: 0, value: 0 },
     { seconds: 0.6, value: 0 },
-    { seconds: 3.15, value: 45 },
+    { seconds: DOOR_OPEN, value: 45 },
     { seconds: inside(0), value: 45 },
     { seconds: inside(DOOR_CLOSE), value: 0 },
   ];
@@ -165,7 +179,7 @@ function carRide(): IScene {
           act("openDoor", {
             door: "car",
             handle: role + "DoorHandle",
-            duration: 3.15,
+            duration: DOOR_OPEN,
           }),
           act("walk", { to: to(0.75 * side, -0.2), face: enter }),
           act(

@@ -1,7 +1,6 @@
 import {
   type AutoMovieArchetypeCourse,
   AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRide,
 } from "@automovie/archetypes";
 import type {
   IAutoMovieMotionHumanProp,
@@ -56,15 +55,14 @@ export function playgroundVehicleCourse(
     at: begins ?? 0,
     start: { x: object.x, z: object.z, heading: object.yaw },
   };
-  const ride: Pick<
-    AutoMovieArchetypeRide.IRide<string, string>,
-    "at" | "instants"
-  > = ArchetypeRegistry.course(object.producer).build(model, course);
+  const ride: ArchetypeRegistry.IRide = ArchetypeRegistry.course(
+    object.producer,
+  ).build(model, course);
 
   // Every reader of one film second shares one native ride sample.
   let previous: number | undefined;
-  let sample: AutoMovieArchetypeRide.ISample<string, string>;
-  function at(seconds: number): AutoMovieArchetypeRide.ISample<string, string> {
+  let sample: ArchetypeRegistry.ISample;
+  function at(seconds: number): ArchetypeRegistry.ISample {
     const read: number = begins === undefined ? 0 : seconds;
     if (read !== previous) {
       sample = ride.at(read);
@@ -102,13 +100,13 @@ export function playgroundVehicleCourse(
   }
   const articulations: string[] = [
     ...new Set([
-      ...Object.keys(at(0).archetype.state),
+      ...Object.keys(at(0).state),
       ...keyed.map(([id]: [string, readonly IPlacedKey[]]): string => id),
     ]),
   ];
   function state(seconds: number): Partial<Record<string, number>> {
     return {
-      ...at(seconds).archetype.state,
+      ...at(seconds).state,
       ...Object.fromEntries(
         keyed.map(
           ([id, keys]: [string, readonly IPlacedKey[]]): [string, number] => [
@@ -120,8 +118,8 @@ export function playgroundVehicleCourse(
     };
   }
   // The ride's sample with the performance's articulation state composed on
-  // it: a travel the state names is set on the moved model, any other keeps
-  // the ride's own or its joint key's. One second's composition is shared by
+  // it: a travel the state names is set on the model, any other keeps the
+  // ride's own or its joint key's. One second's composition is shared by
   // every contact read at it.
   let composed:
     | { seconds: number; key: string; model: SceneArchetype.Model }
@@ -130,15 +128,20 @@ export function playgroundVehicleCourse(
     seconds: number,
     given: Readonly<Record<string, number>>,
   ): SceneArchetype.Model {
-    const shown: SceneArchetype.Model = at(seconds).archetype;
-    const own: Partial<Record<string, number>> =
-      keyed.length === 0 ? shown.state : state(seconds);
-    const set: Partial<Record<string, number>> = { ...own, ...given };
+    // An archetype ride carries its own moved model, posed beyond its
+    // articulations; a vehicle law's ride moves the model at rest.
+    const shown: SceneArchetype.Model =
+      (at(seconds).archetype as SceneArchetype.Model | undefined) ?? model;
+    const set: Partial<Record<string, number>> = {
+      ...state(seconds),
+      ...given,
+    };
     if (
+      shown !== model &&
       keyed.length === 0 &&
       Object.keys(given).every(
         (articulation: string): boolean =>
-          own[articulation] === given[articulation],
+          shown.state[articulation] === given[articulation],
       )
     )
       return shown;
@@ -162,21 +165,11 @@ export function playgroundVehicleCourse(
         posed(seconds, given).affordance(id).frame,
       ),
     gaits: (begins === undefined ? [] : ride.instants)
-      .filter(
-        (
-          instant: AutoMovieArchetypeRide.IRide<
-            string,
-            string
-          >["instants"][number],
-        ): boolean => instant.label.startsWith("gait:"),
+      .filter((instant: ArchetypeRegistry.IInstant): boolean =>
+        instant.label.startsWith("gait:"),
       )
       .map(
-        (
-          instant: AutoMovieArchetypeRide.IRide<
-            string,
-            string
-          >["instants"][number],
-        ): IPlaygroundComposition.ICue => ({
+        (instant: ArchetypeRegistry.IInstant): IPlaygroundComposition.ICue => ({
           name: instant.label,
           seconds: instant.seconds,
         }),
@@ -187,19 +180,12 @@ export function playgroundVehicleCourse(
         ? []
         : ride.instants
             .filter(
-              (
-                instant: AutoMovieArchetypeRide.IRide<
-                  string,
-                  string
-                >["instants"][number],
-              ): boolean => !instant.label.startsWith("gait:"),
+              (instant: ArchetypeRegistry.IInstant): boolean =>
+                !instant.label.startsWith("gait:"),
             )
             .map(
               (
-                instant: AutoMovieArchetypeRide.IRide<
-                  string,
-                  string
-                >["instants"][number],
+                instant: ArchetypeRegistry.IInstant,
               ): IPlaygroundComposition.ICue => ({
                 name: instant.label,
                 seconds: instant.seconds,

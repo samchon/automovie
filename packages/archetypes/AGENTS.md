@@ -15,7 +15,7 @@ An archetype states what a thing is and the measured data its motion needs, such
 
 ## Motion laws leaving this package
 
-Non-human motion laws are moving to `motions` and their kernels to `engine` in campaign #4329, so the tree is partway there. Today the laws still live here: `rideQuadruped`, the quadruped stride plan, ride clock and hoof track, `driveCar`, `rideBicycle`, `rideMotorcycle`, `rideWheelchair`, `rowBoat`, `rideEscalator`, `rideSwing`, and the core `AutoMovieArchetypeCourse`, `AutoMovieArchetypeTrack` and `AutoMovieArchetypeRide`. The `engine` kernels they will use are being added, and the entity contracts are landing in `packages/interface/src/entity/`; no law has switched yet.
+Non-human motion laws are moving to `motions` and their kernels to `engine` in campaign #4329, so the tree is partway there. The car, the bicycle and the motorcycle have moved: each archetype gives its vehicle sheet (`vehicle`), which `AutoMovieMotionVehicle.drive` plans over the archetype's entity. These laws still live here: `rideQuadruped`, the quadruped stride plan, ride clock and hoof track, `rideWheelchair`, `rowBoat`, `rideEscalator`, `rideSwing`, and the core `AutoMovieArchetypeCourse`, `AutoMovieArchetypeTrack` and `AutoMovieArchetypeRide`.
 
 Add no new motion law, course, clock or pendulum here. Fix a defect in an existing one in place until its owner in `motions` or `engine` lands; then move it whole, keeping its data tables here typed by `interface`. Only `src/executable/subjects.ts`, the checkout's capture module, imports `render` and `three`; it stays out of every barrel.
 

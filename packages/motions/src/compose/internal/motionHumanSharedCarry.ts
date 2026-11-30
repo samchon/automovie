@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanArmTrajectory,
+  IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSharedCarry,
@@ -19,7 +20,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
+import { HumanGrasp } from "../../handling/internal/HumanGrasp";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -104,8 +106,8 @@ export function motionHumanSharedCarry(
   return {
     prop: { ...prop, motion },
     postures: [
-      prepareCarrier(first, firstPoint, from, to, motion),
-      prepareCarrier(second, secondPoint, from, to, motion),
+      prepareCarrier(first, firstPoint, from, to, motion, prop),
+      prepareCarrier(second, secondPoint, from, to, motion, prop),
     ],
   };
 }
@@ -120,6 +122,7 @@ function prepareCarrier(
   from: number,
   to: number,
   motion: NonNullable<IAutoMovieMotionHumanProp["motion"]>,
+  prop: IAutoMovieMotionHumanProp,
 ): IAutoMovieMotionHumanSharedCarry.ICarrier["posture"] {
   const {
     side,
@@ -158,18 +161,68 @@ function prepareCarrier(
     side,
     "grip",
   );
-  const contact: IAutoMovieVector3 = socket.point;
-  const tolerance: number = AutoMovieMotionHumanAuditSkin.BUILT;
+  // The hand holds its handle: its contact and probes are kept within the
+  // planner's own feasibility tolerance (`HumanArmTrajectoryTerms`), not the
+  // 10 mm of pressed skin the audits read a tangle by, which lets the pads
+  // slide off a rail.
+  const tolerance: number = HumanArmTrajectoryTerms.TOLERANCE / 1000;
 
-  // The socket and two off-socket probes bound both translation and hand turn.
+  // The handle is a round rail the grip wraps alike at any roll: the hand is
+  // held in every turn but its roll about the rail
+  // (`IAutoMovieHumanLimbGoal.freedom`, a cylinder's), which keeps the pads on
+  // it while the wrist, closed near its range, follows the carton's rise. The
+  // axis is the rail's own, carried into the hand's frame as the carrier
+  // closed on it, not the socket's forward: the carrier's grasp gave way off
+  // its asked turn, so the rail lies off that forward in the closed hand. The
+  // hand turns about the rail itself, so the contact it turns about is the
+  // rail's axis point nearest the grip socket, in the prop's frame (`site`)
+  // and the hand's (`contact`): a contact off the axis would swing the hand
+  // round a line beside the rail and lift the pads off it.
+  const start: IAutoMovieRigidTransform = motion(from);
+  const unstart: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    start.rotation,
+  );
+  const rail: IAutoMovieMotionHumanGrasp.ITarget = HumanGrasp.at(
+    prop,
+    carrier.site,
+    start,
+  );
+  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineQuaternion.rotateVector(unstart, rail.axis),
+  );
+  const centre: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    unstart,
+    AutoMovieEngineVector3.subtract(rail.point, start.position),
+  );
+  const site: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    centre,
+    along,
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(point, centre),
+      along,
+    ),
+  );
+  const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    socket.point,
+    AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(rotation),
+      AutoMovieEngineVector3.subtract(site, point),
+    ),
+  );
+  const roll: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(rotation),
+      along,
+    ),
+  );
+  // The contact and a point along the rail's axis bound the hand's place and
+  // the rail's line through it; both lie on the free axis, so the roll moves
+  // neither.
   const probes: readonly IAutoMovieVector3[] = [
-    { x: 0, y: 0, z: 0 },
+    contact,
     AutoMovieEngineVector3.add(
       contact,
-      AutoMovieEngineVector3.scale(
-        socket.forward,
-        AutoMovieEngineVector3.length(contact),
-      ),
+      AutoMovieEngineVector3.scale(roll, AutoMovieEngineVector3.length(contact)),
     ),
   ];
   const limits: IAutoMovieHumanEffectorPointLimit[] = probes.map(
@@ -187,17 +240,18 @@ function prepareCarrier(
       frame.rotation,
       rotation,
     );
-    const site: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, point),
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, site),
     );
     return {
       bend: AutoMovieEngineVector3.add(base.root, elbow),
       point: AutoMovieEngineVector3.subtract(
-        site,
+        at,
         AutoMovieEngineQuaternion.rotateVector(hand, contact),
       ),
       rotation: hand,
+      freedom: { type: "cylinder", axis: roll },
       contact,
       limits,
     };

@@ -1,7 +1,7 @@
 import * as motions from "@automovie/motions";
 
-import { jump } from "../../../../packages/motions/src/actions/internal/jump";
-import { stand } from "../../../../packages/motions/src/actions/internal/stand";
+import { jump } from "../../../../packages/motions/src/compose/airborne/jump";
+import { stand } from "../../../../packages/motions/src/compose/locomotion/stand";
 import { kickBall } from "../../../../packages/motions/src/ballStrike/internal/kickBall";
 import { HumanIceGlide } from "../../../../packages/motions/src/carrier/internal/HumanIceGlide";
 import { HumanSupportAim } from "../../../../packages/motions/src/carrier/internal/HumanSupportAim";
@@ -68,8 +68,8 @@ import { logRoll } from "../../../../packages/motions/src/floor/internal/logRoll
 import { pullCover } from "../../../../packages/motions/src/floor/internal/pullCover";
 import { roll } from "../../../../packages/motions/src/floor/internal/roll";
 import { turnOver } from "../../../../packages/motions/src/floor/internal/turnOver";
-import { run } from "../../../../packages/motions/src/gait/internal/run";
-import { walk } from "../../../../packages/motions/src/gait/internal/walk";
+import { run } from "../../../../packages/motions/src/compose/locomotion/run";
+import { walk } from "../../../../packages/motions/src/compose/locomotion/walk";
 import { HumanForceThrow } from "../../../../packages/motions/src/grappling/internal/HumanForceThrow";
 import { HumanForceTrunk } from "../../../../packages/motions/src/grappling/internal/HumanForceTrunk";
 import { clinch } from "../../../../packages/motions/src/grappling/internal/clinch";

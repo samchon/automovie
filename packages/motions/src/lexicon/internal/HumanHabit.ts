@@ -5,7 +5,7 @@ import type {
 
 import { handToFace } from "../../daily/internal/handToFace";
 import { gesture } from "../../everyday/internal/gesture";
-import { walk } from "../../gait/internal/walk";
+import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { touch } from "../../touch/internal/touch";
 

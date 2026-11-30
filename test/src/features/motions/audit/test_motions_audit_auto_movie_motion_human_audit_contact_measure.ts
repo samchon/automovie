@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanAuditContact } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContact";
 import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";

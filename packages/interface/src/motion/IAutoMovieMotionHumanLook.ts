@@ -13,9 +13,9 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  *
  * The feet stay planted where they are (the stand law places the body), and the
  * gaze goal is the eyes' lines on the target, recruited eyes, head and trunk in
- * that order; the target is tracked while the action lasts.
- * Use the gaze layer to look while doing something else; this action is for a
- * gaze that is the whole performance or that must turn the trunk.
+ * that order; the target is tracked while the action lasts. Use the gaze layer
+ * to look while doing something else; this action is for a gaze that is the
+ * whole performance or that must turn the trunk.
  *
  * An uncued look at a target outside the 120 degree field the performer attends
  * ahead (60 degrees either side of the heading) is refused: nothing there could
@@ -57,13 +57,14 @@ export namespace IAutoMovieMotionHumanLook {
   /**
    * A look at a frame target over a window of an act
    * (`AutoMovieMotionHumanLook.at`): the eyes' lines brought onto the target's
-   * origin, the eyes, the head and the trunk recruited in that order as far
-   * as `recruit` lets them.
+   * origin, the eyes, the head and the trunk recruited in that order as far as
+   * `recruit` lets them.
    *
    * Each part turns in and back on its own time, the shift's measure at the
    * window's opening (`IMeasured`), unless `rise` or `fall` states one: then
-   * the head and the trunk take the stated ramp, and the eyes the shorter of
-   * it and their own. `peak` scales the whole look.
+   * the head and the trunk take the stated ramp, and the eyes the shorter of it
+   * and their own. A `cue` starts the head and the trunk after the eyes. `peak`
+   * scales the whole look.
    *
    * @template Instant The instants the phases name.
    */
@@ -73,11 +74,29 @@ export namespace IAutoMovieMotionHumanLook {
     /** The act's phases, whose instants the window names. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
-    /** What is looked at: the target's origin, read by `AutoMovieMotionHumanFrame.at`. */
+    /**
+     * What is looked at: the target's origin, read by
+     * `AutoMovieMotionHumanFrame.at`.
+     */
     target: IAutoMovieMotionFrameTarget;
 
-    /** Which segments may join; `auto`, the eyes, the head and the trunk, when absent. */
+    /**
+     * Which segments may join; `auto`, the eyes, the head and the trunk, when
+     * absent.
+     */
     recruit?: IAutoMovieMotionHumanGaze.Recruit;
+
+    /**
+     * What drew the look. `seen` or `signal` is a target that appeared where or
+     * when the performer could not foresee, a movement caught at the edge of
+     * sight or a sound: the eyes start at the window's opening and the head and
+     * the trunk 0.0325 s later, inside the 25 to 40 ms by which the saccade
+     * leads the head toward an unpredictable target (Zangemeister and Stark
+     * 1982). Absent, the look is willed toward a place the performer knows, and
+     * the head starts with the eyes, as it starts with or before them toward a
+     * predictable target (Moschner and Zangemeister 1993).
+     */
+    cue?: "seen" | "signal";
 
     /**
      * `live` reads the target at every second, so the gaze pursues a moving
@@ -122,10 +141,16 @@ export namespace IAutoMovieMotionHumanLook {
 
   /** What `AutoMovieMotionHumanLook.measure` reads a gaze shift on. */
   export interface IMeasure {
-    /** What is looked at: the target's origin, read by `AutoMovieMotionHumanFrame.at`. */
+    /**
+     * What is looked at: the target's origin, read by
+     * `AutoMovieMotionHumanFrame.at`.
+     */
     target: IAutoMovieMotionFrameTarget;
 
-    /** Which segments may join; `auto`, the eyes, the head and the trunk, when absent. */
+    /**
+     * Which segments may join; `auto`, the eyes, the head and the trunk, when
+     * absent.
+     */
     recruit?: IAutoMovieMotionHumanGaze.Recruit;
 
     /** Seconds since the action's start at which the shift is read. */
@@ -147,9 +172,8 @@ export namespace IAutoMovieMotionHumanLook {
    * before the head joins, on the main sequence: 2.2 ms per degree plus 21 ms
    * (Bahill, Clark and Stark 1975; Freedman and Sparks 1997 for the eyes'
    * saturation). The head and the trunk each take 0.15 s plus 0.004 s per
-   * degree of their own share of the shift (provisional; head turns are
-   * slower than saccades and lengthen with amplitude, Zangemeister and Stark
-   * 1981).
+   * degree of their own share of the shift (provisional; head turns are slower
+   * than saccades and lengthen with amplitude, Zangemeister and Stark 1981).
    */
   export interface IMeasured {
     /** The direction's yaw, degrees, positive toward the performer's left. */

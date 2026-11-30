@@ -171,15 +171,7 @@ function part(
   primitives: IAutoMovieMotionHumanPrimitive[],
   modifiers: IAutoMovieMotionHumanModifier[],
 ): IAutoMovieMotionHumanAuthoring.IPart {
-  return {
-    primitives,
-    modifiers,
-    events: [],
-    claims: [],
-    defaults: [],
-    leans: [],
-    attachments: [],
-  };
+  return AutoMovieMotionHumanAuthoring.part({ primitives, modifiers });
 }
 
 /*

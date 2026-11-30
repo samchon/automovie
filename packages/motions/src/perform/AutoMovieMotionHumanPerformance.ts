@@ -6,6 +6,7 @@ import type {
   IAutoMovieInteractionEvent,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionHumanBallPlay,
+  IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceAim,
@@ -33,6 +34,7 @@ import { HumanBallPlay } from "../sport/internal/HumanBallPlay";
 import { HumanPerformanceAim } from "./internal/HumanPerformanceAim";
 import { HumanPerformanceEntities } from "./internal/HumanPerformanceEntities";
 import { HumanPerformanceFlightMode } from "./internal/HumanPerformanceFlightMode";
+import { HumanPerformanceForces } from "./internal/HumanPerformanceForces";
 import { HumanPerformanceHits } from "./internal/HumanPerformanceHits";
 import { HumanPerformanceLayers } from "./internal/HumanPerformanceLayers";
 import { HumanPerformanceObject } from "./internal/HumanPerformanceObject";
@@ -99,13 +101,17 @@ export class AutoMovieMotionHumanPerformance {
    *   are unchanged.
    * @throws {AutoMovieMotionHumanRefusal} When placement, cuts, contacts,
    *   constraints or a requested physical flight refuse the performance; or
-   *   when its entities cannot be planned ahead of the people: a repeated or
-   *   taken entity id (`parameter`, `entities[i].id`), an entity reading a
-   *   performer or an unplanned id (`participant`, `entities[i].reads`), a
-   *   cycle of reads or a read the law did not declare (`participant`,
+   *   when its entities cannot be planned beside the people: a repeated or
+   *   taken entity id (`parameter`, `entities[i].id`), an entity reading an id
+   *   the performance neither plans nor places (`participant`,
+   *   `entities[i].reads`), a cycle of reads, a read the law did not declare,
+   *   or a person reading an entity a performer leads (`participant`,
    *   `reads`), a cue to an id the performance does not place
    *   (`participant`, `cues[k].entity`), or cues that change once their
-   *   entity answers them (`participant`, `cues`).
+   *   entity answers them (`participant`, `cues`); or when an action exerts a
+   *   force on a subject the performance does not perform (`participant`,
+   *   `forces[k].subject`), or the exerted forces change once their subjects
+   *   answer them (`participant`, `forces`).
    */
   public constructor(
     input: IAutoMovieMotionHumanPerformance.IInput,
@@ -118,17 +124,25 @@ export class AutoMovieMotionHumanPerformance {
     // nothing with another performance's. A refusal is thrown each time.
     // Entities are planned first, the people placed against them, and a cued
     // entity planned again on the cues the people give it
-    // (`HumanPerformanceEntities`).
+    // (`HumanPerformanceEntities`); the people are placed again on the forces
+    // their actions exert on one another (`HumanPerformanceForces`).
     this.resolved = HumanPerformanceEntities.resolve(
       input,
       (
         entities: ReadonlyMap<string, IAutoMovieMotionEntityReader>,
       ): IAutoMovieMotionHumanPerformanceState =>
-        new HumanPerformanceState(
+        HumanPerformanceForces.resolve(
           input,
-          HumanPerformanceFlightMode(input),
-          observation,
-          entities,
+          (
+            exerted: readonly IAutoMovieMotionHumanForce[],
+          ): IAutoMovieMotionHumanPerformanceState =>
+            new HumanPerformanceState(
+              input,
+              HumanPerformanceFlightMode(input),
+              observation,
+              entities,
+              exerted,
+            ),
         ),
     );
     this.input = input;

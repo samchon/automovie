@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { walkPaced } from "../../../../../packages/motions/src/actions/internal/walkPaced";
-import type { walkStation } from "../../../../../packages/motions/src/gait/internal/walkStation";
+import { walkPaced } from "../../../../../packages/motions/src/compose/locomotion/walkPaced";
+import type { walkStation } from "../../../../../packages/motions/src/compose/locomotion/walkStation";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a few linear products, seconds. */

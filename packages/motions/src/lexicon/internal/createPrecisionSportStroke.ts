@@ -102,7 +102,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
       const { tool, face, support }: precisionStrokeTool.IStrokeTool =
         precisionStrokeTool(body, side, form, held, context.entry.pose);
       const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-      const sign: number = side === "right" ? 1 : -1;
+      const sign: number = PrecisionStrokeForms.handed(form, side);
       // A swinging miss passes one ball's diameter under the ball.
       const contact: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         ball.centre,
@@ -141,7 +141,8 @@ export function createPrecisionSportStroke<P extends Stroke>(
           advance: "none",
           line: direction,
           stay: false,
-          stop: 1,
+          // A checked swing is arrested part-way and never meets the ball.
+          stop: form.check ?? 1,
           turn: sign * form.turn,
           support,
         },
@@ -344,7 +345,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
         AutoMovieEngineVector3.subtract(actual, contact),
       );
       const tolerance: number = Math.min(0.012, 0.2 * ball.radius);
-      if (error > tolerance)
+      if (form.check === undefined && error > tolerance)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "ball",
@@ -362,7 +363,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
         AutoMovieEngineQuaternion.rotateVector(achieved.rotation, face),
         direction,
       );
-      if (facing < 0.95)
+      if (form.check === undefined && facing < 0.95)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "tool",
@@ -401,7 +402,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
         ...(bridge === undefined ? {} : { hands: [side, guide] }),
         posture,
         launches:
-          params.miss === true
+          params.miss === true || form.check !== undefined
             ? []
             : [
                 {

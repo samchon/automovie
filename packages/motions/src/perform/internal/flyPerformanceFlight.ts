@@ -24,8 +24,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { jump } from "../../actions/internal/jump";
-import { jumpAirborne } from "../../actions/internal/jumpAirborne";
+import { jump } from "../../compose/airborne/jump";
+import { jumpAirborne } from "../../compose/airborne/jumpAirborne";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanPerformanceFlight } from "./HumanPerformanceFlight";

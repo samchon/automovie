@@ -1,10 +1,15 @@
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanFlight } from "./IAutoMovieMotionHumanFlight";
+import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
+import type { IAutoMovieMotionHumanLimits } from "./IAutoMovieMotionHumanLimits";
 import type { IAutoMovieMotionHumanModifier } from "./IAutoMovieMotionHumanModifier";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrimitive";
@@ -105,6 +110,58 @@ export namespace IAutoMovieMotionHumanAuthoring {
      * most carries one. None when absent.
      */
     flight?: IAutoMovieMotionHumanFlight;
+
+    /**
+     * Joint ranges the part narrows over windows of the action
+     * (`AutoMovieMotionHumanLimits.narrow`), which every fit of the posture
+     * resolver and the arm planner honours while it fits; none when absent.
+     */
+    limits?: readonly ILimit[];
+
+    /**
+     * The base the act ends on (`{ kind: "lying" }` after a body is set down
+     * lying), which the plan reports as its `base` so the next action enters
+     * from it; parts that name one name the same. The plan's base is as the
+     * composition leaves it when absent.
+     */
+    ends?: IAutoMovieMotionHumanBase;
+
+    /**
+     * Contact windows the part holds without claiming a channel (a foot
+     * planted by a contact-stage modifier, a grip a modifier re-asserts), as
+     * shares of the plan's duration like the plan's own; the act appends them
+     * to the plan's contacts after the primitives'. None when absent.
+     */
+    contacts?: readonly IAutoMovieMotionHumanContactWindow[];
+
+    /**
+     * Sustained forces the part puts on other performers (a grip's pull that
+     * draws a partner off balance, `AutoMovieMotionHumanForce.pull`), one per
+     * grip site, each naming its subject. `from`, `to` and a rule's argument
+     * are seconds since the action's start, within the action. The performance
+     * moves them to film seconds and adds them to the subject's forces
+     * (`IAutoMovieMotionHumanActionContext.forces`) beside the scene's. None
+     * when absent.
+     */
+    forces?: readonly IAutoMovieMotionHumanForce.ISustainedInput[];
+  }
+
+  /**
+   * Joint ranges narrowed over a window of the action, in degrees on each
+   * joint's flexion, abduction and twist. Two windows that narrow one joint at
+   * once intersect.
+   */
+  export interface ILimit {
+    /** The narrowed joints and their ranges. */
+    joints: Readonly<
+      Partial<Record<AutoMovieHumanoidBone, IAutoMovieMotionHumanLimits.IJoint>>
+    >;
+
+    /** Seconds since the action's start the narrowing begins. */
+    from: number;
+
+    /** Seconds since the action's start it ends; at or after `from`. */
+    to: number;
   }
 
   /**

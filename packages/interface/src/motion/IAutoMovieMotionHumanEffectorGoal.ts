@@ -7,9 +7,10 @@ import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffec
  * reach).
  *
  * It is the entity-agnostic goal (`IAutoMovieMotionGoal`) over the person's
- * effectors (`IAutoMovieMotionHumanEffector`). Absent tolerances, margin and
- * delay take the defaults keys `contact.point`, `contact.turn`, `reach.margin`
- * and `partner.reaction`.
+ * effectors (`IAutoMovieMotionHumanEffector`). Absent tolerances and margin
+ * take the defaults keys `contact.point`, `contact.turn` and `reach.margin`;
+ * an absent delay is the performer's draw of the generic reaction range
+ * (`AutoMovieMotionHumanVariation.reaction`).
  */
 export type IAutoMovieMotionHumanEffectorGoal =
   IAutoMovieMotionGoal<IAutoMovieMotionHumanEffector>;

@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanDuck } from "../posture/internal/HumanDuck";
+import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 
@@ -158,20 +159,18 @@ export namespace AutoMovieMotionHumanDuck {
             target: props.edge,
             seconds: write.seconds,
             before: write.before,
-          });        const duck: IAutoMovieMotionHumanDuck.IDuck = HumanDuck.depth(
+          });
+        const duck: IAutoMovieMotionHumanDuck.IDuck = HumanDuck.depth(
           context.body,
           { posture: write.posture, edge, margin },
         );
         return HumanDuck.ducked(context.body, write.posture, duck);
       },
     };
-    return {
-      primitives: [],
+    return AutoMovieMotionHumanAuthoring.part({
       modifiers: [modifier],
-      events: [],
-      claims: [],
       defaults: uses,
-    };
+    });
   }
 }
 

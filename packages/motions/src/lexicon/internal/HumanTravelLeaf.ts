@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
+import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { bendLower } from "../../everyday/internal/bendLower";

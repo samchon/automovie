@@ -26,9 +26,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand as standLaw } from "../actions/internal/stand";
-import { support } from "../actions/internal/support";
+import { stand as standLaw } from "../compose/locomotion/stand";
+import { support } from "../compose/locomotion/support";
 import { AutoMovieMotionHumanBase as HeldBase } from "../compose/internal/AutoMovieMotionHumanBase";
+import { hangBraced } from "../compose/locomotion/hangBraced";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanMinimumJerkSpline } from "../posture/internal/HumanMinimumJerkSpline";
 import { HumanQuinticSegment } from "../posture/internal/HumanQuinticSegment";
@@ -721,6 +722,17 @@ export namespace AutoMovieMotionHumanBase {
         };
       },
     );
+    // A rigid frame braced by both hands and both feet in every stance is
+    // planned in closed form; any other hang by the support law's keys.
+    if (props.braced === true) {
+      const braced: hangBraced.IStance[] | null = bracedStances(
+        context,
+        props,
+        staged,
+      );
+      if (braced !== null)
+        return hangBraced.plan(context, props.phases.clock, braced);
+    }
     // The last stance holds to the phases' end as one more stance on the same
     // holds, so the support law's own clock lasts the phases.
     const rest: number = props.phases.duration - opened;
@@ -825,6 +837,75 @@ function held(
     kind,
     ...(hold.step === true ? { step: true } : {}),
   };
+}
+
+/*
+ * A braced hang's stances for the closed-form solver: each limb's hold read
+ * once at the action's start (a braced frame is fixed), or null when a stance
+ * does not hold both hands and both feet.
+ */
+function bracedStances(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.IHang<string>,
+  staged: ReadonlyMap<string, IAutoMovieMotionFrameTarget>,
+): hangBraced.IStance[] | null {
+  const out: hangBraced.IStance[] = [];
+  for (const stance of props.stances) {
+    const holds: Partial<Record<hangBraced.Limb, hangBraced.IHold>> = {};
+    for (const hold of stance.holds) {
+      if (hold.effector.type !== "hand" && hold.effector.type !== "foot")
+        return null;
+      const limb: hangBraced.Limb = `${hold.effector.side}${hold.effector.type === "hand" ? "Hand" : "Foot"}`;
+      if (hold.target.type === "surface") {
+        holds[limb] = {
+          point: AutoMovieMotionHumanFrame.at(context, {
+            target: hold.target,
+            seconds: 0,
+          }).position,
+          normal: UP,
+          along: { x: 1, y: 0, z: 0 },
+          floor: true,
+          support: { kind: "ground" },
+        };
+        continue;
+      }
+      const of: IAutoMovieMotionFrameTarget.ISite =
+        hold.target.type === "site" ? hold.target : hold.target.of;
+      const name: string = stagedName(hold.target);
+      const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+        context,
+        { target: staged.get(name) ?? hold.target, seconds: 0 },
+      );
+      holds[limb] = {
+        point: frame.position,
+        normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP),
+        along: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+          x: 1,
+          y: 0,
+          z: 0,
+        }),
+        floor: false,
+        support: { kind: "prop", subject: of.entity!, point: name },
+      };
+    }
+    if (
+      holds.leftHand === undefined ||
+      holds.rightHand === undefined ||
+      holds.leftFoot === undefined ||
+      holds.rightFoot === undefined
+    )
+      return null;
+    out.push({
+      seconds: props.phases.at(stance.at),
+      holds: {
+        leftHand: holds.leftHand,
+        rightHand: holds.rightHand,
+        leftFoot: holds.leftFoot,
+        rightFoot: holds.rightFoot,
+      },
+    });
+  }
+  return out;
 }
 
 /*

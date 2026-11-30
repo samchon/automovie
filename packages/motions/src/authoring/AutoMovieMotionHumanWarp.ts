@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKinematics,
   AutoMovieEngineMotionWarp,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -66,14 +67,25 @@ export namespace AutoMovieMotionHumanWarp {
    * its own point, the warp composed after it, so the root lands and faces in
    * the world as an unturned posture would.
    *
+   * Use it to bring a whole authored movement (a step, a vault, a mount) onto
+   * a place it must end at; to move one hand or foot only, use `effector`,
+   * and to plan the travel itself, `AutoMovieMotionHumanStep`. Skill and seed
+   * change nothing here. It follows Witkin and Popović, "Motion Warping"
+   * (SIGGRAPH 1995), with the skew warp of Unreal Engine's Motion Warping
+   * and the per-axis weights of Unity's `MatchTargetWeightMask`.
+   *
    * @param context The occurrence's context.
    * @param props The phases, the target, the point, the window, the mode and
    *   the mask.
-   * @returns The part.
+   * @returns The part: one `warp`-stage modifier on the root and the four
+   *   limbs, claiming no channel, emitting no events and reporting no
+   *   defaults.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) when the
-   *   landing instant is not after the opening instant, `parameter` (axis
-   *   `mask`) for a weight outside [0, 1], and `parameter` (axis
-   *   `mask.rotationRate`) for a rotation rate below 1.
+   *   landing instant is not after the opening instant (fix: name a landing
+   *   instant after the opening instant); `parameter` (axis `mask`) for a
+   *   weight outside [0, 1] (fix: give every translation and rotation weight
+   *   in [0, 1]); `parameter` (axis `mask.rotationRate`) for a rotation rate
+   *   below 1 (fix: give a rotation rate of 1 or more).
    */
   export function root<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -192,16 +204,28 @@ export namespace AutoMovieMotionHumanWarp {
    * the effector alike, the goal is moved again by what the effector still
    * misses. A shift within that nanometre leaves the posture as authored.
    *
+   * Use it to land an authored hand or foot path on a target that moved (a
+   * catch's hand onto a ball off its line, a foot onto a step); to reach a
+   * target from scratch, use `AutoMovieMotionHumanReach`, and to move the
+   * whole body, `root`. Skill and seed change nothing here. It follows
+   * Witkin and Popović, "Motion Warping" (SIGGRAPH 1995), with the skew warp
+   * of Unreal Engine's Motion Warping.
+   *
    * @param context The occurrence's context.
    * @param props The phases, the effector, the target, the window, the frame,
    *   the mode and the mask.
-   * @returns The part.
+   * @returns The part: one `reach`-stage modifier on the effector's arm or
+   *   leg, claiming no channel, emitting no events and reporting no
+   *   defaults.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) when the
-   *   landing instant is not after the opening instant, `parameter` (axis
-   *   `effector`) for an effector that is not a hand or a foot,
-   *   `parameter` (axis `mask`) for a weight outside [0, 1], and, when read,
-   *   `reach` (axis `target`) where the limb cannot bring the effector onto
-   *   its warped path.
+   *   landing instant is not after the opening instant (fix: name a landing
+   *   instant after the opening instant); `parameter` (axis `effector`) for
+   *   an effector that is not a hand or a foot (fix: warp a hand or a foot,
+   *   or warp the root with a point); `parameter` (axis `mask`) for a weight
+   *   outside [0, 1] (fix: give every translation weight in [0, 1]); and,
+   *   when read, `reach` (axis `target`) where the limb cannot bring the
+   *   effector onto its warped path (fix: warp to a target the limb can
+   *   reach with its hand or foot turned as authored).
    */
   export function effector<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -231,10 +255,31 @@ export namespace AutoMovieMotionHumanWarp {
         ? (props.effector.surface ?? "palm")
         : "palm";
     const frame: "world" | "root" | "shoulder" = props.frame ?? "world";
+    // Only the bones a read needs are resolved exactly: the hand and its
+    // digits for a hand surface, the shoulder for its frame, the end and
+    // middle joints for a posed goal, a goal's own bone.
+    const hand: readonly AutoMovieHumanoidBone[] = foot
+      ? []
+      : [end, ...DIGITS.flatMap((d) => AutoMovieEngineKinematics.humanoidDigitBones(`${side}${d}`))];
+    const shoulder: AutoMovieHumanoidBone = `${side}Shoulder`;
     function bones(
       posture: IAutoMovieMotionHumanPosture,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-      return poseBones(context.body, resolveHumanPosture(context.body, posture));
+      names: readonly AutoMovieHumanoidBone[],
+    ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+      const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(names);
+      return poseBones(
+        context.body,
+        resolveHumanPosture.seeded(
+          context.body,
+          posture,
+          undefined,
+          {},
+          undefined,
+          requested,
+        ).pose,
+        undefined,
+        requested,
+      );
     }
     const socket: AutoMovieHumanoidSocket | undefined =
       props.effector.type === "foot"
@@ -243,6 +288,7 @@ export namespace AutoMovieMotionHumanWarp {
     function point(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
+      posed?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     ): IAutoMovieVector3 {
       return {
         ...(socket !== undefined
@@ -251,14 +297,23 @@ export namespace AutoMovieMotionHumanWarp {
               seconds,
               before: () => posture,
             }).position
-          : HumanHand.frame(context.body, bones(posture), side, surface)
-              .point),
+          : HumanHand.frame(
+              context.body,
+              posed ?? bones(posture, hand),
+              side,
+              surface,
+            ).point),
       };
     }
-    function axes(posture: IAutoMovieMotionHumanPosture): IAutoMovieQuaternion {
+    function axes(
+      posture: IAutoMovieMotionHumanPosture,
+      posed?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    ): IAutoMovieQuaternion {
       if (frame === "world") return AutoMovieEngineQuaternion.identity();
       if (frame === "root") return rooted(posture).rotation;
-      return { ...bones(posture).get(`${side}Shoulder`)!.worldRotation };
+      return {
+        ...(posed ?? bones(posture, [shoulder])).get(shoulder)!.worldRotation,
+      };
     }
     interface IPrepared {
       landing: IAutoMovieVector3;
@@ -272,9 +327,13 @@ export namespace AutoMovieMotionHumanWarp {
     ): IPrepared {
       const path = (seconds: number): IAutoMovieVector3 =>
         point(before(seconds), seconds);
+      // The landing's point and frame share one resolve of that second.
+      const landed: IAutoMovieMotionHumanPosture = before(at);
+      const posed: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+        bones(landed, frame === "shoulder" ? [...hand, shoulder] : hand);
       return (prepared = {
-        landing: path(at),
-        axes: axes(before(at)),
+        landing: point(landed, at, posed),
+        axes: axes(landed, posed),
         opening: path(from),
         skew:
           mode === "skew"
@@ -295,7 +354,7 @@ export namespace AutoMovieMotionHumanWarp {
         goal.on !== undefined
           ? AutoMovieEngineQuaternion.rotateVector(
               AutoMovieEngineQuaternion.inverse(
-                bones(posture).get(goal.on)!.worldRotation,
+                bones(posture, [goal.on]).get(goal.on)!.worldRotation,
               ),
               shift,
             )
@@ -324,8 +383,8 @@ export namespace AutoMovieMotionHumanWarp {
       posture: IAutoMovieMotionHumanPosture,
       shift: IAutoMovieVector3,
     ): IAutoMovieHumanLimbGoal {
-      const placed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        bones(posture);
+      const placed: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+        bones(posture, [end, middle]);
       const back = (p: IAutoMovieVector3): IAutoMovieVector3 =>
         posture.rotation === undefined
           ? p
@@ -480,6 +539,11 @@ const FIT_ROUNDS: number = 16;
  * window opened, metres: equal up to rounding.
  */
 const SAME_PLANT: number = 1e-9;
+
+/*
+ * The digits whose bones a hand surface may be read on.
+ */
+const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
 
 /*
  * Rotations about world +Y, degrees.

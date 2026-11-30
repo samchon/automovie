@@ -73,7 +73,7 @@ The producers are grouped in families, each also a subpath such as `@automovie/a
 | `/props` | Drinkware, devices, bags, boxes, tools, tableware, food, lights and other hand-held things |
 | `/furniture` | Seats, beds, tables, storage and other furniture |
 | `/architecture` | Doors, windows, stairs, ramps, walls, ladders, fixtures and machines |
-| `/vehicles` | Cars, bicycles, motorcycles, carts, wheelchairs and boats, with their rides |
+| `/vehicles` | Cars, bicycles, motorcycles, carts, wheelchairs and boats, with their vehicle sheets |
 | `/animals` | Quadrupeds such as horses, dogs and oxen, with their rides and gait tables |
 | `/weapons` | Handguns, long guns, swords, shields, bows and other weapons |
 | `/gym` | Barbells, dumbbells, benches, bars, racks and other gym equipment |
@@ -88,20 +88,34 @@ Each producer's JSDoc states how the thing stands in its own space, and its name
 
 A door's leaf, a drawer, a lever and a bicycle's crank are parts bound to an articulation affordance. `archetype.articulate({ id: travel })` returns the archetype with those parts, and every contact that rides them, moved. A travel outside the articulation's range is refused.
 
-A ride moves an archetype along a course of straight legs and turns, from rest to a cruising speed and back to rest:
+A vehicle law drives a vehicle along a planned course of straight legs and turns, from rest to a cruising speed and back to rest. The archetype supplies the vehicle's entity and its sheet, the links that steer and spin and the dimensions the law reads:
 
 ```ts
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
+import {
+  AutoMovieEngineEntity,
+  AutoMovieEngineMotionCourse,
+} from "@automovie/engine";
+import { AutoMovieMotionVehicle } from "@automovie/motions";
 
 const car = AutoMovieArchetypeCar.create({ kind: "sedan" }, 3);
-const ride = AutoMovieArchetypeCar.drive(car, {
+const course = AutoMovieEngineMotionCourse.plan({
   start: { x: 0, z: 0, heading: 0 },
   legs: [{ kind: "straight", length: 30 }, { kind: "turn", radius: 12, angle: 90 }],
   cruise: 8,
   acceleration: 2,
   deceleration: 3,
+  transition: 6, // a clothoid at the join, so the steering wheel turns without a jump
 });
-ride.frame("driverSeat", 6.5); // the seat's world frame, to keep a driver on
+if (!course.success) throw new Error(course.reason);
+const drive = AutoMovieMotionVehicle.drive({
+  entity: AutoMovieEngineEntity.fromModel(car),
+  vehicle: AutoMovieArchetypeCar.vehicle(car),
+  course: course.plan,
+});
+if (!drive.success) throw new Error(drive.reason);
+const pose = drive.plan.pose(6.5); // the root and each link's travel at 6.5 s
+car.articulate(pose.travels).affordance("driverSeat"); // the seat, in the car's own space
 ```
 
 ## Beyond archetypes

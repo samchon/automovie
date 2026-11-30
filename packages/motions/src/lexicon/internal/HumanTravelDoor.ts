@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
+import { walk } from "../../compose/locomotion/walk";
 import { humanTravelDoorWay } from "./humanTravelDoorWay";
 import { planReducedOpening } from "./planReducedOpening";
 

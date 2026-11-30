@@ -8,3 +8,4 @@ export * from "./authoring";
 export * from "./grammar";
 export * from "./legged";
 export * from "./next";
+export * from "./entity";

@@ -17,6 +17,10 @@ export interface IAutoMovieMotionFollow {
   /** The occupancy of the leading site. */
   claim: IAutoMovieMotionSlot.IClaim;
 
-  /** What the held contact may move freely; the whole frame held when absent. */
+  /**
+   * What the held contact may move freely (`IAutoMovieHumanLimbGoal.freedom`);
+   * when absent, the contact's rotation is weighed against the limb's comfort
+   * rather than held exactly.
+   */
   freedom?: IAutoMovieMotionContactFreedom;
 }

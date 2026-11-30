@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { walkPoleFrame } from "../../actions/internal/walkPoleFrame";
+import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poleVaultLean } from "./poleVaultLean";
 import { poleVaultSwing } from "./poleVaultSwing";

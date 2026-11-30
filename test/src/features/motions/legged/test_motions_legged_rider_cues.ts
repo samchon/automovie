@@ -24,7 +24,7 @@ import { nclose } from "../../internal/nclose";
  *    landing, and each `rightDiagonalOn` the right fore's and left hind's.
  * 3. A canter on a right-hand circle takes the right lead.
  * 4. Six horses from 1.45 to 1.70 m given the same cue change from walk to trot at
- *    their first stride boundary after the cue, within one stride.
+ *    the cue's second, and each marks the change there.
  * 5. A 1.6 m horse rides every Cavalry Training rate in its named gait (walk 1.8,
  *    trot 3.6, canter 5.4, gallop 6.7 and the charge at 8 m/s), its gallop
  *    striding faster than its canter.
@@ -159,11 +159,17 @@ export function test_motions_legged_rider_cues(): void {
     )!;
     const before: IAutoMovieMotionLegged.IStride =
       ridden.strides[change.index - 1]!;
+    TestValidator.equals(
+      `a ${withers} m horse trots on at the cue's second`,
+      [before.end, change.start],
+      [5, 5],
+    );
     TestValidator.predicate(
-      `a ${withers} m horse trots on at its first stride boundary after the cue`,
-      before.start < 5 &&
-        change.start >= 5 &&
-        change.start - 5 <= before.end - before.start,
+      `a ${withers} m horse marks its change at the cue's second`,
+      ridden.instants.some(
+        (i: IAutoMovieMotionEntityPlan.IInstant): boolean =>
+          i.name === "gait:walk-trot" && i.seconds === 5,
+      ),
     );
   }
 }

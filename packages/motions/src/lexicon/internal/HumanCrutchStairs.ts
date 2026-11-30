@@ -18,9 +18,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { support } from "../../actions/internal/support";
-import { supportContact } from "../../actions/internal/supportContact";
-import type { supportCourse } from "../../actions/internal/supportCourse";
+import { support } from "../../compose/locomotion/support";
+import { supportContact } from "../../compose/locomotion/supportContact";
+import type { supportCourse } from "../../compose/locomotion/supportCourse";
 import { crawl } from "../../floor/internal/crawl";
 import { getUp } from "../../floor/internal/getUp";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";

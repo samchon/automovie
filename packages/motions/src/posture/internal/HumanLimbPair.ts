@@ -27,6 +27,7 @@ import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
 import { HumanBoneGroups } from "./HumanBoneGroups";
 import { HumanLimbFit } from "./HumanLimbFit";
+import { humanLimbGoalClear } from "./humanLimbGoalClear";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import type { HumanLimbView } from "./HumanLimbView";
 import { applyHumanLimbFit } from "./applyHumanLimbFit";
@@ -331,7 +332,7 @@ function solved(
     ["left", "right"] as const
   ).flatMap(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanColliders.IPlaced[] => [
-      ...(goals[side].clear ?? []),
+      ...humanLimbGoalClear.clear(goals[side]),
       ...(goals[side].rests ?? []),
     ],
   );

@@ -31,10 +31,16 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *    difficulty, and the same call twice gives the same fingering.
  * 5. A note with no pitch refuses on its `pitch`; a 30-semitone leap refuses
  *    on `notes` at its first note.
+ * 6. Typing "the quick brown fox" takes touch typing's fingers: each home-row
+ *    key its own finger at rest, `t`, `b` and `g` the left index, `y`, `n`
+ *    and `m` the right index, `6` the right index above `y`, `q` and `z` the
+ *    left little finger, the space bar the right thumb; every assignment
+ *    names its hand and its finger's home key, and an upper-case key refuses
+ *    on its `key`.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the table identity, the scale, the mirror, the single note, determinism and both refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner and the solver's span rules on stated pitches.
- * @evidence contracts/development/testing.md#independent-expectations Table 2's cells are the paper's printed sums of the Stretch, Small-Span and Large-Span rules; the C major scale's 1-2-3-1-2-3-4-5 is the textbook right-hand fingering; the keyboard's black and white pattern is symmetric about D, so a mirrored line is the same line for the other hand.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the table identity, the scale, the mirror, the single note, determinism, the touch-typing map and the three refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner and the solver's span rules on stated pitches and keys.
+ * @evidence contracts/development/testing.md#independent-expectations Table 2's cells are the paper's printed sums of the Stretch, Small-Span and Large-Span rules; the C major scale's 1-2-3-1-2-3-4-5 is the textbook right-hand fingering; the keyboard's black and white pattern is symmetric about D, so a mirrored line is the same line for the other hand; the typed fingers are the touch-typing chart's columns, written out by hand per key.
  */
 export async function test_motions_authoring_hand_fingering(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -78,6 +84,7 @@ export async function test_motions_authoring_hand_fingering(): Promise<void> {
     pitches: readonly number[],
   ): number[] {
     return AutoMovieMotionHumanHand.fingering(context, {
+      type: "piano",
       side,
       notes: pitches.map(
         (pitch: number, i: number): IAutoMovieMotionHumanHand.INote => ({
@@ -118,6 +125,7 @@ export async function test_motions_authoring_hand_fingering(): Promise<void> {
     refuses(
       (): unknown =>
         AutoMovieMotionHumanHand.fingering(context, {
+          type: "piano",
           side: "right",
           notes: [
             { target: { type: "world", transform: IDENTITY }, seconds: 0, pitch: 60 },
@@ -130,6 +138,83 @@ export async function test_motions_authoring_hand_fingering(): Promise<void> {
   TestValidator.predicate(
     "a 30-semitone leap refuses on the notes",
     refuses((): unknown => fingers("right", [60, 62, 92]), "notes"),
+  );
+
+  function typed(
+    text: string,
+  ): readonly IAutoMovieMotionHumanHand.IAssignment[] {
+    return AutoMovieMotionHumanHand.fingering(context, {
+      type: "typing",
+      keystrokes: [...text].map(
+        (key: string): IAutoMovieMotionHumanHand.IKeystroke => ({
+          key,
+          at: "type",
+        }),
+      ),
+    });
+  }
+  // The chart, by hand: [key, side, digit, home].
+  const chart: readonly (readonly [
+    string,
+    "left" | "right",
+    IAutoMovieMotionHumanHand.DigitSurface,
+    string,
+  ])[] = [
+    ["a", "left", "littleTip", "a"],
+    ["s", "left", "ringTip", "s"],
+    ["d", "left", "middleTip", "d"],
+    ["f", "left", "indexTip", "f"],
+    ["j", "right", "indexTip", "j"],
+    ["k", "right", "middleTip", "k"],
+    ["l", "right", "ringTip", "l"],
+    [";", "right", "littleTip", ";"],
+    ["t", "left", "indexTip", "f"],
+    ["g", "left", "indexTip", "f"],
+    ["b", "left", "indexTip", "f"],
+    ["y", "right", "indexTip", "j"],
+    ["n", "right", "indexTip", "j"],
+    ["m", "right", "indexTip", "j"],
+    ["6", "right", "indexTip", "j"],
+    ["q", "left", "littleTip", "a"],
+    ["z", "left", "littleTip", "a"],
+    ["p", "right", "littleTip", ";"],
+    ["'", "right", "littleTip", ";"],
+    [",", "right", "middleTip", "k"],
+    [" ", "right", "thumbTip", " "],
+  ];
+  const keys: string = chart.map(([key]): string => key).join("");
+  TestValidator.equals(
+    "every key takes touch typing's hand, finger and home",
+    typed(keys).map(
+      (a: IAutoMovieMotionHumanHand.IAssignment) =>
+        [a.note, a.side, a.digit, a.home] as const,
+    ),
+    chart.map(
+      ([, side, digit, home], note: number) =>
+        [note, side, digit, home] as const,
+    ),
+  );
+  const sentence: readonly IAutoMovieMotionHumanHand.IAssignment[] = typed(
+    "the quick brown fox",
+  );
+  TestValidator.equals(
+    "a sentence is fingered key by key, in order",
+    sentence.map((a: IAutoMovieMotionHumanHand.IAssignment): number => a.note),
+    [...Array(19).keys()],
+  );
+  TestValidator.predicate(
+    "typing uses both hands",
+    sentence.some(
+      (a: IAutoMovieMotionHumanHand.IAssignment): boolean => a.side === "left",
+    ) &&
+      sentence.some(
+        (a: IAutoMovieMotionHumanHand.IAssignment): boolean =>
+          a.side === "right",
+      ),
+  );
+  TestValidator.predicate(
+    "an upper-case key refuses on its key",
+    refuses((): unknown => typed("aB"), "keystrokes[1].key"),
   );
 }
 

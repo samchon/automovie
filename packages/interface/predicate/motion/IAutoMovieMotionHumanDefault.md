@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The comment groups the keys by the mechanism that reads them and says what each group's values mean: contact tolerances, the reach recourse and margin, clearance margins, partner and hand-over timing, give dynamics, grip timing and widths, placing, lifting and carrying, part driving, stepping and balance, trunk and gaze shares, and secondary motion.
+The comment groups the keys by the mechanism that reads them and says what each group's values mean: contact tolerances, the reach recourse and margin, clearance margins, partner and hand-over timing, give dynamics, grip timing and widths, placing, lifting and carrying, part driving, stepping and footwork, balance, the trunk's inclination and twist shares, the crouch, gaze shares and timing, a traced surface's rate limits, a key's hold, repeated strokes, riding, strike contact and impact, and secondary motion.
 
 ## @evidence contracts/development/design.md#principled-representation
 
@@ -20,7 +20,7 @@ The comment names each unit, with empty for a share, a ratio or a ladder.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-A closed unit union keeps to the authoring units of the shared conventions (metres, metres per second, seconds, degrees, hertz and kilograms) and rejects any other spelling.
+A closed unit union keeps to the authoring units of the shared conventions (metres, metres per second, metres per second squared, seconds, seconds per degree, degrees, hertz and kilograms) and rejects any other spelling.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 

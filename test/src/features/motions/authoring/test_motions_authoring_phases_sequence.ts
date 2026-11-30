@@ -31,9 +31,9 @@ const INSTANTS = ["start", "walk", "grip", "steady", "release", "end"] as const;
 /**
  * Named phases lay out an action whose shape is not a single reach on one
  * clock: each name opens its phase, a still or fixed phase keeps its length
- * under the manner, a timed moving phase is never shorter than its own time,
- * a silent phase is an instant but no event, and an added name is one more
- * name for its instant.
+ * under the manner, a timed moving phase takes the performer's own time under
+ * the neutral manner, a silent phase is an instant but no event, and an added
+ * name is one more name for its instant.
  *
  * Scenarios, steadying a ladder (walk 1.2 s, an aimed grip, a 2 s steady hold,
  * a transported release):
@@ -43,9 +43,9 @@ const INSTANTS = ["start", "walk", "grip", "steady", "release", "end"] as const;
  *    aimed time, `release` 2 s later and `end` after the release's transport
  *    time.
  * 2. With the grip and the release moving and the walk fixed, at a novice's
- *    and an elite's manner alike, the instants lie in order, the walk and the
- *    steady hold keep their 1.2 s and 2 s, and the grip and the release are no
- *    shorter than their own times.
+ *    and an elite's skill alike, the instants lie in order, the walk and the
+ *    steady hold keep their 1.2 s and 2 s, and the grip and the release take
+ *    the performer's own aimed and free-space times.
  * 3. Progress between two named instants is minimum-jerk: 0 at the opening, 1
  *    at the close and one half at the midpoint.
  * 4. With the walk silent and `steady` also named `braced`, the events are
@@ -134,11 +134,11 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
         nclose(at("end"), phases.duration),
     );
     TestValidator.predicate(
-      `${level}: the fixed walk and the steady hold keep their lengths, the timed phases their bound`,
+      `${level}: the fixed walk and the steady hold keep their lengths, the timed phases their own times`,
       nclose(at("grip") - at("walk"), WALK) &&
         nclose(at("release") - at("steady"), STEADY) &&
-        at("steady") - at("grip") >= ownGrip - 1e-9 &&
-        at("end") - at("release") >= ownRelease - 1e-9,
+        nclose(at("steady") - at("grip"), ownGrip) &&
+        nclose(at("end") - at("release"), ownRelease),
     );
     const middle: number = (at("grip") + at("steady")) / 2;
     TestValidator.predicate(
@@ -150,7 +150,9 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
     const events = phases.events();
     TestValidator.equals(
       `${level}: the events are the named phases and the added name, the silent walk left out`,
-      events.map((event) => event.name).sort(),
+      events
+        .map((event) => event.name)
+        .sort((a: string, b: string): number => a.localeCompare(b)),
       ["braced", "grip", "release", "steady"],
     );
     TestValidator.predicate(

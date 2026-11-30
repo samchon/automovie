@@ -22,15 +22,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
-import { walkDelayed } from "../../actions/internal/walkDelayed";
+import { stand } from "../../compose/locomotion/stand";
+import { walkDelayed } from "../../compose/locomotion/walkDelayed";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
 import { motionHumanArmJointCourse } from "../../compose/internal/motionHumanArmJointCourse";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { walk } from "../../gait/internal/walk";
+import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";

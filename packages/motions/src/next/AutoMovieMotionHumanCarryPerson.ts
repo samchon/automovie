@@ -112,7 +112,7 @@ export namespace AutoMovieMotionHumanCarryPerson {
    *   throw's fulcrum on the thrower when thrown. The pull itself is the
    *   performance's force input
    *   (`AutoMovieMotionHumanPerformance.IInput.forces`, sized by
-   *   `HumanForceExchange.breaking` or `pull`), since a force starts no
+   *   `AutoMovieMotionHumanForce.breaking` or `pull`), since a force starts no
    *   action.
    *
    * The fulcrum of each throw is the thrower's region the thrown body turns

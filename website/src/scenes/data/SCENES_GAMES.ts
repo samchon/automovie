@@ -174,7 +174,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       id: "at-bat",
       title: "At bat",
       summary:
-        "A pitcher throws overarm and then underarm, the batter swings, checks a swing and bunts, the catcher crouches and catches in the gloved hand, a fielder takes a grounder.",
+        "A pitcher winds up and throws overarm to the plate; the batter, set in his stance, swings and drives it into the field, where the shortstop charges the ground ball; the catcher holds her crouch behind the plate.",
       setting: "sport",
       roles: { pit: "pitcher", bat: "batter", cat: "catcher", fie: "fielder" },
       needs: [],
@@ -184,26 +184,45 @@ export const SCENES_GAMES: readonly IScene[] = [
     "baseball",
     [
       person("pit", "m2", 0, 6, 180, [
-        act("stand", { hold: 1.6 }),
-        act("pitch", { target: at("cat", "palmLeft") }, { anchor: "pit" }),
-        act("underarmPitch", { target: at("cat", "palmLeft") }),
-      ]),
-      person("bat", "m1", 0.9, 0.7, 270, [
-        act("battingStance"),
-        act("batSwing"),
-        act("checkSwing"),
-        act("bunt"),
-      ]),
-      person("cat", "f2", 0, 0, 0, [
-        act("catcherCrouch", { hold: 1 }),
-        act("gloveCatch", { partner: "pit", hand: "left", ball: "baseball" }),
-      ]),
-      person("fie", "f1", 3, 8, 200, [
+        act("pickUp", { prop: "baseball", handle: "grip", lift: 0.1 }),
         act("stand", { hold: 1 }),
-        act("fieldGrounder"),
+        act(
+          "pitch",
+          { target: at("cat", "palmLeft"), prop: "baseball" },
+          { anchor: "pit" },
+        ),
+      ]),
+      // A right-handed batter faces the plate from its first-base side, the
+      // bat taken up from beside his back foot.
+      person("bat", "m1", 0.9, 0.7, 270, [
+        act("pickUp", {
+          prop: "bat",
+          handle: "grip",
+          lift: 0.05,
+          use: { tip: "strike", line: "along" },
+        }),
+        act("battingStance"),
+        act(
+          "baseballHit",
+          {
+            tool: "bat",
+            ball: "baseball",
+            target: { kind: "point", frame: "world", at: { x: -8, y: 0, z: 25 } },
+            speed: 38,
+          },
+          { anchor: "hit", sync: { of: "pit", event: "stroke", offset: -0.3 } },
+        ),
+      ]),
+      person("cat", "f2", 0, 0, 0, [act("catcherCrouch", { hold: 4 })]),
+      person("fie", "f1", -3, 10, 200, [
+        act("stand", { hold: 1 }),
+        act("fieldGrounder", {}, { sync: { of: "hit", event: "stroke", offset: 0.4 } }),
       ]),
     ],
-    [object("baseball", "createBall", "baseball", 0.22, 5.8)],
+    [
+      object("baseball", "createBall", "baseball", 0.22, 5.8),
+      object("bat", "createBaseballBat", undefined, 1.2, 0.95),
+    ],
   ),
   scene(
     {
@@ -266,8 +285,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("bounce", { count: 5 }),
         act("stand", { hold: 1.5 }),
         act(
-          "spike",
-          {},
+          "ballSport",
+          { kind: "volleyballSpike" },
           {
             anchor: "vb-spike1",
             sync: { of: "vb-set1", event: "stroke", offset: 0.65 },
@@ -277,8 +296,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("bounce", { count: 2 }),
         act("stand", { hold: 1.5 }),
         act(
-          "spike",
-          {},
+          "ballSport",
+          { kind: "volleyballSpike" },
           {
             anchor: "vb-spike2",
             sync: { of: "vb-set2", event: "stroke", offset: 0.65 },
@@ -288,8 +307,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("bounce", { count: 2 }),
         act("stand", { hold: 1.5 }),
         act(
-          "spike",
-          {},
+          "ballSport",
+          { kind: "volleyballSpike" },
           {
             anchor: "vb-spike3",
             sync: { of: "vb-set3", event: "stroke", offset: 0.65 },
@@ -332,7 +351,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       id: "penalty",
       title: "Penalty",
       summary:
-        "A kicker scores high past a keeper diving the wrong way; a defender slides in late.",
+        "A kicker places the ball, steps back and scores high as the keeper dives the wrong way; a defender waiting at the edge of the area breaks in on the kick.",
       setting: "sport",
       roles: { kic: "kicker", kee: "goalkeeper", def: "defender" },
       needs: [],
@@ -343,8 +362,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("walk", { to: to(0, -1), face: 0 }),
         act("handsOnHips", { hold: 1.8 }),
         act("look", { target: at("kee", "face"), duration: 1.2 }),
-        act("bounce", { count: 4 }),
-        act("stand", { hold: 0.9 }),
+        act("stand", { hold: 1.5 }),
         act("dash", { to: to(0, 1) }),
         act(
           "kickRight",
@@ -362,14 +380,15 @@ export const SCENES_GAMES: readonly IScene[] = [
         ),
         act("fistPump", { count: 1 }),
       ]),
+      // On the goal line facing the kicker until the kick (Law 14): side
+      // steps along the line, then set.
       person("kee", "m2", 0, 11, 180, [
-        act("bounce", { count: 6 }),
+        act("step", { direction: "left", steps: 1 }),
+        act("step", { direction: "right", steps: 2 }),
         act("step", { direction: "left", steps: 1 }),
         act("step", { direction: "right", steps: 1 }),
-        act("bounce", { count: 6 }),
-        act("step", { direction: "right", steps: 1 }),
         act("step", { direction: "left", steps: 1 }),
-        act("crouch", { hold: 0.3 }),
+        act("crouch", { hold: 1.2 }),
         act("stand", { hold: 1.9 }),
         act(
           "goalkeeperDiveLeft",
@@ -377,17 +396,17 @@ export const SCENES_GAMES: readonly IScene[] = [
           { sync: { of: "pen-kick", event: "stroke", offset: 0.3 } },
         ),
       ]),
-      person("def", "f1", 3, 3, 240, [
-        act("bounce", { count: 8 }),
-        act("handsOnHips", { hold: 1.5 }),
-        act("bounce", { count: 6 }),
-        act("stand", { hold: 1.9 }),
+      // Outside the area, behind the mark and 9.5 m from it until the kick
+      // (Law 14), then in for a rebound.
+      person("def", "f1", 5, -6.8, 0, [
+        act("handsOnHips", { hold: 3 }),
+        act("stand", { hold: 1 }),
         act(
           "dash",
-          { to: to(2.6, 5) },
-          { sync: { of: "pen-kick", event: "start" } },
+          { to: to(2.2, 4) },
+          { sync: { of: "pen-kick", event: "stroke" } },
         ),
-        act("slidingTackle"),
+        act("handsOnHips", { hold: 1 }),
       ]),
     ],
     // The ball on the spot, ahead of where the kicker's run ends.
@@ -398,37 +417,61 @@ export const SCENES_GAMES: readonly IScene[] = [
       id: "golf",
       title: "Golf",
       summary:
-        "One golfer tees off; another reads the green, putts and takes the ball from the cup.",
+        "One golfer takes his driver, addresses the ball and drives it down the fairway; another reads the green and holes her putt.",
       setting: "sport",
       roles: { g1: "golfer", g2: "golfer" },
       needs: [],
     },
     "golf",
     [
-      person("g1", "m1", -1, -1.4, 90, [
-        act("walk", { to: to(-1, 0), face: 90 }),
-        act("crouch", { hold: 0.3 }),
-        act("golfAddress"),
-        act("golfSwing"),
-        act("look", {
-          target: { kind: "point", frame: "world", at: { x: 30, y: 12, z: 0 } },
-          duration: 1.4,
+      // A right-hander faces +Z across the line, the target to his left
+      // (+X); the ball sits off his left heel.
+      person("g1", "m1", -1, 0, 0, [
+        act("pickUp", {
+          prop: "driver",
+          handle: "grip",
+          lift: 0.05,
+          use: { tip: "head", line: "along" },
         }),
-        act("crouch", { hold: 0.3 }),
-        act("walk", { to: to(-1, -1) }),
-      ]),
-      person("g2", "f1", 1, 1, 90, [
-        act("crouch", { depth: "full", hold: 0.8 }),
-        act("golfAddress"),
-        act("putt"),
-        act("look", {
-          target: { kind: "point", frame: "world", at: { x: 3.5, y: 0, z: 1 } },
-          duration: 1,
+        act("racket", { kind: "golfAddress", implement: "driver", hold: 0.8 }),
+        act("golfDrive", {
+          tool: "driver",
+          ball: "golfBall",
+          target: { kind: "point", frame: "world", at: { x: 60, y: 0, z: 0.6 } },
+          speed: 70,
         }),
-        act("walk", { to: to(3.2, 1) }),
-        act("crouch", { depth: "full", hold: 0.2 }),
-        act("walk", { to: to(2.8, 2.1) }),
+        act("look", {
+          target: { kind: "point", frame: "world", at: { x: 40, y: 15, z: 0.6 } },
+          duration: 1.6,
+        }),
       ]),
+      // On the green she crouches behind the ball to read the line, then
+      // addresses it and rolls it into the cup.
+      person("g2", "f1", 2.35, 1.1, 0, [
+        act("pickUp", {
+          prop: "putter",
+          handle: "grip",
+          lift: 0.05,
+          use: { tip: "head", line: "along" },
+        }),
+        act("crouch", { depth: "full", hold: 1.2 }),
+        act("racket", { kind: "golfAddress", implement: "putter", hold: 0.6 }),
+        act("golfPutt", {
+          tool: "putter",
+          ball: "puttBall",
+          target: { kind: "prop", subject: "green", point: "cup" },
+          speed: 1.4,
+        }),
+        act("look", { target: { kind: "prop", subject: "green", point: "cup" }, duration: 1.5 }),
+      ]),
+    ],
+    [
+      // Each club stands on its sole beside its golfer's right foot.
+      object("driver", "createGolfClub", "driver", -1.35, 0.25),
+      object("golfBall", "createBall", "golf", -0.92, 0.62, 0, 0.0214),
+      { ...object("green", "createPuttingGreen", undefined, 3.4, 1.5), fixed: true },
+      object("putter", "createGolfClub", "putter", 2.05, 1.2),
+      object("puttBall", "createBall", "golf", 2.4, 1.5, 0, 0.0214),
     ],
   ),
   scene(
@@ -436,7 +479,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       id: "gymnastics-hall",
       title: "Gymnastics hall",
       summary:
-        "Three gymnasts tumble: cartwheels and handsprings, rolls and a handstand, leaps and saltos.",
+        "A tumbling class works its progression on three strips: rolls and a handstand, cartwheels into a round-off, and a round-off into a back salto.",
       setting: "sport",
       roles: { g1: "gymnast", g2: "gymnast", g3: "gymnast" },
       needs: [],
@@ -444,46 +487,41 @@ export const SCENES_GAMES: readonly IScene[] = [
     },
     "gymnastics",
     [
-      person("g1", "f1", -3, -2, 90, [
-        act("cartwheelLeft"),
-        act("roundOffLeft"),
-        act("frontHandspring"),
-        act("victory"),
-        act("cartwheelRight"),
-        act("roundOffRight"),
-        act("frontHandspring"),
-        act("victory"),
-      ]),
+      // Each strip a step further along the progression, a second apart, so
+      // the eye moves from the near strip to the far one.
       person("g2", "f2", -3, 1, 90, [
+        act("gesture", { kind: "raiseHand" }),
         act("forwardRoll"),
         act("backwardRoll"),
-        act("handstand", { hold: 0.5 }),
-        act("stand", { hold: 0.3 }),
+        act("handstand", { hold: 1 }),
         act("forwardRoll"),
-        act("cartwheelRight"),
-        act("victory"),
+        act("gesture", { kind: "raiseHand" }),
       ]),
-      person("g3", "m1", -3, 4, 90, [
-        act("leap", { to: to(-1.5, 4) }),
-        act("backSalto", { to: to(-2.2, 4) }),
-        act("frontSalto", { to: to(0, 4) }),
-        act("leap", { to: to(1.5, 4) }),
-        act("frontSalto", { to: to(3.2, 4) }),
-        act("backSalto", { to: to(2.5, 4) }),
+      person("g1", "f1", -3, -2, 90, [
+        act("stand", { hold: 1 }),
+        act("gesture", { kind: "raiseHand" }),
+        act("cartwheelLeft"),
         act("cartwheelRight"),
         act("roundOffRight"),
-        act("victory"),
+        act("gesture", { kind: "raiseHand" }),
+      ]),
+      person("g3", "m1", -3, 4, 90, [
+        act("stand", { hold: 2 }),
+        act("gesture", { kind: "raiseHand" }),
+        act("roundOffRight"),
+        act("backSalto", { to: to(-0.8, 4) }),
+        act("gesture", { kind: "raiseHand" }),
       ]),
     ],
   ),
   scene(
     {
       id: "high-jump",
-      title: "High jump and sprint",
+      title: "High jump and long jump",
       summary:
-        "A jumper warms up and clears the bar with a Fosbury flop; a sprinter dashes and cheers.",
+        "A high jumper curves in and clears the bar with a Fosbury flop; beside her a long jumper runs down the runway, takes off from the board and lands in the sand.",
       setting: "sport",
-      roles: { hj: "high jumper", pv: "sprinter" },
+      roles: { hj: "high jumper", lj: "long jumper" },
       needs: [],
       view: "three-quarter",
     },
@@ -517,26 +555,27 @@ export const SCENES_GAMES: readonly IScene[] = [
           { anchor: "hj-flop" },
         ),
       ]),
-      person("pv", "m1", -4, 4, 90, [
-        act("armCircles", { count: 2 }),
-        act("sprintStart", { hold: 1 }),
-        act("dash", { to: to(1, 4) }),
-        act("stand", { hold: 2 }),
-        act("gestureClap", {}, { sync: { of: "hj-clap" } }),
-        act("look", { target: at("hj", "face"), cue: "seen", duration: 2 }),
+      // The run is cut at the right foot's third footfall, on the board,
+      // and the jump takes off from it.
+      person("lj", "m1", -6, 4, 90, [
+        act("stand", { hold: 2.5 }),
         act(
-          "fistPump",
-          { count: 2 },
-          { sync: { of: "hj-flop", event: "touchdown" } },
+          "run",
+          { to: to(9, 4), pace: "run" },
+          { until: { type: "event", event: "rightHeelStrike3" } },
         ),
+        act("longJump", { pit: "pit", distance: 5.5 }),
+        act("fistPump", { count: 2 }),
       ]),
     ],
-    // The +X flight reaches the crossbar near its apex, just ahead of the mat.
+    // The +X flight reaches the crossbar near its apex, just ahead of the
+    // mat. The long jump's runway runs along +X to the board's take-off line.
     [
       object("bar", "createHighJump", "highJump", 0, 0, 90, 0, {
         height: 1.4,
       }),
       object("mat", "createLandingMat", "highJump", 2.2, 0, 90),
+      { ...object("pit", "createJumpPit", undefined, 1, 4, 90), fixed: true },
     ],
   ),
   scene(
@@ -544,7 +583,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       id: "relay",
       title: "Relay",
       summary:
-        "Four runners pass a mimed baton down the track, and the anchor runs it in and celebrates.",
+        "Four runners carry a baton down the track, passing it at speed hand to hand, and the anchor runs it in and celebrates.",
       setting: "sport",
       roles: {
         r1: "first leg",
@@ -567,7 +606,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(1, 0) },
           {
             anchor: "rl-leg1",
-            over: [act("relayIncoming", { partner: "r2", at: 4.3 })],
+            over: [act("relayIncoming", { partner: "r2", at: 4.3, baton: "baton", end: "front" })],
           },
         ),
         act("jog", { to: to(2.5, -1.4), face: 90 }),
@@ -583,7 +622,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(2, 0.6) },
           {
             sync: { of: "rl-leg1", event: "start" },
-            over: [act("relayOutgoing", { partner: "r1", at: 4.3 })],
+            over: [act("relayOutgoing", { partner: "r1", at: 4.3, baton: "baton", end: "front" })],
           },
         ),
         act(
@@ -591,7 +630,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(10, 0.6) },
           {
             anchor: "rl-leg2",
-            over: [act("relayIncoming", { partner: "r3", at: 6.5 })],
+            over: [act("relayIncoming", { partner: "r3", at: 6.5, baton: "baton", end: "front" })],
           },
         ),
         act("jog", { to: to(11.5, 2), face: 90 }),
@@ -607,7 +646,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(11, 0) },
           {
             sync: { of: "rl-leg2", event: "start" },
-            over: [act("relayOutgoing", { partner: "r2", at: 6.5 })],
+            over: [act("relayOutgoing", { partner: "r2", at: 6.5, baton: "baton", end: "front" })],
           },
         ),
         act(
@@ -615,7 +654,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(19, 0) },
           {
             anchor: "rl-leg3",
-            over: [act("relayIncoming", { partner: "r4", at: 8.7 })],
+            over: [act("relayIncoming", { partner: "r4", at: 8.7, baton: "baton", end: "front" })],
           },
         ),
         act("jog", { to: to(20.5, -1.4), face: 90 }),
@@ -631,12 +670,22 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(26, 0.6) },
           {
             sync: { of: "rl-leg3", event: "start" },
-            over: [act("relayOutgoing", { partner: "r3", at: 8.7 })],
+            over: [act("relayOutgoing", { partner: "r3", at: 8.7, baton: "baton", end: "front" })],
           },
         ),
         act("fistPump", { count: 2 }),
         act("victory"),
       ]),
+    ],
+    // The baton starts in the first runner's right fist, held by its grip
+    // with its front end ahead of the thumb, the end each pass pushes into
+    // the next palm.
+    [
+      SceneBuild.worn("baton", "createRelayBaton", undefined, "r1", "rightHand", {
+        x: 0,
+        y: 0.08,
+        z: 0.03,
+      }),
     ],
   ),
   scene(
@@ -644,15 +693,15 @@ export const SCENES_GAMES: readonly IScene[] = [
       id: "victory-lap",
       title: "Victory lap",
       summary:
-        "The winner celebrates and bumps fists with the runner-up; the third grips his shoulder.",
+        "The winner runs through the line, celebrates and bumps fists with the runner-up; the third grips his shoulder.",
       setting: "sport",
       roles: { w1: "winner", w2: "runner-up", w3: "third" },
       needs: [],
     },
     "victory",
     [
-      person("w1", "m1", 0, -5, 0, [
-        act("jog", { to: to(0, 0), face: 0 }),
+      person("w1", "m1", 0, -9, 0, [
+        act("run", { to: to(0, 0), pace: "run", face: 0 }),
         act("fistPump"),
         act("victory"),
         act("fistBump", { partner: "w2" }),
@@ -687,58 +736,44 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "ball-yard",
-      title: "Ball yard",
+      title: "Snap and pass",
       summary:
-        "A catcher takes a throw and passes it to a kicker, who catches it and kicks two balls.",
+        "A center snaps the ball back to the quarterback in the shotgun, who passes to a receiver standing open; the receiver catches it and runs.",
       setting: "sport",
-      roles: { th: "thrower", ca: "catcher", ki: "kicker" },
+      roles: { ce: "center", qb: "quarterback", wr: "receiver" },
       needs: [],
     },
     "ball-yard",
     [
-      person("th", "m1", 0, 0, 0, [
-        act("throwObject", { target: at("ca", "sternum") }, { anchor: "th" }),
-        act("run", { to: to(0, 1.6), pace: "jog" }),
-        act("gestureBeckon"),
-        act("jump", { to: to(0, 1.8) }),
-        act("jog", { to: to(-1.5, 2.6), face: 45 }),
-        act("fistPump"),
-        act("walk", { to: to(-0.4, 1.8), face: 0 }),
-      ]),
-      person("ca", "f1", 0, 5, 180, [
-        act("catchObject", { partner: "th", hands: "two", ball: "handball" }),
+      // The center faces downfield over the ball and snaps it back between
+      // his legs to the quarterback 4.5 m behind.
+      person("ce", "m2", 0, 0, 0, [
+        act("pickUp", { prop: "football", handle: "grip", lift: 0.1 }),
         act(
-          "throwObject",
-          { target: at("ki", "sternum"), prop: "handball", style: "underarm" },
-          { anchor: "by-pass" },
+          "gridironSnap",
+          { target: at("qb", "sternum"), prop: "football" },
+          { anchor: "snap" },
         ),
-        act("gestureClap"),
-        act("jump", { to: to(0, 4.6) }),
-        act("jog", { to: to(-0.8, 5.4), face: 180 }),
+        act("crouch", { hold: 1.5 }),
+      ]),
+      person("qb", "m1", 0, -4.5, 0, [
+        act("twoHandCatch", { partner: "snap", ball: "football" }),
+        act(
+          "gridironPass",
+          { target: at("wr", "sternum"), prop: "football" },
+          { anchor: "pass" },
+        ),
         act("fistPump"),
-        act("handsOnHips", { hold: 1.6 }),
       ]),
-      person("ki", "m2", 2, 2, 270, [
-        act("kickBall", { ball: "football" }),
-        act("gestureBeckon"),
-        act("catchObject", {
-          partner: "by-pass",
-          hands: "two",
-          ball: "handball",
-        }),
-        act("walk", { to: to(2, 1.3), face: 270 }),
-        act("kickLeft", { ball: "football2" }),
-        act("gestureCheer"),
-        act("jog", { to: to(0.8, 1.6), face: 270 }),
+      person("wr", "f1", 3, 0, 0, [
+        act("run", { to: to(1.5, 6), pace: "run", face: 200 }),
+        act("gesture", { kind: "raiseHand" }),
+        act("twoHandCatch", { partner: "pass", ball: "football" }),
+        act("run", { to: to(1.5, 12), pace: "jog" }),
       ]),
     ],
-    // The ball caught lies at the thrower's feet, as the throw is mimed; the
-    // footballs kicked lie ahead of the kicker, the second where he steps to.
-    [
-      object("handball", "createSphericalBall", "handball", 0, 0.3),
-      object("football", "createSphericalBall", "football", 1.7, 2),
-      object("football2", "createSphericalBall", "football", 1.7, 1.3),
-    ],
+    // The ball lies on the line of scrimmage at the center's feet.
+    [object("football", "createOvalBall", "americanFootball", 0, 0.35)],
   ),
   scene(
     {
@@ -786,25 +821,151 @@ export const SCENES_GAMES: readonly IScene[] = [
       id: "throwing-circle",
       title: "Throwing circle",
       summary:
-        "A hammer thrower rehearses two turns, throws with three and watches the mimed hammer.",
+        "Three throwers in three circles: a shot put, a discus and a hammer, each picked up in the circle, thrown down the sector and watched to its landing.",
       setting: "sport",
-      roles: { thr: "hammer thrower" },
+      roles: { sp: "shot putter", dt: "discus thrower", ht: "hammer thrower" },
       needs: [],
+      distance: 16,
     },
     "throwing-circle",
+    (
+      [
+        ["sp", "m2", -4.5, "shot", "shot", 17, 0],
+        ["dt", "f1", 0, "discus", "discus", 50, 2],
+        ["ht", "m1", 4.5, "hammer", "hammer", 65, 4],
+      ] as const
+    ).map(
+      ([subject, body, x, event, implement, distance, wait]): SceneBuild.Performer =>
+        person(subject, body, x, 0, 0, [
+          act("stand", { hold: wait }),
+          act("pickUp", {
+            prop: implement,
+            handle: event === "hammer" ? "handle" : "grip",
+            lift: 0.1,
+          }),
+          act("fieldThrow", {
+            event,
+            implement,
+            area: `${event}-circle`,
+            distance,
+          }),
+          act("look", {
+            target: {
+              kind: "point",
+              frame: "world",
+              at: { x, y: 0, z: distance },
+            },
+            duration: 1.5,
+          }),
+        ]),
+    ),
     [
-      person("thr", "m2", 0, -2.2, 0, [
-        act("walk", { to: to(0, 0), face: 0 }),
-        act("armCircles", { count: 2 }),
-        act("hammerTurn", { count: 2 }),
-        act("stand", { hold: 0.6 }),
-        act("hammerTurn", { count: 3 }),
-        act("look", {
-          target: { kind: "point", frame: "world", at: { x: 0, y: 3, z: 30 } },
-          duration: 1.2,
+      ...(
+        [
+          ["shot", -4.5],
+          ["discus", 0],
+          ["hammer", 4.5],
+        ] as const
+      ).map(
+        ([event, x]): ReturnType<typeof object> => ({
+          ...object(`${event}-circle`, "createThrowingCircle", undefined, x, 0, 0, 0, {
+            event,
+          }),
+          fixed: true,
         }),
-        act("fistPump"),
+      ),
+      // Each implement lies in its circle at the thrower's right foot.
+      object("shot", "createShot", "men", -4.8, 0.3, 0, 0.06),
+      object("discus", "createDiscus", "women", -0.3, 0.3, 0, 0.02),
+      object("hammer", "createHammerThrow", "men", 4.2, 0.3, 0, 0.06),
+    ],
+  ),
+  scene(
+    {
+      id: "hurdles",
+      title: "Hurdles",
+      summary:
+        "A hurdler attacks three hurdles at the three-step rhythm: a long take-off, the lead leg up and over, the trail knee brought round high, and three quick steps to the next.",
+      setting: "sport",
+      roles: { hu: "hurdler" },
+      needs: [],
+      view: "side",
+      distance: 14,
+    },
+    "hurdles",
+    [
+      // Each run is cut at the take-off foot's footfall before a hurdle; the
+      // clearance lands on the lead foot and the next run takes the stride
+      // on: landing, recovery and preparatory steps, then the take-off.
+      person("hu", "m1", -12, 0, 90, [
+        act("stand", { hold: 1 }),
+        act(
+          "run",
+          { to: to(30, 0), pace: "run" },
+          { until: { type: "event", event: "leftHeelStrike4" } },
+        ),
+        act("hurdleClear", { hurdle: "h1" }),
+        act(
+          "run",
+          { to: to(30, 0), pace: "run" },
+          { until: { type: "event", event: "leftHeelStrike2" } },
+        ),
+        act("hurdleClear", { hurdle: "h2" }),
+        act(
+          "run",
+          { to: to(30, 0), pace: "run" },
+          { until: { type: "event", event: "leftHeelStrike2" } },
+        ),
+        act("hurdleClear", { hurdle: "h3" }),
+        act("run", { to: to(30, 0), pace: "run" }),
       ]),
+    ],
+    // Men's 110 m hurdles 9.14 m apart; each faces the runner coming along
+    // +X (its face toward -Z, turned a quarter).
+    [
+      ...[0, 9.14, 18.28].map(
+        (x: number, i: number): ReturnType<typeof object> => ({
+          ...object(`h${i + 1}`, "createHurdle", "men110", x, 0, 90),
+          fixed: true,
+        }),
+      ),
+    ],
+  ),
+  scene(
+    {
+      id: "sprint-start",
+      title: "Sprint start",
+      summary:
+        "Three sprinters back into their starting blocks on the marks, rise to set, drive out at the gun and run.",
+      setting: "sport",
+      roles: { s4: "sprinter", s5: "sprinter", s6: "sprinter" },
+      needs: [],
+      view: "side",
+    },
+    "sprint-start",
+    (
+      [
+        ["s4", "m1", -1.22],
+        ["s5", "m2", 0],
+        ["s6", "f1", 1.22],
+      ] as const
+    ).map(
+      ([subject, body, x]): SceneBuild.Performer =>
+        person(subject, body, x, 0, 0, [
+          act("stand", { hold: 1 }),
+          act("sprintStart", { on: `${subject}-block`, hold: 1.5, drive: 0.4 }),
+          act("sprint", { to: to(x, 20) }),
+        ]),
+    ),
+    // Each block's front end a little behind the start line, which lies a
+    // foot's length ahead of where the sprinter stands.
+    [
+      ...[-1.22, 0, 1.22].map(
+        (x: number, i: number): ReturnType<typeof object> => ({
+          ...object(`s${i + 4}-block`, "createStartingBlock", undefined, x, 0.1),
+          fixed: true,
+        }),
+      ),
     ],
   ),
 ];

@@ -10,6 +10,27 @@ const DINING_TOP: number = 0.736;
 /** A desk's top above the floor, metres: the middle of its band. */
 const DESK_TOP: number = 0.74;
 
+/**
+ * A hand tool laid level on a counter, its working end away from the person: a
+ * tool producer stands it along +Y from its handle's butt, so it is turned a
+ * quarter turn about +X, as the hammer and spoon scenes lay theirs.
+ *
+ * @param tool The placed tool.
+ * @returns The tool lying flat.
+ */
+function layFlat(
+  tool: ReturnType<typeof object>,
+): ReturnType<typeof object> {
+  return { ...tool, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } };
+}
+
+/** Where the fright's bang goes off: ahead and to the right of the street. */
+const BANG: SceneBuild.PointTarget = {
+  kind: "point",
+  at: { x: -4, y: 1.5, z: 6 },
+  frame: "world",
+};
+
 /** The everyday scenes composed from the lexicon and placed objects. */
 export const SCENES_DAILY: readonly IScene[] = [
   scene(
@@ -38,47 +59,43 @@ export const SCENES_DAILY: readonly IScene[] = [
   ),
   scene(
     {
-      id: "rehearsing-reactions",
-      title: "Rehearsing reactions",
+      id: "bad-news",
+      title: "Bad news",
       summary:
-        "One actor crosses and nods while the other rehearses tears; he applauds and she bows.",
+        "A woman takes a call that brings bad news and covers her face; a friend arrives, sits beside her and lays a comforting hand on her shoulder, and she wipes her tears and looks up at him.",
       setting: "everyday",
-      roles: { walker: "actor", partner: "actor" },
+      roles: { ann: "the one who gets the news", joe: "friend" },
       needs: [],
     },
-    "rehearsing-reactions",
+    "bad-news",
+    // Sympathy is read from touch on the arm and shoulder alone (Hertenstein
+    // et al. 2006, Emotion 6:528): the friend's answer to her grief is a hand
+    // that rests, then two light pats, not words.
     [
-      person("walker", "m1", -0.75, 0, 0, [
-        act("stand", { hold: 0.3 }),
-        act(
-          "walk",
-          { to: to(-0.75, 2) },
-          { over: [act("headTilt", { degrees: 20 })] },
-        ),
-        act("look", { target: at("partner", "face"), cue: "signal" }),
-        act("gesture", { kind: "nod" }),
-        act(
-          "walk",
-          { to: to(-0.75, 0) },
-          { over: [act("headTilt", { degrees: 20 })] },
-        ),
-        act("look", {
-          target: at("partner", "face"),
-          cue: "signal",
-          duration: 1.4,
-        }),
-        act("gesture", { kind: "clap" }),
-        act("thumbsUp"),
-      ]),
-      person("partner", "f1", 0.75, 1, 0, [
-        act("coverFace", { hold: 0.8 }),
+      person("ann", "f1", -0.38, 0.24, 15, [
+        act("sit", { seat: seat("chairA"), hold: 0.3 }),
+        act("facePhone", { hold: 2.5 }),
+        act("coverFace", { hold: 1.8 }),
         act("wipeTears", { hand: "right" }),
-        act("look", { target: at("walker", "face") }),
-        act("facepalm"),
-        act("coverFace", { hold: 0.8 }),
-        act("wipeTears", { hand: "left" }),
-        act("gesture", { kind: "bow" }),
+        act("look", { target: at("joe", "face"), cue: "seen", duration: 1.2 }),
+        act("gestureNod", { count: 1 }),
       ]),
+      person("joe", "m1", 2.4, -2.2, 315, [
+        act("stand", { hold: 2.4 }),
+        act("walk", { to: to(0.26, 0.24), face: 345 }),
+        act("sit", { seat: seat("chairB"), hold: 0.3 }),
+        act("look", { target: at("ann", "face"), cue: "seen", duration: 0.8 }),
+        act("comfort", { hand: "right", target: at("ann", "shoulderLeft") }),
+        act("shoulderPat", {
+          hand: "right",
+          target: at("ann", "shoulderLeft"),
+        }),
+        act("gestureNod", { count: 1 }),
+      ]),
+    ],
+    [
+      object("chairA", "createSeat", "dining", -0.32, 0, 15),
+      object("chairB", "createSeat", "dining", 0.32, 0, 345),
     ],
   ),
   scene(
@@ -86,7 +103,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       id: "cafe",
       title: "Café",
       summary:
-        "Two friends sit down at the ends of a table and each lifts a mug, sips and sets it down; one nods and lays a hand on her heart, the other checks a phone; a third walks round the table, clasps his hands and waves them over.",
+        "Two friends sit down at the ends of a table and each lifts a mug, sips and sets it down; one nods and lays a hand on her heart, the other checks a phone; a third, late, walks round the table, clasps his hands in a small bow of apology and waves to them.",
       setting: "everyday",
       roles: { ana: "friend", ben: "friend", cal: "latecomer" },
       needs: [],
@@ -118,7 +135,9 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
       person("cal", "m2", 3, -1, 0, [
         act("stroll", { to: to(0.6, 2.6), via: [to(2.2, 2.6)] }),
+        // Late: hands clasped and a small bow of apology before he greets.
         act("handsClasped"),
+        act("gestureBow", { depth: 15 }),
         act("comeHere"),
       ]),
     ],
@@ -135,7 +154,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       id: "office",
       title: "Office",
       summary:
-        "Two people at work: one types seated at a desk, rubs their eyes and thinks; the other checks a watch at a desk, shifts, takes a call, gets up, walks to the wall and switches the light.",
+        "Two people at work: one types seated at a desk, rubs her eyes, rests them on the distance, rolls her shoulders and thinks; the other checks a watch at a desk, shifts, takes a call, gets up, walks to the wall and switches the light.",
       setting: "everyday",
       roles: { dee: "writer", eli: "colleague" },
       needs: [],
@@ -155,6 +174,13 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("sit", { seat: seat("chairD"), hold: 0.5 }),
         act("typeText", { keyboard: "keyboard", text: "the scene opens" }),
         act("rubEyes"),
+        // The eye break: a look into the distance and a shoulder roll before
+        // she thinks the next line through (the 20-20-20 eye-care rule).
+        act("look", {
+          target: { kind: "point", at: { x: -4.5, y: 1.4, z: 5 }, frame: "world" },
+          duration: 1.6,
+        }),
+        act("selfShoulderRoll", { count: 2 }),
         act("thinking", { hold: 1.5 }),
       ]),
       person("eli", "m2", 1, 0.15, 0, [
@@ -202,19 +228,60 @@ export const SCENES_DAILY: readonly IScene[] = [
       id: "morning-routine",
       title: "Morning routine",
       summary:
-        "Someone wakes up: a big stretch, rubbing the eyes, a shave and a look at the watch.",
+        "Someone wakes up at the bathroom counter: a big stretch, rubbing the eyes, brushing the teeth with a real brush, washing the face, combing the hair and a look at the watch.",
       setting: "everyday",
       roles: { fay: "early riser" },
       needs: [],
     },
     "morning",
+    // The toothbrush and the comb are held props. The brushing stroke is
+    // `faceBrushTeeth`'s, which waits on the American Dental Association's
+    // technique (bristles at 45 degrees to the gumline, short tooth-wide
+    // strokes; S3-G26).
     [
       person("fay", "f1", 0, 0, 0, [
         act("bigStretch"),
         act("rubEyes"),
-        act("shave"),
+        act("pickUp", { prop: "brush", handle: "grip" }),
+        act("faceBrushTeeth", { prop: "brush", point: "face", count: 6 }),
+        act("putDown", {
+          prop: "brush",
+          to: { x: -0.18, y: SceneBuild.COUNTER_TOP, z: 0.3 },
+        }),
+        act("faceWashFace"),
+        act("pickUp", { prop: "comb", handle: "grip" }),
+        act("faceComb", { prop: "comb", point: "face", count: 3 }),
+        act("putDown", {
+          prop: "comb",
+          to: { x: -0.06, y: SceneBuild.COUNTER_TOP, z: 0.3 },
+        }),
         act("checkWatch"),
       ]),
+    ],
+    [
+      object("vanity", "createTable", "counter", 0, 0.53, 180),
+      layFlat(
+        object(
+          "brush",
+          "createToothbrush",
+          undefined,
+          -0.18,
+          0.3,
+          0,
+          SceneBuild.COUNTER_TOP,
+        ),
+      ),
+      layFlat(
+        object(
+          "comb",
+          "createComb",
+          undefined,
+          -0.06,
+          0.3,
+          0,
+          SceneBuild.COUNTER_TOP,
+        ),
+      ),
     ],
   ),
   scene(
@@ -345,7 +412,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       id: "fright",
       title: "A fright",
       summary:
-        "A bang startles four passers-by: one takes cover, one braces, one dives flat, one kneels.",
+        "A bang startles four passers-by: one takes cover, one braces, one dives flat, one kneels, and each turns to where it came from.",
       setting: "everyday",
       roles: {
         pat: "passer-by",
@@ -356,12 +423,17 @@ export const SCENES_DAILY: readonly IScene[] = [
       needs: [],
     },
     "fright",
+    // Each startle follows the bang by its own latency (Landis and Hunt
+    // 1939: head, shoulders and arms within about 0.2 s), and every reaction
+    // ends in the orienting turn of the head and eyes to the bang (Sokolov
+    // 1963) before the four look to one another.
     [
       person("pat", "m2", -1.5, 0, 0, [
         act("walk", { to: to(-1.5, 1.5) }),
         act("stand", { hold: 1.5 }),
         act("startle", {}, { anchor: "fr-bang" }),
         act("takeCover"),
+        act("look", { target: BANG, cue: "seen", duration: 0.8 }),
         act("look", { target: at("ray", "face"), cue: "seen" }),
         act("handOnHeart"),
         act("dontKnow"),
@@ -376,6 +448,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           { sync: { of: "fr-bang", event: "start", offset: 0.1 } },
         ),
         act("braceForImpact"),
+        act("look", { target: BANG, cue: "seen", duration: 0.8 }),
         act("look", { target: at("ray", "face"), cue: "seen", duration: 1.2 }),
         act("coverMouth"),
         act("gesture", { kind: "shakeHead" }),
@@ -390,6 +463,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           { sync: { of: "fr-bang", event: "start", offset: 0.15 } },
         ),
         act("getUp"),
+        act("look", { target: BANG, cue: "seen", duration: 0.8 }),
         act("gesture", { kind: "shrug" }),
         act("walk", { to: to(0.5, 2) }),
       ]),
@@ -402,6 +476,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           { sync: { of: "fr-bang", event: "start", offset: 0.1 } },
         ),
         act("kneelBriefly"),
+        act("look", { target: BANG, cue: "seen", duration: 0.8 }),
         act("look", { target: at("ray", "face"), cue: "seen", duration: 1.2 }),
         act("walk", { to: to(1.5, 3.5) }),
       ]),

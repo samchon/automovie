@@ -14,6 +14,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 const ACTOR = "a";
+const SEED = "swim-mode-entry";
 const WATER = 0.8;
 const SAMPLE = 1 / 240;
 type Stroke = IAutoMovieMotionHumanSwim.Kind;
@@ -25,6 +26,13 @@ type Stroke = IAutoMovieMotionHumanSwim.Kind;
  */
 export function test_motions_sport_swim_modes(): void {
   const { body }: FamilyCaseKit.IBody = FamilyCaseKit.body("m-average");
+  // A trained swimmer's cycle is the stroke's authored one varied by the
+  // two-level timing law (Wing and Kristofferson 1973): the trained
+  // coefficient of variation and motor term, at the smoothstep 20/27 of the
+  // trained level between 7 % and 2.5 % and between 25 ms and 10 ms.
+  const share: number = 20 / 27;
+  const cv: number = 0.07 + (0.025 - 0.07) * share;
+  const motor: number = 0.025 + (0.01 - 0.025) * share;
   for (const [stroke, seconds] of [
     ["frontCrawl", 1.4],
     ["treadWater", 1],
@@ -33,9 +41,13 @@ export function test_motions_sport_swim_modes(): void {
     ["float", 2],
   ] as const) {
     const take: AutoMovieMotionHumanPerformance = film(body, [stroke]);
+    const twice: AutoMovieMotionHumanPerformance = film(body, [stroke], 2);
+    const spread: number = Math.sqrt(motor ** 2 + (cv * seconds) ** 2);
     TestValidator.predicate(
-      `${stroke} keeps its single cycle clock`,
-      () => Math.abs(take.duration - seconds) < 1e-9,
+      `${stroke} swims one cycle near its authored one, at one rate a take`,
+      () =>
+        Math.abs(take.duration - seconds) < 4 * spread &&
+        Math.abs(twice.duration - 2 * take.duration) < 1e-9,
     );
   }
 
@@ -119,7 +131,7 @@ function film(
   let chain = AutoMovieMotionHumanChain.subject(ACTOR);
   for (const kind of strokes) chain = chain.swim({ kind, water: WATER, count });
   return new AutoMovieMotionHumanPerformance({
-    seed: "swim-mode-entry",
+    seed: SEED,
     performers: [
       {
         subject: ACTOR,

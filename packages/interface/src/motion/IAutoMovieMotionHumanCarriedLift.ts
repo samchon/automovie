@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionHumanBearing } from "./IAutoMovieMotionHumanBearing";
+
 /**
  * The lift into a carry and the set-down out of it, shared by both roles of a
  * named carry (`HumanCarried.borne` and `HumanCarried.bearing`), so their
@@ -19,5 +21,12 @@ export namespace IAutoMovieMotionHumanCarriedLift {
 
     /** Seconds the set-down takes, at the end, at least 0; none when absent. */
     setDown?: number;
+
+    /**
+     * How the set-down ends: on the feet in the carried person's own entry
+     * posture, or laid on the floor, as an assisted lowering of a person who
+     * faints or falls; on the feet when absent.
+     */
+    down?: IAutoMovieMotionHumanBearing.ICoupleDown;
   }
 }

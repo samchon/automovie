@@ -6,9 +6,13 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -28,6 +32,7 @@ import type {
 
 import { composeMotionHumanAction } from "../compose/internal/composeMotionHumanAction";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
+import { motionHumanStageCap } from "../compose/internal/motionHumanStageCap";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { mixHumanPosture } from "../posture/internal/mixHumanPosture";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
@@ -66,6 +71,36 @@ export namespace AutoMovieMotionHumanAuthoring {
     AutoMovieEngineMotionStack.STAGES;
 
   /**
+   * Builds a part from the fields a command fills, every list it leaves out
+   * empty.
+   *
+   * An authoring command returns its part through `part` rather than as a
+   * literal, so a field the part gains later reaches every command already
+   * written. A law does not call it: it asks the owners' commands for parts.
+   *
+   * Variation: none; the part is the fields as given.
+   *
+   * @param props The part's fields: any of the primitives, modifiers, events,
+   *   claims, defaults, leans and attachments, each empty when absent, and the
+   *   optional fields, absent when absent.
+   * @returns The part.
+   */
+  export function part(
+    props: Partial<IAutoMovieMotionHumanAuthoring.IPart>,
+  ): IAutoMovieMotionHumanAuthoring.IPart {
+    return {
+      ...props,
+      primitives: props.primitives ?? [],
+      modifiers: props.modifiers ?? [],
+      events: props.events ?? [],
+      claims: props.claims ?? [],
+      defaults: props.defaults ?? [],
+      leans: props.leans ?? [],
+      attachments: props.attachments ?? [],
+    };
+  }
+
+  /**
    * Declares an authored law as an action law the vocabulary performs.
    *
    * The returned law's `plan` calls `props.plan` and composes its act with
@@ -102,36 +137,50 @@ export namespace AutoMovieMotionHumanAuthoring {
    * When any part lists goals for the trunk to keep within reach, the trunk
    * leans once for all of them (`AutoMovieMotionHumanTrunk.within`), first
    * among the aims. Preparation runs once, here: every primitive's `prepare`
-   * in write order, then every modifier's `prepare` in run order. The plan's
-   * events are the phases' followed by the parts', its contact the decisive
-   * instant, and its contact windows the primitives'. Its slot claims,
-   * attachments are the parts', in list order; its defaults are the base's
-   * then the parts', and its variations the base's, the phases' and then the
-   * parts'; its
-   * cues are the parts', ordered by second, then entity, then name; each
-   * launch resolves once on the composed posture, modifiers included, and the
-   * one part's ballistic flight is the plan's `flight`. A
-   * declared law's discipline is on the context before its plan runs. Its
-   * weapons are
-   * the primitives' and then the parts' capsules, each read on the posture
-   * without the modifiers that ride it; a committed stop reaches each weapon's
-   * own contacts and prepares every modifier again, and the strike record is
-   * the one weapon's that carries it.
+   * in write order, then every modifier's `prepare` in run order.
    *
-   * @param context The occurrence's context.
+   * The plan gathers the parts in list order:
+   *
+   * - events: the phases', then the parts'; its contact is the decisive
+   *   instant;
+   * - contact windows: the primitives', then the parts' own;
+   * - slot claims and attachments: the parts'; each launch resolves once on
+   *   the composed posture, modifiers included;
+   * - defaults: the base's, then the parts'; variations: the base's, the
+   *   phases' and then the parts';
+   * - cues: the parts', ordered by second, then entity, then name;
+   * - `flight`: the one part's ballistic flight;
+   * - `limits`: the parts' joint limits, which the resolver and the arm
+   *   planner fit within;
+   * - `forces`: the parts' forces on other performers, in action seconds,
+   *   which the performance delivers to each subject;
+   * - `base`: the base a part `ends` on, else the act's;
+   * - weapons: the primitives' and then the parts' capsules, each read on the
+   *   posture without the modifiers that ride it. A committed stop reaches
+   *   each weapon's own contacts and prepares every modifier again, and the
+   *   strike record is the one weapon's that carries it.
+   *
+   * @param context The occurrence's context; a declared law's discipline is
+   *   on it before its plan runs.
    * @param props The phases, the base and the parts.
    * @returns The composed plan.
    * @throws {AutoMovieMotionHumanRefusal} `channel`, when two primitives claim
-   *   one channel over overlapping windows; `parameter`, when a modifier's
-   *   name repeats (axis `parts[i].modifiers[j].name`), its influence's ramps
+   *   one channel over overlapping windows; fix by splitting the windows.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter`, when a modifier's name
+   *   repeats (axis `parts[i].modifiers[j].name`), its influence's ramps
    *   exceed its window or its peak leaves [0, 1] (axis
-   *   `parts[i].modifiers[j].influence`), or the decisive instant is not one
-   *   of the phases' (axis `decisive`); `affordance`, when two parts claim
+   *   `parts[i].modifiers[j].influence`), a weapon rides a modifier the act
+   *   lacks (axis `parts[i].weapons[j].rides`), a joint limit's window is
+   *   reversed or two limits overlapping in time leave a joint no range (axis
+   *   `parts[i].limits[j]`), a force's window leaves the action or is
+   *   reversed (axis `parts[i].forces[j]`) or it acts on the performer itself
+   *   (axis `parts[i].forces[j].subject`), two parts end on different bases
+   *   (axis `parts[i].ends`), or the decisive instant is not one of the act's
+   *   events (axis `decisive`).
+   * @throws {AutoMovieMotionHumanRefusal} `affordance`, when two parts claim
    *   one slot over overlapping windows (axis `parts[i].claims[j]`), the act
    *   wields two tools (axis `attachments`), two parts plan a flight (axis
-   *   `flight`), or two weapons carry a strike
-   *   record (axis `weapons`); `parameter` too when a weapon rides a modifier
-   *   the act lacks (axis `parts[i].weapons[j].rides`).
+   *   `flight`), or two weapons carry a strike record (axis `weapons`).
    */
   export function act(
     context: IAutoMovieMotionHumanActionContext,
@@ -249,6 +298,29 @@ export namespace AutoMovieMotionHumanAuthoring {
         fix: "plan the second flight in an action of its own",
       });
 
+    const limits: IAutoMovieMotionHumanAuthoring.ILimit[] = narrowed(parts, axis);
+    const forces: IAutoMovieMotionHumanForce.ISustainedInput[] = exerted(
+      context,
+      parts,
+      props.phases.duration,
+      axis,
+    );
+
+    // The base the act ends on: every part that names one names the same.
+    let ends: IAutoMovieMotionHumanBase | undefined;
+    parts.forEach((part: IAutoMovieMotionHumanAuthoring.IPart, i: number): void => {
+      if (part.ends === undefined) return;
+      if (ends !== undefined && JSON.stringify(ends) !== JSON.stringify(part.ends))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: `parts[${i - offset}].ends`,
+          value: part.ends,
+          reason: `two parts end the act on different bases, ${JSON.stringify(ends)} and ${JSON.stringify(part.ends)}`,
+          fix: "end the act on one base, or set the body down in an action of its own",
+        });
+      ends = part.ends;
+    });
+
     const events: IAutoMovieMotionEvent[] = [
       ...props.phases.events(),
       ...parts.flatMap(
@@ -345,9 +417,19 @@ export namespace AutoMovieMotionHumanAuthoring {
     const wields: IAutoMovieMotionWieldedTool | undefined =
       props.base.wields ??
       records<IAutoMovieMotionHumanAuthoring.ITool>(attachments, "tool")[0];
+    // Windows the parts hold without a channel follow the primitives'.
+    const contacts: IAutoMovieMotionHumanContactWindow[] = [
+      ...composed.contacts,
+      ...parts.flatMap(
+        (
+          part: IAutoMovieMotionHumanAuthoring.IPart,
+        ): readonly IAutoMovieMotionHumanContactWindow[] => part.contacts ?? [],
+      ),
+    ];
     const plan: IAutoMovieMotionHumanActionPlan = {
       ...composed,
       events,
+      contacts,
       ...(props.decisive === undefined ? {} : { contact: props.decisive }),
       ...(props.physical === undefined
         ? {}
@@ -362,6 +444,9 @@ export namespace AutoMovieMotionHumanAuthoring {
       ...(variations.length === 0 ? {} : { variations }),
       ...(cues.length === 0 ? {} : { cues }),
       ...(flights.length === 0 ? {} : { flight: flights[0]! }),
+      ...(limits.length === 0 ? {} : { limits }),
+      ...(forces.length === 0 ? {} : { forces }),
+      ...(ends === undefined ? {} : { base: ends }),
     };
     const composedPlan: IAutoMovieMotionHumanActionPlan =
       modifiers.length === 0 && weapons.length === 0
@@ -448,9 +533,16 @@ function stacked(
       projection?: Parameters<Reader>[3],
       evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture => {
-      // The composed posture and the modifiers read one clamped second.
+      // The composed posture and the modifiers read one clamped second. A
+      // modifier of another performer reading this one sees only the stages
+      // before its own (`motionHumanStageCap`).
       const t: number = Math.min(plan.duration, Math.max(0, seconds));
-      const active: boolean = running.some(
+      const live: IAutoMovieMotionHumanModifier[] = motionHumanStageCap.capped()
+        ? running.filter((modifier: IAutoMovieMotionHumanModifier): boolean =>
+            motionHumanStageCap.admits(modifier.stage),
+          )
+        : running;
+      const active: boolean = live.some(
         (modifier: IAutoMovieMotionHumanModifier): boolean =>
           AutoMovieEngineMotionStack.weight(modifier.influence, t) > 0,
       );
@@ -465,7 +557,7 @@ function stacked(
       );
       if (!active) return posture;
       return AutoMovieEngineMotionStack.apply({
-        modifiers: running,
+        modifiers: live,
         posture,
         seconds: t,
         write: (
@@ -473,12 +565,14 @@ function stacked(
           _: number,
           so: IAutoMovieMotionHumanPosture,
         ): IAutoMovieMotionHumanPosture =>
-          modifier.write({
-            posture: so,
-            seconds: t,
-            before: befores[ordered.indexOf(modifier)]!,
-            ...(evaluation === undefined ? {} : { evaluation }),
-          }),
+          motionHumanStageCap.writing(modifier.stage, () =>
+            modifier.write({
+              posture: so,
+              seconds: t,
+              before: befores[ordered.indexOf(modifier)]!,
+              ...(evaluation === undefined ? {} : { evaluation }),
+            }),
+          ),
         blend: (
           before: IAutoMovieMotionHumanPosture,
           target: IAutoMovieMotionHumanPosture,
@@ -499,7 +593,9 @@ function stacked(
   const prepare = (): void =>
     ordered.forEach(
       (modifier: IAutoMovieMotionHumanModifier, index: number): void =>
-        modifier.prepare?.({ before: befores[index]! }),
+        motionHumanStageCap.writing(modifier.stage, () =>
+          modifier.prepare?.({ before: befores[index]! }),
+        ),
     );
   prepare();
 
@@ -570,6 +666,117 @@ function stacked(
  * No modifier skipped.
  */
 const NONE: ReadonlySet<string> = new Set<string>();
+
+/*
+ * The parts' forces on other performers in list order, refused when a window
+ * is reversed or leaves the action's seconds, or when a force acts on the
+ * performer itself.
+ */
+function exerted(
+  context: IAutoMovieMotionHumanActionContext,
+  parts: readonly IAutoMovieMotionHumanAuthoring.IPart[],
+  duration: number,
+  axis: (i: number, field: string, j: number) => string,
+): IAutoMovieMotionHumanForce.ISustainedInput[] {
+  const forces: IAutoMovieMotionHumanForce.ISustainedInput[] = [];
+  parts.forEach((part: IAutoMovieMotionHumanAuthoring.IPart, i: number): void =>
+    (part.forces ?? []).forEach(
+      (force: IAutoMovieMotionHumanForce.ISustainedInput, j: number): void => {
+        const at: string = axis(i, "forces", j);
+        if (
+          !(force.from >= 0 && force.from <= force.to && force.to <= duration + 1e-9)
+        )
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: at,
+            value: { from: force.from, to: force.to },
+            feasible: {
+              kind: "range",
+              minimum: 0,
+              maximum: duration,
+              unit: "s",
+            },
+            reason: `the force acts from ${force.from} s to ${force.to} s of a ${duration} s action`,
+            fix: "give the force a window within the action, its end at or after its start",
+          });
+        if (force.subject === context.subject)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `${at}.subject`,
+            value: force.subject,
+            reason: `the force acts on "${force.subject}", the performer exerting it`,
+            fix: "name the partner the force acts on",
+          });
+        forces.push(force);
+      },
+    ),
+  );
+  return forces;
+}
+
+/*
+ * The parts' joint limits in list order, refused when a window is reversed, a
+ * range is empty, or two windows that narrow one joint at once leave it no
+ * range on some axis.
+ */
+function narrowed(
+  parts: readonly IAutoMovieMotionHumanAuthoring.IPart[],
+  axis: (i: number, field: string, j: number) => string,
+): IAutoMovieMotionHumanAuthoring.ILimit[] {
+  const seen: IAutoMovieMotionHumanAuthoring.ILimit[] = [];
+  parts.forEach((part: IAutoMovieMotionHumanAuthoring.IPart, i: number): void =>
+    (part.limits ?? []).forEach(
+      (limit: IAutoMovieMotionHumanAuthoring.ILimit, j: number): void => {
+        const at: string = axis(i, "limits", j);
+        const empty: (reason: string) => never = (reason: string): never => {
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: at,
+            value: limit,
+            reason,
+            fix: "narrow the joint to a range the other narrowing of that window shares, or narrow it at another time",
+          });
+        };
+        if (limit.to < limit.from)
+          empty(`the narrowing ends at ${limit.to} s, before it begins at ${limit.from} s`);
+        for (const [bone, joint] of Object.entries(limit.joints))
+          for (const name of JOINT_AXES) {
+            const own: IAutoMovieMotionHumanLimits.IRange = joint![name];
+            if (own.minimum > own.maximum)
+              empty(`${bone}'s ${name} is narrowed to no range`);
+            for (const other of seen) {
+              if (Math.min(other.to, limit.to) < Math.max(other.from, limit.from))
+                continue;
+              const theirs: IAutoMovieMotionHumanLimits.IRange | undefined = (
+                other.joints as Partial<
+                  Record<string, IAutoMovieMotionHumanLimits.IJoint>
+                >
+              )[bone]?.[name];
+              if (
+                theirs !== undefined &&
+                Math.max(own.minimum, theirs.minimum) >
+                  Math.min(own.maximum, theirs.maximum)
+              )
+                empty(
+                  `${bone}'s ${name} is narrowed to ${own.minimum}..${own.maximum} and ${theirs.minimum}..${theirs.maximum} at once, which share no angle`,
+                );
+            }
+          }
+        seen.push(limit);
+      },
+    ),
+  );
+  return seen;
+}
+
+/*
+ * The axes a joint's range is narrowed on.
+ */
+const JOINT_AXES: readonly (keyof IAutoMovieMotionHumanLimits.IJoint)[] = [
+  "flexion",
+  "abduction",
+  "twist",
+];
 
 /*
  * Refuses an influence whose ramps exceed its window or whose peak leaves

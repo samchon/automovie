@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
@@ -30,6 +29,7 @@ import type { HumanKnotTiming } from "../posture/internal/HumanKnotTiming";
 import { poseBones } from "../posture/internal/poseBones";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { HumanSkill } from "../skill/internal/HumanSkill";
+import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
@@ -72,19 +72,8 @@ export namespace AutoMovieMotionHumanTrace {
    * coefficient of variation of 10 % for a novice and 5 % for an elite on the
    * `path` axis.
    */
-  export const AMPLITUDE: IAutoMovieMotionHumanVariation.IRange = {
-    key: "trace.amplitude",
-    novice: 1,
-    elite: 1,
-    unit: "",
-    source: {
-      type: "provisional",
-      missing:
-        "the pass-to-pass coefficient of variation of a traced path's size for novice and skilled adults (about 5 % for skilled adult handwriting, attributed to van Galen 1991; the novice's 10 % is unmeasured)",
-    },
-    axis: "path",
-    scatter: [0.1, 0.05],
-  };
+  export const AMPLITUDE: IAutoMovieMotionHumanVariation.IRange =
+    motionHumanTrace.AMPLITUDE;
 
   /**
    * A hand surface moved along a path over a window, the hand held at the turn
@@ -148,51 +137,17 @@ export namespace AutoMovieMotionHumanTrace {
     const surface: IAutoMovieMotionHumanHand.Surface = hand.surface ?? "palm";
     const from: number = props.phases.at(props.from);
     const to: number = props.phases.at(props.to);
-    if (!(to > from))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "to",
-        value: String(props.to),
-        reason: `the path's window ends at ${to.toFixed(3)} s, not after its start at ${from.toFixed(3)} s`,
-        fix: "name a closing instant after the opening one",
-      });
-    const points: IAutoMovieVector3[] = layout(context, props.path, props.frame);
-    const pivot: IAutoMovieVector3 =
-      props.path.type === "polyline" ? points[0]! : { x: 0, y: 0, z: 0 };
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-    const timed: HumanTracePath.ITimed = HumanTracePath.time(
-      points,
-      limits(context, uses),
-      defaulted(context, "contact.touch", uses),
-    );
-    if (timed.duration > to - from)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "to",
-        value: to - from,
-        feasible: {
-          kind: "range",
-          minimum: timed.duration,
-          maximum: null,
-          unit: "s",
-        },
-        reason: `the path needs at least ${timed.duration.toFixed(3)} s at the hand's rate limits, and its window is ${(to - from).toFixed(3)} s`,
-        fix: "lengthen the phase the path runs over, or shorten the path",
-      });
-    // The time-optimal timing stretched uniformly over the window.
-    const stretch: number = timed.duration / (to - from);
-    const size: ISize = sized(
-      context,
-      props.path,
-      (to - from) / timed.duration,
-    );
-    function local(seconds: number): IAutoMovieVector3 {
-      return scaled(
-        timed.at((Math.min(to, Math.max(from, seconds)) - from) * stretch),
-        pivot,
-        size.scale,
-      );
-    }
+    const traced: motionHumanTrace.ITimed = motionHumanTrace.timed(context, {
+      path: props.path,
+      frame: props.frame,
+      from,
+      to,
+      axis: "to",
+      label: String(props.to),
+      uses,
+    });
+    const size: motionHumanTrace.ISize = traced.size;
     const limb: "leftArm" | "rightArm" = `${side}Arm`;
     let held: IHeld | undefined;
     function hold(before: IAutoMovieMotionHumanPrimitive.Reader): IHeld {
@@ -202,12 +157,8 @@ export namespace AutoMovieMotionHumanTrace {
         props.frame,
         side,
         surface,
-        size.extremes.flatMap((s: number): IAutoMovieVector3[] =>
-          points.map((p: IAutoMovieVector3): IAutoMovieVector3 =>
-            scaled(p, pivot, s),
-          ),
-        ),
-        points.length,
+        motionHumanTrace.extremes(traced),
+        traced.points.length,
         from,
         before,
       );
@@ -220,19 +171,10 @@ export namespace AutoMovieMotionHumanTrace {
       ...(props.contact === undefined
         ? {}
         : {
-            contacts: contacts(
+            contacts: motionHumanTrace.contacts(
               props.frame,
               side,
-              timed.surfaces.map(
-                (span: HumanTracePath.ISpan): readonly [number, number] => [
-                  span.from === 0
-                    ? from
-                    : from + (to - from) * (span.from / timed.duration),
-                  span.to === timed.duration
-                    ? to
-                    : from + (to - from) * (span.to / timed.duration),
-                ],
-              ),
+              motionHumanTrace.surfaces(traced, from, to),
               props.phases.duration,
             ),
           }),
@@ -260,28 +202,23 @@ export namespace AutoMovieMotionHumanTrace {
             [limb]: AutoMovieMotionHumanArmTarget.goal(context.body, side, {
               surface,
               shape: "relaxed",
-              point: place(frame, local(seconds)),
+              point: motionHumanTrace.place(frame, traced.local(seconds)),
               rotation: AutoMovieEngineQuaternion.multiply(
                 frame.rotation,
                 kept.rotation,
               ),
-              bend: place(frame, kept.elbow),
+              bend: motionHumanTrace.place(frame, kept.elbow),
               offset: kept.offset,
             }),
           },
         };
       },
     };
-    return {
+    return AutoMovieMotionHumanAuthoring.part({
       primitives: [primitive],
-      modifiers: [],
-      events: [],
-      claims: [],
       defaults: uses,
-      leans: [],
-      attachments: [],
       ...(size.use === undefined ? {} : { variations: [size.use] }),
-    };
+    });
   }
 
   /**
@@ -313,7 +250,11 @@ export namespace AutoMovieMotionHumanTrace {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrace.IStart,
   ): IAutoMovieMotionFrameTarget {
-    const first: IAutoMovieVector3 = layout(context, props.path, props.frame)[0]!;
+    const first: IAutoMovieVector3 = HumanTracePath.layout(
+      context,
+      props.path,
+      props.frame,
+    )[0]!;
     return {
       type: "offset",
       of: props.frame,
@@ -366,42 +307,18 @@ export namespace AutoMovieMotionHumanTrace {
         reason: `a path is traced at a positive pace, and this one is ${props.speed} m/s`,
         fix: "give the pace in metres per second",
       });
-    const points: IAutoMovieVector3[] = layout(context, props.path, props.frame);
+    const points: IAutoMovieVector3[] = HumanTracePath.layout(
+      context,
+      props.path,
+      props.frame,
+    );
     const timed: HumanTracePath.ITimed = HumanTracePath.time(
       points,
-      limits(context, []),
-      defaulted(context, "contact.touch", []),
+      motionHumanTrace.limits(context, []),
+      motionHumanTrace.defaulted(context, "contact.touch", []),
     );
     return Math.max(HumanTracePath.length(points) / props.speed, timed.duration);
   }
-}
-
-/*
- * The hand's rate limits the path is timed under, for this occurrence, their
- * uses recorded.
- */
-function limits(
-  context: IAutoMovieMotionHumanActionContext,
-  uses: IAutoMovieMotionHumanDefault.IUse[],
-): HumanKnotTiming.ILimit {
-  return {
-    velocity: defaulted(context, "trace.velocity", uses),
-    acceleration: defaulted(context, "trace.acceleration", uses),
-  };
-}
-
-/*
- * A numeric default's value for this occurrence, its use recorded.
- */
-function defaulted(
-  context: IAutoMovieMotionHumanActionContext,
-  key: IAutoMovieMotionHumanDefault.Key,
-  uses: IAutoMovieMotionHumanDefault.IUse[],
-): number {
-  const valued: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key });
-  uses.push(valued.use);
-  return typeof valued.value === "number" ? valued.value : 0;
 }
 
 /*
@@ -445,90 +362,6 @@ function handOf(
         ? "trace the holding hand's surface"
         : "move the body part with AutoMovieMotionHumanReach",
   });
-}
-
-/*
- * A path's points in its frame, its repeats and a circle's radius admitted.
- */
-function layout(
-  context: IAutoMovieMotionHumanActionContext,
-  path: IAutoMovieMotionHumanTrace.Path,
-  frame: IAutoMovieMotionFrameTarget,
-): IAutoMovieVector3[] {
-  if (path.type === "polyline" && path.points.length < 2)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "path.points",
-      value: path.points.length,
-      reason: `a path needs at least two points, and this one has ${path.points.length}`,
-      fix: "give the path its start and its end",
-    });
-  const radius: number =
-    path.type === "circle"
-      ? typeof path.radius === "number"
-        ? path.radius
-        : aperture(context, path.radius.site) / 2
-      : 0;
-  const start: number =
-    path.type === "circle"
-      ? path.start === undefined || path.start === "near"
-        ? nearest(context, frame)
-        : (path.start * Math.PI) / 180
-      : 0;
-  const points: IAutoMovieVector3[] = HumanTracePath.points(path, radius, start);
-  const k: number = HumanTracePath.repeated(points);
-  if (k >= 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: `path.points[${k}]`,
-      value: k,
-      reason: `point ${k} repeats the point before it, so the path does not move between them`,
-      fix: "remove the repeated point, or give the circle a positive radius",
-    });
-  return points;
-}
-
-/*
- * A site's affordance aperture, metres.
- */
-function aperture(
-  context: IAutoMovieMotionHumanActionContext,
-  site: IAutoMovieMotionFrameTarget.ISite,
-): number {
-  const found: IAutoMovieAffordance | undefined =
-    site.entity === undefined
-      ? undefined
-      : context
-          .prop(site.entity)
-          .prop.affordances?.find((a: IAutoMovieAffordance): boolean => a.id === site.site);
-  if (found?.aperture === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "path.radius.site",
-      value: `${site.entity ?? context.subject}.${site.site}`,
-      reason: "the circle's radius is read from the site's aperture, and the site states none",
-      fix: "give the circle's radius in metres",
-    });
-  return found.aperture;
-}
-
-/*
- * The angle in the frame's XZ plane, radians from +X toward +Z, of the
- * performer's root as the action is entered: where a `near` circle starts.
- */
-function nearest(
-  context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionFrameTarget,
-): number {
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target,
-    seconds: 0,
-  });
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.rotation),
-    AutoMovieEngineVector3.subtract(context.entry.posture.root, frame.position),
-  );
-  return Math.atan2(local.z, local.x);
 }
 
 /*

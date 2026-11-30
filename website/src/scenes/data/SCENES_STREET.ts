@@ -72,8 +72,6 @@ export const SCENES_STREET: readonly IScene[] = [
         act("wince"),
         act("handsOnHips", { hold: 1.5 }),
         act("limp", { to: to(-2, 1) }),
-        act("kneelBriefly"),
-        act("wince"),
       ]),
       person("e", "m1", -4, 2, 90, [
         act("swagger", { to: to(-0.5, 2) }),
@@ -104,8 +102,6 @@ export const SCENES_STREET: readonly IScene[] = [
         act("sad", { to: to(-0.5, 4) }),
         act("rubEyes"),
         act("trudge", { to: to(2.5, 4) }),
-        act("facepalm"),
-        act("gesture", { kind: "shakeHead" }),
       ]),
       person("h", "f2", 2, -3, 300, [
         act(
@@ -167,10 +163,16 @@ export const SCENES_STREET: readonly IScene[] = [
         act("walk", { to: to(0, -2) }),
         act("gesture", { kind: "point", target: at("run", "upperBack") }),
         act("halt", { hold: 0.5 }, { sync: { of: "spotted", event: "end" } }),
-        act("sprint", { to: to(0.3, 6.8) }),
+        // A chase runs to arm's length of where the fleeing man will be.
+        act("chase", { target: "run" }),
+        // The chase ends at arm's length of where he was running to; he has
+        // stopped short and knelt, so the officer closes in from behind.
+        act("approach", {
+          target: at("run", "upperArmRight"),
+          from: "behind",
+          at: 0.35,
+        }),
         act("grab", { target: at("run", "upperArmRight") }),
-        act("gesture", { kind: "point", target: at("run", "upperBack") }),
-        act("gesture", { kind: "nod" }),
       ]),
       person("cut", "f1", 3.5, 3, 270, [
         act("checkWatch"),
@@ -266,7 +268,7 @@ export const SCENES_STREET: readonly IScene[] = [
       id: "parade",
       title: "Parade",
       summary:
-        "Six soldiers march, double-time, halt, stand at parade rest and salute.",
+        "Six soldiers march at quick time, double time and quick time again, halt, stand at parade rest, come to attention and salute.",
       setting: "troops",
       roles: {
         s1: "soldier",
@@ -298,9 +300,9 @@ export const SCENES_STREET: readonly IScene[] = [
             act("march", {
               to: to((i % 3) - 1, 10 + Math.floor(i / 3) * -0.9),
             }),
+            // At the halt: parade rest, back to attention, the hand salute.
+            act("paradeRest", { hold: 2 }),
             act("stand", { hold: 0.8, sway: 0 }),
-            act("paradeRest", { hold: 1.5 }),
-            act("stand", { hold: 0.6, sway: 0 }),
             act("salute"),
           ],
         ),

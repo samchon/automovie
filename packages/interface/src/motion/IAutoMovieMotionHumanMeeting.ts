@@ -71,8 +71,8 @@ export namespace IAutoMovieMotionHumanMeeting {
     /** The partner's event. */
     event: string;
     /**
-     * The reaction delay, seconds; the defaults key `partner.reaction` when
-     * absent.
+     * The reaction delay, seconds; the performer's draw of the generic
+     * reaction range (`AutoMovieMotionHumanVariation.reaction`) when absent.
      */
     delay?: number;
   }

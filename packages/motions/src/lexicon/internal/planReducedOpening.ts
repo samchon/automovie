@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
-import { walk } from "../../gait/internal/walk";
+import { walk } from "../../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
 import { HumanColliders } from "../../posture/internal/HumanColliders";

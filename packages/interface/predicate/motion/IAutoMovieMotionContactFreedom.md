@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The JSDoc states what a freedom frees in the author's terms, when to declare one and which variant fits which contact shape, the nearest alternative (the goal's family for discrete choices), the frame and unit of every direction and angle, how every reader reads it (the swing left after the free twist, Dobrowolski 2015), how a bound is held, that it refuses nothing itself, that skill and seed do not change it, and the default when absent.
+The JSDoc states what a freedom frees in the author's terms, when to declare one and which variant fits which contact shape, the nearest alternative (the goal's family for discrete choices), the frame and unit of every direction and angle, how every reader reads it (the swing left after the free twist, Dobrowolski 2015), how a bound is held, that it refuses nothing itself, that skill and seed do not change it, and the reading when absent: the goal's rotation is then weighed against the arm's comfort, while any declared freedom holds every turn it does not free exactly.
 
 ## @evidence contracts/development/design.md#principled-representation
 
@@ -16,7 +16,7 @@ The type reuses `IAutoMovieVector3` and `IAutoMovieMotionFrameTarget` and adds o
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The comment states that the whole frame is held and names the contacts that hold so.
+The comment states that the whole frame is held exactly, names the contacts that hold so, and when to declare it: where the hand must keep the goal's rotation, which an absent freedom only weighs.
 
 ## @evidence contracts/development/design.md#principled-representation
 
@@ -24,7 +24,7 @@ The variant carries only its discriminant: a held frame frees nothing to describ
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-It adds no field beyond `type`, and is the same reading as an absent freedom, kept so a law can state a held frame explicitly.
+It adds no field beyond `type`. It differs from an absent freedom only in making the hold exact, so it is the one way a law asks for a clamped frame.
 
 # src/motion/IAutoMovieMotionContactFreedom.ts#IAutoMovieMotionContactFreedom.IFixed.type
 

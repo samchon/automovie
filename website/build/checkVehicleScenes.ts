@@ -16,8 +16,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanSeat } from "@automovie/motions";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import {
+  type AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanSeat,
+} from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
 import { HumanColliders } from "../../packages/motions/src/posture/internal/HumanColliders";
@@ -46,9 +48,6 @@ const TRAVEL: number = 0.3;
 /** How long before the end a vehicle must have stopped, seconds. */
 const STOPPED: number = 0.3;
 
-/** The scenes whose alternate bodies are also played. */
-const ALTERNATE: ReadonlySet<string> = new Set(["a-bicycle-ride", "car-trip"]);
-
 /** Which trolley handle each wrist socket holds. */
 const PUSH_HANDLES: readonly (readonly [string, AutoMovieHumanoidSocket])[] = [
   ["leftHandle", "gripLeft"],
@@ -59,8 +58,8 @@ const PUSH_HANDLES: readonly (readonly [string, AutoMovieHumanoidSocket])[] = [
  * Check the published vehicle stages against the actual carried seats, grips,
  * treads and wheels on the displayed models.
  *
- * Scenarios, for every vehicle scene and, for the bicycle and car, its
- * alternate bodies:
+ * Scenarios, for every published take of every vehicle scene, since a seed,
+ * body or skill take plans its ride differently:
  *
  * 1. Through the ride the seat bones sit at the seated height within the seat's
  *    depth, each authored foot rest bears the ball of its foot and each
@@ -71,16 +70,16 @@ const PUSH_HANDLES: readonly (readonly [string, AutoMovieHumanoidSocket])[] = [
  *    ends with a stopped transfer.
  * 4. A bicycle course that starts during the transfer refuses.
  *
- * Scenarios 1 to 3 read each of those takes as its job plays it; the probe
- * plays scenario 4.
+ * Scenarios 1 to 3 read each take as `scenes` already plays it, or as the
+ * bake played its first take; the probe plays scenario 4.
  */
 export namespace checkVehicleScenes {
-  /** The played takes scenarios 1 to 3 read. */
+  /** The played takes scenarios 1 to 3 read: every take of each scene. */
   export const READERS: readonly checkSceneTakes.IReader[] =
     SCENES_VEHICLES.map(
-      ({ id }: IScene): checkSceneTakes.IReader => ({
+      ({ id, takes }: IScene): checkSceneTakes.IReader => ({
         scene: id,
-        takes: ALTERNATE.has(id) ? [0, 2] : [0],
+        takes: takes.map((_: IScene.ITake, index: number): number => index),
         read,
       }),
     );

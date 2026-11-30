@@ -46,6 +46,10 @@ export namespace IAutoMovieMotionHumanCarried {
     | "waistLift"
     | "overheadLift"
     | "shoulders"
+    | "twoHandSeat"
+    | "twoHandSeatRight"
+    | "fourHandSeat"
+    | "fourHandSeatRight"
     | IAutoMovieMotionHumanCarriedDrag.Name;
 
   /**
@@ -85,6 +89,16 @@ export namespace IAutoMovieMotionHumanCarried {
 
     /** The borne knees wrap outside the bearer's two sides. */
     straddles?: boolean;
+
+    /**
+     * The carried body's left and right arms: shoulder flexion, shoulder
+     * abduction and elbow flexion, degrees; null, or all absent, for an arm
+     * hanging at clinical zero.
+     */
+    arms?: readonly [
+      readonly [number, number, number] | null,
+      readonly [number, number, number] | null,
+    ];
 
     /**
      * The carrier's regions the carried person's left and right wrists go to;

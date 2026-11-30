@@ -50,6 +50,7 @@ async function main(): Promise<void> {
       mass: person.mass,
       skeleton: prepared.skeleton,
       profile: prepared.profile,
+      anthropometry: prepared.anthropometry,
       measure: derived.measure,
       surfaces: derived.surfaces,
     };

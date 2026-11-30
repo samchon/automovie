@@ -38,9 +38,11 @@ import { nclose } from "../../internal/nclose";
  *    contact, and stands still there.
  * 3. It winds up behind the contact by the speed times half the rise, the
  *    rise the shorter of half the time to the contact and the fist's travel
- *    to the target over the speed, times the hand's gain in the performer's
- *    recruitment of the five-segment chain from the pelvis; the part reports
- *    that recruitment's readings.
+ *    to the target over the speed, times the path's gain, the first of the
+ *    limb's three channels as the performer recruits them; the part reports
+ *    that recruitment's readings. With a wind-up attitude, the fist keeps its
+ *    point on the path at the contact while the hand's turn has gone only
+ *    the attitude channel's gain of the way to the goal's.
  * 4. With an impact share of 0.78, the wrist meets the contact at 5 m/s past
  *    a peak of 5 / 0.78 m/s before it, and comes to rest 0.1 m past the
  *    contact.
@@ -132,15 +134,48 @@ export async function test_motions_authoring_reach_strike(): Promise<void> {
     seconds: at,
     effector: props.goal.effector,
   }).travel;
-  // The fist ends a chain of five segments from the pelvis (pelvis, chest,
-  // upper arm, forearm, hand), recruited at the performer's skill.
+  // The limb's three channels (path, swivel, attitude) recruited at the
+  // performer's skill; the path is the first.
   const coordinated = AutoMovieMotionHumanVariation.coordination(context, {
-    segments: 5,
+    segments: 3,
     seconds: at - phases.at("start"),
   });
   const rise: number =
     Math.min((at - phases.at("start")) / 2, travel / 5) *
-    coordinated.gains[4]!;
+    coordinated.gains[0]!;
+  const turned = AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 30);
+  const wound: IAutoMovieMotionHumanAuthoring.IPart =
+    AutoMovieMotionHumanReach.strike(context, {
+      ...props,
+      windup: { rotation: turned },
+    });
+  const plain = part.primitives[0]!.write(entry, at).limbs!.rightArm!;
+  const staged = wound.primitives[0]!.write(entry, at).limbs!.rightArm!;
+  function surface(goal: typeof plain): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      goal.point,
+      AutoMovieEngineQuaternion.rotateVector(goal.rotation!, goal.contact!),
+    );
+  }
+  const expected = AutoMovieEngineQuaternion.slerp(
+    turned,
+    plain.rotation!,
+    coordinated.gains[2]!,
+  );
+  TestValidator.predicate(
+    "a wind-up attitude turns by its channel's gain and keeps the fist on the path",
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(surface(staged), surface(plain)),
+    ) < 1e-9 &&
+      Math.abs(
+        Math.abs(
+          staged.rotation!.x * expected.x +
+            staged.rotation!.y * expected.y +
+            staged.rotation!.z * expected.z +
+            staged.rotation!.w * expected.w,
+        ) - 1,
+      ) < 1e-9,
+  );
   TestValidator.predicate(
     "the part reports the chain's recruitment",
     coordinated.uses.every((use) =>

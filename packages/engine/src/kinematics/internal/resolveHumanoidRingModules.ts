@@ -379,10 +379,11 @@ export function resolveHumanoidRingModules(
     // The toe roots and their girths span the metatarsal heads across the
     // foot. A fanned row is not symmetric about its mean root or about the
     // midfoot joint, so the forefoot sections centre on the span itself and
-    // reach its two borders, no farther.
+    // reach its two borders, no farther; each keeps its girth's area, so the
+    // narrower forefoot is the deeper, and the sole plane is where its
+    // plantar surface lies.
     let inner: number = Infinity;
     let outer: number = -Infinity;
-    let toeReach: number = subtalar.radius;
     for (const toe of toes) {
       const across: number = AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(at(toe), toeCentre),
@@ -390,14 +391,9 @@ export function resolveHumanoidRingModules(
       );
       inner = Math.min(inner, across - toe.radius);
       outer = Math.max(outer, across + toe.radius);
-      toeReach = Math.max(toeReach, Math.abs(across) + toe.radius);
     }
     const footWidth: number = Math.max(subtalar.radius, (outer - inner) / 2);
     const middle: number = (outer + inner) / 2;
-    // The forefoot's plantar depth stays the girth's over the farther toe
-    // root's reach, so the sole keeps the plane the stance and contact laws
-    // stand it on; only its borders across the foot move.
-    const depth: number = (midfoot.radius * midfoot.radius) / toeReach;
     function centred(point: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
         point,
@@ -410,24 +406,26 @@ export function resolveHumanoidRingModules(
         ),
       );
     }
-    const tread: IAutoMovieVector3 = centred(at(midfoot));
-    const forefoot: IAutoMovieVector3 = centred(toeCentre);
+    const tread: ISection = section(
+      centred(at(midfoot)),
+      midfoot.radius,
+      footWidth,
+    );
+    const forefoot: ISection = section(
+      centred(toeCentre),
+      midfoot.radius,
+      footWidth,
+    );
     add(
       subtalar,
-      [
-        section(heel, subtalar.radius, subtalar.radius),
-        { centre: tread, depth, breadth: footWidth },
-      ],
+      [section(heel, subtalar.radius, subtalar.radius), tread],
       footAxis ?? AutoMovieEngineVector3.subtract(at(midfoot), at(subtalar)),
       lateral,
       null,
     );
     add(
       midfoot,
-      [
-        { centre: tread, depth, breadth: footWidth },
-        { centre: forefoot, depth, breadth: footWidth },
-      ],
+      [tread, forefoot],
       footAxis ?? AutoMovieEngineVector3.subtract(toeCentre, at(midfoot)),
       lateral,
       null,

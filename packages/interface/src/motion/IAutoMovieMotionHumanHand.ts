@@ -225,7 +225,7 @@ export namespace IAutoMovieMotionHumanHand {
     to?: Instant;
   }
 
-  /** One note of a fingered sequence. */
+  /** One note of a piano passage. */
   export interface INote {
     /** The key's or string's contact frame. */
     target: IAutoMovieMotionFrameTarget;
@@ -239,20 +239,71 @@ export namespace IAutoMovieMotionHumanHand {
     pitch?: number;
   }
 
-  /** A sequence to finger. */
-  export interface IFingering {
+  /**
+   * A sequence to finger: a piano passage for one hand, or text touch-typed
+   * on a computer keyboard with both.
+   *
+   * @template Instant The phases' instant names a keystroke is struck at.
+   */
+  export type IFingering<Instant extends string = string> =
+    | IPiano
+    | ITyping<Instant>;
+
+  /** A single melodic line on a piano keyboard, for one hand. */
+  export interface IPiano {
+    /** The variant's tag. */
+    type: "piano";
     /** The hand. */
     side: AutoMovieHumanSide;
     /** The notes in time order. */
     notes: readonly INote[];
   }
 
-  /** One note's assigned digit. */
+  /**
+   * Text typed on a QWERTY computer keyboard by touch typing, both hands on
+   * the home row.
+   *
+   * @template Instant The phases' instant names a keystroke is struck at.
+   */
+  export interface ITyping<Instant extends string = string> {
+    /** The variant's tag. */
+    type: "typing";
+    /** The keystrokes in time order. */
+    keystrokes: readonly IKeystroke<Instant>[];
+  }
+
+  /**
+   * One key struck while typing.
+   *
+   * @template Instant The phases' instant names a keystroke is struck at.
+   */
+  export interface IKeystroke<Instant extends string = string> {
+    /**
+     * The key: one lower-case character printed on a US QWERTY key (a letter,
+     * a digit or one of `` ` - = [ ] \ ; ' , . / ``), or " " for the space bar.
+     */
+    key: string;
+    /** The instant the key is struck. */
+    at: Instant;
+  }
+
+  /** One note's or keystroke's assigned digit. */
   export interface IAssignment {
-    /** The note's index in the sequence. */
+    /** The note's or keystroke's index in the sequence. */
     note: number;
+    /**
+     * The hand that plays it: the given side for a piano passage, the key's
+     * hand for typing.
+     */
+    side: AutoMovieHumanSide;
     /** The digit that plays it. */
     digit: DigitSurface;
+    /**
+     * The key the digit rests on between strokes, its home-row key while
+     * typing (`a s d f`, `j k l ;`, the space bar for a thumb); none for a
+     * piano passage, whose hand has no fixed rest.
+     */
+    home?: string;
   }
 
   /** A surface of the hand brought to a target. */

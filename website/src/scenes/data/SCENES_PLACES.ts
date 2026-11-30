@@ -90,7 +90,6 @@ export const SCENES_PLACES: readonly IScene[] = [
     "left-luggage",
     [
       person("att", "m2", 0, 0.12, 0, [
-        act("rubEyes"),
         act("look", {
           recruit: "trunk",
           cue: "seen",
@@ -100,15 +99,13 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("gesture", { kind: "nod" }),
         act("pickUp", { prop: "bag", handle: "handle" }),
         act("handOver", { prop: "bag", to: "trv", handle: "strap" }),
-        act("gesture", { kind: "wave", count: 2 }),
+        act("gesture", { kind: "nod" }),
         act("wipe", { on: work(-0.15), count: 3 }),
       ]),
       person("trv", "m2", -0.75, 0.05, 90, [
         act("checkWatch"),
-        act("gesture", { kind: "raiseHand", hand: "left" }),
         act("receive", { prop: "bag", partner: "att", handle: "strap" }),
         act("gesture", { kind: "nod" }),
-        act("gesture", { kind: "wave", hand: "left", count: 2 }),
         act("hurry", { to: to(-2.2, -0.5) }),
       ]),
     ],
@@ -193,7 +190,7 @@ export const SCENES_PLACES: readonly IScene[] = [
       id: "dressing-room",
       title: "Dressing room",
       summary:
-        "An actor puts on a hat, checks a mirror, takes a knee and squares her shoulders.",
+        "An actor puts on a hat, checks it in the mirror, breathes out and squares her shoulders for the stage.",
       setting: "everyday",
       roles: { cyd: "actor" },
       needs: [],
@@ -201,10 +198,6 @@ export const SCENES_PLACES: readonly IScene[] = [
     "dressing",
     [
       person("cyd", "f2", 0, 0, 0, [
-        act("bend", {
-          target: { kind: "prop", subject: "bag", point: "handle" },
-          strategy: "squat",
-        }),
         act("pickUp", {
           prop: "hat",
           handle: "hold",
@@ -226,15 +219,21 @@ export const SCENES_PLACES: readonly IScene[] = [
           },
           duration: 1,
         }),
-        act("kneel", { kind: "one", hold: 0.6 }),
-        act("selfAction", { kind: "shoulderRoll" }),
+        act("look", {
+          recruit: "head",
+          target: {
+            kind: "point",
+            frame: "performer",
+            at: { x: -0.3, y: 1.6, z: 1.5 },
+          },
+          duration: 1,
+        }),
         act("handsOnHips", { hold: 1 }),
         act("gesture", { kind: "squareShoulders" }),
       ]),
     ],
     [
-      object("bag", "createBag", "tote", -0.3, 0.55),
-      // A counter to the left of the bag and the hat near its front edge in
+      // A dressing counter to her left and the hat near its front edge in
       // line with the left shoulder, the mirror of `SceneBuild.counter`'s
       // place for the right hand, so the left hand takes it standing.
       object("counter", "createTable", "counter", 0.6, 0.53, 180),
@@ -254,7 +253,7 @@ export const SCENES_PLACES: readonly IScene[] = [
       id: "stairs-and-ladder",
       title: "Stairs and ladder",
       summary:
-        "One person climbs stairs and cheers another up a ladder, which a third holds steady.",
+        "One person climbs a flight of stairs and watches another climb a fixed ladder, which a third holds steady from the start.",
       setting: "everyday",
       roles: { dot: "climber", eve: "climber", fin: "walker" },
       needs: [],
@@ -273,16 +272,10 @@ export const SCENES_PLACES: readonly IScene[] = [
           recruit: "trunk",
           cue: "seen",
           target: at("eve", "face"),
-          duration: 1.5,
+          duration: 3,
         }),
-        act("gesture", { kind: "cheer" }),
-        act("gesture", { kind: "clap", count: 4 }),
-        act("handsOnHips", { hold: 1.2 }),
-        act("gesture", { kind: "wave", count: 2 }),
       ]),
-      person("eve", "m1", 0.5, 0, 0, [
-        act("climbLadder", { ladder: "ladder", rungs: LADDER.rungs }),
-      ]),
+      // Composed before the climber, whose start waits on this hold.
       person("fin", "m2", 2, -1, 0, [
         // Stop 0.285 m before the kerb's near side (`KERB`), so every cast's
         // toes stand short of it: the step over refuses a foot that already
@@ -290,18 +283,30 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("walk", { to: to(2, -0.1) }),
         act("stepOver", { obstacle: "kerb" }),
         act("walk", { to: to(0.5, 0.85), face: 180 }),
-        act("touch", {
-          target: { kind: "prop", subject: "ladder", point: "leftRail" },
-          kind: "hold",
-          hold: 3,
-        }),
+        act(
+          "touch",
+          {
+            target: { kind: "prop", subject: "ladder", point: "leftRail" },
+            kind: "hold",
+            hold: 7,
+          },
+          { anchor: "ladder-held" },
+        ),
         act("look", {
           recruit: "head",
           cue: "seen",
           target: at("eve", "face"),
           duration: 1.5,
         }),
-        act("thumbsUp"),
+      ]),
+      // The climber faces the ladder and keeps three points of contact
+      // (OSHA), starting once the ladder is held.
+      person("eve", "m1", 0.5, 0, 0, [
+        act(
+          "climbLadder",
+          { ladder: "ladder", rungs: LADDER.rungs },
+          { sync: { of: "ladder-held", event: "start", offset: 0.5 } },
+        ),
       ]),
     ],
     [

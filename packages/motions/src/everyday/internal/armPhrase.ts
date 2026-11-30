@@ -78,9 +78,11 @@ import { armPhraseFacing } from "./armPhraseFacing";
  * retraction one of the distance back from its last, the target
  * (`motionHumanTiming.transport`); a visit's stroke is instant and its
  * hold the named `hold` pause (a beat when absent); a stroke takes one travel
- * of its path's length; an oscillation takes `cycles` beats. The manner's tempo
- * scales every phase and its extent and curvature reach the phrase
- * (`motionManner`). Events: the phrase's instants.
+ * of its path's length; an oscillation takes `cycles` beats. The manner times
+ * the phrase (`motionManner.time`: the tempo on the moving phases, the hold
+ * factor on the hold) and its extent and curvature reach the phrase. These are
+ * a trained performer's times, the moving phases performed at the performer's
+ * skill and the take's seed. Events: the phrase's instants.
  */
 export namespace armPhrase {
   /*
@@ -379,20 +381,23 @@ export namespace armPhrase {
     const beat: number = motionHumanTiming.seconds("beat");
     const cycles: number = p.count ?? 2;
     const path: number = AutoMovieEngineVector3.length(arms[0]!.from);
-    const clock: IAutoMovieMotionClock = motionClock.phrase({
-      prepare: mods.tempo * prepared,
-      attack:
-        p.phrase === "oscillate"
-          ? mods.tempo * cycles * beat
-          : p.phrase === "stroke"
-            ? mods.tempo * motionHumanTiming.transport(path)
+    const clock: IAutoMovieMotionClock = motionManner.time(
+      motionClock.phrase({
+        prepare: prepared,
+        attack:
+          p.phrase === "oscillate"
+            ? cycles * beat
+            : p.phrase === "stroke"
+              ? motionHumanTiming.transport(path)
+              : 0,
+        hold:
+          p.phrase === "visit"
+            ? motionHumanTiming.seconds(p.hold ?? "beat")
             : 0,
-      hold:
-        p.phrase === "visit"
-          ? mods.tempo * motionHumanTiming.seconds(p.hold ?? "beat")
-          : 0,
-      retract: mods.tempo * retracted,
-    });
+        retract: retracted,
+      }),
+      mods,
+    );
     const primitives: IAutoMovieMotionHumanPrimitive[] = arms.map(
       (a: IArmPhraseArm): IAutoMovieMotionHumanPrimitive => {
         const phrase: IAutoMovieMotionHumanArmPhrase.IPhrase = {

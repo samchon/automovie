@@ -19,13 +19,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { AutoMovieMotionHumanArmTarget } from "./AutoMovieMotionHumanArmTarget";
@@ -91,6 +92,7 @@ export namespace motionHumanReachCourse {
     contact: number;
     back: number;
     uses: IAutoMovieMotionHumanDefault.IUse[];
+    variations: IAutoMovieMotionHumanVariation.IUse[];
   }
 
   /*
@@ -345,6 +347,35 @@ export namespace motionHumanReachCourse {
   }
 
   /*
+   * The bone of the performer's own body a target rides (an own link, segment
+   * or region, or an offset from one), or none.
+   * Parameter context: The occurrence's context.
+   * Parameter target: The target.
+   * Returns: The bone, or none.
+   */
+  export function own(
+    context: IAutoMovieMotionHumanActionContext,
+    target: IAutoMovieMotionFrameTarget,
+  ): AutoMovieHumanoidBone | undefined {
+    if (target.type === "offset") return own(context, target.of);
+    if (
+      (target.type === "link" || target.type === "segment") &&
+      (target.entity ?? context.subject) === context.subject
+    )
+      return target.link as AutoMovieHumanoidBone;
+    if (
+      target.type === "site" &&
+      (target.entity ?? context.subject) === context.subject
+    )
+      return (
+        context.body.surfaces.regions as Readonly<
+          Record<string, { bone: AutoMovieHumanoidBone } | undefined>
+        >
+      )[target.site]?.bone;
+    return undefined;
+  }
+
+  /*
    * Whether a goal's target is read at every second when the goal leaves it
    * unstated: a target on a performer (the acting one's own body included)
    * moves on its own; any other is read once.
@@ -424,7 +455,7 @@ function effectorFrame(
   const delay: number =
     partner === undefined || !live
       ? 0
-      : (goal.delay ?? defaulted(context, "partner.reaction", props.uses));
+      : (goal.delay ?? reacted(context, partner, props.variations));
   const contact: boolean =
     (goal.align ?? (goal.target.type === "site" ? "contact" : "frame")) ===
     "contact";
@@ -514,6 +545,7 @@ function armGoal(
           ? AutoMovieMotionHumanBend.level(request)
           : AutoMovieMotionHumanBend.forearmLevel(request),
       elbow: "placed",
+      ...rested(context, props),
       ...freed(context, props, seconds, target.point, target.rotation),
     };
   }
@@ -522,8 +554,25 @@ function armGoal(
     ...(rule === undefined || rule === "strain"
       ? { elbow: "strain" as const }
       : {}),
+    ...rested(context, props),
     ...freed(context, props, seconds, target.point, target.rotation),
   };
+}
+
+/*
+ * The performer's own segment a hand goal lays the hand on, declared as its
+ * rest (`IAutoMovieHumanLimbGoal.restsOwn`) so the hand's placement on it is
+ * not read as a collision; none for any other target.
+ */
+function rested(
+  context: IAutoMovieMotionHumanActionContext,
+  props: motionHumanReachCourse.IGoal,
+): { restsOwn?: IAutoMovieHumanLimbGoal.OwnRests } {
+  const bone: AutoMovieHumanoidBone | undefined = motionHumanReachCourse.own(
+    context,
+    props.goal.target,
+  );
+  return bone === undefined ? {} : { restsOwn: [bone] };
 }
 
 /*
@@ -774,15 +823,20 @@ function performs(
 }
 
 /*
- * A numeric default's value for this occurrence, its use recorded.
+ * A partner's reaction delay for this occurrence: the performer's seeded draw
+ * of the generic reaction range (`AutoMovieMotionHumanVariation.reaction`)
+ * keyed by the partner it watches, its reading recorded. Every goal that
+ * tracks the same partner answers the same seen movement and so takes the
+ * same delay. It moves only the pre-contact read of a live partner target;
+ * every refusal is judged on the nominal goal, so none depends on it.
  */
-function defaulted(
+function reacted(
   context: IAutoMovieMotionHumanActionContext,
-  key: IAutoMovieMotionHumanDefault.Key,
-  uses: IAutoMovieMotionHumanDefault.IUse[],
+  partner: string,
+  variations: IAutoMovieMotionHumanVariation.IUse[],
 ): number {
-  const valued: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key });
-  uses.push(valued.use);
-  return typeof valued.value === "number" ? valued.value : 0;
+  const reaction: IAutoMovieMotionHumanVariation.IReacted =
+    AutoMovieMotionHumanVariation.reaction(context, { stimulus: partner });
+  variations.push(...reaction.uses);
+  return reaction.seconds;
 }

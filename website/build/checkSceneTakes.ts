@@ -19,7 +19,8 @@ import type { ITake } from "../src/takes/structures/ITake";
  * must yield a track the baked format round-trips with its duration intact.
  * Each take is its own job, so takes can play in separate processes and one
  * refusal does not hide the state of the others. A named check reads the
- * performance its take's job just played, so no take is planned twice.
+ * performance its take's job just played, and the bake admits and judges the
+ * first takes it computes the same way, so no take is planned twice.
  */
 export namespace checkSceneTakes {
   /** One published take of a scene. */
@@ -109,19 +110,26 @@ export namespace checkSceneTakes {
   }
 
   /**
+   * The composition one take performs: its scene's composition with the take
+   * applied, as the take worker and the bake receive it.
+   *
+   * @param job The take.
+   * @returns The composition.
+   */
+  export function compose(job: ITakeJob): IPlaygroundComposition {
+    const found: IScene = scene(job.id);
+    // `scene` asserted the composition, and `list` numbered these takes.
+    return SceneTake.apply(found.composition!, found.takes[job.index]!);
+  }
+
+  /**
    * Play one take.
    *
    * @param job The take.
    * @returns The played take, or why it did not play.
    */
   export function play(job: ITakeJob): IResult {
-    const found: IScene = scene(job.id);
-    // `scene` asserted the composition, and `list` numbered these takes.
-    const take: IScene.ITake = found.takes[job.index]!;
-    const composition: IPlaygroundComposition = SceneTake.apply(
-      found.composition!,
-      take,
-    );
+    const composition: IPlaygroundComposition = compose(job);
     let performance: AutoMovieMotionHumanPerformance | undefined;
     const result: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
       composition,
@@ -130,6 +138,28 @@ export namespace checkSceneTakes {
         performance = built;
       },
     );
+    return admit(job, composition, result, performance);
+  }
+
+  /**
+   * Admit what `TakeCompute.take` gave for one take at the scene rate: the
+   * take must yield a track the baked format round-trips with its duration
+   * intact. The bake admits the takes it computes through here too, so a take
+   * it already played needs no second play.
+   *
+   * @param job The take.
+   * @param composition The composition it performed, as `compose` gives it.
+   * @param result What `TakeCompute.take` returned for it at `SCENE_FPS`.
+   * @param performance The performance `TakeCompute.take` observed, which it
+   *   does for every take it returns.
+   * @returns The played take, or why it did not play.
+   */
+  export function admit(
+    job: ITakeJob,
+    composition: IPlaygroundComposition,
+    result: ReturnType<typeof TakeCompute.take>,
+    performance: AutoMovieMotionHumanPerformance | undefined,
+  ): IResult {
     if (!("track" in result))
       return {
         success: false,
@@ -141,12 +171,12 @@ export namespace checkSceneTakes {
         success: false,
         reason: `${job.id} "${job.label}": the baked duration changed`,
       };
-    // `TakeCompute.take` observes every take it returns.
+    const found: IScene = scene(job.id);
     return {
       success: true,
       played: {
         scene: found,
-        take,
+        take: found.takes[job.index]!,
         composition,
         performance: performance!,
         baked,

@@ -1,10 +1,15 @@
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGrip,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanGripOn } from "../compose/internal/AutoMovieMotionHumanGripOn";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
@@ -51,39 +56,186 @@ export namespace AutoMovieMotionHumanGrip {
   }
 
   /**
-   * The grip on a site resolved at a second: the arm's goal, the digit
-   * goals, the aperture on the way, the closed hand's bar line, and the
-   * discrete alternatives where one grip cannot hold.
+   * A hand holding a prop's affordance at one second: where the wrist goes,
+   * how the hand is turned, how its digits close, and what it may turn
+   * freely, read from the prop's displayed frame at that second.
    *
-   * Refuses as `on` does.
+   * Use it in a law or an owner that places the hand itself, or that needs
+   * the grasp to judge it (a carry's hold, a shared carry's second hand, a
+   * set-down's last frame). For a hand that also reaches, holds through
+   * stages and lets go, use `on`, which reads this at every second. For only
+   * the freedom, use `freedom`.
+   *
+   * Inputs:
+   *
+   * - `target`: the affordance, as a site on a prop (`entity` the prop's
+   *   subject, `site` the affordance id).
+   * - `side`: the gripping hand.
+   * - `grip`: the grip kind; the affordance's own `grip` when absent.
+   * - `seconds`: seconds since the action's start, the instant the prop's
+   *   frame is read at.
+   *
+   * Result (`IAutoMovieMotionHumanGrip.IHeld`):
+   *
+   * - `goal`: the wrist where the grip socket lies on the affordance point,
+   *   the palm facing into the part along its approach and the wrapped axis
+   *   along the fingers (the affordance kinds' frame convention). The contact
+   *   is the grasped part's centre in the hand's rest frame, and the freedom
+   *   is `freedom`'s. The elbow hint hangs a forearm's length below the
+   *   wrist, so the arm planner bends the elbow down unless the law gives
+   *   its own hint.
+   * - `closure`: the digits closed on the prop's solids at that grasp by
+   *   `AutoMovieMotionHumanHand.closed` (proximal to distal until each
+   *   phalanx first touches, Miller and Allen 2004; the fingers before the
+   *   thumb in a power grip, Napier 1956). Every gap is at least 0.
+   * - `aperture`: the grasped width, metres, the opening the hand preshapes
+   *   to on the way (Jeannerod 1984).
+   * - `line`: for a grip whose freedom turns about the part's axis (a round
+   *   bar or handle in a power or hook grip), that axis through the contact,
+   *   in the hand's rest frame. None otherwise.
+   * - `candidates`: absent. The grip asked is resolved as it is.
+   *
+   * Skill and seed change nothing: the grasp is a function of the prop's
+   * frame and the body.
    *
    * @param context The occurrence's context.
    * @param props The site, the hand, the grip kind and the second.
    * @returns The resolved grip.
+   * @throws {AutoMovieMotionHumanRefusal} With kind `reach`, axis
+   *   `affordance`: for a site that names no prop, give the prop's subject
+   *   as `target.entity`; for a prop that declares no such affordance, name
+   *   one it declares; for a prop with no collider shapes, give the prop
+   *   its shapes; and for a grasp where a closing digit would end inside the
+   *   part, choose another grip kind or affordance.
    */
   export function at(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IAt,
   ): IAutoMovieMotionHumanGrip.IHeld {
-    return pendingAuthoringMember("AutoMovieMotionHumanGrip.at", "L28b", [context, props]);
+    const subject: string = propOf(props.target);
+    const wrist: number = context.body.measure.forearm;
+    const read: AutoMovieMotionHumanGripOn.IHeld = AutoMovieMotionHumanGripOn.at(
+      context,
+      context.body,
+      {
+        subject,
+        affordance: props.target.site,
+        side: props.side,
+        ...(props.grip === undefined ? {} : { kind: props.grip }),
+        bend: { x: 0, y: 0, z: 0 },
+      },
+      props.seconds,
+    );
+    const goal: IAutoMovieHumanLimbGoal = {
+      ...read.goal,
+      bend: {
+        x: read.goal.point.x,
+        y: read.goal.point.y - wrist,
+        z: read.goal.point.z,
+      },
+    };
+    const closure: IAutoMovieMotionHumanGrip.ICloseResult =
+      AutoMovieMotionHumanHand.closed(context.body, {
+        side: props.side,
+        grip: props.grip ?? read.target.grip,
+        hand: { point: goal.point, rotation: goal.rotation! },
+        colliders: read.target.colliders,
+      });
+    const inside: [string, number] | undefined = Object.entries(
+      closure.gaps,
+    ).find(([, gap]: [string, number | undefined]): boolean => (gap ?? 0) < 0) as
+      | [string, number]
+      | undefined;
+    if (inside !== undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "affordance",
+        value: props.target.site,
+        feasible: null,
+        reason: `the ${inside[0]} would close ${(-inside[1] * 1000).toFixed(1)} mm inside the part`,
+        fix: "choose another grip kind or affordance",
+      });
+    const free: IAutoMovieMotionContactFreedom | undefined = goal.freedom;
+    return {
+      goal,
+      closure,
+      aperture: read.aperture,
+      ...(free !== undefined &&
+      (free.type === "cylinder" || free.type === "hook") &&
+      goal.contact !== undefined
+        ? { line: { point: goal.contact, axis: free.axis } }
+        : {}),
+    };
   }
 
   /**
-   * The freedom a hand gripping a site has, from the site alone: a cylinder
-   * about +X for a round bar, handle or rein in a power grip, sliding over its
-   * length less the hand's breadth; a hook for a hook grip; a slab about +Y
-   * for a flat palm on a surface; a sphere for a palm on a ball; fixed
-   * otherwise.
+   * The turns, and slides, a hand gripping a prop's affordance may take
+   * without breaking its hold, read from the affordance alone.
+   *
+   * Use it to put the freedom on a goal of your own
+   * (`IAutoMovieHumanLimbGoal.freedom`) when a law places the hand itself
+   * rather than through `on`, which already applies it. To declare a freedom
+   * the affordance does not imply (a palm on a ball, a phone on the ear),
+   * write the `IAutoMovieMotionContactFreedom` directly.
+   *
+   * Inputs:
+   *
+   * - `target`: the affordance, as a site on a prop (`entity` the prop's
+   *   subject, `site` the affordance id).
+   * - `side`: the gripping hand.
+   * - `grip`: the grip kind; the affordance's own `grip` when absent.
+   *
+   * Result, by the affordance and the grip:
+   *
+   * - a round section (`symmetry: "round"`) in a `power` grip: a `cylinder`
+   *   about the affordance's +X, carried into the closed hand's frame. With a
+   *   declared `length`, it slides along the bar by half of the length less
+   *   the hand's breadth each way. Without one, it holds its place on the bar;
+   * - a round section in a `hook` grip: a `hook` about +X. The bar may lie up
+   *   to 45 degrees off square across the fingers, about the palm's normal;
+   * - a `surface`, `ledge` or `stack-top` with no grip kind of its own, under
+   *   a flat palm: a `slab` free to spin the whole way round about the palm's
+   *   normal;
+   * - anything else: `fixed`.
+   *
+   * Directions are in the hand's rest frame, as the goal reads them. The
+   * result does not depend on the second, since the hand and the affordance
+   * turn together. Skill and seed change nothing.
+   *
+   * The hook's diagonal follows rowing coaching practice (row2k, "The Grip";
+   * British Rowing, "Get a grip", 2011): a sculler's forearm meets the
+   * handle at about 40 to 45 degrees at the catch, with the fingers hooked
+   * and the wrist flat.
    *
    * @param context The occurrence's context.
    * @param props The site, the hand and the grip kind.
-   * @returns The freedom, in the closed hand's frame.
+   * @returns The freedom, in the hand's rest frame.
+   * @throws {AutoMovieMotionHumanRefusal} With kind `reach`, axis
+   *   `affordance`, for a site that names no prop: give the prop's subject as
+   *   `target.entity`. Also for a prop that declares no such affordance:
+   *   name an affordance the prop declares.
    */
   export function freedom(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IFreedom,
   ): IAutoMovieMotionContactFreedom {
-    return pendingAuthoringMember("AutoMovieMotionHumanGrip.freedom", "L28b", [context, props]);
+    const subject: string = propOf(props.target);
+    // The freedom is in the closed hand's frame, where it is the same at every
+    // second, so the grip at the action's start is read.
+    return (
+      AutoMovieMotionHumanGripOn.at(
+        context,
+        context.body,
+        {
+          subject,
+          affordance: props.target.site,
+          side: props.side,
+          ...(props.grip === undefined ? {} : { kind: props.grip }),
+          bend: { x: 0, y: 0, z: 0 },
+        },
+        0,
+      ).goal.freedom ?? { type: "fixed" }
+    );
   }
 
   /**
@@ -145,4 +297,19 @@ export namespace AutoMovieMotionHumanGrip {
   ): number {
     return pendingAuthoringMember("AutoMovieMotionHumanGrip.duration", "L28b", [context, props]);
   }
+}
+
+/**
+ * The prop a gripped site lies on, refused for a site that names none.
+ */
+function propOf(target: IAutoMovieMotionFrameTarget.ISite): string {
+  if (target.entity !== undefined) return target.entity;
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "reach",
+    axis: "affordance",
+    value: target.site,
+    feasible: null,
+    reason: "the site names no prop, so no affordance can be read",
+    fix: "give the prop's subject as target.entity",
+  });
 }

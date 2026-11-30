@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
-import { supportContact } from "../../../../../packages/motions/src/actions/internal/supportContact";
-import { supportKey } from "../../../../../packages/motions/src/actions/internal/supportKey";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { supportContact } from "../../../../../packages/motions/src/compose/locomotion/supportContact";
+import { supportKey } from "../../../../../packages/motions/src/compose/locomotion/supportKey";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";

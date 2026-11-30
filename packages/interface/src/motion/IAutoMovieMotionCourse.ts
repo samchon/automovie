@@ -19,9 +19,13 @@ import type { IAutoMovieSpeedProfile } from "./IAutoMovieSpeedProfile";
  * Curvature is continuous across a clothoid leg, which runs it linearly from
  * the curvature the previous leg ends at to its own. A course's `transition`
  * inserts such easements at every other join where curvature steps, so a
- * steering wheel, a fork or a rider's lean read from the curvature never jumps
- * (#4329, G12). The legs' discriminant stays `kind`, as the archetype course
- * this contract came from wrote it.
+ * steering wheel, a fork or a rider's lean read from the curvature never jumps.
+ * An easement's `easement` shape chooses how: a clothoid runs the curvature
+ * linearly, so its rate steps at the easement's ends, and a Bloss transition
+ * runs it on the cubic `3t² − 2t³` of the easement's share `t`, so its rate is
+ * continuous too, rising from 0 and back to 0, as a two-wheeler's lean and
+ * countersteer need. The legs' discriminant stays `kind`, as the archetype
+ * course this contract came from wrote it.
  */
 export namespace IAutoMovieMotionCourse {
   /** One leg of a course. */
@@ -81,7 +85,9 @@ export namespace IAutoMovieMotionCourse {
    * A clothoid (Euler spiral): curvature linear in distance, from the curvature
    * the previous leg ends at (0 for a first leg) to `curvature` at its end. It
    * eases a straight into a turn, a turn out to a straight, or one turn into
-   * another, the transition curve of road and rail alignment.
+   * another, the transition curve of road and rail alignment. With `easement:
+   * "bloss"` the curvature runs on Bloss's cubic between the same ends instead
+   * (`Easement`).
    */
   export interface IClothoid extends ILegBase {
     /** The discriminator. */
@@ -95,7 +101,27 @@ export namespace IAutoMovieMotionCourse {
      * the entity travels.
      */
     curvature: number;
+
+    /** How the curvature runs along it; `clothoid`, linear, when absent. */
+    easement?: IAutoMovieMotionCourse.Easement;
   }
+
+  /**
+   * How an easement runs its curvature from `κa` to `κb` over its length `L`,
+   * at the share `t = s / L` of it.
+   *
+   * - `clothoid`: linearly, `κa + (κb − κa) t`, the Euler spiral of road and rail
+   *   alignment; its curvature rate steps at both ends.
+   * - `bloss`: on the cubic `κa + (κb − κa)(3t² − 2t³)`, Bloss's 1936 railway
+   *   transition, whose offset from the tangent is a parabola of the fifth
+   *   degree (Autodesk Civil 3D, About Transition Definitions,
+   *   https://help.autodesk.com/cloudhelp/2024/ENG/Civil3D-UserGuide/files/GUID-DD7C0EA1-8465-45BA-9A39-FC05106FD822.htm;
+   *   AREMA, spiral forms by their curvature derivative,
+   *   https://arema.org/files/comm/c17/Milwaukee_22.PDF): its curvature rate is
+   *   0 at both ends and continuous, its heading is closed form and its total
+   *   turn equals the clothoid's, `(κa + κb) L / 2`.
+   */
+  export type Easement = "clothoid" | "bloss";
 
   /** A course of legs: where it starts, its legs and its speeds. */
   export interface ICourse {
@@ -163,6 +189,26 @@ export namespace IAutoMovieMotionCourse {
      * such joins, as a course planned before clothoids did.
      */
     transition?: number;
+
+    /**
+     * How the easements `transition` inserts run their curvature; `clothoid`,
+     * linear, when absent, so a course written before the choice plans to the
+     * same states.
+     */
+    easement?: IAutoMovieMotionCourse.Easement;
+
+    /**
+     * The greatest jerk, metres per second cubed, positive. Each change of
+     * acceleration then ramps linearly over the window `τ = Δa / jerk`, `Δa`
+     * the course's greatest step of acceleration: the speed profile's distance
+     * is averaged over the trailing `τ`, the moving-average FIR filter of
+     * jerk-limited trajectory generation (Besset and Béarée, Control
+     * Engineering Practice 66:169-180, 2017), which keeps every distance, so
+     * acceleration is continuous and the entity comes to rest `τ` later. The
+     * course must start and end at rest, and every pause must last at least
+     * `τ`. Absent, acceleration steps between the profile's phases.
+     */
+    jerk?: number;
   }
 
   /** Where a course starts: its root on the floor and its heading. */
@@ -219,6 +265,15 @@ export namespace IAutoMovieMotionCourse {
     acceleration: number;
 
     /**
+     * The rate of `acceleration`, metres per second cubed: 0 on a course
+     * without a jerk cap, whose acceleration is constant within each phase of
+     * its profile, and `Δa / τ` on each ramp of a jerk-capped one; a timed
+     * course reads it from its cubic path. 0 before the course begins and after
+     * it ends.
+     */
+    jerk: number;
+
+    /**
      * Distance travelled forward less distance travelled in reverse, metres:
      * what a road wheel rolls, as `distance` is what the path covers.
      */
@@ -239,11 +294,22 @@ export namespace IAutoMovieMotionCourse {
 
     /**
      * The curvature's rate along the path, one over metres squared per metre of
-     * `distance`: zero on straights and turns, constant on a clothoid, so
-     * `curvatureRate * speed` is the curvature's rate in time. A timed course
-     * reads it from its cubic path.
+     * `distance`: zero on straights and turns, constant on a clothoid,
+     * quadratic and continuous on a Bloss easement, so `curvatureRate * speed`
+     * is the curvature's rate in time. A timed course reads it from its cubic
+     * path.
      */
     curvatureRate: number;
+
+    /**
+     * The rate of `curvatureRate` along the path, one over metres cubed per
+     * metre of `distance`: zero on straights, turns and clothoids, and linear
+     * on a Bloss easement, `6 Δκ (1 − 2t) / L²` at its share `t` of its length
+     * `L`; a timed course reads it from its cubic path. The curvature's second
+     * derivative in time is `curvatureSecond v² + curvatureRate a`, which a
+     * leaning vehicle's roll acceleration reads in closed form.
+     */
+    curvatureSecond: number;
 
     /** Whether the entity travels backward, facing against its motion. */
     reverse: boolean;
@@ -325,8 +391,8 @@ export namespace IAutoMovieMotionCourse {
   }
 
   /**
-   * A clothoid stretch of the path, explicit or inserted by `transition`, and
-   * the fastest its curvature turns in time.
+   * An easement of the path, explicit or inserted by `transition`, clothoid or
+   * Bloss, and the fastest its curvature turns in time.
    */
   export interface IEasement {
     /** The course field that sets it: `course.legs[k]` or `course.transition`. */
@@ -338,7 +404,11 @@ export namespace IAutoMovieMotionCourse {
     /** Its length along the path, metres. */
     span: number;
 
-    /** Its curvature rate along the path, one over metres squared, signed. */
+    /**
+     * Its greatest curvature rate along the path, one over metres squared,
+     * signed: a clothoid's constant rate, or a Bloss easement's at its middle,
+     * 1.5 times the mean.
+     */
     curvatureRate: number;
 
     /** The greatest speed on it, metres per second. */
@@ -398,7 +468,8 @@ export namespace IAutoMovieMotionCourse {
      * Film seconds, strictly increasing from the course's start to its end,
      * between which the state is a smooth function of time: for a course of
      * legs, every change of the speed profile's phase and every join of the
-     * laid rows (legs, easements, curvature steps); for a timed course, each
+     * laid rows (legs, easements, curvature steps), each also shifted by the
+     * jerk cap's window on a jerk-capped course; for a timed course, each
      * sample interval cut into equal pieces. A reader integrating along the
      * course, such as a wheel's rolled length, applies a fixed quadrature on
      * each interval. The first is the course's start second.
@@ -407,7 +478,9 @@ export namespace IAutoMovieMotionCourse {
 
     /**
      * The progress along the path in time of a course of legs, which a cycle
-     * reads (`IAutoMovieMotionCycle.IDistance`); null for a timed course.
+     * reads (`IAutoMovieMotionCycle.IDistance`); null for a timed course and
+     * for a jerk-capped one, whose acceleration is no longer constant between
+     * the profile's phases.
      */
     profile: IAutoMovieSpeedProfile.IProfile | null;
 

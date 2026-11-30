@@ -13,10 +13,10 @@ import type {
 import { HumanGaze } from "../../everyday/internal/HumanGaze";
 import { HumanProxemics } from "../../everyday/internal/HumanProxemics";
 import { approach } from "../../everyday/internal/approach";
-import { HUMAN_GAIT_CONFRONT } from "../../gait/internal/HUMAN_GAIT_CONFRONT";
-import { HUMAN_GAIT_ESCORT } from "../../gait/internal/HUMAN_GAIT_ESCORT";
-import { HUMAN_GAIT_FOLLOW } from "../../gait/internal/HUMAN_GAIT_FOLLOW";
-import { run } from "../../gait/internal/run";
+import { HUMAN_GAIT_CONFRONT } from "../../compose/locomotion/HUMAN_GAIT_CONFRONT";
+import { HUMAN_GAIT_ESCORT } from "../../compose/locomotion/HUMAN_GAIT_ESCORT";
+import { HUMAN_GAIT_FOLLOW } from "../../compose/locomotion/HUMAN_GAIT_FOLLOW";
+import { run } from "../../compose/locomotion/run";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";

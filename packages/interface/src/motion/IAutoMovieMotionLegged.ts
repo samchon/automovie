@@ -36,18 +36,22 @@ export namespace IAutoMovieMotionLegged {
 
     /**
      * The planned course of legs the entity's root follows: its speed profile
-     * times the strides and its curvature chooses the canter lead. A timed
-     * course has no speed profile and is refused.
+     * times the strides and its curvature chooses the canter lead. A leg driven
+     * in reverse takes the table's backward gait
+     * (`IAutoMovieGaitTable.backward`, a horse's rein-back). A timed course has
+     * no speed profile and is refused.
      */
     course: IAutoMovieMotionCourse.IPlan;
 
     /**
      * Commanded gaits, each over a window of film seconds: a stride starting
      * inside a window takes its gait, and its lead when given, whatever the
-     * speed calls for, as a rider's aid commands it. Windows increase and do
-     * not overlap. Outside every window the speed chooses the gait. Absent,
-     * none: a group of animals given the same cues changes gait at the same
-     * strides' boundaries whatever their sizes, as a ridden formation does.
+     * speed calls for, as a rider's aid commands it. A window that changes the
+     * gait starts a stride at its `from`, the stride before lengthened or
+     * shortened by up to half a stride to end there, so a group of animals
+     * given the same cues changes gait at the same second whatever their
+     * sizes, as a ridden formation does. Windows increase and do not overlap.
+     * Outside every window the speed chooses the gait. Absent, none.
      */
     cues?: readonly IAutoMovieMotionLegged.ICue<Gait>[];
 
@@ -119,7 +123,8 @@ export namespace IAutoMovieMotionLegged {
    * lengthens or shortens by up to half a stride so that each foot's swing
    * across the change stays between the two gaits' steady swings, a swing being
    * the stride less the duty factor (Hildebrand, "Symmetrical gaits of horses",
-   * Science 150:701-708, 1965). A change of lead alone is not blended: it swaps
+   * Science 150:701-708, 1965), or, for a change a cue commands, so that it
+   * ends at the cue's start. A change of lead alone is not blended: it swaps
    * in one suspension.
    */
   export interface ITransition {
@@ -277,9 +282,10 @@ export namespace IAutoMovieMotionLegged {
     success: false;
 
     /**
-     * The field at fault: `course`, `cues[k].gait`, `cues[k].from`,
-     * `body.mass`, `body.tempo`, `body.withers`, `body.hip`, or `course.speed`
-     * for a speed no gait of the table covers.
+     * The field at fault: `course`, `course.legs[k].reverse` for a backed leg a
+     * table without a backward gait cannot take, `cues[k].gait`,
+     * `cues[k].from`, `body.mass`, `body.tempo`, `body.withers`, `body.hip`,
+     * `transition`, or `course.speed` for a speed no gait of the table covers.
      */
     axis: string;
 

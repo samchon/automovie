@@ -123,7 +123,8 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
    * sides (`AutoMovieArchetypeQuadrupedGait.LIMBS`). Automatic gaits start at
    * increasing speeds. Each after the slowest has an entry rule, and
    * explicit-only gaits have none. The four touchdown phases lie below one,
-   * with left fore at zero.
+   * with left fore at zero. A backward gait, when the table names one, is one
+   * of its explicit-only gaits.
    *
    * @param table Caller-owned gait table with declared clocks and pose inputs.
    * @returns An independent snapshot of the admitted table, including copied
@@ -265,10 +266,17 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
         table.gaits,
         "list every supplied gait in order or explicit",
       );
+    if (table.backward !== undefined && !explicit.includes(table.backward))
+      refuse(
+        "table.backward",
+        table.backward,
+        "name an explicit-only gait as the backward gait",
+      );
     return {
       limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
       order,
       ...(explicit.length === 0 ? {} : { explicit }),
+      ...(table.backward === undefined ? {} : { backward: table.backward }),
       ...QuadrupedGaitAdmission.collected(table.collected, order, explicit),
       gaits,
       reference: table.reference,

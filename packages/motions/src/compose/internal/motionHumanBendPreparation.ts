@@ -101,12 +101,55 @@ export namespace motionHumanBendPreparation {
 
   /*
    * Select the original default elbow ranking for a current moving hand.
+   *
+   * The search is a pure function of the body and of the request's fields it
+   * reads (the trunk's root, heading, pitch, roll and joints, the arm, the
+   * wrist, the hand's rotation and the fallback), and a performance asks the
+   * same request again and again (a hand target assembled once per consumer
+   * of the same instant), so each body keeps the places it has found by
+   * those fields, read exactly, and answers a repeat with a copy of the
+   * place found before: the place `AutoMovieMotionHumanBend.solve` returns.
+   * A refusal is not kept, so a repeat refuses afresh.
    */
   export function defaultBend(
     goal: IAutoMovieMotionHumanBend.ISolve,
   ): IAutoMovieVector3 {
-    return AutoMovieMotionHumanBend.solve(goal);
+    let found: Map<string, IAutoMovieVector3> | undefined = FOUND.get(
+      goal.body,
+    );
+    if (found === undefined) FOUND.set(goal.body, (found = new Map()));
+    const key: string = JSON.stringify([
+      goal.side,
+      goal.point,
+      goal.rotation ?? null,
+      goal.fallback ?? null,
+      goal.posture.root,
+      goal.posture.yaw,
+      goal.posture.pitch ?? 0,
+      goal.posture.roll ?? 0,
+      goal.posture.joints ?? null,
+    ]);
+    const kept: IAutoMovieVector3 | undefined = found.get(key);
+    if (kept !== undefined) return { ...kept };
+    const place: IAutoMovieVector3 = AutoMovieMotionHumanBend.solve(goal);
+    if (found.size >= FOUND_LIMIT) found.clear();
+    found.set(key, { ...place });
+    return place;
   }
+
+  /*
+   * The places `defaultBend` has found, by body.
+   */
+  const FOUND: WeakMap<
+    IAutoMovieMotionHumanBend.ISolve["body"],
+    Map<string, IAutoMovieVector3>
+  > = new WeakMap();
+
+  /*
+   * The most places `defaultBend` keeps for one body; past it the kept places
+   * are dropped and found again as asked.
+   */
+  const FOUND_LIMIT: number = 4096;
   /*
    * Prepare actual sides of one fixed trunk within one synchronous person
    * operation.

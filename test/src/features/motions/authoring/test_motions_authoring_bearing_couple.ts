@@ -1,22 +1,32 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionCoupling,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRefusal,
+  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
+import { HumanCarriedCouplingPose } from "../../../../../packages/motions/src/compose/internal/HumanCarriedCouplingPose";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { motionCoupleContext } from "../../internal/motionCoupleContext";
@@ -184,6 +194,124 @@ function region(
   ).point;
 }
 
+/** How far apart two locking palms may lie, metres: a hand's thickness. */
+const MEET: number = 0.05;
+
+/**
+ * The distance between the two helpers' locking palms at the middle of the
+ * hold, each clasping the other's wrist under `at` (or, with `at` absent, at
+ * the other's wrist as it stands): the first helper (`a`) at the origin facing
+ * +Z, the second (`c`) where the coupling puts its anchor bone, as an author
+ * staging the pair would place it.
+ */
+function claspGap(
+  bodies: Readonly<Record<Subject, IAutoMovieMotionHumanBody>>,
+  at: AutoMovieHumanoidRegion | undefined,
+): number {
+  const clasped = (
+    role: "bearer" | "second",
+    region: AutoMovieHumanoidRegion,
+    held: IAutoMovieMotionHumanBearing.ICoupleHold,
+  ): IAutoMovieMotionHumanBearing.ICoupleHold => ({
+    ...held,
+    grips: {
+      type: "bearer",
+      role,
+      region,
+      ...(at === undefined ? {} : { at }),
+    },
+  });
+  const key: IAutoMovieMotionHumanBearing.ICoupleKey = {
+    ...SUPPORTED,
+    holds: [null, clasped("second", "wristLeft", SUPPORTED.holds[1]!)],
+  };
+  const secondKey: IAutoMovieMotionHumanBearing.ICoupleKey = {
+    rests: SUPPORTED_LEFT.rests,
+    on: SUPPORTED_LEFT.on,
+    turn: SUPPORTED_LEFT.turn,
+    pitch: SUPPORTED_LEFT.pitch,
+    legs: SUPPORTED_LEFT.legs,
+    clings: SUPPORTED_LEFT.clings,
+    holds: [clasped("bearer", "wristRight", SUPPORTED_LEFT.holds[0]!), null],
+  };
+  const roles = { bearer: "a", borne: "b", second: "c" };
+  const solves: IAutoMovieMotionCoupling[] = [];
+  const plan = (
+    cast: Readonly<Record<string, motionCoupleContext.IMember>>,
+    who: "a" | "c",
+  ): IAutoMovieMotionHumanActionPlan => {
+    const c: IAutoMovieMotionHumanActionContext = motionCoupleContext(
+      who,
+      cast,
+      roles,
+      solves,
+    );
+    const p: IAutoMovieMotionHumanPhases<string> = phases(c);
+    return AutoMovieMotionHumanAuthoring.act(c, {
+      phases: p,
+      base: AutoMovieMotionHumanBase.entered(c, { phases: p }),
+      parts: [
+        AutoMovieMotionHumanBearing.couple(c, {
+          role: who === "a" ? "bearer" : "second",
+          partners: TRIO,
+          key,
+          secondKey,
+          phases: p,
+          from: "hold",
+          to: "release",
+          reach: "start",
+          back: "end",
+        }),
+      ],
+    });
+  };
+  const cast: Record<string, motionCoupleContext.IMember> = {
+    a: { body: bodies.a, at: STANDS.a },
+    b: { body: bodies.b, at: STANDS.b },
+    c: { body: bodies.c, at: STANDS.c },
+  };
+  plan(cast, "a");
+  const coupling: IAutoMovieMotionCoupling = solves[0]!;
+  const frame = coupling.bearers!["second"]!;
+  const still = { incline: 0, depth: 0 };
+  const first: IAutoMovieResolvedBone = HumanCarriedCouplingPose.stood(
+    bodies.a,
+    still,
+  ).get(coupling.anchor)!;
+  const own: IAutoMovieResolvedBone = HumanCarriedCouplingPose.stood(
+    bodies.c,
+    still,
+  ).get(frame.anchor)!;
+  const yaw: number = HumanFrame.heading(
+    AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.multiply(first.worldRotation, frame.rotation),
+      AutoMovieEngineQuaternion.inverse(own.worldRotation),
+    ),
+  );
+  const placed: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    AutoMovieEngineVector3.add(
+      first.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(
+        first.worldRotation,
+        frame.position,
+      ),
+    ),
+    AutoMovieEngineQuaternion.rotateVector(
+      HumanFrame.turn(yaw),
+      own.worldPosition,
+    ),
+  );
+  const staged: Record<string, motionCoupleContext.IMember> = {
+    ...cast,
+    c: { body: bodies.c, at: { x: placed.x, y: 0, z: placed.z }, yaw },
+  };
+  const middle: number = 1.4;
+  return AutoMovieEngineVector3.distance(
+    region(bodies.a, plan(staged, "a").posture(middle), "palmRight"),
+    region(bodies.c, plan(staged, "c").posture(middle), "palmLeft"),
+  );
+}
+
 /**
  * `AutoMovieMotionHumanBearing.couple` gives each role of a body borne on
  * another its part from one solve: the borne body rides its bearer, the load
@@ -217,10 +345,15 @@ function region(
  *    back: its part grips the second helper's wrist over the hold, the second
  *    helper's part grips the borne far hip, both read the same coupling, and
  *    neither takes a stance of its own.
- * 8. A role this law does not perform, a second helper without its key, a window
+ * 8. Staged where the coupling puts it, the second helper's left palm and the
+ *    first helper's right palm, clasping each other's wrists under the borne
+ *    lower back, lie within 5 cm of each other at the middle of the hold; with
+ *    no meeting region they do not, each reaching for the other's wrist where
+ *    it hangs (MD0001 §2-21: "grasp each other's wrists securely").
+ * 9. A role this law does not perform, a second helper without its key, a window
  *    out of order, a negative extra load, an absent partner, a clasp with no
- *    second helper and a clasp on the hand's own bearer are each refused on
- *    their axis.
+ *    second helper, a clasp on the hand's own bearer and a hand gripping its
+ *    own wrist are each refused on their axis.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines one solve per cast, the riding borne body, the load-share statics, the bearer's window and the refusal axes.
  * @evidence contracts/development/testing.md#behavioral-verification Plans both roles of a piggyback on real bodies through the owner and submits each faulty input.
@@ -501,7 +634,16 @@ export function test_motions_authoring_bearing_couple(): void {
       second.modifiers.length === 0,
   );
 
-  // 8. Refusals.
+  // 8. Two clasping hands meet under the borne region the clasp names, and
+  // not where each would reach the other's wrist as it stands.
+  const met: number = claspGap(bodies, "lowerBack");
+  const apart: number = claspGap(bodies, undefined);
+  TestValidator.predicate(
+    "two clasping hands meet under the lower back",
+    met <= MEET && apart > MEET,
+  );
+
+  // 9. Refusals.
   const absent: IAutoMovieMotionHumanActionContext = {
     ...a,
     performer: (subject: string) => {
@@ -584,6 +726,25 @@ export function test_motions_authoring_bearing_couple(): void {
               {
                 ...SUPPORTED.holds[1]!,
                 grips: { type: "bearer", role: "bearer", region: "wristLeft" },
+              },
+            ],
+          },
+        }),
+    ],
+    [
+      "a hand gripping its own wrist",
+      "parameter",
+      "key.holds[1].grips.region",
+      () =>
+        AutoMovieMotionHumanBearing.couple(a, {
+          ...props("bearer", a),
+          key: {
+            ...PIGGYBACK,
+            holds: [
+              PIGGYBACK.holds[0],
+              {
+                ...PIGGYBACK.holds[1]!,
+                grips: { type: "own", region: "wristRight" },
               },
             ],
           },

@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { walk } from "../../gait/internal/walk";
+import { walk } from "../../compose/locomotion/walk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 
 /*

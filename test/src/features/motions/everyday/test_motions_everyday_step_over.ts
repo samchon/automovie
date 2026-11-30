@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanClearance } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanClearance";
 import { stepOver } from "../../../../../packages/motions/src/everyday/internal/stepOver";
 import { stepOverPathSwing } from "../../../../../packages/motions/src/everyday/internal/stepOverPathSwing";

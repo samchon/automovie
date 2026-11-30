@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -248,25 +249,15 @@ export namespace KnockdownFloor {
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
   ) => number {
-    const read: ReturnType<typeof StrikingBody.prepareTrunk> =
-      StrikingBody.prepareTrunk(body, HumanColliders.bones(body));
-    const minimum: ReturnType<typeof HumanColliders.prepareMinima> =
-      HumanColliders.prepareMinima(body);
+    // The trunk's rest: the posture without its limb goals, as every
+    // knockdown reading measures it.
+    const rest: ReturnType<typeof prepareHumanFloorRest> =
+      prepareHumanFloorRest(body);
     return (
       posture: IAutoMovieMotionHumanPosture,
       resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
       projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    ): number => {
-      const bones: ReturnType<typeof StrikingBody.trunk> = read(
-        {
-          ...posture,
-          root: { ...posture.root, y: 0 },
-        },
-        resolution,
-        projection,
-      );
-      return -minimum(bones)[0]!;
-    };
+    ): number => rest({ ...posture, limbs: {} }, resolution, projection).floor;
   }
 
   /*

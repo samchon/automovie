@@ -93,7 +93,14 @@ function ranked(
   candidate: AutoMovieMotionHumanBendSearch.ICandidate,
 ): AutoMovieMotionHumanBendSearch.IScore {
   return side <= SIDE
-    ? { overshoot: candidate.overshoot, deviation: candidate.strain + side }
+    ? {
+        get overshoot(): number {
+          return candidate.overshoot;
+        },
+        floor: candidate.floor,
+        positive: candidate.positive,
+        deviation: candidate.strain + side,
+      }
     : { overshoot: 1e9 * (1 + side), deviation: 0 };
 }
 

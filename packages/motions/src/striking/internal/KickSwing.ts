@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkFoot } from "../../actions/internal/walkFoot";
-import { walkLeg } from "../../actions/internal/walkLeg";
+import { walkFoot } from "../../compose/locomotion/walkFoot";
+import { walkLeg } from "../../compose/locomotion/walkLeg";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { KickCarriage } from "./KickCarriage";
 import { KickChain } from "./KickChain";

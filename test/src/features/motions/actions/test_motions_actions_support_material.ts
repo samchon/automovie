@@ -13,7 +13,7 @@ import {
 } from "../../../../../packages/motions/src/posture/internal/HumanMaterialContact";
 import {
   prepareSupportInterval
-} from "../../../../../packages/motions/src/actions/internal/prepareSupportInterval";
+} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportInterval";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";

@@ -1,9 +1,11 @@
+import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionGoal } from "./IAutoMovieMotionGoal";
 import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
+import type { IAutoMovieMotionHumanClearance } from "./IAutoMovieMotionHumanClearance";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
@@ -122,6 +124,11 @@ export namespace IAutoMovieMotionHumanReach {
     until: Instant;
     /** A prefix naming each cycle's decisive point; no events when absent. */
     events?: string;
+    /**
+     * The amplitude's shape over the cycles: `sine2` scales cycle n by
+     * sin²(π(n + ½)/count); `flat` when absent.
+     */
+    envelope?: "flat" | "sine2";
   }
 
   /** A path traced between two instants, joined to the stages around it. */
@@ -165,6 +172,35 @@ export namespace IAutoMovieMotionHumanReach {
     upright?: Instant;
     /** The hand shape held along the trajectory; relaxed when absent. */
     shape?: IAutoMovieMotionHumanHand.Shape;
+    /**
+     * What the arm is kept clear of along its whole trajectory, beyond its own
+     * trunk, which the planner always clears; nothing more when absent.
+     */
+    keep?: IKeep;
+  }
+
+  /**
+   * What an arm keeps clear of along its trajectory (a partner kept at arm's
+   * length, a hot stove, a wall): the planner lays the subjects on every goal
+   * it plans for the arm and refuses a course that cuts into them, so the arm
+   * goes around rather than through.
+   */
+  export interface IKeep {
+    /**
+     * The subjects, read where the performance places them at each second:
+     * another performer, any placed entity with colliders, or the scene's
+     * obstacles. Not the performer's own body, which the planner clears
+     * already.
+     */
+    subjects: readonly Exclude<
+      IAutoMovieMotionHumanClearance.Subject,
+      IAutoMovieMotionHumanClearance.IOwn
+    >[];
+    /**
+     * Metres the arm keeps beyond the planner's own gap from the subjects; the
+     * planner's gap alone when absent.
+     */
+    clearance?: number;
   }
 
   /**
@@ -217,17 +253,35 @@ export namespace IAutoMovieMotionHumanReach {
     /** How far the effector follows through past the contact, metres. */
     follow: number;
     /**
-     * The elbow's or knee's bend along the strike (a straight punch landing
-     * nearly extended, a hook near a right angle); the elbow's least-strain
-     * place, or the knee toward the heading, when absent.
+     * The elbow's or knee's bend at the contact (a straight punch landing
+     * nearly extended, a hook near a right angle); when absent, the bend the
+     * limb has at `from`: the middle joint bends toward where the posture so
+     * far holds it.
      */
     bend?: Elbow;
+    /**
+     * The hand's (or foot's) attitude and the elbow's (or knee's) bend at the
+     * wind-up, from which the strike's chain stages them toward the contact's;
+     * both keep the contact's when absent.
+     */
+    windup?: IWindup;
     /** The instant the strike starts. */
     from: Instant;
     /** The instant of contact. */
     at: Instant;
     /** The instant the limb is back. */
     to: Instant;
+  }
+
+  /** A strike's limb at its wind-up. */
+  export interface IWindup {
+    /**
+     * The hand's (or foot's) world rotation from its rest at the wind-up, the
+     * frame a goal's turn is in; the contact's attitude when absent.
+     */
+    rotation?: IAutoMovieQuaternion;
+    /** The elbow's (or knee's) bend at the wind-up; the contact's when absent. */
+    bend?: Elbow;
   }
 
   /** What sets a strike's speed at contact. */

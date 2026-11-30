@@ -5,12 +5,12 @@ import type {
 
 import { carry as carryLaw } from "../../carrying/internal/carry";
 import { approach as approachLaw } from "../../everyday/internal/approach";
-import { run as runLaw } from "../../gait/internal/run";
-import { walk as walkLaw } from "../../gait/internal/walk";
-import { walkCadence as walkCadenceLaw } from "../../gait/internal/walkCadence";
-import { walkLegClearance as walkLegClearanceLaw } from "../../gait/internal/walkLegClearance";
-import { walkStation as walkStationLaw } from "../../gait/internal/walkStation";
-import { walkSteps as walkStepsLaw } from "../../gait/internal/walkSteps";
+import { run as runLaw } from "../../compose/locomotion/run";
+import { walk as walkLaw } from "../../compose/locomotion/walk";
+import { walkCadence as walkCadenceLaw } from "../../compose/locomotion/walkCadence";
+import { walkLegClearance as walkLegClearanceLaw } from "../../compose/locomotion/walkLegClearance";
+import { walkStation as walkStationLaw } from "../../compose/locomotion/walkStation";
+import { walkSteps as walkStepsLaw } from "../../compose/locomotion/walkSteps";
 import { HumanAidWalk as HumanAidWalkLaw } from "../../lexicon/internal/HumanAidWalk";
 import { HumanCaneSweep as HumanCaneSweepLaw } from "../../lexicon/internal/HumanCaneSweep";
 import { HumanCrutchWalk as HumanCrutchWalkLaw } from "../../lexicon/internal/HumanCrutchWalk";

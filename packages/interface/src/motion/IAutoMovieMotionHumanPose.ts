@@ -1,4 +1,5 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanJoints } from "./IAutoMovieMotionHumanJoints";
@@ -34,6 +35,15 @@ export namespace IAutoMovieMotionHumanPose {
      * every key or none.
      */
     posture: IAutoMovieMotionHumanPosture;
+
+    /**
+     * The attitude as a lying heading and turn, in place of the posture's yaw,
+     * pitch and roll: the path then moves the heading and the turn, so the
+     * body rolls about its own long axis however far it turns, never through
+     * the tips' singular chart at a quarter turn of pitch. Either every key
+     * gives it or none does. Absent: the posture's own yaw, pitch and roll.
+     */
+    lying?: ILying;
   }
 
   /**
@@ -61,11 +71,41 @@ export namespace IAutoMovieMotionHumanPose {
     channels?: readonly AutoMovieMotionHumanChannel[];
 
     /**
-     * The surface the keys rest on: each written posture is moved along +Y so
-     * that its lowest point lies on the surface. None when absent. Declared but
-     * not implemented: a command given it throws, so leave it out.
+     * The level surface the keys rest on: each written posture is moved along
+     * +Y so that its lowest collider lies at the height of the surface frame's
+     * origin, read at that second. A floor is the `surface` under the body, a
+     * bed or a table a prop's site. None when absent: the keys' root heights
+     * are written as stated.
      */
     support?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The bone the keys place: each key's root X and Z are this bone's
+     * horizontal place instead of the root's, and each written posture's root
+     * moves in X and Z so the bone stands on the keys' path, as a body rolling
+     * about its long axis keeps its pelvis over one spot or carries it along
+     * the floor. None when absent: the keys place the root.
+     */
+    pivot?: AutoMovieHumanoidBone;
+  }
+
+  /**
+   * A lying body's attitude: its heading and its turn about its own long axis
+   * (`AutoMovieMotionHumanPose.lying`).
+   *
+   * The supine body lies with the head toward the heading's back and the
+   * chest up; the turn rolls it about its long axis from there.
+   */
+  export interface ILying {
+    /** The supine heading, degrees about +Y: the head toward its back. */
+    yaw: number;
+
+    /**
+     * The turn about the long axis, degrees: 0 on the back, 90 on the left
+     * side, 180 or -180 face down, -90 on the right side; a roll keeps adding
+     * turns.
+     */
+    turn: number;
   }
 
   /**

@@ -74,9 +74,9 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
       y: 0,
       z: 0,
     });
-  let counts: [number, number] = [0, 0];
-  let peaks: [number, number] = [0, 0];
-  let costs: [number, number] = [0, 0];
+  const counts: [number, number] = [0, 0];
+  const peaks: [number, number] = [0, 0];
+  const costs: [number, number] = [0, 0];
   let tiled: boolean = true;
   for (const seed of SEEDS)
     (["novice", "elite"] as const).forEach((level, side: number): void => {

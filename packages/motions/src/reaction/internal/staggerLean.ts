@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkReach } from "../../actions/internal/walkReach";
+import { walkReach } from "../../compose/locomotion/walkReach";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { staggerBounds } from "./staggerBounds";

@@ -16,7 +16,7 @@ A law reads an object through its `interface` contracts, never by importing `arc
 
 ## Non-human laws
 
-Legged gaits, vehicle rides, fixtures and props are moving here from `archetypes` in campaign #4329, as `AutoMovieMotionLegged`, `AutoMovieMotionVehicle`, `AutoMovieMotionFixture` and `AutoMovieMotionProp`. None of these owners exists yet, and every non-human law still lives in `archetypes`; its kernels are landing in `engine`. A non-human law follows the same rule as a human one: it composes `engine` kernels and authoring owners over `interface` data and computes nothing itself.
+Legged gaits, vehicle rides, fixtures and props are moving here from `archetypes` in campaign #4329, as `AutoMovieMotionLegged`, `AutoMovieMotionVehicle`, `AutoMovieMotionFixture` and `AutoMovieMotionProp` under `src/legged/` and `src/entity/`. The car, the bicycle and the motorcycle already ride on `AutoMovieMotionVehicle`; the wheelchair, the boat, the escalator, the swing and the quadruped ride still live in `archetypes`. A non-human law follows the same rule as a human one: it composes `engine` kernels and authoring owners over `interface` data and computes nothing itself.
 
 ## Target structure: a law is a declaration
 

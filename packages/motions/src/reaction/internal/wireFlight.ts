@@ -22,9 +22,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { StandData } from "../../actions/internal/StandData";
-import { stand } from "../../actions/internal/stand";
-import { standUpright } from "../../actions/internal/standUpright";
+import { StandData } from "../../compose/locomotion/StandData";
+import { stand } from "../../compose/locomotion/stand";
+import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";

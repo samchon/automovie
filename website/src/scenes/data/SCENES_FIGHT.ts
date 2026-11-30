@@ -2,11 +2,26 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, at, counter, object, person, scene, sheathed }: typeof SceneBuild =
-  SceneBuild;
+const {
+  act,
+  at,
+  counter,
+  object,
+  person,
+  scene,
+  sheathed,
+  worn,
+}: typeof SceneBuild = SceneBuild;
 
 /** A fencing step's length, metres: within what an advance and a retreat accept for every site body (the smallest takes up to 0.366). */
 const STEP: number = 0.35;
+
+/** Where a revolver rides in a right-hip holster, in the hips' frame, metres. */
+const HOLSTERED: { x: number; y: number; z: number } = {
+  x: -0.2,
+  y: -0.05,
+  z: 0.04,
+};
 
 /** The combat scenes of the lexicon's blade, stage-fight and firearm families. */
 export const SCENES_FIGHT: readonly IScene[] = [
@@ -15,7 +30,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
       id: "longsword-duel",
       title: "Longsword duel",
       summary:
-        "Two fencers draw their longswords from the hip and fight in the German school: guards from the roof and in plough, an advance and a lunge met by a parry at its instant, a wind met in a bind, a feint and a riposte, the guard in ox and a retreat, a void step back and the fool.",
+        "Two fencers of the German school fight one exchange from Liechtenauer: the wrath strike from the roof met in the bind, the wind to the wrath point set aside, a thwart strike answered and displaced, and both back in the ox and the fool.",
       setting: "combat",
       roles: { red: "fencer", blu: "fencer" },
       needs: [],
@@ -26,34 +41,47 @@ export const SCENES_FIGHT: readonly IScene[] = [
     },
     "duel",
     [
+      // Red takes the Vor with the Zornhau "from the right shoulder", finds
+      // Blu hard in the bind and winds to the point ("Be strong against it,
+      // wind and thrust", Liechtenauer, Tobler 29). Blu sets the thrust aside
+      // and answers with the Zwerchhau, which Red displaces (Mair).
       person("red", "m1", 0, 0, 0, [
         act("pickUp", {
           prop: "swordR",
           handle: "grip",
           use: SceneBuild.BLADE_USE,
         }),
-        act("enGarde", { blade: "swordR" }),
-        act("vomTag", { blade: "swordR" }),
+        act("vomTag", { blade: "swordR", hands: 2, duration: 1 }),
         act("advance", { length: STEP }),
         act(
-          "lunge",
+          "swordCut",
           {
             blade: "swordR",
-            target: at("blu", "chestLeft"),
+            hands: 2,
+            from: "aboveForehand",
+            target: at("blu", "crown"),
             outcome: "parried",
+            advance: "step",
           },
-          { anchor: "lunge" },
+          { anchor: "zornhau" },
         ),
         act(
           "wind",
           {
             blade: "swordR",
-            target: at("blu", "chestRight"),
+            hands: 2,
+            target: at("blu", "face"),
             outcome: "parried",
           },
-          { anchor: "wind" },
+          { anchor: "ort" },
         ),
-        act("ochs", { blade: "swordR", duration: 1 }),
+        act(
+          "parry",
+          { blade: "swordR", hands: 2, line: "highOutside" },
+          { anchor: "displace" },
+        ),
+        act("voidStep", { length: 0.3 }),
+        act("ochs", { blade: "swordR", hands: 2, duration: 1.5 }),
         act("retreat", { length: STEP }),
       ]),
       person("blu", "m2", 0, 2.2, 180, [
@@ -62,30 +90,30 @@ export const SCENES_FIGHT: readonly IScene[] = [
           handle: "grip",
           use: SceneBuild.BLADE_USE,
         }),
-        act("enGarde", { blade: "swordB" }),
-        act("pflug", { blade: "swordB" }),
-        act(
-          "parry",
-          { blade: "swordB", against: "lunge" },
-          { sync: { of: "lunge", align: "stroke" } },
-        ),
+        act("pflug", { blade: "swordB", hands: 2, duration: 1 }),
         act(
           "bind",
-          { blade: "swordB", against: "wind" },
-          { sync: { of: "wind", align: "stroke" } },
+          { blade: "swordB", hands: 2, against: "zornhau" },
+          { sync: { of: "zornhau", align: "stroke" } },
         ),
-        act("feint", {
-          blade: "swordB",
-          target: at("red", "shoulderLeft"),
-          advance: "lunge",
-        }),
-        act("riposte", {
-          blade: "swordB",
-          target: at("red", "chestRight"),
-          advance: "lunge",
-        }),
-        act("voidStep", { length: 0.3 }),
-        act("alber", { blade: "swordB" }),
+        act(
+          "parry",
+          { blade: "swordB", hands: 2, against: "ort" },
+          { sync: { of: "ort", align: "stroke" } },
+        ),
+        act(
+          "swordCut",
+          {
+            blade: "swordB",
+            hands: 2,
+            from: "forehand",
+            target: at("red", "templeLeft"),
+            outcome: "parried",
+          },
+          { sync: { of: "displace", event: "stroke", align: "stroke" } },
+        ),
+        act("retreat", { length: STEP }),
+        act("alber", { blade: "swordB", hands: 2, duration: 1.5 }),
       ]),
     ],
     [
@@ -98,7 +126,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
       id: "bar-fight",
       title: "Bar fight",
       summary:
-        "A stage fight between two brawlers: a grab and a headlock, a shove and the stumble back, a slap and the head turned by it, each reaction at its blow's contact, a mimed bat swing ducked and dodged at its instant, and a bystander who startles and dives for cover.",
+        "A film brawl at a bar, staged as stage combat: a shirt grab broken and pushed off, a slap knapped and sold, a bat swing ducked at its instant, a shove into the bar, and a bystander who startles and dives for cover.",
       setting: "combat",
       roles: { joe: "brawler", mac: "brawler", ned: "bystander" },
       needs: [],
@@ -106,37 +134,71 @@ export const SCENES_FIGHT: readonly IScene[] = [
     },
     "bar-fight",
     [
+      // Joe leads; Mac answers each move on Joe's anchors, and the victim of
+      // each contact makes its movement (BYU TEDB). The bat passes 8-12 in
+      // over Mac's duck.
       person("joe", "m2", 0, 0, 0, [
-        act("grab", { target: at("mac", "upperArmRight") }, { anchor: "grab" }),
-        act("headlock", { partner: "mac" }),
-        act("shove", { target: at("mac", "sternum") }, { anchor: "shove" }),
-        act("slap", { target: at("mac", "jawLeft") }, { anchor: "slap" }),
+        act(
+          "grab",
+          { target: at("mac", "chestLeft"), other: at("mac", "chestRight") },
+          { anchor: "bf-grab" },
+        ),
+        act("pushed", { target: at("mac", "palmRight") }, { anchor: "bf-push" }),
+        act(
+          "slapped",
+          { target: at("mac", "palmRight") },
+          { anchor: "bf-slap" },
+        ),
+        act("pickUp", { prop: "bat", handle: "grip" }),
         act(
           "clubSwing",
-          { target: at("mac", "shoulderLeft") },
-          { anchor: "swing" },
+          { blade: "bat", target: at("mac", "templeLeft") },
+          { anchor: "bf-swing" },
         ),
+        act(
+          "pushed",
+          { target: at("mac", "palmRight") },
+          { anchor: "bf-shove" },
+        ),
+        act("step", { direction: "back", steps: 1, length: 0.3 }),
       ]),
-      person("mac", "m1", 0, 0.52, 180, [
+      person("mac", "m1", 0, 0.55, 180, [
         act(
           "grabbed",
           { target: at("joe", "palmRight") },
-          { sync: { of: "grab" } },
+          { sync: { of: "bf-grab" } },
         ),
         act(
-          "shoved",
-          { target: at("joe", "palmRight") },
-          { sync: { of: "shove" } },
+          "shove",
+          { target: at("joe", "chestLeft"), hand: "right" },
+          { sync: { of: "bf-push", event: "start", align: "stroke" } },
         ),
         act(
-          "slapped",
-          { target: at("joe", "palmRight") },
-          { sync: { of: "slap" } },
+          "stageSlap",
+          { target: at("joe", "cheekLeft") },
+          { sync: { of: "bf-slap", event: "start", align: "stroke" } },
         ),
-        act("duck", {}, { sync: { of: "swing", offset: -0.2 } }),
+        act(
+          "duck",
+          {},
+          { sync: { of: "bf-swing", align: "lowest", offset: -0.1 } },
+        ),
         act("dodge", { length: 0.3 }),
+        act(
+          "shove",
+          { target: at("joe", "chestLeft"), hand: "right" },
+          { sync: { of: "bf-shove", event: "start", align: "stroke" } },
+        ),
+        act("guard", { duration: 1.5, facing: at("joe", "face") }),
       ]),
-      person("ned", "f1", 2, 1, 270, [act("startle"), act("diveForCover")]),
+      person("ned", "f1", 2, 1, 270, [
+        act("startle", {}, { sync: { of: "bf-push", event: "start" } }),
+        act("diveForCover", {}, { sync: { of: "bf-swing", event: "start" } }),
+      ]),
+    ],
+    [
+      object("bar", "createTable", "counter", -0.9, 0.3, 90),
+      object("bat", "createClub", "bat", -0.75, 0.15, 0, SceneBuild.COUNTER_TOP),
     ],
   ),
   scene(
@@ -144,7 +206,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
       id: "standoff",
       title: "Standoff",
       summary:
-        "Two gunmen face each other across a saloon: one takes a handgun off the bar, brings it to high ready, takes aim and fires one shot; the other takes his own off the far bar, holds at high ready, lays it down and surrenders.",
+        "Two gunmen face each other down a street with single action revolvers holstered at the hip; one draws, thumbs the hammer back and fires from the hip, and the other, too late, lets his revolver drop back and raises his hands.",
       setting: "combat",
       roles: { gun: "gunman", ace: "gunman" },
       needs: [],
@@ -153,46 +215,49 @@ export const SCENES_FIGHT: readonly IScene[] = [
     },
     "standoff",
     [
+      // A single action revolver fires only with the hammer cocked; the fast
+      // draw cocks it as the barrel clears and fires with the arm bent at the
+      // hip (Wikipedia, Fast draw).
       person("gun", "m1", 0, 0, 0, [
+        act("reachHolster"),
         act("drawFirearm", { prop: "pistol" }),
+        act("cockRevolver", {
+          kind: {
+            kind: "hinge",
+            at: { kind: "prop", subject: "pistol", point: "hammer" },
+            swing: 30,
+          },
+        }),
         act("presentFirearm", {
           gun: "pistol",
-          carriage: "highReady",
+          carriage: "aim",
+          extended: false,
           target: at("ace", "sternum"),
         }),
-        act("takeAim", { gun: "pistol", target: at("ace", "sternum") }),
         act("recoil", { gun: "pistol" }),
+        act("presentFirearm", {
+          gun: "pistol",
+          carriage: "aim",
+          target: at("ace", "sternum"),
+          hold: 2,
+        }),
       ]),
       person("ace", "m2", 0, 6, 180, [
-        act("drawFirearm", { prop: "pistolB" }),
-        act("highReady", { gun: "pistolB", hold: 1.5 }),
-        act("holsterFirearm", {
-          prop: "pistolB",
-          to: { x: 0.18, y: SceneBuild.COUNTER_TOP, z: 5.7 },
-        }),
+        act("reachHolster"),
         act("surrender"),
       ]),
     ],
     [
-      ...counter("bar", "pistol", "createHandgun", "fullSize", 0, 0),
-      object("farBar", "createTable", "counter", 0, 5.47),
-      object(
-        "pistolB",
-        "createHandgun",
-        "fullSize",
-        0.18,
-        5.7,
-        180,
-        SceneBuild.COUNTER_TOP,
-      ),
+      worn("pistol", "createHandgun", "revolver", "gun", "hips", HOLSTERED),
+      worn("pistolB", "createHandgun", "revolver", "ace", "hips", HOLSTERED),
     ],
   ),
   scene(
     {
       id: "firing-range",
-      title: "Firing range",
+      title: "Failure drill",
       summary:
-        "Three shooters each take a handgun off their bench: low ready, an aim, a shot, the support palm pressed once to the magazine well, and high ready.",
+        "Three shooters on a firing line each take a handgun off their bench and run the failure drill from low ready: two shots to the chest, one to the head, a scan, and high ready.",
       setting: "combat",
       roles: { f1: "shooter", f2: "shooter", f3: "shooter" },
       needs: [],
@@ -205,14 +270,21 @@ export const SCENES_FIGHT: readonly IScene[] = [
         person(`f${i + 1}`, ["m1", "f1", "m2"][i]!, x, 0, 0, [
           act("drawFirearm", { prop: `gun${i + 1}` }),
           act("lowReady", { gun: `gun${i + 1}` }),
+          // Two to the chest, one to the head, at 7 yards.
           act("takeAim", {
             gun: `gun${i + 1}`,
-            target: { kind: "point", at: { x, y: 1.4, z: 10 }, frame: "world" },
+            target: { kind: "point", at: { x, y: 1.35, z: 6.4 }, frame: "world" },
           }),
           act("recoil", { gun: `gun${i + 1}` }),
-          act("reloadFirearm", {
-            target: { kind: "prop", subject: `gun${i + 1}`, point: "magazine" },
+          act("recoil", { gun: `gun${i + 1}` }),
+          act("takeAim", {
+            gun: `gun${i + 1}`,
+            target: { kind: "point", at: { x, y: 1.65, z: 6.4 }, frame: "world" },
           }),
+          act("recoil", { gun: `gun${i + 1}` }),
+          act("lowReady", { gun: `gun${i + 1}` }),
+          act("look", { target: { kind: "point", at: { x: x + 3, y: 1.6, z: 4 }, frame: "world" } }),
+          act("look", { target: { kind: "point", at: { x: x - 3, y: 1.6, z: 4 }, frame: "world" } }),
           act("highReady", { gun: `gun${i + 1}`, hold: 1 }),
         ]),
     ),

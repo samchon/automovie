@@ -30,6 +30,12 @@ States that the speed chooses among these, ordered by least speed, that ranges m
 
 Names gaits taken only on request, without a change rule, and the default of none.
 
+# src/motion/IAutoMovieGaitTable.ts#IAutoMovieGaitTable.backward
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Names the explicit gait taken on a backed leg, defines a horse's rein-back by the FEI judging manual, and states that a species without one does not back.
+
 # src/motion/IAutoMovieGaitTable.ts#IAutoMovieGaitTable.collected
 
 ## @evidence contracts/development/common.md#meaningful-documentation

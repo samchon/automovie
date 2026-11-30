@@ -5,6 +5,7 @@ import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieHumanBindBone } from "./IAutoMovieHumanBindBone";
+import type { IAutoMovieHumanBodyAnthropometry } from "./IAutoMovieHumanBodyAnthropometry";
 import type { IAutoMovieHumanBonePlacement } from "./IAutoMovieHumanBonePlacement";
 
 /**
@@ -32,6 +33,12 @@ export namespace IAutoMovieHumanCanonicalBody {
      * its carrier.
      */
     joints: IJoint[];
+
+    /**
+     * The measures the generator resolved that the rig cannot give, metres;
+     * `AutoMovieMotionHumanBody.create` takes them into the body's measure.
+     */
+    anthropometry: IAutoMovieHumanBodyAnthropometry;
   }
 
   /** One Human joint on the canonical rig. */

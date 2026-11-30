@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Preparation takes Human measurements and explicit mass in kilograms and id. It returns a reusable canonical T-pose skeleton, joint list and matching physical profile in the right-handed metre frame. The profile carries a neutral, head-local ear ray station in metres.
+Preparation takes Human measurements and explicit mass in kilograms and id. It returns a reusable canonical T-pose skeleton, joint list and matching physical profile in the right-handed metre frame. The profile carries a neutral, head-local ear ray station in metres. The anthropometry carries the hand breadth across the knuckles in metres, the mean of both hands.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 

@@ -1,11 +1,14 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  HumanPerformancePlaceCarrier
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformancePlaceCarrier";
 import { TestValidator } from "@nestia/e2e";
+
+import { humanFrameScope } from "../../../../../packages/motions/src/authoring/internal/humanFrameScope";
+import { HumanPerformancePlaceCarrier } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePlaceCarrier";
+import { qclose } from "../../internal/qclose";
+import { vclose } from "../../internal/vclose";
 
 /** One call the carrier passed to the carrying plan. */
 interface ICall {
@@ -30,6 +33,9 @@ interface ICall {
  * 3. Two reads of the same second each reach the plan with their own arguments:
  *    the channels the caller passed, or none.
  * 4. A carrying action planted on the ground alone gives no support.
+ * 5. A carrying posture turned whole (a 40-degree tumble about a point above
+ *    the root) puts the carrier's frame where the frame scope reads that
+ *    posture's root: carried round the turn, not at the unturned root.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The placed overlay carrier preserves action identity and prop support, clamps film-to-plan time, and forwards each call's channel selection.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the carrier constructor with a typed previous plan and a recording posture function. It compares returned local seconds through root X and inspects both repeated reads' channel arguments.
@@ -114,5 +120,30 @@ export function test_motions_perform_place_carrier(): void {
       },
       3.5,
     ).support === undefined,
+  );
+
+  // 5. A posture turned whole.
+  const tumbling: IAutoMovieMotionHumanPosture = {
+    root: { x: 0.2, y: 0.9, z: -0.1 },
+    yaw: 25,
+    pitch: 0,
+    roll: 0,
+    joints: {},
+    limbs: {},
+    rotation: {
+      about: { x: 0, y: 1.6, z: 0.3 },
+      turn: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 40),
+    },
+  };
+  const turned = HumanPerformancePlaceCarrier(
+    { ...previous, plan: { ...previous.plan, posture: () => tumbling } },
+    3.5,
+  ).frame!(0.5).transform;
+  const expected = humanFrameScope.root(tumbling);
+  TestValidator.predicate(
+    "a carrier turned whole is framed where its root is carried",
+    vclose(turned.position, expected.position, 1e-12) &&
+      qclose(turned.rotation, expected.rotation) &&
+      !vclose(turned.position, tumbling.root, 1e-3),
   );
 }

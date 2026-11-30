@@ -3,6 +3,8 @@ import {
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
   AutoMovieEngineKinematicsJointRotation,
+  AutoMovieEngineMotionDistalTwist,
+  AutoMovieEngineMotionJointProjection,
   AutoMovieEngineQuaternion,
   AutoMovieEngineSwingTwistRange,
   AutoMovieEngineVector3,
@@ -10,18 +12,26 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
+  IAutoMovieMotionHumanAuditTangle,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedJointAngles,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmOvershoot } from "../../posture/internal/HumanArmOvershoot";
+import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
+import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
+import { HumanArmObstacleBones } from "../../posture/internal/HumanArmObstacleBones";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { AutoMovieMotionHumanBendBound } from "./AutoMovieMotionHumanBendBound";
 import type { AutoMovieMotionHumanBendSearch } from "./AutoMovieMotionHumanBendSearch";
 import type { motionHumanBendChain } from "./motionHumanBendChain";
@@ -30,7 +40,9 @@ import { motionHumanBendStrain } from "./motionHumanBendStrain";
 /*
  * The best elbow place of a prepared arm chain for a wrist's place under a
  * ranking: the engine's swivel sweep over the elbow's circle, each place read
- * for its joints' overshoot, the forearm's clearance of the body and its strain
+ * for its joints' overshoot, the clearance the arm's course admits (the tangle
+ * audit's reading of the upper arm and the forearm against the trunk and the
+ * legs, up to the course's skin) and its strain
  * (`AutoMovieMotionHumanBendSearch`).
  * Parameter chain: The prepared chain.
  * Parameter body: The body, for the hand's range and the colliders.
@@ -108,27 +120,351 @@ export function motionHumanBendSweep(
       prepared.lowerDomain.constraint,
     );
 
-  const clear: ReturnType<typeof HumanArmOvershoot.prepare> =
-    HumanArmOvershoot.prepare(body, chain.shapes, side);
+  // A place is admitted where the arm's course admits it: the tangle audit's
+  // reading of the two segments the elbow's place moves, the upper arm and
+  // the forearm, against the trunk and the legs, past each probe's reference
+  // by no more than the skin the course admits
+  // (`HumanArmTrajectoryTerms.DEPTH`). The reading is made on the chain's
+  // placed body with only those two segments placed anew from the
+  // candidate's joints, no pose resolved; its own broad phase proves a pair
+  // clear from the parts' bounding spheres and reads the probes only of a
+  // pair it cannot (`AutoMovieMotionHumanAuditTangle.arm`).
+  const among: IAutoMovieMotionHumanAuditTangle.IAmong = {
+    segments: new Set<AutoMovieHumanoidBone>([upperBone, lowerBone]),
+    obstacles: HumanArmObstacleBones(),
+    allowance: HumanArmTrajectoryTerms.DEPTH,
+  };
+  const profile: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+    chain.profile();
+  const moved: number[] = [];
+  profile.forEach(
+    (part: IAutoMovieMotionHumanColliders.IPlaced, i: number): void => {
+      if (among.segments.has(part.bone)) moved.push(i);
+    },
+  );
+  const place: ReturnType<typeof HumanColliders.preparePlaced> =
+    HumanColliders.preparePlaced(body, among.segments);
+  // The trunk's prepared depths are kept from candidate to candidate; the
+  // moved segments' are dropped with each placement (`M.beyond`).
+  const targets: NonNullable<
+    Parameters<typeof AutoMovieMotionHumanAuditTangle.arm>[4]
+  > = [];
+  // The forearm's twist (`forearm`) is solved only where it can change the
+  // reading. The twist turns the forearm about its own length, the line from
+  // the elbow to the wrist on the canonical rig (the premise the engine's
+  // split states, `AutoMovieEngineMotionChainTwist.split`), so each twisted
+  // forearm part's bounding sphere lies inside one sphere about that line:
+  // centred at the foot of the part's sphere centre on the line, its radius
+  // the part's plus the centre's distance from the line. Where that sphere
+  // meets no trunk or leg part's sphere, no twist puts a forearm probe in the
+  // body or a body probe in the forearm (`AutoMovieMotionHumanAuditTangle.arm`
+  // proves such pairs clear from the same spheres), so the forearm reads
+  // clear at every twist and only the upper arm is read; elsewhere the twist
+  // is solved and both are read.
+  const m: IAutoMovieMotionHumanBody["tangle"] = body.tangle;
+  const upperOnly: IAutoMovieMotionHumanAuditTangle.IAmong = {
+    ...among,
+    segments: new Set<AutoMovieHumanoidBone>([upperBone]),
+  };
+  const fores: number[] = moved.filter(
+    (index: number): boolean => profile[index]!.bone === lowerBone,
+  );
+  // The trunk's and the legs' spheres, fixed over the search, read on the
+  // first twist test.
+  let walls: IAutoMovieMotionHumanBendSweepWall[] | undefined;
+  function wallsOf(): IAutoMovieMotionHumanBendSweepWall[] {
+    if (walls !== undefined) return walls;
+    walls = [];
+    profile.forEach(
+      (part: IAutoMovieMotionHumanColliders.IPlaced, j: number): void => {
+        if (!among.obstacles.has(part.bone)) return;
+        walls!.push({
+          index: j,
+          centre: AutoMovieMotionHumanAuditTangleModel.centre(
+            part,
+            m.parts[j]!,
+          ),
+          radius: m.parts[j]!.radius,
+        });
+      },
+    );
+    return walls;
+  }
+  function placedAt(
+    elbow: IAutoMovieVector3,
+    upperWorld: IAutoMovieQuaternion,
+    lowerWorld: IAutoMovieQuaternion,
+  ): {
+    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    placed: IAutoMovieMotionHumanColliders.IPlaced[];
+  } {
+    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map([
+      [
+        upperBone,
+        {
+          bone: upperBone,
+          localRotation: AutoMovieEngineQuaternion.identity(),
+          worldPosition: chain.shoulder,
+          worldRotation: upperWorld,
+        },
+      ],
+      [
+        lowerBone,
+        {
+          bone: lowerBone,
+          localRotation: AutoMovieEngineQuaternion.identity(),
+          worldPosition: elbow,
+          worldRotation: lowerWorld,
+        },
+      ],
+    ]);
+    const fresh: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+      place(bones);
+    const placed: IAutoMovieMotionHumanColliders.IPlaced[] = [...profile];
+    moved.forEach((index: number, k: number): void => {
+      placed[index] = fresh[k]!;
+      targets[index] = undefined;
+    });
+    return { bones, placed };
+  }
+  // Whether every forearm part, at any twist about the elbow-to-wrist line,
+  // stays out of every trunk and leg part's sphere.
+  function twistFree(
+    elbow: IAutoMovieVector3,
+    hinged: IAutoMovieQuaternion,
+    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+  ): boolean {
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineQuaternion.rotateVector(hinged, prepared.effectorOffset),
+    );
+    return fores.every((i: number): boolean => {
+      const centre: IAutoMovieVector3 =
+        AutoMovieMotionHumanAuditTangleModel.centre(placed[i]!, m.parts[i]!);
+      const foot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        elbow,
+        AutoMovieEngineVector3.scale(
+          axis,
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(centre, elbow),
+            axis,
+          ),
+        ),
+      );
+      const reach: number =
+        m.parts[i]!.radius + AutoMovieEngineVector3.distance(centre, foot);
+      return wallsOf().every(
+        (wall: IAutoMovieMotionHumanBendSweepWall): boolean =>
+          m.related[i]![wall.index]! ||
+          AutoMovieEngineVector3.distance(foot, wall.centre) >=
+            reach + wall.radius,
+      );
+    });
+  }
+  function clear(
+    elbow: IAutoMovieVector3,
+    upperWorld: IAutoMovieQuaternion,
+    hinged: IAutoMovieQuaternion,
+    twisted: () => IAutoMovieQuaternion,
+  ): number {
+    const at: ReturnType<typeof placedAt> = placedAt(elbow, upperWorld, hinged);
+    if (!distal || twistFree(elbow, hinged, at.placed))
+      return AutoMovieMotionHumanAuditTangle.arm(
+        body,
+        at.bones,
+        side,
+        at.placed,
+        targets,
+        undefined,
+        distal ? upperOnly : among,
+      );
+    const exact: ReturnType<typeof placedAt> = placedAt(
+      elbow,
+      upperWorld,
+      twisted(),
+    );
+    return AutoMovieMotionHumanAuditTangle.arm(
+      body,
+      exact.bones,
+      side,
+      exact.placed,
+      targets,
+      undefined,
+      among,
+    );
+  }
+  // Whether the clearance reads above 0: the same reading as `clear`, each
+  // stopped at its first excess (`AutoMovieMotionHumanAuditTangle.arm`'s
+  // `exceeded`), the upper arm read before the forearm's twist is solved, so
+  // an arm the upper arm already refuses is never twisted.
+  function blocked(
+    elbow: IAutoMovieVector3,
+    upperWorld: IAutoMovieQuaternion,
+    hinged: IAutoMovieQuaternion,
+    twisted: () => IAutoMovieQuaternion,
+  ): boolean {
+    const excess: (degrees: number) => boolean = (degrees: number): boolean =>
+      degrees > 0;
+    const at: ReturnType<typeof placedAt> = placedAt(elbow, upperWorld, hinged);
+    if (!distal)
+      return (
+        AutoMovieMotionHumanAuditTangle.arm(
+          body,
+          at.bones,
+          side,
+          at.placed,
+          targets,
+          excess,
+          among,
+        ) > 0
+      );
+    if (
+      AutoMovieMotionHumanAuditTangle.arm(
+        body,
+        at.bones,
+        side,
+        at.placed,
+        targets,
+        excess,
+        upperOnly,
+      ) > 0
+    )
+      return true;
+    if (twistFree(elbow, hinged, at.placed)) return false;
+    const exact: ReturnType<typeof placedAt> = placedAt(
+      elbow,
+      upperWorld,
+      twisted(),
+    );
+    return (
+      AutoMovieMotionHumanAuditTangle.arm(
+        body,
+        exact.bones,
+        side,
+        exact.placed,
+        targets,
+        excess,
+        among,
+      ) > 0
+    );
+  }
 
   // A branch's candidates share one lower rotation, the same record, and
   // differ only in the swivel of the upper arm, so the lower joint's
-  // overshoot is read once per record: the same value, read once.
+  // clinical angles and overshoot are read once per record: the same
+  // values, read once.
   let mid: IAutoMovieMotionHumanBendSweepMid | undefined;
-  function midOf(lower: IAutoMovieQuaternion): number {
-    if (mid !== undefined && mid.rotation === lower) return mid.overshoot;
-    const l: IAutoMovieResolvedJointAngles =
-      AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
+  function midOf(lower: IAutoMovieQuaternion): IAutoMovieMotionHumanBendSweepMid {
+    if (mid !== undefined && mid.rotation === lower) return mid;
+    const joint: IAutoMovieJointPose = {
+      bone: lowerBone,
+      ...AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
         lower,
         lowerBasis,
         AutoMovieEngineHumanoidRestFrame[lowerBone],
         prepared.lowerDomain,
-      );
-    mid = {
-      rotation: lower,
-      overshoot: lowerOvershoot({ bone: lowerBone, ...l }),
+      ),
     };
-    return mid.overshoot;
+    mid = { rotation: lower, joint, overshoot: lowerOvershoot(joint) };
+    return mid;
+  }
+
+  // The forearm is read where the fit puts it. With a hand rotation the fit
+  // gives a distally twisting forearm its twist share of that rotation
+  // (`AutoMovieEngineMotionChainTwist.split`), and a forearm's collider is
+  // not round about its length, so the hinge's rotation alone would read a
+  // forearm the fit never places. The engine's own solve is called on the
+  // candidate with the inputs the fit hands it: the candidate's lower joint
+  // clamped to the rig, the chain pose's hand, the frame above the lower
+  // joint, the bases, rest frames and effector rest of the same chain plant,
+  // and the nearby solve's twist where the search continues one, as a fit
+  // continued from a seed continues its twist.
+  const distal: boolean =
+    rotation !== undefined && lowerAxes.twistPlacement === "distal";
+  const composeLower: ReturnType<
+    typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
+  > = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+    lowerBasis,
+    AutoMovieEngineHumanoidRestFrame[lowerBone],
+  );
+  const handBone: AutoMovieHumanoidBone = prepared.chain.effector;
+  const handBasis: IAutoMovieJointAxes =
+    AutoMovieEngineKinematics.normalizeJointAxes(
+      chain.axes[handBone] ?? AutoMovieEngineDefaultJointAxes,
+      "AutoMovieMotionHumanBendSearch axes",
+    );
+  const clamps: { lower: Clamp; effector: Clamp } | undefined = distal
+    ? {
+        lower: AutoMovieEngineKinematics.clampJointToSkeletonOf(
+          lowerBone,
+          body.skeleton,
+        ),
+        effector: AutoMovieEngineKinematics.clampJointToSkeletonOf(
+          handBone,
+          body.skeleton,
+        ),
+      }
+    : undefined;
+  const preparedHand: AutoMovieEngineMotionDistalTwist.IPrepared | undefined =
+    distal
+      ? AutoMovieEngineMotionDistalTwist.prepare({
+          effectorRest: prepared.effectorBaseRotation,
+          effectorBasis: handBasis,
+          effectorFrame: AutoMovieEngineHumanoidRestFrame[handBone],
+        })
+      : undefined;
+  const handRestInverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    prepared.effectorBaseRotation,
+  );
+  // The hand's clinical projection, the one the solve prepares for itself
+  // when none is handed in (`AutoMovieEngineMotionDistalTwist.solve`):
+  // prepared once for every candidate, as the arm planner prepares it
+  // (`HumanArmTrajectoryDistal`).
+  const projectHand: AutoMovieEngineMotionJointProjection.IProjector | undefined =
+    distal
+      ? AutoMovieEngineMotionJointProjection.prepare({
+          domain: {
+            bone: handBone,
+            constraint: AutoMovieEngineKinematics.getConstraint(
+              handBone,
+              body.skeleton.bones.find(
+                (bone: IAutoMovieBone): boolean => bone.bone === handBone,
+              )?.constraint ?? null,
+            ),
+          },
+          basis: handBasis,
+          frame: AutoMovieEngineHumanoidRestFrame[handBone],
+          clamp: clamps!.effector,
+        })
+      : undefined;
+  function forearm(
+    turned: IAutoMovieQuaternion,
+    lower: IAutoMovieQuaternion,
+  ): IAutoMovieQuaternion {
+    const above: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      turned,
+      prepared.lowerRotation,
+    );
+    if (!distal) return AutoMovieEngineQuaternion.multiply(above, lower);
+    const twisted: IAutoMovieJointPose = AutoMovieEngineMotionDistalTwist.solve({
+      joint: clamps!.lower(midOf(lower).joint),
+      effector: chain.hand,
+      above,
+      lowerBasis,
+      lowerFrame: AutoMovieEngineHumanoidRestFrame[lowerBone],
+      effectorRest: prepared.effectorBaseRotation,
+      effectorRestInverse: handRestInverse,
+      effectorBasis: handBasis,
+      effectorFrame: AutoMovieEngineHumanoidRestFrame[handBone],
+      rotation: rotation!,
+      skeleton: body.skeleton,
+      ...(near?.twist === undefined ? {} : { reference: near.twist }),
+      clamps: clamps!,
+      composeLower,
+      preparedEffector: preparedHand!,
+      projectEffector: projectHand!,
+      projectEffectorWithQuaternion: projectHand!.withQuaternion,
+    });
+    return AutoMovieEngineQuaternion.multiply(above, composeLower(twisted));
   }
   function read(
     upper: IAutoMovieQuaternion,
@@ -163,16 +499,56 @@ export function motionHumanBendSweep(
           ),
       ));
     }
-    const overshoot: number =
-      upperOvershoot({ bone: upperBone, ...u }) +
-      midOf(lower) +
-      clear(elbow, point);
+    let fore: IAutoMovieQuaternion | undefined;
+    function twisted(): IAutoMovieQuaternion {
+      return (fore ??= forearm(turned, lower));
+    }
+    // The joints' overshoot is cheap and bounds the whole from below; the
+    // clearance is read only when a comparison needs the whole
+    // (`hingedSwivelAhead`), so a place whose ranking key cannot beat an
+    // admitted one is never posed.
+    const floor: number =
+      upperOvershoot({ bone: upperBone, ...u }) + midOf(lower).overshoot;
+    const hinged: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.multiply(turned, prepared.lowerRotation),
+      lower,
+    );
+    let overshoot: number | undefined;
+    function whole(): number {
+      return (overshoot ??= floor + clear(elbow, turned, hinged, twisted));
+    }
+    // Legality alone, learnt from the joints or the first excess of the
+    // clearance where the whole is not yet read; it agrees with `whole() > 0`.
+    let refused: boolean | undefined;
+    function positive(): boolean {
+      if (overshoot !== undefined) return overshoot > 0;
+      return (refused ??= floor > 0 || blocked(elbow, turned, hinged, twisted));
+    }
     return least === null
-      ? { elbow, angles: u, overshoot, strain: exact() }
+      ? {
+          elbow,
+          angles: u,
+          get forearm(): IAutoMovieQuaternion {
+            return twisted();
+          },
+          floor,
+          get overshoot(): number {
+            return whole();
+          },
+          positive,
+          strain: exact(),
+        }
       : {
           elbow,
           angles: u,
-          overshoot,
+          get forearm(): IAutoMovieQuaternion {
+            return twisted();
+          },
+          floor,
+          get overshoot(): number {
+            return whole();
+          },
+          positive,
           get strain(): number {
             return exact();
           },
@@ -260,10 +636,29 @@ export function motionHumanBendSweep(
 }
 
 /*
- * The record of `IAutoMovieMotionHumanBendSweepMid`'s site.
+ * A trunk or leg part the forearm's twist test reads: its index in the
+ * placement, its bounding sphere's centre, world metres, and its radius,
+ * metres.
+ */
+type IAutoMovieMotionHumanBendSweepWall = {
+  index: number;
+  centre: IAutoMovieVector3;
+  radius: number;
+};
+
+/*
+ * A rig clamp of one joint's clinical angles
+ * (`AutoMovieEngineKinematics.clampJointToSkeletonOf`).
+ */
+type Clamp = (joint: IAutoMovieJointPose) => IAutoMovieJointPose;
+
+/*
+ * The record of `IAutoMovieMotionHumanBendSweepMid`'s site: a branch's lower
+ * rotation, its clinical joint and that joint's overshoot.
  */
 type IAutoMovieMotionHumanBendSweepMid = {
   rotation: IAutoMovieQuaternion;
+  joint: IAutoMovieJointPose;
   overshoot: number;
 };
 

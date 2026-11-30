@@ -17,10 +17,10 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { WalkTurn } from "../../../../../packages/motions/src/actions/internal/WalkTurn";
-import { walkHeading } from "../../../../../packages/motions/src/actions/internal/walkHeading";
-import { walkTempo } from "../../../../../packages/motions/src/actions/internal/walkTempo";
-import type { walkStation } from "../../../../../packages/motions/src/gait/internal/walkStation";
+import { WalkTurn } from "../../../../../packages/motions/src/compose/locomotion/WalkTurn";
+import { walkHeading } from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
+import { walkTempo } from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
+import type { walkStation } from "../../../../../packages/motions/src/compose/locomotion/walkStation";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

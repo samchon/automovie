@@ -14,11 +14,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
-import { walkClear } from "../../actions/internal/walkClear";
-import { walkDelayed } from "../../actions/internal/walkDelayed";
-import { walk } from "../../gait/internal/walk";
-import { walkStation } from "../../gait/internal/walkStation";
+import { stand } from "../../compose/locomotion/stand";
+import { walkClear } from "../../compose/locomotion/walkClear";
+import { walkDelayed } from "../../compose/locomotion/walkDelayed";
+import { walk } from "../../compose/locomotion/walk";
+import { walkStation } from "../../compose/locomotion/walkStation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanEffort } from "./HumanEffort";

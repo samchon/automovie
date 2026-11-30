@@ -165,6 +165,7 @@ export function test_motions_perform_prop_snapshot(): void {
     duration: 4,
     performers: [],
     people: new Map(),
+    entities: new Map(),
     tethered: new Map(),
     anchors: new Map(),
     grips: new Map(),

@@ -183,6 +183,28 @@ export function hingedArmArticulation(
         posed,
       );
 
+      // A score that bounds its overshoot from below (`floor`) keeps the
+      // overshoot itself unread until a comparison or a legality test asks
+      // for it (`hingedSwivelAhead`).
+      if (scored.floor !== undefined)
+        return {
+          upper,
+          lower,
+          shortfall: stop.shortfall,
+          swivel: angle,
+          branch: stop.branch,
+          get overshoot(): number {
+            return scored.overshoot;
+          },
+          floor: scored.floor,
+          positive: scored.positive,
+          deviation: scored.deviation,
+          exact: scored.exact,
+          known: undefined,
+          tiebreak: scored.tiebreak,
+          second: undefined,
+        };
+
       // Every candidate has the same members, its lazy readings absent until
       // read (`hingedSwivelAhead` reads an absent one as undefined), rather
       // than a copy of the score's own record.

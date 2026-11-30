@@ -4,6 +4,42 @@ import { SceneBuild } from "./SceneBuild";
 const { act, at, mutual, object, person, scene, seat, to }: typeof SceneBuild =
   SceneBuild;
 
+/**
+ * Where the friends' heads stand in the loud room, world metres. Their looks
+ * target these fixed points rather than each other's live faces, because
+ * Bob's and Cat's answers are timed from Amy's signs: a look that read a
+ * partner's live pose would make each chain wait on the other.
+ */
+const HEAD: Readonly<Record<"amy" | "bob", SceneBuild.PointTarget>> = {
+  amy: { kind: "point", at: { x: -2.5, y: 1.55, z: 0 }, frame: "world" },
+  bob: { kind: "point", at: { x: 2.5, y: 1.7, z: 0.5 }, frame: "world" },
+};
+
+/**
+ * The wait before an answering sign: a stand long enough for the sign's sync
+ * to cut it. A synced action starts at its instant and cuts what its performer
+ * is still doing, so the wait is a living stance.
+ *
+ * @returns The wait.
+ */
+function wait(): SceneBuild.Action {
+  return act("stand", { hold: 12 });
+}
+
+/**
+ * The instant an answering sign starts: the end of the sign it answers.
+ *
+ * @param of The anchor of the sign it answers.
+ * @param offset Seconds after that sign's end.
+ * @returns The sync.
+ */
+function after(
+  of: string,
+  offset: number = 0.2,
+): { of: string; event: string; offset: number } {
+  return { of, event: "end", offset };
+}
+
 /** The everyday scenes of the lexicon's emblems, habits and resting poses, and of its social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
 export const SCENES_GESTURES: readonly IScene[] = [
   scene(
@@ -11,38 +47,73 @@ export const SCENES_GESTURES: readonly IScene[] = [
       id: "talking-hands",
       title: "Talking hands",
       summary:
-        "Three friends across a room talk only in hand signs, from pleading to a wave to come over.",
+        "Three friends across a loud room talk only in hand signs: one asks for seats, one doesn't know and holds up five minutes, one points at the speakers and hushes, and they wave her over.",
       setting: "everyday",
       roles: { amy: "friend", bob: "friend", cat: "friend" },
       needs: [],
     },
     "talking-hands",
+    // Emblems carry a direct verbal meaning and stand in for speech when the
+    // voice cannot carry (Ekman and Friesen 1969), so each sign here answers
+    // the one before it, timed from that sign's end. A sync names an anchor
+    // of a performer composed earlier, so Amy leads on pauses long enough for
+    // the answers, Cat answers her, and Bob, composed last, answers both.
     [
-      person("amy", "f1", 0, 0, 30, [
+      person("amy", "f1", -2.5, 0, 84, [
+        act("look", { target: HEAD.bob, cue: "seen", duration: 0.8 }),
+        act("gesture", { kind: "raiseHand" }, { anchor: "th-hello" }),
+        // Bob's thumbs up.
+        act("stand", { hold: 1.8 }),
         act("palmsTogether"),
-        act("crossedFingers"),
-        act("blownKiss"),
+        act("crossedFingers", {}, { anchor: "th-ask" }),
+        // Bob doesn't know; Cat covers his ears and points at the speakers;
+        // Bob holds up five minutes.
+        act("stand", { hold: 8.5 }),
+        act("okSign", {}, { anchor: "th-ok" }),
+        // Cat hushes her; Bob waves her over.
+        act("stand", { hold: 4.6 }),
         act("blownKissSend"),
-        act("gesture", { kind: "raiseHand" }),
-        act("thumbsUp"),
-        act("okSign"),
-        act("comeHere"),
+        act("walk", { to: to(1.4, 0.4) }),
       ]),
-      person("bob", "m1", 1.2, 0.4, 270, [
-        act("thumbsDown"),
-        act("countFour"),
+      person("cat", "m2", 0, 4, 180, [
+        act("stand", { hold: 0.6 }),
+        act("look", { target: HEAD.amy, cue: "seen", duration: 0.8 }),
+        // Cat comes in once Bob has answered Amy's question.
+        wait(),
+        act("coverEars", {}, { sync: after("th-ask", 1.9) }),
+        // The speakers hang high on the wall ahead of him, toward Bob.
+        act(
+          "pointAt",
+          {
+            target: {
+              kind: "point",
+              at: { x: 1.8, y: 2.2, z: 1.4 },
+              frame: "world",
+              normal: { x: -0.66, y: 0, z: 0.75 },
+            },
+            // Facing -Z, his right hand is on the +X side.
+            hand: "right",
+          },
+          { anchor: "th-loud" },
+        ),
+        // After Amy's okay, a hush toward her before Bob waves her over.
+        wait(),
+        act("hush", {}, { anchor: "th-hush", sync: after("th-ok") }),
+      ]),
+      // Bob looks up a moment after Amy.
+      person("bob", "m1", 2.5, 0.5, 264, [
+        act("stand", { hold: 0.4 }),
+        act("look", { target: HEAD.amy, cue: "seen", duration: 0.8 }),
+        wait(),
+        act("thumbsUp", {}, { sync: after("th-hello") }),
+        wait(),
+        act("dontKnow", {}, { sync: after("th-ask") }),
+        wait(),
+        act("countFour", {}, { sync: after("th-loud") }),
         act("countFive"),
-        act("facepalm"),
-        act("dontKnow"),
-        act("okSign"),
+        wait(),
+        act("comeHere", {}, { sync: after("th-hush") }),
         act("victorySign"),
-      ]),
-      person("cat", "m2", 0.4, 1.2, 200, [
-        act("shakeFist"),
-        act("coverEars"),
-        act("coverMouth"),
-        act("hush"),
-        act("halt"),
       ]),
     ],
   ),
@@ -51,15 +122,22 @@ export const SCENES_GESTURES: readonly IScene[] = [
       id: "powder-room",
       title: "Powder room",
       summary:
-        "Two guests freshen up side by side: lipstick and cream, a nose blown and eyes rubbed.",
+        "Two guests freshen up side by side at a counter: she takes up a lipstick and draws it across her lips, then rubs in cream; he blows his nose into a tissue and rubs his eyes, and they exchange a look.",
       setting: "everyday",
       roles: { dot: "guest", eli: "guest" },
       needs: [],
     },
     "powder-room",
+    // The lipstick and the tissue are held props whose own `face` meets the
+    // lips and the nose, so nothing is mimed.
     [
       person("dot", "f2", -0.5, 0, 0, [
-        act("applyLipstick"),
+        act("pickUp", { prop: "lipstick", handle: "grip" }),
+        act("applyLipstick", { prop: "lipstick", point: "face" }),
+        act("putDown", {
+          prop: "lipstick",
+          to: { x: -0.68, y: SceneBuild.COUNTER_TOP, z: 0.3 },
+        }),
         act("gesture", { kind: "touchFace" }),
         act("look", { target: at("eli", "face"), cue: "seen" }),
         act("gesture", { kind: "shakeHead" }),
@@ -67,7 +145,12 @@ export const SCENES_GESTURES: readonly IScene[] = [
         act("checkWatch"),
       ]),
       person("eli", "m1", 0.5, 0, 0, [
-        act("blowNose"),
+        act("pickUp", { prop: "tissue", handle: "grip" }),
+        act("blowNose", { prop: "tissue", point: "face" }),
+        act("putDown", {
+          prop: "tissue",
+          to: { x: 0.32, y: SceneBuild.COUNTER_TOP, z: 0.3 },
+        }),
         act("rubEyes"),
         act("scratchNape", { hand: "left" }),
         act("look", { target: at("dot", "face"), cue: "seen" }),
@@ -75,13 +158,34 @@ export const SCENES_GESTURES: readonly IScene[] = [
         act("fanSelf"),
       ]),
     ],
+    [
+      object("counter", "createTable", "counter", 0, 0.53, 180),
+      object(
+        "lipstick",
+        "createLipstick",
+        undefined,
+        -0.68,
+        0.3,
+        0,
+        SceneBuild.COUNTER_TOP,
+      ),
+      object(
+        "tissue",
+        "createTissue",
+        undefined,
+        0.32,
+        0.3,
+        0,
+        SceneBuild.COUNTER_TOP,
+      ),
+    ],
   ),
   scene(
     {
       id: "snapshot",
       title: "Snapshot",
       summary:
-        "A tourist photographs a friend twice as she poses, then waves her over to see the shot.",
+        "A tourist photographs a friend twice as she poses, then waves her over and lowers the camera to show her the shot.",
       setting: "everyday",
       roles: { fay: "photographer", gil: "subject" },
       needs: [],
@@ -104,6 +208,14 @@ export const SCENES_GESTURES: readonly IScene[] = [
         act("photograph", { prop: "camera" }, { anchor: "sn-shot2" }),
         act("comeHere", { hand: "left" }, { anchor: "sn-come" }),
         act("look", { target: at("gil", "face"), duration: 1 }),
+        // The camera lowered to chest height, its screen turned to show her
+        // the shot.
+        act("workHeld", {
+          type: "place",
+          prop: "camera",
+          at: { out: 0.1, up: 1.15, forward: 0.35 },
+          duration: 1,
+        }),
       ]),
       person("gil", "f1", 0, 2.5, 180, [
         act("stand", { hold: 3 }),
@@ -279,13 +391,26 @@ export const SCENES_GESTURES: readonly IScene[] = [
       id: "arm-wrestle",
       title: "Arm wrestle",
       summary:
-        "A challenger and a champion size each other up, sit and arm-wrestle; the champion wins.",
+        "A challenger and a champion size each other up and sit; a referee steps to the table, checks both men and raises her hand for the start, and the champion wins the arm wrestle.",
       setting: "everyday",
-      roles: { tad: "challenger", uri: "champion" },
+      roles: { tad: "challenger", uri: "champion", ref: "referee" },
       needs: [],
     },
     "arm-wrestle",
+    // The referee owns the start: she checks both pullers, then calls
+    // "Ready, Go" (CAWF rules; CPAF wrist-wrestling rules). The match is a
+    // mutual that begins when every performer's own actions end, so her
+    // raised hand coming down is the go. Her hands on the grip wait on
+    // S3-G42.
     [
+      person("ref", "f1", 1.8, -1.2, 300, [
+        act("stand", { hold: 1.5 }),
+        // At the table's end, clear of a dining table's length.
+        act("walk", { to: to(1.2, 0), face: 270 }),
+        act("look", { target: at("tad", "face"), cue: "seen", duration: 0.8 }),
+        act("look", { target: at("uri", "face"), cue: "seen", duration: 0.8 }),
+        act("gesture", { kind: "raiseHand" }),
+      ]),
       person("tad", "m1", 0, -0.45, 0, [
         act("gesture", { kind: "rubHands" }),
         act("shakeFist"),

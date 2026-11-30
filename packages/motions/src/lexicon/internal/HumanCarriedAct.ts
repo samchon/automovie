@@ -19,9 +19,10 @@ import { HumanCarriedCoupling } from "./HumanCarriedCoupling";
  * borne`) and each bearer (`HumanCarried.bearing`). Both roles lay out the same
  * phases from the same parameters, each length kept as stated, so their clocks
  * agree: the lift, the hold and the set-down inside the carry's seconds. The
- * borne body is lifted onto its bearer over the lift and set down on its feet
- * over the set-down, and each bearer's hands reach their holds over the lift
- * and let go over the set-down, all by `AutoMovieMotionHumanBearing.couple`.
+ * borne body is lifted onto its bearer over the lift and set down over the
+ * set-down, on its feet or laid on the floor as `down` says, and each bearer's
+ * hands reach their holds over the lift and let go over the set-down, all by
+ * `AutoMovieMotionHumanBearing.couple`.
  */
 export namespace HumanCarriedAct {
   /*
@@ -80,6 +81,7 @@ export namespace HumanCarriedAct {
             : { secondKey: HumanCarriedCoupling.key(other, rows) }),
           ...(params.mass === undefined ? {} : { extra: params.mass }),
           ...window(phases),
+          ...(params.down === undefined ? {} : { down: params.down }),
         }),
       ],
     };
@@ -154,6 +156,7 @@ export namespace HumanCarriedAct {
             : { secondKey: HumanCarriedCoupling.key(other, rows) }),
           ...(params.mass === undefined ? {} : { extra: params.mass }),
           ...window(phases),
+          ...(params.down === undefined ? {} : { down: params.down }),
         }),
       ],
     };

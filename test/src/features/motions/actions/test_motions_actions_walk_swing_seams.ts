@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareWalkSwingSeams } from "../../../../../packages/motions/src/actions/internal/prepareWalkSwingSeams";
+import { prepareWalkSwingSeams } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkSwingSeams";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";

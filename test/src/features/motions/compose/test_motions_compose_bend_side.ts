@@ -25,7 +25,10 @@ function candidate(
   return {
     elbow,
     angles: { flexion: 0, abduction: 0, twist: 0 },
+    forearm: { x: 0, y: 0, z: 0, w: 1 },
     overshoot: 0.25,
+    floor: 0.25,
+    positive: (): boolean => true,
     strain: 0.5,
   };
 }

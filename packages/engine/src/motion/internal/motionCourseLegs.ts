@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { motionCourseJerk } from "./motionCourseJerk";
 import { motionCoursePath } from "./motionCoursePath";
 import { refuseCourse } from "./refuseCourse";
 import { speedProfile } from "./speedProfile";
@@ -283,7 +284,7 @@ export namespace motionCourseLegs {
           steepest = Math.max(
             steepest,
             Math.abs(row.shape.start),
-            Math.abs(row.shape.start + row.shape.rate * row.run),
+            Math.abs(motionCoursePath.curvatureAt(row.shape, row.run)),
           );
       return steepest;
     }
@@ -333,7 +334,9 @@ export namespace motionCourseLegs {
             : `course.legs[${row.index}]`,
           from: row.from,
           span: row.span,
-          curvatureRate: (row.shape.rate * row.run) / row.span,
+          curvatureRate:
+            (motionCoursePath.steepestRate(row.shape, row.run) * row.run) /
+            row.span,
           fastest: fastest(row.from, row.span),
         });
 
@@ -347,11 +350,50 @@ export namespace motionCourseLegs {
       (value: number, k: number): boolean => k === 0 || value > edges[k - 1]!,
     );
 
+    // A jerk cap averages the profile over its window: every second the plan
+    // publishes is read again on the averaged motion.
+    const smoothed: motionCourseJerk.ISmoothed | null =
+      course.jerk === undefined ? null : jerked(course, profile, marks, legs);
+    if (smoothed !== null) {
+      for (const instant of instants) {
+        const reached: number = smoothed.when(
+          profile.at(instant.seconds).distance,
+        );
+        // A departure from rest leaves when the trapezoid does, unless the
+        // averaged motion has not yet arrived there.
+        instant.seconds = instant.label.startsWith("depart")
+          ? Math.max(instant.seconds, reached)
+          : reached;
+      }
+      for (const bend of bends)
+        bend.seconds = smoothed.when(profile.at(bend.seconds).distance);
+      for (const step of steps) {
+        step.seconds = smoothed.when(step.distance);
+        step.speed = smoothed.at(step.seconds).speed;
+      }
+      const shifted: number[] = [
+        ...knots,
+        ...knots.map((value: number): number => value + smoothed.window),
+      ].sort((p: number, q: number): number => p - q);
+      knots.length = 0;
+      shifted.forEach((value: number, k: number): void => {
+        if (k === 0 || value > shifted[k - 1]!) knots.push(value);
+      });
+    }
+    if (smoothed !== null)
+      instants.sort(
+        (p: { seconds: number }, q: { seconds: number }): number =>
+          p.seconds - q.seconds,
+      );
+    const motion:
+      | Pick<IAutoMovieSpeedProfile.IProfile, "at" | "when">
+      | motionCourseJerk.ISmoothed = smoothed ?? profile;
+
     return {
       kind: "plan",
       course,
       length,
-      duration: profile.end,
+      duration: smoothed?.end ?? profile.end,
       peak: profile.peak,
       instants,
       bends,
@@ -359,11 +401,14 @@ export namespace motionCourseLegs {
       steps,
       easements,
       knots,
-      profile,
-      when: profile.when,
+      profile: smoothed === null ? profile : null,
+      when: motion.when,
       at: (seconds: number): IAutoMovieMotionCourse.IState => {
-        const { distance, speed, acceleration }: IAutoMovieSpeedProfile.IState =
-          profile.at(seconds);
+        // The trapezoid's acceleration is constant within each phase, so only
+        // the averaged profile has a jerk.
+        const sample: IAutoMovieSpeedProfile.IState | motionCourseJerk.IState =
+          motion.at(seconds);
+        const { distance, speed, acceleration } = sample;
         let low: number = 0;
         let high: number = rows.length;
         while (high - low > 1) {
@@ -392,13 +437,13 @@ export namespace motionCourseLegs {
           distance,
           speed,
           acceleration,
+          jerk: "jerk" in sample ? sample.jerk : 0,
           progress: row.progress + (row.reverse ? -1 : 1) * along,
           grade: row.rise === 0 ? 0 : row.rise / row.run,
           curvature: pose.curvature,
-          curvatureRate:
-            row.shape.type === "clothoid"
-              ? (row.shape.rate * row.run) / row.span
-              : 0,
+          curvatureRate: (pose.rate * row.run) / row.span,
+          curvatureSecond:
+            (pose.second * row.run * row.run) / (row.span * row.span),
           reverse: row.reverse,
           placement: {
             translation: { x: pose.x, y: pose.y, z: pose.z },
@@ -424,3 +469,56 @@ export namespace motionCourseLegs {
 
 /* Radians per degree. */
 const DEGREE: number = Math.PI / 180;
+
+/*
+ * Admit a course's jerk cap and average its profile: the cap must be
+ * positive, the course must start and end at rest, since a window over a
+ * moving start or end would set the entity off late or overrun its end, and
+ * every pause must outlast the window, or the entity would not have come to
+ * rest before it sets off again.
+ */
+function jerked(
+  course: IAutoMovieMotionCourse.ICourse,
+  profile: IAutoMovieSpeedProfile.IProfile,
+  marks: readonly number[] | undefined,
+  legs: readonly motionCoursePath.ILegRow[],
+): motionCourseJerk.ISmoothed {
+  const jerk: number = course.jerk!;
+  const fix: string =
+    "start and end the course at rest, give a positive jerk, and pause at least its ramp";
+  if (jerk <= 0)
+    refuseCourse("course.jerk", jerk, "a jerk cap must be positive", fix);
+  if ((course.startSpeed ?? 0) !== 0)
+    refuseCourse(
+      "course.startSpeed",
+      course.startSpeed,
+      "a jerk-capped course starts at rest",
+      fix,
+      { type: "range", minimum: 0, maximum: 0, unit: "m/s" },
+    );
+  const last: number =
+    marks === undefined ? (course.endSpeed ?? 0) : marks.at(-1)!;
+  if (last !== 0)
+    refuseCourse(
+      marks === undefined
+        ? "course.endSpeed"
+        : `course.speeds[${marks.length - 1}]`,
+      last,
+      "a jerk-capped course ends at rest",
+      fix,
+      { type: "range", minimum: 0, maximum: 0, unit: "m/s" },
+    );
+  const window: number = motionCourseJerk.window(profile, jerk);
+  legs.forEach((row: motionCoursePath.ILegRow, index: number): void => {
+    const pause: number | undefined = row.leg.pause;
+    if (pause !== undefined && pause < window)
+      refuseCourse(
+        `course.legs[${index}].pause`,
+        pause,
+        `a ${pause} s pause is shorter than the jerk cap's ${window} s ramp`,
+        fix,
+        { type: "range", minimum: window, maximum: null, unit: "s" },
+      );
+  });
+  return motionCourseJerk.smooth(profile, window);
+}

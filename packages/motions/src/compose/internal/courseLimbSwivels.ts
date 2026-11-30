@@ -2,6 +2,7 @@ import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -12,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
-import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { resolveHumanPostureSource } from "../../posture/internal/resolveHumanPostureSource";
@@ -294,73 +294,60 @@ export namespace courseLimbSwivels {
     // Every knot is fitted here, in order, and the minimum-jerk path through
     // them (`courseLimbSwivelKnots.rates`, Flash and Hogan 1985) is prepared
     // over all of them: the course returned only evaluates them.
-    const knots: courseLimbSwivelKnots.ISwivelKnot[] = [];
     // Where a continued arm's admitted arc vanishes while another elbow path
-    // takes the hand's turn, the course cannot reach that path by continuing
-    // (`HumanLimbVanishedRefusal`): the arm's change of elbow path over the
-    // stretch between the plan's instants around the vanishing knot is planned
-    // by the trajectory planner (`courseHumanElbowPath`), and the stretch's
-    // knots place the arm where the plan puts it, the other limbs continued.
-    const instants: ReadonlySet<number> = new Set<number>(props.instants ?? []);
-    for (let i: number = 0; i < times.length; ++i) {
-      try {
-        knots.push(
-          i === 0
-            ? fit(times[0]!, entered, true)
-            : fit(times[i]!, knots[i - 1]),
-        );
-      } catch (error: unknown) {
-        if (i === 0 || !(error instanceof HumanLimbVanishedRefusal))
-          throw error;
-        const limb: courseHumanElbowPath.Limb =
-          error.value as courseHumanElbowPath.Limb;
-        const { from, to }: courseHumanElbowPath.IStretch =
-          courseHumanElbowPath.stretch(
-            times,
-            i,
-            instants,
-            (k: number): boolean => goals(times[k]!).limbs[limb] !== undefined,
-          );
-        const start: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-          resolveHumanPosture.seeded(
-            body,
-            goals(times[from]!),
-            undefined,
-            near(knots[from]!.seeds, true),
-          );
-        const played: IAutoMovieMotionHumanArmTrajectory.Played =
-          courseHumanElbowPath({
-            body,
-            limb,
-            times: times.slice(from, to + 1),
-            instants,
-            posture: goals,
-            rest: AutoMovieMotionHumanArmAngles.angles(
-              start.pose,
-              courseHumanElbowPath.side(limb),
-            ),
-            hold: knots[from]!.seeds.get(limb),
-          });
-        knots.length = from + 1;
-        for (let k: number = from + 1; k <= to; ++k) {
+    // takes the hand's turn, its change of path is planned and the stretch's
+    // knots place the arm where the plan puts it, the other limbs continued
+    // (`courseHumanElbowPath.laid`).
+    const knots: courseLimbSwivelKnots.ISwivelKnot[] =
+      courseHumanElbowPath.laid<courseLimbSwivelKnots.ISwivelKnot>({
+        body,
+        times,
+        instants: new Set<number>(props.instants ?? []),
+        posture: goals,
+        first: (): courseLimbSwivelKnots.ISwivelKnot =>
+          fit(times[0]!, entered, true),
+        next: (
+          k: number,
+          before: courseLimbSwivelKnots.ISwivelKnot,
+        ): courseLimbSwivelKnots.ISwivelKnot => fit(times[k]!, before),
+        arm: (
+          knot: courseLimbSwivelKnots.ISwivelKnot,
+          k: number,
+          limb: courseHumanElbowPath.Limb,
+        ): IAutoMovieMotionHumanArmAngles.IAngles =>
+          AutoMovieMotionHumanArmAngles.angles(
+            resolveHumanPosture.seeded(
+              body,
+              goals(times[k]!),
+              undefined,
+              near(knot.seeds, true),
+            ).pose,
+            courseHumanElbowPath.side(limb),
+          ),
+        seed: (
+          knot: courseLimbSwivelKnots.ISwivelKnot,
+          limb: courseHumanElbowPath.Limb,
+        ): IAutoMovieSwivelSeed | undefined => knot.seeds.get(limb),
+        planned: (
+          k: number,
+          before: courseLimbSwivelKnots.ISwivelKnot,
+          limb: courseHumanElbowPath.Limb,
+          arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
+        ): courseLimbSwivelKnots.ISwivelKnot => {
           const seed: IAutoMovieSwivelSeed | null = courseHumanElbowPath.seed(
             body,
             goals(times[k]!),
             limb,
-            played(times[k]!),
+            arm,
           );
-          knots.push(
-            fit(
-              times[k]!,
-              knots[k - 1],
-              false,
-              seed === null ? undefined : new Map([[limb, seed]]),
-            ),
+          return fit(
+            times[k]!,
+            before,
+            false,
+            seed === null ? undefined : new Map([[limb, seed]]),
           );
-        }
-        i = to;
-      }
-    }
+        },
+      });
     const rates: courseLimbSwivelKnots.Rates[] = courseLimbSwivelKnots.rates(
       knots,
       limbs,

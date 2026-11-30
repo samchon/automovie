@@ -21,7 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
+import { stand } from "../../compose/locomotion/stand";
 import { courseHumanLegs } from "../../compose/internal/courseHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";

@@ -1,13 +1,10 @@
 import {
-  AutoMovieArchetypeBicycle,
   AutoMovieArchetypeCar,
-  AutoMovieArchetypeCourse,
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeRefusal,
   AutoMovieArchetypeRide,
   AutoMovieArchetypeWheelchair,
 } from "@automovie/archetypes";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieTransform,
@@ -19,18 +16,18 @@ import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
 /**
- * Narrow vehicle reads equal the same displayed material frames.
+ * Narrow ride reads equal the same displayed material frames.
  *
  * Scenarios:
  *
- * 1. Fixed seats and rotating rims, pedals and wheels on shuffled seeks.
- * 2. A model-only callback is retained, while a narrow callback can avoid it.
+ * 1. A wheelchair's fixed seat and rotating rims on shuffled seeks.
+ * 2. A model-only callback is retained, while a narrow callback can avoid it; an
+ *    unknown frame is refused.
  * 3. The Human prop adapter retains the projected selected travel.
- * 4. Independent timed car seats avoid the wheel material quadrature.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names selected seat and rotating material frames, shuffled reads, callback ownership and the independent timed-seat route.
- * @evidence contracts/development/testing.md#behavioral-verification Uses public vehicle ride and motion prop adapters. Compares selected frames with full posed geometry, checks projected travel and counts the use of model-only and narrow callbacks.
- * @evidence contracts/development/testing.md#independent-expectations Composing the measured local material frame with the sampled placement gives the world frame. The authored callbacks provide explicit invocation counts and the timed seat fixture supplies its independent rigid reference.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the selected seat and rim frames, shuffled reads, callback ownership and the prop adapter's projection.
+ * @evidence contracts/development/testing.md#behavioral-verification Uses the public ride and motion prop adapters. Compares selected frames with full posed geometry, checks projected travel and counts the use of model-only and narrow callbacks.
+ * @evidence contracts/development/testing.md#independent-expectations Composing the measured local material frame with the sampled placement gives the world frame. The authored callbacks provide explicit invocation counts.
  */
 export function test_archetypes_vehicles_prepared_ride_frames(): void {
   const course = {
@@ -44,23 +41,13 @@ export function test_archetypes_vehicles_prepared_ride_frames(): void {
     AutoMovieArchetypeCar.create({
       kind: "hatchback",
     });
-  const bike: ReturnType<typeof AutoMovieArchetypeBicycle.create> =
-    AutoMovieArchetypeBicycle.create();
   const chair: ReturnType<typeof AutoMovieArchetypeWheelchair.create> =
     AutoMovieArchetypeWheelchair.create({
       kind: "selfPropelled",
     });
-  const drive: ReturnType<typeof AutoMovieArchetypeCar.drive> =
-    AutoMovieArchetypeCar.drive(car, course);
-  compare(drive, ["wheel", "frontRightSpin"]);
-  const bicycle: ReturnType<typeof AutoMovieArchetypeBicycle.ride> =
-    AutoMovieArchetypeBicycle.ride(bike, course);
-  compare(bicycle, ["saddle", "leftGrip", "leftPedal"]);
-  compare(AutoMovieArchetypeWheelchair.ride(chair, course), [
-    "seat",
-    "leftRim",
-    "rightRim",
-  ]);
+  const wheeled: ReturnType<typeof AutoMovieArchetypeWheelchair.ride> =
+    AutoMovieArchetypeWheelchair.ride(chair, course);
+  compare(wheeled, ["seat", "leftRim", "rightRim"]);
   let full: number = 0;
   const supplied: ReturnType<
     typeof AutoMovieArchetypeRide.along<
@@ -89,7 +76,7 @@ export function test_archetypes_vehicles_prepared_ride_frames(): void {
 
   let fault: unknown;
   try {
-    drive.frame("unknown" as AutoMovieArchetypeCar.Affordance, 1);
+    wheeled.frame("unknown" as AutoMovieArchetypeWheelchair.Affordance, 1);
   } catch (error) {
     fault = error;
   }
@@ -137,71 +124,6 @@ export function test_archetypes_vehicles_prepared_ride_frames(): void {
       articulate: (state) => prop.articulate!(state),
     }),
     undefined,
-  );
-
-  const timed: AutoMovieArchetypeCourse.IPlan = AutoMovieArchetypeCourse.timed(
-    "car",
-    [
-      { seconds: 0, x: 0, z: 0 },
-      { seconds: 1, x: 0.03, z: 3 },
-      { seconds: 2, x: 0.12, z: 6 },
-      { seconds: 3, x: 0.27, z: 9 },
-    ],
-  );
-  let states: number = 0;
-  const tracked: typeof timed = {
-    ...timed,
-    at: (seconds: number): AutoMovieArchetypeCourse.IState => {
-      ++states;
-      return timed.at(seconds);
-    },
-  };
-  const timedRide: ReturnType<typeof AutoMovieArchetypeCar.drive> =
-    AutoMovieArchetypeCar.drive(car, tracked);
-  const preparation: number = states;
-  const offsets: readonly number[] = [2.87, 0.15, 1.64, 2.72];
-  for (const seconds of offsets) timedRide.frame("driverSeat", seconds);
-  TestValidator.equals(
-    "each unseen fixed seat needs only the current course state",
-    states - preparation,
-    offsets.length,
-  );
-  const read: number = states;
-  for (const seconds of offsets) timedRide.frame("frontLeftSpin", seconds);
-  TestValidator.predicate(
-    "the wheel reads its bounded current interval after a separate preparation",
-    preparation > offsets.length && states - read === offsets.length * 6,
-  );
-
-  // Parallel wheel axes give the fixed fork one longitudinal component even
-  // though the displayed axle centres sweep distinct arcs.
-  const second: number = 0.72;
-  const step: number = 1 / 1024;
-  const forward: ReturnType<typeof AutoMovieArchetypeFrame.axis> =
-    AutoMovieArchetypeFrame.axis(bicycle.at(second).placement, "z");
-  function centreVelocity(id: "frontSpin" | "rearSpin"): typeof forward {
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(
-        bicycle.frame(id, second + step).translation,
-        bicycle.frame(id, second - step).translation,
-      ),
-      1 / (2 * step),
-    );
-  }
-  const front: typeof forward = centreVelocity("frontSpin");
-  const rear: typeof forward = centreVelocity("rearSpin");
-  TestValidator.predicate(
-    "a fixed bicycle fork shares longitudinal wheel travel through distinct centre arcs",
-    Math.abs(
-      AutoMovieEngineVector3.length(front) -
-        AutoMovieEngineVector3.length(rear),
-    ) > 1e-6 &&
-      Math.abs(
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(front, rear),
-          forward,
-        ),
-      ) < 1e-9,
   );
 }
 

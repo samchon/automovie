@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { supportContact } from "../../actions/internal/supportContact";
+import { supportContact } from "../../compose/locomotion/supportContact";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { HumanFrame } from "../../posture/internal/HumanFrame";

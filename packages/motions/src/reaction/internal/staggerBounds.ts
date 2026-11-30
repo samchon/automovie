@@ -2,8 +2,8 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTiming } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
-import { walkFoot } from "../../actions/internal/walkFoot";
+import { walk } from "../../compose/locomotion/walk";
+import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 
 /*

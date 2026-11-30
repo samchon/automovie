@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { jumpAirborneTurning } from "../../../../../packages/motions/src/actions/internal/jumpAirborneTurning";
-import { jumpFlight } from "../../../../../packages/motions/src/actions/internal/jumpFlight";
+import { jumpAirborneTurning } from "../../../../../packages/motions/src/compose/airborne/jumpAirborneTurning";
+import { jumpFlight } from "../../../../../packages/motions/src/compose/airborne/jumpFlight";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 

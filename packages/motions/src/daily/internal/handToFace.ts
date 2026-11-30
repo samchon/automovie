@@ -80,7 +80,10 @@ import { handToFaceVessel } from "./handToFaceVessel";
  * (doi:10.1007/s00221-021-06267-6, Table 1). The head flexes by Lee et al.
  * 2015's measured 35 degrees and the eyes taking the rest of the line of sight
  * up to their range (`handToFaceSheet`). Tool lengths, the other head shares
- * and the sip's extension have no located measurement.
+ * and the sip's extension have no located measurement. The phases are a
+ * trained performer's, performed at the performer's skill and the take's seed
+ * (`motionManner.time`): a novice moves slower, each moving phase
+ * varies by its own draw, and the transport never undercuts the travel bound.
  *
  * Events: the phrase instants, with `atMouth` (or `atEar`, `atFace`, `atSheet`)
  * at `ready` and `taskEnd` at `strokeEnd`. The back transport may be cut into a
@@ -436,6 +439,8 @@ export namespace handToFace {
       kept !== null && p.prop !== undefined && p.other !== undefined;
     // Present the held tool before the support starts. The extra hold
     // interval lets the support withdraw before the holding arm returns.
+    // The transport there and back keeps the travel bound however the
+    // performer moves it.
     const timed: IAutoMovieMotionClock = motionManner.time(
       motionClock.phrase({
         prepare: transport,
@@ -445,6 +450,7 @@ export namespace handToFace {
         retract: transport,
       }),
       modifiers,
+      { least: { start: reach, relax: reach } },
     );
     const clock: IAutoMovieMotionClock = motionClock(timed.duration, [
       ...timed.instants,

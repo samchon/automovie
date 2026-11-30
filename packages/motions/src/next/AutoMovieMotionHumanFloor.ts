@@ -12,7 +12,6 @@ import { getUp as getUpLaw } from "../floor/internal/getUp";
 import { lieDown as lieDownLaw } from "../floor/internal/lieDown";
 import { lieOnSurface as lieOnSurfaceLaw } from "../floor/internal/lieOnSurface";
 import { logRoll as logRollLaw } from "../floor/internal/logRoll";
-import { lyingTurn as lyingTurnLaw } from "../floor/internal/lyingTurn";
 import { roll as rollLaw } from "../floor/internal/roll";
 import { turnOver as turnOverLaw } from "../floor/internal/turnOver";
 import { HumanFloorRoll as HumanFloorRollSource } from "../lexicon/internal/HumanFloorRoll";
@@ -45,7 +44,6 @@ import { HUMAN_FLOOR_SIT_SIDEWAYS } from "../lexicon/presets/HUMAN_FLOOR_SIT_SID
  * - `lieOnSurface`: Lie on a raised support.
  * - `turnOver`: Turn over while lying.
  * - `logRoll`: Log-roll across the floor.
- * - `lyingTurn`: A lying body's turn about its own long axis.
  *
  * Presets, named parameter values spread into a law's parameters beside the
  * hold; a preset adds no method:
@@ -290,27 +288,28 @@ export namespace AutoMovieMotionHumanFloor {
     lieOnSurfaceLaw;
 
   /**
-   * Turn over while lying. The body turns about its own long axis (`lyingTurn`)
-   * from the position it lies in to the requested one, a quarter turn at a
-   * time, through each side posture between; a turn between the back and the
-   * front passes the `via` side. The limbs go from one quarter's posture to the
-   * next (`lieDown`'s postures: the arms and the uppermost knee come over first
-   * in the side posture, provisional angles), the pelvis keeps its place over
-   * the support and the root rests the lowest collision shape on the floor or
-   * the named surface at every second (`knockdown.rest`). A body not lying is
-   * refused.
+   * Turn over while lying. The body turns about its own long axis
+   * (`AutoMovieMotionHumanPose.lying`) from the position it lies in to the
+   * requested one, a quarter turn at a time, through each side posture
+   * between; a turn between the back and the front passes the `via` side. The
+   * limbs go from one quarter's posture to the next (`lieDown`'s postures: the
+   * arms and the uppermost knee come over first in the side posture,
+   * provisional angles), the pelvis keeps its place over the support and the
+   * lowest collider rests on the floor or the named surface at every second
+   * (`AutoMovieMotionHumanPose.keys`). A body not lying is refused.
    */
   export const turnOver: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTurnOver> =
     turnOverLaw;
 
   /**
    * Log-roll across the floor. The lying body straightens into a log, legs
-   * extended and arms overhead, and rolls about its long axis (`lyingTurn`)
-   * toward the named side, half a turn per `HALF` seconds. It rolls without
-   * slipping: the pelvis advances along that side by the arc of the trunk's
-   * cross-section rolled, half the perimeter of the chest's ellipse
-   * (Ramanujan's approximation) per half turn, and the root rests the lowest
-   * collision shape on the floor at every second (`knockdown.rest`). A count
+   * extended and arms overhead, and rolls about its long axis
+   * (`AutoMovieMotionHumanPose.lying`) toward the named side, half a turn per
+   * 0.7 seconds. It rolls without slipping: the pelvis advances along that
+   * side by the arc of the trunk's cross-section rolled, half the perimeter of
+   * the chest's ellipse (Ramanujan's approximation) per half turn, and the
+   * lowest collider rests on the floor at every second
+   * (`AutoMovieMotionHumanPose.keys`). A count
    * gives the half turns; a place gives as many as bring the pelvis nearest it,
    * rounded to the `end` position's parity. Naming both or neither, or a body
    * not lying, is refused.
@@ -323,16 +322,6 @@ export namespace AutoMovieMotionHumanFloor {
    * uses.
    */
   export import Roll = HumanFloorRollSource;
-
-  /**
-   * A lying body's turn about its own long axis. A lying body is the supine
-   * one, `Ry(yaw) Rx(-90)` (the head toward the heading's back, the chest up),
-   * turned by `turn` degrees about its long axis, the root's `+Y`: `Ry(yaw)
-   * Rx(-90) Ry(turn)`. At 0 it lies on its back, at 90 on its left side (the
-   * chest toward where its left side faced), at 180 or -180 face down and at
-   * -90 on its right side; a log roll keeps adding turns.
-   */
-  export import lyingTurn = lyingTurnLaw;
 
   /**
    * The sitOnFloor preset of `lieDown`: Sitting down on the floor, the legs

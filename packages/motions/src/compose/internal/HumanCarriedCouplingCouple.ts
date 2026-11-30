@@ -25,6 +25,7 @@ import { AutoMovieMotionHumanTarget } from "./AutoMovieMotionHumanTarget";
 import { HumanCarriedCouplingFit } from "./HumanCarriedCouplingFit";
 import { HumanCarriedCouplingLoad } from "./HumanCarriedCouplingLoad";
 import { HumanCarriedCouplingPose } from "./HumanCarriedCouplingPose";
+import { HumanCarriedCouplingSeat } from "./HumanCarriedCouplingSeat";
 import type { HumanCarriedGripGaps } from "./HumanCarriedGripGaps";
 import { HumanCarriedNeckClear } from "./HumanCarriedNeckClear";
 import { HumanCarriedPitch } from "./HumanCarriedPitch";
@@ -83,6 +84,26 @@ export namespace HumanCarriedCouplingCouple {
      * drag.
      */
     ground: boolean;
+
+    /*
+     * The bearer's hands locked under the borne body, each carrying a borne
+     * region on its palm, as in a hand seat; none when absent. With any, the
+     * body rests on these palms alone and the row's resting regions are not
+     * read (`HumanCarriedCouplingSeat`).
+     */
+    seats?: readonly HumanCarriedCouplingSeat.ISeat[];
+
+    /*
+     * Whether the body rests on the seat's palms alone, the row's resting
+     * regions unread, as a hand seat does; with resting regions it rests on
+     * both. False when absent.
+     */
+    onHands?: boolean;
+
+    /*
+     * The elbow's carrying flexion a seat's palms are placed at, degrees.
+     */
+    elbow?: number;
   }
 
   /*
@@ -141,12 +162,17 @@ export namespace HumanCarriedCouplingCouple {
     // described grip is taken where it reaches, a nearer one only where it
     // does not, so a later grip costs a fit only when an earlier one missed.
     const grips: readonly Grip[] = keyed.grips;
+    // A hand seat rests the body on the bearers' locked hands, touching
+    // neither trunk, so nothing is fitted and both bearers stand upright.
+    const seats: readonly HumanCarriedCouplingSeat.ISeat[] = keyed.seats ?? [];
+    const seated: boolean = seats.length > 0 && keyed.onHands === true;
+    const elbow: number = keyed.elbow ?? 90;
     const secondBones: Bones | undefined =
       second === undefined
         ? undefined
         : HumanCarriedCouplingPose.stood(second.body, { incline: 0, depth: 0 });
     const planted: HumanCarriedGripGaps.IPlantedContact | undefined =
-      second === undefined
+      second === undefined || seated
         ? undefined
         : {
             region: second.keyed.row.mine,
@@ -159,24 +185,26 @@ export namespace HumanCarriedCouplingCouple {
     // The grips are the carry's candidates in its order, each tested for
     // feasibility by the bearer's fit, and the first feasible one is held
     // (`AutoMovieMotionHumanTarget.feasible`, Miller and Allen 2004).
-    const chosen: IGripFit = AutoMovieMotionHumanTarget.feasible<
-      Grip,
-      IGripFit
-    >({
-      candidates: grips,
-      test: (grip: Grip): IGripFit => ({
-        read: HumanCarriedCouplingFit.read(
-          bearer,
-          borne,
-          row,
-          keyed.grips[0]!,
-          second === undefined,
-          grip,
-          planted,
-        ),
-        held: grip,
-      }),
-    });
+    const chosen: IGripFit = seated
+      ? {
+          read: HumanCarriedCouplingSeat.read(bearer, borne, row, seats, elbow),
+          held: [null, null],
+        }
+      : AutoMovieMotionHumanTarget.feasible<Grip, IGripFit>({
+          candidates: grips,
+          test: (grip: Grip): IGripFit => ({
+            read: HumanCarriedCouplingFit.read(
+              bearer,
+              borne,
+              row,
+              keyed.grips[0]!,
+              second === undefined,
+              grip,
+              planted,
+            ),
+            held: grip,
+          }),
+        });
     // The borne body is pitched forward over its supports where its centre
     // lies behind all of them (`HumanCarriedPitch`), and then its pelvis set
     // back off the bearer's neck where the pitched key rests it there
@@ -184,19 +212,21 @@ export namespace HumanCarriedCouplingCouple {
     const {
       read: { fit, mine, theirs },
       held,
-    }: IGripFit = {
-      ...chosen,
-      read: HumanCarriedNeckClear(
-        bearer,
-        borne,
-        HumanCarriedPitch(borne, row, chosen.held, chosen.read),
-      ),
-    };
+    }: IGripFit = seated
+      ? chosen
+      : {
+          ...chosen,
+          read: HumanCarriedNeckClear(
+            bearer,
+            borne,
+            HumanCarriedPitch(borne, row, chosen.held, chosen.read),
+          ),
+        };
     // The key frame is the bone the resting region rides on, so the borne
     // body goes with that bone wherever the bearer's action takes it.
     const anchor: AutoMovieHumanoidBone = HumanCarriedCouplingPose.anchor(
       bearer,
-      row.theirs,
+      seated ? SEAT_ANCHOR : row.theirs,
     );
     const anchored: IAutoMovieResolvedBone = theirs.get(anchor)!;
     const keyPosture: IAutoMovieMotionHumanPosture =
@@ -215,9 +245,89 @@ export namespace HumanCarriedCouplingCouple {
 
     // A second helper stands where its side's region meets the borne
     // body's region on that side, facing as the first does.
-    const besides: IBearingSide[] = [{ role: roles.BEARER, row, held }];
+    const besides: IBearingSide[] = [
+      {
+        role: roles.BEARER,
+        row,
+        held,
+        seats: seats.map(
+          (seat: HumanCarriedCouplingSeat.ISeat): ISeated =>
+            seated
+              ? {
+                  ...seat,
+                  point: HumanCarriedCouplingSeat.reach(
+                    bearer,
+                    seat.hand,
+                    elbow,
+                  ),
+                }
+              : seat,
+        ),
+      },
+    ];
     const bearers: Record<string, IAutoMovieMotionCoupling.IBearerFrame> = {};
-    if (second !== undefined) {
+    if (second !== undefined && seated) {
+      // A second seat bearer stands turned to its key's heading about the
+      // borne body, its palms under the regions its locks carry.
+      const own: readonly HumanCarriedCouplingSeat.ISeat[] =
+        second.keyed.seats ?? [];
+      const placed: {
+        rotation: IAutoMovieQuaternion;
+        position: IAutoMovieVector3;
+      } = HumanCarriedCouplingSeat.stand(
+        second.body,
+        own.map(
+          (seat: HumanCarriedCouplingSeat.ISeat): IAutoMovieVector3 =>
+            fit.place(HumanCarriedCouplingPose.region(borne, mine, seat.at)),
+        ),
+        own,
+        row.turn - second.keyed.row.turn,
+        elbow,
+      );
+      const bone: AutoMovieHumanoidBone = HumanCarriedCouplingPose.anchor(
+        second.body,
+        SEAT_ANCHOR,
+      );
+      const at: IAutoMovieResolvedBone = secondBones!.get(bone)!;
+      bearers[roles.SECOND] = {
+        position: local(
+          AutoMovieEngineVector3.add(
+            placed.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              placed.rotation,
+              at.worldPosition,
+            ),
+          ),
+        ),
+        rotation: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(
+            inverse,
+            AutoMovieEngineQuaternion.multiply(
+              placed.rotation,
+              at.worldRotation,
+            ),
+          ),
+        ),
+        anchor: bone,
+      };
+      besides.push({
+        role: roles.SECOND,
+        row: second.keyed.row,
+        held: [null, null],
+        seats: own.map(
+          (seat: HumanCarriedCouplingSeat.ISeat): ISeated => ({
+            ...seat,
+            point: AutoMovieEngineVector3.add(
+              placed.position,
+              AutoMovieEngineQuaternion.rotateVector(
+                placed.rotation,
+                HumanCarriedCouplingSeat.reach(second.body, seat.hand, elbow),
+              ),
+            ),
+          }),
+        ),
+      });
+    } else if (second !== undefined) {
       const still: Bones = secondBones!;
       const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         fit.place(
@@ -300,6 +410,7 @@ export namespace HumanCarriedCouplingCouple {
         role: roles.SECOND,
         row: second.keyed.row,
         held: options.find(reaches) ?? options[0]!,
+        seats: second.keyed.seats ?? [],
       });
     }
 
@@ -308,6 +419,15 @@ export namespace HumanCarriedCouplingCouple {
     // regions, and the clinging hands.
     const bearing: IBearingContact[] = [];
     for (const side of besides) {
+      // A seat's locked palms carry their regions, at the palms themselves.
+      for (const seat of side.seats)
+        bearing.push({
+          role: side.role,
+          region: seat.at,
+          on: seat.hand === "left" ? "palmLeft" : "palmRight",
+          point: seat.point,
+        });
+      if (seated) continue;
       if ((side.row.rise ?? 0) <= 0)
         bearing.push({
           role: side.role,
@@ -371,6 +491,7 @@ export namespace HumanCarriedCouplingCouple {
     const points: IAutoMovieVector3[] = [
       ...bearing.map(
         (b: IBearingContact): IAutoMovieVector3 =>
+          b.point ??
           fit.place(HumanCarriedCouplingPose.region(borne, mine, b.region)),
       ),
       // A clinging palm presses where it clings, on the first bearer's
@@ -503,6 +624,16 @@ interface IBearingSide {
   role: string;
   row: IAutoMovieMotionHumanCarried.IRow;
   held: Grip;
+  seats: readonly ISeated[];
+}
+
+/*
+ * A seat lock with its palm's place, world metres with the first bearer at
+ * the origin.
+ */
+interface ISeated extends HumanCarriedCouplingSeat.ISeat {
+  // On a hand seat, where the palm carries; otherwise the placed region.
+  point?: IAutoMovieVector3;
 }
 
 /*
@@ -512,7 +643,15 @@ interface IBearingContact {
   role: string;
   region: AutoMovieHumanoidRegion;
   on: AutoMovieHumanoidRegion;
+  // Where the support is, when not at the placed borne region.
+  point?: IAutoMovieVector3;
 }
+
+/*
+ * The bearer region whose bone a hand seat's borne body rides: the trunk the
+ * locked arms hang from.
+ */
+const SEAT_ANCHOR: AutoMovieHumanoidRegion = "sternum";
 
 /*
  * A borne hand that clings to a bearer: the bearer's role, the hand and the

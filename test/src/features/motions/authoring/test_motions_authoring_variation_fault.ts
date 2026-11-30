@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
@@ -90,15 +91,8 @@ export async function test_motions_authoring_variation_fault(): Promise<void> {
       props: IAutoMovieMotionHumanModifier.IWrite,
     ): IAutoMovieMotionHumanPosture => props.posture,
   };
-  const shape: IAutoMovieMotionHumanAuthoring.IPart = {
-    primitives: [],
-    modifiers: [guard],
-    events: [],
-    claims: [],
-    defaults: [],
-    leans: [],
-    attachments: [],
-  };
+  const shape: IAutoMovieMotionHumanAuthoring.IPart =
+    AutoMovieMotionHumanAuthoring.part({ modifiers: [guard] });
   const weigh = (p: number, seed: string): IAutoMovieMotionHumanAuthoring.IPart =>
     AutoMovieMotionHumanVariation.fault(context(p, seed), {
       key: "guard.drop",

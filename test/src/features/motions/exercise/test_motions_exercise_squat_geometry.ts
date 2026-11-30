@@ -22,7 +22,7 @@ const THIGH = { quarter: 60, half: 45, parallel: 0 } as const;
  *
  * @evidence contracts/development/common.md#meaningful-documentation Displayed squats reach three thigh depths, preserve phased pose across paces, and keep both sole contacts.
  * @evidence contracts/development/testing.md#behavioral-verification Samples stock quarter, half, parallel and reduced-depth squats, and compares omitted backward travel with explicit zero.
- * @evidence contracts/development/testing.md#independent-expectations Prescribed thigh angles, floor gaps and joint limits are explicit bounds. Equal normalized phases at two paces must place the pelvis at the same world point.
+ * @evidence contracts/development/testing.md#independent-expectations Prescribed thigh angles, floor gaps and joint limits are explicit bounds. Equal shares of each span between the exercise's instants at two paces must place the pelvis at the same world point.
  */
 export function test_motions_exercise_squat_geometry(): void {
   const { body }: FamilyCaseKit.IBody = FamilyCaseKit.body("m-average");
@@ -51,18 +51,36 @@ export function test_motions_exercise_squat_geometry(): void {
   const brisk: AutoMovieMotionHumanPerformance = squat(body, {
     manner: { pace: 1.25, intensity: 0.65 },
   });
-  function hips(take: AutoMovieMotionHumanPerformance, share: number) {
-    return take.bones(ACTOR, take.duration * share).get("hips")!.worldPosition;
+  // The pose at an equal share of each span between two of the exercise's
+  // instants: a pace stretches the spans, and the performer varies each one
+  // by its own draw, so equal phases are equal shares of each span.
+  function hips(
+    take: AutoMovieMotionHumanPerformance,
+    span: number,
+    share: number,
+  ) {
+    const plan = take.segments(ACTOR)[0]!.plan;
+    const shares: number[] = [
+      0,
+      ...plan.events.map((event): number => event.share),
+      1,
+    ].sort((a: number, b: number): number => a - b);
+    const at: number =
+      plan.duration *
+      (shares[span]! + (shares[span + 1]! - shares[span]!) * share);
+    return take.bones(ACTOR, at).get("hips")!.worldPosition;
   }
-  for (const share of [0, 0.25, 0.5, 0.8, 1])
-    TestValidator.predicate(
-      `cadences preserve the pose at phase ${share}`,
-      () =>
-        AutoMovieEngineVector3.distance(
-          hips(slow, share),
-          hips(brisk, share),
-        ) <= 1e-9,
-    );
+  const spans: number = slow.segments(ACTOR)[0]!.plan.events.length + 1;
+  for (let span: number = 0; span < spans; ++span)
+    for (const share of [0, 0.25, 0.5, 0.8, 1])
+      TestValidator.predicate(
+        `cadences preserve the pose at phase ${share} of span ${span}`,
+        () =>
+          AutoMovieEngineVector3.distance(
+            hips(slow, span, share),
+            hips(brisk, span, share),
+          ) <= 1e-9,
+      );
   soles(body, brisk, "brisk reduced-depth squat");
 
   const standing = slow.posture(ACTOR, 0);

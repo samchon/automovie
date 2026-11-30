@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
+import { stand } from "../../compose/locomotion/stand";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { ExerciseKey } from "../internal/ExerciseKey";
 import { prepareWorkoutKeyFrames } from "../internal/prepareWorkoutKeyFrames";

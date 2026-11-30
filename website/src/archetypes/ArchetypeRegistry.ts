@@ -1,5 +1,7 @@
 import * as archetypes from "@automovie/archetypes";
+import type { IAutoMovieTransform } from "@automovie/interface";
 
+import { playgroundVehicleDrive } from "../playground/package/playgroundVehicleDrive";
 import { ARCHETYPE_FAMILY_EXPORTS } from "./ArchetypeFamilyExports.generated";
 
 /** Stable authored IDs whose package owners are namespaces with `.create`. */
@@ -566,70 +568,144 @@ export namespace ArchetypeRegistry {
     build: (
       model: object,
       course: archetypes.AutoMovieArchetypeCourse.ICourse,
-    ) => archetypes.AutoMovieArchetypeRide.IRide<string, string>;
+    ) => IRide;
+  }
+
+  /**
+   * A ride on the film clock, read the same whether a vehicle law or an
+   * archetype ride plans it.
+   */
+  export interface IRide {
+    /** The ride at a film second. */
+    at: (seconds: number) => ISample;
+
+    /** The ride's named instants: the course's and any its support adds. */
+    instants: readonly IInstant[];
+  }
+
+  /** One film second of a ride. */
+  export interface ISample {
+    /** The vehicle's world frame. */
+    placement: IAutoMovieTransform;
+
+    /** Its articulations' travels, by articulation id. */
+    state: Partial<Record<string, number>>;
+
+    /**
+     * The moved archetype an archetype ride poses beyond its articulations,
+     * such as a ridden animal's stride; absent for a vehicle law's ride, whose
+     * state alone moves the archetype at rest.
+     */
+    archetype?: archetypes.AutoMovieArchetype<string, string>;
+  }
+
+  /** A ride's named instant. */
+  export interface IInstant {
+    /** What happens then. */
+    label: string;
+
+    /** Its film second. */
+    seconds: number;
   }
 
   /** Each expression sits beside the live implementation it describes. */
   const COURSES: Readonly<Record<string, ICourse>> = {
     createCar: {
-      expression: "AutoMovieArchetypeCar.drive",
-      build: (model, course) =>
-        archetypes.AutoMovieArchetypeCar.drive(
-          model as Parameters<typeof archetypes.AutoMovieArchetypeCar.drive>[0],
+      expression: "AutoMovieMotionVehicle.drive",
+      build: (model, course) => {
+        const car = model as Parameters<
+          typeof archetypes.AutoMovieArchetypeCar.vehicle
+        >[0];
+        return playgroundVehicleDrive(
+          car,
+          archetypes.AutoMovieArchetypeCar.vehicle(car),
           course,
-        ),
+        );
+      },
     },
     createBicycle: {
-      expression: "AutoMovieArchetypeBicycle.ride",
-      build: (model, course) =>
-        archetypes.AutoMovieArchetypeBicycle.ride(
-          model as Parameters<
-            typeof archetypes.AutoMovieArchetypeBicycle.ride
-          >[0],
+      expression: "AutoMovieMotionVehicle.drive",
+      build: (model, course) => {
+        const bicycle = model as Parameters<
+          typeof archetypes.AutoMovieArchetypeBicycle.vehicle
+        >[0];
+        return playgroundVehicleDrive(
+          bicycle,
+          archetypes.AutoMovieArchetypeBicycle.vehicle(bicycle),
           course,
-        ),
+        );
+      },
     },
     createMotorcycle: {
-      expression: "AutoMovieArchetypeMotorcycle.ride",
-      build: (model, course) =>
-        archetypes.AutoMovieArchetypeMotorcycle.ride(
-          model as Parameters<
-            typeof archetypes.AutoMovieArchetypeMotorcycle.ride
-          >[0],
+      expression: "AutoMovieMotionVehicle.drive",
+      build: (model, course) => {
+        const machine = model as Parameters<
+          typeof archetypes.AutoMovieArchetypeMotorcycle.vehicle
+        >[0];
+        return playgroundVehicleDrive(
+          machine,
+          archetypes.AutoMovieArchetypeMotorcycle.vehicle(machine),
           course,
-        ),
+        );
+      },
     },
     createHorse: {
       expression: "AutoMovieArchetypeHorseRide.ride",
       build: (model, course) =>
-        archetypes.AutoMovieArchetypeHorseRide.ride(
-          model as Parameters<
-            typeof archetypes.AutoMovieArchetypeHorseRide.ride
-          >[0],
-          course,
+        archetypeRide(
+          archetypes.AutoMovieArchetypeHorseRide.ride(
+            model as Parameters<
+              typeof archetypes.AutoMovieArchetypeHorseRide.ride
+            >[0],
+            course,
+          ),
         ),
     },
     createPony: {
       expression: "AutoMovieArchetypeQuadruped.ride",
       build: (model, course) =>
-        archetypes.AutoMovieArchetypeQuadruped.ride(
-          model as Parameters<
-            typeof archetypes.AutoMovieArchetypeQuadruped.ride
-          >[0],
-          course,
+        archetypeRide(
+          archetypes.AutoMovieArchetypeQuadruped.ride(
+            model as Parameters<
+              typeof archetypes.AutoMovieArchetypeQuadruped.ride
+            >[0],
+            course,
+          ),
         ),
     },
     createCart: {
       expression: "AutoMovieArchetypeRide.along",
       build: (model, course) =>
-        archetypes.AutoMovieArchetypeRide.along(
-          model as Parameters<
-            typeof archetypes.AutoMovieArchetypeRide.along
-          >[0],
-          course,
+        archetypeRide(
+          archetypes.AutoMovieArchetypeRide.along(
+            model as Parameters<
+              typeof archetypes.AutoMovieArchetypeRide.along
+            >[0],
+            course,
+          ),
         ),
     },
   };
+
+  /** An archetype ride as the shared ride reader. */
+  function archetypeRide(
+    ride: archetypes.AutoMovieArchetypeRide.IRide<string, string>,
+  ): IRide {
+    return {
+      at: (seconds: number): ISample => {
+        const sample: archetypes.AutoMovieArchetypeRide.ISample<
+          string,
+          string
+        > = ride.at(seconds);
+        return {
+          placement: sample.placement,
+          state: sample.archetype.state,
+          archetype: sample.archetype,
+        };
+      },
+      instants: ride.instants,
+    };
+  }
 
   /** Find the namespace metadata by the function used in dispatcher tables. */
   const NAMESPACE_OWNERS: ReadonlyMap<IFactory["call"], string> = new Map(

@@ -65,6 +65,19 @@ export namespace hingedArmCandidate {
    */
   export interface IScored extends IAutoMovieHingedArticulation {
     /*
+     * A certified lower bound of `overshoot`, known without reading it; with
+     * it, `overshoot` is read only where a comparison or a legality test needs
+     * it (`hingedSwivelAhead`).
+     */
+    floor?: number;
+
+    /*
+     * Whether `overshoot` is above 0, agreeing with it, where that is cheaper
+     * to learn than the overshoot (`hingedSwivelAhead.legal`).
+     */
+    positive?: () => boolean;
+
+    /*
      * The effort tie-break, compared after the overshoot; a lower bound of it
      * when `exact` is given.
      */

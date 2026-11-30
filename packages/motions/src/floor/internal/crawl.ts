@@ -19,8 +19,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
-import { supportBalance } from "../../actions/internal/supportBalance";
+import { stand } from "../../compose/locomotion/stand";
+import { supportBalance } from "../../compose/locomotion/supportBalance";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";

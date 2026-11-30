@@ -23,6 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { seated } from "../../everyday/internal/seated";
@@ -249,11 +250,13 @@ export namespace AquaticScull {
           };
         }
         if (channels === undefined || channels.includes(`${side}Arm`)) {
-          // A sculler draws the handles past the trunk with the elbows out
-          // and the forearms level with the handles, never down into the
-          // body (Nolte, Rowing Faster, 2nd ed., 2011, sculling technique):
-          // the elbow is hinted out to its side and behind the wrist at the
-          // handle's own height.
+          // A sculler draws the handles past the trunk with the forearms
+          // level with the handles (Nolte, Rowing Faster, 2nd ed., 2011,
+          // sculling technique): the elbow takes the place the body's own
+          // elbow search finds for that hold on this posture's trunk
+          // (`AutoMovieMotionHumanBend.forearmLevel`), at every instant, so
+          // the course takes that swivel through the finish rather than
+          // carrying the catch's.
           const held: IAutoMovieHumanLimbGoal = AquaticProp.hold(
             body,
             posture,
@@ -262,17 +265,16 @@ export namespace AquaticScull {
           );
           posture.limbs[`${side}Arm`] = {
             ...held,
-            bend: AutoMovieEngineVector3.add(
-              held.point,
-              AutoMovieEngineQuaternion.rotateVector(
-                humanPostureHeading(posture),
-                {
-                  x: side === "left" ? ELBOW.out : -ELBOW.out,
-                  y: -ELBOW.drop,
-                  z: -ELBOW.back,
-                },
-              ),
-            ),
+            bend: AutoMovieMotionHumanBend.forearmLevel({
+              body,
+              posture,
+              side,
+              point: held.point,
+              ...(held.rotation === undefined
+                ? {}
+                : { rotation: held.rotation }),
+            }),
+            elbow: "placed",
           };
         }
       }
@@ -453,37 +455,6 @@ const PERIOD: number = 60 / 26;
  * The samples of the handle's way over its sweep.
  */
 const ARC: number = 64;
-
-/*
- * Where a sculler's elbow is hinted from the wrist in the rower's heading
- * frame, metres: out to its side, barely below the handle, and back toward
- * the body (provisional).
- */
-const ELBOW: Readonly<IElbow> = {
-  out: 0.3,
-  drop: 0.04,
-  back: 0.14,
-};
-
-/*
- * A sculler's elbow hint from the wrist, metres (`ELBOW`).
- */
-interface IElbow {
-  /*
-   * Out to the arm's own side.
-   */
-  out: number;
-
-  /*
-   * Below the handle.
-   */
-  drop: number;
-
-  /*
-   * Back toward the body.
-   */
-  back: number;
-}
 
 /*
  * The share of the stroke the left handle keeps back where the handles cross,

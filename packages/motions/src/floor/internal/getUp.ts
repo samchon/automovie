@@ -22,8 +22,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { standQuietKey } from "../../actions/internal/standQuietKey";
-import { support } from "../../actions/internal/support";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
+import { support } from "../../compose/locomotion/support";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";

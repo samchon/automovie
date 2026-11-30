@@ -2,18 +2,12 @@ import type {
   AutoMovieMotionHumanActionName,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanPutDown,
-  IAutoMovieMotionHumanStrikingHeld,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { HumanCustody } from "../../compose/internal/HumanCustody";
 import { admitPutDown } from "./admitPutDown";
 import { putDownPlan } from "./putDownPlan";
-import { putDownRestingDemand } from "./putDownRestingDemand";
-import { putDownTarget } from "./putDownTarget";
 
 /*
  * Setting a held prop down at a place and letting go.
@@ -125,46 +119,9 @@ export namespace putDown {
   export function demands(
     input: IAutoMovieMotionHumanActionLaw.IAhead<IAutoMovieMotionHumanPutDown.IParams>,
   ): readonly IAutoMovieMotionHumanActionLaw.IDemand[] {
-    const ahead: IAutoMovieMotionHumanActionLaw.IAhead<IAutoMovieMotionHumanPutDown.Placement> =
-      { ...input, params: admitPutDown(input.params) };
-    // A free placement at an authored resting attitude asks the grip to lay
-    // the prop at it (`putDownRestingDemand`).
-    const resting: IAutoMovieMotionHumanActionLaw.IDemand | undefined =
-      putDownRestingDemand(ahead);
-    if (resting !== undefined) return [resting];
-    const via: string | undefined = ahead.params.onto?.via;
-    if (
-      via === undefined ||
-      ahead.grip.prop !== ahead.params.prop ||
-      ahead.grip.side !== (ahead.params.hand ?? "right")
-    )
-      return [];
-    // Look-ahead has the pickup's clock. Fit tracked contacts when their placement starts.
-    if (putDownTarget.track(ahead, ahead.params.onto!.prop) !== undefined)
-      return [];
-    const destination: IAutoMovieRigidTransform = putDownTarget(
-      ahead,
-      (): ReturnType<typeof resolveHumanPosture> =>
-        resolveHumanPosture(ahead.body, ahead.grip.posture),
-    )!;
-    const tool: IAutoMovieMotionHumanStrikingHeld.ITool = ahead.grip.tool({
-      tip: via,
+    return HumanCustody.demands({
+      ...input,
+      params: admitPutDown(input.params),
     });
-    const frame: IAutoMovieRigidTransform = HumanPropFrame.parent(
-      destination,
-      tool.held!.frame,
-    );
-    return [
-      {
-        posture: ahead.grip.posture,
-        tool,
-        frame: {
-          point: frame.position,
-          rotation: frame.rotation,
-        },
-        back: 0,
-        bound: StrikingRoll.MISS,
-      },
-    ];
   }
 }

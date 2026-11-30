@@ -11,7 +11,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { standStance } from "../../actions/internal/standStance";
+import { standStance } from "../../compose/locomotion/standStance";
 import { AutoMovieMotionHumanAudit } from "../../audit/internal/AutoMovieMotionHumanAudit";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanArmClearance } from "./HumanArmClearance";

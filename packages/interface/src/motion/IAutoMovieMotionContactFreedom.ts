@@ -47,7 +47,10 @@ import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget"
  * A freedom is a plain declaration: skill and seed do not change it, and the
  * planner chooses within it deterministically from the course.
  *
- * Absent on a goal, the whole frame is held, the same as `fixed`.
+ * Absent on a goal, the goal's rotation is a strong preference rather than a
+ * hold: the planner weighs the hand's turn off it against the arm's comfort.
+ * Declaring any freedom, `fixed` included, makes the hold exact in every turn
+ * the freedom does not free.
  */
 export type IAutoMovieMotionContactFreedom =
   | IAutoMovieMotionContactFreedom.IFixed
@@ -65,9 +68,9 @@ export namespace IAutoMovieMotionContactFreedom {
    * Holds the whole frame: the limb takes exactly the goal's rotation, as a
    * tool clamped in the hand or a glued contact does.
    *
-   * The same as an absent freedom. Declare it to state a held frame
-   * explicitly, for example where a derived freedom would otherwise free a
-   * turn.
+   * Declare it where the hand must keep the goal's rotation exactly. Without
+   * any freedom the rotation is only weighed against the arm's comfort, and
+   * the planner may leave a small turn where the wrist's range clamps it.
    */
   export interface IFixed {
     /** The variant's tag. */

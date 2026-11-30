@@ -23,7 +23,7 @@ import { humanForceRespond } from "./humanForceRespond";
  * action is answered from its onset, the body standing until then, as a pull
  * through grips begins only once they close (the grip, kumikata, comes before
  * kuzushi, tsukuri and kake: Kano, Kodokan Judo, Kodansha 1986). Its mechanics
- * are `HumanForceExchange`'s:
+ * are `AutoMovieMotionHumanForce`'s:
  *
  * - **resist**: the body leans away from the pull about the ankles until its
  *   centre has moved back by the moment balance's shift, over the body's own

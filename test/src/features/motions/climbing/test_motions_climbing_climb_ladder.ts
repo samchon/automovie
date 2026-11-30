@@ -1,16 +1,30 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanClimbLadder,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanLadder,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanLadder } from "../../../../../packages/motions/src/climbing/internal/HumanLadder";
-import { climbLadderBeats } from "../../../../../packages/motions/src/climbing/internal/climbLadderBeats";
-import { climbLadderContacts } from "../../../../../packages/motions/src/climbing/internal/climbLadderContacts";
+import { climbLadder } from "../../../../../packages/motions/src/climbing/internal/climbLadder";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -89,135 +103,189 @@ function materialContact(): void {
   );
 }
 
-namespace part_climb_ladder_beats {
-  /** Rounding of a few sums, seconds. */
-  const ROUNDING: number = 1e-12;
-
-  /**
-   * `climbLadderBeats` schedules a rung-ladder climb: both hands reach their
-   * first rungs in one beat, then each rung takes four beats, one limb moving
-   * up one rung at a time in the limb order; a limb's reading is the rung it
-   * holds or moves to and its minimum-jerk progress there.
-   *
-   * Scenarios, half-second beats over two rungs, the hands starting on rung 3,
-   * the order right hand, left foot, left hand, right foot:
-   *
-   * 1. The climb lasts 0.5 (2 + 2 x 4) = 5 s; the hands are on at 0.5 s; the right
-   *    hand moves 0.5 to 1 s and 2.5 to 3 s, the left foot lands its first rung
-   *    at 1.5 s.
-   * 2. Half way through its first move the right hand reads rung 4 at progress one
-   *    half, moving; at 1.2 s it holds rung 4; the left foot holds the floor,
-   *    rung 0, at 0.2 s.
-   * 3. The hands' reach runs from 0 at the start to 1 at the hands-on beat.
-   */
-  export function verify(): void {
-    const beats: climbLadderBeats.IBeats = climbLadderBeats.prepare(0.5, 2, 3, [
-      "rightHand",
-      "leftFoot",
-      "leftHand",
-      "rightFoot",
-    ]);
-    TestValidator.equals(
-      "the schedule",
-      [
-        beats.duration,
-        beats.clock.at("handsOn"),
-        beats.moves.rightHand,
-        beats.clock.at("leftFootContact1"),
-      ],
-      [
-        5,
-        0.5,
-        [
-          { n: 1, from: 0.5, to: 1 },
-          { n: 2, from: 2.5, to: 3 },
-        ],
-        1.5,
-      ],
-    );
-    const moving: climbLadderBeats.IReading = beats.level("rightHand", 0.75);
-    TestValidator.predicate(
-      "the readings",
-      moving.index === 4 &&
-        nclose(moving.u, 0.5, ROUNDING) &&
-        moving.moving &&
-        JSON.stringify(beats.level("rightHand", 1.2)) ===
-          JSON.stringify({ index: 4, u: 1, moving: false }) &&
-        beats.level("leftFoot", 0.2).index === 0 &&
-        beats.nextMove("rightHand", 1.2) === 1,
-    );
-    TestValidator.predicate(
-      "the reach",
-      nclose(beats.reaching(0), 0, ROUNDING) &&
-        nclose(beats.reaching(0.5), 1, ROUNDING),
-    );
-  }
-}
-
-namespace part_climb_ladder_contacts {
-  /**
-   * `climbLadderContacts` plants each limb on a ladder between its moves: a
-   * hand grips from the first beat (when it first takes a rung) to each move's
-   * start and from each move's end on, a foot bears on the ground until its
-   * first move and on the ladder after, every window a share of the climb.
-   *
-   * Scenarios, a 4 s climb of `ladder` with 0.5 s beats, the right hand moving
-   * from 1 to 1.5 s and the right foot from 2 to 2.5 s:
-   *
-   * 1. The right hand grips the ladder from 0.125 to 0.25 and from 0.375 to the
-   *    end.
-   * 2. The right foot bears on the ground until 0.5, on the ladder from 0.625.
-   * 3. A limb that never moves holds the whole climb, a hand from its beat.
-   */
-  export function verify(): void {
-    const windows: IAutoMovieMotionHumanContactWindow[] = climbLadderContacts(
-      {
-        leftHand: [],
-        rightHand: [{ n: 1, from: 1, to: 1.5 }],
-        leftFoot: [],
-        rightFoot: [{ n: 1, from: 2, to: 2.5 }],
+/**
+ * A planned climb of two rungs: the four-beat lateral pattern on the hang
+ * base, three limbs holding the ladder at every second.
+ *
+ * An m-average performer stands at the origin facing +Z before a fixture
+ * ladder 0.35 m ahead whose eight rungs, 0.3 m apart from 0.3 m, are bar
+ * affordances facing the climber.
+ *
+ * Scenarios:
+ *
+ * 1. The events run `handsOn`, then per beat the limb's `Release` and
+ *    `Contact` in the order right hand, right foot, left hand, left foot,
+ *    rung 1 then rung 2; `leftFootContact2` closes the climb.
+ * 2. At every second on a 20 ms grid after `handsOn`, at least three limbs
+ *    hold the ladder or the floor (three points of control).
+ * 3. The climber faces the ladder within 15 degrees and its root stays between
+ *    the rails (within the rung's 0.21 m half length) on the same grid.
+ * 4. The left foot plants on the floor until its first move and on the
+ *    ladder after; the right hand grips the ladder.
+ * 5. At the end the left toes stand on rung 2's crown in the foot's lateral
+ *    place, within 2 cm, and the right wrist lies within 12 cm of its rung.
+ */
+async function plannedClimb(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const section: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    { x: 1, y: 0, z: 0 },
+    -90,
+  );
+  const affordances: IAutoMovieAffordance[] = Array.from(
+    { length: 8 },
+    (_: unknown, k: number): IAutoMovieAffordance => ({
+      id: `rung${k + 1}`,
+      kind: "bar",
+      extent: null,
+      frame: {
+        translation: { x: 0, y: 0.3 * (k + 1), z: 0 },
+        rotation: section,
+        scale: { x: 1, y: 1, z: 1 },
       },
-      ["rightHand", "rightFoot", "leftHand", "leftFoot"],
-      0.5,
-      4,
-      "ladder",
+      aperture: 0.03,
+      length: 0.42,
+    }),
+  );
+  const frame: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0.35 },
+    rotation: AutoMovieEngineQuaternion.identity(),
+  };
+  const ladder: IAutoMovieMotionHumanProp = {
+    subject: "ladder",
+    fixed: true,
+    frame,
+    points: {},
+    affordances,
+  };
+  const placed: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbLadder.IParams> =
+    motionActionContext<IAutoMovieMotionHumanClimbLadder.IParams>(
+      body,
+      { ladder: "ladder", rungs: 2 },
+      { props: [ladder] },
     );
-    TestValidator.equals(
-      "the windows",
-      windows.map((w: IAutoMovieMotionHumanContactWindow): unknown[] => [
-        w.part,
-        w.kind,
-        w.from,
-        w.to,
-        w.support.kind,
-      ]),
-      [
-        ["rightHand", "grip", 0.125, 0.25, "prop"],
-        ["rightHand", "grip", 0.375, 1, "prop"],
-        ["rightFoot", "plant", 0, 0.5, "ground"],
-        ["rightFoot", "plant", 0.625, 1, "prop"],
-        ["leftHand", "grip", 0.125, 1, "prop"],
-        ["leftFoot", "plant", 0, 1, "ground"],
-      ],
-    );
+  // The ladder stands still, so a rung's world frame is the ladder's
+  // translation composed with the rung's own frame.
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbLadder.IParams> =
+    {
+      ...placed,
+      prop: (name: string): IAutoMovieMotionHumanPropReader => ({
+        ...placed.prop(name),
+        site: (id: string): IAutoMovieRigidTransform => {
+          const rung: IAutoMovieAffordance = affordances.find(
+            (a: IAutoMovieAffordance): boolean => a.id === id,
+          )!;
+          return {
+            position: AutoMovieEngineVector3.add(
+              frame.position,
+              rung.frame.translation,
+            ),
+            rotation: rung.frame.rotation,
+          };
+        },
+      }),
+    };
+  const plan: IAutoMovieMotionHumanClimbLadder.IPlan = climbLadder.plan(context);
+  const at = (name: string): number =>
+    plan.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)!
+      .share * plan.duration;
+
+  const order: string[] = ["handsOn"];
+  for (const n of [1, 2])
+    for (const limb of ["rightHand", "rightFoot", "leftHand", "leftFoot"])
+      order.push(`${limb}Release${n}`, `${limb}Contact${n}`);
+  const seconds: number[] = order.map(at);
+  TestValidator.predicate(
+    "the beats follow the four-beat lateral order and the last contact closes the climb",
+    seconds.every(
+      (s: number, i: number): boolean => i === 0 || s >= seconds[i - 1]!,
+    ) && nclose(at("leftFootContact2"), plan.duration, 1e-9),
+  );
+
+  const limbs: readonly IAutoMovieMotionHumanContactWindow["part"][] = [
+    "leftHand",
+    "rightHand",
+    "leftFoot",
+    "rightFoot",
+  ];
+  function holding(share: number): number {
+    return limbs.filter((part: IAutoMovieMotionHumanContactWindow["part"]) =>
+      plan.contacts.some(
+        (w: IAutoMovieMotionHumanContactWindow): boolean =>
+          w.part === part && w.from <= share && share <= w.to,
+      ),
+    ).length;
   }
+  const grid: number[] = [];
+  for (let s: number = at("handsOn"); s <= plan.duration; s += 0.02)
+    grid.push(s / plan.duration);
+  TestValidator.predicate(
+    "three limbs hold at every second after the hands are on",
+    grid.every((share: number): boolean => holding(share) >= 3),
+  );
+
+  // The ladder faces -Z with its rungs centred on x = 0, so the climber faces
+  // it at yaw 0 and is centred while the hips stay between the rails.
+  const postures = grid.map((share: number) => plan.posture(share * plan.duration));
+  TestValidator.predicate(
+    "the climber faces the ladder and stays centred between its rails",
+    postures.every(
+      (posture): boolean =>
+        Math.abs(AutoMovieEngineMath.wrapDegrees(posture.yaw)) <= 15 &&
+        Math.abs(posture.root.x) <= 0.21,
+    ),
+  );
+  const left: IAutoMovieMotionHumanContactWindow[] = plan.contacts.filter(
+    (w: IAutoMovieMotionHumanContactWindow): boolean => w.part === "leftFoot",
+  );
+  TestValidator.predicate(
+    "the left foot plants on the floor first and on the ladder after; the right hand grips the ladder",
+    left[0]?.support.kind === "ground" &&
+      left.at(-1)?.support.kind === "prop" &&
+      plan.contacts.some(
+        (w: IAutoMovieMotionHumanContactWindow): boolean =>
+          w.part === "rightHand" &&
+          w.kind === "grip" &&
+          w.support.kind === "prop",
+      ),
+  );
+
+  function joint(
+    s: number,
+    bone: "leftToes" | "rightHand" | "leftFoot",
+  ): IAutoMovieVector3 {
+    return poseBones(body, resolveHumanPosture(body, plan.posture(s))).get(
+      bone,
+    )!.worldPosition;
+  }
+  const lateral: number = joint(0, "leftFoot").x;
+  const crown: IAutoMovieVector3 = { x: lateral, y: 0.6 + 0.015, z: 0.35 };
+  const hands: number =
+    Math.round((joint(at("handsOn"), "rightHand").y - 0.3) / 0.3) + 1;
+  TestValidator.predicate(
+    "the left toes stand on rung 2's crown and the right wrist lies by its rung",
+    vclose(joint(plan.duration, "leftToes"), crown, 0.02) &&
+      AutoMovieEngineVector3.distance(joint(plan.duration, "rightHand"), {
+        x: body.rest.get("rightUpperArm")!.x,
+        y: 0.3 * (hands + 2),
+        z: 0.35,
+      }) < 0.12,
+  );
 }
 
 /**
- * `climbLadder`'s unit contract: its beats, contacts and access rails.
+ * `climbLadder`'s unit contract: its rung geometry and a planned climb.
  *
  * Its parts, each documented with its own scenarios:
  *
- * - `climb_ladder_beats`: `climbLadderBeats` schedules a rung-ladder climb:
- * - `climb_ladder_contacts`: `climbLadderContacts` plants each limb on a ladder
- *   between its moves:
+ * - `materialContact`: each ladder rung carries its own finite point and
+ *   crown.
+ * - `plannedClimb`: a planned climb of two rungs on the hang base.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Defines climb timing, rung support windows, mounted access and finite rung frame placement.
- * @evidence contracts/development/testing.md#behavioral-verification Exercises recorded ladder beats, limb support tables and posed rung and access geometry on a shared authored fixture.
- * @evidence contracts/development/testing.md#independent-expectations A 0.92 m rung center plus 0.02 m radius puts the crown at 0.94 m. A 0.28 m rung clamps reach at 0.14 m and shuffled reads retain its 30° frame.
+ * @evidence contracts/development/common.md#meaningful-documentation Defines the finite rung frames, the four-beat order, three points of control and the rung placements.
+ * @evidence contracts/development/testing.md#behavioral-verification Exercises posed rung geometry and a whole climb plan on a typed fixture ladder.
+ * @evidence contracts/development/testing.md#independent-expectations A 0.92 m rung center plus 0.02 m radius puts the crown at 0.94 m; rung 2 at 0.6 m plus its 0.015 m radius is the crown; three limbs of four hold between beats.
  */
 export async function test_motions_climbing_climb_ladder(): Promise<void> {
-  part_climb_ladder_beats.verify();
-  part_climb_ladder_contacts.verify();
   materialContact();
+  await plannedClimb();
 }

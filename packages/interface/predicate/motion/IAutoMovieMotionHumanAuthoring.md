@@ -86,6 +86,62 @@ The comment states what the entries report, the owner that reads them and the de
 
 The comment names the owner command that plans it, the plan field it reaches, the limit of one per act and the default.
 
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.IPart.limits
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the owner command that narrows the ranges, states that every fit honours them, and the default.
+
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.IPart.ends
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what the base is, gives an example, where the plan reports it, that parts naming one name the same, and the default.
+
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.IPart.contacts
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states which windows these are, gives examples, their unit, where the act puts them, and the default.
+
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.IPart.forces
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what the forces are, gives an example and its owner command, that each names its subject, their clock and bound, where the performance delivers them, and the default.
+
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.ILimit
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states the unit and axes of the ranges and that overlapping windows on one joint intersect.
+
+## @evidence contracts/development/design.md#principled-representation
+
+Ranges per joint over a window in action seconds are what a fit needs to clamp within while it fits, so a narrowing never breaks a contact after the fit.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+It reuses the limits owner's joint record and adds only the window.
+
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.ILimit.joints
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names them as the narrowed joints and their ranges.
+
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.ILimit.from
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the unit and origin.
+
+# src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.ILimit.to
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the unit and origin and the order against `from`.
+
 # src/motion/IAutoMovieMotionHumanAuthoring.ts#IAutoMovieMotionHumanAuthoring.IWeapon
 
 ## @evidence contracts/development/common.md#meaningful-documentation

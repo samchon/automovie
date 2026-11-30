@@ -118,6 +118,16 @@ export interface IAutoMovieHumanLimbGoal {
   clearExternal?: readonly IAutoMovieMotionHumanColliders.IExternal[];
 
   /**
+   * Metres added to the gap the arm keeps from the colliders in {@link clear}
+   * and {@link clearExternal} (a partner kept at arm's length, a hot stove), a
+   * distance, unlike {@link clearanceOn}, which carries collider frames:
+   * every shape among them is read grown by it, so the planner's own gap holds
+   * this much farther out. It adds nothing to the gap from the arm's own trunk
+   * or to the shapes the hand rests on. None when absent.
+   */
+  clearance?: number;
+
+  /**
    * Another body's colliders, placed in the world, the goal lays the hand on
    * (the partner's segment a palm rests on): the forearm keeps clear of them as
    * of `clear`, except that near the wrist it asks no more room than the goal
@@ -167,16 +177,19 @@ export interface IAutoMovieHumanLimbGoal {
    * axis, so the limb turns about the line through its contact. The contact
    * then stays on the site, unless the kind also lets it move (a bar's
    * `slide`, a ball's `round`, a wheel's rim), and {@link limits} along that
-   * axis keep their
-   * places too. Requires {@link rotation}: without one there is no turn to
-   * free, and the field is ignored. The whole rotation is held when absent,
-   * the same as `fixed`.
+   * axis keep their places too. Requires {@link rotation}: without one there
+   * is no turn to free, and the field is ignored.
    *
-   * The arm planner and the limb fit remove the free turn from the limb's
-   * turn off {@link rotation} before they judge it. They hold every other
-   * turn to the planner's tolerance, the angle a joint is resolved to. They
-   * refuse a held frame they cannot meet, as they do without a freedom.
-   * A bounded freedom is held at its bound, as a joint range is.
+   * Declaring it also makes the hold exact. The arm planner and the limb fit
+   * remove the free turn from the limb's turn off {@link rotation}, then hold
+   * every other turn to the planner's tolerance, the angle a joint is
+   * resolved to, and refuse a waypoint they cannot meet so. Declare `fixed`
+   * for a contact that must keep the whole of {@link rotation} exactly (a
+   * tool clamped in the hand). When absent, {@link rotation} is a strong
+   * preference rather than a hold: the planner weighs the hand's turn off it
+   * against the arm's comfort and may leave a small turn where the wrist's
+   * range clamps it. A bounded freedom is held at its bound, as a joint
+   * range is.
    * A freedom frees only what its kind names. It never loosens the
    * clearance or a joint's range.
    *

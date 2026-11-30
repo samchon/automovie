@@ -192,7 +192,7 @@ A place is named, not measured: the frame owner places it from the body's propor
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-It holds the place's name and an optional side.
+It holds the place's name and optionally its side, its limb and the direction of its normal.
 
 # src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.IPlace.type
 
@@ -204,13 +204,23 @@ The literal discriminant of the place variant.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The place, one of `IAutoMovieMotionHumanTarget.Name`.
+The place: a default place before the body read in the entry floor frame, or one of the performer's own-body places (`carry`, `hang`, `clasp`, `behindHead`, `chinOnFists`, `aboveKnee`) read on the posture so far, each with the frame its comment states. The body-relative hand places offset by the body's own hand breadth or hand length, so a law names the place and computes no palm offset; `aboveKnee` cites its source for the brace point.
 
 # src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.IPlace.side
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The side a place by one arm is taken on; the place's own or the midline when absent.
+The side a place by one limb is taken on; the place's own or the midline when absent, and required by every own-body place.
+
+# src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.IPlace.normal
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The direction a body place's +Y takes, the skin's outward normal or world up at the same origin, read only by `aboveKnee`; the skin normal when absent.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A palm pressing straight down and a palm laid along the skin share one brace point, so the direction is a closed choice on the place rather than a second place.
 
 # src/motion/IAutoMovieMotionFrameTarget.ts#IAutoMovieMotionFrameTarget.ISurface
 

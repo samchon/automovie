@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
+import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { motionHumanContact } from "../../compose/internal/motionHumanContact";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { catchObject } from "./catchObject";
@@ -31,11 +32,19 @@ import { catchObject } from "./catchObject";
  * provisional planning horizon, so a long pass is caught after the thrower's
  * action has ended. Final flight admission checks that the launch survives and
  * its frame matches the grip.
+ *
+ * A receiver calls for the ball with a raised hand and watches it come; the
+ * catch breaks off either at any point as the ball arrives (`accepts`), the
+ * raised hand already the target the passer aims at, at the reaction blend.
  */
 export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
   ...catchObject,
   name: "stageCatch",
   family: catchObject.name,
+  accepts: AutoMovieMotionHumanInterrupt.table({
+    gesture: ["anytime", "quick"],
+    look: ["anytime", "quick"],
+  }),
   catches: (
     params: IAutoMovieMotionHumanCatchObject.IStageParams,
   ): IAutoMovieMotionHumanActionLaw.ICatch => caught(params),
@@ -110,8 +119,9 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
       // The flight as the catch takes it: its declared hands (`catches`),
       // which this plan places, are no obstacle on the way, as the admitted
       // capture's are not.
-      const reading: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
-        reader.flightApproach?.(at, previous);
+      const reading:
+        | IAutoMovieMotionHumanPropReader.IFlightApproach
+        | undefined = reader.flightApproach?.(at, previous);
       approach = reading;
       if (reading === undefined || reading.launch !== launch)
         throw new AutoMovieMotionHumanRefusal({
@@ -168,8 +178,7 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
     const placedAt: number = context.start + contact;
     const approached:
       | IAutoMovieMotionHumanPropReader.IFlightApproach
-      | undefined =
-      approach ?? reader.flightApproach?.(placedAt, placedAt);
+      | undefined = approach ?? reader.flightApproach?.(placedAt, placedAt);
     if (
       (approached === undefined
         ? reader.launchAt?.(placedAt)

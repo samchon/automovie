@@ -12,8 +12,8 @@ import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
  * A law declares its skill-dependent quantities as cited ranges (`IRange`) and
  * its discipline's measured differences (`IDiscipline`);
  * `AutoMovieMotionHumanVariation` reads them through the records `IQuantity`,
- * `ISubmovements`, `ICoordination`, `IAccuracy` and `IAnticipation`, and each
- * read reports an `IUse`.
+ * `ISubmovements`, `ICoordination`, `IAccuracy`, `IAnticipation` and
+ * `IReaction`, and each read reports an `IUse`.
  *
  * The seeded offset of a symbolic slot is how one performance of an action
  * differs from the next.
@@ -243,6 +243,30 @@ export namespace IAutoMovieMotionHumanVariation {
      * cross-correlation of their angles, Vereijken et al. 1992).
      */
     coupling?: IRange;
+
+    /**
+     * A simple reaction time for each sense a stimulus is perceived by,
+     * seconds: from a stimulus the performer waits for to the onset of its
+     * answer. Each absent band keeps the generic one.
+     */
+    reaction?: IReactions;
+  }
+
+  /**
+   * A simple reaction's band for each sense a stimulus is perceived by. In
+   * each band, `scatter` is the occurrence's coefficient of variation and
+   * `style` the share of that variance that differs between people rather
+   * than between one person's trials.
+   */
+  export interface IReactions {
+    /** A stimulus seen: a light, a partner's move. */
+    seen?: IRange;
+
+    /** A stimulus heard: a word of command, a shot, a drum. */
+    heard?: IRange;
+
+    /** A stimulus felt on the skin: a tap, a push felt through the hands. */
+    touch?: IRange;
   }
 
   /**
@@ -256,6 +280,14 @@ export namespace IAutoMovieMotionHumanVariation {
 
     /** The skill the range is read at; the performer's when absent. */
     skill?: IAutoMovieMotionHumanSkill;
+
+    /**
+     * Which repeat of the quantity within the occurrence, a whole number from
+     * 0: the cycle of a repeated stroke. Each repeat takes its own instance
+     * draw, while the performer's style draw stays the same in every repeat;
+     * 0 when absent.
+     */
+    repeat?: number;
   }
 
   /** A quantity as read, with its report entry. */
@@ -467,6 +499,50 @@ export namespace IAutoMovieMotionHumanVariation {
 
     /** How long the gaze rests on the target before the movement, seconds. */
     gaze: number;
+
+    /** The ranges read, as report entries. */
+    uses: readonly IUse[];
+  }
+
+  /** What a reaction time is read for. */
+  export interface IReaction {
+    /**
+     * The sense the stimulus is perceived by, which selects its band in
+     * `IMechanisms.reaction`; `seen` when absent.
+     */
+    sense?: keyof IReactions;
+
+    /**
+     * The name of what the performer waits for: the partner's instant, cue or
+     * goal the reaction answers. It keys the instance draw, so two owners
+     * waiting on different stimuli in one act draw apart; the band's own key
+     * when absent. The performer's style draw stays keyed by the band.
+     */
+    stimulus?: string;
+
+    /**
+     * Which reaction to the same stimulus within the occurrence, a whole
+     * number from 0: the second of two commands a law waits on. Each takes
+     * its own instance draw, while the performer's style draw stays the same
+     * in every one; 0 when absent.
+     */
+    repeat?: number;
+
+    /** The discipline; the context's when absent. */
+    discipline?: IDiscipline;
+
+    /** The skill; the performer's when absent. */
+    skill?: IAutoMovieMotionHumanSkill;
+  }
+
+  /** A reaction time drawn for a performer and occurrence. */
+  export interface IReacted {
+    /**
+     * The time from the stimulus to the answer's onset, seconds; positive,
+     * the same for the same seed. A response faster than about 0.1 s is an
+     * anticipation of the stimulus, not a reaction to it.
+     */
+    seconds: number;
 
     /** The ranges read, as report entries. */
     uses: readonly IUse[];

@@ -1,6 +1,7 @@
 import { AutoMovieEngineHumanoidRestFrame, AutoMovieEngineTransform, AutoMovieEngineVector3, AutoMovieEngineMotionPlanting, AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieJointPose,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -8,20 +9,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { HumanArmObstacleBones } from "../../posture/internal/HumanArmObstacleBones";
+import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * An arm chain on a posture's trunk, or null when the rig has no such chain.
  * Parameter body: The body.
- * Parameter posture: The root and the heading; an absent pitch or roll is 0.
+ * Parameter posture: The root, the heading and the joints that bend the trunk;
+ * an absent pitch or roll is 0, absent joints the rig's rest.
  * Parameter side: The arm.
  * Parameter source: The bilateral source prepare made for this body and posture,
  * when both arms are prepared together.
- * Returns: The chain with the trunk's shapes posed.
+ * Returns: The chain, its pose's colliders placed on first use.
  */
 export function motionHumanBendChain(
   body: IAutoMovieMotionHumanBody,
@@ -32,18 +34,7 @@ export function motionHumanBendChain(
   const shared: motionHumanBendChain.IPrepared | undefined = source;
   const axes: ReturnType<typeof AutoMovieEngineKinematics.skeletonJointAxes> =
     body.poseResolution.jointAxes;
-  const pose: IAutoMoviePose = shared?.pose ?? {
-    skeleton: body.skeleton.id,
-    root: AutoMovieEngineTransform.of(
-      posture.root,
-      humanPostureHeading({
-        yaw: posture.yaw,
-        pitch: posture.pitch ?? 0,
-        roll: posture.roll ?? 0,
-      }),
-    ),
-    joints: [],
-  };
+  const pose: IAutoMoviePose = shared?.pose ?? trunkPose(body, posture);
   const resolution: ReturnType<typeof prepareHumanPoseResolution> =
     shared?.resolution ?? prepareHumanPoseResolution();
   if (shared !== undefined) shared.resolution = resolution;
@@ -65,13 +56,8 @@ export function motionHumanBendChain(
       body.poseResolution,
     );
     if (prepared === null) return null;
-    const shapes: IAutoMovieMotionHumanColliders.IPlaced[] =
-      shared?.shapes ??
-      HumanArmClearance.trunk(
-        body,
-        poseBones(body, pose, resolution(), HumanArmObstacleBones.TRUNK),
-      );
-    if (shared !== undefined) shared.shapes = shapes;
+    let profile: readonly IAutoMovieMotionHumanColliders.IPlaced[] | undefined =
+      shared?.profile;
     return {
       prepared,
       shoulder: prepared.upper.worldPosition,
@@ -79,7 +65,19 @@ export function motionHumanBendChain(
         AutoMovieEngineVector3.length(prepared.lowerOffset) +
         AutoMovieEngineVector3.length(prepared.effectorOffset),
       axes,
-      shapes: shared === undefined ? shapes : copyShapes(shapes),
+      hand: pose.joints.find(
+        (joint: IAutoMovieJointPose): boolean => joint.bone === `${side}Hand`,
+      ) ?? {
+        bone: `${side}Hand`,
+        flexion: null,
+        abduction: null,
+        twist: null,
+      },
+      profile: (): readonly IAutoMovieMotionHumanColliders.IPlaced[] => {
+        profile ??= HumanColliders.placed(body, poseBones(body, pose));
+        if (shared !== undefined) shared.profile = profile;
+        return profile;
+      },
     };
   } finally {
     if (shared !== undefined) {
@@ -92,18 +90,18 @@ export function motionHumanBendChain(
 /*
  * An arm chain prepared on a posture's trunk for the elbow search of
  * `AutoMovieMotionHumanBend`: the engine's two-bone preparation, the shoulder,
- * the arm's span, the rig's clinical axes and the trunk's posed colliders the
- * forearm must clear.
+ * the arm's span, the rig's clinical axes and the pose's placed colliders the
+ * arm must clear.
  */
 export namespace motionHumanBendChain {
   /*
    * One trunk both arm chains are prepared on in one synchronous bilateral
    * preparation: the trunk pose, the workspace its forward kinematics runs in
-   * and the trunk's colliders placed by the first side.
+   * and the pose's colliders placed by the first side that reads them.
    */
   export interface IPrepared {
     /*
-     * The trunk pose, the posture's root and heading with no joint.
+     * The trunk pose: the posture's root, heading and joints.
      */
     readonly pose: IAutoMoviePose;
 
@@ -118,10 +116,11 @@ export namespace motionHumanBendChain {
     readonly sides: Set<AutoMovieHumanSide>;
 
     /*
-     * The trunk's placed colliders, world metres, from the first side; each
-     * chain receives a copy.
+     * The pose's collider segments placed in profile order, from the first
+     * side that reads them; both sides read the same placement, which none
+     * of them changes.
      */
-    shapes?: IAutoMovieMotionHumanColliders.IPlaced[];
+    profile?: readonly IAutoMovieMotionHumanColliders.IPlaced[];
   }
 
   /*
@@ -149,16 +148,25 @@ export namespace motionHumanBendChain {
     axes: ReturnType<typeof AutoMovieEngineKinematics.skeletonJointAxes>;
 
     /*
-     * The trunk's placed colliders, world metres.
+     * The hand's joint as the chain's pose holds it, the effector's current
+     * articulation the fit's distal twist starts from
+     * (`AutoMovieEngineMotionChainTwist.split`); null angles where the pose
+     * leaves it at rest.
      */
-    shapes: IAutoMovieMotionHumanColliders.IPlaced[];
+    hand: IAutoMovieJointPose;
+
+    /*
+     * Every collider segment of the chain's pose placed, in profile order,
+     * the arm's own at the pose's joints: the placement the tangle audit
+     * reads, placed once on first use.
+     */
+    profile(): readonly IAutoMovieMotionHumanColliders.IPlaced[];
   }
 
   /*
-   * The source both arms of one trunk are prepared on: the posture's root and
-   * heading as a pose with no joint, and a workspace for its forward
-   * kinematics. The caller passes it to `of` for each side, on the same body
-   * and posture.
+   * The source both arms of one trunk are prepared on: the posture's trunk as
+   * a pose (`trunkPose`), and a workspace for its forward kinematics. The
+   * caller passes it to `of` for each side, on the same body and posture.
    */
   export function prepare(
     body: IAutoMovieMotionHumanBody,
@@ -166,18 +174,7 @@ export namespace motionHumanBendChain {
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
   ): IPrepared {
     return {
-      pose: {
-        skeleton: body.skeleton.id,
-        root: AutoMovieEngineTransform.of(
-          { x: posture.root.x, y: posture.root.y, z: posture.root.z },
-          humanPostureHeading({
-            yaw: posture.yaw,
-            pitch: posture.pitch ?? 0,
-            roll: posture.roll ?? 0,
-          }),
-        ),
-        joints: [],
-      },
+      pose: trunkPose(body, posture),
       resolution: prepareHumanPoseResolution(resolution),
       sides: new Set(),
     };
@@ -185,27 +182,33 @@ export namespace motionHumanBendChain {
 }
 
 /*
- * Keep the source's placement independent of every returned chain's mutation.
+ * The trunk an arm chain stands on: the posture's root and heading, and the
+ * joints it sets resolved as the arm's fit resolves them (`resolveHumanPosture`
+ * with no limb goal), so the shoulder the search reads and the trunk it clears
+ * are the fitted posture's. A posture that sets no joints stands the trunk at
+ * the rig's rest.
  */
-function copyShapes(
-  shapes: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-): IAutoMovieMotionHumanColliders.IPlaced[] {
-  return shapes.map(copyShape);
-}
-
-/*
- * One fresh outward collider frame; only the original immutable shape geometry
- * is shared.
- */
-function copyShape(
-  shape: IAutoMovieMotionHumanColliders.IPlaced,
-): IAutoMovieMotionHumanColliders.IPlaced {
+function trunkPose(
+  body: IAutoMovieMotionHumanBody,
+  posture: IAutoMovieMotionHumanBend.ISolve["posture"],
+): IAutoMoviePose {
+  const pitch: number = posture.pitch ?? 0;
+  const roll: number = posture.roll ?? 0;
+  if (posture.joints !== undefined)
+    return resolveHumanPosture(body, {
+      root: { ...posture.root },
+      yaw: posture.yaw,
+      pitch,
+      roll,
+      joints: posture.joints,
+      limbs: {},
+    });
   return {
-    bone: shape.bone,
-    pose: {
-      position: { ...shape.pose.position },
-      rotation: { ...shape.pose.rotation },
-    },
-    shapes: shape.shapes,
+    skeleton: body.skeleton.id,
+    root: AutoMovieEngineTransform.of(
+      { ...posture.root },
+      humanPostureHeading({ yaw: posture.yaw, pitch, roll }),
+    ),
+    joints: [],
   };
 }

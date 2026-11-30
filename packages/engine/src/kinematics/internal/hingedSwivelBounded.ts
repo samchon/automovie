@@ -18,6 +18,17 @@ export namespace hingedSwivelBounded {
     overshoot: number;
 
     /*
+     * A certified lower bound of the overshoot, known without reading it.
+     */
+    floor?: number;
+
+    /*
+     * Whether the overshoot is above 0, agreeing with it, where that is
+     * cheaper to learn than the overshoot (`hingedSwivelAhead.legal`).
+     */
+    positive?: () => boolean;
+
+    /*
      * The deviation, or its lower bound when `exact` is given.
      */
     deviation: number;
@@ -165,7 +176,7 @@ export namespace hingedSwivelBounded {
         return (branch.steps[step] ??= branch.probe(step * STEP));
       }
       function note(candidate: T): void {
-        if (candidate.overshoot === 0)
+        if (hingedSwivelAhead.legal(candidate))
           best = Math.min(best, key(hingedSwivelAhead.exact(candidate)));
       }
 
@@ -173,7 +184,7 @@ export namespace hingedSwivelBounded {
       // when that step's bound already exceeds its exact deviation.
       function dominates(candidate: T, k: number): boolean {
         return (
-          candidate.overshoot === 0 &&
+          hingedSwivelAhead.legal(candidate) &&
           key(at(k)) > key(hingedSwivelAhead.exact(candidate))
         );
       }
@@ -229,7 +240,7 @@ export namespace hingedSwivelBounded {
     if (
       incumbent !== undefined &&
       (chosen === null ||
-        chosen.overshoot !== 0 ||
+        !hingedSwivelAhead.legal(chosen) ||
         key(hingedSwivelAhead.exact(chosen)) > incumbent)
     )
       return sweep({

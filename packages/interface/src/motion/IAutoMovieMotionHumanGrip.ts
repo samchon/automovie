@@ -2,7 +2,6 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
-import type { IAutoMovieHumanDigitGoal } from "./IAutoMovieHumanDigitGoal";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
@@ -48,13 +47,21 @@ export namespace IAutoMovieMotionHumanGrip {
   export interface IOn<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
-    /** The site gripped, on a prop or on a performer (a partner's hand). */
+    /**
+     * The site gripped: a prop's affordance (`entity` the prop, `site` the
+     * affordance id), a partner's touch site (`entity` the partner, `site` a
+     * body region such as `rightPalm`), or one of the performer's own regions
+     * (`entity` absent).
+     */
     target: IAutoMovieMotionFrameTarget.ISite;
     /** The hand. */
     side: AutoMovieHumanSide;
-    /** The grip kind; the affordance's own when absent. */
+    /** The grip kind; the affordance's own when absent, `power` on a body. */
     grip?: AutoMovieGripKind;
-    /** Where along a grip band the hand takes it, a share 0..1; the band's middle when absent. */
+    /**
+     * Where along a round affordance's declared length the hand takes it, a
+     * share from 0 (its −X end) to 1 (its +X end); the middle when absent.
+     */
     along?: number;
     /** The later use the grasp must also hold in; none when absent. */
     use?: IAutoMovieMotionHumanGraspUse.IUse;
@@ -62,14 +69,36 @@ export namespace IAutoMovieMotionHumanGrip {
     from?: Instant;
     /** The instant the digits close on the site. */
     at: Instant;
-    /** Stages after the closure, moving the held site; none when absent. */
+    /**
+     * Stages after the closure, moving the held prop: a goal stage whose
+     * effector is the gripped prop (`{ type: "held", prop }`) places that
+     * prop's point, and the hand follows it rigidly; none when absent.
+     */
     stages?: readonly IAutoMovieMotionHumanReach.Stage<Instant>[];
     /** The instant the hand opens; the hold continues past the action when absent. */
     release?: Instant;
-    /** Whether the closure takes custody of a prop; `true` for a prop site. */
+    /**
+     * The instant the arm is back at its entry angles after the release; it
+     * stays where the hand let go when absent. Only with `release`.
+     */
+    back?: Instant;
+    /**
+     * Whether the closure takes custody of the prop, so it travels with the
+     * hand past the action. Absent, a prop site gripped with no `release` is
+     * taken and any other grip is not. Never with `release` or a body site:
+     * a taken prop leaves the hand only through `AutoMovieMotionHumanCustody`.
+     */
     take?: boolean;
     /** The elbow's bend; the entry's side when absent. */
     elbow?: IAutoMovieMotionHumanReach.Elbow;
+    /**
+     * What the closed hand may move freely on the site, in the closed hand's
+     * frame, when the author states it (a hand sliding along a shaft, a rein
+     * or a rope); the affordance's own (`AutoMovieMotionHumanGrip.freedom`)
+     * when absent. A `path` freedom is resolved to the cylinder of the curve
+     * at every second the hand's goal is written.
+     */
+    freedom?: IAutoMovieMotionContactFreedom;
   }
 
   /** A grip resolved at a second. */
@@ -94,17 +123,35 @@ export namespace IAutoMovieMotionHumanGrip {
     axis: IAutoMovieVector3;
   }
 
-  /** A grip resolved at a second. */
+  /** A grip resolved at a second (`AutoMovieMotionHumanGrip.at`). */
   export interface IHeld {
-    /** The arm's goal: the grip socket, the hand's rotation, the contact and its freedom. */
+    /**
+     * The arm's goal: the wrist where the grip socket lies on the affordance,
+     * the hand's world rotation, the contact on the grasped part in the hand's
+     * rest frame, and the freedom the affordance leaves
+     * (`AutoMovieMotionHumanGrip.freedom`). Give it to the arm as it is.
+     */
     goal: IAutoMovieHumanLimbGoal;
-    /** The digits' closure on the part, solved against its solid. */
-    digits: readonly IAutoMovieHumanDigitGoal[];
-    /** How wide the hand opens on the way, metres. */
+    /**
+     * The digits closed on the part at that grasp: the whole hand's angles to
+     * write on the hand's channel, clinical degrees, and each closing digit's
+     * end gap to the part, metres. Every gap is at least 0. A negative gap
+     * would mean the hand cannot take the grasp, and the grip is refused
+     * instead of returned.
+     */
+    closure: ICloseResult;
+    /** How wide the hand opens on the way, metres: the grasped width. */
     aperture: number;
-    /** The closed hand's bar line, for a bar or handle; none for other grips. */
+    /**
+     * The line the closed hand lays across its palm, for a bar or a handle
+     * held round its axis; none for any other grip.
+     */
     line?: ILine;
-    /** The discrete alternatives where one grip cannot hold; none when the grip is the only one. */
+    /**
+     * Discrete alternatives where one grip cannot hold (a pinch or a palm, an
+     * overhand or an underhand), as a goal family; none when the grip asked
+     * is the only one.
+     */
     candidates?: IAutoMovieHumanLimbGoal.IFamily;
   }
 

@@ -27,6 +27,14 @@ import { refuseCourse } from "./refuseCourse";
  * most 0.5, so the rule's error, of order `0.5^20 / 20!`, is far below a
  * double's precision: the result is the Fresnel integral of the clothoid (DLMF
  * 7.2) to rounding.
+ *
+ * A Bloss easement runs its curvature on `3t² − 2t³` of its share instead, so
+ * its rate is continuous and 0 at both ends. Its heading is the closed-form
+ * integral `κa s + Δκ L (t³ − t⁴ / 2)`, a quartic in `s`, and it is placed by
+ * the same pieces and quadrature, whose integrand stays entire. A transition's
+ * two halves are the two halves of one Bloss easement over the whole
+ * transition, each knowing its offset in it, so the rate is continuous at the
+ * join too.
  */
 export namespace motionCoursePath {
   /* The shape a row lays. */
@@ -63,6 +71,20 @@ export namespace motionCoursePath {
 
     /* Whether `transition` inserted it, else an explicit clothoid leg. */
     inserted: boolean;
+
+    /* The Bloss easement it is part of; a linear clothoid when absent. */
+    bloss?: IBloss;
+  }
+
+  /*
+   * A Bloss easement a row lies on: the whole easement's ground length, the
+   * row's offset in it and its whole curvature change. The row's `start` is the
+   * curvature at its own start.
+   */
+  export interface IBloss {
+    full: number;
+    offset: number;
+    change: number;
   }
 
   /* A clothoid piece's start: ground covered in the row, place and travel angle. */
@@ -127,13 +149,18 @@ export namespace motionCoursePath {
     after: number;
   }
 
-  /* A place on the path, the heading faced and the curvature there. */
+  /*
+   * A place on the path, the heading faced, the curvature there, its rate per
+   * metre of ground and that rate's own rate.
+   */
   export interface IPose {
     x: number;
     y: number;
     z: number;
     heading: number;
     curvature: number;
+    rate: number;
+    second: number;
   }
 
   /* The laid path. */
@@ -206,6 +233,7 @@ export namespace motionCoursePath {
         "give the transition's length in metres, or leave it out",
       );
     const half: number = (transition ?? 0) / 2;
+    const bloss: boolean = course.easement === "bloss";
     const steps: boolean[] = measures.map(
       (measure: IMeasure, index: number): boolean =>
         index > 0 && measures[index - 1]!.end !== measure.start,
@@ -259,9 +287,29 @@ export namespace motionCoursePath {
           leg.kind === "clothoid"
             ? (measure.end - measure.start) / measure.run
             : 0;
+        const own: IBloss | undefined =
+          leg.kind === "clothoid" && leg.easement === "bloss"
+            ? {
+                full: measure.run,
+                offset: 0,
+                change: measure.end - measure.start,
+              }
+            : undefined;
         const coreEnd: number =
           leg.kind === "clothoid"
-            ? measure.start + rate * coreRun
+            ? own === undefined
+              ? measure.start + rate * coreRun
+              : curvatureAt(
+                  {
+                    type: "clothoid",
+                    start: measure.start,
+                    rate,
+                    pieces: [],
+                    inserted: false,
+                    bloss: own,
+                  },
+                  coreRun,
+                )
             : measure.end;
         if (inward > 0) {
           const middle: number = (measures[index - 1]!.end + measure.start) / 2;
@@ -271,6 +319,15 @@ export namespace motionCoursePath {
             rate: (measure.start - middle) / inward,
             pieces: [],
             inserted: true,
+            ...(bloss
+              ? {
+                  bloss: {
+                    full: 2 * half,
+                    offset: half,
+                    change: measure.start - measures[index - 1]!.end,
+                  },
+                }
+              : {}),
           });
         }
         if (coreRun > 0 || (inward === 0 && outward === 0))
@@ -295,6 +352,7 @@ export namespace motionCoursePath {
                     rate,
                     pieces: [],
                     inserted: false,
+                    ...(own === undefined ? {} : { bloss: own }),
                   },
           );
         if (outward > 0) {
@@ -305,6 +363,15 @@ export namespace motionCoursePath {
             rate: (middle - coreEnd) / outward,
             pieces: [],
             inserted: true,
+            ...(bloss
+              ? {
+                  bloss: {
+                    full: 2 * half,
+                    offset: 0,
+                    change: measures[index + 1]!.start - coreEnd,
+                  },
+                }
+              : {}),
           });
         }
         legs.push({ leg, from: legFrom, span: cursor.length - legFrom });
@@ -337,6 +404,8 @@ export namespace motionCoursePath {
         z: row.z + ground * Math.cos(h),
         heading: row.heading,
         curvature: 0,
+        rate: 0,
+        second: 0,
       };
     if (shape.type === "turn") {
       // Forward is (sin h, cos h) on (X, Z) and left is (cos h, -sin h); the centre lies a radius to the turning side of the way the root travels.
@@ -350,6 +419,8 @@ export namespace motionCoursePath {
         z: cz + side * shape.radius * Math.sin(h + swept),
         heading: row.heading + swept / DEGREE,
         curvature: side / shape.radius,
+        rate: 0,
+        second: 0,
       };
     }
 
@@ -369,8 +440,60 @@ export namespace motionCoursePath {
       y: height,
       z: end.z,
       heading: row.heading + (end.angle - h) / DEGREE,
-      curvature: shape.start + shape.rate * ground,
+      curvature: curvatureAt(shape, ground),
+      rate: rateAt(shape, ground),
+      second: secondAt(shape, ground),
     };
+  }
+
+  /*
+   * A clothoid or Bloss row's curvature at a ground distance into it.
+   */
+  export function curvatureAt(shape: IClothoidShape, ground: number): number {
+    const bloss: IBloss | undefined = shape.bloss;
+    if (bloss === undefined) return shape.start + shape.rate * ground;
+    return (
+      shape.start +
+      bloss.change *
+        (smooth((bloss.offset + ground) / bloss.full) -
+          smooth(bloss.offset / bloss.full))
+    );
+  }
+
+  /*
+   * A clothoid or Bloss row's curvature rate per metre of ground at a ground
+   * distance into it: constant on a clothoid, `Δκ / L · 6t(1 − t)` on Bloss.
+   */
+  export function rateAt(shape: IClothoidShape, ground: number): number {
+    const bloss: IBloss | undefined = shape.bloss;
+    if (bloss === undefined) return shape.rate;
+    const share: number = (bloss.offset + ground) / bloss.full;
+    return (bloss.change / bloss.full) * 6 * share * (1 - share);
+  }
+
+  /*
+   * The rate of a clothoid or Bloss row's curvature rate per metre of ground:
+   * 0 on a clothoid, `Δκ / L² · 6(1 − 2t)` on Bloss.
+   */
+  export function secondAt(shape: IClothoidShape, ground: number): number {
+    const bloss: IBloss | undefined = shape.bloss;
+    if (bloss === undefined) return 0;
+    const share: number = (bloss.offset + ground) / bloss.full;
+    return (bloss.change / (bloss.full * bloss.full)) * 6 * (1 - 2 * share);
+  }
+
+  /*
+   * A row's greatest curvature rate in magnitude, signed: a clothoid's
+   * constant, or a Bloss row's at the share nearest the easement's middle.
+   */
+  export function steepestRate(shape: IClothoidShape, run: number): number {
+    const bloss: IBloss | undefined = shape.bloss;
+    if (bloss === undefined) return shape.rate;
+    const middle: number = Math.min(
+      run,
+      Math.max(0, bloss.full / 2 - bloss.offset),
+    );
+    return rateAt(shape, middle);
   }
 
   /* A leg's run and its end curvatures. */
@@ -464,8 +587,32 @@ export namespace motionCoursePath {
   }
 
   /*
-   * The place and travel angle at `ground` along a clothoid, from a piece's
-   * start: `θ(u) = h + κ0 u + c u^2 / 2`, `(x, z) += ∫ (sin θ, cos θ) du`.
+   * The travel angle at a ground distance into a clothoid or Bloss row,
+   * radians, from its start angle `h`: `h + κ0 u + c u² / 2` on a clothoid,
+   * and on Bloss `h + κ0 u + Δκ (L (B(t1) − B(t0)) − b(t0) u)` with
+   * `b = 3t² − 2t³`, `B = t³ − t⁴ / 2` its integral, `t0` the row's offset
+   * share and `t1` the share at `u`.
+   */
+  function angleAt(shape: IClothoidShape, h: number, ground: number): number {
+    const bloss: IBloss | undefined = shape.bloss;
+    // The clothoid keeps its original sum order, so a course without Bloss
+    // easements places its rows to the same bits as before they existed.
+    if (bloss === undefined)
+      return h + shape.start * ground + (shape.rate * ground * ground) / 2;
+    const from: number = bloss.offset / bloss.full;
+    const to: number = (bloss.offset + ground) / bloss.full;
+    return (
+      h +
+      (shape.start * ground +
+        bloss.change *
+          (bloss.full * (integral(to) - integral(from)) -
+            smooth(from) * ground))
+    );
+  }
+
+  /*
+   * The place and travel angle at `ground` along a clothoid or Bloss row, from
+   * a piece's start: `(x, z) += ∫ (sin θ, cos θ) du`.
    */
   function integrate(
     shape: IClothoidShape,
@@ -478,8 +625,7 @@ export namespace motionCoursePath {
     let x: number = 0;
     let z: number = 0;
     for (const [node, weight] of GAUSS_LEGENDRE_10) {
-      const u: number = middle + half * node;
-      const angle: number = h + shape.start * u + (shape.rate * u * u) / 2;
+      const angle: number = angleAt(shape, h, middle + half * node);
       x += weight * Math.sin(angle);
       z += weight * Math.cos(angle);
     }
@@ -487,7 +633,7 @@ export namespace motionCoursePath {
       ground,
       x: piece.x + x * half,
       z: piece.z + z * half,
-      angle: h + shape.start * ground + (shape.rate * ground * ground) / 2,
+      angle: angleAt(shape, h, ground),
     };
   }
 
@@ -514,6 +660,21 @@ export namespace motionCoursePath {
 
 /* Radians per degree. */
 const DEGREE: number = Math.PI / 180;
+
+/*
+ * Bloss's curvature share at a share of the easement, `3t² − 2t³`: 0 and 1 at
+ * the ends with zero slope there.
+ */
+function smooth(share: number): number {
+  return share * share * (3 - 2 * share);
+}
+
+/*
+ * The integral of `smooth` from 0, `t³ − t⁴ / 2`.
+ */
+function integral(share: number): number {
+  return share * share * share * (1 - share / 2);
+}
 
 /*
  * Ten-point Gauss-Legendre nodes on [-1, 1] and weights (Abramowitz and

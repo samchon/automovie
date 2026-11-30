@@ -256,7 +256,13 @@ export namespace AutoMovieArchetypeEquineGait {
    * ms positive diagonal advanced placement over a stride near one second
    * (Weishaupt et al. 2009 and Holmström et al. 1994, as Clayton and Hobbs 2019
    * report them); piaffe lands the diagonals together, the limb phase 0.5 of
-   * the Olympic horses in Clayton 1997.
+   * the Olympic horses in Clayton 1997. The rein-back, explicit-only and the
+   * table's backward gait, lands each diagonal pair together, the rearward
+   * two-beat without suspension of the FEI Dressage Judging Manual (2024), on
+   * the walk's clock rows and carriage: provisional, as no measured rein-back
+   * clock was found. Nine horses walking backward in hand (Jobst, Zsoldos and
+   * Licka, Vet J 306:106202, 2024) placed their hooves wider of the midline and
+   * moved the trunk through a larger vertical range than walking forward.
    */
   export const TABLE: AutoMovieArchetypeQuadrupedGait.ITable = createTable();
 
@@ -397,7 +403,8 @@ export namespace AutoMovieArchetypeEquineGait {
     return {
       limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
       order: GAITS,
-      explicit: ["passage", "piaffe"],
+      explicit: ["passage", "piaffe", "reinBack"],
+      backward: "reinBack",
       collected: { passage: "trot", piaffe: "trot" },
       gaits: {
         walk: gathered("walk", "support"),
@@ -411,6 +418,7 @@ export namespace AutoMovieArchetypeEquineGait {
           rightHind: 0.97,
         }),
         piaffe: collected(PHASES.trot),
+        reinBack: { ...gathered("walk", "support"), phases: PHASES.trot },
       },
       reference: REFERENCE,
       hysteresis: HYSTERESIS,

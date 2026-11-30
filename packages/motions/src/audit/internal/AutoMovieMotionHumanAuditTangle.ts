@@ -270,8 +270,20 @@ export namespace AutoMovieMotionHumanAuditTangle {
    * entry. A list of this read's own when absent.
    * Parameter exceeded: A monotone predicate for an optional lower-bound decision.
    * When absent every part is scored for the maximum.
+   * Parameter among: Which of the arm's segments are read, against which of the
+   * body's, and the depth past the reference each probe is allowed
+   * (`IAmong`); every segment of the arm against the rest of the body, with
+   * none allowed, when absent.
    * Returns: Degrees; 0 when no probe of the arm lies deeper than at rest or in
-   * the quiet stance.
+   * the quiet stance, by more than `among`'s allowance.
+   *
+   * The reading's broad phase: a pair whose parts' bounding spheres
+   * (`IPart.radius` about `centre`) do not meet is read as clear without its
+   * probes, and only a pair whose spheres meet has its probes read. A part's
+   * sphere bounds its shapes, so two parts whose spheres do not meet touch
+   * nowhere, and no corner probe of either lies in the other, while a corner's
+   * reference depth is never below 0. The sphere test therefore proves a pair
+   * clear and never refuses one; the probes alone refuse.
    */
   export function arm(
     body: IAutoMovieMotionHumanBody,
@@ -280,7 +292,9 @@ export namespace AutoMovieMotionHumanAuditTangle {
     prepared?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     targets: NonNullable<Parameters<typeof M.beyond>[4]> = [],
     exceeded?: (degrees: number) => boolean,
+    among?: IAutoMovieMotionHumanAuditTangle.IAmong,
   ): number {
+    const allowance: number = among?.allowance ?? 0;
     const m: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
     const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
       prepared ?? HumanColliders.placed(body, bones);
@@ -326,16 +340,20 @@ export namespace AutoMovieMotionHumanAuditTangle {
     let worst: number = 0;
     for (let i: number = 0; i < placed.length; i++) {
       if (!mine[i]) continue;
+      if (among !== undefined && !among.segments.has(placed[i]!.bone)) continue;
       const a: IAutoMovieVector3 = centre(i);
       for (let j: number = 0; j < placed.length; j++) {
         if (m.related[i]![j]! || mine[j]) continue;
+        if (among !== undefined && !among.obstacles.has(placed[j]!.bone))
+          continue;
         const reach: number = m.parts[i]!.radius + m.parts[j]!.radius;
         if (AutoMovieEngineVector3.distance(a, centre(j)) >= reach) continue;
         const over: Float64Array = M.beyond(m, placed, i, j, targets);
         for (let k: number = 0; k < over.length; k++) {
-          if (over[k]! <= 0) continue;
+          const excess: number = over[k]! - allowance;
+          if (excess <= 0) continue;
           const radius: number = lever(i, k);
-          worst = Math.max(worst, ((over[k]! / radius) * 180) / Math.PI);
+          worst = Math.max(worst, ((excess / radius) * 180) / Math.PI);
           if (exceeded?.(worst)) return worst;
         }
 
@@ -345,9 +363,10 @@ export namespace AutoMovieMotionHumanAuditTangle {
         // only when neither direction reads a depth.
         const under: Float64Array = M.beyond(m, placed, j, i, targets);
         for (let k: number = 0; k < under.length; k++) {
-          if (under[k]! <= 0) continue;
+          const excess: number = under[k]! - allowance;
+          if (excess <= 0) continue;
           const radius: number = lever(j, k);
-          worst = Math.max(worst, ((under[k]! / radius) * 180) / Math.PI);
+          worst = Math.max(worst, ((excess / radius) * 180) / Math.PI);
           if (exceeded?.(worst)) return worst;
         }
       }

@@ -72,6 +72,12 @@ The contact and mass profile pairs with the same rig bone addresses.
 
 The retained joints give the complete drawable order and carrier assignment.
 
+# src/human/IAutoMovieHumanCanonicalBody.ts#IAutoMovieHumanCanonicalBody.IBody.anthropometry
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The identity measures the rig cannot give, in metres, which the motion body takes into its measure.
+
 # src/human/IAutoMovieHumanCanonicalBody.ts#IAutoMovieHumanCanonicalBody.IJoint.bone
 
 ## @evidence contracts/development/common.md#meaningful-documentation

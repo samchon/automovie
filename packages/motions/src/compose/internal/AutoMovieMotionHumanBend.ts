@@ -200,8 +200,10 @@ export namespace AutoMovieMotionHumanBend {
    * A wrist's place leaves the elbow free on a circle about the line from the
    * shoulder to the wrist. Every place on it is tried at one degree steps and
    * refined between steps. A place is allowed when the shoulder and the elbow
-   * stay inside their ranges of motion and the forearm clears the trunk, the
-   * neck and the head along its length (`HumanArmClearance.overshoot`). Among
+   * stay inside their ranges of motion and the upper arm and the forearm clear
+   * the trunk and the legs as the arm's course admits them: the tangle audit's
+   * reading of those segments, up to the course's skin
+   * (`motionHumanBendSweep`). Among
    * the allowed places the one of least strain is returned. Strain is the sum,
    * over the shoulder's flexion, abduction and twist, of the squared distance
    * from the angle an unloaded hanging arm has, each divided by half that
@@ -404,7 +406,11 @@ function levelled(
       return (
         candidate: AutoMovieMotionHumanBendSearch.ICandidate,
       ): AutoMovieMotionHumanBendSearch.IScore => ({
-        overshoot: candidate.overshoot,
+        get overshoot(): number {
+          return candidate.overshoot;
+        },
+        floor: candidate.floor,
+        positive: candidate.positive,
 
         // Metres from the held height; the second key only breaks a tie.
         deviation: Math.abs(candidate.elbow.y - held) + 1e-4 * tie(candidate),

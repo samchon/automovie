@@ -22,6 +22,7 @@ import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajecto
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
+import { humanLimbGoalClear } from "../../posture/internal/humanLimbGoalClear";
 import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
 import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
@@ -279,7 +280,7 @@ export namespace AutoMovieMotionHumanArmObservation {
       contact: now.contact,
       base: {
         pose,
-        others: [...(goal.clear ?? []), ...(goal.rests ?? [])],
+        others: [...humanLimbGoalClear.clear(goal), ...(goal.rests ?? [])],
         ...(goal.rests === undefined || goal.rests.length === 0
           ? {}
           : { rests: goal.rests }),

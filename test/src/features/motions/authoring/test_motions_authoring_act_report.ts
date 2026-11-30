@@ -2,7 +2,10 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
@@ -38,17 +41,27 @@ import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan"
  *    `wields`, each without its tag; the decisive `taken` is the contact, and
  *    the declared physical window from 1.2 to 1.6 s is the plan's; the cues
  *    are ordered by second, then entity, then name; the ball's launch is
- *    resolved on the composed posture at 1.5 s, and the sitter's leap is the
- *    plan's flight.
- * 2. A law declared from an authored one keeps its name and cut table, and
- *    its plan is the composed act's.
- * 3. Refusals: two modifiers named alike on `parts[1].modifiers[0].name`;
+ *    resolved on the composed posture at 1.5 s, the sitter's leap is the
+ *    plan's flight, its elbow narrowing is the plan's limits, its lying end
+ *    is the plan's base, and its foot plant joins the plan's contacts; the
+ *    giver's 120 N pull on the partner's wrist from 0.4 to 1.4 s is the
+ *    plan's forces, in action seconds.
+ * 2. A law declared from an authored one keeps its name, cut table and
+ *    declared entity reads, and its plan is the composed act's.
+ * 3. A part built from an end base and a contact window alone has every
+ *    list it was not given empty and no other optional field.
+ * 4. Refusals: two modifiers named alike on `parts[1].modifiers[0].name`;
  *    ramps longer than a window on `parts[0].modifiers[0].influence`; a peak
  *    of 1.5 on the same axis; two parts claiming the handle at once on
  *    `parts[1].claims[0]` (`affordance`); two tools on `attachments`
- *    (`affordance`); two parts each planning a flight on `flight`
- *    (`affordance`); a decisive instant the act lacks on `decisive`, offering
- *    the act's events; two primitives on the head at once (`channel`).
+ *    (`affordance`); two parts narrowing the elbow to 0..40 and 90..140 over
+ *    overlapping windows on `parts[1].limits[0]` (`parameter`); a pull
+ *    lasting to 2.5 s of the 2 s act on `parts[0].forces[0]` and a pull on
+ *    the performer itself on `parts[0].forces[0].subject` (`parameter`); two parts
+ *    ending the act lying and standing on `parts[1].ends` (`parameter`); two
+ *    parts each planning a flight on `flight` (`affordance`); a decisive
+ *    instant the act lacks on `decisive`, offering the act's events; two
+ *    primitives on the head at once (`channel`).
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each reported field, the law wrapper and each refusal axis.
  * @evidence contracts/development/testing.md#behavioral-verification Composes acts of in-memory parts and reads the plans' records and the refusals' fields.
@@ -67,8 +80,7 @@ export async function test_motions_authoring_act_report(): Promise<void> {
         { name: "taken", length: 0.8, fixed: true },
       ],
     });
-  const giver: IAutoMovieMotionHumanAuthoring.IPart = {
-    ...empty(),
+  const giver: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanAuthoring.part({
     events: [{ name: "closed", share: 0.7 }],
     claims: [claim("cup", "handle", 0.5, 2)],
     defaults: [{ key: "grip.closure", value: 0.2, unit: "s", source: { type: "provisional", missing: "closure time across grasp widths" }, overridden: false }],
@@ -76,9 +88,9 @@ export async function test_motions_authoring_act_report(): Promise<void> {
       { type: "hold", side: "right", prop: "cup", from: 1.2 },
       { type: "tool", prop: "cup", side: "right", tip: "rim" },
     ],
-  };
-  const sitter: IAutoMovieMotionHumanAuthoring.IPart = {
-    ...empty(),
+    forces: [PULL],
+  });
+  const sitter: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanAuthoring.part({
     claims: [claim("chair", "seat", 0, 2)],
     defaults: [{ key: "contact.point", value: 0.01, unit: "m", source: { type: "cited", citation: "a study, table 1" }, overridden: true }],
     attachments: [
@@ -103,7 +115,10 @@ export async function test_motions_authoring_act_report(): Promise<void> {
       { entity: "horse", name: "halt", seconds: 0.4 },
     ],
     flight: LEAP,
-  };
+    limits: [elbow(0, 140, 0.5, 1.5)],
+    ends: { kind: "lying" },
+    contacts: [PLANT],
+  });
   const act: IAutoMovieMotionHumanAuthoring.IAct = {
     phases,
     base,
@@ -127,6 +142,10 @@ export async function test_motions_authoring_act_report(): Promise<void> {
       cues: plan.cues,
       launches: plan.launches,
       flight: plan.flight,
+      limits: plan.limits,
+      forces: plan.forces,
+      base: plan.base,
+      contacts: plan.contacts,
     },
     {
       events: [
@@ -157,6 +176,10 @@ export async function test_motions_authoring_act_report(): Promise<void> {
         },
       ],
       flight: LEAP,
+      limits: [elbow(0, 140, 0.5, 1.5)],
+      forces: [PULL],
+      base: { kind: "lying" },
+      contacts: [PLANT],
     },
   );
 
@@ -164,13 +187,31 @@ export async function test_motions_authoring_act_report(): Promise<void> {
     AutoMovieMotionHumanAuthoring.law({
       name: "wave",
       interrupts: {},
+      reads: (): readonly string[] => ["horse"],
       plan: (): IAutoMovieMotionHumanAuthoring.IAct => act,
     });
   TestValidator.predicate(
     "a declared law keeps its identity and plans the composed act",
     law.name === "wave" &&
+      JSON.stringify(law.reads?.({})) === JSON.stringify(["horse"]) &&
       JSON.stringify(law.interrupts) === "{}" &&
       JSON.stringify(law.plan(context).claims) === JSON.stringify(plan.claims),
+  );
+
+  TestValidator.equals(
+    "a part built from some fields leaves every other list empty",
+    AutoMovieMotionHumanAuthoring.part({ ends: { kind: "lying" }, contacts: [PLANT] }),
+    {
+      primitives: [],
+      modifiers: [],
+      events: [],
+      claims: [],
+      defaults: [],
+      leans: [],
+      attachments: [],
+      ends: { kind: "lying" },
+      contacts: [PLANT],
+    },
   );
 
   const refused = (
@@ -209,8 +250,8 @@ export async function test_motions_authoring_act_report(): Promise<void> {
       fall: 0.2,
       peak: 1,
     },
-  ): IAutoMovieMotionHumanAuthoring.IPart => ({
-    ...empty(),
+  ): IAutoMovieMotionHumanAuthoring.IPart =>
+    AutoMovieMotionHumanAuthoring.part({
     modifiers: [
       {
         name,
@@ -244,8 +285,8 @@ export async function test_motions_authoring_act_report(): Promise<void> {
   refused(
     "two parts on one slot at once",
     [
-      { ...empty(), claims: [claim("cup", "handle", 0, 1)] },
-      { ...empty(), claims: [claim("cup", "handle", 0.5, 1.5)] },
+      AutoMovieMotionHumanAuthoring.part({ claims: [claim("cup", "handle", 0, 1)] }),
+      AutoMovieMotionHumanAuthoring.part({ claims: [claim("cup", "handle", 0.5, 1.5)] }),
     ],
     "affordance",
     "parts[1].claims[0]",
@@ -253,29 +294,58 @@ export async function test_motions_authoring_act_report(): Promise<void> {
   refused(
     "two tools",
     [
-      {
-        ...empty(),
+      AutoMovieMotionHumanAuthoring.part({
         attachments: [
           { type: "tool", prop: "knife", side: "right", tip: "tip" },
           { type: "tool", prop: "fork", side: "left", tip: "tip" },
         ],
-      },
+      }),
     ],
     "affordance",
     "attachments",
   );
   refused(
+    "two windows narrowing one joint to no shared angle",
+    [
+      AutoMovieMotionHumanAuthoring.part({ limits: [elbow(0, 40, 0, 1)] }),
+      AutoMovieMotionHumanAuthoring.part({ limits: [elbow(90, 140, 0.5, 2)] }),
+    ],
+    "parameter",
+    "parts[1].limits[0]",
+  );
+  refused(
+    "a force past the action's end",
+    [AutoMovieMotionHumanAuthoring.part({ forces: [{ ...PULL, to: 2.5 }] })],
+    "parameter",
+    "parts[0].forces[0]",
+  );
+  refused(
+    "a force on the performer exerting it",
+    [AutoMovieMotionHumanAuthoring.part({ forces: [{ ...PULL, subject: "a" }] })],
+    "parameter",
+    "parts[0].forces[0].subject",
+  );
+  refused(
+    "two parts ending the act on different bases",
+    [
+      AutoMovieMotionHumanAuthoring.part({ ends: { kind: "lying" } }),
+      AutoMovieMotionHumanAuthoring.part({ ends: { kind: "standing" } }),
+    ],
+    "parameter",
+    "parts[1].ends",
+  );
+  refused(
     "two flights",
     [
-      { ...empty(), flight: LEAP },
-      { ...empty(), flight: LEAP },
+      AutoMovieMotionHumanAuthoring.part({ flight: LEAP }),
+      AutoMovieMotionHumanAuthoring.part({ flight: LEAP }),
     ],
     "affordance",
     "flight",
   );
   refused(
     "a decisive instant the act lacks",
-    [empty()],
+    [AutoMovieMotionHumanAuthoring.part({})],
     "parameter",
     "decisive",
     "release",
@@ -290,13 +360,57 @@ export async function test_motions_authoring_act_report(): Promise<void> {
   refused(
     "two primitives on one channel at once",
     [
-      { ...empty(), primitives: [head] },
-      { ...empty(), primitives: [head] },
+      AutoMovieMotionHumanAuthoring.part({ primitives: [head] }),
+      AutoMovieMotionHumanAuthoring.part({ primitives: [head] }),
     ],
     "channel",
     "channel",
   );
 }
+
+/*
+ * The right elbow's flexion narrowed to a range over a window.
+ */
+function elbow(
+  minimum: number,
+  maximum: number,
+  from: number,
+  to: number,
+): IAutoMovieMotionHumanAuthoring.ILimit {
+  const free: IAutoMovieMotionHumanLimits.IRange = { minimum: -180, maximum: 180 };
+  return {
+    joints: {
+      rightLowerArm: { flexion: { minimum, maximum }, abduction: free, twist: free },
+    },
+    from,
+    to,
+  };
+}
+
+/*
+ * The left foot planted on the ground over the middle of the act, shares of
+ * its duration.
+ */
+const PLANT: IAutoMovieMotionHumanContactWindow = {
+  part: "leftFoot",
+  kind: "plant",
+  from: 0.25,
+  to: 0.75,
+  support: { kind: "ground" },
+};
+
+/*
+ * A 120 N forward pull on the partner's right wrist from 0.4 to 1.4 s of the
+ * act.
+ */
+const PULL: IAutoMovieMotionHumanForce.ISustainedInput = {
+  kind: "sustained",
+  subject: "uke",
+  at: "wristRight",
+  from: 0.4,
+  to: 1.4,
+  force: { x: 0, y: 0, z: 120 },
+};
 
 /*
  * A short upright leap between 0.5 and 1 s.
@@ -306,21 +420,6 @@ const LEAP: IAutoMovieMotionHumanFlight = {
   to: 1,
   momentum: { kind: "turns", somersault: 0, twist: 0 },
 };
-
-/*
- * A part that contributes nothing.
- */
-function empty(): IAutoMovieMotionHumanAuthoring.IPart {
-  return {
-    primitives: [],
-    modifiers: [],
-    events: [],
-    claims: [],
-    defaults: [],
-    leans: [],
-    attachments: [],
-  };
-}
 
 /*
  * The performer's right hand on an entity's site over a window.

@@ -92,6 +92,9 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
           retract: HumanWeaponPresent.SHOT.recover,
         }),
         motionManner(context, context.params.manner),
+        // The rise to the recoil's peak is the shot's impulse, which neither
+        // the manner nor the performer times.
+        { fixed: ["strokeStart"] },
       );
       const shot: IAutoMovieMotionHumanActionPlan = StrikingBlade.plan(
         context,

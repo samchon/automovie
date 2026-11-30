@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
+import { walk } from "../../compose/locomotion/walk";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanGait } from "./HumanGait";
 

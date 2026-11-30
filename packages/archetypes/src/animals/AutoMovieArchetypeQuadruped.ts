@@ -431,7 +431,10 @@ export namespace AutoMovieArchetypeQuadruped {
 
   /** A course leg that may name its gait, its lead and an equine technique. */
   export type IRideLeg = AutoMovieArchetypeCourse.Leg & {
-    /** The gait the leg is taken at; the speed chooses when absent. */
+    /**
+     * The gait the leg is taken at, never the table's backward gait, which only
+     * backing footwork takes; the speed chooses when absent.
+     */
     gait?: AutoMovieArchetypeQuadrupedGait.Gait;
     /** The lead of a leaded gait on the leg; the left when absent. */
     lead?: AutoMovieArchetypeQuadrupedGait.Lead;

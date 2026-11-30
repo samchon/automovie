@@ -25,6 +25,7 @@ import { HumanArmOvershoot } from "./HumanArmOvershoot";
 import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
 import { HumanContactFreedom } from "./HumanContactFreedom";
 import { HumanLimbAt } from "./HumanLimbAt";
+import { humanLimbGoalClear } from "./humanLimbGoalClear";
 import { HumanLimbMirror } from "./HumanLimbMirror";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { fitHumanLimbContact } from "./fitHumanLimbContact";
@@ -460,8 +461,11 @@ export namespace HumanLimbFit {
             // Another body's colliders and those of what no human body carries
             // (a prop, an animal) alike.
             goal.clearExternal === undefined
-              ? (goal.clear ?? [])
-              : [...(goal.clear ?? []), ...goal.clearExternal],
+              ? humanLimbGoalClear.clear(goal)
+              : [
+                  ...humanLimbGoalClear.clear(goal),
+                  ...humanLimbGoalClear.external(goal),
+                ],
             true,
             rival,
             goal.bend,

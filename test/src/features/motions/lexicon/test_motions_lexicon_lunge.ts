@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { walkReach } from "../../../../../packages/motions/src/actions/internal/walkReach";
+import { walkReach } from "../../../../../packages/motions/src/compose/locomotion/walkReach";
 import { HumanLungePivot } from "../../../../../packages/motions/src/lexicon/internal/HumanLungePivot";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";

@@ -27,11 +27,13 @@ import { HumanMinimumJerkSpline } from "../posture/internal/HumanMinimumJerkSpli
 import { HumanQuinticSegment } from "../posture/internal/HumanQuinticSegment";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { minimizeHumanBrent } from "../posture/internal/minimizeHumanBrent";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { prepareHumanFloorRest } from "../posture/internal/prepareHumanFloorRest";
+import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 
 /**
  * Poses the whole body: key postures on the act's clock, angles added over
- * the posture before them, and the root's keyed rigid placement off the feet.
+ * the posture before them, the root's keyed rigid placement off the feet, and
+ * a lying body's attitude.
  *
  * These commands move the body; a base (`AutoMovieMotionHumanBase`) holds what
  * carries it. Keyed values move on the minimum-jerk path through the keys at
@@ -58,7 +60,9 @@ export namespace AutoMovieMotionHumanPose {
    * joint any key names move on the minimum-jerk path through the keys at
    * their instants, at rest only at the first and the last key; a joint a key
    * leaves out is read as zero there, and a heading or tip moves the short way
-   * round. The path never leaves a joint's range: each joint axis's extrema
+   * round. Keys that state a `lying` attitude move its heading (the short way)
+   * and its turn (as far as the keys say) instead, and each second's attitude
+   * is {@link lying}'s. The path never leaves a joint's range: each joint axis's extrema
    * on every segment are found at preparation (bracketed on a grid and refined
    * by Brent's method), and a path that passes the range is refused, never
    * clamped. A limb goal stands still: each limb either holds the same goal in
@@ -71,17 +75,30 @@ export namespace AutoMovieMotionHumanPose {
    * the joints untouched use `root`. Root positions are metres and angles
    * degrees, in the world, as a posture holds them.
    *
+   * With `support`, each written posture is lifted or lowered along +Y so its
+   * lowest collider lies at the support frame's height at that second, so a
+   * body rolling or lying down touches its floor or bed with whatever part is
+   * lowest, never sinking into it or hovering. With `pivot`, the keys' root X
+   * and Z are the named bone's horizontal place, and each written posture's
+   * root moves so the bone stands on that path, as a body rolling about its
+   * long axis keeps its pelvis over one spot or carries it along the floor.
+   * Both read the written posture's own colliders and bones, once per second
+   * read.
+   *
    * The part is a primitive on `channels` (every channel when absent) from
    * the first key's instant to the last's; the channels it claims are the
    * keys' alone over that window. It reports no defaults and emits no events.
    *
    * @param context The occurrence's context.
-   * @param props The phases, the keys, the channels and the support.
+   * @param props The phases, the keys, the channels, the support and the
+   *   pivot.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `keys` for fewer
    *   than two keys (fix: give at least two keys at rising instants); on
    *   `keys[i].at` for an instant not after the one before (fix: order the
-   *   keys by their instants); on `keys[i].posture.limbs` (or `.rotation`,
+   *   keys by their instants); on `keys[i].lying` for a key that states a
+   *   lying attitude when the first does not, or the reverse (fix: give it in
+   *   every key or in none); on `keys[i].posture.limbs` (or `.rotation`,
    *   `.digits`) for a limb goal, whole-body rotation or digit goal that
    *   differs from the first key's (fix: hold the same goals in every key and
    *   move a limb with `AutoMovieMotionHumanReach` or
@@ -90,23 +107,28 @@ export namespace AutoMovieMotionHumanPose {
    *   degrees and the range as feasible (fix: keep the keys' angles farther
    *   from the range's end, space the keys farther apart, or stop at the key
    *   with a second key of the same posture).
-   * @throws {Error} Always when `support` is given: resting a key posture on
-   *   a support is declared but not implemented, and no law may pass it.
+   * @throws {Error} When `support` names an entity or a site the performance
+   *   does not have (`AutoMovieMotionHumanFrame.at`).
    */
   export function keys<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPose.IKeys<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    if (props.support !== undefined)
-      return pendingAuthoringMember(
-        "AutoMovieMotionHumanPose.keys with a support",
-        "M1",
-        [context, props],
-      );
     const times: readonly number[] = timed(props.phases, props.keys);
     const first: IAutoMovieMotionHumanPosture = props.keys[0]!.posture;
+    const lain: boolean = props.keys[0]!.lying !== undefined;
     props.keys.forEach(
       (key: IAutoMovieMotionHumanPose.IKey<Instant>, i: number): void => {
+        if ((key.lying !== undefined) !== lain)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `keys[${i}].lying`,
+            value: key.lying,
+            reason: lain
+              ? "the first key states a lying attitude and this one does not"
+              : "this key states a lying attitude and the first does not",
+            fix: "give a lying attitude in every key or in none",
+          });
         for (const field of ["limbs", "rotation", "digits"] as const)
           if (
             JSON.stringify(key.posture[field] ?? null) !==
@@ -122,8 +144,10 @@ export namespace AutoMovieMotionHumanPose {
       },
     );
     // Every key as one coordinate vector: the root's position, the heading
-    // and tips, then each joint any key names (zero where a key leaves it
-    // out), in the keys' own order, so the spline is a closed form of them.
+    // and tips (or a lying heading, turn and a spare zero), then each joint
+    // any key names (zero where a key leaves it out), in the keys' own order,
+    // so the spline is a closed form of them. A lying turn is not wrapped,
+    // since a roll keeps adding turns.
     const bones: AutoMovieHumanoidBone[] = [];
     for (const key of props.keys)
       for (const bone of Object.keys(key.posture.joints) as AutoMovieHumanoidBone[])
@@ -134,21 +158,35 @@ export namespace AutoMovieMotionHumanPose {
           key.posture.root.x,
           key.posture.root.y,
           key.posture.root.z,
-          key.posture.yaw,
-          key.posture.pitch,
-          key.posture.roll,
+          ...(key.lying === undefined
+            ? [key.posture.yaw, key.posture.pitch, key.posture.roll]
+            : [key.lying.yaw, key.lying.turn, 0]),
           ...bones.flatMap((bone: AutoMovieHumanoidBone): number[] => [
             ...(key.posture.joints[bone] ?? ZERO),
           ]),
         ],
       ),
-      [3, 4, 5],
+      lain ? [3] : [3, 4, 5],
     );
+    // The attitude a coordinate vector holds.
+    function attitude(
+      x: readonly number[],
+    ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
+      return lain
+        ? lying({ yaw: x[3]!, turn: x[4]! })
+        : { yaw: x[3]!, pitch: x[4]!, roll: x[5]! };
+    }
     admitRanges(context.body, times, coordinates, bones, props.keys);
     const spline: (seconds: number) => number[] = prepareViaPoints(
       times,
       coordinates,
     );
+    // The rest on the support and the pivot's place, read from the written
+    // posture's own colliders and bones once per write.
+    const rest: ReturnType<typeof prepareHumanFloorRest> | undefined =
+      props.support === undefined && props.pivot === undefined
+        ? undefined
+        : prepareHumanFloorRest(context.body, props.pivot);
     return part({
       primitives: [
         {
@@ -158,24 +196,116 @@ export namespace AutoMovieMotionHumanPose {
           write: (
             _posture: IAutoMovieMotionHumanPosture,
             seconds: number,
+            before?: IAutoMovieMotionHumanPrimitive.Reader,
+            resolution?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[3],
+            projection?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[4],
           ): IAutoMovieMotionHumanPosture => {
             const x: number[] = spline(seconds);
             const joints: IAutoMovieMotionHumanPosture["joints"] = {};
             bones.forEach((bone: AutoMovieHumanoidBone, i: number): void => {
               joints[bone] = [x[6 + 3 * i]!, x[7 + 3 * i]!, x[8 + 3 * i]!];
             });
-            return {
+            const keyed: IAutoMovieMotionHumanPosture = {
               ...first,
               root: { x: x[0]!, y: x[1]!, z: x[2]! },
-              yaw: x[3]!,
-              pitch: x[4]!,
-              roll: x[5]!,
+              ...attitude(x),
               joints,
+            };
+            if (rest === undefined) return keyed;
+            const rested: prepareHumanFloorRest.IRest = rest(
+              keyed,
+              resolution,
+              projection,
+            );
+            return {
+              ...keyed,
+              root: {
+                x:
+                  rested.pivot === undefined
+                    ? keyed.root.x
+                    : keyed.root.x - rested.pivot.x,
+                y:
+                  props.support === undefined
+                    ? keyed.root.y
+                    : rested.floor +
+                      AutoMovieMotionHumanFrame.at(context, {
+                        target: props.support,
+                        seconds,
+                        ...(before === undefined ? {} : { before }),
+                      }).position.y,
+                z:
+                  rested.pivot === undefined
+                    ? keyed.root.z
+                    : keyed.root.z - rested.pivot.z,
+              },
             };
           },
         },
       ],
     });
+  }
+
+  /**
+   * The whole-body attitude of a lying body at a heading and a turn about its
+   * own long axis.
+   *
+   * The supine body is turned a quarter turn back from standing about its
+   * left-right axis and yawed to the heading; the turn then rolls it about
+   * the root's +Y, its long axis: `Ry(yaw) Rx(-90) Ry(turn)`. Use it to key a
+   * lying body's attitude in `keys`, as a turn over or a log roll does; read
+   * a lying posture's own attitude with {@link lain}. Angles are degrees.
+   *
+   * @param props The heading and the turn.
+   * @returns The posture's yaw, pitch and roll.
+   */
+  export function lying(
+    props: IAutoMovieMotionHumanPose.ILying,
+  ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
+    return humanPostureHeading.angles(
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.fromAxisAngle(UP, props.yaw),
+          AutoMovieEngineQuaternion.fromAxisAngle(ACROSS, -90),
+        ),
+        AutoMovieEngineQuaternion.fromAxisAngle(UP, props.turn),
+      ),
+    );
+  }
+
+  /**
+   * The heading and the turn a lying posture shows: the inverse of
+   * {@link lying}, the turn in (-180, 180].
+   *
+   * The heading is read from where the head points, the turn from where the
+   * chest faces about that long axis. Angles are degrees.
+   *
+   * @param posture The lying posture's attitude.
+   * @returns Its heading and turn.
+   */
+  export function lain(
+    posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">,
+  ): IAutoMovieMotionHumanPose.ILying {
+    const rotation: IAutoMovieQuaternion = humanPostureHeading(posture);
+    const head: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      UP,
+    );
+    const chest: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      FORWARD,
+    );
+    const yaw: number = (Math.atan2(-head.x, -head.z) * 180) / Math.PI;
+    const left: IAutoMovieVector3 = {
+      x: Math.cos((yaw * Math.PI) / 180),
+      y: 0,
+      z: -Math.sin((yaw * Math.PI) / 180),
+    };
+    return {
+      yaw,
+      turn:
+        (Math.atan2(AutoMovieEngineVector3.dot(chest, left), chest.y) * 180) /
+        Math.PI,
+    };
   }
 
   /**
@@ -375,6 +505,14 @@ const ZERO: readonly [number, number, number] = [0, 0, 0];
  */
 const ZERO_VECTOR: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+/*
+ * The body's axes at rest: up the long axis (+Y), across to its left (+X) and
+ * forward out of its chest (+Z).
+ */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+const ACROSS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
 /*
  * The writers a part may carry; every other field is empty.

@@ -108,7 +108,7 @@ export async function test_motions_authoring_phases_shape(): Promise<void> {
   );
   TestValidator.predicate(
     "the spline stays within its keys, and a hold between equal keys stays put",
-    [...Array(131).keys()].every((k: number): boolean => {
+    [...new Array(131).keys()].every((k: number): boolean => {
       const s: number = k / 100;
       return (
         flowing(s) >= -1e-9 &&

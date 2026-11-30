@@ -23,11 +23,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
-import { standUpright } from "../../actions/internal/standUpright";
-import { support } from "../../actions/internal/support";
-import { supportContact } from "../../actions/internal/supportContact";
-import type { supportCourse } from "../../actions/internal/supportCourse";
+import { stand } from "../../compose/locomotion/stand";
+import { standUpright } from "../../compose/locomotion/standUpright";
+import { support } from "../../compose/locomotion/support";
+import { supportContact } from "../../compose/locomotion/supportContact";
+import type { supportCourse } from "../../compose/locomotion/supportCourse";
 import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { seated } from "../../everyday/internal/seated";

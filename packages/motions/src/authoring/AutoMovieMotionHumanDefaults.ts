@@ -109,11 +109,6 @@ export namespace AutoMovieMotionHumanDefaults {
         "the gap a limb keeps from another person's body when not touching them",
       ),
     ),
-    "partner.reaction": entry("partner.reaction", 0.25, "s", {
-      type: "cited",
-      citation:
-        "Welford 1980, Reaction Times: an adult's simple visual reaction time of 200 to 300 ms",
-    }),
     "handover.overlap": entry(
       "handover.overlap",
       0.1,
@@ -231,6 +226,47 @@ export namespace AutoMovieMotionHumanDefaults {
       "degrees",
       provisional("the elbow's flexion when an object is carried in one hand ahead of the body"),
     ),
+    "brace.thighShare": entry("brace.thighShare", 1 - (0.5 * 0.108) / 0.245, "", {
+      type: "cited",
+      citation:
+        "Winter 2009, Biomechanics and Motor Control of Human Movement, 4th ed., figure 4.1 (after Drillis and Contini 1966): hand 0.108 and thigh 0.245 of stature, so a palm braced just above the knee (Kingma, Faber and van Dieën 2016, J Biomech 49:881) lies half a hand above it",
+    }),
+    "hang.knee": entry(
+      "hang.knee",
+      15,
+      "degrees",
+      provisional("the knee's flexion of an unloaded leg hanging free below its hip"),
+    ),
+    "hang.clearance": entry(
+      "hang.clearance",
+      0.06,
+      "m",
+      provisional("how far a limb moving between holds on a rigid frame draws back off it at mid-move, a rung's toe clearance"),
+    ),
+    "hang.back": entry(
+      "hang.back",
+      0.35,
+      "",
+      provisional("how far the hip joints hang behind a rigid frame's grip plane, in leg lengths, a pelvis-to-rung distance on a ladder"),
+    ),
+    "ladder.gripDrop": entry(
+      "ladder.gripDrop",
+      0.5,
+      "",
+      provisional("how far below the shoulders a climber takes a fixed ladder's first rung, in upper arms"),
+    ),
+    "ladder.facing": entry(
+      "ladder.facing",
+      30,
+      "degrees",
+      provisional("the most a climber's heading may differ from facing a fixed ladder at the approach"),
+    ),
+    "ladder.near": entry(
+      "ladder.near",
+      0.5,
+      "m",
+      provisional("the farthest the toes may stand from a fixed ladder's rungs when mounting it"),
+    ),
     "drive.press": entry(
       "drive.press",
       0.3,
@@ -303,6 +339,43 @@ export namespace AutoMovieMotionHumanDefaults {
       "",
       provisional("the cervical share of a forward trunk inclination"),
     ),
+    "trunk.twist.thoracic": entry(
+      "trunk.twist.thoracic",
+      0.6,
+      "",
+      provisional(
+        "a measured split of the trunk's axial rotation between the thoracic and the lumbar spine",
+      ),
+    ),
+    "trunk.twist.lumbar": entry(
+      "trunk.twist.lumbar",
+      0.4,
+      "",
+      provisional(
+        "a measured split of the trunk's axial rotation between the lumbar and the thoracic spine",
+      ),
+    ),
+    "crouch.ankle": entry("crouch.ankle", 28, "degrees", {
+      type: "cited",
+      citation:
+        "Hyodo, Masuda, Aizawa, Jinno and Morita 2017, Braz J Phys Ther 21:159: ankle dorsiflexion 28 ± 10 degrees in a deep squat at 149 ± 6 degrees of knee flexion",
+    }),
+    "crouch.heel": entry(
+      "crouch.heel",
+      30,
+      "degrees",
+      provisional("the heel lift about the toes' joint in a heels-up squat"),
+    ),
+    "crouch.anklePeak": entry("crouch.anklePeak", 0.88, "", {
+      type: "cited",
+      citation:
+        "Zawadka, Smolka, Skublewska-Paszkowska, Lukasik and Gawda 2020, J Sports Sci Med 19:500, table 2: ankle dorsiflexion peaks at a median 86.75 % (men) and 90.17 % (women) of the squat's descent",
+    }),
+    "crouch.pelvisPeak": entry("crouch.pelvisPeak", 0.66, "", {
+      type: "cited",
+      citation:
+        "Zawadka, Smolka, Skublewska-Paszkowska, Lukasik and Gawda 2020, J Sports Sci Med 19:500, table 2: pelvic tilt peaks at a median 62.33 % (men) and 70.25 % (women) of the squat's descent",
+    }),
     "gaze.eyeShare": entry("gaze.eyeShare", 15, "degrees", {
       type: "cited",
       citation:
@@ -312,6 +385,55 @@ export namespace AutoMovieMotionHumanDefaults {
       type: "cited",
       citation:
         "Bennett, Schenk and Simmons 2002, J Spinal Disord Tech 15:307: 54 to 68 degrees of cervical rotation in daily tasks",
+    }),
+    "gaze.headDown": entry(
+      "gaze.headDown",
+      40,
+      "degrees",
+      provisional("the comfortable cervical flexion a gaze shift down recruits"),
+    ),
+    "gaze.headUp": entry(
+      "gaze.headUp",
+      30,
+      "degrees",
+      provisional("the comfortable cervical extension a gaze shift up recruits"),
+    ),
+    "gaze.trunkYaw": entry(
+      "gaze.trunkYaw",
+      40,
+      "degrees",
+      provisional("the trunk's share of a large gaze shift's yaw on planted feet"),
+    ),
+    "gaze.saccadeBase": entry("gaze.saccadeBase", 0.021, "s", {
+      type: "cited",
+      citation:
+        "Bahill, Clark and Stark 1975, Math Biosci 24:191: the saccade main sequence's intercept, 21 ms",
+    }),
+    "gaze.saccadeRate": entry("gaze.saccadeRate", 0.0022, "s/degree", {
+      type: "cited",
+      citation:
+        "Bahill, Clark and Stark 1975, Math Biosci 24:191: the saccade main sequence's slope, 2.2 ms per degree",
+    }),
+    "gaze.turnBase": entry(
+      "gaze.turnBase",
+      0.15,
+      "s",
+      provisional(
+        "the head's and the trunk's turn time at no amplitude in a gaze shift (after Zangemeister and Stark 1981)",
+      ),
+    ),
+    "gaze.turnRate": entry(
+      "gaze.turnRate",
+      0.004,
+      "s/degree",
+      provisional(
+        "the head's and the trunk's turn time per degree of a gaze shift (after Zangemeister and Stark 1981)",
+      ),
+    ),
+    "gaze.cuedLag": entry("gaze.cuedLag", 0.0325, "s", {
+      type: "cited",
+      citation:
+        "Zangemeister and Stark 1982, Exp Neurol 77:563 (restated by Hooge, Niehorster, Nyström and Hessels 2024, Behav Res Methods 56:5820): the head and trunk start 25 to 40 ms after the eyes toward an unforeseen target",
     }),
     "duck.margin": entry(
       "duck.margin",

@@ -104,8 +104,10 @@ jobs:
         run: pnpm --filter @automovie/website smoke
 
       # Plays every take of the everyday, work and passenger scenes in Node and
-      # checks their displayed contacts. It needs no build, so it reports even
-      # when the build or the smoke test fails.
+      # checks their displayed contacts. A first take the bake already played
+      # and judged from the same inputs is read from the bake's verdict; any
+      # other take plays here. It needs no build, so it reports even when the
+      # build or the smoke test fails.
       - name: Scene checks
         if: ${{ !cancelled() }}
         timeout-minutes: 10

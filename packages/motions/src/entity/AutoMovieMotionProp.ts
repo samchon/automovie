@@ -1,0 +1,287 @@
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionCycle,
+  AutoMovieEngineMotionProfile,
+} from "@automovie/engine";
+import type {
+  IAutoMovieArticulatedRigReader,
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionProfile,
+  IAutoMovieMotionProp,
+} from "@automovie/interface";
+
+import { monotoneInverse } from "./internal/monotoneInverse";
+
+/**
+ * Prop laws: an entity's own joint movements, such as a door shutting on its
+ * closer, a lid lifted, a trebuchet's arm swinging when its pin is pulled or a
+ * cannon's barrel recoiling, as the entity's pose over film seconds.
+ *
+ * Every move is one of the engine's closed profiles
+ * (`AutoMovieEngineMotionProfile`): minimum-jerk for a part moved by hand
+ * (Flash and Hogan 1985), trapezoid or jerk-limited for a driven part, a
+ * critically damped closer, or an exact pendulum at any amplitude by the Jacobi
+ * elliptic functions.
+ */
+export namespace AutoMovieMotionProp {
+  /**
+   * Plan an entity's own joint movements.
+   *
+   * A link's value is its latest-begun track's profile at the second, and its
+   * first track's first value before that; a link with no track is absent from
+   * the pose. Each pendulum track publishes a `swing:<link>` cycle at its exact
+   * period. A track's `launch` value is published as `launch:<link>` at the
+   * first second the profile reaches it: within its move, or within its first
+   * half swing for a pendulum. The plan runs from the earliest track's start to
+   * the latest's end, infinite when a closer or pendulum never settles.
+   *
+   * @param props The entity, its placement and its tracks. Before planning, the
+   *   rig admits every pose the tracks reach: no joint past its limit, no
+   *   interlocked joint off its rest while the joint that holds it lies outside
+   *   its free range (a door hinged open while its bolt is out), no coupled
+   *   joint driven but through a reversible coupling. A door is opened by first
+   *   turning its key and then swinging its leaf, each on its own track.
+   * @returns The plan, or a refusal: no track, a link the rig lacks or that is
+   *   not a revolute, continuous or prismatic joint, a track that begins before
+   *   the track of its link before it ends, one that does not begin at the
+   *   value that track ends at, or a pose the rig refuses, at its second.
+   * @throws {Error} As `AutoMovieEngineMotionProfile.prepare` refuses a
+   *   profile's own figures.
+   */
+  export function articulate<Link extends string>(
+    props: IAutoMovieMotionProp.IArticulateProps<Link>,
+  ): IAutoMovieMotionProp.ISuccess<Link> | IAutoMovieMotionProp.IFailure {
+    const types: Map<string, string> = new Map(
+      props.entity.rig.bones.map(
+        (bone: (typeof props.entity.rig.bones)[number]): [string, string] => [
+          bone.bone,
+          bone.joint.type,
+        ],
+      ),
+    );
+    if (props.tracks.length === 0)
+      return {
+        success: false,
+        axis: "tracks",
+        value: 0,
+        feasible: { type: "range", minimum: 1, maximum: null, unit: "" },
+        reason: "no joint is moved",
+        fix: "give at least one track",
+      };
+    const byLink: Map<Link, IPlanned[]> = new Map();
+    const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
+    const cycles: IAutoMovieMotionCycle[] = [];
+    for (const [i, track] of props.tracks.entries()) {
+      const type: string | undefined = types.get(track.link);
+      if (type === undefined || !ONE.includes(type))
+        return {
+          success: false,
+          axis: `tracks[${i}].link`,
+          value: track.link,
+          feasible: null,
+          reason:
+            type === undefined
+              ? `the rig has no link ${track.link}`
+              : `the link ${track.link} is a ${type} joint, not one degree of freedom`,
+          fix: "name a revolute, continuous or prismatic link of the rig",
+        };
+      const plan: IAutoMovieMotionProfile.IPlan =
+        AutoMovieEngineMotionProfile.prepare(track.profile);
+      const list: IPlanned[] = byLink.get(track.link) ?? [];
+      const previous: IPlanned | undefined = list.at(-1);
+      if (previous !== undefined) {
+        const last: number = previous.plan.at(previous.plan.end).value;
+        if (plan.start < previous.plan.end)
+          return {
+            success: false,
+            axis: `tracks[${i}].profile.start`,
+            value: plan.start,
+            feasible: {
+              type: "range",
+              minimum: previous.plan.end,
+              maximum: null,
+              unit: "s",
+            },
+            reason: `the track begins before ${track.link}'s track before it ends`,
+            fix: "begin each track of a link after the one before it ends",
+          };
+        const first: number = plan.at(plan.start).value;
+        if (Math.abs(first - last) > JOIN * Math.max(1, Math.abs(last)))
+          return {
+            success: false,
+            axis: `tracks[${i}].profile`,
+            value: first,
+            feasible: { type: "range", minimum: last, maximum: last, unit: "" },
+            reason: `the track begins at ${first}, not where ${track.link}'s track before it ends, ${last}`,
+            fix: "begin each track at the value the one before it ends at",
+          };
+      }
+      list.push({ plan, profile: track.profile });
+      byLink.set(track.link, list);
+      if (track.profile.type === "pendulum")
+        cycles.push(
+          AutoMovieEngineMotionCycle.fromTime({
+            name: `swing:${track.link}`,
+            start: plan.start,
+            frequency: 1 / AutoMovieEngineMotionProfile.period(track.profile),
+          }),
+        );
+      if (track.launch !== undefined) {
+        const seconds: number = launch(track.profile, plan, track.launch);
+        if (seconds !== Infinity)
+          instants.push({ name: `launch:${track.link}`, seconds });
+      }
+    }
+    const plans: IAutoMovieMotionProfile.IPlan[] = [...byLink.values()].flatMap(
+      (list: IPlanned[]): IAutoMovieMotionProfile.IPlan[] =>
+        list.map(
+          (entry: IPlanned): IAutoMovieMotionProfile.IPlan => entry.plan,
+        ),
+    );
+    function travelsAt(seconds: number): Partial<Record<Link, number>> {
+      const travels: Partial<Record<Link, number>> = {};
+      for (const [link, list] of byLink) {
+        let chosen: IAutoMovieMotionProfile.IPlan = list[0]!.plan;
+        for (const entry of list)
+          if (seconds >= entry.plan.start) chosen = entry.plan;
+        travels[link] = chosen.at(seconds).value;
+      }
+      return travels;
+    }
+
+    // The rig admits every planned pose: no joint past its limit, no
+    // interlocked joint off its rest while its holder is outside its free
+    // range, no coupled joint driven but through a reversible coupling. Each
+    // profile moves one way between its link's track ends, so the poses are
+    // read at every track's ends and on an even grid between consecutive ones.
+    const rig: IAutoMovieArticulatedRigReader<Link> =
+      AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig);
+    const breaks: number[] = [
+      ...new Set(
+        [...byLink.values()].flatMap((list: IPlanned[]): number[] =>
+          list.flatMap((entry: IPlanned): number[] => [
+            entry.plan.start,
+            settled(entry.profile, entry.plan),
+          ]),
+        ),
+      ),
+    ].sort((a: number, b: number): number => a - b);
+    for (let k: number = 0; k < breaks.length; ++k) {
+      const from: number = breaks[k]!;
+      const to: number = breaks[k + 1] ?? from;
+      const pieces: number = to > from ? GRID : 1;
+      for (let step: number = 0; step < pieces; ++step) {
+        const seconds: number = from + ((to - from) * step) / pieces;
+        try {
+          rig.read(
+            undefined,
+            undefined,
+            new Map(Object.entries(travelsAt(seconds)) as [Link, number][]),
+          );
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+          return {
+            success: false,
+            axis: "tracks",
+            value: seconds,
+            feasible: null,
+            reason: `the rig refuses the pose at ${seconds} s: ${error.message}`,
+            fix: "keep each joint within its limit, unlock an interlocked joint before moving it, and drive a coupled joint through its leader",
+          };
+        }
+      }
+    }
+    return {
+      success: true,
+      plan: {
+        entity: props.entity,
+        from: Math.min(
+          ...plans.map((p: IAutoMovieMotionProfile.IPlan): number => p.start),
+        ),
+        to: Math.max(
+          ...plans.map((p: IAutoMovieMotionProfile.IPlan): number => p.end),
+        ),
+        pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
+          root: {
+            position: { ...props.placement.position },
+            rotation: { ...props.placement.rotation },
+          },
+          links: {},
+          travels: travelsAt(seconds),
+        }),
+        rate: (): null => null,
+        cycles,
+        instants: instants.sort(
+          (
+            a: IAutoMovieMotionEntityPlan.IInstant,
+            b: IAutoMovieMotionEntityPlan.IInstant,
+          ): number => a.seconds - b.seconds,
+        ),
+      },
+    };
+  }
+}
+
+/* One planned track and the profile it plans. */
+interface IPlanned {
+  plan: IAutoMovieMotionProfile.IPlan;
+  profile: IAutoMovieMotionProfile;
+}
+
+/* Poses read between consecutive track ends. */
+const GRID: number = 32;
+
+/*
+ * The second a profile's value has settled for the rig's check: its end, or
+ * for a closer that never settles the second `e^-64` of its way is left, and
+ * for a pendulum one whole period, after which it repeats.
+ */
+function settled(
+  profile: IAutoMovieMotionProfile,
+  plan: IAutoMovieMotionProfile.IPlan,
+): number {
+  if (profile.type === "pendulum")
+    return plan.start + AutoMovieEngineMotionProfile.period(profile);
+  if (profile.type === "damped")
+    return plan.start + 64 / (2 * Math.PI * profile.frequency);
+  return plan.end;
+}
+
+/* The joint types a track moves. */
+const ONE: readonly string[] = ["revolute", "continuous", "prismatic"];
+
+/*
+ * The relative tolerance of a join between a link's tracks: the profiles land
+ * on their end values to rounding, so a join is exact to a few ulps.
+ */
+const JOIN: number = 1e-9;
+
+/*
+ * The first second a profile reaches a value, inside the window where it moves
+ * one way: its whole move, or a pendulum's first half swing.
+ */
+function launch(
+  profile: IAutoMovieMotionProfile,
+  plan: IAutoMovieMotionProfile.IPlan,
+  value: number,
+): number {
+  const end: number =
+    profile.type === "pendulum"
+      ? plan.start + AutoMovieEngineMotionProfile.period(profile) / 2
+      : profile.type === "damped"
+        ? // e^-64 of the way left: the closer has reached the value or never will.
+          plan.start + 64 / (2 * Math.PI * profile.frequency)
+        : plan.end;
+  const first: number = plan.at(plan.start).value;
+  const last: number = plan.at(end).value;
+  // Measured along the direction the value moves, the profile never falls.
+  const sign: number = last >= first ? 1 : -1;
+  return monotoneInverse(
+    (seconds: number): number => sign * plan.at(seconds).value,
+    plan.start,
+    end,
+    sign * value,
+  );
+}

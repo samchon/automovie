@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { jump } from "../../actions/internal/jump";
-import { stand } from "../../actions/internal/stand";
+import { jump } from "../../compose/airborne/jump";
+import { stand } from "../../compose/locomotion/stand";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";

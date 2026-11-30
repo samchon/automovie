@@ -88,8 +88,8 @@ export namespace AutoMovieMotionHumanMeeting {
    * Inputs: `partner`, another action's anchor, or an entity (a horse, a door,
    * a vehicle) whose plan names the event; `event`, the event's name on the
    * partner action, or the instant's name on the entity's plan; `delay`, the
-   * reaction delay in seconds added after it (absent: the `partner.reaction`
-   * default).
+   * reaction delay in seconds added after it (absent: the performer's draw of
+   * the generic reaction range, `AutoMovieMotionHumanVariation.reaction`).
    *
    * Result: a number, seconds since this action's start (negative when the
    * event falls before it). It is not a part.
@@ -99,7 +99,8 @@ export namespace AutoMovieMotionHumanMeeting {
    * names no such instant; wait on one it has. It throws an `Error` when the
    * partner is neither an earlier action nor an entity of the performance.
    *
-   * Variation: none, except through the `partner.reaction` default.
+   * Variation: the absent delay is the performer's seeded reaction draw
+   * (`AutoMovieMotionHumanVariation.reaction`).
    *
    * Source: event-timed coordination of the motion laws; the reaction delay is
    * the defaults table's.

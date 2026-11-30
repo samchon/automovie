@@ -41,6 +41,9 @@ const START: number = 0.3;
  * 3. A span closing at or before it opens is refused on
  *    `phases[0].length.to`; a context reading no entity, and a horse with no
  *    `canter` cycle, are refused as `participant` on `phases[0].length`.
+ * 4. A cycle halted at the action's start, whose phase stays and whose period
+ *    is unbounded, never reaches the closing share and is refused as
+ *    `participant` on `phases[0].length`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the span's length, the lock under the manner and each refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Builds phases from a context whose entity reader publishes a constant-period cycle, and reads their instants and refusals.
@@ -55,6 +58,15 @@ export async function test_motions_authoring_phases_cycle(): Promise<void> {
     period: (): number => PERIOD,
     footfalls: (): readonly IAutoMovieMotionCycle.IFootfall[] => [],
   };
+  // A stride halted for good at the action's start: its phase stays and its
+  // period is unbounded, so it never reaches another share.
+  const halt: IAutoMovieMotionCycle = {
+    name: "halt",
+    phase: (): number => stride.phase(START),
+    count: (): number => stride.count(START),
+    period: (): number => Number.POSITIVE_INFINITY,
+    footfalls: (): readonly IAutoMovieMotionCycle.IFootfall[] => [],
+  };
   const reader: IAutoMovieMotionEntityReader = {
     entity: "horse",
     root: () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
@@ -62,7 +74,7 @@ export async function test_motions_authoring_phases_cycle(): Promise<void> {
     site: () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }),
     rate: () => null,
     cycle: (name: string): IAutoMovieMotionCycle | undefined =>
-      name === "stride" ? stride : undefined,
+      name === "stride" ? stride : name === "halt" ? halt : undefined,
     instant: () => undefined,
     claims: () => [],
     restsThrough: () => false,
@@ -148,14 +160,21 @@ export async function test_motions_authoring_phases_cycle(): Promise<void> {
       phases: [{ name: "rise", length: span(0, 0.5, "canter") }],
     }),
   );
+  const halted = refusal(() =>
+    AutoMovieMotionHumanPhases.sequence(context("trained"), {
+      phases: [{ name: "rise", length: span(0.5, 1, "halt") }],
+    }),
+  );
   TestValidator.predicate(
-    "a span that does not close after it opens, and an unreadable cycle, are refused",
+    "a span that does not close after it opens, an unreadable cycle and a halted one are refused",
     reversed?.kind === "parameter" &&
       reversed.axis === "phases[0].length.to" &&
       alone?.kind === "participant" &&
       alone.axis === "phases[0].length" &&
       missing?.kind === "participant" &&
-      missing.axis === "phases[0].length",
+      missing.axis === "phases[0].length" &&
+      halted?.kind === "participant" &&
+      halted.axis === "phases[0].length",
   );
 }
 

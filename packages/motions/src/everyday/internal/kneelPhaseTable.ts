@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanKneel,
 } from "@automovie/interface";
 
-import { walkRoot } from "../../actions/internal/walkRoot";
+import { walkRoot } from "../../compose/locomotion/walkRoot";
 import { kneel } from "./kneel";
 
 /*

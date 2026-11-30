@@ -19,9 +19,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
-import { run } from "../../../../../packages/motions/src/gait/internal/run";
-import { walkSteps } from "../../../../../packages/motions/src/gait/internal/walkSteps";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { run } from "../../../../../packages/motions/src/compose/locomotion/run";
+import { walkSteps } from "../../../../../packages/motions/src/compose/locomotion/walkSteps";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

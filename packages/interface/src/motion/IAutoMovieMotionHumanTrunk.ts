@@ -89,7 +89,8 @@ export namespace IAutoMovieMotionHumanTrunk {
    *
    * With `toward` and `angle`, the lean is that angle along that direction.
    * With `within`, it is the least forward hinge about the hip joints that
-   * keeps every goal's hand inside its margin of the arm's reach while the
+   * keeps every hand goal inside its margin of the arm's reach and brings
+   * every head-point goal onto its goal (a peek past a wall's end) while the
    * goal is held, added to the stated lean when one is given. The
    * planted legs keep their goals: the root is lowered until both reach their
    * feet, so the feet stay on their plants.
@@ -109,9 +110,14 @@ export namespace IAutoMovieMotionHumanTrunk {
     angle?: number;
 
     /**
-     * Goals the lean keeps within reach: each hand within its margin of the
-     * arm's reach (`IAutoMovieMotionGoal.margin`; the defaults key
-     * `reach.margin`, a least elbow flexion, when absent). None when absent.
+     * Goals the lean keeps within reach: a hand within its margin of the arm's
+     * reach (`IAutoMovieMotionGoal.margin`; the defaults key `reach.margin`, a
+     * least elbow flexion, when absent), or a head point
+     * (`IAutoMovieMotionHumanEffector.IHead`) on its goal within the defaults'
+     * `contact.point`, carried by the hinge alone. A goal no hinge reaches is
+     * refused with the farthest offset `s*` along its `approach` that is
+     * reachable, so a goal placed an exposure past an edge is feasible at that
+     * exposure plus `s*`. None when absent.
      */
     within?: readonly IAutoMovieMotionHumanEffectorGoal[];
 

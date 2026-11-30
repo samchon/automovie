@@ -22,6 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieHumanArmConstruction } from "../generation/AutoMovieHumanArmConstruction";
 import { AutoMovieHumanBodyAnatomy } from "../generation/AutoMovieHumanBodyAnatomy";
 import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
 import { AutoMovieHumanCanonicalBind } from "./AutoMovieHumanCanonicalBind";
@@ -83,14 +84,17 @@ export namespace AutoMovieHumanCanonicalBody {
    * the head. Girth radii use the resolved circumferences divided by 2π, with
    * the stock jaw and eye radii supplied by their model conventions and each
    * finger's and the thumb's phalanx its own share of the hand's girth radius
-   * (`DIGIT_SHARES`).
+   * (`DIGIT_SHARES`). The anthropometry carries the hand breadth across the
+   * knuckles, the mean of both hands' given breadths, a hand without one taking
+   * the breadth its body predicts from stature and hand circumference
+   * (`AutoMovieHumanArmConstruction.expected`).
    *
    * @param params Human measurements and shape parameters used by the stock
    *   bind and girth laws.
    * @param options Required positive body mass in kilograms and the
    *   skeleton/profile id.
    * @returns A canonical T-pose body in metres, reusable for placement, drawing
-   *   and contact.
+   *   and contact, with the identity measures the rig cannot give.
    */
   export function prepare(
     params: IAutoMovieHumanParameters,
@@ -131,42 +135,64 @@ export namespace AutoMovieHumanCanonicalBody {
         return digit * girth(measures.handCircumference);
       return girth(0.03 * measures.stature);
     }
-    const body: IAutoMovieHumanCanonicalBody.IBody = canonical(
-      anatomy.bones.map(
-        (b): IBind => ({
-          bone: b.bone,
-          parent: b.parent,
-          position: AutoMovieEngineVector3.scale(vector(b.position), scale),
-          tip:
-            b.tip === null
-              ? null
-              : AutoMovieEngineVector3.scale(vector(b.tip), scale),
-          radius: radius(b.bone),
-          ...(b.bone === "leftFoot" || b.bone === "rightFoot"
-            ? {
-                heel: AutoMovieEngineVector3.scale(
-                  vector(
-                    anatomy.heels[b.bone === "leftFoot" ? "left" : "right"],
+    const rig: Omit<IAutoMovieHumanCanonicalBody.IBody, "anthropometry"> =
+      canonical(
+        anatomy.bones.map(
+          (b): IBind => ({
+            bone: b.bone,
+            parent: b.parent,
+            position: AutoMovieEngineVector3.scale(vector(b.position), scale),
+            tip:
+              b.tip === null
+                ? null
+                : AutoMovieEngineVector3.scale(vector(b.tip), scale),
+            radius: radius(b.bone),
+            ...(b.bone === "leftFoot" || b.bone === "rightFoot"
+              ? {
+                  heel: AutoMovieEngineVector3.scale(
+                    vector(
+                      anatomy.heels[b.bone === "leftFoot" ? "left" : "right"],
+                    ),
+                    scale,
                   ),
-                  scale,
-                ),
-              }
-            : {}),
-        }),
-      ),
-      {
-        ...options,
-        person: {
-          male:
-            AutoMovieHumanBodyAnatomy.sexOf(params) === AutoMovieHumanSex.Male,
-          height: measures.stature / 1000,
-          mass: options.mass,
+                }
+              : {}),
+          }),
+        ),
+        {
+          ...options,
+          person: {
+            male:
+              AutoMovieHumanBodyAnatomy.sexOf(params) ===
+              AutoMovieHumanSex.Male,
+            height: measures.stature / 1000,
+            mass: options.mass,
+          },
         },
-      },
-    );
+      );
     const [forward, up] = anatomy.earRayOffset;
-    body.profile.earRayOrigin = { x: 0, y: up * scale, z: forward * scale };
-    return body;
+    rig.profile.earRayOrigin = { x: 0, y: up * scale, z: forward * scale };
+    // Each hand's breadth across its knuckles as the person's identity sets
+    // it: the given hand measure, or the breadth the body predicts from its
+    // stature and hand tape (world millimetres), as the arm construction reads
+    // a hand without measures.
+    const predicted: number = AutoMovieHumanArmConstruction.expected(
+      measures.stature,
+      measures.handCircumference,
+      1,
+    ).breadth;
+    const hands: NonNullable<IAutoMovieHumanParameters["extremities"]>["hands"] =
+      params.extremities?.hands;
+    return {
+      ...rig,
+      anthropometry: {
+        handBreadth:
+          ((hands?.left?.handBreadth ?? predicted) +
+            (hands?.right?.handBreadth ?? predicted)) /
+          2 /
+          1000,
+      },
+    };
   }
 
   /**
@@ -360,7 +386,7 @@ interface IBind {
 function canonical(
   bind: readonly IBind[],
   options: ICanonicalOptions,
-): IAutoMovieHumanCanonicalBody.IBody {
+): Omit<IAutoMovieHumanCanonicalBody.IBody, "anthropometry"> {
   const children: Map<string, string[]> = new Map();
   for (const bone of bind)
     if (bone.parent !== null)

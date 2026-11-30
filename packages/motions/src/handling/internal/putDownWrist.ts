@@ -19,12 +19,12 @@ import type {
 
 import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanGrasp } from "./HumanGrasp";
 import { pickUp } from "./pickUp";
 import { putDown } from "./putDown";
-import { putDownTarget } from "./putDownTarget";
 
 /*
  * The wrist a put down lays its prop with: the rigid hand-to-prop offset the

@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
+import { stand } from "../../compose/locomotion/stand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";

@@ -187,8 +187,9 @@ function lowest(
   if (shape.shape.type === "capsule")
     return { x: end.x, y: end.y - shape.shape.radius, z: end.z };
   if (shape.shape.type !== "cylinder") return end;
+  // A part without a transform sits at its attachment's identity.
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    part.transform.rotation,
+    part.transform?.rotation ?? IDENTITY.rotation,
     { x: 0, y: 1, z: 0 },
   );
   // The rim's lowest point lies along down's part across the bar's axis.

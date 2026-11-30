@@ -46,7 +46,9 @@ export namespace IAutoMovieMotionHumanCatchObject {
     /**
      * One hand or two; `two` when absent. The hands reach the object in the
      * aimed movement time to its size (McIntosh et al. 2018), give 0.05 to 0.15
-     * m with it (provisional) and hold it at the sternum.
+     * m with it (provisional) and hold it before the chest: two hands before
+     * the sternum, one before its own shoulder, so its upper arm hangs clear
+     * of the trunk.
      */
     hands?: IAutoMovieMotionHumanCatchObject.Hands;
 

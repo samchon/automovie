@@ -220,25 +220,51 @@ export namespace StrikingBlade {
         )
       );
     }
+    // The stroke's family (`IStroke.family`): the planner chooses a value per
+    // axis for the holding arm, and every frame of the stroke reads the path
+    // of that choice; until it has chosen, the stroke's own path, the
+    // family's preferred member.
+    const family: IAutoMovieMotionHumanStrikingBlade.IFamily | undefined =
+      stroke.family;
+    let taken: readonly number[] | undefined;
+    // The member last read, kept while the planner reads one choice across
+    // the stroke's instants; a search over many choices keeps none of them.
+    let last: IMember | undefined;
+    function member(values: readonly number[] | undefined): typeof onPath {
+      if (family === undefined || values === undefined) return onPath;
+      const key: string = values.join(",");
+      if (last?.key !== key)
+        last = {
+          key,
+          path: StrikingBladeOnPath({
+            stroke: { ...stroke, path: family.path(values) },
+            shoulderOf,
+            borne,
+          }),
+        };
+      return last.path;
+    }
     function frame(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
       read?: () => ReturnType<typeof HumanTrunk.resolve>,
+      values: readonly number[] | undefined = taken,
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
       const weight: number = present(seconds);
+      const pathOf: typeof onPath = member(values);
 
       // A stroke recovered to its guard draws the tool back the way it came,
       // from where the stroke left it to the path's start, the on-guard
       // line it attacked from, and keeps it there: the recovery of a fencing
       // attack ends on guard, not in the hold the blade was taken up in.
       if (along === true && weight < 1 && seconds > clock.at("relax"))
-        return onPath(
+        return pathOf(
           posture,
           seconds,
           read,
           progressAt(clock.at("relax")) * weight,
         );
-      const at: IAutoMovieMotionHumanStrikingHeld.IHandFrame = onPath(
+      const at: IAutoMovieMotionHumanStrikingHeld.IHandFrame = pathOf(
         posture,
         seconds,
         read,
@@ -414,15 +440,35 @@ export namespace StrikingBlade {
           t,
           read,
         );
-        const first: IAutoMovieHumanLimbGoal = goalFor(at);
         const arm: IBladeAnchor = prepared ?? anchor();
+        const bend: IAutoMovieVector3 = carried(posture, arm.hint, read);
+        const reference: IAutoMovieHumanLimbGoal["reference"] = {
+          ...arm.reference,
+          weight: present(t),
+        };
+        function goalAt(
+          frameAt: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+        ): IAutoMovieHumanLimbGoal {
+          return { ...goalFor(frameAt), bend, reference };
+        }
+        const goal: IAutoMovieHumanLimbGoal = goalAt(at);
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
           ...posture.limbs,
-          [`${tool.side}Arm`]: {
-            ...first,
-            bend: carried(posture, arm.hint, read),
-            reference: { ...arm.reference, weight: present(t) },
-          },
+          [`${tool.side}Arm`]:
+            family === undefined
+              ? goal
+              : {
+                  ...goal,
+                  family: {
+                    key: family.key,
+                    axes: family.axes,
+                    choose: (values: readonly number[]): void => {
+                      taken = [...values];
+                    },
+                    at: (values: readonly number[]): IAutoMovieHumanLimbGoal =>
+                      goalAt(frame(posture, t, read, values)),
+                  },
+                },
         };
         if (stroke.support !== null) {
           limbs[`${other}Arm`] = StrikingSupport.goal(
@@ -464,6 +510,21 @@ export namespace StrikingBlade {
   ): IAutoMovieMotionHumanActionPlan {
     return StrikingBladeCoursed(plan, context, stroke, travel);
   }
+}
+
+/*
+ * The family member a stroke last read (`IStroke.family`).
+ */
+interface IMember {
+  /*
+   * Its values, joined.
+   */
+  key: string;
+
+  /*
+   * Its path, read as the stroke's own is.
+   */
+  path: ReturnType<typeof StrikingBladeOnPath>;
 }
 
 /*

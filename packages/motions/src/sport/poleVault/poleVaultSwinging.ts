@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkPoleFrame } from "../../actions/internal/walkPoleFrame";
+import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanPostureRaw } from "../../posture/internal/HumanPostureRaw";

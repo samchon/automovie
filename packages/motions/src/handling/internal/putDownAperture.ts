@@ -20,9 +20,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { putDown } from "./putDown";
-import { putDownTarget } from "./putDownTarget";
 import type { putDownTravel } from "./putDownTravel";
 
 /*

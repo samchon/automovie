@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariationDraw } from "../compose/internal/AutoMovieMotionHumanVariationDraw";
+import { motionHumanReaction } from "../compose/internal/motionHumanReaction";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../skill/internal/HumanSkill";
 
@@ -41,13 +42,17 @@ import { HumanSkill } from "../skill/internal/HumanSkill";
  *   skill-dependent intercept and slope (Fitts 1954; MacKenzie 1992), and its
  *   scatter;
  * - anticipation: postural preparation and the quiet eye before a movement
- *   (Aruin and Latash 1995; Vickers 1996).
+ *   (Aruin and Latash 1995; Vickers 1996);
+ * - reaction: the time from a stimulus to the answer's onset, positive and
+ *   skewed toward long times, differing between people and between one
+ *   person's trials (Luce 1986; Woods et al. 2015).
  *
  * Use `quantity` for every number a law states that differs with skill (a
  * place's spread, an amplitude, a hold): declare its cited range and read it
  * here, never as a bare constant. Use the mechanism readers inside a command
  * that plans an aimed reach (`submovements`, `accuracy`), a kinetic chain
- * (`coordination`) or a movement's preparation (`anticipation`). A phase's
+ * (`coordination`), a movement's preparation (`anticipation`) or a wait on
+ * a stimulus (`reaction`). A phase's
  * length needs none of these: `AutoMovieMotionHumanPhases` applies the
  * performer's timing itself. A discipline's own measured differences
  * (`IAutoMovieMotionHumanVariation.IDiscipline`) reach every reader through
@@ -64,7 +69,9 @@ export namespace AutoMovieMotionHumanVariation {
    * discipline's own (`IAutoMovieMotionHumanVariation.IDiscipline.mechanisms`).
    */
   export const MECHANISMS: Readonly<
-    Required<IAutoMovieMotionHumanVariation.IMechanisms>
+    Required<Omit<IAutoMovieMotionHumanVariation.IMechanisms, "reaction">> & {
+      reaction: Readonly<Required<IAutoMovieMotionHumanVariation.IReactions>>;
+    }
   > = {
     submovements: {
       key: "variation.impulse",
@@ -174,6 +181,7 @@ export namespace AutoMovieMotionHumanVariation {
       },
       axis: "sequencing",
     },
+    reaction: motionHumanReaction.BANDS,
   };
 
   /**
@@ -209,7 +217,9 @@ export namespace AutoMovieMotionHumanVariation {
    * share of its variance (the range's `style`, `STYLE` when absent) is the
    * performer's draw, keyed by the
    * film's seed, the performer and the key, and the rest the instance's,
-   * keyed further by the action and its instance. Each draw is a standard
+   * keyed further by the action, its instance and the repeat (`repeat`, 0
+   * when absent), so each cycle of a repeated stroke differs while the
+   * performer's style holds across them. Each draw is a standard
    * normal truncated at `AutoMovieMotionHumanVariationDraw.TRUNCATE` spreads.
    *
    * A refusal never depends on the seed: an owner that judges a varied
@@ -219,7 +229,8 @@ export namespace AutoMovieMotionHumanVariation {
    *
    * @param context The occurrence's context, whose skill, performer and
    *   draws apply.
-   * @param props The declared range and the skill to read it at.
+   * @param props The declared range, the skill to read it at and the
+   *   repeat.
    * @returns The value and its report entry.
    */
   export function quantity(
@@ -229,24 +240,11 @@ export namespace AutoMovieMotionHumanVariation {
     const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
     const range: IAutoMovieMotionHumanVariation.IRange = props.range;
     const mean: number = read(skill, range);
-    const cv: number =
-      range.scatter === undefined
-        ? 0
-        : HumanSkill.quantity(
-            skill,
-            range.axis ?? "path",
-            range.scatter[0],
-            range.scatter[1],
-          );
-    const share: number = range.style ?? STYLE;
+    const cv: number = scatter(skill, range);
     const value: number =
       cv === 0
         ? mean
-        : mean *
-          (1 +
-            cv *
-              (Math.sqrt(share) * style(context, range.key) +
-                Math.sqrt(1 - share) * instance(context, range.key, 0)));
+        : mean * (1 + cv * draw(context, range, props.repeat ?? 0));
     return { value, use: { key: range.key, value, source: range.source } };
   }
 
@@ -734,6 +732,70 @@ export namespace AutoMovieMotionHumanVariation {
       ],
     };
   }
+
+  /**
+   * How long a performer takes to answer a stimulus it waits for: a partner's
+   * move it follows, a word of command it starts on, a push it feels.
+   *
+   * Use it wherever a law or an owner waits on a stimulus and its author
+   * states no delay, so no owner draws a reaction itself; name the sense the
+   * stimulus reaches (`sense`, sight when absent) and what it is (`stimulus`,
+   * such as the partner's instant or goal), and give each further reaction to
+   * the same stimulus its own `repeat`, so two waits in one act differ while
+   * the performer's style holds. The range is that sense's
+   * band of `MECHANISMS.reaction`, read on its axis (`reaction`), unless the
+   * discipline states its own band. The generic bands are a simple reaction
+   * the same at every skill, since simple reaction time does not differ with
+   * sport skill (Kida, Oda and Matsumura 2005): 0.213 s seen (Woods et al.
+   * 2015), 0.183 s heard and 0.197 s felt, by each sense's within-subject
+   * ratio to sight (Shelton and Kumar 2010; Forster et al. 2002). A
+   * discipline whose studies measured a skill difference, such as a combat
+   * sport's choice reaction, replaces a band with its own citation.
+   *
+   * A reaction time is positive and skewed toward long times (Luce 1986), so
+   * the draw is log-normal with the band's mean and coefficient of variation
+   * (`motionHumanReaction`): the performer's style and the instance's
+   * scatter, each a standard normal truncated at
+   * `AutoMovieMotionHumanVariationDraw.TRUNCATE` spreads, are combined by the
+   * band's `style` share and taken as the log's deviation. The generic bands
+   * thus give from about 0.10 s heard to 0.37 s seen, with no floor: a
+   * response faster than about 0.1 s anticipates the stimulus rather than
+   * reacts to it, which is the author's to state. Nothing is refused, and the
+   * same seed gives the same time.
+   *
+   * @param context The occurrence's context.
+   * @param props The stimulus's sense and name, the repeat, the discipline
+   *   and the skill.
+   * @returns The reaction time and the band read.
+   */
+  export function reaction(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanVariation.IReaction,
+  ): IAutoMovieMotionHumanVariation.IReacted {
+    const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
+    const sense: keyof IAutoMovieMotionHumanVariation.IReactions =
+      props.sense ?? "seen";
+    const range: IAutoMovieMotionHumanVariation.IRange =
+      (props.discipline ?? context.discipline)?.mechanisms?.reaction?.[
+        sense
+      ] ?? MECHANISMS.reaction[sense];
+    const seconds: number = motionHumanReaction.seconds(
+      skill,
+      range,
+      draw(
+        context,
+        range,
+        props.repeat ?? 0,
+        props.stimulus === undefined
+          ? range.key
+          : `${range.key}:${props.stimulus}`,
+      ),
+    );
+    return {
+      seconds,
+      uses: [{ key: range.key, value: seconds, source: range.source }],
+    };
+  }
 }
 
 /*
@@ -819,11 +881,48 @@ function read(
 function mechanism(
   context: IAutoMovieMotionHumanActionContext,
   discipline: IAutoMovieMotionHumanVariation.IDiscipline | undefined,
-  name: keyof IAutoMovieMotionHumanVariation.IMechanisms,
+  name: Exclude<keyof IAutoMovieMotionHumanVariation.IMechanisms, "reaction">,
 ): IAutoMovieMotionHumanVariation.IRange {
   return (
     (discipline ?? context.discipline)?.mechanisms?.[name] ??
     AutoMovieMotionHumanVariation.MECHANISMS[name]
+  );
+}
+
+/*
+ * A range's coefficient of variation at a skill, on the range's axis; 0 when
+ * it declares no scatter.
+ */
+function scatter(
+  skill: IAutoMovieMotionHumanSkill,
+  range: IAutoMovieMotionHumanVariation.IRange,
+): number {
+  return range.scatter === undefined
+    ? 0
+    : HumanSkill.quantity(
+        skill,
+        range.axis ?? "path",
+        range.scatter[0],
+        range.scatter[1],
+      );
+}
+
+/*
+ * A range's combined draw in units of its scatter: the performer's style draw,
+ * keyed by the range, and the repeat's instance draw, keyed by `key` (the
+ * range's own unless a reader names a stimulus), weighed by the range's style
+ * share so the sum has unit variance before truncation.
+ */
+function draw(
+  context: IAutoMovieMotionHumanActionContext,
+  range: IAutoMovieMotionHumanVariation.IRange,
+  repeat: number,
+  key: string = range.key,
+): number {
+  const share: number = range.style ?? AutoMovieMotionHumanVariation.STYLE;
+  return (
+    Math.sqrt(share) * style(context, range.key) +
+    Math.sqrt(1 - share) * instance(context, key, repeat)
   );
 }
 
@@ -852,7 +951,8 @@ function style(
 
 /*
  * The instance's draw of a quantity: a truncated standard normal keyed by the
- * film's seed, the performer, the action, its instance and the key.
+ * film's seed, the performer, the action, its instance, the key and the index
+ * (a repeat, or a submovement).
  */
 function instance(
   context: IAutoMovieMotionHumanActionContext,

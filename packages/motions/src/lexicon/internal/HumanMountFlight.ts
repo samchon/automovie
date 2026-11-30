@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
-import { walk } from "../../gait/internal/walk";
+import { stand } from "../../compose/locomotion/stand";
+import { walk } from "../../compose/locomotion/walk";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanMount } from "./HumanMount";
 import { HumanMountOnFrame } from "./HumanMountOnFrame";

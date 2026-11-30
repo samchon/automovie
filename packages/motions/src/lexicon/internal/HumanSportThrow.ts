@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import { jump } from "../../actions/internal/jump";
+import { jump } from "../../compose/airborne/jump";
 import { kickBall } from "../../ballStrike/internal/kickBall";
-import { run } from "../../gait/internal/run";
+import { run } from "../../compose/locomotion/run";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { bowlingSlide as bowlingSlideLaw } from "../../sport/internal/bowlingSlide";
 import { cartwheel } from "../../sport/internal/cartwheel";

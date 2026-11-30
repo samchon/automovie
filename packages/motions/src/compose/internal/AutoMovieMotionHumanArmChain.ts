@@ -8,11 +8,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -152,90 +150,80 @@ export namespace AutoMovieMotionHumanArmChain {
     // Every instant is fitted here, in order from the start, so a second
     // read after is a closed-form blend of the two instants about it.
     // Where a continued arm's admitted arc vanishes while another elbow path
-    // takes the hand's turn (`HumanLimbVanishedRefusal`), the arm's change of
-    // path over the stretch between the knots about the instant is planned by
-    // the trajectory planner (`courseHumanElbowPath`), and the stretch's
-    // instants take the planned arm, the other arms fitted on it.
-    const instants: ReadonlySet<number> = new Set<number>(knots);
+    // takes the hand's turn, its change of path is planned and the stretch's
+    // instants take the planned arm, the other arms fitted on it
+    // (`courseHumanElbowPath.laid`). An instant whose posture, goals included,
+    // is the one before it keeps that instant's fit.
     let previous: string | undefined;
-    for (let j: number = 0; j < times.length; ++j) {
-      const at: IAutoMovieMotionHumanPosture = posture(times[j]!);
+    function next(at: IAutoMovieMotionHumanPosture, before?: IInstant): IInstant {
       const key: string = JSON.stringify(at);
-      try {
-        course.push(
-          j > 0 && key === previous
-            ? course[j - 1]!
-            : fit(at, j === 0 ? {} : course[j - 1]!.near),
-        );
-        previous = key;
-      } catch (error: unknown) {
-        if (j === 0 || !(error instanceof HumanLimbVanishedRefusal))
-          throw error;
-        j = planned(j, error.value as courseHumanElbowPath.Limb);
-        previous = undefined;
-      }
+      const made: IInstant =
+        before !== undefined && key === previous
+          ? before
+          : fit(at, before === undefined ? {} : before.near);
+      previous = key;
+      return made;
     }
-    /*
-     * Plan the vanishing arm's change of elbow path over the stretch about an
-     * instant and lay the stretch's instants on it.
-     * Returns: The stretch's last instant's index.
-     */
-    function planned(j: number, limb: courseHumanElbowPath.Limb): number {
-      const side: AutoMovieHumanSide = courseHumanElbowPath.side(limb);
-      const { from, to }: courseHumanElbowPath.IStretch =
-        courseHumanElbowPath.stretch(
-          times,
-          j,
-          instants,
-          (k: number): boolean => posture(times[k]!).limbs[limb] !== undefined,
-        );
-      const entered: IAutoMovieSwivelNear | undefined =
-        course[from]!.near[limb];
-      const played: IAutoMovieMotionHumanArmTrajectory.Played =
-        courseHumanElbowPath({
-          body,
-          limb,
-          times: times.slice(from, to + 1),
-          instants,
-          posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-            posture(seconds),
-          rest: course[from]!.arms[side]!,
-          ...(entered === undefined ? {} : { hold: entered }),
-        });
-      course.length = from + 1;
-      for (let k: number = from + 1; k <= to; ++k) {
-        const goaled: IAutoMovieMotionHumanPosture = posture(times[k]!);
-        const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed = played(
-          times[k]!,
-        );
-        const instant: IInstant = fit(
-          AutoMovieMotionHumanArmPlayed.written(goaled, side, arm, arm.digits),
-          course[k - 1]!.near,
-        );
-        const seed: IAutoMovieSwivelSeed | null = courseHumanElbowPath.seed(
-          body,
-          goaled,
-          limb,
-          arm,
-        );
-        course.push({
-          arms: instant.arms,
-          near: {
-            ...instant.near,
-            ...(seed === null
-              ? {}
-              : {
-                  [limb]: {
-                    ...seed,
-                    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-                  },
-                }),
-          },
-        });
-      }
-      return to;
-    }
-    function instant(k: number): IInstant {
+    course.push(
+      ...courseHumanElbowPath.laid<IInstant>({
+        body,
+        times,
+        instants: new Set<number>(knots),
+        posture: (seconds: number): IAutoMovieMotionHumanPosture =>
+          posture(seconds),
+        first: (): IInstant => next(posture(times[0]!)),
+        next: (k: number, before: IInstant): IInstant =>
+          next(posture(times[k]!), before),
+        arm: (
+          knot: IInstant,
+          _k: number,
+          limb: courseHumanElbowPath.Limb,
+        ): IAutoMovieMotionHumanArmAngles.IAngles =>
+          knot.arms[courseHumanElbowPath.side(limb)]!,
+        seed: (
+          knot: IInstant,
+          limb: courseHumanElbowPath.Limb,
+        ): IAutoMovieSwivelSeed | undefined => knot.near[limb],
+        planned: (
+          k: number,
+          before: IInstant,
+          limb: courseHumanElbowPath.Limb,
+          arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
+        ): IInstant => {
+          previous = undefined;
+          const goaled: IAutoMovieMotionHumanPosture = posture(times[k]!);
+          const instant: IInstant = fit(
+            AutoMovieMotionHumanArmPlayed.written(
+              goaled,
+              courseHumanElbowPath.side(limb),
+              arm,
+              arm.digits,
+            ),
+            before.near,
+          );
+          const seed: IAutoMovieSwivelSeed | null = courseHumanElbowPath.seed(
+            body,
+            goaled,
+            limb,
+            arm,
+          );
+          return {
+            arms: instant.arms,
+            near: {
+              ...instant.near,
+              ...(seed === null
+                ? {}
+                : {
+                    [limb]: {
+                      ...seed,
+                      tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+                    },
+                  }),
+            },
+          };
+        },
+      }),
+    );    function instant(k: number): IInstant {
       return course[k]!;
     }
     const tracks =

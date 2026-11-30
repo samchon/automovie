@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { walk } from "../../gait/internal/walk";
+import { walk } from "../../compose/locomotion/walk";
 import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
 import { readPropGrip } from "./readPropGrip";
 

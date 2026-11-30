@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { support } from "../../actions/internal/support";
+import { support } from "../../compose/locomotion/support";
 import { getUp } from "../../floor/internal/getUp";
 import { lieDown } from "../../floor/internal/lieDown";
 import { poseBones } from "../../posture/internal/poseBones";

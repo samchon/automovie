@@ -12,17 +12,18 @@ import { leggedTable } from "./leggedTable";
  * Every foot's stances from the strides, and the cues they give.
  *
  * Each stride lands each foot once: at its touchdown turn of the stride's own
- * clock, lifting a duty factor of a stride later. Before the first stride a
- * virtual stride of the same row says which feet stand at the start. From a
- * stand every foot is down at the start, and a foot whose virtual stance has
- * already ended stays down through its first stride's stance: the feet then
- * lift one by one in the gait's order, the first at the start.
+ * clock, lifting a duty factor of a stride later. On a flying start a virtual
+ * stride of the first row says which feet stand at the start.
  *
  * At a stop (a pause on the course, or its end) the stride clock stands still.
  * A foot in the air then finishes its swing at the gait's slowest cadence and
- * stays down until its stance's lift-off after the stop, or for good at the
- * course's end, so the animal halts square on all four feet (a halt fades in
- * and ends square, FEI Dressage Judging Manual 2024).
+ * stays down, so the animal halts square on all four feet (a halt fades in and
+ * ends square, FEI Dressage Judging Manual 2024); at the course's end it stays
+ * down for good. A departure, from the plan's starting stand or after a pause,
+ * starts its stride afresh: every foot is down, and its stance lasts until the
+ * departing stride lifts it, so the feet lift one by one in the new gait's
+ * order, the first at the departure. A stride the course halts in lands
+ * nothing after the departure.
  */
 export namespace leggedStances {
   export interface IResult<Effector extends string> {
@@ -34,7 +35,6 @@ export namespace leggedStances {
     reading: leggedTable.IReading<Gait, Effector>;
     strides: readonly leggedStrides.IStride<Gait>[];
     course: IAutoMovieMotionCourse.IPlan;
-    standing: boolean;
   }
 
   export function plan<Gait extends string, Effector extends string>(
@@ -64,17 +64,20 @@ export namespace leggedStances {
     for (let e: number = 0; e < limbs.length; ++e) {
       const effector: Effector = limbs[e]!.effector;
       const own: IAutoMovieMotionLegged.IStance<Effector>[] = [];
-      // The virtual stance before the first stride, its lift-off summed as the
-      // departure offset is (`leggedStrides`), so the first foot to move lifts
-      // exactly at the start.
-      const lift: number =
-        first.base + (first.slots[e]!.touchdown + first.slots[e]!.duty - 1);
-      const now: number = first.cycle.turns(start);
-      let pending: number | null = null;
-      if (lift >= now)
-        own.push(stance(effector, -1, start, first.cycle.when(lift)));
-      else if (props.standing) pending = start;
-      else own.push(stance(effector, -1, start, start));
+      // A flying start: the virtual stride before the first says whether the
+      // foot stands at the start, or is taken as just lifting.
+      if (!first.departs) {
+        const lift: number =
+          first.base + (first.slots[e]!.touchdown + first.slots[e]!.duty - 1);
+        own.push(
+          stance(
+            effector,
+            -1,
+            start,
+            lift >= first.cycle.turns(start) ? first.cycle.when(lift) : start,
+          ),
+        );
+      }
       // One stride past the last, on its clock, lands a foot still in the air
       // when the course stops for good.
       const last: leggedStrides.IStride<Gait> = strides[strides.length - 1]!;
@@ -83,6 +86,7 @@ export namespace leggedStances {
         index: last.index + 1,
         base: last.base + last.span,
         span: 1,
+        departs: false,
       };
       for (const stride of [...strides, after]) {
         const slot: leggedTable.ISlot = stride.slots[e]!;
@@ -90,11 +94,21 @@ export namespace leggedStances {
         const liftoff: number = stride.cycle.when(
           stride.base + slot.touchdown + slot.duty,
         );
-        if (pending !== null) {
-          // Standing at the start: this stance began then.
-          own.push(stance(effector, stride.index, pending, liftoff));
-          pending = null;
-          continue;
+        if (stride.departs) {
+          // Every foot stands at a departure. Its stance lasts until this
+          // stride lifts it: at its virtual stance's lift-off, summed as the
+          // departure offset is (`leggedStrides`) so the first foot to move
+          // lifts exactly at the departure, or, for a foot whose virtual stance
+          // has already ended, through this stride's own stance.
+          const lift: number = stride.base + (slot.touchdown + slot.duty - 1);
+          const early: boolean = lift >= stride.cycle.turns(stride.start);
+          const end: number = early ? stride.cycle.when(lift) : liftoff;
+          const standing: IAutoMovieMotionLegged.IStance<Effector> | undefined =
+            own[own.length - 1];
+          if (standing === undefined)
+            own.push(stance(effector, stride.index - 1, stride.start, end));
+          else standing.end = end;
+          if (!early) continue;
         }
         const before: IAutoMovieMotionLegged.IStance<Effector> | undefined =
           own[own.length - 1];
@@ -110,6 +124,17 @@ export namespace leggedStances {
                 halt(reading, strides, stop),
           );
         if (touchdown === Infinity) break;
+        // A stride the course halts in lands nothing after it departs again,
+        // but a foot finishing its swing at the halt.
+        const next: leggedStrides.IStride<Gait> | undefined =
+          strides[stride.index + 1];
+        if (
+          stop === undefined &&
+          next?.departs === true &&
+          next.start === stride.end &&
+          touchdown > stride.end
+        )
+          continue;
         if (before !== undefined && touchdown < before.end)
           return {
             success: false,

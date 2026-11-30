@@ -12,7 +12,7 @@ import type {
   IAutoMovieMotionHumanGrapple,
 } from "@automovie/interface";
 
-import { support } from "../../actions/internal/support";
+import { support } from "../../compose/locomotion/support";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

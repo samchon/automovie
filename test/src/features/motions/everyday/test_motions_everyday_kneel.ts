@@ -13,7 +13,7 @@ import {
 } from "../../../../../packages/motions/src/everyday/internal/prepareKneelClock";
 import {
   walkRoot
-} from "../../../../../packages/motions/src/actions/internal/walkRoot";
+} from "../../../../../packages/motions/src/compose/locomotion/walkRoot";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";

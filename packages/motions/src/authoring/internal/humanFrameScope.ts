@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
@@ -15,12 +16,15 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
+  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { motionHumanStageCap } from "../../compose/internal/motionHumanStageCap";
+import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -53,10 +57,109 @@ export function humanFrameScope(
 
 export namespace humanFrameScope {
   /*
+   * A posture's root frame in the world: its root turned by its yaw, pitch
+   * and roll, carried round its whole-body turn when it has one. Every reader
+   * of a posture's root reads it here, so a carrier and a performer agree.
+   * Parameter posture: The posture.
+   * Returns: The root frame, world metres.
+   */
+  export function root(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieRigidTransform {
+    return rooted(posture);
+  }
+
+  /*
+   * A performer's body colliders placed in the world at an action second, as
+   * closure solids (`IAutoMovieCurlChainUntilContact.ICollider`): the acting
+   * performer's on its posture so far (the `before` reader's, else the
+   * carrier's, else the entry posture), another performer's on their
+   * displayed bones a reaction `delay` earlier, exactly where the frame
+   * readers place their links, segments and sites. Bones listed in `without`
+   * (the closing hand and its forearm) are left out. Owners read it; the
+   * action context and the entity reader do not offer it.
+   * Parameter context: The occurrence's context.
+   * Parameter props: The performer (the acting one when absent), the action
+   * second, the posture so far, the delay and the bones left out.
+   * Returns: The placed solids.
+   * When the subject is no performer of the context.
+   */
+  export function colliders(
+    context: IAutoMovieMotionHumanActionContext,
+    props: {
+      entity?: string;
+      seconds: number;
+      before?: (seconds: number) => IAutoMovieMotionHumanPosture;
+      delay?: number;
+      without?: ReadonlySet<AutoMovieHumanoidBone>;
+    },
+  ): IAutoMovieCurlChainUntilContact.ICollider[] {
+    const { body, bones } = placedBody(context, props);
+    return HumanColliderPlacement(body, bones)
+      .filter(
+        (part: HumanColliderPlacement.IPlaced): boolean =>
+          props.without?.has(part.bone) !== true,
+      )
+      .flatMap((part: HumanColliderPlacement.IPlaced) =>
+        part.shapes.map(
+          (
+            shape: IAutoMoviePhysicalShape,
+          ): IAutoMovieCurlChainUntilContact.ICollider => ({
+            shape,
+            frame: part.pose,
+          }),
+        ),
+      );
+  }
+
+  /*
+   * Where a ray first meets a performer's body colliders at an action second,
+   * placed as `colliders` places them, testing only the colliders of the
+   * named links when `links` is given (`HumanColliders.cast`).
+   * Parameter context: The occurrence's context.
+   * Parameter props: The performer, the action second, the posture so far,
+   * the delay, the ray and the links.
+   * Returns: The hit, or none when the ray passes the body within its reach.
+   * When the subject is no performer of the context.
+   */
+  export function cast(
+    context: IAutoMovieMotionHumanActionContext,
+    props: {
+      entity?: string;
+      seconds: number;
+      before?: (seconds: number) => IAutoMovieMotionHumanPosture;
+      delay?: number;
+      from: IAutoMovieVector3;
+      direction: IAutoMovieVector3;
+      reach: number;
+      links?: readonly AutoMovieHumanoidBone[];
+    },
+  ): IAutoMovieMotionHumanColliders.IHit | undefined {
+    const { body, bones } = placedBody(context, props);
+    const tested: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+      props.links === undefined
+        ? bones
+        : new Map(
+            props.links
+              .filter((link: AutoMovieHumanoidBone): boolean => bones.has(link))
+              .map((link: AutoMovieHumanoidBone) => [link, bones.get(link)!]),
+          );
+    return HumanColliders.cast(
+      body,
+      tested,
+      props.from,
+      props.direction,
+      props.reach,
+    );
+  }
+
+  /*
    * A performer's reader over its performer reader: root, links, segments
    * and sites at film seconds, read as the performance shows them. Both an
    * action's context and the performance's own planning of entities that
    * read a performer read performers through it, so a site is framed alike.
+   * A modifier that reads them sees their stages before its own
+   * (`motionHumanStageCap`).
    * Parameter entity: The performer's subject.
    * Parameter performer: The performer's reader.
    * Returns: The entity reader.
@@ -65,14 +168,22 @@ export namespace humanFrameScope {
     entity: string,
     performer: IAutoMovieMotionHumanPerformerReader,
   ): IAutoMovieMotionEntityReader {
+    function bones(
+      film: number,
+      names: ReadonlySet<AutoMovieHumanoidBone>,
+    ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+      return motionHumanStageCap.beneath(() =>
+        performer.bones(film, new Set(names)),
+      );
+    }
     function bone(film: number, name: AutoMovieHumanoidBone): IAutoMovieResolvedBone {
-      return performer.bones(film, new Set([name])).get(name)!;
+      return bones(film, new Set([name])).get(name)!;
     }
     return {
       entity,
       root: (film: number): IAutoMovieRigidTransform => {
         const root: IAutoMovieMotionHumanActionContext.IRoot =
-          performer.root(film);
+          motionHumanStageCap.beneath(() => performer.root(film));
         return {
           position: root.position,
           rotation: AutoMovieEngineQuaternion.fromAxisAngle(
@@ -91,8 +202,7 @@ export namespace humanFrameScope {
       ): IAutoMovieRigidTransform =>
         segmented(
           performer.body,
-          (names: ReadonlySet<AutoMovieHumanoidBone>) =>
-            performer.bones(film, new Set(names)),
+          (names: ReadonlySet<AutoMovieHumanoidBone>) => bones(film, names),
           link as AutoMovieHumanoidBone,
           share,
           face,
@@ -112,6 +222,88 @@ export namespace humanFrameScope {
     };
   }
 }
+
+/*
+ * A performer's body and its posed bones at an action second: the acting
+ * performer on its posture so far, another on their displayed bones a delay
+ * earlier, beneath the stage of a modifier reading them.
+ */
+function placedBody(
+  context: IAutoMovieMotionHumanActionContext,
+  props: {
+    entity?: string;
+    seconds: number;
+    before?: (seconds: number) => IAutoMovieMotionHumanPosture;
+    delay?: number;
+    links?: readonly AutoMovieHumanoidBone[];
+  },
+): {
+  body: IAutoMovieMotionHumanBody;
+  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+} {
+  const entity: string = props.entity ?? context.subject;
+  if (entity === context.subject) {
+    const posture: IAutoMovieMotionHumanPosture = postureOf(
+      context,
+      props.before,
+      props.seconds,
+    );
+    if (props.links === undefined)
+      return {
+        body: context.body,
+        bones: poseBones(
+          context.body,
+          resolveHumanPosture(context.body, posture),
+        ),
+      };
+    // Only the links a read tests are resolved exactly, as the acting
+    // reader resolves them (`resolveHumanPosture.seeded`).
+    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(props.links);
+    return {
+      body: context.body,
+      bones: poseBones(
+        context.body,
+        resolveHumanPosture.seeded(
+          context.body,
+          posture,
+          undefined,
+          {},
+          undefined,
+          requested,
+        ).pose,
+        undefined,
+        requested,
+      ),
+    };
+  }
+  const reader: IAutoMovieMotionHumanPerformerReader | undefined = performerOf(
+    context,
+    entity,
+  );
+  if (reader === undefined)
+    throw new Error(`The context has no performer ${entity} to place`);
+  return {
+    body: reader.body,
+    bones: motionHumanStageCap.beneath(() =>
+      reader.bones(context.start + props.seconds - (props.delay ?? 0)),
+    ),
+  };
+}
+
+/*
+ * The acting performer's posture at an action second: the `before` reader's,
+ * else the carrier's for an overlay, else the entry posture held still.
+ */
+function postureOf(
+  context: IAutoMovieMotionHumanActionContext,
+  before: ((seconds: number) => IAutoMovieMotionHumanPosture) | undefined,
+  seconds: number,
+): IAutoMovieMotionHumanPosture {
+  if (before !== undefined) return before(seconds);
+  if (context.carrier !== undefined) return context.carrier.posture(seconds);
+  return context.entry.posture;
+}
+
 /*
  * The acting performer's reader on its posture so far.
  */
@@ -120,20 +312,27 @@ function acting(
   before: ((seconds: number) => IAutoMovieMotionHumanPosture) | undefined,
 ): IAutoMovieMotionEntityReader {
   function posture(film: number): IAutoMovieMotionHumanPosture {
-    const seconds: number = film - context.start;
-    if (before !== undefined) return before(seconds);
-    if (context.carrier !== undefined) return context.carrier.posture(seconds);
-    return context.entry.posture;
+    return postureOf(context, before, film - context.start);
   }
+  // Only the bones a read names are resolved exactly; a world limb goal no
+  // named bone depends on may stay unfitted (`resolveHumanPosture.seeded`).
   function posed(
     film: number,
     names: ReadonlySet<AutoMovieHumanoidBone>,
   ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set(names);
     return poseBones(
       context.body,
-      resolveHumanPosture(context.body, posture(film)),
+      resolveHumanPosture.seeded(
+        context.body,
+        posture(film),
+        undefined,
+        {},
+        undefined,
+        requested,
+      ).pose,
       undefined,
-      new Set(names),
+      requested,
     );
   }
   function bone(

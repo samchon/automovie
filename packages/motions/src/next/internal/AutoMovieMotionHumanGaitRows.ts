@@ -4,15 +4,15 @@ import type {
 } from "@automovie/interface";
 
 import { HumanProxemics as HumanProxemicsSource } from "../../everyday/internal/HumanProxemics";
-import { HUMANOID_GAITS as HUMANOID_GAITSSource } from "../../gait/internal/HUMANOID_GAITS";
-import { HUMANOID_PROFILE as HUMANOID_PROFILESource } from "../../gait/internal/HUMANOID_PROFILE";
-import { HUMAN_GAIT_CONFRONT } from "../../gait/internal/HUMAN_GAIT_CONFRONT";
-import { HUMAN_GAIT_ESCORT } from "../../gait/internal/HUMAN_GAIT_ESCORT";
-import { HUMAN_GAIT_FOLLOW } from "../../gait/internal/HUMAN_GAIT_FOLLOW";
-import { HUMAN_GAIT_HURRY } from "../../gait/internal/HUMAN_GAIT_HURRY";
-import { HUMAN_GAIT_STROLL } from "../../gait/internal/HUMAN_GAIT_STROLL";
-import { HUMAN_GAIT_SWAGGER } from "../../gait/internal/HUMAN_GAIT_SWAGGER";
-import { HUMAN_GAIT_TRUDGE } from "../../gait/internal/HUMAN_GAIT_TRUDGE";
+import { HUMANOID_GAITS as HUMANOID_GAITSSource } from "../../compose/locomotion/HUMANOID_GAITS";
+import { HUMANOID_PROFILE as HUMANOID_PROFILESource } from "../../compose/locomotion/HUMANOID_PROFILE";
+import { HUMAN_GAIT_CONFRONT } from "../../compose/locomotion/HUMAN_GAIT_CONFRONT";
+import { HUMAN_GAIT_ESCORT } from "../../compose/locomotion/HUMAN_GAIT_ESCORT";
+import { HUMAN_GAIT_FOLLOW } from "../../compose/locomotion/HUMAN_GAIT_FOLLOW";
+import { HUMAN_GAIT_HURRY } from "../../compose/locomotion/HUMAN_GAIT_HURRY";
+import { HUMAN_GAIT_STROLL } from "../../compose/locomotion/HUMAN_GAIT_STROLL";
+import { HUMAN_GAIT_SWAGGER } from "../../compose/locomotion/HUMAN_GAIT_SWAGGER";
+import { HUMAN_GAIT_TRUDGE } from "../../compose/locomotion/HUMAN_GAIT_TRUDGE";
 import { HumanCrutchSit as HumanCrutchSitSource } from "../../lexicon/internal/HumanCrutchSit";
 import { HumanCrutchStairs as HumanCrutchStairsSource } from "../../lexicon/internal/HumanCrutchStairs";
 import { HumanFrailWalk as HumanFrailWalkSource } from "../../lexicon/internal/HumanFrailWalk";

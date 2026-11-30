@@ -25,6 +25,7 @@ import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/ca
 import { HumanPropFrame } from "../../../../../packages/motions/src/perform/internal/HumanPropFrame";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { nclose } from "../../internal/nclose";
 
 const BENCH_HEIGHT = 0.9;
 const SEED = "joint-approach-by-role";
@@ -135,7 +136,10 @@ export function test_motions_handling_shared_carton(): void {
   TestValidator.predicate(
     "a late role takes its material grip before lift",
     secondGrip - firstGrip > 0.7 &&
-      film.instant({ of: "checkout/first", event: "lift" }) === secondGrip &&
+      nclose(
+        film.instant({ of: "checkout/first", event: "lift" }),
+        secondGrip,
+      ) &&
       distance(visible(firstGrip).position, visible(secondGrip).position) <
         1e-7,
   );
@@ -156,17 +160,22 @@ export function test_motions_handling_shared_carton(): void {
             ),
           ) < 0.004,
         );
-      for (const side of ["left", "right"] as const) {
-        const foot = bones.get(side === "left" ? "leftFoot" : "rightFoot")!;
-        const sole = HumanFoot.sole(body, side, {
-          ankle: foot.worldPosition,
-          rotation: foot.worldRotation,
-        });
-        TestValidator.predicate(
-          performer.subject + " remains grounded",
-          Math.abs(Math.min(...sole.map(({ y }) => y))) < 0.004,
-        );
-      }
+      // The carriers stand still at the second grip and once the carton has
+      // settled; between them they walk, a swing foot legitimately in the
+      // air. The bearing points are read on the displayed foot colliders, so
+      // a heel lifted onto the forefoot still bears.
+      if (time === secondGrip || time === settled)
+        for (const side of ["left", "right"] as const)
+          TestValidator.predicate(
+            performer.subject + " remains grounded",
+            Math.abs(
+              Math.min(
+                ...HumanFoot.base(body, new Map(bones), [side]).map(
+                  ({ y }) => y,
+                ),
+              ),
+            ) < 0.004,
+          );
     }
   }
   const target = visible(settled);

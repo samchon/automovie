@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import {
   supportWindows
-} from "../../../../../packages/motions/src/actions/internal/supportWindows";
+} from "../../../../../packages/motions/src/compose/locomotion/supportWindows";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";

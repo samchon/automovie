@@ -30,9 +30,11 @@ import { leggedTable } from "./leggedTable";
  * stays between the two gaits' steady swings, or as near them as the patterns
  * allow: a swing is the stride less the duty factor, so a change of the
  * Hildebrand phases and duties bounds the swing that crosses it by the two
- * gaits' own values (Hildebrand 1965, 1977). A change of lead alone keeps the
- * stride: it swaps every foot at once, in the suspension the stride boundary
- * falls in.
+ * gaits' own values (Hildebrand 1965, 1977). A cue's change of gait takes
+ * effect at the cue's start: the stride whose end lies within half a stride of
+ * it ends there instead, which fixes `σ`, and only the copies are chosen. A
+ * change of lead alone keeps the stride: it swaps every foot at once, in the
+ * suspension the stride boundary falls in.
  */
 export namespace leggedStrides {
   export interface IStride<Gait extends string> {
@@ -44,11 +46,19 @@ export namespace leggedStrides {
     cycle: IAutoMovieMotionCycle.IPlanned;
     /* The clock's turns at the stride's start. */
     base: number;
-    /* The clock's turns the stride lasts: 1, or 1 + σ before a change. */
+    /*
+     * The clock's turns the stride lasts: 1, or 1 + σ before a change, or what
+     * it turned before a pause it halts in.
+     */
     span: number;
     slots: leggedTable.ISlot[];
     settled: number;
     speed: number;
+    /*
+     * Whether the stride starts from a square stand: the plan's start from a
+     * stand, or a departure after a pause, where every foot is down.
+     */
+    departs: boolean;
   }
 
   export interface IProps<Gait extends string, Effector extends string> {
@@ -85,7 +95,20 @@ export namespace leggedStrides {
       return found;
     }
 
+    // The departures after the course's pauses, where a stride ends and the
+    // next starts from a square stand.
+    const departures: number[] = course.instants
+      .filter((instant: IAutoMovieMotionCourse.IPlanInstant): boolean =>
+        /^depart\d+$/.test(instant.label),
+      )
+      .map(
+        (instant: IAutoMovieMotionCourse.IPlanInstant): number =>
+          instant.seconds,
+      );
     const strides: IStride<Gait>[] = [];
+    let departing: boolean = props.standing;
+    // Whether the stride before ended at a cue's start, its shift then fixed.
+    let cued: boolean = false;
     let automatic: Gait = order[0]!;
     let blend: IBlend | undefined;
     let t: number = profile.start;
@@ -95,10 +118,29 @@ export namespace leggedStrides {
         (entry: IAutoMovieMotionLegged.ICue<Gait>): boolean =>
           entry.from <= t && t < entry.to,
       );
+      // A backed stretch takes the table's backward gait; the law admits a
+      // reversed leg only for a table that names one.
+      const backward: Gait | undefined = state.reverse
+        ? reading.table.backward!
+        : undefined;
+      if (
+        backward !== undefined &&
+        cue >= 0 &&
+        props.cues[cue]!.gait !== backward
+      )
+        return {
+          success: false,
+          axis: `cues[${cue}].gait`,
+          value: props.cues[cue]!.gait,
+          feasible: null,
+          reason: `the course backs here, where the table's backward gait, ${backward}, is taken`,
+          fix: "end the cue before the backed leg, or command the backward gait there",
+        };
       const gait: Gait =
-        cue >= 0
+        backward ??
+        (cue >= 0
           ? props.cues[cue]!.gait
-          : leggedTable.called(reading, state.speed, automatic);
+          : leggedTable.called(reading, state.speed, automatic));
       if (order.includes(gait)) automatic = gait;
       const lead: IAutoMovieMotionLegged.Lead = leggedTable.leaded(
         reading,
@@ -122,13 +164,20 @@ export namespace leggedStrides {
         state.speed,
       );
       let speed: number = state.speed;
-      if (
+      // A departure starts its gait fresh from the square stand.
+      if (departing) blend = undefined;
+      else if (
         previous !== undefined &&
         (previous.gait !== gait || previous.lead !== lead)
       ) {
         const changed: boolean = previous.gait !== gait;
-        const chosen: IShift = shift(previous.slots, target, changed);
-        if (chosen.sigma !== 0) {
+        const chosen: IShift = shift(
+          previous.slots,
+          target,
+          changed,
+          cued ? previous.span - 1 : undefined,
+        );
+        if (!cued && chosen.sigma !== 0) {
           previous.span = 1 + chosen.sigma;
           previous.end = previous.cycle.when(previous.base + previous.span);
           // The course ends inside the lengthened stride: the change never comes.
@@ -190,9 +239,41 @@ export namespace leggedStrides {
 
       const cycle: IAutoMovieMotionCycle.IPlanned = clock(gait);
       const base: number =
-        cycle.turns(t) -
-        (n === 0 && props.standing ? departure(reading, gait, slots) : 0);
-      const end: number = cycle.when(base + 1);
+        cycle.turns(t) - (departing ? departure(reading, gait, slots) : 0);
+      const departs: boolean = departing;
+      let end: number = cycle.when(base + 1);
+      let span: number = 1;
+      // A cue that changes the gait takes effect at its own second: the stride
+      // whose end lies within half a stride of the cue's start ends there, so
+      // animals of any size given the same cue change gait together.
+      const command: IAutoMovieMotionLegged.ICue<Gait> | undefined =
+        props.cues.find(
+          (entry: IAutoMovieMotionLegged.ICue<Gait>): boolean => entry.from > t,
+        );
+      cued = false;
+      if (
+        command !== undefined &&
+        command.gait !== gait &&
+        end !== Infinity &&
+        course.at(command.from).speed > 0
+      ) {
+        const at: number = cycle.turns(command.from) - base;
+        if (at >= 0.5 && at < 1.5) {
+          end = command.from;
+          span = at;
+          cued = true;
+        }
+      }
+      // A stride the course halts in ends where the course departs again.
+      const pause: number | undefined = departures.find(
+        (second: number): boolean => t < second && second <= end,
+      );
+      departing = pause !== undefined;
+      if (pause !== undefined) {
+        end = pause;
+        span = cycle.turns(pause) - base;
+        cued = false;
+      }
       strides.push({
         index: n,
         start: t,
@@ -201,10 +282,11 @@ export namespace leggedStrides {
         lead,
         cycle,
         base,
-        span: 1,
+        span,
         slots,
         settled,
         speed,
+        departs,
       });
       if (end === Infinity) return strides;
       t = end;
@@ -269,8 +351,8 @@ export namespace leggedStrides {
   /*
    * A gait the stride can take at its speed: a speed above the gait's rows is
    * refused, and one below them only while the course speeds up from or slows
-   * to a stop, or in the slowest ordered gait, whose stride keeps its length
-   * at a slow walk.
+   * to a stop, or in the slowest ordered gait or the backward gait, whose
+   * stride keeps its length at a slow walk or a slow rein-back.
    */
   function admit<Gait extends string, Effector extends string>(
     reading: leggedTable.IReading<Gait, Effector>,
@@ -286,7 +368,8 @@ export namespace leggedStrides {
     const below: boolean =
       state.speed < range.minimum! &&
       state.acceleration === 0 &&
-      gait !== reading.table.order[0];
+      gait !== reading.table.order[0] &&
+      gait !== reading.table.backward;
     if (!above && !below) return null;
     return {
       success: false,
@@ -305,12 +388,15 @@ export namespace leggedStrides {
    * The stride shift `σ` and each foot's new touchdown copy across a change:
    * the shift nearest zero within half a stride that keeps every foot's swing
    * across the change between the two gaits' steady swings, or else the one
-   * that strays least from them. A change of lead alone keeps `σ` at 0.
+   * that strays least from them. A change of lead alone keeps `σ` at 0, and a
+   * change a cue times keeps the `forced` shift that ends the old stride at the
+   * cue's start, choosing only the touchdown copies.
    */
   function shift(
     from: readonly leggedTable.ISlot[],
     to: readonly leggedTable.ISlot[],
     changed: boolean,
+    forced: number | undefined,
   ): IShift {
     // The swing across the change for a shift and a new touchdown copy.
     function swing(e: number, sigma: number, touchdown: number): number {
@@ -338,8 +424,8 @@ export namespace leggedStrides {
       }
       return chosen;
     }
-    const candidates: number[] = [0];
-    if (changed)
+    const candidates: number[] = [forced ?? 0];
+    if (changed && forced === undefined)
       from.forEach((slot: leggedTable.ISlot, e: number): void => {
         for (const whole of [-1, 0, 1]) {
           const natural: number = swing(e, 0, to[e]!.touchdown + whole);

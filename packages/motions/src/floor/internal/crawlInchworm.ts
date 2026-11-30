@@ -13,9 +13,9 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
-import { standQuietKey } from "../../actions/internal/standQuietKey";
-import { support } from "../../actions/internal/support";
+import { stand } from "../../compose/locomotion/stand";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
+import { support } from "../../compose/locomotion/support";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";

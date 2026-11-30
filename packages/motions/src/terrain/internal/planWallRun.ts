@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { support } from "../../actions/internal/support";
+import { support } from "../../compose/locomotion/support";
 import { coverWall } from "../../cover/internal/coverWall";
 import { getUp } from "../../floor/internal/getUp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

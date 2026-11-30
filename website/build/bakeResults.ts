@@ -19,6 +19,15 @@ export namespace BakeResult {
   }
 }
 
+/** The named scene checks' verdict on a take the bake played. */
+export interface IBakeCheck {
+  /**
+   * Why the take fails the scene checks, one line per failed check, or null
+   * when it plays and every reading holds.
+   */
+  failure: string | null;
+}
+
 /**
  * Write one staged result under its input key with the digest of its bytes. The
  * caller promotes the file after reading it back.
@@ -29,8 +38,7 @@ export function writeBakeResult(
   type: BakeResult["type"],
   bytes: Buffer,
 ): void {
-  const header: Buffer = Buffer.from(`${key} ${type} ${digest(bytes)}\n`);
-  fs.writeFileSync(file, Buffer.concat([header, bytes]), { flag: "wx" });
+  write(file, key, type, bytes);
 }
 
 /**
@@ -40,6 +48,55 @@ export function writeBakeResult(
  * so the digest is the whole admission.
  */
 export function readBakeResult(file: string, key: string): BakeResult | null {
+  const found: IRecord | null = read(file, key);
+  if (found === null) return null;
+  return found.type === "take"
+    ? { type: "take", bytes: found.bytes }
+    : found.type === "refusal"
+      ? {
+          type: "refusal",
+          message: (
+            JSON.parse(found.bytes.toString("utf8")) as IPlaygroundRefusal
+          ).message,
+        }
+      : null;
+}
+
+/**
+ * Write one staged verdict under its check key, framed and admitted as a result
+ * is. The caller promotes the file after reading it back.
+ */
+export function writeBakeCheck(
+  file: string,
+  key: string,
+  check: IBakeCheck,
+): void {
+  write(file, key, "check", Buffer.from(JSON.stringify(check)));
+}
+
+/**
+ * Read a verdict written for the requested check key with its bytes intact, or
+ * null for a missing, foreign, truncated or corrupted file.
+ */
+export function readBakeCheck(file: string, key: string): IBakeCheck | null {
+  const found: IRecord | null = read(file, key);
+  return found === null || found.type !== "check"
+    ? null
+    : (JSON.parse(found.bytes.toString("utf8")) as IBakeCheck);
+}
+
+/** A framed record's type and its admitted bytes. */
+interface IRecord {
+  type: string;
+  bytes: Buffer;
+}
+
+function write(file: string, key: string, type: string, bytes: Buffer): void {
+  const header: Buffer = Buffer.from(`${key} ${type} ${digest(bytes)}\n`);
+  fs.writeFileSync(file, Buffer.concat([header, bytes]), { flag: "wx" });
+}
+
+function read(file: string, key: string): IRecord | null {
   let result: Buffer;
   try {
     result = fs.readFileSync(file);
@@ -54,13 +111,7 @@ export function readBakeResult(file: string, key: string): BakeResult | null {
     .split(" ");
   const bytes: Buffer = result.subarray(newline + 1);
   if (input !== key || hash !== digest(bytes)) return null;
-  return type === "take"
-    ? { type, bytes }
-    : {
-        type: "refusal",
-        message: (JSON.parse(bytes.toString("utf8")) as IPlaygroundRefusal)
-          .message,
-      };
+  return { type, bytes };
 }
 
 function digest(bytes: Buffer): string {

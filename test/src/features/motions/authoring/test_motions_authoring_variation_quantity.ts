@@ -46,10 +46,13 @@ const SEEDS: readonly string[] = Array.from(
  *    average over the seeds.
  * 5. A range whose scatter is all style (a trait) gives one performer the
  *    same value in two actions; one with no style differs between them.
- * 6. A choice of 1, 2 or 3 nod cycles weighted 51, 33 and 16 draws them in
+ * 6. A repeat index draws each cycle anew: repeat 0 is the absent index,
+ *    repeat 1 differs from it, and a trait's two repeats agree, since the
+ *    style draw is the same in every repeat.
+ * 7. A choice of 1, 2 or 3 nod cycles weighted 51, 33 and 16 draws them in
  *    that order of frequency over 600 seeds, the first within 8 points of
  *    51 %, and repeats for one seed.
- * 7. The report entry carries the key, the value and the range's source.
+ * 8. The report entry carries the key, the value and the range's source.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the interpolation, the bounded scatter, determinism, the style and the report.
  * @evidence contracts/development/testing.md#behavioral-verification Reads quantities through performers' contexts at several skills, seeds, actions and instances.
@@ -145,6 +148,19 @@ export async function test_motions_authoring_variation_quantity(): Promise<void>
       AutoMovieMotionHumanVariation.quantity(context(0, "s", "point"), { range: trait }).value &&
       AutoMovieMotionHumanVariation.quantity(context(0, "s", "wave"), { range: trial }).value !==
         AutoMovieMotionHumanVariation.quantity(context(0, "s", "point"), { range: trial }).value,
+  );
+
+  // Each repeat of a stroke takes its own instance draw; the style holds.
+  const cycle = (
+    range: IAutoMovieMotionHumanVariation.IRange,
+    repeat?: number,
+  ): number =>
+    AutoMovieMotionHumanVariation.quantity(context(0, "s"), { range, repeat }).value;
+  TestValidator.predicate(
+    "a repeat draws its instance anew and keeps the style",
+    cycle(AMPLITUDE) === cycle(AMPLITUDE, 0) &&
+      cycle(AMPLITUDE, 1) !== cycle(AMPLITUDE, 0) &&
+      cycle(trait, 1) === cycle(trait, 0),
   );
 
   // A choice draws its options in proportion to their weights.

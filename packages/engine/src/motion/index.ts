@@ -18,8 +18,10 @@ export * from "./AutoMovieEngineMotionJointProjection";
 // Prepared chain solving is part of the Planting owner.
 export * from "./AutoMovieEngineMotionDistalTwist";
 export * from "./AutoMovieEngineMotionChainTwist";
+export * from "./AutoMovieEngineMotionChain";
 
 export * from "./AutoMovieEngineMotionFrame";
+export * from "./AutoMovieEngineMotionWarp";
 export * from "./AutoMovieEngineMotionSlot";
 export * from "./AutoMovieEngineMotionLead";
 export * from "./AutoMovieEngineMotionRide";
@@ -50,5 +52,4 @@ export * from "./AutoMovieEngineMotionRetargeting";
 export * from "./AutoMovieEngineMotionTrajectory";
 export * from "./AutoMovieEngineHumanoidLegChains";
 export * from "./AutoMovieEngineLocomoteGroundEpsilon";
-export * from "./AutoMovieEngineMotionWarp";
 export * from "./AutoMovieEnginePlantResidualEpsilon";

@@ -54,6 +54,32 @@ export namespace QuadrupedRideAdmission {
     rig: ReturnType<typeof QuadrupedJoints.read>,
     dimensions: Readonly<Partial<Record<string, number>>>,
   ): void {
+    // The table's backward gait is taken only where the footwork backs a leg.
+    const backward: AutoMovieArchetypeQuadrupedGait.Gait | undefined =
+      species.table.backward;
+    if (backward !== undefined)
+      for (const [axis, which] of [
+        ["gait", gait],
+        ...course.legs.map(
+          (
+            leg: AutoMovieArchetypeQuadruped.IRideLeg,
+            k: number,
+          ): [string, AutoMovieArchetypeQuadrupedGait.Gait | undefined] => [
+            `legs[${k}].gait`,
+            leg.gait,
+          ],
+        ),
+      ] as const)
+        if (which === backward)
+          throw new AutoMovieArchetypeRefusal({
+            kind: "parameter",
+            archetype: species.archetype,
+            axis,
+            value: which,
+            feasible: null,
+            reason: `the ${backward} is the backward gait, taken only where the footwork backs a leg`,
+            fix: "name a forward gait, and back the leg through the footwork",
+          });
     const domains: readonly IDomain[] = species.table.order.map(
       (which: AutoMovieArchetypeQuadrupedGait.Gait): IDomain => ({
         gait: which,

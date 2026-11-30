@@ -30,11 +30,11 @@ export namespace AutoMovieMotionHumanBearing {
    *
    * Inputs: `effector`, the bearing part (a hand, a foot, the pelvis, the back,
    * a knee, an elbow, a forearm, the head, or a point of a held prop such as a
-   * cane's tip); `target`, the surface's frame, `+Y`
-   * out of it (an entity's site claims that site); `phases`, the act's phases;
-   * `from`, the instant it bears from; `to`, the instant it lets go (absent: it
-   * bears past the action); `replaces`, the supports it takes over, released
-   * once it bears (absent: none).
+   * cane's tip); `target`, the surface's frame, `+Y` out of it (an entity's
+   * site claims that site); `phases`, the act's phases; `from`, the instant it
+   * bears from; `to`, the instant it lets go (absent: it bears past the
+   * action); `replaces`, the supports it takes over, released once it bears
+   * (absent: none).
    *
    * Result: a part. A hand or a foot is brought onto the surface by
    * `AutoMovieMotionHumanReach` (its limb's channels, defaults and any trunk
@@ -58,9 +58,9 @@ export namespace AutoMovieMotionHumanBearing {
    *   window; choose another site or time;
    * - `participant` (axis `effector.prop`): neither hand holds the prop whose
    *   point bears; take it into a hand first, or bear the hand itself;
-   * - `parameter` (axis `effector`): a worn prop's point, whose wearing
-   *   segment the entry does not record; bear that segment (the hand for a
-   *   glove, the forearm for a strapped shield).
+   * - `parameter` (axis `effector`): a worn prop's point, whose wearing segment
+   *   the entry does not record; bear that segment (the hand for a glove, the
+   *   forearm for a strapped shield).
    *
    * Variation: a hand's or foot's path varies with skill and seed as
    * `AutoMovieMotionHumanReach` varies it; the contact and claim do not.
@@ -98,15 +98,16 @@ export namespace AutoMovieMotionHumanBearing {
    * performer (a `second` helper only for a body walked between two); `key`,
    * the borne body's key on the first bearer (where it rests, its turn, tip and
    * legs, the bearer's holds and their nearer fallbacks, the clinging hands, a
-   * drag's floor contact, a lift's rise; a hold grips a borne region, or the
-   * other bearer's wrist or forearm for a hand seat); `secondKey`, its key on
-   * the second helper; `extra`, kilograms the borne person carries besides
-   * their body (absent: none); `phases`, the act's phases; `from` and `to`, the
-   * instants the body rests on its bearers; `reach` and `back`, the instants a
-   * bearer's hands leave for their holds and are back at rest, and the borne
-   * body's lift begins and its set-down ends (absent: `from` and `to`, no lift
-   * or set-down); `down`, how the body is set down, on its feet or lying on a
-   * side (absent: on its feet).
+   * drag's floor contact, a lift's rise; a hold grips a borne region, the other
+   * bearer's wrist or the bearer's own other wrist for a hand seat, the last
+   * two optionally under a borne region they close beneath); `secondKey`, its
+   * key on the second helper; `extra`, kilograms the borne person carries
+   * besides their body (absent: none); `phases`, the act's phases; `from` and
+   * `to`, the instants the body rests on its bearers; `reach` and `back`, the
+   * instants a bearer's hands leave for their holds and are back at rest, and
+   * the borne body's lift begins and its set-down ends (absent: `from` and
+   * `to`, no lift or set-down); `down`, how the body is set down, on its feet
+   * or lying on a side (absent: on its feet).
    *
    * The group is solved once, as a pure function of the bodies and the keys:
    * the borne key pose placed with its resting region on the bearer's region
@@ -115,9 +116,18 @@ export namespace AutoMovieMotionHumanBearing {
    * least so every hold lies within its arm, a described grip giving way to a
    * nearer one only where it is out of reach; then each contact's share of the
    * borne weight, the least-norm vertical reactions that put the borne centre
-   * of mass over the supports with none of them a pull. The record is kept by
-   * the performance's meeting, so whichever role plans first, every role reads
-   * it.
+   * of mass over the supports with none of them a pull. A hand locked under a
+   * borne region (a grip's `at`) is one of those supports, that region resting
+   * on its palm. A key that names no resting region is a hand seat: the body
+   * rests on its locked hands alone and touches neither bearer's trunk, as the
+   * MD0001 seats carry it on the bearers' arms. Nothing is fitted then: both
+   * bearers stand upright, each locked palm at the hands' carrying reach before
+   * its bearer (the upper arm hanging and the forearm raised by the
+   * `carry.elbow` default, which the part reports), and the key pose is moved
+   * so the regions the locks carry lie on those palms in the least squares, the
+   * second bearer standing turned to its key's heading with its palms under its
+   * locks. The record is kept by the performance's meeting, so whichever role
+   * plans first, every role reads it.
    *
    * Result: a part. The borne part writes the whole body in three spans. The
    * lift, `[reach, from]`, settles the body from its entry posture onto the
@@ -135,18 +145,26 @@ export namespace AutoMovieMotionHumanBearing {
    * root a half chest depth up on its back or front and a half shoulder width
    * up on a side, through one via point that brings the hips to the floor's
    * height at mid-window while the trunk is still half upright, so the body
-   * slides down the bearer's thigh and the head reaches the floor last. With
-   * `reach` or `back` absent, that span is left out and the body only rides. A
+   * slides down the bearer's thigh and the head reaches the floor last, and the
+   * part ends the act lying (`ends: { kind: "lying" }`), so the next action
+   * enters from the floor. With `reach` or `back` absent, that span is left out and the body only rides. A
    * bearer's part lays each holding palm on its held region in that bone's
    * frame from `reach` to `back`, shapes the hand as the hold asks, and adds
-   * the palm's grip window. A hand clasped on the other bearer holds the place
-   * that bearer's region has at the key, fixed in the frames both bearers keep,
-   * so neither reads the other live; each clasp adds a grip window on the other
-   * bearer over the hold, so both bearers declare the clasp from their sides
-   * (the two-hand and four-hand seats, US Army MD0001 §2-21 and §2-22). A lone
-   * first bearer also takes the key stance and tips about its feet by the
-   * pair's balance, as a `balance`-stage modifier that rises over the reach and
-   * falls after the release. Two helpers keep their own stances.
+   * the palm's grip window. A hand clasped on the other bearer, or on its own
+   * other wrist, closes palm up beneath the borne region the grip names, where
+   * the key places it, so both bearers' hands meet there; without one it holds
+   * the region where it lies with its bearer standing. Either way the place is
+   * fixed in the frames both bearers keep, so neither reads the other live.
+   * Each clasp adds a grip window on the other bearer over the hold, so both
+   * bearers declare it from their sides, and an own grip a window on the
+   * bearer's other arm: the two-hand seat (US Army MD0001 §2-21: "Each bearer
+   * passes one arm under the casualty's back and the other arm under the
+   * casualty's thigh … grasp each other's wrists securely") and the four-hand
+   * seat (§2-22: "Each bearer grasps his own left wrist with his right hand and
+   * grasps the other bearer's right wrist with his left hand"). A lone first
+   * bearer also takes the key stance and tips about its feet by the pair's
+   * balance, as a `balance`-stage modifier that rises over the reach and falls
+   * after the release. Two helpers keep their own stances.
    *
    * Refusals:
    *
@@ -154,8 +172,11 @@ export namespace AutoMovieMotionHumanBearing {
    *   role's; (axis `secondKey` or `partners.second`): a second helper without
    *   its key, or a key without the helper; (axis `key.holds[i].grips` or
    *   `secondKey.holds[i].grips`): a hand clasped on its own bearer, or on
-   *   another bearer when there is none; (axis `reach`, `to` or `back`): the
-   *   window's instants out of order; (axis `extra`): a negative extra load;
+   *   another bearer when there is none; (axis `key.holds[i].grips.region`): a
+   *   hand gripping its own wrist; (axis `key.rests` or `secondKey.rests`): a
+   *   key that names no resting region and locks no hand under the body; (axis
+   *   `reach`, `to` or `back`): the window's instants out of order; (axis
+   *   `extra`): a negative extra load;
    * - `participant` (axis `partners.<role>`): a named performer is not in the
    *   scene;
    * - `reach` (axis `key.holds`): no stance and borne legs within their ranges

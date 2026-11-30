@@ -6,24 +6,29 @@ import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
+import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer";
 
 /*
  * Plans a performance's entities beside its people, the people leading.
  *
- * The entities are planned first, each after the entities it reads
- * (topological order; a cycle is refused), on empty cue tracks, and the people
- * are placed reading them. The cues the placed actions give an entity form
- * its track, in film seconds, ordered by second and then name; a cued entity
- * is planned again on its track and the people placed again against it. The
- * aid must not depend on its own effect, so the second placement's cues must
- * equal the first's, or the performance is refused. A performance with no
- * cue to an entity places its people once.
+ * The entities that read no performer are planned first, each after the
+ * entities it reads (topological order; a cycle is refused), on empty cue
+ * tracks, and the people are placed reading them. The cues the placed
+ * actions give an entity form its track, in film seconds, ordered by second
+ * and then name; a cued entity is planned again on its track and the people
+ * placed again against it. The aid must not depend on its own effect, so the
+ * second placement's cues must equal the first's, or the performance is
+ * refused. An entity that reads a performer (a cart a person leads), or an
+ * entity that reads such an entity, is planned last, on the placed people,
+ * which may therefore not read it.
  */
 export namespace HumanPerformanceEntities {
   /*
@@ -31,10 +36,10 @@ export namespace HumanPerformanceEntities {
    * against them.
    * Parameter input: The performance's input.
    * Parameter place: Places the people against the entities' readers.
-   * Returns: The resolved state.
-   * On a repeated or taken id, a read of an unknown id, a read of a
-   * performer, a cycle of reads, a cue to an unplaced id, or cues that
-   * change when their entity is re-planned.
+   * Returns: The resolved state, whose entity readers include the led ones.
+   * On a repeated or taken id, a read of an unknown id, a cycle of reads, a
+   * person reading an entity a performer leads, a cue to an unplaced id, or
+   * cues that change when their entity is re-planned.
    */
   export function resolve(
     input: IAutoMovieMotionHumanPerformance.IInput,
@@ -49,28 +54,53 @@ export namespace HumanPerformanceEntities {
       input,
       entities,
     );
-    const first: IAutoMovieMotionHumanPerformanceState = place(
-      planned(order, new Map()),
+    const led: ReadonlySet<string> = leading(input, order);
+    const ahead: IAutoMovieMotionHumanPerformance.IEntity[] = order.filter(
+      (e: IAutoMovieMotionHumanPerformance.IEntity): boolean => !led.has(e.id),
     );
-    const cues: Map<string, IAutoMovieScheduleCue[]> = tracks(input, first);
-    if (!entities.some((e: IAutoMovieMotionHumanPerformance.IEntity): boolean => cues.has(e.id))) return first;
-    const second: IAutoMovieMotionHumanPerformanceState = place(
-      planned(order, cues),
+    const after: IAutoMovieMotionHumanPerformance.IEntity[] = order.filter(
+      (e: IAutoMovieMotionHumanPerformance.IEntity): boolean => led.has(e.id),
     );
-    const again: Map<string, IAutoMovieScheduleCue[]> = tracks(input, second);
-    if (JSON.stringify([...again]) !== JSON.stringify([...cues]))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "participant",
-        axis: "cues",
-        value: [...cues.keys()],
-        reason:
-          "the cues the people give change once the entities answer them, so an aid depends on its own effect",
-        fix: "give the cue at a second that does not depend on the cued entity's answer",
-      });
-    return second;
+    let readers: Map<string, IAutoMovieMotionEntityReader> = planned(
+      ahead,
+      new Map(),
+      pending(after),
+    );
+    let state: IAutoMovieMotionHumanPerformanceState = place(readers);
+    const cues: Map<string, IAutoMovieScheduleCue[]> = tracks(input, state);
+    if (
+      ahead.some((e: IAutoMovieMotionHumanPerformance.IEntity): boolean =>
+        cues.has(e.id),
+      )
+    ) {
+      readers = planned(ahead, cues, pending(after));
+      state = place(readers);
+      const again: Map<string, IAutoMovieScheduleCue[]> = tracks(input, state);
+      if (JSON.stringify([...again]) !== JSON.stringify([...cues]))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "participant",
+          axis: "cues",
+          value: [...cues.keys()],
+          reason:
+            "the cues the people give change once the entities answer them, so an aid depends on its own effect",
+          fix: "give the cue at a second that does not depend on the cued entity's answer",
+        });
+    }
+    // The led entities are planned last, on the placed people; the state's
+    // readers gain them, since no person reads them.
+    if (after.length !== 0) {
+      const people: ReadonlyMap<string, IAutoMovieMotionEntityReader> =
+        performers(state);
+      const all: Map<string, IAutoMovieMotionEntityReader> = planned(
+        after,
+        cues,
+        new Map([...readers, ...people]),
+      );
+      for (const entity of after) readers.set(entity.id, all.get(entity.id)!);
+    }
+    return state;
   }
 }
-
 /*
  * The entities in plan order: each after every entity it reads.
  */
@@ -102,22 +132,18 @@ function ordered(
   entities.forEach(
     (entity: IAutoMovieMotionHumanPerformance.IEntity, i: number): void => {
       for (const read of entity.reads ?? []) {
-        if (performers.has(read))
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "participant",
-            axis: `entities[${i}].reads`,
-            value: read,
-            reason: `the entity "${entity.id}" reads the performer "${read}", whose actions are placed after every entity`,
-            fix: "give the entity a plan that does not read a performer",
-          });
+        if (performers.has(read)) continue;
         if (!ids.has(read))
           throw new AutoMovieMotionHumanRefusal({
             kind: "participant",
             axis: `entities[${i}].reads`,
             value: read,
-            feasible: { kind: "alternatives", values: [...ids.keys()] },
-            reason: `the entity "${entity.id}" reads "${read}", which the performance does not plan`,
-            fix: "read only entities the performance plans",
+            feasible: {
+              kind: "alternatives",
+              values: [...ids.keys(), ...performers],
+            },
+            reason: `the entity "${entity.id}" reads "${read}", which the performance neither plans nor places`,
+            fix: "read only entities the performance plans or performers it places",
           });
       }
     },
@@ -126,7 +152,8 @@ function ordered(
   const left: Map<string, number> = new Map(
     entities.map((e: IAutoMovieMotionHumanPerformance.IEntity): [string, number] => [
       e.id,
-      (e.reads ?? []).length,
+      (e.reads ?? []).filter((r: string): boolean => !performers.has(r))
+        .length,
     ]),
   );
   const result: IAutoMovieMotionHumanPerformance.IEntity[] = [];
@@ -154,14 +181,106 @@ function ordered(
 }
 
 /*
+ * Which entities a performer leads: those that read a performer, and those
+ * that read an entity a performer leads, in plan order.
+ */
+function leading(
+  input: IAutoMovieMotionHumanPerformance.IInput,
+  order: readonly IAutoMovieMotionHumanPerformance.IEntity[],
+): Set<string> {
+  const performers: Set<string> = new Set(
+    input.performers.map(
+      (p: IAutoMovieMotionHumanPerformer): string => p.subject,
+    ),
+  );
+  const led: Set<string> = new Set();
+  for (const entity of order)
+    if (
+      (entity.reads ?? []).some(
+        (read: string): boolean => performers.has(read) || led.has(read),
+      )
+    )
+      led.add(entity.id);
+  return led;
+}
+
+/*
+ * Stand-in readers of the entities a performer leads, while the people are
+ * placed: a person cannot read an entity planned after the people.
+ */
+function pending(
+  after: readonly IAutoMovieMotionHumanPerformance.IEntity[],
+): Map<string, IAutoMovieMotionEntityReader> {
+  return new Map(
+    after.map(
+      (
+        entity: IAutoMovieMotionHumanPerformance.IEntity,
+      ): [string, IAutoMovieMotionEntityReader] => {
+        const refuse: () => never = (): never => {
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "participant",
+            axis: "reads",
+            value: entity.id,
+            reason: `the entity "${entity.id}" is led by a performer, so it is planned after the people and no person may read it`,
+            fix: "read the leading performer instead, or give the entity a plan that reads no performer",
+          });
+        };
+        return [
+          entity.id,
+          {
+            entity: entity.id,
+            root: refuse,
+            link: refuse,
+            site: refuse,
+            segment: refuse,
+            rate: refuse,
+            cycle: refuse,
+            instant: refuse,
+            claims: refuse,
+            restsThrough: refuse,
+          },
+        ];
+      },
+    ),
+  );
+}
+
+/*
+ * The placed people's readers, as an entity that reads a performer sees them.
+ */
+function performers(
+  state: IAutoMovieMotionHumanPerformanceState,
+): Map<string, IAutoMovieMotionEntityReader> {
+  const read: (subject: string) => IAutoMovieMotionHumanPerformerReader =
+    HumanPerformancePlacePerformer(
+      state,
+      "",
+      (): never => {
+        throw new Error("The performance's own reads have no acting performer");
+      },
+      new Map(),
+      (_: string, otherwise: string): string => otherwise,
+    );
+  return new Map(
+    [...state.people.keys()].map(
+      (subject: string): [string, IAutoMovieMotionEntityReader] => [
+        subject,
+        humanFrameScope.performer(subject, read(subject)),
+      ],
+    ),
+  );
+}
+
+/*
  * The entities' readers, each planned in order on its cue track with the
- * readers of what it reads.
+ * readers of what it reads, over the readers already given.
  */
 function planned(
   order: readonly IAutoMovieMotionHumanPerformance.IEntity[],
   cues: ReadonlyMap<string, readonly IAutoMovieScheduleCue[]>,
+  given: ReadonlyMap<string, IAutoMovieMotionEntityReader>,
 ): Map<string, IAutoMovieMotionEntityReader> {
-  const readers: Map<string, IAutoMovieMotionEntityReader> = new Map();
+  const readers: Map<string, IAutoMovieMotionEntityReader> = new Map(given);
   for (const entity of order) {
     const reads: readonly string[] = entity.reads ?? [];
     const plan: IAutoMovieMotionEntityPlan = entity.plan({

@@ -308,6 +308,23 @@ export namespace AutoMovieEngineKinematicsTypes {
     overshoot: number;
 
     /**
+     * A certified lower bound of `overshoot`, degrees, known without reading
+     * it. With it, `overshoot` may be a getter: the sweep reads it only where a
+     * comparison cannot be decided without it or a legality test asks for it,
+     * and the choice is the one reading every overshoot gives. Absent,
+     * `overshoot` is read at once.
+     */
+    floor?: number;
+
+    /**
+     * Whether `overshoot` is above 0, where that is cheaper to learn than the
+     * overshoot itself (an obstruction read only until its first excess). It
+     * must agree with `overshoot > 0`; the sweep then reads the overshoot only
+     * to rank two illegal candidates. Absent, legality is read off `overshoot`.
+     */
+    positive?: () => boolean;
+
+    /**
      * Effort tie-break, compared second. With `exact`, a lower bound of the
      * tie-break rather than its value.
      */

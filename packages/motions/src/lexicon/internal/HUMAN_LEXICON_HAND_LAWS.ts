@@ -33,6 +33,7 @@ import { beatFlames } from "../../tasks/internal/beatFlames";
 import { cymbalStrike } from "../../tasks/internal/cymbalStrike";
 import { extinguish } from "../../tasks/internal/extinguish";
 import { hoseLine } from "../../tasks/internal/hoseLine";
+import { panToss } from "../../tasks/internal/panToss";
 import { sideDrumStrike } from "../../tasks/internal/sideDrumStrike";
 import { stageDeflect } from "../../throwing/internal/stageDeflect";
 import { HumanAidWalk } from "./HumanAidWalk";
@@ -45,10 +46,11 @@ import { HumanGestureRows } from "./HumanGestureRows";
 import { HumanGymnastics } from "./HumanGymnastics";
 import { HumanHandToFaceRows } from "./HumanHandToFaceRows";
 import { HumanManipulate } from "./HumanManipulate";
+import { HumanPrecisionSport } from "./HumanPrecisionSport";
+import { HumanSportSwing } from "./HumanSportSwing";
 import { HumanRegrasp } from "./HumanRegrasp";
 import { HumanRestRows } from "./HumanRestRows";
 import { HumanSelfActionRows } from "./HumanSelfActionRows";
-import { HumanSportSwing } from "./HumanSportSwing";
 import { HumanSportThrow } from "./HumanSportThrow";
 import { HumanSportWorkout } from "./HumanSportWorkout";
 import { HumanStrike } from "./HumanStrike";
@@ -110,19 +112,14 @@ export const HUMAN_LEXICON_HAND_LAWS: Pick<
     HumanAidWalk,
     HumanAssistedTransfer,
   },
+  // Every bat, racket, club, stick and bare-hand stroke at a real ball, as
+  // the family's parameters declare (`IAutoMovieMotionHumanLexiconSportSwingParams`),
+  // and three blade-work rows kept only for the scenes that still call them.
   sportSwing: {
-    batSwing: HumanSportSwing.batSwing,
-    checkSwing: HumanSportSwing.checkSwing,
     bunt: HumanSportSwing.bunt,
-    forehand: HumanSportSwing.forehand,
-    backhandDrive: HumanSportSwing.backhandDrive,
-    twoHandBackhand: HumanSportSwing.twoHandBackhand,
-    topspin: HumanSportSwing.topspin,
-    overheadSmash: HumanSportSwing.overheadSmash,
-    volley: HumanSportSwing.volley,
-    golfSwing: HumanSportSwing.golfSwing,
     putt: HumanSportSwing.putt,
     spike: HumanSportSwing.spike,
+    ...HumanPrecisionSport,
   },
   sportThrow: {
     pitch: HumanSportThrow.pitch,
@@ -275,6 +272,7 @@ export const HUMAN_LEXICON_HAND_LAWS: Pick<
     pianoPerformance,
     sideDrumStrike,
     cymbalStrike,
+    panToss,
   },
   regrasp: {
     twist: HumanRegrasp.twist,

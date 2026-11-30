@@ -78,6 +78,7 @@ export namespace everydayCaseKit {
         body: AutoMovieMotionHumanBody.create(
           man.body.skeleton,
           man.body.profile,
+          man.body.anthropometry,
         ),
         at,
         yaw,

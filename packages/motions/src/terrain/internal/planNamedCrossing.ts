@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { jump } from "../../actions/internal/jump";
+import { jump } from "../../compose/airborne/jump";
 import { stepOver } from "../../everyday/internal/stepOver";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";

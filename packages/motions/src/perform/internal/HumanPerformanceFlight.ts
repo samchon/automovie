@@ -16,7 +16,7 @@ import type {
   IAutoMovieResolveCenterOfMass,
 } from "@automovie/interface";
 
-import { jumpAirborne } from "../../actions/internal/jumpAirborne";
+import { jumpAirborne } from "../../compose/airborne/jumpAirborne";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
 import { HumanPerformanceFlightRotation } from "./HumanPerformanceFlightRotation";

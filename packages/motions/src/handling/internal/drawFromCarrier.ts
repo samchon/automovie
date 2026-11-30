@@ -27,6 +27,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -41,7 +42,6 @@ import { humanReachStance } from "./humanReachStance";
 import { pickUp } from "./pickUp";
 import { pickUpAdjust } from "./pickUpAdjust";
 import type { pickUpPosture } from "./pickUpPosture";
-import { putDownTarget } from "./putDownTarget";
 
 /*
  * Draw a gripped object out of its carrier along a straight line, the inverse

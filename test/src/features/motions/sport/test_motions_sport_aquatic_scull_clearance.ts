@@ -1,9 +1,10 @@
 import { AutoMovieArchetypeDoubleScull } from "@automovie/archetypes";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
+  IAutoMovieMotionHumanAuditTangle,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanProp,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -11,8 +12,9 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuditTangle } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanArmTrajectoryTerms } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryTerms";
-import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
+import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { AquaticScull } from "../../../../../packages/motions/src/sport/internal/AquaticScull";
@@ -28,10 +30,12 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * 1. On both stations of the stock double scull, every frame of three strokes fits
  *    the goals the stroke writes on both handles. Neither forearm nor hand lies
  *    in the trunk, and the left hand, crossing over and ahead, never lies in
- *    the right, deeper than the skin the arms' course admits
- *    (`HumanArmTrajectoryTerms.DEPTH`): the arms drawn late in the drive keep
- *    the hands off the trunk, and the left hand passing above the right keeps
- *    the crossing hands apart.
+ *    the right, deeper than the arms' course admits: the tangle audit's reading
+ *    of those segments (`AutoMovieMotionHumanAuditTangle.arm`), each probe
+ *    allowed the course's skin (`HumanArmTrajectoryTerms.DEPTH`) past its
+ *    reference depth, as the course and the elbow search read it. The arms
+ *    drawn late in the drive keep the hands off the trunk, and the left hand
+ *    passing above the right keeps the crossing hands apart.
  *
  * Each frame is fitted afresh, not on the swivel the laid course continues, so
  * this reads the stroke's handle path and the arms it asks; the laid course and
@@ -64,28 +68,40 @@ export async function test_motions_sport_aquatic_scull_clearance(): Promise<void
     for (let t: number = 0; t <= stroke.plan.duration; t += 1 / 30) {
       const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
         poseBones(body, resolveHumanPosture(body, stroke.plan.posture(t)));
-      const parts: HumanColliderPlacement.IPlaced[] = HumanColliderPlacement(
-        body,
-        bones,
+      const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+        HumanColliders.placed(body, bones);
+      for (const side of ["left", "right"] as const)
+        trunk = Math.max(
+          trunk,
+          AutoMovieMotionHumanAuditTangle.arm(
+            body,
+            bones,
+            side,
+            placed,
+            [],
+            undefined,
+            among(side, TRUNK),
+          ),
+        );
+      // A pair is read both ways, so the left hand against the right reads
+      // the right in the left too.
+      hands = Math.max(
+        hands,
+        AutoMovieMotionHumanAuditTangle.arm(
+          body,
+          bones,
+          "left",
+          placed,
+          [],
+          undefined,
+          among("left", new Set<AutoMovieHumanoidBone>(["rightHand"])),
+        ),
       );
-      for (const arm of parts)
-        if (/LowerArm$|Hand$/.test(arm.bone))
-          for (const part of parts)
-            if (/^(hips|spine|chest|upperChest)$/.test(part.bone))
-              trunk = Math.max(trunk, depth(arm, part));
-      const left: HumanColliderPlacement.IPlaced = parts.find(
-        (p: HumanColliderPlacement.IPlaced): boolean => p.bone === "leftHand",
-      )!;
-      const right: HumanColliderPlacement.IPlaced = parts.find(
-        (p: HumanColliderPlacement.IPlaced): boolean => p.bone === "rightHand",
-      )!;
-      hands = Math.max(hands, depth(left, right));
     }
   }
   TestValidator.predicate(
     "the forearms and hands lie no deeper in the trunk or in each other than the arm's course admits",
-    trunk <= HumanArmTrajectoryTerms.DEPTH &&
-      hands <= HumanArmTrajectoryTerms.DEPTH,
+    trunk === 0 && hands === 0,
   );
 }
 
@@ -95,25 +111,28 @@ const STATIONS: readonly (readonly ["bow" | "stroke", number])[] = [
   ["stroke", 0],
 ];
 
-/** How deep one placed segment lies in another, metres; negative when apart. */
-function depth(
-  a: HumanColliderPlacement.IPlaced,
-  b: HumanColliderPlacement.IPlaced,
-): number {
-  return Math.max(
-    ...a.shapes.flatMap((s: Shape): number[] =>
-      b.shapes.map(
-        (q: Shape): number =>
-          -AutoMovieEnginePhysics.physicalShapePairDistance(
-            a.pose,
-            s,
-            b.pose,
-            q,
-          ),
-      ),
-    ),
-  );
-}
+/** The trunk's segments the forearms and hands are read against. */
+const TRUNK: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  "hips",
+  "spine",
+  "chest",
+  "upperChest",
+]);
 
-/** A placed collider's shape. */
-type Shape = HumanColliderPlacement.IPlaced["shapes"][number];
+/**
+ * One arm's forearm and hand read against given segments, each probe allowed
+ * the skin the arm's course admits past its reference depth.
+ */
+function among(
+  side: "left" | "right",
+  obstacles: ReadonlySet<AutoMovieHumanoidBone>,
+): IAutoMovieMotionHumanAuditTangle.IAmong {
+  return {
+    segments: new Set<AutoMovieHumanoidBone>([
+      `${side}LowerArm`,
+      `${side}Hand`,
+    ]),
+    obstacles,
+    allowance: HumanArmTrajectoryTerms.DEPTH,
+  };
+}

@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { HumanClasp } from "../../../../../packages/motions/src/handling/internal/HumanClasp";
 import { HumanClaspClearance } from "../../../../../packages/motions/src/handling/internal/HumanClaspClearance";
 import { HumanGrip } from "../../../../../packages/motions/src/handling/internal/HumanGrip";

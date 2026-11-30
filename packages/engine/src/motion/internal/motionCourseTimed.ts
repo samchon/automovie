@@ -368,21 +368,48 @@ export namespace motionCourseTimed {
       const distance: number = distanceAt(seconds);
       const speed: number = AutoMovieEngineVector3.length(v);
       const curvature: number = curvatureOf(at);
-      // κ = (a × v)_y / g^3 with g the ground speed, so κ' = (j × v)_y / g^3 - 3 κ (v · a)_ground / g^2 in time, per metre once divided by the speed.
+      // κ = c / g³ with c = (a × v)_y and g the ground speed, so with P = (v ·
+      // a)_ground = g g', κ' = c' / g³ − 3 c P / g⁵ and κ'' = c'' / g³ − 6 c' P
+      // / g⁵ − 3 c P' / g⁵ + 15 c P² / g⁷ in time; the cubic's jerk is
+      // constant, so c' = (j × v)_y and c'' = (j × a)_y. Per metre, κ_s = κ' /
+      // v and κ_ss = (κ'' − κ_s a) / v².
+      const j: IAutoMovieVector3 = at.jerk;
+      const g3: number = ground * ground * ground;
+      const P: number = v.x * a.x + v.z * a.z;
+      const c1: number = j.x * v.z - j.z * v.x;
       const turning: number = moving
-        ? (at.jerk.x * v.z - at.jerk.z * v.x) / (ground * ground * ground) -
-          (3 * curvature * (v.x * a.x + v.z * a.z)) / (ground * ground)
+        ? c1 / g3 - (3 * curvature * P) / (ground * ground)
+        : 0;
+      const bending: number = moving
+        ? (j.x * a.z - j.z * a.x) / g3 -
+          (6 * c1 * P) / (g3 * ground * ground) -
+          (3 * curvature * (a.x * a.x + a.z * a.z + v.x * j.x + v.z * j.z)) /
+            (ground * ground) +
+          (15 * curvature * P * P) / (ground * ground * ground * ground)
         : 0;
       const inside: boolean = seconds >= times[0]! && seconds <= times[n - 1]!;
+      const along: number =
+        inside && speed > 0 ? AutoMovieEngineVector3.dot(a, v) / speed : 0;
       return {
         distance,
         speed,
-        acceleration:
-          inside && speed > 0 ? AutoMovieEngineVector3.dot(a, v) / speed : 0,
+        acceleration: along,
+        // The rate of the speed's rate (v · a) / v: ((a · a) + (v · j)) / v −
+        // (v · a)² / v³.
+        jerk:
+          inside && speed > 0
+            ? (AutoMovieEngineVector3.dot(a, a) +
+                AutoMovieEngineVector3.dot(v, j)) /
+                speed -
+              (along * along) / speed
+            : 0,
         progress: distance,
         grade: moving ? v.y / ground : 0,
         curvature,
         curvatureRate: moving ? turning / speed : 0,
+        curvatureSecond: moving
+          ? (bending - (turning / speed) * along) / (speed * speed)
+          : 0,
         reverse: false,
         placement: {
           translation: { ...at.point },

@@ -525,7 +525,17 @@ export async function test_motions_sport_dribble_push(): Promise<void> {
 
   const scored = take("shot");
   const scoreFlight = scored.flights("ball").at(-1)!;
-  assert.ok(nclose(scoreFlight.launch, 8.107847042417557, 1e-10));
+  // The ball leaves at the shot's named release, its `stroke` event, read on
+  // the shot's own clock rather than off the flight record.
+  const shot = scored.segments("receiver").find(({ id }) => id === "shot")!;
+  const named = shot.plan.events.find(({ name }) => name === "stroke")!;
+  assert.ok(
+    nclose(
+      scoreFlight.launch,
+      shot.start + named.share * shot.plan.duration,
+      1e-10,
+    ),
+  );
   assert.equal(scoreFlight.contact?.struck.kind, "ground");
   for (const [subject, anchor] of [
     ["a", "pass"],

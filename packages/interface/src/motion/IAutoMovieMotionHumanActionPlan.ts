@@ -14,6 +14,7 @@ import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefaul
 import type { IAutoMovieMotionHumanEvaluation } from "./IAutoMovieMotionHumanEvaluation";
 import type { IAutoMovieMotionHumanFlight } from "./IAutoMovieMotionHumanFlight";
 import type { IAutoMovieMotionHumanFollow } from "./IAutoMovieMotionHumanFollow";
+import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
 import type { IAutoMovieMotionHumanKickGeometry } from "./IAutoMovieMotionHumanKickGeometry";
 import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPlayback } from "./IAutoMovieMotionHumanPlayback";
@@ -314,6 +315,24 @@ export interface IAutoMovieMotionHumanActionPlan {
    * law's measured quantities; none when absent.
    */
   variations?: readonly IAutoMovieMotionHumanVariation.IUse[];
+
+  /**
+   * Joint ranges this action narrows over windows of its own seconds
+   * (`IAutoMovieMotionHumanAuthoring.ILimit`): the performance composes them
+   * into a time-dependent projection that the posture resolver and the arm
+   * planner fit within, so a narrowing never breaks a contact after the fit.
+   * None when absent.
+   */
+  limits?: readonly IAutoMovieMotionHumanAuthoring.ILimit[];
+
+  /**
+   * Sustained forces this action puts on other performers
+   * (`IAutoMovieMotionHumanAuthoring.IPart.forces`), in seconds since its
+   * start. The performance moves each to film seconds, clipped to the seconds
+   * the action plays, and adds it to its subject's forces; the subject's
+   * actions are placed again on them. None when absent.
+   */
+  forces?: readonly IAutoMovieMotionHumanForce.ISustainedInput[];
 
   /**
    * Hands this action drives with no contact window, such as a wave or a point.

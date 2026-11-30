@@ -8,6 +8,7 @@ import {
   AutoMovieHumanFootPrior,
 } from "@automovie/human";
 import type {
+  IAutoMovieBodyMeasure,
   IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSkeleton,
@@ -30,18 +31,19 @@ import type { HumanPopulationSurvey } from "../../../../packages/motions/src/exe
  *
  * 1. The average man and woman: each foot's drawn forefoot and its foot and toe
  *    hulls span the input breadth across the foot's own axis, and
- *    `IAutoMovieBodyMeasure.footBreadth` reads the same breadth.
+ *    `IAutoMovieBodyMeasure.footBreadth` reads the same breadth; the measured
+ *    ankle height is the ankle's height above the rest soles' plane.
  * 2. A woman whose left foot is 8 percent broader: the left foot alone widens, so
  *    the breadth follows each side's own input.
  *
  * Guards the forefoot rings that were centred on the midfoot joint and twice
  * the farther toe root's reach wide (m-average 8 mm over its input, overhanging
- * the hallux), the narrowed rings that deepened with their area and sank the
- * sole below the floor, and the measure that read the toed-out foot's lateral
- * box (about 40 mm over its input).
+ * the hallux), the measure that read heights above Y = 0 while a forefoot that
+ * keeps its girth's area lies below it, and the measure that read the toed-out
+ * foot's lateral box (about 40 mm over its input).
  *
  * @evidence contracts/development/testing.md#behavioral-verification Builds real population bodies, reads the drawn polygon's position buffers and the profile's foot and toe hulls, and the engine's measure of that rig and profile.
- * @evidence contracts/development/testing.md#independent-expectations Compares with the typed input breadths, projected on the declared foot prior's own lateral axis. The tolerance is the polygon method's: toe roots at joint centres inside the skin with round-girth radii, about 2 percent of the breadth.
+ * @evidence contracts/development/testing.md#independent-expectations Compares with the typed input breadths, projected on the declared foot prior's own lateral axis, and the ankle height with the foot segment's rest height less the lowest foot and toe hull point, averaged over the sides. The breadth tolerance is the polygon method's: toe roots at joint centres inside the skin with round-girth radii, about 2 percent of the breadth.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the two scenarios and the defects each reading guards.
  */
 export function test_human_stock_polygon_foot_breadth(): void {
@@ -69,6 +71,8 @@ export function test_human_stock_polygon_foot_breadth(): void {
     try {
       drawing.object.updateMatrixWorld(true);
       const breadths: number[] = [];
+      const soles: number[] = [];
+      const ankles: number[] = [];
       for (const side of ["left", "right"] as const) {
         const expected: number = feet[side].footBreadth / 1000;
         const yaw: number =
@@ -124,11 +128,11 @@ export function test_human_stock_polygon_foot_breadth(): void {
                 lowest = Math.min(lowest, world.y);
               }
         }
-        // Narrowing the forefoot keeps its plantar depth: the sole stays on
-        // the plane the standing body rests it on, above the floor.
-        TestValidator.predicate(
-          `${name} ${side} sole ${lowest} m stays above the floor at rest`,
-          lowest >= 0,
+        soles.push(lowest);
+        ankles.push(
+          body.profile.segments.find(
+            (segment): boolean => segment.bone === `${side}Foot`,
+          )!.neutral.position.y,
         );
         const draw: number = Math.max(...drawn) - Math.min(...drawn);
         const solid: number = Math.max(...hull) - Math.min(...hull);
@@ -139,11 +143,21 @@ export function test_human_stock_polygon_foot_breadth(): void {
             Math.abs(solid - expected) <= METHOD * expected,
         );
       }
-      const measured: number =
+      const measure: IAutoMovieBodyMeasure =
         AutoMovieEngineKinematics.measureAutoMovieHumanoidBodyWithSurfaces(
           body.skeleton,
           body.profile,
-        ).measure.footBreadth;
+        ).measure;
+      const measured: number = measure.footBreadth;
+      // A narrowed forefoot keeps its girth's area and so deepens: the
+      // measure reads every height above the rest soles' plane, wherever it
+      // lies, so a standing body rests that plane on the floor.
+      const ankle: number =
+        (ankles[0]! - soles[0]! + ankles[1]! - soles[1]!) / 2;
+      TestValidator.predicate(
+        `${name} measured ankle height ${measure.ankleHeight} m reads above the rest soles (${ankle} m)`,
+        Math.abs(measure.ankleHeight - ankle) <= 1e-9,
+      );
       const mean: number =
         (feet.left.footBreadth + feet.right.footBreadth) / 2000;
       TestValidator.predicate(

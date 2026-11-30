@@ -52,6 +52,8 @@ import { nclose } from "../../internal/nclose";
  *    angles `closed` gives on the body's own colliders, the right hand and
  *    forearm left out, as the posture places them.
  * 5. A posture with no right-arm goal refuses on `side`.
+ * 6. The same carton stripped of its shapes refuses with `affordance` on
+ *    `target` as the part is built.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the identity with `closed`, the window and the two refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the part through the owner on a stored body and a stock carton and runs its primitive.
@@ -231,6 +233,29 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
         }).primitives[0]!.write(armless, closing, () => armless),
       "parameter",
       "side",
+    ),
+  );
+  const hollow: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+    { props: [{ ...carton, shapes: [] }] },
+  );
+  TestValidator.predicate(
+    "a prop with no solid refuses on the target",
+    refuses(
+      (): unknown =>
+        AutoMovieMotionHumanHand.close(hollow, {
+          phases: AutoMovieMotionHumanPhases.of(hollow, {
+            approach: 0.6,
+            hold: 0.5,
+            release: 0.4,
+          }),
+          side: "right",
+          target: { type: "site", entity: "carton", site: "right" },
+          at: "contact",
+        }),
+      "affordance",
+      "target",
     ),
   );
 }

@@ -1,24 +1,16 @@
 import { HumanPrecisionSport as HumanPrecisionSportSource } from "../lexicon/internal/HumanPrecisionSport";
 import { HumanSportSwing as HumanSportSwingSource } from "../lexicon/internal/HumanSportSwing";
 import { PrecisionStrokeForms as PrecisionStrokeFormsSource } from "../lexicon/internal/PrecisionStrokeForms";
-import { HUMAN_SWING_BACKHAND_DRIVE } from "../lexicon/presets/HUMAN_SWING_BACKHAND_DRIVE";
-import { HUMAN_SWING_BAT } from "../lexicon/presets/HUMAN_SWING_BAT";
 import { HUMAN_SWING_BUNT } from "../lexicon/presets/HUMAN_SWING_BUNT";
-import { HUMAN_SWING_CHECK } from "../lexicon/presets/HUMAN_SWING_CHECK";
-import { HUMAN_SWING_FOREHAND } from "../lexicon/presets/HUMAN_SWING_FOREHAND";
-import { HUMAN_SWING_GOLF_SWING } from "../lexicon/presets/HUMAN_SWING_GOLF_SWING";
-import { HUMAN_SWING_OVERHEAD_SMASH } from "../lexicon/presets/HUMAN_SWING_OVERHEAD_SMASH";
 import { HUMAN_SWING_PUTT } from "../lexicon/presets/HUMAN_SWING_PUTT";
 import { HUMAN_SWING_SPIKE } from "../lexicon/presets/HUMAN_SWING_SPIKE";
-import { HUMAN_SWING_TOPSPIN } from "../lexicon/presets/HUMAN_SWING_TOPSPIN";
-import { HUMAN_SWING_TWO_HAND_BACKHAND } from "../lexicon/presets/HUMAN_SWING_TWO_HAND_BACKHAND";
-import { HUMAN_SWING_VOLLEY } from "../lexicon/presets/HUMAN_SWING_VOLLEY";
 import { AutoMovieMotionHumanBaseball as baseballLaw } from "../sport/internal/AutoMovieMotionHumanBaseball";
 import { AutoMovieMotionHumanRacket as racketLaw } from "../sport/internal/AutoMovieMotionHumanRacket";
 
 /**
- * Swinging an implement at a ball: the bat and the racket share one cut timing
- * model (edge peak 6 to 10 m/s by skill).
+ * Swinging an implement at a ball: every bat, racket, club, stick, cue and
+ * bare-hand stroke at a real ball is a precision stroke (`PrecisionSport`),
+ * which meets the ball with the implement's working point.
  *
  * Laws and helpers, each the shipped function under the family name:
  *
@@ -28,42 +20,28 @@ import { AutoMovieMotionHumanRacket as racketLaw } from "../sport/internal/AutoM
  * - `racket`: Racket stroke dispatch and the original solo racket or golf
  *   positions.
  *
- * Presets, named parameter values spread into a law's parameters beside the
- * hold; a preset adds no method:
+ * Presets, kept only for the scenes that still call the three blade-work rows
+ * (`SportSwing`); use the precision strokes instead:
  *
- * - `BAT`: A baseball swing: both hands, level from the bat hand's side.
- * - `CHECK`: A checked swing: the bat started and held back at half its path.
- * - `BUNT`: A bunt: the bat held level before the body in both hands.
- * - `FOREHAND`: A forehand drive of tennis, squash or table tennis.
- * - `BACKHAND_DRIVE`: A one-handed backhand drive.
- * - `TWO_HAND_BACKHAND`: A two-handed backhand drive.
- * - `TOPSPIN`: A topspin stroke: the racket brushed up from below the ball.
- * - `OVERHEAD_SMASH`: A serve, a smash or a badminton clear: the racket brought
- *   down from overhead.
- * - `VOLLEY`: A volley: a short punch of the racket from high on its own side.
- * - `GOLF_SWING`: A full golf swing: both hands, down from above the rear
- *   shoulder.
- * - `PUTT`: A golf putt or chip: both hands, a level stroke along the ground
- *   line.
- * - `SPIKE`: A volleyball spike or serve: the open hand brought down from
- *   overhead.
+ * - `BUNT`: the bunt's guard and grip; use `PrecisionSport.baseballBunt`.
+ * - `PUTT`: the putt's line and grip; use `PrecisionSport.golfPutt`.
+ * - `SPIKE`: the spike's line; use `PrecisionSport.volleyballSpike`.
  *
  * Lexicon rows and tables, the shipped data the laws and the chain read:
  *
- * - `SportSwing`: Swings of a held implement under sport names, each a row of the
- *   cut that blade work plans: the implement's striking part is carried through
- *   the target on one of the eight lines, the edge leading, by the stroke
- *   planner.
- * - `PrecisionSport`: Bound sporting strokes for baseball, cricket, tennis, golf,
- *   pool and volleyball.
+ * - `SportSwing`: The bunt, putt and spike as blade-work rows, kept only for
+ *   the scenes that still call them; their successors are precision strokes.
+ * - `PrecisionSport`: Bound sporting strokes for baseball (the hit, the checked
+ *   swing and the bunt), cricket, tennis (forehand, both backhands, volley and
+ *   smash), golf, pool and volleyball.
  * - `PrecisionStrokeForms`: The precision stroke families: each row's fixed
  *   geometry, registered as the row is made (`createPrecisionSportStroke`), and
  *   the address each one is played from.
  *
- * A member here is the shipped law, preset or row itself, bound to its owner by
+ * A member here is the shipped law or row itself, bound to its owner by
  * `typeof` and never wrapped, so its parameters, units, frames and refusals are
- * those its own comment states. The family's shared model and each law's
- * parameters are declared by {@link IAutoMovieMotionHumanSwing} in
+ * those its own comment states. Each stroke's parameters are declared by
+ * {@link IAutoMovieMotionHumanLexiconPrecisionSportParams} in
  * `@automovie/interface`.
  */
 export namespace AutoMovieMotionHumanSwing {
@@ -93,9 +71,10 @@ export namespace AutoMovieMotionHumanSwing {
    * Each is a phrase: into the position in 0.8 s, held, and back to standing in
    * 0.8 s (provisional).
    *
-   * Not drafted: the swing, the bunt and the check swing (the implement strike
-   * owner's, whose file does not exist yet), the pitch (a row of the throw
-   * law), the windmill pitch, the catcher's throw and base running slides.
+   * The swing, the checked swing and the bunt at a real pitch are precision
+   * strokes (`PrecisionSport.baseballHit`, `baseballCheckSwing`,
+   * `baseballBunt`); the pitch is a row of the throw law. Not drafted: the
+   * catcher's throw and base running slides.
    */
   export import baseball = baseballLaw;
 
@@ -125,113 +104,29 @@ export namespace AutoMovieMotionHumanSwing {
   export import racket = racketLaw;
 
   /**
-   * A baseball swing: both hands, level from the bat hand's side. Spread into
-   * the cut's parameters; the row adds the implement's measured speed.
-   */
-  export const BAT: typeof HUMAN_SWING_BAT = HUMAN_SWING_BAT;
-
-  /**
-   * A checked swing: the bat started and held back at half its path. Spread
-   * into the cut's parameters; the row adds the implement's measured speed.
-   */
-  export const CHECK: typeof HUMAN_SWING_CHECK = HUMAN_SWING_CHECK;
-
-  /**
-   * A bunt: the bat held level before the body in both hands. Spread into the
-   * cut's parameters; the row adds the implement's measured speed.
+   * The bunt's guard and grip, spread into the guard's parameters. Kept only
+   * for the scenes that still call `bunt`; use `PrecisionSport.baseballBunt`.
    */
   export const BUNT: typeof HUMAN_SWING_BUNT = HUMAN_SWING_BUNT;
 
   /**
-   * A forehand drive of tennis, squash or table tennis. Spread into the cut's
-   * parameters; the row adds the implement's measured speed.
-   */
-  export const FOREHAND: typeof HUMAN_SWING_FOREHAND = HUMAN_SWING_FOREHAND;
-
-  /**
-   * A one-handed backhand drive. Spread into the cut's parameters; the row adds
-   * the implement's measured speed.
-   */
-  export const BACKHAND_DRIVE: typeof HUMAN_SWING_BACKHAND_DRIVE =
-    HUMAN_SWING_BACKHAND_DRIVE;
-
-  /**
-   * A two-handed backhand drive. Spread into the cut's parameters; the row adds
-   * the implement's measured speed.
-   */
-  export const TWO_HAND_BACKHAND: typeof HUMAN_SWING_TWO_HAND_BACKHAND =
-    HUMAN_SWING_TWO_HAND_BACKHAND;
-
-  /**
-   * A topspin stroke: the racket brushed up from below the ball. Spread into
-   * the cut's parameters; the row adds the implement's measured speed.
-   */
-  export const TOPSPIN: typeof HUMAN_SWING_TOPSPIN = HUMAN_SWING_TOPSPIN;
-
-  /**
-   * A serve, a smash or a badminton clear: the racket brought down from
-   * overhead. Spread into the cut's parameters; the row adds the implement's
-   * measured speed.
-   */
-  export const OVERHEAD_SMASH: typeof HUMAN_SWING_OVERHEAD_SMASH =
-    HUMAN_SWING_OVERHEAD_SMASH;
-
-  /**
-   * A volley: a short punch of the racket from high on its own side. Spread
-   * into the cut's parameters; the row adds the implement's measured speed.
-   */
-  export const VOLLEY: typeof HUMAN_SWING_VOLLEY = HUMAN_SWING_VOLLEY;
-
-  /**
-   * A full golf swing: both hands, down from above the rear shoulder. Spread
-   * into the cut's parameters; the row adds the implement's measured speed.
-   */
-  export const GOLF_SWING: typeof HUMAN_SWING_GOLF_SWING =
-    HUMAN_SWING_GOLF_SWING;
-
-  /**
-   * A golf putt or chip: both hands, a level stroke along the ground line.
-   * Spread into the cut's parameters; the row adds the implement's measured
-   * speed.
+   * The putt's line and grip, spread into the cut's parameters. Kept only for
+   * the scenes that still call `putt`; use `PrecisionSport.golfPutt`.
    */
   export const PUTT: typeof HUMAN_SWING_PUTT = HUMAN_SWING_PUTT;
 
   /**
-   * A volleyball spike or serve: the open hand brought down from overhead.
-   * Spread into the cut's parameters; the row adds the implement's measured
-   * speed.
+   * The spike's line, spread into the cut's parameters. Kept only for the
+   * scenes that still call `spike`; use `PrecisionSport.volleyballSpike`.
    */
   export const SPIKE: typeof HUMAN_SWING_SPIKE = HUMAN_SWING_SPIKE;
 
   /**
-   * Swings of a held implement under sport names, each a row of the cut that
-   * blade work plans: the implement's striking part is carried through the
-   * target on one of the eight lines, the edge leading, by the stroke planner.
-   *
-   * The composition gives the implement the hand holds (`blade`, with `tip`
-   * naming its striking contact, such as a bat's `strike`), and the target (the
-   * ball's place at contact); with neither, the row is a shadow swing of the
-   * empty hand. First pass: the body's law is the arm's stroke with the step or
-   * lunge the cut offers; the hips' and the trunk's turn of a real swing are
-   * not planned, and the ball is not moved. A ball that flies is a prop with a
-   * motion of its own, released by the scene at the row's `stroke`.
-   *
-   * Every row has the cut's timing at its own peak speed of the striking part
-   * (the implement's `tip`, or the hand with no implement), read on the
-   * performer's `speed` skill (`HumanSword.cutAt`): the attack is one
-   * minimum-jerk unit whose peak, at contact, is that speed, so it lasts 1.875
-   * times the striking part's velocity per unit of the stroke's progress at
-   * contact over the speed. A rate of 1 m takes 0.0625 s for a bat at 30 m/s
-   * and 0.19 s at the cut's 10 m/s. The measured bands are `RACKET_SPEED`,
-   * `BAT_SPEED`, `CLUB_SPEED` and `HAND_SPEED`; their lower-skill group stands
-   * at the novice end and their higher-skill group at the elite end, a
-   * provisional reading, since no study measured untrained players. The rows
-   * with no measured speed (the backhands, the topspin, the overhead smash, the
-   * volley and the putt) keep the cut's provisional 6 m/s at novice to 10 m/s
-   * at elite (`HumanSword.SPEED`, under the 9.89 m/s of a knife slash, Bleetman
-   * et al. 2003). The setting and the return are slower by 1.4 at novice to 1.0
-   * at elite, and `manner.pace` stretches the whole clock
-   * ({@link IAutoMovieMotionHumanSword}).
+   * The bunt, putt and spike as blade-work rows, kept only for the scenes that
+   * still call them. Each has a precision stroke as its successor
+   * (`baseballBunt`, `golfPutt`, `volleyballSpike`), which meets the real ball
+   * with the implement; the scenes' rewrite retires these rows with their
+   * calls.
    */
   export import SportSwing = HumanSportSwingSource;
 

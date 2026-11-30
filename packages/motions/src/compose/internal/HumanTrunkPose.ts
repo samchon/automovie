@@ -30,9 +30,9 @@ import { HumanBalance } from "../../everyday/internal/HumanBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
@@ -112,6 +112,42 @@ export namespace HumanTrunkPose {
     if (inclination <= 0) return { pitch: inclination, joints };
     const pelvis: number = pelvisPitch(inclination, pelvisLimit);
     const spine: number = inclination - pelvis;
+    const out: IAutoMovieMotionHumanPosture["joints"] = { ...joints };
+    const share: number = RHYTHM.lumbar / (RHYTHM.lumbar + RHYTHM.thorax);
+    addInclination(out, "spine", share, spine);
+    addInclination(out, "chest", 1 - share, spine);
+    return { pitch: pelvis, joints: out };
+  }
+
+  /*
+   * A forward trunk inclination whose pelvis keeps its own time: the pelvis
+   * takes the rhythm's share of the whole inclination by its own share of the
+   * movement, within the room the legs leave it, and the spine takes the rest
+   * by the movement's share, plus whatever the pelvis's room turns away. With
+   * equal shares it is `incline` of the inclination at that share. A backward
+   * inclination is the pelvis alone, by the movement's share.
+   * Parameter joints: The posture's joints.
+   * Parameter inclination: The trunk's forward inclination at the movement's
+   * end, degrees.
+   * Parameter pelvisShare: The pelvis's share of its own movement, 0 to 1.
+   * Parameter spineShare: The movement's share, 0 to 1, which the spine keeps.
+   * Parameter pelvisLimit: The most the pelvis may take now, degrees.
+   * Returns: The pelvis pitch, degrees, and the joints with the flexion added.
+   */
+  export function inclineLed(
+    joints: IAutoMovieMotionHumanPosture["joints"],
+    inclination: number,
+    pelvisShare: number,
+    spineShare: number,
+    pelvisLimit: number = Infinity,
+  ): IAutoMovieMotionHumanTrunk.IInclineResult {
+    if (inclination <= 0)
+      return incline(joints, inclination * spineShare, pelvisLimit);
+    const whole: number = RHYTHM.pelvis * inclination;
+    const wanted: number = whole * pelvisShare;
+    const pelvis: number = Math.max(0, Math.min(wanted, pelvisLimit));
+    const spine: number =
+      (inclination - whole) * spineShare + (wanted - pelvis);
     const out: IAutoMovieMotionHumanPosture["joints"] = { ...joints };
     const share: number = RHYTHM.lumbar / (RHYTHM.lumbar + RHYTHM.thorax);
     addInclination(out, "spine", share, spine);
@@ -620,7 +656,13 @@ export namespace HumanTrunkPose {
         angle,
         SPINAL.map((bone: SpinalBone): number => weights[SEGMENT[bone]]),
         SPINAL.map((bone: SpinalBone): number =>
-          room(body, bone, axis, (joints[bone] ?? ZERO)[axis], Math.sign(angle)),
+          room(
+            body,
+            bone,
+            axis,
+            (joints[bone] ?? ZERO)[axis],
+            Math.sign(angle),
+          ),
         ),
       );
       SPINAL.forEach((bone: SpinalBone, i: number): void => {
@@ -1213,6 +1255,24 @@ export namespace HumanTrunkPose {
   export const CROUCH_HEEL: number = 30;
 
   /*
+   * When in a crouch's descent the ankle reaches its most dorsiflexion, as a
+   * share of the descent's time: the midpoint of the male and female medians,
+   * 86.75 and 90.17 percent, of a bodyweight squat whose knee, hip and lumbar
+   * spine peak at 97.6 to 99.2 percent (Zawadka, Smolka, Skublewska-Paszkowska,
+   * Lukasik and Gawda 2020, J Sports Sci Med 19:500, Table 2). The ankle holds
+   * its dorsiflexion from there to the lowest pose.
+   */
+  export const CROUCH_ANKLE_PEAK: number = 0.88;
+
+  /*
+   * When in a crouch's descent the pelvis reaches its most anterior tilt, as a
+   * share of the descent's time: the midpoint of the male and female medians,
+   * 62.33 and 70.25 percent, in the same squats (Zawadka et al. 2020, Table
+   * 2), after which the tilt "stays constant or decreases"; it is held here.
+   */
+  export const CROUCH_PELVIS_PEAK: number = 0.66;
+
+  /*
    * A knee crouch's leg angles at its lowest pose: the shank tilts forward by
    * the crouching ankle's dorsiflexion (no more than the ankle's range) plus
    * the heel lift, and the thigh by the rest of the knee flexion, refused where
@@ -1234,8 +1294,7 @@ export namespace HumanTrunkPose {
       CROUCH_ANKLE,
       flexionLimit("leftFoot"),
     );
-    const hipRange: number =
-      flexionLimit("leftUpperLeg");
+    const hipRange: number = flexionLimit("leftUpperLeg");
     const shankTilt: number = dorsiflexion + heel;
     const thighTilt: number = knee - shankTilt;
     if (thighTilt >= hipRange)
@@ -1263,20 +1322,20 @@ export namespace HumanTrunkPose {
    */
   export function kneeInclineReach(): number {
     return (
-      (flexionLimit("spine") *
-        (RHYTHM.lumbar + RHYTHM.thorax)) /
-      RHYTHM.lumbar
+      (flexionLimit("spine") * (RHYTHM.lumbar + RHYTHM.thorax)) / RHYTHM.lumbar
     );
   }
 
   /*
-   * A knee crouch's legs at a share of the descent: the shank's and the
-   * thigh's tilts moving together, the heel risen about the toes' joint by what
-   * the ankle's range leaves, the feet pivoted there, the hip joints over each
-   * ankle from the leg's two lengths, and the trunk inclined and tipped on the
-   * moved root.
+   * A knee crouch's legs at the shares of its movement: the shank's tilt by
+   * the ankle's share and the knee's flexion by the knee's, the thigh taking
+   * the knee's flexion less the shank's tilt, the heel risen about the toes'
+   * joint by what the ankle's range leaves, the feet pivoted there, the hip
+   * joints over each ankle from the leg's two lengths, and the trunk inclined
+   * on the moved root with the pelvis on its own share (`inclineLed`) and
+   * tipped.
    * Parameter scope: What the legs are read from.
-   * Returns: The posture at a share for each inclination.
+   * Returns: The posture at the shares for each inclination at the lowest pose.
    */
   export function kneeLegs(scope: IKneeScope): KneeAtShare {
     const {
@@ -1289,12 +1348,11 @@ export namespace HumanTrunkPose {
       standing,
     }: IKneeScope = scope;
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-    // The leg's angles move together over the descent, the shank's tilt and
-    // the thigh's each by its share, so the ankle never passes the crouching
-    // ankle: it takes the shank's tilt until it reaches it, and the heel rises
-    // about the toes' joint by the rest.
-    function lift(s: number): number {
-      return Math.max(0, shankTilt * s - dorsiflexion);
+    // The shank tilts by the ankle's share, so the ankle never passes the
+    // crouching ankle: it takes the shank's tilt until it reaches it, and the
+    // heel rises about the toes' joint by the rest.
+    function lift(ankle: number): number {
+      return Math.max(0, shankTilt * ankle - dorsiflexion);
     }
     const heading: IAutoMovieQuaternion = HumanFrame.turn(yaw);
     const sockets: Record<AutoMovieHumanSide, IAutoMovieVector3> | undefined =
@@ -1305,11 +1363,11 @@ export namespace HumanTrunkPose {
             right: HumanFoot.offset(body, "right", "mtp"),
           };
 
-    // The feet at a share of the descent: each pivots about its toes' joint
-    // by the heel's lift there.
+    // The feet at the ankle's share: each pivots about its toes' joint by the
+    // heel's lift there.
     function placements(
       posture: IAutoMovieMotionHumanPosture,
-      s: number,
+      ankle: number,
     ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
       function foot(
         side: AutoMovieHumanSide,
@@ -1331,7 +1389,7 @@ export namespace HumanTrunkPose {
                 AutoMovieEngineQuaternion.rotateVector(flat.rotation, socket),
               ),
               HumanFoot.heading(flat.rotation),
-              -lift(s),
+              -lift(ankle),
             );
       }
       return { left: foot("left"), right: foot("right") };
@@ -1354,11 +1412,13 @@ export namespace HumanTrunkPose {
       return limbs;
     }
 
-    // The hip joints over each ankle at a share, from the leg's two lengths
-    // at the share's tilts, averaged over the two legs. The standing legs
-    // stand a little off the straight vertical leg this places at the start;
-    // that difference is carried in by the share, so the root starts where
-    // the standing posture puts it and ends where the leg's geometry does.
+    // The hip joints over each ankle at the shares, from the leg's two
+    // lengths at their tilts, averaged over the two legs: the shank's by the
+    // ankle's share, the thigh's the knee's flexion by the knee's share less
+    // the shank's. The standing legs stand a little off the straight vertical
+    // leg this places at the start; that difference is carried in by the
+    // knee's share, so the root starts where the standing posture puts it and
+    // ends where the leg's geometry does.
     const forward: IAutoMovieVector3 = HumanFrame.point(
       { origin: { x: 0, y: 0, z: 0 }, yaw },
       { x: 0, y: 0, z: 1 },
@@ -1372,14 +1432,19 @@ export namespace HumanTrunkPose {
       heading,
     );
     function over(
-      s: number,
+      shares: IKneeShares,
       placed: Record<
         AutoMovieHumanSide,
         IAutoMovieMotionHumanFoot.IPlacement
-      > = placements(standing, s),
+      > = placements(standing, shares.ankle),
     ): IAutoMovieVector3 {
-      const shank: number = rad(shankTilt * s);
-      const thigh: number = rad(thighTilt * s);
+      const shank: number = rad(shankTilt * shares.ankle);
+      const thigh: number = rad(
+        Math.max(
+          0,
+          (shankTilt + thighTilt) * shares.knee - shankTilt * shares.ankle,
+        ),
+      );
       const vertical: IAutoMovieVector3 = {
         x: 0,
         y: m.shank * Math.cos(shank) + m.thigh * Math.cos(thigh),
@@ -1405,22 +1470,22 @@ export namespace HumanTrunkPose {
       }
       return out;
     }
-    const start: IAutoMovieVector3 = over(0);
+    const start: IAutoMovieVector3 = over({ knee: 0, ankle: 0, pelvis: 0 });
     function move(
-      s: number,
+      shares: IKneeShares,
       placed?: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
     ): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.subtract(over(s, placed), start),
-        AutoMovieEngineVector3.scale(start, s),
+        AutoMovieEngineVector3.subtract(over(shares, placed), start),
+        AutoMovieEngineVector3.scale(start, shares.knee),
       );
     }
 
-    // Bind fixed raw geometry for one share; every inclination still tips the
-    // trunk and writes actual current-root knee goals.
+    // Bind fixed raw geometry for one set of shares; every inclination still
+    // tips the trunk and writes actual current-root knee goals.
     return (
       posture: IAutoMovieMotionHumanPosture,
-      s: number,
+      shares: IKneeShares,
     ): ((
       inclination: number,
       resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
@@ -1431,12 +1496,12 @@ export namespace HumanTrunkPose {
       const placed: Record<
         AutoMovieHumanSide,
         IAutoMovieMotionHumanFoot.IPlacement
-      > = placements(posture, s);
+      > = placements(posture, shares.ankle);
       const moved: IAutoMovieMotionHumanPosture = {
         ...posture,
         root: AutoMovieEngineVector3.add(
           posture.root,
-          move(s, posture === standing ? placed : undefined),
+          move(shares, posture === standing ? placed : undefined),
         ),
       };
       const limit: number = pelvisLimit(body, moved.root, yaw, {
@@ -1447,9 +1512,11 @@ export namespace HumanTrunkPose {
         inclination: number,
         resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
       ): IAutoMovieMotionHumanPosture => {
-        const inclined: IAutoMovieMotionHumanTrunk.IInclineResult = incline(
+        const inclined: IAutoMovieMotionHumanTrunk.IInclineResult = inclineLed(
           moved.joints,
           inclination,
+          shares.pelvis,
+          shares.knee,
           limit,
         );
         const tipped: IAutoMovieMotionHumanPosture = tip(
@@ -1459,7 +1526,7 @@ export namespace HumanTrunkPose {
           0,
         );
         const toes: readonly [number, number, number] = [
-          heel === 0 ? 0 : lift(s),
+          heel === 0 ? 0 : lift(shares.ankle),
           0,
           0,
         ];
@@ -1546,12 +1613,35 @@ export namespace HumanTrunkPose {
   }
 
   /*
-   * A knee crouch's raw geometry bound for one share, read at an inclination
-   * (`kneeLegs`).
+   * How far a knee crouch's joints are through their movement, each 0 to 1
+   * (`kneeLegs`): the knee's flexion, which the hips' drop and the spine
+   * follow; the ankle's dorsiflexion, which tilts the shank and lifts the
+   * heel; and the pelvis's tilt.
+   */
+  export interface IKneeShares {
+    /*
+     * The knee's share, which the thigh, the hips and the spine follow.
+     */
+    knee: number;
+
+    /*
+     * The ankle's share, which tilts the shank and lifts the heel.
+     */
+    ankle: number;
+
+    /*
+     * The pelvis's share of its tilt.
+     */
+    pelvis: number;
+  }
+
+  /*
+   * A knee crouch's raw geometry bound for one set of shares, read at the
+   * trunk's inclination at the lowest pose (`kneeLegs`).
    */
   export type KneeAtShare = (
     posture: IAutoMovieMotionHumanPosture,
-    s: number,
+    shares: IKneeShares,
   ) => (
     inclination: number,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
@@ -1693,10 +1783,8 @@ export namespace HumanTrunkPose {
 
     // A free arm hangs plumb from the shoulder the hinge carries: the arm
     // moves by the shoulder's displacement and keeps its world attitude.
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      hip.axis,
-      degrees,
-    );
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.fromAxisAngle(hip.axis, degrees);
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...hinged.limbs };
     for (const arm of hanging) {
       const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -2106,7 +2194,10 @@ function level(
   return AutoMovieEngineVector3.subtract(
     AutoMovieEngineVector3.add(
       posture.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), hips),
+      AutoMovieEngineQuaternion.rotateVector(
+        humanPostureHeading(posture),
+        hips,
+      ),
     ),
     HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, hips),
   );

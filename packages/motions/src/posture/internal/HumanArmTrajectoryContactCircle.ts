@@ -291,11 +291,14 @@ export function HumanArmTrajectoryContactCircle(
       ) > reach
     )
       return undefined;
-    // A held contact fixes the hand's frame (`HumanArmTrajectoryTerms.TURN`),
-    // and the swivel is the arm's one freedom: a candidate whose wrist its
-    // range turns off the asked attitude keeps the contact's point but not
-    // the hand's frame, and is refused.
+    // A site that declares its contact's freedom holds the hand's frame in
+    // every other turn (`HumanArmTrajectoryTerms.TURN`), and the swivel is the
+    // arm's one freedom: a candidate whose wrist its range turns off the asked
+    // attitude keeps the contact's point but not the hand's frame, and is
+    // refused. A site with no declared freedom leaves the turn to the
+    // objective.
     if (
+      site.freedom !== undefined &&
       site.rotation !== undefined &&
       P.angle(chain.hand, HumanContactFreedom.held(site.rotation, site.freedom, chain.hand)) >
         T.TURN
@@ -413,10 +416,10 @@ export function HumanArmTrajectoryContactCircle(
 export namespace HumanArmTrajectoryContactCircle {
   /*
    * Whether an arm at a frame holds the hand's frame its site asks: no site,
-   * a site on another arm or one that asks no attitude asks nothing of it;
-   * otherwise the hand's world rotation is the site's, turned with the hand
-   * by the site's free turns (`HumanContactFreedom.held`), to
-   * `HumanArmTrajectoryTerms.TURN`.
+   * a site on another arm, one that asks no attitude or one that declares no
+   * freedom asks nothing of it; otherwise the hand's world rotation is the
+   * site's, turned with the hand by the site's free turns
+   * (`HumanContactFreedom.held`), to `HumanArmTrajectoryTerms.TURN`.
    * Parameter c: The course's context.
    * Parameter a: The arm.
    * Parameter k: The frame.
@@ -430,7 +433,12 @@ export namespace HumanArmTrajectoryContactCircle {
     q: readonly number[],
   ): boolean {
     const site: M.ISite | undefined = c.sites[a]![k];
-    if (site === undefined || site.on !== undefined || site.rotation === undefined)
+    if (
+      site === undefined ||
+      site.on !== undefined ||
+      site.rotation === undefined ||
+      site.freedom === undefined
+    )
       return true;
     const hand: IAutoMovieQuaternion = G.chain(
       c.setups[a]!,

@@ -7,9 +7,9 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { walkFoot } from "../../actions/internal/walkFoot";
-import { walk } from "../../gait/internal/walk";
-import { walkSteps } from "../../gait/internal/walkSteps";
+import { walkFoot } from "../../compose/locomotion/walkFoot";
+import { walk } from "../../compose/locomotion/walk";
+import { walkSteps } from "../../compose/locomotion/walkSteps";
 import { HumanBound } from "../../law/internal/HumanBound";
 
 /*

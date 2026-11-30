@@ -19,20 +19,27 @@ export namespace IAutoMovieMotionHumanDefault {
    *   reach by.
    * - `clearance.*`, `duck.*`: the margins kept from obstacles and a partner,
    *   and the time a duck grows and fades around the instant an edge passes.
-   * - `partner.*`, `handover.*`: a partner's reaction time and a hand-over's
-   *   overlap and shared hold.
+   * - `handover.*`: a hand-over's overlap and shared hold.
    * - `give.*`: a compliant contact's natural frequency, damping and depth.
    * - `grip.*`: the preshape's peak, the closure, the opening, the load phase
    *   and the grasped widths of operated parts.
    * - `place.*`, `lift.*`, `carry.*`: a set-down's straight last stretch, the
    *   angle within which a destination counts as facing up, a lift's height and
    *   a carrying elbow's flexion.
+   * - `brace.*`: where along the thigh a palm braced just above the knee lies.
+   * - `hang.*`, `ladder.*`: an unloaded leg's knee; how far a limb moving
+   *   between holds on a rigid frame draws back off it and how far the hips
+   *   hang behind its grip plane; and a fixed ladder's first grip height, the
+   *   heading and toe distance a climber may start from.
    * - `drive.*`: an operated part's press, turn, slide and swing.
    * - `step.*`, `balance.*`: a step's length, its first share, its foot
    *   clearance, a footwork step's share of the stance and its period, and the
    *   balance margin.
-   * - `trunk.share.*`, `gaze.*`: how a trunk turn and a gaze are shared along
-   *   the spine and between the eyes and the head.
+   * - `trunk.*`, `crouch.*`, `gaze.*`: how a trunk inclination and twist are
+   *   shared along the spine; a crouch's ankle, heel lift and the shares of
+   *   its descent at which the ankle and the pelvis peak; and how a gaze is
+   *   shared between the eyes, the head and the trunk, with the saccade's and
+   *   the turns' timing.
    * - `trace.*`, `press.*`: a traced hand surface's rate and acceleration
    *   limits, and how long a pressed key is held down.
    * - `repeat.*`: a repeated stroke's speed.
@@ -53,7 +60,6 @@ export namespace IAutoMovieMotionHumanDefault {
     | "reach.margin"
     | "clearance.margin"
     | "clearance.partner"
-    | "partner.reaction"
     | "handover.overlap"
     | "handover.hold"
     | "give.frequency"
@@ -71,6 +77,13 @@ export namespace IAutoMovieMotionHumanDefault {
     | "place.upward"
     | "lift.height"
     | "carry.elbow"
+    | "brace.thighShare"
+    | "hang.knee"
+    | "hang.clearance"
+    | "hang.back"
+    | "ladder.gripDrop"
+    | "ladder.facing"
+    | "ladder.near"
     | "drive.press"
     | "drive.turn"
     | "drive.slide"
@@ -84,8 +97,22 @@ export namespace IAutoMovieMotionHumanDefault {
     | "trunk.share.lumbar"
     | "trunk.share.thoracic"
     | "trunk.share.cervical"
+    | "trunk.twist.thoracic"
+    | "trunk.twist.lumbar"
+    | "crouch.ankle"
+    | "crouch.heel"
+    | "crouch.anklePeak"
+    | "crouch.pelvisPeak"
     | "gaze.eyeShare"
     | "gaze.headShare"
+    | "gaze.headDown"
+    | "gaze.headUp"
+    | "gaze.trunkYaw"
+    | "gaze.saccadeBase"
+    | "gaze.saccadeRate"
+    | "gaze.turnBase"
+    | "gaze.turnRate"
+    | "gaze.cuedLag"
     | "duck.margin"
     | "duck.lead"
     | "trace.velocity"
@@ -102,14 +129,15 @@ export namespace IAutoMovieMotionHumanDefault {
 
   /**
    * The unit a default's value is stated in: metres, metres per second,
-   * metres per second squared, seconds, degrees, hertz, kilograms, or empty
-   * for a share, a ratio or a ladder.
+   * metres per second squared, seconds, seconds per degree, degrees, hertz,
+   * kilograms, or empty for a share, a ratio or a ladder.
    */
   export type Unit =
     | "m"
     | "m/s"
     | "m/s^2"
     | "s"
+    | "s/degree"
     | "degrees"
     | "Hz"
     | "kg"

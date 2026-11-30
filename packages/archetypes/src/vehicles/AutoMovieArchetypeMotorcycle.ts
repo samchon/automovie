@@ -1,17 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieVehicle,
+} from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeMotorcycleData } from "./internal/AutoMovieArchetypeMotorcycleData";
-import { rideMotorcycle } from "./internal/rideMotorcycle";
 
 /** The canonical producer and authoring contract. */
 export namespace AutoMovieArchetypeMotorcycle {
@@ -23,8 +23,9 @@ export namespace AutoMovieArchetypeMotorcycle {
    * grips; the feet rest on a motorcycle's two footrests or on a scooter's
    * floorboard.
    *
-   * `AutoMovieArchetypeMotorcycle.ride` moves it along a course, leaning into
-   * the turns.
+   * `AutoMovieArchetypeMotorcycle.vehicle` gives its running gear, which a
+   * vehicle law (`AutoMovieMotionVehicle.drive`) rides along a course, leaning
+   * into the turns.
    *
    * @param params The kind, its read model and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -128,7 +129,11 @@ export namespace AutoMovieArchetypeMotorcycle {
       "fork",
       0.025,
       v(0, nose, half),
-      v(0, d.seatHeight + 0.2, half - 0.3),
+      v(
+        0,
+        d.seatHeight + AutoMovieArchetypeMotorcycle.FORK.rise,
+        half - AutoMovieArchetypeMotorcycle.FORK.back,
+      ),
       { color: "#8a8d91" },
     );
 
@@ -461,22 +466,40 @@ export namespace AutoMovieArchetypeMotorcycle {
   export const LEAN: number = 50;
 
   /**
-   * A motorcycle or scooter ridden along a course, leaning into its turns.
+   * The fork's drawn rake: its top this far above the seat and behind the front
+   * axle, metres, picture only, not read at a source.
+   */
+  export const FORK: Readonly<{ rise: number; back: number }> = {
+    rise: 0.2,
+    back: 0.3,
+  };
+
+  /**
+   * The machine's running gear as a vehicle law reads it
+   * (`AutoMovieMotionVehicle.drive` over the machine's entity): a single-track
+   * vehicle leaning into its turns up to `LEAN`, its root centred between the
+   * axles. Its wheels are drawn, not articulated, so the sheet names none, and
+   * its caster is the drawn fork's rake from vertical, steering nothing.
    *
    * @param machine The motorcycle or scooter.
-   * @param course The course its root follows, or its plan, such as a timed
-   *   course.
-   * @returns The ride with the course's instants.
-   * @throws {AutoMovieArchetypeRefusal} When a bend at the fastest the course
-   *   lets it be taken needs more than `AutoMovieArchetypeMotorcycle.LEAN`
-   *   degrees of lean, as `AutoMovieArchetypeCourse.admitLean` refuses, or the
-   *   course is malformed.
+   * @returns The machine's vehicle sheet.
    */
-  export function ride(
+  export function vehicle(
     machine: AutoMovieArchetype<Affordance, Dimension>,
-    course: AutoMovieArchetypeCourse.ICourse | AutoMovieArchetypeCourse.IPlan,
-  ): AutoMovieArchetypeRide.IRide<Affordance, Dimension> {
-    return rideMotorcycle(machine, course, AutoMovieArchetypeMotorcycle.LEAN);
+  ): IAutoMovieVehicle.ITwoWheel<Affordance> {
+    const d: Readonly<Partial<Record<Dimension, number>>> = machine.dimensions;
+    return {
+      type: "two-wheel",
+      wheelbase: d.wheelbase!,
+      rear: d.wheelbase! / 2,
+      caster:
+        Math.atan2(
+          FORK.back,
+          d.seatHeight! + FORK.rise - d.frontWheelDiameter! / 2,
+        ) / AutoMovieArchetypeUnits.DEGREE,
+      lean: LEAN,
+      wheels: [],
+    };
   }
 
   /** The seat's size, the shape of `SEAT`. */

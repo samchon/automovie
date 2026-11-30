@@ -7,7 +7,7 @@ import type {
 import {
   HumanPreparedPlayback
 } from "../../../../../packages/motions/src/perform/internal/HumanPreparedPlayback";
-import { prepareStand } from "../../../../../packages/motions/src/actions/internal/prepareStand";
+import { prepareStand } from "../../../../../packages/motions/src/compose/locomotion/prepareStand";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixture } from "../../internal/fixtures/humanFixture";

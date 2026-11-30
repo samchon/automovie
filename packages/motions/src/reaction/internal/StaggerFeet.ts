@@ -8,10 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkFoot } from "../../actions/internal/walkFoot";
-import { walkReach } from "../../actions/internal/walkReach";
-import { walkReachGround } from "../../actions/internal/walkReachGround";
-import { walkReachHeld } from "../../actions/internal/walkReachHeld";
+import { walkFoot } from "../../compose/locomotion/walkFoot";
+import { walkReach } from "../../compose/locomotion/walkReach";
+import { walkReachGround } from "../../compose/locomotion/walkReachGround";
+import { walkReachHeld } from "../../compose/locomotion/walkReachHeld";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";

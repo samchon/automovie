@@ -1,0 +1,361 @@
+import {
+  AutoMovieEngineMotionChain,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieJointLimit,
+  IAutoMovieMotionChain,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
+import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
+
+/**
+ * A chain reach brings a point fixed in the tip onto a world target: the
+ * two-link closed form by the law of cosines, forward and backward reaching and
+ * cyclic coordinate descent, each holding every link within its limit, an asked
+ * tip attitude kept when the point still lands, and a target out of reach left
+ * with its residual rather than reached for.
+ *
+ * The legs stand on a world-identity parent at the origin, hanging along -Y,
+ * with +Z forward; each link's clinical axes are the default basis (flexion
+ * about +X, twist about +Y):
+ *
+ * 1. Two free 0.4 m links reach a target 0.6 m below the hip with the pole in
+ *    front: the knee lands where the law of cosines puts it, (0, -0.3,
+ *    0.4·sin(acos 0.75)), and the point on the target.
+ * 2. A target 0.9 m away, past the 0.8 m span, leaves the chain as it was, with a
+ *    0.1 m residual and the span 0 to 0.8.
+ * 3. A hinge knee (flexion 0 to 135 only) reaches the same target with the pole in
+ *    front and with the pole to the side: either way the knee turns about its
+ *    own flexion axis by 180 less the triangle's knee angle, acos(-0.125), and
+ *    the point lands; to the side the thigh rolls a quarter turn so the hinge's
+ *    axis stands normal to the bend plane.
+ * 4. A target 0.1 m from the hip, inside the span but nearer than the knee's 135
+ *    degrees fold, is missed: the knee stops at 135 and the residual is the
+ *    folded point's distance from the target.
+ * 5. Three free 0.3 m links reach a target off their line by FABRIK and by CCD to
+ *    the tolerance; a target past their 0.9 m leaves them as they were; a
+ *    target 0.6 m down their own line leaves them hanging, 0.3 m short, with no
+ *    pole, and with a pole in front FABRIK folds them forward onto it.
+ * 6. Three links held in 10-degree cones are asked for a bend they cannot make:
+ *    every link stops within its cone and the residual stays.
+ * 7. With an attitude the three free links can take (a pole naming the side the
+ *    two links before the tip fold to), the tip takes it and the point lands;
+ *    with one a 5-degree tip cone refuses, the point still lands and the result
+ *    reports the attitude's miss.
+ * 8. The same inputs give the same rotations.
+ * 9. An empty chain, articulations not one per link, a two-bone reach of three
+ *    links, a budget of no passes, a two-bone link of no length, a pole on the
+ *    line to the target, and a straight chain along that line with no pole each
+ *    throw a `RangeError`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the closed form, the out-of-reach rule, the hinge roll, the limit stops, both iterative solvers, the attitude, determinism and the refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs the kernel on synthetic legs and chains and reads its rotations, residuals, spans and attitude misses.
+ * @evidence contracts/development/testing.md#independent-expectations The knee's place and flexion come from the law of cosines on the links' lengths by hand, the out-of-reach residual from the target's distance less the span, and the folded residual from the 135-degree triangle.
+ */
+export function test_engine_motion_chain_reach(): void {
+  const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+  const origin: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: IDENTITY,
+  };
+  const FREE: IAutoMovieJointLimit.IRotation = { type: "free" };
+  const KNEE: IAutoMovieJointLimit.IRotation = {
+    type: "clinical",
+    constraint: {
+      flexion: { min: 0, max: 135 },
+      abduction: null,
+      twist: null,
+    },
+  };
+  const cone = (swing: number): IAutoMovieJointLimit.IRotation => ({
+    type: "cone",
+    swing,
+    twist: { min: -180, max: 180 },
+  });
+  const link = (
+    name: string,
+    limit: IAutoMovieJointLimit.IRotation,
+    drop: number,
+  ): IAutoMovieMotionChain.ILink => ({
+    link: name,
+    rest: { position: { x: 0, y: -drop, z: 0 }, rotation: IDENTITY },
+    limit,
+  });
+  const reach = (
+    chain: readonly IAutoMovieMotionChain.ILink[],
+    point: number,
+    target: IAutoMovieVector3,
+    solver: IAutoMovieMotionChain.Solver,
+    extra: Partial<IAutoMovieMotionChain.IReach> = {},
+  ): IAutoMovieMotionChain.IReachResult =>
+    AutoMovieEngineMotionChain.reach({
+      chain,
+      base: chain.map((): IAutoMovieQuaternion => IDENTITY),
+      parent: origin,
+      point: { x: 0, y: -point, z: 0 },
+      target,
+      solver,
+      ...extra,
+    });
+  // World frames of a chain's links, root to tip.
+  const frames = (
+    chain: readonly IAutoMovieMotionChain.ILink[],
+    rotations: readonly IAutoMovieQuaternion[],
+  ): IAutoMovieRigidTransform[] => {
+    const out: IAutoMovieRigidTransform[] = [];
+    let frame: IAutoMovieRigidTransform = origin;
+    chain.forEach((l: IAutoMovieMotionChain.ILink, i: number): void => {
+      frame = {
+        position: AutoMovieEngineVector3.add(
+          frame.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            l.rest.position,
+          ),
+        ),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.multiply(frame.rotation, l.rest.rotation),
+          rotations[i]!,
+        ),
+      };
+      out.push(frame);
+    });
+    return out;
+  };
+  const degrees = (q: IAutoMovieQuaternion): number =>
+    (2 * Math.acos(Math.min(1, Math.abs(q.w))) * 180) / Math.PI;
+  const TWO: IAutoMovieMotionChain.ITwoBone = { type: "twoBone" };
+
+  // 1. The law of cosines.
+  const leg: IAutoMovieMotionChain.ILink[] = [
+    link("thigh", FREE, 0),
+    link("shank", FREE, 0.4),
+  ];
+  const below: IAutoMovieVector3 = { x: 0, y: -0.6, z: 0 };
+  const front: IAutoMovieVector3 = { x: 0, y: -0.3, z: 1 };
+  const free = reach(leg, 0.4, below, TWO, { pole: front });
+  TestValidator.predicate(
+    "two free links put the knee by the law of cosines and land the point",
+    free.residual < 1e-9 &&
+      vclose(
+        frames(leg, free.rotations)[1]!.position,
+        { x: 0, y: -0.3, z: 0.4 * Math.sqrt(1 - 0.75 * 0.75) },
+        1e-9,
+      ) &&
+      free.span !== undefined &&
+      nclose(free.span.near, 0, 1e-12) &&
+      nclose(free.span.far, 0.8, 1e-12),
+  );
+
+  // 2. Out of reach.
+  const far = reach(leg, 0.4, { x: 0, y: -0.9, z: 0 }, TWO, { pole: front });
+  TestValidator.predicate(
+    "a target past the span leaves the chain as it was with its residual",
+    far.rotations.every(
+      (q: IAutoMovieQuaternion): boolean => degrees(q) < 1e-9,
+    ) &&
+      nclose(far.residual, 0.1, 1e-12) &&
+      far.span !== undefined &&
+      nclose(far.span.far, 0.8, 1e-12),
+  );
+
+  // 3. A hinge knee, pole in front and to the side.
+  const knee: IAutoMovieMotionChain.ILink[] = [
+    link("thigh", FREE, 0),
+    link("shank", KNEE, 0.4),
+  ];
+  const flexion: number = 180 - (Math.acos(-0.125) * 180) / Math.PI;
+  const bentAbout = (result: IAutoMovieMotionChain.IReachResult): boolean => {
+    const q: IAutoMovieQuaternion = result.rotations[1]!;
+    return (
+      result.residual < 1e-9 &&
+      nclose(q.y, 0, 1e-9) &&
+      nclose(q.z, 0, 1e-9) &&
+      q.x * Math.sign(q.w || 1) > 0 &&
+      nclose(degrees(q), flexion, 1e-6)
+    );
+  };
+  const ahead = reach(knee, 0.4, below, TWO, { pole: front });
+  const aside = reach(knee, 0.4, below, TWO, { pole: { x: 1, y: -0.3, z: 0 } });
+  const asideKnee: IAutoMovieVector3 = frames(knee, aside.rotations)[1]!
+    .position;
+  TestValidator.predicate(
+    "a hinge knee bends about its own axis toward a front or a side pole",
+    bentAbout(ahead) &&
+      bentAbout(aside) &&
+      asideKnee.x > 0.2 &&
+      nclose(asideKnee.z, 0, 1e-9),
+  );
+
+  // 4. The knee's fold stops a near target.
+  const near = reach(knee, 0.4, { x: 0, y: -0.1, z: 0 }, TWO, { pole: front });
+  const folded: number = 0.4 * Math.sqrt(2 - 2 * Math.cos(Math.PI / 4));
+  TestValidator.predicate(
+    "a knee its range stops short leaves a residual and stays within 135",
+    degrees(near.rotations[1]!) <= 135 + 1e-9 &&
+      near.residual >= folded - 0.1 - 1e-9 &&
+      near.residual > 0.1,
+  );
+
+  // 5. FABRIK and CCD on a free three-link chain.
+  const spine: IAutoMovieMotionChain.ILink[] = [
+    link("a", FREE, 0),
+    link("b", FREE, 0.3),
+    link("c", FREE, 0.3),
+  ];
+  const off: IAutoMovieVector3 = { x: 0.3, y: -0.6, z: 0.1 };
+  const fab = reach(spine, 0.3, off, {
+    type: "fabrik",
+    iterations: 64,
+    tolerance: 1e-6,
+  });
+  const cyc = reach(spine, 0.3, off, {
+    type: "ccd",
+    iterations: 256,
+    tolerance: 1e-6,
+  });
+  const past = reach(
+    spine,
+    0.3,
+    { x: 0, y: -1, z: 0 },
+    {
+      type: "fabrik",
+      iterations: 64,
+      tolerance: 1e-6,
+    },
+  );
+  const inLine: IAutoMovieVector3 = { x: 0, y: -0.6, z: 0 };
+  const stuck = reach(spine, 0.3, inLine, {
+    type: "fabrik",
+    iterations: 64,
+    tolerance: 1e-6,
+  });
+  const folded3 = reach(
+    spine,
+    0.3,
+    inLine,
+    { type: "fabrik", iterations: 64, tolerance: 1e-6 },
+    { pole: { x: 0, y: -0.3, z: 1 } },
+  );
+  TestValidator.predicate(
+    "FABRIK and CCD reach a target in range, leave one past the chain, and fold a straight chain only toward a pole",
+    fab.residual <= 1e-6 &&
+      cyc.residual <= 1e-6 &&
+      past.rotations.every(
+        (q: IAutoMovieQuaternion): boolean => degrees(q) < 1e-9,
+      ) &&
+      nclose(past.residual, 0.1, 1e-12) &&
+      nclose(stuck.residual, 0.3, 1e-9) &&
+      folded3.residual <= 1e-6 &&
+      frames(spine, folded3.rotations)[1]!.position.z > 0,
+  );
+
+  // 6. Cones stop the bend.
+  const stiff: IAutoMovieMotionChain.ILink[] = [
+    link("a", cone(10), 0),
+    link("b", cone(10), 0.3),
+    link("c", cone(10), 0.3),
+  ];
+  const bent = reach(
+    stiff,
+    0.3,
+    { x: 0.5, y: -0.4, z: 0 },
+    {
+      type: "fabrik",
+      iterations: 64,
+      tolerance: 1e-6,
+    },
+  );
+  TestValidator.predicate(
+    "links in cones stop within them and leave the residual",
+    bent.rotations.every(
+      (q: IAutoMovieQuaternion): boolean => degrees(q) <= 10 + 1e-9,
+    ) && bent.residual > 0.1,
+  );
+
+  // 7. An attitude kept, and one refused.
+  // A quarter turn about +Z puts the tip's 0.3 m point along +X, so the tip's
+  // origin must sit at (0, -0.5, 0), 0.5 m from the root: within the two
+  // links before it.
+  const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    { x: 0, y: 0, z: 1 },
+    90,
+  );
+  const side: IAutoMovieVector3 = { x: 0.3, y: -0.5, z: 0 };
+  // A stiff tip slows FABRIK to a linear rate: 256 passes reach the
+  // tolerance where 64 leave half a millimetre.
+  const FAB: IAutoMovieMotionChain.IFabrik = {
+    type: "fabrik",
+    iterations: 256,
+    tolerance: 1e-6,
+  };
+  // That origin lies on the hanging chain's own line, so a pole names the
+  // side the two links fold to.
+  const toward: IAutoMovieVector3 = { x: 1, y: -0.25, z: 0 };
+  const kept = reach(spine, 0.3, side, FAB, { rotation: facing, pole: toward });
+  const tipped: IAutoMovieMotionChain.ILink[] = [
+    link("a", FREE, 0),
+    link("b", FREE, 0.3),
+    link("c", cone(5), 0.3),
+  ];
+  const refused = reach(tipped, 0.3, side, FAB, {
+    rotation: facing,
+    pole: toward,
+  });
+  TestValidator.predicate(
+    "a reachable attitude is kept, and a refused one is reported as a miss",
+    kept.residual <= 1e-6 &&
+      kept.turn !== undefined &&
+      kept.turn < 1e-6 &&
+      refused.residual <= 1e-6 &&
+      refused.turn !== undefined &&
+      refused.turn > 1,
+  );
+
+  // 8. Determinism.
+  TestValidator.equals(
+    "the same inputs give the same rotations",
+    JSON.stringify(reach(stiff, 0.3, side, FAB, { rotation: facing })),
+    JSON.stringify(reach(stiff, 0.3, side, FAB, { rotation: facing })),
+  );
+
+  // 9. Refusals.
+  const throws = (run: () => unknown): boolean => {
+    try {
+      run();
+      return false;
+    } catch (error) {
+      return error instanceof RangeError;
+    }
+  };
+  TestValidator.predicate(
+    "malformed chains, budgets and bend planes throw",
+    throws(() => reach([], 0.4, below, TWO)) &&
+      throws(() =>
+        AutoMovieEngineMotionChain.reach({
+          chain: leg,
+          base: [IDENTITY],
+          parent: origin,
+          point: { x: 0, y: -0.4, z: 0 },
+          target: below,
+          solver: TWO,
+        }),
+      ) &&
+      throws(() => reach(spine, 0.3, off, TWO)) &&
+      throws(() =>
+        reach(spine, 0.3, off, { type: "ccd", iterations: 0, tolerance: 1e-6 }),
+      ) &&
+      throws(() => reach(leg, 0, below, TWO, { pole: front })) &&
+      throws(() =>
+        reach(leg, 0.4, below, TWO, { pole: { x: 0, y: -2, z: 0 } }),
+      ) &&
+      throws(() => reach(leg, 0.4, below, TWO)),
+  );
+}

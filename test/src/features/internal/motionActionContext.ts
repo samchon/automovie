@@ -24,7 +24,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../../../packages/motions/src/actions/internal/stand";
+import { stand } from "../../../../packages/motions/src/compose/locomotion/stand";
 import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { HumanSkill } from "../../../../packages/motions/src/skill/internal/HumanSkill";

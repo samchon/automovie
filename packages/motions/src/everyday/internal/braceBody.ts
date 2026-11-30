@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rangeSteppingFoot } from "../../actions/internal/rangeSteppingFoot";
-import type { stand } from "../../actions/internal/stand";
-import { walkLeg } from "../../actions/internal/walkLeg";
+import { rangeSteppingFoot } from "../../compose/locomotion/rangeSteppingFoot";
+import type { stand } from "../../compose/locomotion/stand";
+import { walkLeg } from "../../compose/locomotion/walkLeg";
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
 import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";

@@ -14,13 +14,16 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanArm } from "./AutoMovieMotionHumanArm";
+import { AutoMovieMotionHumanArmPlanned } from "./AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionInterval } from "./AutoMovieMotionInterval";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { courseArmGoalBase } from "./courseArmGoalBase";
 import { courseArmGoalShownRests } from "./courseArmGoalShownRests";
 import { motionClock } from "./motionClock";
+import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
 
 /*
  * A law's arm goal, written afresh at every second of its plan, planned instead
@@ -51,6 +54,14 @@ import { motionClock } from "./motionClock";
  * keeps the angles its course ended with, carried by the body: a hand that
  * holds what it lifted rides up with a body that straightens, with no goal left
  * to solve.
+ *
+ * A plan whose hand moves between several keys (a grip, a carry to a second
+ * grip, a placement) names its later transports (`transports`): each is laid
+ * as its own admitted course, its reach leaving from the arm the course before
+ * it left and arriving on the plan's goal at its `ready`, so every transport
+ * between keys is the planner's joint-space course within the arm's range, the
+ * turn of the hand included, and only each hold follows the goal instant by
+ * instant.
  * Parameter props: The plan, the arm, its rest, its span and the carry's optional
  * members.
  * Returns: The plan with the arm written by its planned course.
@@ -62,6 +73,111 @@ import { motionClock } from "./motionClock";
 export function courseArmGoal(
   props: courseArmGoal.IProps,
 ): IAutoMovieMotionHumanActionPlan {
+  const later: readonly IAutoMovieMotionHumanArmPlanned.ISpan[] =
+    props.transports ?? [];
+  if (later.length === 0) return lay(props);
+  // The courses' goals' families (`IAutoMovieHumanLimbGoal.IFamily`), each
+  // read where its course's planner reads it, at its hold's first instant:
+  // chosen as one, since a choice one course admits may leave a later course
+  // none (a pinch's turn that leaves the palm grip no admitted turn).
+  const limb: courseArmGoal.Limb = `${props.side}Arm`;
+  const families: Map<string, IAutoMovieHumanLimbGoal.IFamily> = new Map();
+  for (const span of [props.span, ...later]) {
+    const family: IAutoMovieHumanLimbGoal.IFamily | undefined =
+      props.plan.posture(span.ready).limbs[limb]?.family;
+    if (family !== undefined && !families.has(family.key))
+      families.set(family.key, family);
+  }
+  const initial: IAutoMovieMotionHumanActionPlan = chain(props, later);
+  if (families.size === 0) return initial;
+  let coursed: IAutoMovieMotionHumanActionPlan = initial;
+  return {
+    ...initial,
+    posture: (...read: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>) =>
+      coursed.posture(...read),
+    // The choice is the planner's own search over every course's families at
+    // once (`motionHumanArmPlannedChoice`), a choice admitted where every
+    // course, laid in turn from the arm the one before left, is admitted by
+    // its planner's own admission (`AutoMovieMotionHumanArmPlanned.decided`);
+    // the courses are then laid at it and solved.
+    prepare: (): void => {
+      const values: ReadonlyMap<string, readonly number[]> =
+        motionHumanArmPlannedChoice(
+          families,
+          (choice: ReadonlyMap<string, readonly number[]>): boolean => {
+            for (const [key, family] of families)
+              family.choose(choice.get(key)!);
+            const trial: IAutoMovieMotionHumanActionPlan = chain(props, later);
+            try {
+              AutoMovieMotionHumanArmPlanned.decided(
+                { values: choice, trial: true },
+                (): void => trial.prepare?.(),
+              );
+              return true;
+            } catch (error: unknown) {
+              if (error instanceof AutoMovieMotionHumanRefusal) return false;
+              throw error;
+            }
+          },
+        ).values;
+      for (const [key, family] of families) family.choose(values.get(key)!);
+      coursed = chain(props, later);
+      AutoMovieMotionHumanArmPlanned.decided(
+        { values, trial: false },
+        (): void => coursed.prepare?.(),
+      );
+    },
+  };
+}
+
+/*
+ * The courses of an arm over its first span and its later transports, each
+ * laid from the arm the one before left (`courseArmGoal.transports`).
+ */
+function chain(
+  props: courseArmGoal.IProps,
+  later: readonly IAutoMovieMotionHumanArmPlanned.ISpan[],
+): IAutoMovieMotionHumanActionPlan {
+  // Every course but the last keeps the angles it ended with until the next
+  // one takes the arm over at that instant, so each next course leaves from
+  // the arm shown there (`courseArmGoalShownRests` on a base that writes the
+  // arm's joints, not its goal).
+  let coursed: IAutoMovieMotionHumanActionPlan = lay({
+    ...props,
+    after: "angles",
+  });
+  later.forEach(
+    (span: IAutoMovieMotionHumanArmPlanned.ISpan, i: number): void => {
+      const before: IAutoMovieMotionHumanActionPlan = coursed;
+      coursed = lay({
+        context: props.context,
+        side: props.side,
+        // The goal is the law's own; the preparation runs the courses
+        // before this one, each of which runs the law's.
+        plan:
+          before.prepare === undefined
+            ? props.plan
+            : { ...props.plan, prepare: before.prepare },
+        base: before,
+        span,
+        after: i === later.length - 1 ? (props.after ?? "goal") : "angles",
+        ...(props.disc === undefined ? {} : { disc: props.disc }),
+        ...(props.skinDistance === undefined
+          ? {}
+          : { skinDistance: props.skinDistance }),
+        ...(props.grasp === undefined ? {} : { grasp: props.grasp }),
+        ...(props.on === undefined ? {} : { on: props.on }),
+        ...(props.pace === undefined ? {} : { pace: props.pace }),
+      });
+    },
+  );
+  return { ...coursed, goals: props.plan };
+}
+
+/*
+ * One admitted course of the plan's arms over one span (`courseArmGoal`).
+ */
+function lay(props: courseArmGoal.IProps): IAutoMovieMotionHumanActionPlan {
   const { plan }: courseArmGoal.IProps = props;
   const arms: readonly courseArmGoal.IArm[] = [props, ...(props.with ?? [])];
   // Arms coursed together are one trajectory problem: one group, solved
@@ -340,6 +456,16 @@ export namespace courseArmGoal {
      * `end`.
      */
     span: IAutoMovieMotionHumanArmPlanned.ISpan;
+
+    /*
+     * The arm's later transports, in order, each starting where the one before
+     * ends: the reach from `start` to the plan's goal at `ready`, the hold on
+     * it to `relax`, the return to `end`. Each is its own course of this arm
+     * alone, leaving from the arm the one before left; the members of the
+     * first span alone (`rest`, `hold`, `with`, `together`, `beside`, `base`,
+     * `perceived`, `tracked`) do not carry over. None when absent.
+     */
+    transports?: readonly IAutoMovieMotionHumanArmPlanned.ISpan[];
 
     /*
      * The other arm, laid in the same course as one trajectory problem: a

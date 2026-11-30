@@ -21,9 +21,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
-import { support } from "../../actions/internal/support";
-import { supportKey } from "../../actions/internal/supportKey";
+import { stand } from "../../compose/locomotion/stand";
+import { support } from "../../compose/locomotion/support";
+import { supportKey } from "../../compose/locomotion/supportKey";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { getUp } from "../../floor/internal/getUp";

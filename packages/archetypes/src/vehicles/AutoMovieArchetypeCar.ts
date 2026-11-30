@@ -1,14 +1,13 @@
+import type { IAutoMovieVehicle } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCourse } from "../core/AutoMovieArchetypeCourse";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { CAR_BANDS } from "./constants/CAR_BANDS";
 import type { CarAffordance } from "./internal/CarAffordance";
 import type { CarDimension } from "./internal/CarDimension";
 import { CarRecipe } from "./internal/CarRecipe";
 import { createCar } from "./internal/createCar";
-import { driveCar } from "./internal/driveCar";
 
 /** The canonical producer and authoring contract for cars. */
 export namespace AutoMovieArchetypeCar {
@@ -21,7 +20,8 @@ export namespace AutoMovieArchetypeCar {
    * origin, its front toward `+Z`. The driver sits on the side `drive` names;
    * `left` is `+X`. Its affordances include the doors and openings, windows and
    * openings, reclining seats, controls, bonnet and class-specific cargo area.
-   * `AutoMovieArchetypeCar.drive` turns the steering and road wheels.
+   * `AutoMovieArchetypeCar.vehicle` gives the running gear that a vehicle law
+   * (`AutoMovieMotionVehicle.drive`) steers and rolls along a course.
    * `HumanTravelCar.getIn` stages entry by a front door;
    * `HumanTravelCarExit.getOut` stages exit from the rear bench through an
    * already-open adjacent rear door. Rear-door entry, sliding doors and
@@ -247,8 +247,7 @@ export namespace AutoMovieArchetypeCar {
    *
    * @param centre The equivalent single wheel's angle at the middle of the
    *   front axle, degrees, positive to the left: the steering wheel's turn over
-   *   the steering ratio, the angle `AutoMovieArchetypeCar.drive` turns the
-   *   car's path by.
+   *   the steering ratio, the angle that turns the car's path.
    * @param wheelbase The wheelbase, metres.
    * @param side The wheel's offset from the car's centre line, metres, positive
    *   to the left (`+X`): half the track.
@@ -261,6 +260,41 @@ export namespace AutoMovieArchetypeCar {
     side: number,
   ): number {
     return CarRecipe.ackermann(centre, wheelbase, side);
+  }
+
+  /**
+   * The car's running gear as a vehicle law reads it
+   * (`AutoMovieMotionVehicle.drive` over the car's entity): Ackermann steering
+   * through the steering wheel `wheel` at the car's steering ratio, its lock
+   * half the lock-to-lock turn, the root centred between the axles, and the
+   * four road wheels rolling on their spins, the front pair steered by their
+   * coupling to `wheel` (`ackermann`).
+   *
+   * @param car The car.
+   * @returns The car's vehicle sheet.
+   */
+  export function vehicle(
+    car: AutoMovieArchetype<Affordance, Dimension>,
+  ): IAutoMovieVehicle.IAckermann<Affordance> {
+    const radius: number = car.dimensions.wheelDiameter! / 2;
+    return {
+      type: "ackermann",
+      wheelbase: car.dimensions.wheelbase!,
+      track: Math.abs(
+        car.affordance("frontLeftWheel").frame.translation.x -
+          car.affordance("frontRightWheel").frame.translation.x,
+      ),
+      rear: car.dimensions.wheelbase! / 2,
+      column: "wheel",
+      ratio: car.dimensions.steeringRatio!,
+      lock: car.dimensions.lockTurns! * 180,
+      wheels: [
+        { spin: "frontLeftSpin", steer: "frontLeftWheel", radius },
+        { spin: "frontRightSpin", steer: "frontRightWheel", radius },
+        { spin: "rearLeftSpin", radius },
+        { spin: "rearRightSpin", radius },
+      ],
+    };
   }
 
   /**
@@ -443,40 +477,6 @@ export namespace AutoMovieArchetypeCar {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = CAR_BANDS;
-  /**
-   * A car driven along a course: its root on the path, its steering wheel
-   * turned as the path's curvature asks with its front road wheels steering
-   * with it, and its road wheels rolling with the distance.
-   *
-   * The steering wheel's angle is the road wheels' angle times the car's
-   * steering ratio, and the road wheels' angle is the one that turns the car on
-   * the path's radius: the angle whose tangent is the wheelbase over the radius
-   * of the rear axle's path (the Ackermann relation of a car's low-speed turn).
-   * The car's root is the middle of its wheelbase, so the rear axle's radius is
-   * the root's shortened by half a wheelbase. A left turn turns the wheel to
-   * the left, a positive travel; reversing, the same bend of the path needs the
-   * wheel turned the other way, because the car then turns about its rear axle
-   * backward. The front road wheels follow the steering wheel
-   * (`AutoMovieArchetypeCar.ackermann`). Every road wheel's phase follows the
-   * length of its own Ackermann path. Signed distances accumulate through leg
-   * boundaries before wrapping the spin travel into the articulated wheel's
-   * range.
-   *
-   * @param car The car.
-   * @param course The course its root follows, or its plan, such as a timed
-   *   course's.
-   * @returns The ride, with the course's instants.
-   * @throws {AutoMovieArchetypeRefusal} When the path bends tighter than the
-   *   car's steering lock allows, giving the least radius at the leg or, on a
-   *   timed course, the sample, or the course is malformed.
-   */
-  export function drive(
-    car: AutoMovieArchetype<Affordance, Dimension>,
-    course: AutoMovieArchetypeCourse.ICourse | AutoMovieArchetypeCourse.IPlan,
-  ): AutoMovieArchetypeRide.IRide<Affordance, Dimension> {
-    return driveCar(car, course);
-  }
-
   /** An outside door handle's place and length, the shape of `HANDLE`. */
   export interface IHandle {
     /** The handle's middle below the belt line, metres. */

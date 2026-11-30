@@ -1,8 +1,15 @@
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanTrace,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanKnotTiming } from "../../posture/internal/HumanKnotTiming";
 import { prepareHumanKnotCourse } from "../../posture/internal/prepareHumanKnotCourse";
 
@@ -40,6 +47,59 @@ export namespace HumanTracePath {
    * between TOPP-RA's gridpoints.
    */
   export const OVERSHOOT: number = 0.02;
+
+  /*
+   * A path's via points in its frame for an action, metres: a circle's radius
+   * read from its site's aperture when it names one, and a `near` circle
+   * started at the rim point nearest the performer as the action is entered.
+   * Every reader of a path (`AutoMovieMotionHumanTrace`, a repeated trace
+   * stroke) lays it out here, so they agree on it.
+   * Parameter context: The occurrence's context.
+   * Parameter path: The path.
+   * Parameter frame: Its frame.
+   * Returns: The points, consecutive points distinct.
+   * Refuses with `parameter` (axis `path.points`) for a polyline of fewer
+   * than two points, (axis `path.points[k]`) for a point repeating the one
+   * before it, and `affordance` (axis `path.radius.site`) for a circle whose
+   * site states no aperture.
+   */
+  export function layout(
+    context: IAutoMovieMotionHumanActionContext,
+    path: IAutoMovieMotionHumanTrace.Path,
+    frame: IAutoMovieMotionFrameTarget,
+  ): IAutoMovieVector3[] {
+    if (path.type === "polyline" && path.points.length < 2)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "path.points",
+        value: path.points.length,
+        reason: `a path needs at least two points, and this one has ${path.points.length}`,
+        fix: "give the path its start and its end",
+      });
+    const radius: number =
+      path.type === "circle"
+        ? typeof path.radius === "number"
+          ? path.radius
+          : aperture(context, path.radius.site) / 2
+        : 0;
+    const start: number =
+      path.type === "circle"
+        ? path.start === undefined || path.start === "near"
+          ? nearest(context, frame)
+          : (path.start * Math.PI) / 180
+        : 0;
+    const laid: IAutoMovieVector3[] = points(path, radius, start);
+    const k: number = repeated(laid);
+    if (k >= 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: `path.points[${k}]`,
+        value: k,
+        reason: `point ${k} repeats the point before it, so the path does not move between them`,
+        fix: "remove the repeated point, or give the circle a positive radius",
+      });
+    return laid;
+  }
 
   /*
    * A path's via points in its frame, metres.
@@ -190,6 +250,51 @@ export namespace HumanTracePath {
       },
     };
   }
+}
+
+/*
+ * A site's affordance aperture, metres.
+ */
+function aperture(
+  context: IAutoMovieMotionHumanActionContext,
+  site: IAutoMovieMotionFrameTarget.ISite,
+): number {
+  const found: IAutoMovieAffordance | undefined =
+    site.entity === undefined
+      ? undefined
+      : context
+          .prop(site.entity)
+          .prop.affordances?.find(
+            (a: IAutoMovieAffordance): boolean => a.id === site.site,
+          );
+  if (found?.aperture === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "path.radius.site",
+      value: `${site.entity ?? context.subject}.${site.site}`,
+      reason: "the circle's radius is read from the site's aperture, and the site states none",
+      fix: "give the circle's radius in metres",
+    });
+  return found.aperture;
+}
+
+/*
+ * The angle in the frame's XZ plane, radians from +X toward +Z, of the
+ * performer's root as the action is entered: where a `near` circle starts.
+ */
+function nearest(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionFrameTarget,
+): number {
+  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
+    target,
+    seconds: 0,
+  });
+  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.inverse(frame.rotation),
+    AutoMovieEngineVector3.subtract(context.entry.posture.root, frame.position),
+  );
+  return Math.atan2(local.z, local.x);
 }
 
 /*

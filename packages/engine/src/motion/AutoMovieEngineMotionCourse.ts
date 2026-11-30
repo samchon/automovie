@@ -13,21 +13,28 @@ import { motionCourseTimed } from "./internal/motionCourseTimed";
  * constant acceleration from the start speed to the cruising speed and a
  * constant braking to the end speed; with a mark at each leg's end, each leg
  * from the speed it starts at to its mark at the course's rates, holding the
- * faster of the two, so a car brakes late into a slow corner. A leg may climb
- * at a constant grade, be driven in reverse, and end in a pause at a stop. A
- * timed course passes through points at stated seconds on a monotone-limited
- * cubic Hermite path. Both plan into the same `IPlan`, a pure function of film
- * seconds.
+ * faster of the two, so a car brakes late into a slow corner. A jerk cap
+ * averages that profile over the window its greatest acceleration step asks, so
+ * acceleration ramps instead of stepping and the entity arrives that much
+ * later, as jerk-limited trajectory generation does by a moving-average FIR
+ * filter (Besset and Béarée 2017). A leg may climb at a constant grade, be
+ * driven in reverse, and end in a pause at a stop. A timed course passes
+ * through points at stated seconds on a monotone-limited cubic Hermite path.
+ * Both plan into the same `IPlan`, a pure function of film seconds.
  *
  * Curvature is piecewise constant on straights and turns, which is what lets a
  * steering angle, a lean or a crank be read from it in closed form, but it
  * jumps where they meet. A clothoid leg runs it linearly instead, and a
  * course's `transition` inserts clothoids at every join where it would jump, so
- * whatever is read from the curvature stays continuous (#4329, G12). The plan
- * publishes the jumps that remain (`steps`) and the clothoid stretches
- * (`easements`) for a steering-rate admission. A course that uses neither
- * clothoids nor a transition plans to the same states, bit for bit, as the
- * archetype course it moved from.
+ * whatever is read from the curvature stays continuous. A Bloss
+ * easement (`easement: "bloss"`) runs it on `3t² − 2t³` of its share, so the
+ * curvature's rate is continuous as well, 0 at both of its ends: a lean read
+ * from the curvature then has a finite roll acceleration, which a two-wheeler's
+ * countersteer needs. The plan publishes the jumps that remain (`steps`) and
+ * the easements (`easements`) for a steering-rate admission. A course that uses
+ * neither clothoids nor a transition plans to the same states, bit for bit, as
+ * the archetype course it moved from, and a course without Bloss easements
+ * plans to the same states as before they existed.
  */
 export namespace AutoMovieEngineMotionCourse {
   /**
@@ -41,8 +48,10 @@ export namespace AutoMovieEngineMotionCourse {
    *   speed outside what its leg reaches from the speed before it (with the
    *   reachable range); a start speed above the cruising speed of a course
    *   without marks; a pause that is not positive or falls where the entity
-   *   does not stop; or a transition that is not positive or takes more from a
-   *   leg than its length (with the longest that fits).
+   *   does not stop; a transition that is not positive or takes more from a leg
+   *   than its length (with the longest that fits); or a jerk cap that is not
+   *   positive, on a course that does not start and end at rest, or with a
+   *   pause shorter than its ramp.
    */
   export function plan(
     course: IAutoMovieMotionCourse.ICourse,

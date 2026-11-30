@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
+import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanArmPlanned } from "./AutoMovieMotionHumanArmPlanned";
 import { AutoMovieMotionHumanArmPlayed } from "./AutoMovieMotionHumanArmPlayed";
@@ -78,6 +79,121 @@ export function courseHumanElbowPath(
  * The stretch, the arm's side and its seed of `courseHumanElbowPath`.
  */
 export namespace courseHumanElbowPath {
+  /*
+   * What a continued course lays with `laid`: its instants, how it fits each
+   * knot from the one before, and how a knot is read and laid on a planned
+   * arm.
+   */
+  export interface ICourse<Knot> {
+    /*
+     * The body.
+     */
+    body: IAutoMovieMotionHumanBody;
+
+    /*
+     * The course's knots, seconds, ascending.
+     */
+    times: readonly number[];
+
+    /*
+     * The plan's instants, seconds.
+     */
+    instants: ReadonlySet<number>;
+
+    /*
+     * The plan's posture, with the arms' goals, at a second.
+     */
+    posture(seconds: number): IAutoMovieMotionHumanPosture;
+
+    /*
+     * The first knot.
+     */
+    first(): Knot;
+
+    /*
+     * A knot fitted continuing the one before it; it throws
+     * `HumanLimbVanishedRefusal` where an arm's admitted arc vanishes.
+     */
+    next(index: number, before: Knot): Knot;
+
+    /*
+     * The arm a knot shows.
+     */
+    arm(knot: Knot, index: number, limb: Limb): IAutoMovieMotionHumanArmAngles.IAngles;
+
+    /*
+     * The arm's seed a knot carries, which a planned stretch continues; none
+     * when absent.
+     */
+    seed(knot: Knot, limb: Limb): IAutoMovieSwivelSeed | undefined;
+
+    /*
+     * A knot of a planned stretch: the arm placed as the plan plays it, the
+     * other limbs continued from the knot before.
+     */
+    planned(
+      index: number,
+      before: Knot,
+      limb: Limb,
+      arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
+    ): Knot;
+  }
+
+  /*
+   * A continued course's knots, each fitted continuing the one before; where
+   * an arm's admitted arc vanishes while another elbow path takes the hand's
+   * turn (`HumanLimbVanishedRefusal`), the arm's change of path over the
+   * stretch about the knot (`stretch`) is planned by the trajectory planner
+   * (`courseHumanElbowPath`) from the arm and seed the stretch starts with, and
+   * the stretch's knots are laid on the planned arm. The one handling every
+   * continued course of an arm shares (`courseLimbSwivels`,
+   * `AutoMovieMotionHumanArmChain`, the performance's anchor course).
+   * Parameter course: The course's instants, fits and readings.
+   * Returns: The knots, one per instant.
+   * When no trajectory meets the planner's constraints,
+   * or a fit refuses for another cause.
+   */
+  export function laid<Knot>(course: ICourse<Knot>): Knot[] {
+    const { body, times, instants } = course;
+    const out: Knot[] = [];
+    for (let i: number = 0; i < times.length; ++i) {
+      try {
+        out.push(i === 0 ? course.first() : course.next(i, out[i - 1]!));
+      } catch (error: unknown) {
+        if (i === 0 || !(error instanceof HumanLimbVanishedRefusal))
+          throw error;
+        const limb: Limb = error.value as Limb;
+        const { from, to }: IStretch = stretch(
+          times,
+          i,
+          instants,
+          (k: number): boolean =>
+            course.posture(times[k]!).limbs[limb] !== undefined,
+        );
+        const hold: IAutoMovieSwivelSeed | undefined = course.seed(
+          out[from]!,
+          limb,
+        );
+        const played: IAutoMovieMotionHumanArmTrajectory.Played =
+          courseHumanElbowPath({
+            body,
+            limb,
+            times: times.slice(from, to + 1),
+            instants,
+            posture: (seconds: number): IAutoMovieMotionHumanPosture =>
+              course.posture(seconds),
+            rest: course.arm(out[from]!, from, limb),
+            ...(hold === undefined ? {} : { hold }),
+          });
+        out.length = from + 1;
+        for (let k: number = from + 1; k <= to; ++k)
+          out.push(course.planned(k, out[k - 1]!, limb, played(times[k]!)));
+        i = to;
+      }
+    }
+    return out;
+  }
+
   /*
    * An arm whose elbow path can vanish.
    */

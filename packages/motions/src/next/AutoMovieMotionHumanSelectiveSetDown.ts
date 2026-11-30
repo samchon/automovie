@@ -14,17 +14,25 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
   /**
    * Prepare the episode's law and the performer's chain.
    *
-   * The hand pinches the selected item, closes its ring and little fingers on
-   * the retained item, then sets the selected item flush on the table mark and
-   * opens only the pinch. Its events are `selectedGrip`, `retainedGrip`,
-   * `settled` and `release`, under the episode's id. The retained item stays
-   * held into the next action.
+   * The hand pinches the selected item pad to pad between thumb and index,
+   * stores the retained item against the palm under the ring and little
+   * fingers' pads, then sets the selected item flush on the table mark and
+   * opens only the pinch. Each grip is a reach to grasp and the placement a
+   * loaded transport, each planned as the arm's own course clear of the
+   * table. Each item is taken under whichever turn of its box maps the box
+   * onto itself the working arm holds, the landing is the least turn that lays
+   * one of the item's faces flat on the mark, and a mark past the arm's reach
+   * inclines the trunk toward it. Its events are `selectedGrip`,
+   * `retainedGrip`, `settled` and `release`, under the episode's id. The
+   * retained item stays held into the next action.
    *
    * @param input The performer, hand, both items and the receiving tabletop.
    * @returns The chain and the law to register with the performance.
    * @throws {AutoMovieMotionHumanRefusal} When the id or performer is empty.
    *   Planning refuses an occupied hand, unfit or touching items, a moving or
-   *   articulated table, or a mark the grips cannot reach flush.
+   *   articulated table, an item the working arm reaches under no turn of its
+   *   box, or a mark the arm and trunk cannot bring the selected item down
+   *   flush on.
    */
   export function stage(
     input: IAutoMovieMotionHumanSelectiveSetDown.IStage,

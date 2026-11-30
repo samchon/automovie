@@ -215,15 +215,23 @@ export namespace readHumanSegmentLeaf {
    * (`HumanLimbFit.seed` on the entry's pose), so an arm whose goal carries on
    * across a cut keeps the branch and swivel it was shown with rather than a
    * cold fit's, which may take the other elbow side for the same goal.
+   * The course is fitted on the posture the display reads: a native playback
+   * phase's sample where it stands (`HumanPreparedPlayback.read`), as the leaf
+   * reads it, and the plan's own posture elsewhere; fitted on the plan's own
+   * where a phase shows another, the course seeded none of the displayed
+   * goals, and a door's arm fitted afresh each frame swung between branches.
    * Parameter plan: The segment's plan.
    * Parameter body: The performer's body.
    * Parameter entry: The displayed pose the segment is entered with.
+   * Parameter bare: Whether the person's leaf is bare of layers, overlays,
+   * holds and stops, as its reads are.
    * Returns: The course.
    */
   export function swivels(
     plan: IAutoMovieMotionHumanActionPlan,
     body: IAutoMovieMotionHumanBody,
     entry: IAutoMoviePose,
+    bare: boolean,
   ): courseLimbSwivels.Swivels {
     const entered: Map<AutoMovieHumanLimb, IAutoMovieSwivelSeed> = new Map();
     for (const limb of ReadHumanSegmentLeafData.ARMS) {
@@ -238,8 +246,21 @@ export namespace readHumanSegmentLeaf {
       entry: entered,
       body,
       // Without an arm that follows a partner (`unfollowedHumanChannels`).
-      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-        plan.posture(seconds, unfollowedHumanChannels(plan, seconds)),
+      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
+        const channels: readonly AutoMovieMotionHumanChannel[] | undefined =
+          unfollowedHumanChannels(plan, seconds);
+        return (
+          HumanPreparedPlayback.read(
+            plan,
+            body,
+            plan.posture,
+            bare,
+            true,
+            seconds,
+            channels,
+          )?.posture ?? plan.posture(seconds, channels)
+        );
+      },
       // The legs keep their own fits: a planted foot is held by its plant
       // and transition corrections, which a course of the leaf alone would
       // not see.

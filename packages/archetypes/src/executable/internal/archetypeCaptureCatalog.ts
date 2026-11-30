@@ -447,21 +447,6 @@ export function archetypeCaptureCatalog(): Readonly<
           AutoMovieArchetypeMicrophone.create({ kind }),
       ),
     }),
-    "ride-car": moving(
-      "car",
-      AutoMovieArchetypeCar.drive(car, archetypeCaptureCourse),
-    ),
-    "ride-bicycle": moving(
-      "bicycle",
-      AutoMovieArchetypeBicycle.ride(bicycle, archetypeCaptureCourse),
-    ),
-    "ride-motorcycle": moving(
-      "motorcycle",
-      AutoMovieArchetypeMotorcycle.ride(
-        AutoMovieArchetypeMotorcycle.create({ kind: "motorcycle" }),
-        archetypeCaptureCourse,
-      ),
-    ),
     "ride-trolley": moving(
       "trolley",
       AutoMovieArchetypeRide.along(

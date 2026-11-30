@@ -10,7 +10,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { walkFacing } from "../../../../../packages/motions/src/actions/internal/walkFacing";
+import { walkFacing } from "../../../../../packages/motions/src/compose/locomotion/walkFacing";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

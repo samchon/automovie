@@ -168,11 +168,12 @@ export namespace HumanEnsemble {
   }
 
   /*
-   * The most an instanced member lags its template, seconds (provisional: about
-   * one standard deviation of an elite's command latency under the orienting
-   * law, sqrt(25^2 + 40^2) ms, `look.reactionLaw`).
+   * The most an instanced member lags its template, seconds (provisional:
+   * about one standard deviation of a command's latency, the heard reaction
+   * band's mean times its coefficient of variation, 0.183 s x 0.207 = 38 ms,
+   * `motionHumanReaction.BANDS.heard`, which `HumanResponse` draws).
    */
-  export const LAG: number = 0.047;
+  export const LAG: number = 0.038;
 
   /*
    * A member's station in a formation, for the walk family's `station`: its

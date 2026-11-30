@@ -21,20 +21,19 @@ const HANDLE: number = 0.03;
  * 1. A wait, an aimed approach, a hold and an aimed release lay out the
  *    instants `start`, `approach`, `contact`, `release` and `end` in that
  *    order, the wait and the hold keeping their seconds.
- * 2. The aimed approach and release take no less than the performer's own
- *    time for an aimed movement of that reach to that target, at a novice's
- *    and an elite's manner alike.
+ * 2. Under the neutral manner, the aimed approach and release each take the
+ *    performer's own time for an aimed movement of that reach to that target,
+ *    at a novice's skill and at an elite's.
  * 3. Progress between two instants is minimum-jerk: 0 at the opening, 1 at
  *    the close and one half at the midpoint, with uniform progress beside it.
  * 4. The events name `approach`, `contact` and `release` at the shares of the
  *    phrase's own `strokeStart`, `stroke` and `strokeEnd`.
  * 5. With no wait and no hold, the approach opens at the action's start and the
- *    release at the contact, both aimed phases still no shorter than their
- *    bound.
+ *    release at the contact, both aimed phases still taking the aimed time.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the instants, the aimed bound, the progress and the events.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the instants, the aimed time, the progress and the events.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the phases from a performer's context and reads their instants, progress and events.
- * @evidence contracts/development/testing.md#independent-expectations The aimed bound is the performer's own aimed time for the reach and the handle (`AutoMovieMotionHumanVariation.accuracy`); minimum-jerk progress is one half at a window's midpoint by its symmetry.
+ * @evidence contracts/development/testing.md#independent-expectations The aimed time is the performer's own aimed time for the reach and the handle (`AutoMovieMotionHumanVariation.accuracy`); minimum-jerk progress is one half at a window's midpoint by its symmetry.
  */
 export async function test_motions_authoring_phases(): Promise<void> {
   const body = await humanFixtureBody("m-average");
@@ -70,9 +69,9 @@ export async function test_motions_authoring_phases(): Promise<void> {
         nclose(at("end"), phases.duration),
     );
     TestValidator.predicate(
-      `${level}: the aimed approach and release are no shorter than an aimed movement`,
-      at("contact") - at("approach") >= aimed - 1e-9 &&
-        at("end") - at("release") >= aimed - 1e-9,
+      `${level}: the aimed approach and release take the performer's aimed time`,
+      nclose(at("contact") - at("approach"), aimed) &&
+        nclose(at("end") - at("release"), aimed),
     );
     const middle: number = (at("approach") + at("contact")) / 2;
     TestValidator.predicate(
@@ -105,8 +104,8 @@ export async function test_motions_authoring_phases(): Promise<void> {
       `${level}: no wait and no hold put the approach at the start and the release at the contact`,
       bare.at("approach") === 0 &&
         bare.at("release") === bare.at("contact") &&
-        bare.at("contact") >= aimed - 1e-9 &&
-        bare.at("end") - bare.at("release") >= aimed - 1e-9,
+        nclose(bare.at("contact"), aimed) &&
+        nclose(bare.at("end") - bare.at("release"), aimed),
     );
   }
 }

@@ -2,8 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { jumpLandingHeading } from "../../../../../packages/motions/src/actions/internal/jumpLandingHeading";
-import { jumpPath } from "../../../../../packages/motions/src/actions/internal/jumpPath";
+import { jumpLandingHeading } from "../../../../../packages/motions/src/compose/airborne/jumpLandingHeading";
+import { jumpPath } from "../../../../../packages/motions/src/compose/airborne/jumpPath";
 import { vclose } from "../../internal/vclose";
 
 namespace part_jump_landing_heading {

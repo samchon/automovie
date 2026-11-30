@@ -4,13 +4,14 @@
  * head extents, all in metres, and the mass in kilograms.
  *
  * Measures are read on the body's canonical rest (the VRM 1.0 T-pose, +Y up,
- * facing +Z, left toward +X, the floor at Y = 0), so a height is a rest height
- * above the floor and a length is a joint-centre-to-joint-centre distance,
- * which does not change with pose. Lengths follow the segment definitions of
- * biomechanics texts (Winter, Biomechanics and Motor Control of Human Movement,
- * 4th ed., ch. 4): the thigh runs from the hip joint centre to the knee, the
- * shank from the knee to the ankle, the upper arm from the glenohumeral centre
- * to the elbow, the forearm from the elbow to the wrist.
+ * facing +Z, left toward +X), so a height is a rest height above the plane of
+ * the rest soles, the plane the sole sockets sit on, and a length is a
+ * joint-centre-to-joint-centre distance, which does not change with pose.
+ * Lengths follow the segment definitions of biomechanics texts (Winter,
+ * Biomechanics and Motor Control of Human Movement, 4th ed., ch. 4): the thigh
+ * runs from the hip joint centre to the knee, the shank from the knee to the
+ * ankle, the upper arm from the glenohumeral centre to the elbow, the forearm
+ * from the elbow to the wrist.
  *
  * Every field is a finite positive number; the type cannot enforce that, so a
  * producer validates it. The record carries no pose, no identity and no
@@ -84,6 +85,19 @@ export interface IAutoMovieBodyMeasure {
    * toed-out rest does not widen it.
    */
   footBreadth: number;
+
+  /**
+   * Breadth of the hand across the metacarpal heads, metres, the mean of both
+   * hands. A Human body takes it from its identity's skin measure
+   * (`IAutoMovieHumanBodyAnthropometry.handBreadth`, set by
+   * `AutoMovieMotionHumanBody.create`). A rig without a human identity reads
+   * it from the hand's colliders across the knuckle line, an approximation
+   * that errs wide (by about 5 % on the stock bodies): the hand's collider is
+   * the palm's round girth cylinder, a hand circumference over pi across,
+   * while the knuckle row is flattened. Frame's body-relative hand places and
+   * Grip's width checks read it.
+   */
+  handBreadth: number;
 
   /** Front-to-back depth of the chest, metres. */
   chestDepth: number;

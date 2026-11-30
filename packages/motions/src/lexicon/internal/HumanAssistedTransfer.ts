@@ -23,7 +23,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { support } from "../../actions/internal/support";
+import { support } from "../../compose/locomotion/support";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { getUp } from "../../floor/internal/getUp";
 import { poseBones } from "../../posture/internal/poseBones";

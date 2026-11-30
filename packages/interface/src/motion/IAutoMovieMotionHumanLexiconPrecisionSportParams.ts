@@ -11,11 +11,41 @@ export interface IAutoMovieMotionHumanLexiconPrecisionSportParams {
   /** Baseball hit on the scheduled pitch path. */
   baseballHit: IAutoMovieMotionHumanLexiconPrecisionSportParams.IStroke;
 
+  /**
+   * A checked baseball swing: started at the pitch and held back at half its
+   * path; it never meets the ball, and launches nothing.
+   */
+  baseballCheckSwing: IAutoMovieMotionHumanLexiconPrecisionSportParams.IStroke;
+
+  /**
+   * A sacrifice bunt: the bat held out before the body meets the pitch with
+   * almost no stroke, so the ball drops dead in front of the plate.
+   */
+  baseballBunt: IAutoMovieMotionHumanLexiconPrecisionSportParams.IStroke;
+
   /** Cricket front-foot drive after the delivery bounce. */
   cricketDrive: IAutoMovieMotionHumanLexiconPrecisionSportParams.IStroke;
 
   /** A one-handed tennis racket stroke that returns the live ball. */
   tennisForehandReturn: IAutoMovieMotionHumanLexiconPrecisionSportParams.IStroke;
+
+  /**
+   * A one-handed tennis backhand: the racket shoulder leads and the ball is met
+   * in front of it on the side away from the racket hand.
+   */
+  tennisBackhand: IAutoMovieMotionHumanLexiconPrecisionSportParams.IStroke;
+
+  /** A two-handed tennis backhand, both hands on the grip. */
+  tennisTwoHandBackhand: IAutoMovieMotionHumanLexiconPrecisionSportParams.IStroke;
+
+  /**
+   * A tennis forehand volley: a short backswing and follow-through, the ball
+   * met in front before it bounces.
+   */
+  tennisVolley: IAutoMovieMotionHumanLexiconPrecisionSportParams.IStroke;
+
+  /** A tennis overhead smash: a high ball struck downward from above the head. */
+  tennisSmash: IAutoMovieMotionHumanLexiconPrecisionSportParams.IStroke;
 
   /** A one-handed table tennis forehand drive that returns the live ball. */
   tableTennisForehand: IAutoMovieMotionHumanLexiconPrecisionSportParams.IStroke;

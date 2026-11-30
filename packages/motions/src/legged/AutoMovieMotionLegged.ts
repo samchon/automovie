@@ -37,27 +37,35 @@ export namespace AutoMovieMotionLegged {
    * (Hildebrand, "Symmetrical gaits of horses", Science 150:701-708, 1965). A
    * leaded gait takes the cue's lead or the inside lead of the turn it is in or
    * comes to, changing on the middle of a straight between turns of opposite
-   * sides, and a lead changes in one suspension with all four feet. A change of
-   * gait passes over the strides `props.transition` gives. A departure from a
-   * stand starts square, the first foot moving at the course's start, and a
-   * halt ends square, every foot in the air landing at the gait's slowest
-   * cadence. The plan is a pure function of its inputs: the same props give the
-   * same plan, and its clock reads the same at any second in any order.
+   * sides, and a lead changes in one suspension with all four feet. Where the
+   * course backs, the stride takes the table's backward gait
+   * (`IAutoMovieGaitTable.backward`), a horse's rein-back. A change of gait
+   * passes over the strides `props.transition` gives. A departure from a stand
+   * starts square, the first foot moving at the course's start, and a halt ends
+   * square, every foot in the air landing at the gait's slowest cadence. The
+   * plan is a pure function of its inputs: the same props give the same plan,
+   * and its clock reads the same at any second in any order.
    *
-   * The same cues give a group of animals of different sizes the same strides'
-   * boundaries for their changes of gait, as a ridden formation's horses change
-   * gait on the command; without cues each animal changes at its own speed.
+   * A cue's change of gait takes effect at the cue's start, the stride in
+   * progress lengthened or shortened by up to half a stride to end there, so a
+   * group of animals of different sizes given the same cues changes gait at
+   * the same second, as a ridden formation's horses change gait on the
+   * command; without cues each animal changes at its own speed. A cue less
+   * than half a stride after the plan's start takes effect at its first
+   * stride's end.
    * Skill and seed do not vary the plan: an individual's tempo is
    * `props.body.tempo`.
    *
    * @param props The table, body, course, cues and transition strides.
-   * @returns The plan, or the first defect: a timed course (no speed profile),
-   *   a course leg driven in reverse, a body height, hip height or tempo out of
-   *   range, a mass missing for a mass change rule, a cue naming a gait the
-   *   table lacks or a cue window that does not increase or overlaps the one
-   *   before, a transition length that is not positive, a speed outside the
-   *   stride's gait's rows (`course.speed`, or the cue's gait), or a change of
-   *   gait too quick for a foot to lift before it lands again (`transition`).
+   * @returns The plan, or the first defect: a timed or jerk-capped course (no
+   *   constant-acceleration speed profile), a course leg driven in reverse by a
+   *   table without a backward gait, a cue commanding another gait where the
+   *   course backs, a body height, hip height or tempo out of range, a mass
+   *   missing for a mass change rule, a cue naming a gait the table lacks or a
+   *   cue window that does not increase or overlaps the one before, a
+   *   transition length that is not positive, a speed outside the stride's
+   *   gait's rows (`course.speed`, or the cue's gait), or a change of gait too
+   *   quick for a foot to lift before it lands again (`transition`).
    */
   export function plan<Gait extends string, Effector extends string>(
     props: IAutoMovieMotionLegged.IProps<Gait, Effector>,
@@ -73,7 +81,7 @@ export namespace AutoMovieMotionLegged {
       hip: props.body.hip,
       mass: props.body.mass,
     };
-    // `admit` refuses a timed course, whose profile is null.
+    // `admit` refuses a timed or jerk-capped course, whose profile is null.
     const profile: IAutoMovieSpeedProfile.IProfile = props.course.profile!;
     const standing: boolean = props.course.at(profile.start).speed === 0;
     const strides:
@@ -95,7 +103,6 @@ export namespace AutoMovieMotionLegged {
       reading,
       strides,
       course: props.course,
-      standing,
     });
     if ("success" in feet) return feet;
     return {
@@ -141,24 +148,31 @@ function admit<Gait extends string, Effector extends string>(
   }
   const course: IAutoMovieMotionCourse.IPlan = props.course;
   if (course.profile === null)
-    return refuse(
-      "course",
-      course.course.kind,
-      "a timed course has no speed profile to time strides by",
-      "plan the path as a course of legs",
-    );
+    return course.course.kind === "timed"
+      ? refuse(
+          "course",
+          course.course.kind,
+          "a timed course has no speed profile to time strides by",
+          "plan the path as a course of legs",
+        )
+      : refuse(
+          "course.jerk",
+          course.course.jerk,
+          "a jerk-capped course has no constant-acceleration speed profile to time strides by",
+          "plan the course without a jerk cap",
+        );
   const legs: readonly IAutoMovieMotionCourse.Leg[] = (
     course.course as IAutoMovieMotionCourse.ICourse
   ).legs;
   const backward: number = legs.findIndex(
     (leg: IAutoMovieMotionCourse.Leg): boolean => leg.reverse === true,
   );
-  if (backward >= 0)
+  if (backward >= 0 && props.table.backward === undefined)
     return refuse(
       `course.legs[${backward}].reverse`,
       true,
-      "a gait table times forward strides; backing is a rein-back's diagonal steps",
-      "drive the leg forward",
+      "the species' gait table names no backward gait to back in",
+      "drive the leg forward, or plan a species that backs",
     );
   const body: IAutoMovieMotionLegged.IBody = props.body;
   if (body.withers <= 0)

@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
+import type { IAutoMovieMotionHumanJoints } from "./IAutoMovieMotionHumanJoints";
 import type { IAutoMovieMotionHumanMeeting } from "./IAutoMovieMotionHumanMeeting";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanTrace } from "./IAutoMovieMotionHumanTrace";
@@ -12,7 +13,15 @@ import type { IAutoMovieMotionHumanTrace } from "./IAutoMovieMotionHumanTrace";
  */
 export namespace IAutoMovieMotionHumanRepeat {
   /** One cycle's movement. */
-  export type Stroke = IBetween | ITrace | IAim | ITwist | IPivot | ISlide | IMeeting;
+  export type Stroke =
+    | IBetween
+    | ITrace
+    | IAim
+    | ITwist
+    | IPivot
+    | ISlide
+    | IMeeting
+    | IJoint;
 
   /** Between two goals and back. */
   export interface IBetween {
@@ -89,6 +98,19 @@ export namespace IAutoMovieMotionHumanRepeat {
   }
 
   /**
+   * Clinical angles swung out and back each cycle over the posture beneath (a
+   * nod, a head shake, a beckoning curl), for parts no effector goal places.
+   */
+  export interface IJoint {
+    type: "joint";
+    /**
+     * The angles at the turn of each cycle, degrees by bone, each bone's
+     * `[flexion, abduction, twist]`, added to what the posture holds.
+     */
+    angles: IAutoMovieMotionHumanJoints.Angles;
+  }
+
+  /**
    * A stroke repeated a whole number of times over a window.
    *
    * @template Instant The instants the phases name.
@@ -100,6 +122,11 @@ export namespace IAutoMovieMotionHumanRepeat {
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The stroke. */
     stroke: Stroke;
+    /**
+     * The point that strokes, for a stroke that names none (a pivot's face, a
+     * slide's blade): a hand surface or a held prop's point.
+     */
+    effector?: IAutoMovieMotionHumanEffector;
     /** How many cycles; a positive whole number. */
     count: number;
     /** The instant the first cycle starts. */
@@ -116,6 +143,11 @@ export namespace IAutoMovieMotionHumanRepeat {
   export interface ILength {
     /** The stroke. */
     stroke: Stroke;
+    /**
+     * The point that strokes, for a pivot, whose arc is swept by it; as
+     * `IOf.effector`.
+     */
+    effector?: IAutoMovieMotionHumanEffector;
     /** How many cycles. */
     count: number;
     /** The pace, metres per second; the defaults key `repeat.speed` when absent. */

@@ -2,11 +2,11 @@
 
 ## @evidence contracts/development/design.md#principled-representation
 
-A closed union of the cycle shapes the repeating tasks need (between two goals, round a closed path, an aimed sweep, a twist, a pivoted swing, a slide, a meeting's pump), tagged by `type`, so one repeat command serves a wave, a hammer, a saw and a handshake.
+A closed union of the cycle shapes the repeating tasks need (between two goals, round a closed path, an aimed sweep, a twist, a pivoted swing, a slide, a meeting's pump, a joint's swing), tagged by `type`, so one repeat command serves a wave, a hammer, a saw, a handshake and a nod.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-Seven variants; another cycle shape is an additive variant.
+Eight variants; another cycle shape is an additive variant.
 
 # src/motion/IAutoMovieMotionHumanRepeat.ts#IAutoMovieMotionHumanRepeat.IBetween
 
@@ -78,25 +78,35 @@ A pump oscillates a shared meeting point by an amplitude, so both partners' hand
 
 One tag, one meeting and one amplitude.
 
+# src/motion/IAutoMovieMotionHumanRepeat.ts#IAutoMovieMotionHumanRepeat.IJoint
+
+## @evidence contracts/development/design.md#principled-representation
+
+A joint's swing is the clinical angles at each cycle's turn, added over the posture beneath, so a nod, a head shake or a beckoning curl repeats without an effector goal; the angles reuse the joint primitives' own type.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+One tag and one set of angles.
+
 # src/motion/IAutoMovieMotionHumanRepeat.ts#IAutoMovieMotionHumanRepeat.IOf
 
 ## @evidence contracts/development/design.md#principled-representation
 
-A repeat is a stroke, a whole number of cycles and the window they fill on the act's instants, with an optional amplitude envelope and an optional prefix for each cycle's decisive event.
+A repeat is a stroke, a whole number of cycles and the window they fill on the act's instants, with the point that strokes for a stroke that names none (a pivot's face, a slide's blade), an optional amplitude envelope and an optional prefix for each cycle's decisive event.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The phases, the stroke, the count, two instants and two optional refinements.
+The phases, the stroke, the count, two instants and three optional refinements.
 
 # src/motion/IAutoMovieMotionHumanRepeat.ts#IAutoMovieMotionHumanRepeat.ILength
 
 ## @evidence contracts/development/design.md#principled-representation
 
-How long a repeat lasts follows from its stroke, its count and a pace, so a law can size the repeat's phase before laying it out.
+How long a repeat lasts follows from its stroke's excursion, its count and a pace, so a law can size the repeat's phase before laying it out; a pivot's excursion is the arc its face sweeps, so its point is named.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-One stroke, one count and one optional pace.
+One stroke, one count, an optional point and an optional pace.
 
 # src/motion/IAutoMovieMotionHumanRepeat.ts#IAutoMovieMotionHumanRepeat.IStart
 

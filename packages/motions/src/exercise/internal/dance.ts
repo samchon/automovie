@@ -28,6 +28,7 @@ import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { danceAsynchrony } from "./danceAsynchrony";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { prepareDanceSteps } from "./prepareDanceSteps";
 import { prepareWaltzBox } from "./prepareWaltzBox";
@@ -62,6 +63,12 @@ import { prepareWaltzBox } from "./prepareWaltzBox";
  *   beside it; then the other foot back, the first to its own side level with
  *   it, the other closed. The square's side is a shoulder width (provisional);
  *   the feet and the hips move as in the step-touch.
+ *
+ * The beats are the score's; the dancer's movement meets each one a little
+ * early, by a seeded asynchrony that is larger and more variable for a novice
+ * than for a trained dancer (`danceAsynchrony`, Repp 2005), so another seed or
+ * another skill moves every step slightly off the grid while the beat events
+ * stay on it.
  *
  * With `waltz`, the box adds a three-beat lowering and rise and can rotate
  * around an authored floor pivot. A second dancer can share the pivot and cue
@@ -445,10 +452,40 @@ export namespace dance {
         break;
       }
     }
+    // The dancer meets each beat a seeded asynchrony early: every writer
+    // reads the score's second the movement performs, and every contact
+    // window opens and closes where the movement does, so a partner that
+    // holds this dancer reads the performed movement. The beats stay the
+    // score's.
+    const warp: danceAsynchrony.IWarp = danceAsynchrony(
+      context,
+      clocked,
+      duration,
+    );
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
+      base: AutoMovieMotionHumanBase.still(
+        duration,
+        entry,
+        contacts.map(
+          (
+            window: IAutoMovieMotionHumanContactWindow,
+          ): IAutoMovieMotionHumanContactWindow => ({
+            ...window,
+            from: warp.performed(window.from * duration) / duration,
+            to: warp.performed(window.to * duration) / duration,
+          }),
+        ),
+      ),
       clock,
-      primitives,
+      primitives: primitives.map(
+        (
+          primitive: IAutoMovieMotionHumanPrimitive,
+        ): IAutoMovieMotionHumanPrimitive => ({
+          ...primitive,
+          write: (posture, seconds, ...rest): IAutoMovieMotionHumanPosture =>
+            primitive.write(posture, warp.score(seconds), ...rest),
+        }),
+      ),
     });
   }
 }

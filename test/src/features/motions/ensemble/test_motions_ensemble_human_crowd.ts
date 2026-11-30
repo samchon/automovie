@@ -8,8 +8,8 @@ import { HUMAN_ATTRIBUTE_EFFECTS } from "../../../../../packages/motions/src/ens
 import { HumanCrowd } from "../../../../../packages/motions/src/ensemble/internal/HumanCrowd";
 import { HumanFormation } from "../../../../../packages/motions/src/ensemble/internal/HumanFormation";
 import { humanCrowdGroupFormation } from "../../../../../packages/motions/src/ensemble/internal/humanCrowdGroupFormation";
-import { run } from "../../../../../packages/motions/src/gait/internal/run";
-import { walk } from "../../../../../packages/motions/src/gait/internal/walk";
+import { run } from "../../../../../packages/motions/src/compose/locomotion/run";
+import { walk } from "../../../../../packages/motions/src/compose/locomotion/walk";
 import { nclose } from "../../internal/nclose";
 
 namespace part_human_crowd_desired {

@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
+import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
 import { fitClearArmPose } from "../../compose/internal/fitClearArmPose";
@@ -102,6 +102,20 @@ export namespace PrecisionStrokeForms {
      * handle.
      */
     oneHand?: true;
+
+    /*
+     * A backhand: the ball is met on the side away from the striking hand,
+     * the other shoulder leading, so the implement's reach and the trunk's
+     * turn are the forehand's mirrored (`handed`).
+     */
+    backhand?: true;
+
+    /*
+     * A checked swing: the share of the swing's path the stroke is arrested
+     * at, in (0, 1). The implement never reaches the ball, so the stroke
+     * measures no contact and launches nothing.
+     */
+    check?: number;
 
     /*
      * A stroke whose striking surface is the bare hand: no implement is held.
@@ -211,10 +225,22 @@ export namespace PrecisionStrokeForms {
   export const BISECT: number = 3;
 
   /*
+   * A stroke's handedness sign: +1 for the right hand's forehand, -1 for the
+   * left's, each turned over for a backhand, whose other shoulder leads and
+   * whose implement reaches and trunk turns the mirrored way.
+   * Parameter form: The row's form.
+   * Parameter side: The striking hand.
+   * Returns: +1 or -1.
+   */
+  export function handed(form: IForm, side: AutoMovieHumanSide): number {
+    return (side === "right" ? 1 : -1) * (form.backhand === true ? -1 : 1);
+  }
+
+  /*
    * The working direction of a row's implement at impact, from the grip to the
    * working point: along the shot for a cue; else down from the horizontal by
    * the row's angle, across the shot to the striking side for a two-handed grip
-   * and to the other side for a one-handed one.
+   * and to the other side for a one-handed one, both mirrored for a backhand.
    * Parameter form: The row's form.
    * Parameter side: The striking hand.
    * Parameter direction: The shot's horizontal direction, unit.
@@ -232,7 +258,7 @@ export namespace PrecisionStrokeForms {
       direction,
     );
     const down: number = (form.down * Math.PI) / 180;
-    const sign: number = side === "right" ? 1 : -1;
+    const sign: number = handed(form, side);
     const reach: number = form.oneHand === true ? -sign : sign;
     return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.scale(across, reach * Math.cos(down)),
@@ -416,7 +442,7 @@ export namespace PrecisionStrokeForms {
       at,
       props.yaw,
     );
-    const sign: number = props.side === "right" ? 1 : -1;
+    const sign: number = handed(form, props.side);
     const other: AutoMovieHumanSide = props.side === "right" ? "left" : "right";
     // The swing as the stroke lays it from this stance (`swing`), its grip
     // judged at the contact with the row's turn.

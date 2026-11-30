@@ -154,7 +154,9 @@ export class HumanPerformanceState {
   public readonly obstacles: readonly IAutoMovieMotionHumanObstacle[];
 
   /*
-   * The forces on the performers (`AutoMovieMotionHumanPerformance.IInput.forces`).
+   * The forces on the performers: the scene's
+   * (`AutoMovieMotionHumanPerformance.IInput.forces`), then the ones the
+   * people's actions put on one another.
    */
   public readonly forces: readonly IAutoMovieMotionHumanForce[];
 
@@ -308,6 +310,9 @@ export class HumanPerformanceState {
    * this physical planning operation; it is never stored in the resulting
    * state.
    * Parameter entities: The planned entities' readers, by id; none when absent.
+   * Parameter exerted: The forces the people's actions put on one another, in
+   * film seconds (`HumanPerformanceForces`), after the scene's; none when
+   * absent.
    */
   public constructor(
     input: IAutoMovieMotionHumanPerformance.IInput,
@@ -316,6 +321,7 @@ export class HumanPerformanceState {
       typeof AutoMovieEngineMotionAirborneRotation.observe
     >,
     entities: ReadonlyMap<string, IAutoMovieMotionEntityReader> = new Map(),
+    exerted: readonly IAutoMovieMotionHumanForce[] = [],
   ) {
     this.entities = entities;
     this.flight = flight;
@@ -333,7 +339,7 @@ export class HumanPerformanceState {
     this.performers = [...input.performers];
     this.cues = input.cues ?? {};
     this.obstacles = input.obstacles ?? [];
-    this.forces = input.forces?.map(HumanForce.prepare) ?? [];
+    this.forces = [...(input.forces?.map(HumanForce.prepare) ?? []), ...exerted];
     this.blasts = input.blasts ?? [];
     this.laws = new Map(Object.entries(AutoMovieMotionHumanActions));
     for (const law of input.laws ?? []) {

@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareWalkLegLean } from "../../actions/internal/prepareWalkLegLean";
-import { walkLeg } from "../../actions/internal/walkLeg";
+import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
+import { walkLeg } from "../locomotion/walkLeg";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";

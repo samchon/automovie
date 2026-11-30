@@ -73,7 +73,8 @@ export function planSwimSurfacePaddle(
       return { from, to, blend: ExerciseKey.prepareBlend(from.key, to.key) };
     });
   const last: ISpan = spans[spans.length - 1]!;
-  const period: number = (props.falter ? 1.65 : 1.1) * tempo;
+  const period: number =
+    planSwimSurfacePaddle.CYCLE[props.falter ? "falter" : "paddle"] * tempo;
   const duration: number = period * props.cycles;
   const course: number = props.falter ? 0 : props.cycles * TRAVEL_PER_CYCLE;
   const mouth: ReturnType<typeof HumanTrunk.preparePoint> =
@@ -167,6 +168,21 @@ export function planSwimSurfacePaddle(
     ],
   });
   return plan;
+}
+
+/*
+ * The surface paddle's cycles.
+ */
+export namespace planSwimSurfacePaddle {
+  /*
+   * One cycle's seconds at the natural tempo: a dog paddle's and a falter's
+   * single cycle (provisional; the cadence models a short film passage with
+   * no measured calibration, as the law states).
+   */
+  export const CYCLE: Readonly<Record<"paddle" | "falter", number>> = {
+    paddle: 1.1,
+    falter: 1.65,
+  };
 }
 
 interface IProps {

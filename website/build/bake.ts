@@ -8,7 +8,12 @@
 // gallery only after every selected scene succeeds. Standalone motion refusals
 // are reported and omitted. A full bake replaces the gallery; --only updates
 // matches and retains current entries outside the selection.
-import crypto from "node:crypto";
+//
+// The first take of a scene `pnpm run scenes` plays is also judged by the
+// named scene checks while its worker still holds the performance. The verdict
+// is kept beside the take under a key of the take's inputs and the checks'
+// sources, so the scene checks read it instead of playing the take again.
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -24,52 +29,30 @@ import { PropShapes } from "../src/baked/PropShapes";
 import { SCENE_FPS } from "../src/scenes/SCENE_FPS";
 import { TakeCompute } from "../src/takes/package/TakeCompute";
 import type { ITake } from "../src/takes/structures/ITake";
-import { readBakeResult, writeBakeResult } from "./bakeResults";
+import { bakeCache } from "./bakeCache";
+import {
+  readBakeCheck,
+  readBakeResult,
+  writeBakeCheck,
+  writeBakeResult,
+} from "./bakeResults";
 import {
   type BakeWorkerMessage,
   type IBakeWorkerJob,
   runBakeWorkers,
 } from "./bakeWorkerPool";
+import { checkSceneTakes } from "./checkSceneTakes";
+import { sceneChecks } from "./sceneChecks";
 
 const SITE: string = path.resolve(__dirname, "..");
-// A qualification run can keep its cache and generated gallery apart from the
-// normal website output.
-const CACHE: string = path.resolve(
-  process.env.AUTOMOVIE_BAKE_CACHE ?? path.join(SITE, ".bake-cache"),
-);
-const RESULTS: string = path.join(CACHE, "results");
+const CACHE: string = bakeCache.DIRECTORY;
+const RESULTS: string = bakeCache.RESULTS;
+// A qualification run can keep its generated gallery apart from the normal
+// website output.
 const DEFAULT_OUT: string = path.join(SITE, "public", "baked");
 const OUT: string = path.resolve(
   process.env.AUTOMOVIE_BAKE_OUTPUT ?? DEFAULT_OUT,
 );
-
-/**
- * The source trees a take depends on: the packages the take worker runs and the
- * site's own modules between the composition and the packages. The page's side
- * of the worker is left out, since it computes nothing. The fingerprint also
- * hashes every module the computation actually loads, so an import outside
- * these trees still invalidates the takes.
- */
-const SOURCES: readonly string[] = [
-  "../packages/interface/src",
-  "../packages/engine/src",
-  "../packages/human/src",
-  "../packages/motions/src",
-  "../packages/archetypes/src",
-  "../packages/render/src",
-  "src/takes/package",
-  "src/playground/package",
-  "src/playground/data",
-  "src/scenes/package/SceneArchetype.ts",
-  "src/scenes/SceneTrack.ts",
-  "src/baked/BakedTake.ts",
-
-  // The installed versions, such as the physics engine a take may run.
-  "../pnpm-lock.yaml",
-];
-
-/** Bump to recompute every take when what is stored changes. */
-const VERSION: string = "2";
 
 /**
  * One job of a child process: the composition and the cache key it is stored
@@ -78,6 +61,19 @@ const VERSION: string = "2";
 interface IChildJob extends IBakeWorkerJob {
   /** What is performed. */
   composition: IBakeJob["composition"];
+
+  /** The scene checks' judgement of this take, if `scenes` plays it. */
+  check: IChildJob.ICheck | null;
+}
+namespace IChildJob {
+  /** Which played take the scene checks judge, and the key of the verdict. */
+  export interface ICheck {
+    /** The take, as `scenes` lists it. */
+    take: checkSceneTakes.ITakeJob;
+
+    /** The verdict's key. */
+    key: string;
+  }
 }
 
 /** A job with the cache key its take is kept under. */
@@ -87,80 +83,9 @@ interface IKeyed {
 
   /** The cache key. */
   key: string;
-}
 
-/**
- * The entry modules of what a worker computes and stores. Their loaded closure
- * is part of the fingerprint.
- */
-const ENTRIES: readonly string[] = [
-  require.resolve("../src/takes/package/TakeCompute"),
-  require.resolve("../src/baked/BakedTake"),
-];
-
-/**
- * Hash the runtime, the source trees and the computation's loaded modules, in a
- * stable order. Installed packages are identified by the lockfile.
- */
-function fingerprint(): string {
-  const files: Set<string> = new Set();
-  for (const source of SOURCES) {
-    const root: string = path.join(SITE, source);
-    if (fs.statSync(root).isDirectory()) {
-      for (const file of fs.readdirSync(root, { recursive: true })) {
-        const full: string = path.join(root, String(file));
-        if (fs.statSync(full).isFile()) files.add(full);
-      }
-    } else files.add(root);
-  }
-  for (const entry of ENTRIES) {
-    const loaded: NodeJS.Module | undefined = require.cache[entry];
-    // Without the module graph the closure is unknown, so every package and
-    // site source counts.
-    if (loaded === undefined) {
-      for (const root of [
-        path.join(SITE, "src"),
-        path.join(SITE, "../packages"),
-      ])
-        for (const file of fs.readdirSync(root, { recursive: true })) {
-          const full: string = path.join(root, String(file));
-          if (
-            !full.includes(`${path.sep}node_modules${path.sep}`) &&
-            fs.statSync(full).isFile()
-          )
-            files.add(full);
-        }
-      continue;
-    }
-    // Node records a cached module as a child of each later importer, so the
-    // walk from an entry reaches its whole static closure.
-    const stack: NodeJS.Module[] = [loaded];
-    const seen: Set<NodeJS.Module> = new Set();
-    while (stack.length !== 0) {
-      const node: NodeJS.Module = stack.pop()!;
-      if (
-        seen.has(node) ||
-        node.filename.includes(`${path.sep}node_modules${path.sep}`)
-      )
-        continue;
-      seen.add(node);
-      files.add(node.filename);
-      stack.push(...node.children);
-    }
-  }
-  const hash: crypto.Hash = crypto.createHash("sha256");
-  hash.update(`${VERSION}\0${process.version}\0`);
-  const names: string[] = [...files]
-    .map((file: string): string =>
-      path.relative(SITE, file).replaceAll("\\", "/"),
-    )
-    .sort();
-  for (const name of names) {
-    const bytes: Buffer = fs.readFileSync(path.join(SITE, name));
-    hash.update(`${name}\0${bytes.byteLength}\0`);
-    hash.update(bytes);
-  }
-  return hash.digest("hex");
+  /** The scene checks' judgement of the take, if `scenes` plays it. */
+  check: IChildJob.ICheck | null;
 }
 
 /* A worker acknowledges each phase before performing its synchronous work. */
@@ -185,23 +110,47 @@ function child(staged: string): void {
   async function compute(job: IChildJob): Promise<void> {
     try {
       await send({ type: "stage", key: job.key, stage: "computing" });
+      let performance: AutoMovieMotionHumanPerformance | undefined;
       const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
         job.composition,
         SCENE_FPS,
+        job.check === null
+          ? undefined
+          : (built: AutoMovieMotionHumanPerformance): void => {
+              performance = built;
+            },
       );
       if (!("track" in made) && made.kind === "error")
         throw new Error(made.message);
+      // An internal error has no verdict: `scenes` plays that take itself and
+      // reports the error as its own play would.
+      if (job.check !== null)
+        writeBakeCheck(
+          bakeCache.checkPath(staged, job.check.key),
+          job.check.key,
+          {
+            failure: sceneChecks.judge(
+              job.check.take,
+              checkSceneTakes.admit(
+                job.check.take,
+                job.composition,
+                made,
+                performance,
+              ),
+            ),
+          },
+        );
       await send({ type: "stage", key: job.key, stage: "encoding" });
       if ("track" in made)
         writeBakeResult(
-          resultPath(staged, job.key),
+          bakeCache.resultPath(staged, job.key),
           job.key,
           "take",
           zlib.gzipSync(BakedTake.encode(made), { level: 9 }),
         );
       else
         writeBakeResult(
-          resultPath(staged, job.key),
+          bakeCache.resultPath(staged, job.key),
           job.key,
           "refusal",
           Buffer.from(JSON.stringify(made)),
@@ -215,10 +164,6 @@ function child(staged: string): void {
       });
     }
   }
-}
-
-function resultPath(directory: string, key: string): string {
-  return path.join(directory, `${key}.result`);
 }
 
 function wholeOption(
@@ -260,47 +205,61 @@ async function main(): Promise<void> {
 
   fs.mkdirSync(RESULTS, { recursive: true });
   const started: number = Date.now();
-  const sources: string = fingerprint();
+  const sources: string = bakeCache.fingerprint();
+  const checks: string = bakeCache.checks();
+  const played: Set<string> = new Set(sceneChecks.PLAYED);
   const catalog: IBakeJob[] = BakeJobs.list();
   const jobs: IBakeJob[] = catalog.filter(
     (job: IBakeJob): boolean =>
       only === null || only.test(`${job.kind} ${job.id}`),
   );
   if (jobs.length === 0) throw new Error("No take matches --only");
-  const keyed: IKeyed[] = jobs.map(
-    (job: IBakeJob): IKeyed => ({
+  const keyed: IKeyed[] = jobs.map((job: IBakeJob): IKeyed => {
+    const key: string = bakeCache.take(sources, job.composition);
+    // A scene job performs its scene's first take.
+    const take: checkSceneTakes.ITakeJob | undefined =
+      job.kind === "scene" && played.has(job.id)
+        ? checkSceneTakes.list([job.id])[0]
+        : undefined;
+    return {
       job,
-      key: crypto
-        .createHash("sha256")
-        .update(sources)
-        .update(String(SCENE_FPS))
-        .update(JSON.stringify(job.composition))
-        .digest("hex"),
-    }),
-  );
+      key,
+      check:
+        take === undefined
+          ? null
+          : { take, key: bakeCache.check(key, checks, take) },
+    };
+  });
 
-  // A full bake knows every current key. Results under other keys are
-  // unreachable from these sources, so a failed run does not save them again.
+  // A full bake knows every current key. Results and verdicts under other keys
+  // are unreachable from these sources, so a failed run does not save them
+  // again.
   if (only === null) {
     const used: Set<string> = new Set(
-      keyed.map(({ key }: IKeyed): string => `${key}.result`),
+      keyed.flatMap(({ key, check }: IKeyed): string[] => [
+        `${key}.result`,
+        ...(check === null ? [] : [`${check.key}.check`]),
+      ]),
     );
     for (const file of fs.readdirSync(RESULTS))
-      if (/^[a-f0-9]{64}\.result$/u.test(file) && !used.has(file))
+      if (/^[a-f0-9]{64}\.(?:result|check)$/u.test(file) && !used.has(file))
         fs.unlinkSync(path.join(RESULTS, file));
   }
 
+  // A cached take is not computed again for a missing verdict; `scenes` plays
+  // such a take itself.
   const verified: Set<string> = new Set();
   const missing: Map<string, IChildJob> = new Map();
-  for (const { job, key } of keyed) {
+  for (const { job, key, check } of keyed) {
     if (verified.has(key) || missing.has(key)) continue;
-    if (readBakeResult(resultPath(RESULTS, key), key) !== null)
+    if (readBakeResult(bakeCache.resultPath(RESULTS, key), key) !== null)
       verified.add(key);
     else
       missing.set(key, {
         key,
         id: `${job.kind} ${job.id}`,
         composition: job.composition,
+        check,
       });
   }
   console.log(
@@ -319,12 +278,18 @@ async function main(): Promise<void> {
       takeTimeout,
       totalTimeout,
       report: (line: string): void => console.log(line),
-      accept: ({ key }: IChildJob): "baked" | "refused" => {
-        const file: string = resultPath(staged, key);
+      accept: ({ key, check }: IChildJob): "baked" | "refused" => {
+        const file: string = bakeCache.resultPath(staged, key);
         const result = readBakeResult(file, key);
         if (result === null)
           throw new Error("missing or corrupt worker result");
-        fs.renameSync(file, resultPath(RESULTS, key));
+        if (check !== null) {
+          const verdict: string = bakeCache.checkPath(staged, check.key);
+          if (readBakeCheck(verdict, check.key) === null)
+            throw new Error("missing or corrupt worker verdict");
+          fs.renameSync(verdict, bakeCache.checkPath(RESULTS, check.key));
+        }
+        fs.renameSync(file, bakeCache.resultPath(RESULTS, key));
         if (result.type === "take") ++baked;
         else ++refused;
         return result.type === "take" ? "baked" : "refused";
@@ -353,7 +318,7 @@ function publish(
 ): void {
   let sceneRefusals: number = 0;
   for (const { job, key } of keyed) {
-    const result = readBakeResult(resultPath(RESULTS, key), key);
+    const result = readBakeResult(bakeCache.resultPath(RESULTS, key), key);
     if (result === null) throw new Error(`Missing verified result: ${job.id}`);
     if (result.type === "refusal") {
       console.log(`  refused ${job.kind} ${job.id}: ${result.message}`);
@@ -391,7 +356,7 @@ function publish(
     fs.mkdirSync(path.join(next, "scenes"), { recursive: true });
     fs.mkdirSync(path.join(next, "motions"), { recursive: true });
     for (const { job, key } of keyed) {
-      const result = readBakeResult(resultPath(RESULTS, key), key);
+      const result = readBakeResult(bakeCache.resultPath(RESULTS, key), key);
       if (result === null)
         throw new Error(`Missing verified result: ${job.id}`);
       if (result.type === "refusal") {

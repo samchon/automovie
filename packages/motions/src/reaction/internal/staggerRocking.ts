@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkReach } from "../../actions/internal/walkReach";
+import { walkReach } from "../../compose/locomotion/walkReach";
 import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";

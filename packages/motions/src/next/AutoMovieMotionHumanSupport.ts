@@ -1,4 +1,4 @@
-import { support as supportLaw } from "../actions/internal/support";
+import { support as supportLaw } from "../compose/locomotion/support";
 import { HumanSupportCarry as HumanSupportCarryLaw } from "../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame as HumanSupportFrameLaw } from "../carrier/internal/HumanSupportFrame";
 import { supportTransfer as supportTransferLaw } from "../carrier/internal/supportTransfer";

@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
 import type { IAutoMovieMotionHumanStrikingAdvance } from "./IAutoMovieMotionHumanStrikingAdvance";
 import type { IAutoMovieMotionHumanStrikingHeld } from "./IAutoMovieMotionHumanStrikingHeld";
@@ -23,6 +24,36 @@ import type { IAutoMovieMotionHumanStrikingHeld } from "./IAutoMovieMotionHumanS
  * and the pelvis come back from `relax` to `end` (`StrikingAdvance`).
  */
 export namespace IAutoMovieMotionHumanStrikingBlade {
+  /**
+   * The paths a stroke admits besides its own: one free quantity of the stroke
+   * per axis (an edgeless thrust's turn about its line, a cut's lean about its
+   * travel, a guard's hilt stood forward), the stroke's `path` its preferred
+   * member at every axis's `from`. The arm planner, not the law, chooses one
+   * value per axis for the whole stroke (`IAutoMovieHumanLimbGoal.family`), on
+   * the stroke's own clock.
+   */
+  export interface IFamily {
+    /** The family's identity across the stroke's instants. */
+    key: string;
+
+    /** The axes, in the order they are chosen. */
+    axes: readonly IAutoMovieHumanLimbGoal.IAxis[];
+
+    /**
+     * The stroke's path for a value on every axis, in the axes' order, timed as
+     * the stroke's own `path` is.
+     *
+     * @param values A value per axis, each one its axis admits.
+     * @returns The path, read as `IStroke.path` is.
+     */
+    path(
+      values: readonly number[],
+    ): (
+      progress: number,
+      seconds: number,
+    ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame;
+  }
+
   /** The other hand's hold on a tool held in both hands. */
   export interface ISupport {
     /**
@@ -123,5 +154,11 @@ export namespace IAutoMovieMotionHumanStrikingBlade {
      * posture's goal) instead of solving its own; false when absent.
      */
     kept?: boolean;
+
+    /**
+     * The paths the stroke admits besides `path`, of which the planner chooses
+     * one for the holding arm; `path` alone when absent.
+     */
+    family?: IAutoMovieMotionHumanStrikingBlade.IFamily;
   }
 }

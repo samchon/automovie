@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -12,6 +15,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
 import { HumanTrunk } from "../../../../../packages/motions/src/everyday/internal/HumanTrunk";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -20,10 +24,9 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /**
- * The crouch sinks the hips by its depth into planted legs, the bow pitches
- * the body above the hips by its angle with the hips kept, and the
- * counterbalance is a balance-stage modifier on the root that moves it only
- * along the facing.
+ * The crouch sinks the hips by its depth into planted legs, the bow pitches the
+ * body above the hips by its angle with the hips kept, and the counterbalance
+ * is a balance-stage modifier on the root that moves it only along the facing.
  *
  * On a trained m-average performer standing at the origin facing +Z, over a
  * reach's phases from `start` to `end` with the default ramps, read at
@@ -32,19 +35,25 @@ import { vclose } from "../../internal/vclose";
  * 1. A crouch of 0.1 m with no inclination lowers the hips by 0.1 m and leaves
  *    their floor point; both legs are planted at the feet the entry shows,
  *    within 0.1 mm.
- * 2. Its part is one primitive on the root, the trunk and both legs; with
- *    `legs: ["left"]` it claims only the left leg.
- * 3. A knee crouch of 100 degrees holds the hip joint over the ankle at the
- *    leg's height, shank x cos 28 + thigh x cos 72, within 1 mm; with the heels
- *    up at 140 degrees, both heels lift 30 degrees about the toes' joint.
- * 4. A bow of 30 degrees adds 30 to the pitch and keeps the hips' place; with
+ * 2. Its part is one primitive on the root, the trunk and both legs; with `legs:
+ *    ["left"]` it claims only the left leg.
+ * 3. A knee crouch of 100 degrees holds the hip joint over the ankle at the leg's
+ *    height, shank x cos 28 + thigh x cos 72, within 1 mm; with the heels up at
+ *    140 degrees, both heels lift 30 degrees about the toes' joint.
+ * 4. That heels-up crouch, inclined 20 degrees, keeps a bodyweight squat's
+ *    measured order (Zawadka et al. 2020): the pitch is the lowest pose's at
+ *    0.66 of the rise and short of it at half, the heel's lift is its full 30
+ *    at 0.88 and short of it at 0.7, and the hip joint is still above its
+ *    lowest at 0.88. With equal shares the led inclination is the rhythm's
+ *    inclination at that share (`HumanTrunkPose.incline`), which keeps the
+ *    single-share crouch unchanged.
+ * 5. A bow of 30 degrees adds 30 to the pitch and keeps the hips' place; with
  *    `back` of 0.04 m their floor point moves 0.04 m back.
- * 5. A bow weighs its angle by the influence: half at the rise's midpoint.
- * 6. The counterbalance's part is one `balance`-stage modifier named
+ * 6. A bow weighs its angle by the influence: half at the rise's midpoint.
+ * 7. The counterbalance's part is one `balance`-stage modifier named
  *    `trunk.counterbalance` and its window's instants, on the root; on the
- *    balanced standing entry its
- *    output moves the root only along the facing (no sideways or vertical
- *    travel).
+ *    balanced standing entry its output moves the root only along the facing
+ *    (no sideways or vertical travel).
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the depth, the plants, the claims, the bow's pitch and travel, the weight and the counterbalance's shape.
  * @evidence contracts/development/testing.md#behavioral-verification Builds crouch, bow and counterbalance parts through the owner and reads their writers' postures.
@@ -84,7 +93,11 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
   }
 
   const crouch: IAutoMovieMotionHumanAuthoring.IPart =
-    AutoMovieMotionHumanTrunk.crouch(context, { ...window, depth: 0.1, pitch: 0 });
+    AutoMovieMotionHumanTrunk.crouch(context, {
+      ...window,
+      depth: 0.1,
+      pitch: 0,
+    });
   const low: IAutoMovieMotionHumanPosture = written(crouch, contact);
   TestValidator.predicate(
     "a crouch lowers the hips by its depth over their floor point, the legs planted at the entry's feet",
@@ -155,12 +168,49 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
       nclose(heelsUp.joints.rightToes?.[0] ?? 0, 30, 1e-9),
   );
 
+  // The descent's measured order: the pelvis's tilt done at 0.66 of the rise
+  // and the ankle's dorsiflexion (here the heel's lift) at 0.88, while the
+  // knee still bends until the rise ends.
+  const descent: number = 0.1 * phases.duration;
+  const ordered: IAutoMovieMotionHumanAuthoring.IPart =
+    AutoMovieMotionHumanTrunk.crouch(context, {
+      ...window,
+      depth: { type: "knee", degrees: 140, heels: "up" },
+      pitch: 20,
+    });
+  const at = (share: number): IAutoMovieMotionHumanPosture =>
+    written(ordered, share * descent);
+  const lowest: IAutoMovieMotionHumanPosture = written(ordered, contact);
+  TestValidator.predicate(
+    "the pelvis peaks at 0.66 and the ankle at 0.88 of the descent, the knee at its end",
+    nclose(at(0.66).pitch, lowest.pitch, 1e-9) &&
+      at(0.5).pitch - entry.pitch < lowest.pitch - entry.pitch - 1 &&
+      nclose(at(0.88).joints.leftToes?.[0] ?? 0, 30, 1e-9) &&
+      (at(0.7).joints.leftToes?.[0] ?? 0) < 30 - 1 &&
+      hipJoint(at(0.88)).y > hipJoint(lowest).y + 1e-3,
+  );
+  const joints: IAutoMovieMotionHumanPosture["joints"] = { spine: [2, 0, 0] };
+  const even: ReturnType<typeof HumanTrunkPose.incline> =
+    HumanTrunkPose.incline(joints, 30 * 0.4, 5);
+  const led: ReturnType<typeof HumanTrunkPose.inclineLed> =
+    HumanTrunkPose.inclineLed(joints, 30, 0.4, 0.4, 5);
+  TestValidator.predicate(
+    "with equal shares the led inclination is the rhythm's at that share",
+    nclose(led.pitch, even.pitch, 1e-12) &&
+      nclose(led.joints.spine![0], even.joints.spine![0], 1e-12) &&
+      nclose(led.joints.chest![0], even.joints.chest![0], 1e-12),
+  );
+
   const bowed: IAutoMovieMotionHumanPosture = written(
     AutoMovieMotionHumanTrunk.bow(context, { ...window, angle: 30 }),
     contact,
   );
   const stepped: IAutoMovieMotionHumanPosture = written(
-    AutoMovieMotionHumanTrunk.bow(context, { ...window, angle: 30, back: 0.04 }),
+    AutoMovieMotionHumanTrunk.bow(context, {
+      ...window,
+      angle: 30,
+      back: 0.04,
+    }),
     contact,
   );
   TestValidator.predicate(
@@ -175,8 +225,10 @@ export async function test_motions_authoring_trunk_shape(): Promise<void> {
   TestValidator.predicate(
     "a bow is weighed by the influence",
     nclose(
-      written(AutoMovieMotionHumanTrunk.bow(context, { ...window, angle: 30 }), rise / 2)
-        .pitch - entry.pitch,
+      written(
+        AutoMovieMotionHumanTrunk.bow(context, { ...window, angle: 30 }),
+        rise / 2,
+      ).pitch - entry.pitch,
       15,
     ),
   );

@@ -26,7 +26,8 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     | "canter"
     | "gallop"
     | "passage"
-    | "piaffe";
+    | "piaffe"
+    | "reinBack";
 
   /** Gaits with separate mirrored leads, `canter` and `gallop`. */
   export const LEADED: readonly Gait[] = ["canter", "gallop"];
@@ -49,6 +50,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     gallop: 1,
     passage: 2,
     piaffe: 2,
+    reinBack: 2,
   };
 
   /** Left or right lead of a canter or gallop. */

@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
@@ -53,6 +54,40 @@ export namespace IAutoMovieMotionHumanFrame {
 
     /** The acting performer's posture so far, as {@link IAt.before}. */
     before?: (seconds: number) => IAutoMovieMotionHumanPosture;
+  }
+
+  /**
+   * A ray cast onto a body's colliders at one second: where a hand laid on
+   * the trunk, a cheek on a shoulder or a palm on a partner's back meets the
+   * skin.
+   */
+  export interface IHit {
+    /** The performer whose body is hit; the acting performer when absent. */
+    entity?: string;
+
+    /** The ray's start, world metres; outside the body. */
+    from: IAutoMovieVector3;
+
+    /** The ray's direction, world; any non-zero vector. */
+    direction: IAutoMovieVector3;
+
+    /** The ray's length, metres, positive; 1 when absent. */
+    distance?: number;
+
+    /**
+     * The links whose colliders the ray may meet (`AutoMovieHumanoidBone`s);
+     * every collider of the body when absent.
+     */
+    links?: readonly AutoMovieHumanoidBone[];
+
+    /** Seconds since the action's start. */
+    seconds: number;
+
+    /** The acting performer's posture so far, as {@link IAt.before}. */
+    before?: (seconds: number) => IAutoMovieMotionHumanPosture;
+
+    /** A reaction delay for another performer, as {@link IAt.delay}. */
+    delay?: number;
   }
 
   /** A legacy target parameter to convert to a frame target. */

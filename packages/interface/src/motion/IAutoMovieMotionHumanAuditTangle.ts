@@ -79,4 +79,21 @@ export namespace IAutoMovieMotionHumanAuditTangle {
      */
     pairs: IAutoMovieMotionHumanAuditTangle.IPair[];
   }
+
+  /**
+   * Which of one arm's segments a reading of that arm reads, against which of
+   * the body's, and how much depth past each probe's reference it allows: an
+   * elbow search reads only the segments its choice moves against the trunk,
+   * up to the skin the arm's course admits.
+   */
+  export interface IAmong {
+    /** The arm's bones whose segments are read. */
+    segments: ReadonlySet<AutoMovieHumanoidBone>;
+
+    /** The body's bones whose segments they are read against. */
+    obstacles: ReadonlySet<AutoMovieHumanoidBone>;
+
+    /** The depth past each probe's reference that reads as clear, metres. */
+    allowance: number;
+  }
 }

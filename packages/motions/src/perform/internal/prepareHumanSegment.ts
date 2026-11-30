@@ -45,6 +45,10 @@ export function prepareHumanSegment(
       segment.plan,
       body,
       segment.context.entry.pose,
+      person.layers.length === 0 &&
+        person.overlays.length === 0 &&
+        person.holds.length === 0 &&
+        person.stops.size === 0,
     );
   }
   const standing =
@@ -88,9 +92,16 @@ export function prepareHumanSegment(
   }
 
   // The anchor course places the arm fits the swivel course does not: a
-  // carried hand's and an overlay's.
+  // carried hand's and an overlay's. A refusal names the action, as the
+  // swivel course's does.
+  function anchors(): IAutoMovieMotionHumanSegment.IAnchorFits[] {
+    return readHumanSegmentAnchors.prepare(person, segment, prepared);
+  }
   if (prepareHumanSegment.ridden(person, segment))
-    record.anchors = readHumanSegmentAnchors.prepare(person, segment, prepared);
+    record.anchors =
+      where === undefined
+        ? anchors()
+        : AutoMovieMotionHumanRefusal.located(where, anchors);
 
   const offset: IAutoMovieMotionHumanSegment.IPrepared["offset"] =
     HumanSegmentPose.offset(person, segment, prepared);

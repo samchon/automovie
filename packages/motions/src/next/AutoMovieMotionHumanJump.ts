@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanJump,
 } from "@automovie/interface";
 
-import { jump as jumpLaw } from "../actions/internal/jump";
-import { jumpTwoFootVertical as jumpTwoFootVerticalLaw } from "../actions/internal/jumpTwoFootVertical";
+import { jump as jumpLaw } from "../compose/airborne/jump";
+import { jumpTwoFootVertical as jumpTwoFootVerticalLaw } from "../compose/airborne/jumpTwoFootVertical";
 import { HumanAirborneShape as HumanAirborneShapeSource } from "../lexicon/internal/HumanAirborneShape";
 import { AutoMovieMotionHumanHighJump as highJumpLaw } from "../sport/internal/AutoMovieMotionHumanHighJump";
 import { horizontalJump as horizontalJumpLaw } from "../sport/internal/horizontalJump";

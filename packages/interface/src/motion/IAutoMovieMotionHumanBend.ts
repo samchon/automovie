@@ -108,11 +108,13 @@ export namespace IAutoMovieMotionHumanBend {
     body: IAutoMovieMotionHumanBody;
 
     /**
-     * The root and the heading that carry the trunk; a pitch and a roll left
-     * out count as 0.
+     * The root and the heading that carry the trunk, and the joints that bend
+     * it: the search reads the shoulder and clears the trunk where the
+     * posture's own joints pose them, as the arm's fit does. A pitch and a roll
+     * left out count as 0; joints left out stand the trunk at the rig's rest.
      */
     posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw"> &
-      Partial<Pick<IAutoMovieMotionHumanPosture, "pitch" | "roll">>;
+      Partial<Pick<IAutoMovieMotionHumanPosture, "pitch" | "roll" | "joints">>;
 
     /** The arm. */
     side: AutoMovieHumanSide;

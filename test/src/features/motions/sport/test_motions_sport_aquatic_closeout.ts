@@ -9,16 +9,26 @@ import {
   AutoMovieArchetypeSwimFin,
   AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineEntity,
+  AutoMovieEngineMotionCourse,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieAffordance,
+  IAutoMovieMotionCourse,
+  IAutoMovieMotionEntityPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionVehicleDrive,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import {
+  type AutoMovieMotionHumanPerformance,
+  AutoMovieMotionVehicle,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
@@ -100,21 +110,36 @@ function stockKit(): aquaticCloseoutStages.IKit {
       height: aquaticCloseoutStages.RACK,
     }),
     ride(course: aquaticCloseoutStages.ICourse): aquaticCloseoutStages.IRide {
-      const ridden: ReturnType<typeof AutoMovieArchetypeBicycle.ride> =
-        AutoMovieArchetypeBicycle.ride(bicycle, course);
+      const planned: IAutoMovieMotionCourse.IResult =
+        AutoMovieEngineMotionCourse.plan(course);
+      if (!planned.success) throw new Error(planned.reason);
+      const driven: IAutoMovieMotionVehicleDrive.IResult<string> =
+        AutoMovieMotionVehicle.drive({
+          entity: AutoMovieEngineEntity.fromModel(bicycle),
+          vehicle: AutoMovieArchetypeBicycle.vehicle(bicycle),
+          course: planned.plan,
+        });
+      if (!driven.success) throw new Error(driven.reason);
+      const plan: IAutoMovieMotionEntityPlan<string> = driven.plan;
       return {
-        duration: ridden.duration,
+        duration: planned.plan.duration,
         at(seconds: number): aquaticCloseoutStages.ISample {
-          const sample: ReturnType<typeof ridden.at> = ridden.at(seconds);
+          const pose: IAutoMovieMotionPose<string> = plan.pose(seconds);
+          const placement: IAutoMovieTransform = {
+            translation: pose.root.position,
+            rotation: pose.root.rotation,
+            scale: { x: 1, y: 1, z: 1 },
+          };
           return {
-            placement: sample.placement,
-            state: sample.archetype.state,
+            placement,
+            state: pose.travels,
             contact: (id: string): IAutoMovieTransform =>
               AutoMovieArchetypeFrame.compose(
-                sample.placement,
-                sample.archetype.affordances.find(
-                  (site: IAutoMovieAffordance): boolean => site.id === id,
-                )!.frame,
+                placement,
+                bicycle
+                  .articulate(pose.travels)
+                  .affordance(id as AutoMovieArchetypeBicycle.Affordance)
+                  .frame,
               ),
           };
         },

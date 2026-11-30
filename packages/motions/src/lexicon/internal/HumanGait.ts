@@ -10,14 +10,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_GAIT_HURRY } from "../../gait/internal/HUMAN_GAIT_HURRY";
-import { HUMAN_GAIT_STROLL } from "../../gait/internal/HUMAN_GAIT_STROLL";
-import { HUMAN_GAIT_SWAGGER } from "../../gait/internal/HUMAN_GAIT_SWAGGER";
-import { HUMAN_GAIT_TRUDGE } from "../../gait/internal/HUMAN_GAIT_TRUDGE";
-import { run } from "../../gait/internal/run";
-import { walk } from "../../gait/internal/walk";
-import { walkCadence } from "../../gait/internal/walkCadence";
-import { walkStation } from "../../gait/internal/walkStation";
+import { HUMAN_GAIT_HURRY } from "../../compose/locomotion/HUMAN_GAIT_HURRY";
+import { HUMAN_GAIT_STROLL } from "../../compose/locomotion/HUMAN_GAIT_STROLL";
+import { HUMAN_GAIT_SWAGGER } from "../../compose/locomotion/HUMAN_GAIT_SWAGGER";
+import { HUMAN_GAIT_TRUDGE } from "../../compose/locomotion/HUMAN_GAIT_TRUDGE";
+import { run } from "../../compose/locomotion/run";
+import { walk } from "../../compose/locomotion/walk";
+import { walkCadence } from "../../compose/locomotion/walkCadence";
+import { walkStation } from "../../compose/locomotion/walkStation";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";

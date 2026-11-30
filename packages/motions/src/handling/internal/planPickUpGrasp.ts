@@ -1,11 +1,14 @@
 import {
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
@@ -17,6 +20,7 @@ import type {
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrehension,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -170,6 +174,36 @@ export function planPickUpGrasp(
   );
   const grasp: IAutoMovieMotionHumanHand.IWrist = chosen.wrist;
   pickUpPosture.reachable(context, side, grasp.point, held);
+
+  // A round handle is wrapped alike at any roll about its bar
+  // (`IAutoMovieAffordance.symmetry`), so the held hand is free to turn about
+  // the bar (`IAutoMovieHumanLimbGoal.freedom`, a cylinder's), with the bar's centre as the
+  // contact it turns about: both are the target's, carried into the frame the
+  // grip's goal holds the hand in (its wrist at the grasp, its rotation as the
+  // arm shows it), and both ride the lift unchanged.
+  const round: boolean =
+    context
+      .prop(context.params.prop)
+      .prop.affordances?.find(
+        (a: IAutoMovieAffordance): boolean => a.id === context.params.handle,
+      )?.symmetry === "round";
+  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    chosen.shown.rotation,
+  );
+  const bar: Pick<IAutoMovieHumanLimbGoal, "contact" | "freedom"> = round
+    ? {
+        contact: AutoMovieEngineQuaternion.rotateVector(
+          unturn,
+          AutoMovieEngineVector3.subtract(target.point, grasp.point),
+        ),
+        freedom: {
+          type: "cylinder",
+          axis: AutoMovieEngineVector3.normalize(
+            AutoMovieEngineQuaternion.rotateVector(unturn, target.axis),
+          ),
+        },
+      }
+    : {};
 
   // The use is judged at its own pose, by its own measure: how far the
   // arm, fitted there within its ranges, leaves the working point off
@@ -434,7 +468,7 @@ export function planPickUpGrasp(
             // fit change from one of its solutions to another at a single
             // instant, which showed as a step of the elbow.
             reference: chosen.reference,
-            ...(t >= reach ? { planted: true } : {}),
+            ...(t >= reach ? { planted: true, ...bar } : {}),
           },
         },
       };

@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-import { supportAssist } from "../../actions/internal/supportAssist";
+import { supportAssist } from "../../compose/locomotion/supportAssist";
 import { getUp } from "../../floor/internal/getUp";
 
 /*
@@ -26,7 +26,8 @@ import { getUp } from "../../floor/internal/getUp";
  *   through it (`perturb`) with the author's outcome, turning over the throw's
  *   fulcrum on the thrower when thrown. The pull itself is the performance's
  *   force input (`AutoMovieMotionHumanPerformance.IInput.forces`, sized by
- *   `HumanForceExchange.breaking` or `pull`), since a force starts no action.
+ *   `AutoMovieMotionHumanForce.breaking` or `pull`), since a force starts no
+ *   action.
  *
  * The fulcrum of each throw is the thrower's region the thrown body turns over
  * in the throw's common description: seoi-nage over the upper back and
@@ -100,6 +101,7 @@ export namespace HumanCoupled {
         ...(params?.mass === undefined ? {} : { mass: params.mass }),
         lift: params?.lift ?? 0,
         ...(params?.setDown === undefined ? {} : { setDown: params.setDown }),
+        ...(params?.down === undefined ? {} : { down: params.down }),
       };
       return role === "bearer"
         ? { name: "bearing", params: { ...shared, of: cast.borne } }
@@ -257,7 +259,8 @@ export namespace HumanCoupled {
   /*
    * One person throws another: the thrower grips (`clinch`), the thrown answers
    * the pull (`perturb`). Timing is the clinch's and the force input's
-   * (`clinch`, `HumanForceExchange`); no timing of its own (provisional); a
+   * (`clinch`, `AutoMovieMotionHumanForce`); no timing of its own
+   * (provisional); a
    * judo or wrestling throw.
    */
   export const throwing: IAutoMovieMotionHumanMutual<

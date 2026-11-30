@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { walkFootStance } from "../../../../../packages/motions/src/actions/internal/walkFootStance";
+import { walkFootStance } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
 import { humanFixture } from "../../internal/fixtures/humanFixture";

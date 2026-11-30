@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -15,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
@@ -46,7 +48,10 @@ import { turnedHandFrame } from "./turnedHandFrame";
  * sword timing model's (`IAutoMovieMotionHumanSword`): 1.875 times the path
  * over a point speed of 2.6 m/s at novice to 3.2 m/s at elite, so a 0.8 m
  * thrust takes 0.47 s at elite. The row fixes no duration of its own; all its
- * values are provisional but the speeds.
+ * values are provisional but the speeds. A thrust states no edge, so its path
+ * admits every turn of the blade about the stroke's line through the target,
+ * and the arm planner chooses one (`IAutoMovieMotionHumanStrikingBlade.IFamily`);
+ * where none is admitted, the least-strained roll's refusal stands.
  */
 export namespace HumanSwordThrust {
   /*
@@ -194,6 +199,7 @@ export namespace HumanSwordThrust {
         const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(a.target, a.reach),
         );
+        // The thrust laid from a landing: its chamber, timing and coursed plan.
         function lay(
           landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
         ): IAutoMovieMotionHumanActionPlan {
@@ -284,26 +290,50 @@ export namespace HumanSwordThrust {
             a.target,
             clock.at("stroke"),
           );
+          function path(
+            progress: number,
+          ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+            return {
+              point: AutoMovieEngineVector3.lerp(
+                drawn.point,
+                landed.point,
+                progress,
+              ),
+              rotation: AutoMovieEngineQuaternion.slerp(
+                drawn.rotation,
+                landed.rotation,
+                Math.min(1, progress),
+              ),
+            };
+          }
           const planned: IAutoMovieMotionHumanActionPlan =
             StrikingBlade.coursed(
               context,
               {
                 tool: s.tool,
                 clock,
-                path: (
-                  progress: number,
-                ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
-                  point: AutoMovieEngineVector3.lerp(
-                    drawn.point,
-                    landed.point,
-                    progress,
-                  ),
-                  rotation: AutoMovieEngineQuaternion.slerp(
-                    drawn.rotation,
-                    landed.rotation,
-                    Math.min(1, progress),
-                  ),
-                }),
+                path,
+                // A thrust states no edge, so any turn of the blade about the
+                // stroke's line through the target is the same thrust: the
+                // planner turns the whole path either way as far as half a
+                // turn, the least-strained roll preferred (`roll`). A turn
+                // about a line through the target keeps every frame's
+                // distance to it, so the turned path keeps this one's timing.
+                family: {
+                  key: `swordThrust:${s.tool.side}`,
+                  axes: [roll(context.body)],
+                  path:
+                    (values: readonly number[]) =>
+                    (
+                      progress: number,
+                    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
+                      turnedHandFrame(
+                        path(progress),
+                        a.target,
+                        line,
+                        values[0]!,
+                      ),
+                },
                 back: 0,
                 follow: follow.at,
                 support: s.support,
@@ -324,39 +354,36 @@ export namespace HumanSwordThrust {
           return planned;
         }
 
-        // The arm lays the thrust from its chamber to its landing on one
-        // elbow path, continued frame by frame and kept clear, and a roll
-        // whose course cannot be laid is refused there: its path loses its
-        // admitted arc on the way, the forearm's twist run out
-        // (`HumanLimbVanishedRefusal`), or no configuration keeps the hand on
-        // its site with the arm clear. A thrust states no edge, so any turn of
-        // the blade about its own line is the same thrust: the least-strained
-        // roll is laid first, then the blade turned about the stroke's line
-        // through the target, the nearest turn first, until one course is
-        // laid; where none is, the least-strained roll's own refusal stands.
-        let first: AutoMovieMotionHumanRefusal | undefined;
-        for (const turn of HumanSwordThrust.TURNS)
-          try {
-            return lay(turnedHandFrame(least, a.target, line, turn));
-          } catch (error) {
-            if (
-              !(error instanceof AutoMovieMotionHumanRefusal) ||
-              error.kind !== "reach"
-            )
-              throw error;
-            first ??= error;
-          }
-        throw first!;
+        // The arm lays the thrust from its chamber to its landing as one
+        // course, the blade's turn about the stroke's line the planner's to
+        // choose (the stroke's `family`); where no turn's course is admitted,
+        // the least-strained roll's refusal stands.
+        return lay(least);
       },
     };
 
   /*
-   * The turns of the blade about the stroke's line a thrust lays, degrees,
-   * the least-strained roll's own first, then by distance from it.
+   * The blade's turn about the stroke's line a thrust admits, degrees: from
+   * the least-strained roll either way to half a turn, resolved to the turn
+   * that moves a fingertip, a hand's length out, the model's millimetre
+   * (`HumanArmTrajectoryTerms.TOLERANCE`), as a free hand roll is
+   * (`IAutoMovieMotionHumanPlaced.IArm.roll`).
+   * Parameter body: The body, for the hand's length.
+   * Returns: The axis.
    */
-  export const TURNS: readonly number[] = [
-    0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180,
-  ];
+  export function roll(
+    body: IAutoMovieMotionHumanActionContext["body"],
+  ): IAutoMovieHumanLimbGoal.IAxis {
+    return {
+      from: 0,
+      to: 180,
+      resolution:
+        (HumanArmTrajectoryTerms.TOLERANCE / 1000 / body.measure.hand) *
+        (180 / Math.PI),
+      unit: "deg",
+      symmetric: true,
+    };
+  }
 }
 
 /*

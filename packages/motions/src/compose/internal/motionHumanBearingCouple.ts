@@ -39,12 +39,15 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { poseBones } from "../../posture/internal/poseBones";
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 import { AutoMovieMotionHumanArm } from "./AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { HumanCarriedCouplingCouple } from "./HumanCarriedCouplingCouple";
 import { HumanCarriedCouplingLoad } from "./HumanCarriedCouplingLoad";
 import { HumanCarriedCouplingPose } from "./HumanCarriedCouplingPose";
+import { HumanCarriedCouplingSeat } from "./HumanCarriedCouplingSeat";
 import { HumanCarriedGrip } from "./HumanCarriedGrip";
 import { HumanCarriedLean } from "./HumanCarriedLean";
 
@@ -94,6 +97,15 @@ export function motionHumanBearingCouple<Instant extends string>(
   clasps(props.key, "bearer", partners.second !== undefined, "key");
   if (props.secondKey !== undefined)
     clasps(props.secondKey, "second", true, "secondKey");
+  rested(props.key, "key");
+  if (props.secondKey !== undefined) rested(props.secondKey, "secondKey");
+  // A hand seat places its locked palms at the hands' carrying reach, the
+  // elbow raised by the carrying flexion every carry shares.
+  const elbow: IAutoMovieMotionHumanDefault.INumbered | undefined =
+    seated(props.key).length > 0 ||
+    (props.secondKey !== undefined && seated(props.secondKey).length > 0)
+      ? AutoMovieMotionHumanDefaults.number(context, { key: "carry.elbow" })
+      : undefined;
 
   // The window: the hands leave at `reach`, hold from `from` to `to`, and are
   // back at `back`.
@@ -118,7 +130,7 @@ export function motionHumanBearingCouple<Instant extends string>(
     r === role ? context.body : readers[r]!.body;
   const coupling: IAutoMovieMotionCoupling | undefined = solved(() =>
     context.meeting(
-      kind(props, cast),
+      kind(props, cast, elbow?.value ?? 0),
       role,
       cast
         .filter((r: CastRole): boolean => r !== role)
@@ -145,9 +157,13 @@ export function motionHumanBearingCouple<Instant extends string>(
           : at.back > at.to
             ? 1 - props.phases.share(props.to, back, seconds)
             : 1;
-  return role === "borne"
-    ? borne(context, props, coupling, at, duration, readers, bodyOf)
-    : bearer(context, props, coupling, at, duration, weight, bodyOf);
+  const made: IAutoMovieMotionHumanAuthoring.IPart =
+    role === "borne"
+      ? borne(context, props, coupling, at, duration, readers, bodyOf)
+      : bearer(context, props, coupling, at, duration, weight, bodyOf);
+  return elbow === undefined
+    ? made
+    : { ...made, defaults: [...made.defaults, elbow.use] };
 }
 
 /*
@@ -230,6 +246,12 @@ function borne(
   };
   const spans: IAutoMovieMotionHumanPrimitive[] = [primitive];
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+  // A body laid on the floor ends the act lying, so the next action enters
+  // from the floor.
+  const ends: Pick<IAutoMovieMotionHumanAuthoring.IPart, "ends"> =
+    at.back > at.to && props.down?.type === "lie"
+      ? { ends: { kind: "lying" } }
+      : {};
 
   // The set-down: the body leaves the ride at `to` and settles into its own
   // entry posture, standing on the floor straight below where it rode, in the
@@ -339,7 +361,8 @@ function borne(
       ): IAutoMovieMotionHumanPosture => down.posture(seconds),
     });
   }
-  if (!(at.reach < at.from)) return { ...part(spans, []), defaults: uses };
+  if (!(at.reach < at.from))
+    return { ...part(spans, []), defaults: uses, ...ends };
 
   // The lift: the body settles from its entry onto the ride it holds at
   // `from`, expressed in the first bearer's resting bone and read live, so
@@ -407,7 +430,11 @@ function borne(
       seconds: number,
     ): IAutoMovieMotionHumanPosture => settled.posture(seconds),
   };
-  return { ...part([lift, ...spans], []), defaults: [...uses, rise.use] };
+  return {
+    ...part([lift, ...spans], []),
+    defaults: [...uses, rise.use],
+    ...ends,
+  };
 }
 
 /*
@@ -448,15 +475,94 @@ function bearer(
   // coupling's frame of the second bearer. Both bearers are upright there,
   // and the clasp is fixed in the frames they keep, so neither reads the
   // other live and the two plans stay in order.
+  //
+  // A clasp or an own grip that closes under a borne region (`at`) goes to
+  // that region's place on the key instead, palm up beneath it: both hands of
+  // a clasp meet there, a meeting point the key fixes for both bearers.
+  const frame: IAutoMovieMotionCoupling.IBearerFrame | undefined =
+    coupling.bearers?.["second"];
+  const beneath = (
+    region: AutoMovieHumanoidRegion,
+  ): IAutoMovieMotionHumanCarriedCouplingPose.IHold => {
+    const borne: IAutoMovieMotionHumanBody = bodyOf("borne");
+    const keyed: IAutoMovieMotionHumanPosture = HumanCarriedCouplingPose.key(
+      row(props.key),
+      coupling.key.legs,
+    );
+    const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
+      borne.surfaces.regions[region];
+    const placed: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
+      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        surface,
+        poseBones(borne, resolveHumanPosture(borne, keyed)).get(surface.bone)!,
+      );
+    // The key's region in the first bearer's anchor frame, and the world's
+    // down there with that bearer in its key stance.
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      coupling.key.position,
+      AutoMovieEngineQuaternion.rotateVector(
+        coupling.key.rotation,
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(humanPostureHeading(keyed)),
+          placed.point,
+        ),
+      ),
+    );
+    const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(
+        HumanCarriedCouplingPose.stood(
+          bodyOf("bearer"),
+          coupling.bearers === undefined
+            ? coupling.key.stance
+            : { incline: 0, depth: 0 },
+        ).get(coupling.anchor)!.worldRotation,
+      ),
+      { x: 0, y: -1, z: 0 },
+    );
+    if (props.role !== "second" || frame === undefined)
+      return { point, normal: down };
+    const undo: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      frame.rotation,
+    );
+    return {
+      point: AutoMovieEngineQuaternion.rotateVector(
+        undo,
+        AutoMovieEngineVector3.subtract(point, frame.position),
+      ),
+      normal: AutoMovieEngineQuaternion.rotateVector(undo, down),
+    };
+  };
   const clasp = (
     index: number,
   ): IAutoMovieMotionHumanCarriedCouplingPose.IHold | null => {
     const grip: IAutoMovieMotionHumanBearing.ICoupleGrip | undefined =
       key.holds[index]?.grips;
-    const frame: IAutoMovieMotionCoupling.IBearerFrame | undefined =
-      coupling.bearers?.["second"];
-    if (grip === undefined || grip.type !== "bearer" || frame === undefined)
-      return null;
+    if (grip === undefined || grip.type === "borne") return null;
+    if (grip.at !== undefined) return beneath(grip.at);
+    if (grip.type === "own") {
+      // The own region where it lies with the bearer in its stance.
+      const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+        HumanCarriedCouplingPose.stood(body, stance);
+      const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
+        body.surfaces.regions[grip.region];
+      const place: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
+        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          surface,
+          bones.get(surface.bone)!,
+        );
+      const anchored: IAutoMovieResolvedBone = bones.get(coupled.anchor)!;
+      const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        anchored.worldRotation,
+      );
+      return {
+        point: AutoMovieEngineQuaternion.rotateVector(
+          unturn,
+          AutoMovieEngineVector3.subtract(place.point, anchored.worldPosition),
+        ),
+        normal: AutoMovieEngineQuaternion.rotateVector(unturn, place.normal),
+      };
+    }
+    if (frame === undefined) return null;
     const other: IAutoMovieMotionHumanBody = bodyOf(grip.role);
     const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       HumanCarriedCouplingPose.stood(other, { incline: 0, depth: 0 });
@@ -607,9 +713,10 @@ function bearer(
       ...arm,
       contacts: [
         ...(arm.contacts ?? []),
-        // A clasp grips the other bearer's region over the hold; that bearer's
-        // own clasp declares the same contact from its side.
-        ...(clasped === null || grip === undefined || grip.type !== "bearer"
+        // A clasp grips the other bearer's region over the hold, and that
+        // bearer's own clasp declares the same contact from its side; an own
+        // grip is a self grip window on the bearer's other arm.
+        ...(grip === undefined || grip.type === "borne"
           ? []
           : [
               {
@@ -620,7 +727,10 @@ function bearer(
                 load: 0,
                 support: {
                   kind: "person",
-                  subject: props.partners[grip.role]!,
+                  subject:
+                    grip.type === "own"
+                      ? context.subject
+                      : props.partners[grip.role]!,
                   region: grip.region,
                 },
               } satisfies IAutoMovieMotionHumanContactWindow,
@@ -714,10 +824,16 @@ function bearer(
 function kind(
   props: IAutoMovieMotionHumanBearing.ICouple<string>,
   cast: readonly CastRole[],
+  elbow: number,
 ): IAutoMovieMotionMeetingKind {
   return {
-    name: `bearing:${props.key.rests}-on-${props.key.on}:${digest(
-      JSON.stringify([props.key, props.secondKey ?? null, props.extra ?? 0]),
+    name: `bearing:${props.key.rests ?? "seat"}-on-${props.key.on ?? "hands"}:${digest(
+      JSON.stringify([
+        props.key,
+        props.secondKey ?? null,
+        props.extra ?? 0,
+        elbow,
+      ]),
     )}`,
     roles: cast,
     contacts: {},
@@ -736,11 +852,11 @@ function kind(
         ROLES,
         of("bearer")!.body,
         of("borne")!.body,
-        keyed(props.key),
+        keyed(props.key, elbow),
         props.extra ?? 0,
         second === undefined || props.secondKey === undefined
           ? undefined
-          : { body: second.body, keyed: keyed(props.secondKey) },
+          : { body: second.body, keyed: keyed(props.secondKey, elbow) },
       );
     },
   };
@@ -748,13 +864,19 @@ function kind(
 
 /*
  * A key as the solver's input: its row, its described grip then its nearer
- * ones, and whether it rests on the floor.
+ * ones, whether it rests on the floor, and the hands locked under a borne
+ * region, on which a hand seat rests.
  */
 function keyed(
   key: IAutoMovieMotionHumanBearing.ICoupleKey,
+  elbow: number,
 ): HumanCarriedCouplingCouple.IKeyed {
+  const seats: HumanCarriedCouplingSeat.ISeat[] = seated(key);
   return {
     row: row(key),
+    ...(seats.length === 0
+      ? {}
+      : { seats, elbow, onHands: key.rests === undefined }),
     // A hand clasped on the other bearer holds no borne region, so the
     // solver neither fits it nor gives it a share.
     grips: [
@@ -782,13 +904,16 @@ function row(
           ...(h.fingers === undefined ? {} : { fingers: h.fingers }),
           ...(h.shape === undefined ? {} : { shape: h.shape }),
         };
+  // A hand seat's resting regions are its first lock's, never read.
+  const first: AutoMovieHumanoidRegion = seated(key)[0]?.at ?? "seat";
   return {
-    mine: key.rests,
-    theirs: key.on,
+    mine: key.rests ?? first,
+    theirs: key.on ?? SEAT_ON,
     turn: key.turn,
     pitch: key.pitch,
     legs: key.legs,
     ...(key.straddles === undefined ? {} : { straddles: key.straddles }),
+    ...(key.arms === undefined ? {} : { arms: key.arms }),
     clings: key.clings,
     holds: [hold(key.holds[0]), hold(key.holds[1])],
     ...(key.rise === undefined ? {} : { rise: key.rise }),
@@ -845,7 +970,7 @@ function solved<T>(solve: () => T): T {
 
 /*
  * Refuse a hand clasped on its own bearer, or on another bearer when there is
- * none.
+ * none, and a hand gripping its own wrist.
  */
 function clasps(
   key: IAutoMovieMotionHumanBearing.ICoupleKey,
@@ -858,7 +983,25 @@ function clasps(
       hold: IAutoMovieMotionHumanBearing.ICoupleHold | null,
       i: number,
     ): void => {
-      if (hold === null || hold.grips.type !== "bearer") return;
+      if (hold === null) return;
+      if (hold.grips.type === "own") {
+        const wrist: AutoMovieHumanoidRegion =
+          i === 0 ? "wristLeft" : "wristRight";
+        if (hold.grips.region === wrist)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `${axis}.holds[${i}].grips.region`,
+            value: hold.grips.region,
+            feasible: {
+              kind: "alternatives",
+              values: [i === 0 ? "wristRight" : "wristLeft"],
+            },
+            reason: `the ${i === 0 ? "left" : "right"} hand would grip its own wrist`,
+            fix: "grip the other arm's wrist or forearm",
+          });
+        return;
+      }
+      if (hold.grips.type !== "bearer") return;
       if (paired && hold.grips.role !== own) return;
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -996,3 +1139,49 @@ const PALMS: readonly AutoMovieHumanoidRegion[] = ["palmLeft", "palmRight"];
  * The identity rotation.
  */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+/*
+ * The hands of a key locked under a borne region: each clasp or own grip that
+ * names where it closes.
+ */
+function seated(
+  key: IAutoMovieMotionHumanBearing.ICoupleKey,
+): HumanCarriedCouplingSeat.ISeat[] {
+  return key.holds.flatMap(
+    (
+      hold: IAutoMovieMotionHumanBearing.ICoupleHold | null,
+      index: number,
+    ): HumanCarriedCouplingSeat.ISeat[] =>
+      hold === null ||
+      hold.grips.type === "borne" ||
+      hold.grips.at === undefined
+        ? []
+        : [{ hand: SIDES[index]!, at: hold.grips.at }],
+  );
+}
+
+/*
+ * Refuse a key that rests the body on no bearer region and on no locked hand.
+ */
+function rested(
+  key: IAutoMovieMotionHumanBearing.ICoupleKey,
+  axis: string,
+): void {
+  if (
+    (key.rests === undefined || key.on === undefined) &&
+    seated(key).length === 0
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: `${axis}.rests`,
+      value: key.rests ?? null,
+      reason:
+        "the key names no region the body rests on and no hand locked under it",
+      fix: "name the resting regions, or lock a hand under a borne region with `at`",
+    });
+}
+
+/*
+ * The bearer region a hand seat's row names, never read.
+ */
+const SEAT_ON: AutoMovieHumanoidRegion = "sternum";

@@ -18,9 +18,10 @@ import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
  * A length given as an aimed movement is the performer's time for a movement
  * that stops on a target of that size, and a transport the performer's time
  * for a movement in free space, both by Fitts's law at the performer's skill
- * (`AutoMovieMotionHumanVariation.accuracy` and `transport`). The performer's
- * manner varies each moving phase without making an aimed or transported one
- * shorter than that time.
+ * (`AutoMovieMotionHumanVariation.accuracy` and `transport`). The manner then
+ * scales every moving phase, a timed one included, by its tempo and stretches
+ * the holds; a cycle span, a pinned phase and a `still` or `fixed` one keep
+ * their seconds.
  *
  * @template Instant The instants the phases name.
  */

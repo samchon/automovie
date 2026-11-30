@@ -32,6 +32,7 @@ export function overlappingPerformance(
   const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
     prepared.skeleton,
     prepared.profile,
+    prepared.anthropometry,
   );
   const [a, b]: readonly [string, string] = subjects;
   return new AutoMovieMotionHumanPerformance({

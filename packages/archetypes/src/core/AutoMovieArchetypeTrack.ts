@@ -12,7 +12,6 @@ import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
-import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
 import { ArchetypePendulumFrequency } from "./internal/ArchetypePendulumFrequency";
 import { ArchetypeTrackEase } from "./internal/ArchetypeTrackEase";
 import { ArchetypeTrackRange } from "./internal/ArchetypeTrackRange";
@@ -27,15 +26,15 @@ import { ArchetypeTrackTime } from "./internal/ArchetypeTrackTime";
  * `swing` lets a body hung on a hinge fall from a release travel as a rigid
  * pendulum under gravity, the model's `+Y` up: `I θ'' = -m g A sin θ`, `θ` the
  * turn from where the body hangs at rest and `A` the centre of mass's lever
- * square to the hinge in the vertical plane. Below `SMALL` it is the closed
- * form `θ0 cos(ω t)`, `ω = sqrt(m g A / I)`; above it the engine's exact
- * pendulum profile (`AutoMovieEngineMotionProfile`, Jacobi elliptic functions
- * through the arithmetic-geometric mean) solves the full equation with no
- * integration, so a long swing keeps its amplitude and period. `ease` carries a
- * travel from one value to another over a duration on the minimum-jerk profile.
- * A track may name a `launch` travel, the instant and rate at which it first
- * passes that travel, where a released projectile leaves the part. Before its
- * start a track holds its first travel, after its end its last.
+ * square to the hinge in the vertical plane, `ω = sqrt(m g A / I)`. The
+ * engine's exact pendulum profile (`AutoMovieEngineMotionProfile`, Jacobi
+ * elliptic functions through the arithmetic-geometric mean) solves the full
+ * equation at every amplitude with no integration and no small-angle
+ * approximation, so a swing keeps its true amplitude and period. `ease` carries
+ * a travel from one value to another over a duration on the minimum-jerk
+ * profile. A track may name a `launch` travel, the instant and rate at which it
+ * first passes that travel, where a released projectile leaves the part. Before
+ * its start a track holds its first travel, after its end its last.
  */
 export namespace AutoMovieArchetypeTrack {
   /** One articulation's travel through film seconds. */
@@ -98,77 +97,6 @@ export namespace AutoMovieArchetypeTrack {
      */
     rest: number;
   }
-
-  /**
-   * The largest share by which the closed form's period may fall short of the
-   * true one: 0.5 %, the bound #3476 holds a swing's period to.
-   */
-  export const PERIOD: number = 0.005;
-
-  /**
-   * The arithmetic-geometric mean of two positive numbers.
-   *
-   * @param a One number.
-   * @param b The other.
-   * @returns Their mean, the common limit of the arithmetic and geometric means
-   *   iterated.
-   * @throws {AutoMovieArchetypeRefusal} For nonpositive inputs.
-   */
-  export function agm(a: number, b: number): number {
-    if (a <= 0 || b <= 0)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "track",
-        axis: "agm",
-        value: { a, b },
-        feasible: null,
-        reason: "the arithmetic-geometric mean needs positive inputs",
-        fix: "give two values above zero",
-      });
-
-    // Homogeneity lifts MIN_VALUE to least-normal before means can quantize a cycle.
-    const scale: number =
-      Math.min(a, b) < 2 ** -1022 &&
-      Math.max(a, b) <= Number.MAX_VALUE / 2 ** 52
-        ? 2 ** 52
-        : 1;
-    a *= scale;
-    b *= scale;
-    for (let k: number = 0; k < 64 && a !== b; k++) {
-      const next: number = (a + b) / 2;
-      const product: number = a * b;
-      const geometric: number =
-        product >= 2 ** -1022 && Math.abs(product) !== Infinity
-          ? Math.sqrt(product)
-          : Math.sqrt(a) * Math.sqrt(b);
-      a =
-        Math.abs(next) !== Infinity
-          ? next
-          : Math.min(a, b) + (Math.max(a, b) - Math.min(a, b)) / 2;
-      b = geometric;
-    }
-    return a / scale;
-  }
-
-  /**
-   * The release amplitude, radians, up to which the closed form's period, `2 pi
-   * / ω`, is within `PERIOD` of the exact one, `2 pi / (ω agm(1, cos(θ0 / 2)))`
-   * (Carvalhaes and Suppes, Approximations for the period of the simple
-   * pendulum based on the arithmetic-geometric mean, Am. J. Phys.
-   * 76(12):1150-1154, 2008,
-   * https://suppescorpus.stanford.edu/sites/g/files/sbiybj32751/files/media/file/approximations_for_the_period_of_the_simple_pendulum_based_on_the_arithmetic-geometric_mean_431.pdf):
-   * about 0.28 rad, found once by bisection.
-   */
-  export const SMALL: number = ((): number => {
-    let low: number = 0;
-    let high: number = Math.PI / 2;
-    for (let k: number = 0; k < 60; k++) {
-      const middle: number = (low + high) / 2;
-      if (1 / agm(1, Math.cos(middle / 2)) - 1 < PERIOD) low = middle;
-      else high = middle;
-    }
-    return low;
-  })();
 
   /**
    * An archetype as a pendulum on one of its hinges: the whole model swinging,
@@ -315,56 +243,41 @@ export namespace AutoMovieArchetypeTrack {
         fix: "choose a launch angle within the swing's excursion",
       });
     const phaseEnd: number = omega * seconds;
-    const theta0: number = amplitude * AutoMovieArchetypeUnits.DEGREE;
 
-    // Scalar consumers need either angle or rate, never a newly allocated pair.
-    let angle: (phase: number) => number;
-    let rate: (phase: number) => number;
-    if (Math.abs(theta0) <= SMALL) {
-      // Degree amplitude avoids losing a representable travel to radian conversion.
-      angle = (phase: number): number => amplitude * Math.cos(phase);
-      rate = (phase: number): number =>
-        ArchetypeMassArithmetic.product(-amplitude, omega, Math.sin(phase));
-    } else {
-      // The engine's exact libration, by the Jacobi elliptic functions: nothing integrates, so a long swing does not drift (#4329, G13).
-      const exact: IAutoMovieMotionProfile.IPlan =
-        AutoMovieEngineMotionProfile.prepare(swingProfile(release, body));
-      angle = (phase: number): number => exact.at(phase / omega).value - rest;
-      rate = (phase: number): number => exact.at(phase / omega).rate;
+    // The engine's exact libration at every amplitude, by the Jacobi elliptic functions: nothing integrates and nothing approximates, so a swing keeps its true period and never drifts.
+    const exact: IAutoMovieMotionProfile.IPlan =
+      AutoMovieEngineMotionProfile.prepare(swingProfile(release, body));
+    function angle(phase: number): number {
+      return exact.at(phase / omega).value - rest;
     }
     function travel(since: number): number {
       return rest + angle(omega * since);
     }
 
-    // The launch: the first time the turn reaches the launch's.
+    // The launch: the first time the turn reaches the launch's. The swing runs monotonically from the release to its mirror over its first half period, so the first passing lies there, found by bisection.
     let launch: ILaunch | null = null;
     if (requested !== undefined && target !== undefined) {
       const launchAngle: number = target;
       let atPhase: number | null = null;
-      if (Math.abs(theta0) <= SMALL)
-        atPhase = Math.acos(amplitude === 0 ? 1 : launchAngle / amplitude);
-      else {
-        // The swing runs monotonically from the release to its mirror over its first half period, so the first passing lies there, found by bisection.
-        function gap(phase: number): number {
-          return angle(phase) - launchAngle;
+      function gap(phase: number): number {
+        return angle(phase) - launchAngle;
+      }
+      const half: number = Math.min(
+        phaseEnd,
+        (omega *
+          AutoMovieEngineMotionProfile.period(swingProfile(release, body))) /
+          2,
+      );
+      if (gap(0) === 0) atPhase = 0;
+      else if (Math.sign(gap(0)) !== Math.sign(gap(half))) {
+        let a: number = 0;
+        let b: number = half;
+        for (let k: number = 0; k < 60; k++) {
+          const middle: number = a + (b - a) / 2;
+          if (Math.sign(gap(middle)) === Math.sign(gap(a))) a = middle;
+          else b = middle;
         }
-        const half: number = Math.min(
-          phaseEnd,
-          (omega *
-            AutoMovieEngineMotionProfile.period(swingProfile(release, body))) /
-            2,
-        );
-        if (gap(0) === 0) atPhase = 0;
-        else if (Math.sign(gap(0)) !== Math.sign(gap(half))) {
-          let a: number = 0;
-          let b: number = half;
-          for (let k: number = 0; k < 60; k++) {
-            const middle: number = a + (b - a) / 2;
-            if (Math.sign(gap(middle)) === Math.sign(gap(a))) a = middle;
-            else b = middle;
-          }
-          atPhase = b;
-        }
+        atPhase = b;
       }
 
       // Phase endpoints own exact clock endpoints; an interior phase must stay interior.
@@ -400,7 +313,7 @@ export namespace AutoMovieArchetypeTrack {
               : `${hinge} released at ${release} degrees does not pass ${requested} degrees in ${seconds} s`,
           fix: "choose a passed travel and a clock that represents its crossing instant",
         });
-      const launchRate: number = rate(atPhase);
+      const launchRate: number = exact.at(atPhase / omega).rate;
       if (Math.abs(launchRate) === Infinity)
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",

@@ -20,9 +20,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
-import { support } from "../../actions/internal/support";
-import { supportCourse } from "../../actions/internal/supportCourse";
+import { stand } from "../../compose/locomotion/stand";
+import { support } from "../../compose/locomotion/support";
+import { supportCourse } from "../../compose/locomotion/supportCourse";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { PreparedHumanIntervals } from "../../perform/internal/PreparedHumanIntervals";
 import { HumanFoot } from "../../posture/internal/HumanFoot";

@@ -9,8 +9,18 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { readBakeResult, writeBakeResult } from "./bakeResults";
+import { BakeJobs } from "../src/baked/BakeJobs";
+import type { IBakeJob } from "../src/baked/IBakeJob";
+import { bakeCache } from "./bakeCache";
+import {
+  readBakeCheck,
+  readBakeResult,
+  writeBakeCheck,
+  writeBakeResult,
+} from "./bakeResults";
 import { type IBakeWorkerFailure, runBakeWorkers } from "./bakeWorkerPool";
+import { checkSceneTakes } from "./checkSceneTakes";
+import { sceneChecks } from "./sceneChecks";
 
 const FIXTURE: string = `
 let left = false;
@@ -143,6 +153,8 @@ async function checkBakeWorkers(): Promise<void> {
  * 1. A written take's bytes are recovered for the matching key.
  * 2. A different key, a truncated file and a changed byte are unavailable.
  * 3. An authored refusal is recovered with its message.
+ * 4. A scene checks' verdict is recovered only for its key, intact, and never
+ *    read as a result or a result as a verdict.
  */
 function checkBakeResultIdentity(): void {
   const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), "gallery-result-"));
@@ -180,15 +192,63 @@ function checkBakeResultIdentity(): void {
       type: "refusal",
       message: "outside range",
     });
+
+    const passed: string = path.join(dir, "passed.check");
+    writeBakeCheck(passed, "this-check", { failure: null });
+    assert.deepEqual(readBakeCheck(passed, "this-check"), { failure: null });
+    assert.equal(readBakeCheck(passed, "other-check"), null);
+    assert.equal(readBakeResult(passed, "this-check"), null);
+    assert.equal(readBakeCheck(refusal, "this-input"), null);
+
+    const broke: string = path.join(dir, "broke.check");
+    writeBakeCheck(broke, "this-check", { failure: "Farewell: no kiss" });
+    assert.deepEqual(readBakeCheck(broke, "this-check"), {
+      failure: "Farewell: no kiss",
+    });
+    fs.truncateSync(broke, fs.statSync(broke).size - 1);
+    assert.equal(readBakeCheck(broke, "this-check"), null);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
 
+/**
+ * The bake and the scene checks key a played scene's first take alike, so the
+ * scene checks find the verdict of every first take the bake judged.
+ *
+ * 1. Each scene bake job of a played scene performs the composition the scene
+ *    checks play for its first take, so both derive one take key.
+ * 2. The verdict key also names the take's place, so two takes of one
+ *    composition never share a verdict.
+ */
+function checkBakeCheckKeys(): void {
+  const played: Set<string> = new Set(sceneChecks.PLAYED);
+  const scenes: IBakeJob[] = BakeJobs.list().filter(
+    (job: IBakeJob): boolean => job.kind === "scene" && played.has(job.id),
+  );
+  assert.notEqual(scenes.length, 0);
+  for (const job of scenes) {
+    const take: checkSceneTakes.ITakeJob = checkSceneTakes.list([job.id])[0]!;
+    assert.equal(
+      bakeCache.take("sources", job.composition),
+      bakeCache.take("sources", checkSceneTakes.compose(take)),
+      job.id,
+    );
+  }
+  const take: checkSceneTakes.ITakeJob = checkSceneTakes.list([
+    scenes[0]!.id,
+  ])[0]!;
+  assert.notEqual(
+    bakeCache.check("take", "checks", take),
+    bakeCache.check("take", "checks", { ...take, index: 1 }),
+  );
+}
+
 async function main(): Promise<void> {
   checkBakeResultIdentity();
+  checkBakeCheckKeys();
   await checkBakeWorkers();
-  console.log("bake: worker queue and retained results");
+  console.log("bake: worker queue, retained results and scene verdict keys");
 }
 
 main().catch((error: unknown): void => {

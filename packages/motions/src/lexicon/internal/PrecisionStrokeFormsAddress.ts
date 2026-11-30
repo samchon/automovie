@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
+import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
 import type { fitClearArmPose } from "../../compose/internal/fitClearArmPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -99,7 +99,7 @@ export function PrecisionStrokeFormsAddress(
     form.point === "tip" ? { x: 0, y: 1, z: 0 } : direction,
   );
   const grip: IAutoMovieVector3 = frame.point;
-  const sign: number = props.side === "right" ? 1 : -1;
+  const sign: number = PrecisionStrokeForms.handed(form, props.side);
   const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
     { x: 0, y: 1, z: 0 },
     sign * form.turn,

@@ -1,14 +1,8 @@
-import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordGuard,
@@ -17,17 +11,13 @@ import type {
 
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanArmObstacleBones } from "../../posture/internal/HumanArmObstacleBones";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingSkill } from "../../striking/internal/StrikingSkill";
 import { HumanSword } from "./HumanSword";
+import { HumanSwordTiming } from "./HumanSwordTiming";
 
 /*
  * The guards of blade work: the blade taken from where the hand holds it to a
@@ -40,10 +30,12 @@ import { HumanSword } from "./HumanSword";
  * blade. The guard takes at least 0.5 s to set (provisional) and is held
  * `seconds`, 1 s by default
  * (`IAutoMovieMotionHumanSwordGuard.IParams.seconds`). The action ends in the
- * guard: what follows is entered from it. The held hand and its digits lie in
- * the trunk's colliders no deeper than the skin an arm course admits of the
- * arm it leaves from: the hilt stands forward of its row as far as a deep
- * trunk needs, and a guard no step clears is refused on `guard`.
+ * guard: what follows is entered from it. The arm is laid from its entry hold
+ * to the guard as one admitted course (`StrikingBlade.coursed`), and the guard
+ * admits its hilt stood forward of the row as far as the arm reaches. The arm
+ * planner chooses how far, the nearest the row whose course it admits, so a
+ * deep trunk gets the hilt before it, and a guard no stand admits is refused
+ * as its course is.
  */
 export namespace HumanSwordGuard {
   /*
@@ -119,16 +111,46 @@ export namespace HumanSwordGuard {
           up: 0,
           forward: 1,
         });
-        function lay(advance: number): IAutoMovieMotionHumanActionPlan {
-          const pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-            StrikingHeld.hand(
-              s.tool,
-              s.tool.length,
-              AutoMovieEngineVector3.addScaled(hilt, forward, advance),
-              s.world(row.point),
-              s.world(row.edge),
-            );
-          return StrikingBlade.plan(context, {
+        // The guard's pose with the hilt stood `advance` forward of its row.
+        function posed(
+          advance: number,
+        ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+          return StrikingHeld.hand(
+            s.tool,
+            s.tool.length,
+            AutoMovieEngineVector3.addScaled(hilt, forward, advance),
+            s.world(row.point),
+            s.world(row.edge),
+          );
+        }
+        const pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame = posed(0);
+        // The row places the hilt in arm lengths from the shoulder, which
+        // knows nothing of the trunk's girth: on a deep trunk its fist lies in
+        // the belly. The hilt keeps its row, and the guard admits it stood
+        // forward of it, from the row itself as far as the arm reaches: the
+        // far root of |hilt + forward d - shoulder| = arm. The arm planner
+        // chooses how far, the nearest the row it admits (the stroke's
+        // `family`).
+        const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          hilt,
+          s.shoulder,
+        );
+        const along: number = AutoMovieEngineVector3.dot(from, forward);
+        const reach: number =
+          -along +
+          Math.sqrt(
+            along * along -
+              AutoMovieEngineVector3.dot(from, from) +
+              s.arm * s.arm,
+          );
+        const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+          HumanSword.held(context, s.tool.side);
+        // The arm sets from its entry hold to the guard over its own travel
+        // there, the hand's or the elbow's, as one admitted course
+        // (`StrikingBlade.coursed`).
+        return StrikingBlade.coursed(
+          context,
+          {
             tool: s.tool,
             clock: motionManner.time(
               motionClock.phrase({
@@ -140,91 +162,42 @@ export namespace HumanSwordGuard {
               motionManner(context, context.params.manner),
             ),
             path: (): IAutoMovieMotionHumanStrikingHeld.IHandFrame => pose,
+            family: {
+              key: `swordGuard:${s.tool.side}`,
+              axes: [
+                {
+                  from: 0,
+                  to: reach,
+                  resolution: HumanArmTrajectoryTerms.TOLERANCE / 1000,
+                  unit: "m",
+                },
+              ],
+              path: (values: readonly number[]) => {
+                const stood: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+                  posed(values[0]!);
+                return (): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
+                  stood;
+              },
+            },
             back: s.tool.length,
             support: s.support,
             advance: "none",
             line: forward,
             stay: true,
             stop: 1,
-          });
-        }
-        // The row places the hilt in arm lengths from the shoulder, which
-        // knows nothing of the trunk's girth: on a deep trunk its fist lies in
-        // the belly, and the action that follows the guard is entered from
-        // there. The hilt keeps its row and stands forward of it until the
-        // held hand lies no deeper in the trunk than the skin the next
-        // action's arm course admits of the arm it leaves from
-        // (`HumanArmTrajectoryTerms.DEPTH`), by at most `CLEARING` steps of
-        // the depth past that.
-        let advance: number = 0;
-        for (let step: number = 0; step <= CLEARING; ++step) {
-          const plan: IAutoMovieMotionHumanActionPlan = lay(advance);
-          const past: number =
-            inside(context.body, plan.posture(plan.duration), s.tool.side) -
-            HumanArmTrajectoryTerms.DEPTH;
-          if (past <= 0) return plan;
-          advance += past;
-        }
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "reach",
-          axis: "guard",
-          value: context.params.guard ?? "middle",
-          feasible: null,
-          reason: `the ${s.tool.side} hand cannot hold the guard clear of the trunk`,
-          fix: "take another guard, or a body whose arm holds this one before the trunk",
-        });
+          },
+          HumanSwordTiming.setting(
+            context,
+            s.tool,
+            entered,
+            pose,
+            pose,
+            context.entry.posture,
+          ),
+        );
       },
     };
-
-  /*
-   * The most steps the hilt stands forward to clear the trunk.
-   */
-  export const CLEARING: number = 8;
 }
-
-/*
- * How deep the held hand and its digits lie in the trunk's colliders, metres;
- * none or negative where they are clear.
- */
-function inside(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  side: AutoMovieHumanSide,
-): number {
-  const parts: readonly HumanColliderPlacement.IPlaced[] =
-    HumanColliderPlacement(
-      body,
-      poseBones(body, resolveHumanPosture(body, posture)),
-    );
-  const trunk: readonly HumanColliderPlacement.IPlaced[] = parts.filter(
-    (part: HumanColliderPlacement.IPlaced): boolean =>
-      HumanArmObstacleBones.TRUNK.has(part.bone),
-  );
-  let depth: number = -Infinity;
-  for (const part of parts) {
-    if (!part.bone.startsWith(side) || !ARM.test(part.bone)) continue;
-    for (const shape of part.shapes)
-      for (const other of trunk)
-        for (const solid of other.shapes)
-          depth = Math.max(
-            depth,
-            -AutoMovieEnginePhysics.physicalShapePairDistance(
-              part.pose,
-              shape,
-              other.pose,
-              solid,
-            ),
-          );
-  }
-  return depth;
-}
-
-/*
- * The held hand's segments: the hand and its digits. The forearm runs from an
- * elbow kept by the side, where it lies on the trunk within the skin the arm's
- * course admits, and no stand of the hilt moves it off.
- */
-const ARM: RegExp = /Hand|Thumb|Index|Middle|Ring|Little/;
 
 /*
  * The record of `IGUARDSEntryItem`'s site.

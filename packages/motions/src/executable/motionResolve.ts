@@ -38,6 +38,7 @@ function main(): void {
         body: AutoMovieMotionHumanBody.create(
           man.body.skeleton,
           man.body.profile,
+          man.body.anthropometry,
         ),
       })),
     ),

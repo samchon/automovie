@@ -122,6 +122,26 @@ It is the transition curve G12 asks for (#4329); an author eases a join explicit
 
 The signed end curvature, one over metres.
 
+# src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.IClothoid.easement
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+How the curvature runs along the leg, linear when absent.
+
+# src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.Easement
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The JSDoc gives each shape's curvature as a function of the easement's share, where its rate steps or stays continuous, and the sources.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A closed union of two literals names the two cited transition curves; both run between the same end curvatures over the same length, so nothing else varies with the choice.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The clothoid is the existing default; Bloss is the one shape whose curvature rate is continuous, which a two-wheeler's countersteer needs (G12 follow-up, ruled by the supervisor and A4).
+
 # src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.IClothoid.kind
 
 ## @evidence contracts/development/common.md#meaningful-documentation
@@ -146,7 +166,7 @@ Speeds, rates, marks and pauses are admitted together by `AutoMovieEngineMotionC
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-Every field is the archetype course's except `transition`, which eases curvature steps without making the author split legs.
+Every field is the archetype course's except `transition`, which eases curvature steps without making the author split legs, `easement`, which chooses the curve those easements follow, and `jerk`, which caps the speed profile's jerk so pedals, suspension and lean read a continuous acceleration.
 
 # src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.ICourse.acceleration
 
@@ -172,11 +192,23 @@ The positive cruising speed, metres per second.
 
 The positive braking, required only where the course slows.
 
+# src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.ICourse.easement
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The curve the inserted transitions follow, clothoid when absent so older courses plan the same.
+
 # src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.ICourse.endSpeed
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The end speed of a course without marks, 0 when absent.
+
+# src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.ICourse.jerk
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The positive jerk cap, the window it sets, its effect on arrival, the source of the filter and the three conditions the planner refuses.
 
 # src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.ICourse.kind
 
@@ -318,7 +350,7 @@ The JSDoc names the state at a second and each field's unit, sign convention and
 
 ## @evidence contracts/development/design.md#principled-representation
 
-Every field is a function of the second alone; `curvatureRate` and `acceleration` are analytic on legs and from the cubic's derivatives on a timed course.
+Every field is a function of the second alone; `acceleration`, `jerk`, `curvatureRate` and `curvatureSecond` are analytic on legs and from the cubic's derivatives on a timed course, so a reader such as a lean's roll acceleration differentiates the curvature in time in closed form.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
@@ -340,7 +372,13 @@ Signed curvature seen from above, left of travel positive.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The curvature's rate per metre of distance.
+The curvature's rate per metre of distance, continuous on a Bloss easement.
+
+# src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.IState.curvatureSecond
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The curvature rate's own rate per metre of distance, linear on a Bloss easement, with the time derivative it gives.
 
 # src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.IState.distance
 
@@ -353,6 +391,12 @@ Distance travelled along the path, metres.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 Rise over run, positive climbing along travel.
+
+# src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.IState.jerk
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The rate of acceleration, `Δa / τ` on a jerk cap's ramps, 0 elsewhere on legs and outside the course.
 
 # src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.IState.placement
 
@@ -508,11 +552,11 @@ The speed there, metres per second.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The JSDoc names a clothoid stretch and the fastest its curvature turns.
+The JSDoc names an easement, clothoid or Bloss, and the fastest its curvature turns.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-Its curvature rate is constant along it, so rate times fastest speed bounds the curvature's rate in time over the stretch.
+Its curvature rate is the greatest along it, constant on a clothoid and at the middle of a Bloss easement, so rate times fastest speed bounds the curvature's rate in time over the stretch.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
@@ -522,7 +566,7 @@ A steering-rate admission reads exactly these numbers to refuse or to name the l
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The signed curvature rate along the path, one over metres squared.
+The greatest signed curvature rate along the path, one over metres squared.
 
 # src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.IEasement.fastest
 
@@ -616,7 +660,7 @@ The film second the course ends.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The clothoid stretches in path order.
+The easements in path order.
 
 # src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.IPlan.instants
 
@@ -634,7 +678,7 @@ The literal telling a plan from a course.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Strictly increasing seconds between which the state is smooth, from start to end.
+Strictly increasing seconds between which the state is smooth, from start to end, shifted copies included under a jerk cap.
 
 # src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.IPlan.legSpans
 
@@ -658,7 +702,7 @@ The greatest speed, metres per second.
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The speed profile of a course of legs, null for a timed course.
+The speed profile of a course of legs, null for a timed or jerk-capped course.
 
 # src/motion/IAutoMovieMotionCourse.ts#IAutoMovieMotionCourse.IPlan.steps
 

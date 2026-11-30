@@ -1,7 +1,7 @@
 import { AutoMovieMotionHumanSupport } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareSupportLiftCourse } from "../../../../../packages/motions/src/actions/internal/prepareSupportLiftCourse";
+import { prepareSupportLiftCourse } from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftCourse";
 import { nclose } from "../../internal/nclose";
 
 namespace part_prepare_support_lift_course {

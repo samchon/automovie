@@ -202,6 +202,9 @@ export namespace look {
           target,
           recruit,
           track: "live",
+          // A cued shift leads with the eyes; an uncued, willed one starts
+          // every part together.
+          ...(context.params.cue === undefined ? {} : { cue: context.params.cue }),
           from: "turn",
           to: "end",
           fall: 0,

@@ -90,8 +90,8 @@ export namespace IAutoMovieMotionHumanPlaced {
      *
      * The place's `forward` becomes the preferred turn only. The arm planner
      * turns the hand about the normal through the contact as far as the arm
-     * needs, the whole way round. It holds the facing and the contact point to
-     * the planner's tolerance, as without the flag. With {@link sphere}, the
+     * needs, the whole way round. It holds the facing and the contact point
+     * exactly, to the planner's tolerance. With {@link sphere}, the
      * hand spins as a palm on a ball (`IAutoMovieMotionContactFreedom.ISphere`).
      * Without it, it spins as a face on a plane
      * (`IAutoMovieMotionContactFreedom.ISlab`, unbounded). A place that names
@@ -100,8 +100,9 @@ export namespace IAutoMovieMotionHumanPlaced {
      * Use it only where any turn of the fingers reads as natural. To limit
      * the spin to a range (a phone's screen against the ear), or to hold a
      * grip that may roll on a bar, declare
-     * `IAutoMovieHumanLimbGoal.freedom` on a goal of your own instead. The
-     * whole hand frame is held when absent.
+     * `IAutoMovieHumanLimbGoal.freedom` on a goal of your own instead. When
+     * absent, the place's attitude is weighed against the arm's comfort rather
+     * than held exactly.
      *
      * Variation: the spin is planned, not drawn from the seed. Skill and
      * seed change it only through the place they move.

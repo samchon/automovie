@@ -12,82 +12,93 @@ const {
   sheathe,
 }: typeof SceneBuild = SceneBuild;
 
-/** The range-counter shooter's mark downrange: a point at chest height ten metres ahead, world. */
+/** The range shooter's mark downrange: chest height at 7 yards (6.4 m), world. */
 const DOWNRANGE: SceneBuild.PointTarget = {
   kind: "point",
-  at: { x: 0, y: 1.4, z: 10 },
+  at: { x: 0, y: 1.4, z: 6.4 },
   frame: "world",
 };
 
-/** The combat scenes of the lexicon's blade, sword, melee and firearm-handling rows: two drills and a handgun drawn, reloaded and put back. */
+/**
+ * Seitei Iai form 5, Kesa-giri, as one practitioner performs it (ZNKR; AKBAN;
+ * AUSKF judging points): the walk in, the drawing cut rising from the
+ * opponent's right side (nukitsuke as gyaku-kesa), the two-handed kesa cut down
+ * from the left shoulder (kirioroshi), the step back into hasso, and the
+ * sheathing (noto), then back to the start and the bow.
+ *
+ * @param subject The practitioner.
+ * @param body The body.
+ * @param x The floor mark across the line.
+ * @param sword The katana's id.
+ * @param saya The scabbard's id.
+ * @returns The practitioner.
+ */
+function kesaGiri(
+  subject: string,
+  body: string,
+  x: number,
+  sword: string,
+  saya: string,
+): SceneBuild.Performer {
+  return person(subject, body, x, 0, 0, [
+    act("stand", { hold: 1 }),
+    act("step", { direction: "forward", steps: 2, length: 0.4 }),
+    ...drawn(sword, saya),
+    act("draw", { blade: sword }),
+    act("swordCut", { blade: sword, hands: 2, from: "aboveForehand" }),
+    act("retreat", { length: 0.3 }),
+    act("vomTag", { blade: sword, hands: 2, duration: 1 }),
+    sheathe(sword, saya),
+    act("step", { direction: "back", steps: 2, length: 0.4 }),
+    act("gesture", { kind: "bow" }),
+  ]);
+}
+
+/**
+ * The combat scenes of the lexicon's blade and firearm-handling rows: an iaido
+ * form, a knife drill, and a handgun shot and reloaded off the range counter.
+ */
 export const SCENES_BLADES: readonly IScene[] = [
   scene(
     {
       id: "sword-drill",
-      title: "Sword drill",
+      title: "Iaido: Kesa-giri",
       summary:
-        "Two fencers draw arming swords from their scabbards, drill cuts, thrusts and guards side by side, and sheathe them.",
+        "Two iaidoka perform Seitei Iai form 5 side by side: the drawing cut rising diagonally, the two-handed kesa cut down, the step back into hasso, and the katana sheathed again.",
       setting: "combat",
-      roles: { ari: "fencer", ben: "fencer" },
+      roles: { ari: "iaidoka", ben: "iaidoka" },
       needs: [],
+
+      // A katana's curve takes its point off the straight slide a sheath
+      // accepts today; the draw and the noto wait on an arc-following slide.
+      refusedUntil: 4329,
     },
     "sword-drill",
     [
-      person("ari", "m1", -0.8, 0, 0, [
-        ...drawn("swordA", "scabbardA"),
-        act("draw", { blade: "swordA" }),
-        act("cut", { blade: "swordA" }),
-        act("slash", { blade: "swordA" }),
-        act("thrust", { blade: "swordA" }),
-        act("stab", { blade: "swordA" }),
-        act("backslash", { blade: "swordA" }),
-        act("traverse"),
-        act("vomTag", { blade: "swordA", duration: 0.6 }),
-        act("cut", { blade: "swordA" }),
-        act("backslash", { blade: "swordA" }),
-        act("retreat"),
-        act("alber", { blade: "swordA", duration: 0.6 }),
-        sheathe("swordA", "scabbardA"),
-      ]),
-      person("ben", "f1", 0.8, 0, 0, [
-        ...drawn("swordB", "scabbardB"),
-        act("swordGuard", { blade: "swordB" }),
-        act("beat", { blade: "swordB" }),
-        act("disengage", { blade: "swordB" }),
-        act("swordCut", { blade: "swordB" }),
-        act("swordParry", { blade: "swordB" }),
-        act("swordThrust", { blade: "swordB" }),
-        act("retreat"),
-        act("vomTag", { blade: "swordB", duration: 0.6 }),
-        act("cut", { blade: "swordB" }),
-        act("advance"),
-        act("parry", { blade: "swordB" }),
-        act("disengage", { blade: "swordB" }),
-        act("slash", { blade: "swordB" }),
-        act("retreat"),
-        act("alber", { blade: "swordB", duration: 0.6 }),
-        sheathe("swordB", "scabbardB"),
-      ]),
+      kesaGiri("ari", "m1", -0.8, "swordA", "scabbardA"),
+      kesaGiri("ben", "f1", 0.8, "swordB", "scabbardB"),
     ],
     [
-      carrier("scabbardA", "scabbard", "knight", "ari", "right", 15),
-      seated("swordA", "armingSword", "scabbardA", "knight"),
-      carrier("scabbardB", "scabbard", "poitiers", "ben", "right", 15),
-      seated("swordB", "armingSword", "scabbardB", "poitiers"),
+      carrier("scabbardA", "scabbard", "katana", "ari", "left", 15),
+      seated("swordA", "katana", "scabbardA"),
+      carrier("scabbardB", "scabbard", "katana", "ben", "left", 15),
+      seated("swordB", "katana", "scabbardB"),
     ],
   ),
   scene(
     {
       id: "knife-drill",
-      title: "Knife drill",
+      title: "Kali knife drill",
       summary:
-        "Two trainees draw blades from their sheaths, drill slashes and stabs while advancing, traversing and retreating, and sheathe them.",
+        "Two Kali trainees draw and drill the angles of attack in the air, one in forward grip and one in reverse grip: the forehand and backhand slashes as a figure eight and the thrust, stepping in and out on the triangle, and sheathe.",
       setting: "combat",
       roles: { cal: "trainee", dee: "trainee" },
       needs: [],
     },
     "knife-drill",
     [
+      // Angles 1 and 2 (forehand, backhand) and 5 (the thrust), the
+      // Inosanto-lineage numbering (JKD-concepts Eskrima handout).
       person("cal", "m2", -0.8, 0, 0, [
         ...drawn("knife", "sheathC"),
         act("enGarde", { blade: "knife", duration: 0.6 }),
@@ -96,50 +107,32 @@ export const SCENES_BLADES: readonly IScene[] = [
         act("knifeStab", { blade: "knife" }),
         act("advance"),
         act("knifeSlash", { blade: "knife" }),
-        act("knifeStab", { blade: "knife" }),
-        act("traverse"),
         act("knifeBackslash", { blade: "knife" }),
         act("knifeStab", { blade: "knife" }),
         act("retreat"),
         act("knifeSlash", { blade: "knife" }),
         act("knifeBackslash", { blade: "knife" }),
-        act("knifeStab", { blade: "knife" }),
-        act("retreat"),
         act("knifeSlash", { blade: "knife" }),
-        act("knifeStab", { blade: "knife" }),
-        act("advance"),
         act("knifeBackslash", { blade: "knife" }),
-        act("knifeStab", { blade: "knife" }),
-        act("knifeSlash", { blade: "knife" }),
         act("enGarde", { blade: "knife", duration: 1 }),
         sheathe("knife", "sheathC"),
       ]),
       person("dee", "f2", 0.8, 0, 0, [
         ...drawn("dagger", "sheathD", "reverseGrip"),
+        act("enGarde", { blade: "dagger", duration: 0.6 }),
+        act("knifeSlash", { blade: "dagger" }),
+        act("knifeBackslash", { blade: "dagger" }),
         act("stabOverhand", { blade: "dagger" }),
-        act("clubStrike", { hand: "left" }),
         act("advance"),
-        act("stabOverhand", { blade: "dagger" }),
-        act("clubStrike", { hand: "left" }),
-        act("stabOverhand", { blade: "dagger" }),
-        act("traverse"),
-        act("clubStrike", { hand: "left" }),
-        act("stabOverhand", { blade: "dagger" }),
-        act("clubStrike", { hand: "left" }),
-        act("retreat"),
-        act("stabOverhand", { blade: "dagger" }),
-        act("clubStrike", { hand: "left" }),
+        act("knifeSlash", { blade: "dagger" }),
+        act("knifeBackslash", { blade: "dagger" }),
         act("stabOverhand", { blade: "dagger" }),
         act("retreat"),
-        act("stabOverhand", { blade: "dagger" }),
-        act("clubStrike", { hand: "left" }),
-        act("advance"),
-        act("stabOverhand", { blade: "dagger" }),
-        act("clubStrike", { hand: "left" }),
-        act("stabOverhand", { blade: "dagger" }),
-        act("clubStrike", { hand: "left" }),
-        act("stabOverhand", { blade: "dagger" }),
-        act("clubSwing", { hand: "left" }),
+        act("knifeSlash", { blade: "dagger" }),
+        act("knifeBackslash", { blade: "dagger" }),
+        act("knifeSlash", { blade: "dagger" }),
+        act("knifeBackslash", { blade: "dagger" }),
+        act("enGarde", { blade: "dagger", duration: 1 }),
         sheathe("dagger", "sheathD"),
       ]),
     ],
@@ -153,31 +146,29 @@ export const SCENES_BLADES: readonly IScene[] = [
   scene(
     {
       id: "range-counter",
-      title: "Range drill",
+      title: "Bill Drill",
       summary:
-        "A shooter takes a handgun from the counter, fires four pairs downrange and lays it down.",
+        "A shooter runs a Bill Drill from a table start: hands up, then the handgun taken off the counter and six shots fired at seven yards with even splits, and the gun laid back down.",
       setting: "combat",
       roles: { eve: "shooter" },
       needs: [],
     },
     "range-counter",
     [
+      // The table start: wrists above the shoulders, the loaded pistol flat
+      // on the table (NROI); six A-zone hits at 7 yards, two seconds par
+      // (Shooting Illustrated).
       person("eve", "m2", 0, 0.12, 0, [
+        act("surrender"),
         act("drawFirearm", { prop: "gun" }),
-        act("lowReady", { gun: "gun" }),
         act("takeAim", { gun: "gun", target: DOWNRANGE }),
         act("recoil", { gun: "gun" }),
         act("recoil", { gun: "gun" }),
-        act("highReady", { gun: "gun", hold: 1 }),
-        act("takeAim", { gun: "gun", target: DOWNRANGE }),
         act("recoil", { gun: "gun" }),
         act("recoil", { gun: "gun" }),
         act("recoil", { gun: "gun" }),
         act("recoil", { gun: "gun" }),
         act("lowReady", { gun: "gun" }),
-        act("takeAim", { gun: "gun", target: DOWNRANGE }),
-        act("recoil", { gun: "gun" }),
-        act("recoil", { gun: "gun" }),
         act("holsterFirearm", {
           prop: "gun",
           to: { x: -0.18, y: SceneBuild.COUNTER_TOP, z: 0.42 },
@@ -202,7 +193,7 @@ export const SCENES_BLADES: readonly IScene[] = [
       id: "reload-drill",
       title: "Reload drill",
       summary:
-        "A shooter takes a handgun from the range counter, presses the support palm once to the magazine well and lays the gun back down.",
+        "A shooter fires one round, runs a slide-lock reload at the magazine well and fires one more, then lays the handgun back on the range counter.",
       setting: "combat",
       roles: { fil: "shooter" },
       needs: [],
@@ -212,9 +203,15 @@ export const SCENES_BLADES: readonly IScene[] = [
     [
       person("fil", "m2", 0, 0.12, 0, [
         act("drawFirearm", { prop: "gun" }),
+        act("lowReady", { gun: "gun" }),
+        act("takeAim", { gun: "gun", target: DOWNRANGE }),
+        act("recoil", { gun: "gun" }),
         act("reloadFirearm", {
           target: { kind: "prop", subject: "gun", point: "magazine" },
         }),
+        act("takeAim", { gun: "gun", target: DOWNRANGE }),
+        act("recoil", { gun: "gun" }),
+        act("lowReady", { gun: "gun" }),
         act("holsterFirearm", {
           prop: "gun",
           to: { x: -0.18, y: SceneBuild.COUNTER_TOP, z: 0.42 },

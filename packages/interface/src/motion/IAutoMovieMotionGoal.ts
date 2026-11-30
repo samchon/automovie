@@ -57,7 +57,11 @@ export interface IAutoMovieMotionGoal<Effector> {
    */
   retreat?: number;
 
-  /** What the held contact may move freely; the whole frame held when absent. */
+  /**
+   * What the held contact may move freely (`IAutoMovieHumanLimbGoal.freedom`);
+   * when absent, the contact's rotation is weighed against the limb's comfort
+   * rather than held exactly.
+   */
   freedom?: IAutoMovieMotionContactFreedom;
 
   /**
@@ -88,7 +92,8 @@ export interface IAutoMovieMotionGoal<Effector> {
    * delay. From the contact instant of the window that holds the goal
    * onward, the target is read as it is, so a held contact never lags its
    * site. Seconds, at least 0; the vocabulary's default delay when absent
-   * (for a person, the `partner.reaction` default).
+   * (for a person, the performer's seeded draw of the generic reaction range,
+   * `AutoMovieMotionHumanVariation.reaction`).
    */
   delay?: number;
 }

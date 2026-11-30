@@ -14,7 +14,7 @@ import {
 } from "../../../../../packages/motions/src/terrain/internal/planWallRunFlight";
 import {
   stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
+} from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

@@ -218,6 +218,44 @@ The comment names the share and its source.
 
 The comment names the measure, its range and its source.
 
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IMechanisms.reaction
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the interval it measures, its unit, that it holds one band per sense, and the default.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IReactions
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what each band is and what its scatter and style mean for a reaction.
+
+## @evidence contracts/development/design.md#principled-representation
+
+Reaction time differs by the sense a stimulus reaches, so the bands are keyed by the three senses an action waits on.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Each band is the common range record, optional so that a discipline replaces only the ones it measured.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IReactions.seen
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the sense and gives two examples.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IReactions.heard
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the sense and gives three examples.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IReactions.touch
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names the sense and gives two examples.
+
 # src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IDiscipline.faults
 
 ## @evidence contracts/development/common.md#meaningful-documentation
@@ -302,7 +340,7 @@ The comment states how a quantity is read: the range at the skill, the style and
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The range and an optional skill are the whole input; the performer and the draws come from the context.
+The range, an optional skill and an optional repeat index are the whole input; the performer and the draws come from the context.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
@@ -319,6 +357,12 @@ The comment names it as the declared range.
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 The comment states the default, the performer's skill.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IQuantity.repeat
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states the index's domain, that each repeat takes its own instance draw while the style draw stays, and the default.
 
 # src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IQuantified
 
@@ -755,6 +799,76 @@ The comment gives the unit and what starts then.
 The comment gives the unit and what the gaze does.
 
 # src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IAnticipated.uses
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names them as the report entries.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IReaction
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names it as what a reaction time is read for.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The stimulus's sense selects the band, its name and the repeat select the instance draw, and the discipline and the skill change the band; the performer and the draws come from the context.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Every field is optional: the sense defaults to sight, the stimulus to the band's own key, the repeat to the first reaction, and the discipline and the skill are the overrides the other mechanism readers take. The sense is typed by the bands' own keys, so the two cannot drift apart. The stimulus is the one name owners need to draw apart, since no owner knows another's repeat numbers.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IReaction.stimulus
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what the name is, with examples, that it keys the instance draw and not the style draw, and the default.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IReaction.sense
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states what the sense selects and the default.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IReaction.repeat
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states the index's domain, an example, that each reaction takes its own instance draw while the style holds, and the default.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IReaction.discipline
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states the default.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IReaction.skill
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment states the default.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IReacted
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment names it as a reaction time drawn for a performer and occurrence.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A reaction is one interval in seconds; the report entries carry its basis.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+It carries the seconds and the report, as the other mechanism results do.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IReacted.seconds
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The comment gives the interval's ends, its unit, its sign, its determinism and where anticipation begins.
+
+# src/motion/IAutoMovieMotionHumanVariation.ts#IAutoMovieMotionHumanVariation.IReacted.uses
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 

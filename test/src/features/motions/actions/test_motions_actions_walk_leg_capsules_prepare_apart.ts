@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { walkLegCapsules } from "../../../../../packages/motions/src/actions/internal/walkLegCapsules";
+import { walkLegCapsules } from "../../../../../packages/motions/src/compose/locomotion/walkLegCapsules";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a segment-to-segment distance, metres. */

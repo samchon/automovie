@@ -1,5 +1,8 @@
 import type { AutoMovieArchetypeMaterial } from "../AutoMovieArchetypeMaterial";
 
+/*
+ * The cited sources and the name list behind the physical material catalogue.
+ */
 export namespace AutoMovieArchetypeMaterialData {
   /*
    * The College Physics textbook's table of measured pairs.
@@ -16,32 +19,33 @@ export namespace AutoMovieArchetypeMaterialData {
   /*
    * The admitted names, kept private so callers cannot edit the catalogue.
    */
-  export const KINDS: readonly AutoMovieArchetypeMaterial.Kind[] = Object.freeze([
-    "rubber",
-    "wood",
-    "steel",
-    "leather",
-    "teflon",
-    "sole",
-    "hoof",
-    "ice",
-    "concrete",
-    "asphalt",
-    "stone",
-    "brick",
-    "glass",
-    "ceramic",
-    "plastic",
-    "paper",
-    "fabric",
-    "foam",
-    "skin",
-    "wax",
-    "food",
-    "aluminium",
-    "lead",
-    "iron",
-    "composite",
-    "felt",
-  ]);
+  export const KINDS: readonly AutoMovieArchetypeMaterial.Kind[] =
+    Object.freeze([
+      "rubber",
+      "wood",
+      "steel",
+      "leather",
+      "teflon",
+      "sole",
+      "hoof",
+      "ice",
+      "concrete",
+      "asphalt",
+      "stone",
+      "brick",
+      "glass",
+      "ceramic",
+      "plastic",
+      "paper",
+      "fabric",
+      "foam",
+      "skin",
+      "wax",
+      "food",
+      "aluminium",
+      "lead",
+      "iron",
+      "composite",
+      "felt",
+    ]);
 }

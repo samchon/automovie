@@ -19,7 +19,7 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-import { prepareJumpPosture } from "../../actions/internal/prepareJumpPosture";
+import { prepareJumpPosture } from "../../compose/airborne/prepareJumpPosture";
 import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

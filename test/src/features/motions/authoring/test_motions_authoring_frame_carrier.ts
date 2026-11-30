@@ -14,7 +14,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanTarget } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanTarget";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

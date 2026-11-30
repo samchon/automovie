@@ -3,7 +3,8 @@ import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, counter, object, person, scene }: typeof SceneBuild = SceneBuild;
+const { act, at, counter, object, person, scene }: typeof SceneBuild =
+  SceneBuild;
 
 /**
  * A world point a look goes to.
@@ -24,143 +25,156 @@ function point(x: number, y: number, z: number): SceneBuild.PointTarget {
 /** The floor below the counter's edge where the right hand's mug lands. */
 const FLOOR_RIGHT: SceneBuild.PointTarget = point(-0.2, 0, 0.3);
 
-/** The floor below the counter's edge where the left hand's mug lands. */
+/** The floor below the counter's edge where the second mug lands. */
 const FLOOR_LEFT: SceneBuild.PointTarget = point(0.2, 0, 0.3);
 
-/** A support stance on both feet. */
-const FEET: IAutoMovieMotionHumanSupport.IStance = {
-  contacts: [
-    { part: "leftFoot", kind: "bear" },
-    { part: "rightFoot", kind: "bear" },
-  ],
-};
-
-/** A support stance on both feet and both palms. */
-const FEET_AND_HANDS: IAutoMovieMotionHumanSupport.IStance = {
-  contacts: [
-    { part: "leftFoot", kind: "bear" },
-    { part: "rightFoot", kind: "bear" },
-    { part: "leftHand", kind: "bear" },
-    { part: "rightHand", kind: "bear" },
-  ],
+/** The chair's seat, where the hands bear and the seat comes to rest. */
+const CHAIR_SEAT: SceneBuild.PropTarget = {
+  kind: "prop",
+  subject: "chair",
+  point: "seat",
 };
 
 /**
- * The balance test's push instants, film seconds: each impulse lands as a
- * perturbation starts, so every take reads the same push.
+ * Both hands bearing on the chair's seat.
+ *
+ * @param step Whether the hands are set down there anew.
+ * @returns The two contacts.
  */
-const PUSHES: readonly [number, number, number] = [0.5, 6.5, 10.6];
+function handsOnSeat(step: boolean): IAutoMovieMotionHumanSupport.IContact[] {
+  return (["leftHand", "rightHand"] as const).map(
+    (part): IAutoMovieMotionHumanSupport.IContact => ({
+      part,
+      kind: "bear",
+      target: CHAIR_SEAT,
+      ...(step ? { step } : {}),
+    }),
+  );
+}
 
 /**
- * Contact and force examples: bearing on the floor, pressing a fixed load,
- * releasing a held prop and absorbing an authored impulse. Every record goes
+ * The pull test's pull instants, film seconds: a small demonstration pull, then
+ * the test pull, each an impulse landing as the examiner's hands close on the
+ * shoulders.
+ */
+const PULLS: readonly [number, number] = [3.6, 7.2];
+
+/**
+ * Contact and force studies: getting up from the floor by a chair, a sled push,
+ * a prop slipping from the hand and the clinical pull test. Every record goes
  * through the same public chain and take worker as the gallery's other scenes.
  */
 export const SCENES_INTERACTION: readonly IScene[] = [
   scene(
     {
-      id: "hands-down-and-up",
-      title: "Hands down and up",
+      id: "up-from-the-floor",
+      title: "Up from the floor",
       summary:
-        "An athlete goes down onto both palms, one palm, then hands and knees, standing each time.",
-      setting: "gym",
-      roles: { ath: "athlete" },
+        "Someone on the floor after a fall gets onto hands and knees, puts both hands on a chair, brings one foot forward and pushes up onto the seat.",
+      setting: "everyday",
+      roles: { ath: "person who fell" },
       needs: [],
       view: "side",
     },
-    "hands-down-and-up",
+    "up-from-the-floor",
     [
+      // NHS falls advice: check for injury, then crawl to a sturdy object
+      // and use it to get up (Age UK; Washington DSHS "safely get up").
       person("ath", "m1", 0, 0, 0, [
-        act("support", { stances: [FEET, FEET_AND_HANDS, FEET] }),
-        act("gesture", { kind: "rubHands" }),
+        act("lieDown", { kind: "supine", hold: 2.5 }),
         act("support", {
           stances: [
-            FEET,
+            // Up from lying to sitting with the knees bent, the hands behind:
+            // the knees cannot reach the floor under the hips from lying.
             {
               contacts: [
-                { part: "leftFoot", kind: "bear" },
-                { part: "rightFoot", kind: "bear" },
-                { part: "rightHand", kind: "bear" },
+                { part: "seat", kind: "bear" },
+                { part: "leftFoot", kind: "bear", step: true },
+                { part: "rightFoot", kind: "bear", step: true },
+                { part: "leftHand", kind: "bear", step: true },
+                { part: "rightHand", kind: "bear", step: true },
               ],
+              seconds: 1.5,
             },
-            FEET,
-          ],
-        }),
-        act("neckRoll", { count: 1 }),
-        act("support", {
-          stances: [
-            FEET,
+            {
+              contacts: [
+                { part: "leftKnee", kind: "bear", step: true },
+                { part: "rightKnee", kind: "bear", step: true },
+                { part: "leftHand", kind: "bear", step: true },
+                { part: "rightHand", kind: "bear", step: true },
+              ],
+              seconds: 2,
+            },
             {
               contacts: [
                 { part: "leftKnee", kind: "bear" },
                 { part: "rightKnee", kind: "bear" },
-                { part: "leftHand", kind: "bear" },
-                { part: "rightHand", kind: "bear" },
+                ...handsOnSeat(true),
               ],
+              seconds: 1.5,
             },
-            FEET,
+            {
+              contacts: [
+                { part: "rightKnee", kind: "bear" },
+                { part: "leftFoot", kind: "bear", step: true },
+                ...handsOnSeat(false),
+              ],
+              seconds: 1.5,
+            },
+            {
+              contacts: [
+                { part: "seat", kind: "bear", target: CHAIR_SEAT },
+                { part: "leftFoot", kind: "bear" },
+                { part: "rightFoot", kind: "bear", step: true },
+              ],
+              seconds: 2,
+            },
           ],
         }),
-        act("gesture", { kind: "nod" }),
       ]),
+    ],
+    [
+      {
+        ...object("chair", "createSeat", "dining", 0, 0.95, 180),
+        fixed: true,
+      },
     ],
   ),
   scene(
     {
-      id: "stuck-sled",
-      title: "A sled that will not move",
+      id: "sled-push",
+      title: "Sled push",
       summary:
-        "An athlete pushes a sled harder and harder, then pulls it, but it never moves.",
+        "An athlete leans into a loaded sled's low handles and drives it eight metres with short, powerful steps, then stands with hands on hips.",
       setting: "gym",
       roles: { ath: "athlete" },
       needs: [],
       view: "side",
     },
-    "stuck-sled",
+    "sled-push",
     [
+      // A heavy push leans the body toward 45° from the floor, head to heel
+      // in line, with short steps (Rep Fitness; PureGym).
       person("ath", "m1", 0, 0, 0, [
-        act("pushPull", {
-          prop: "sled",
-          way: "push",
-          left: "left",
-          right: "right",
-          load: "light",
-          moves: false,
-          duration: 2,
-        }),
-        act("neckRoll", { count: 1 }),
         act("pushPull", {
           prop: "sled",
           way: "push",
           left: "left",
           right: "right",
           load: "heavy",
-          moves: false,
-          duration: 2,
+          to: { x: 0, y: 0, z: 8.35 },
         }),
-        act("gesture", { kind: "shakeHead" }),
-        act("pushPull", {
-          prop: "sled",
-          way: "pull",
-          left: "left",
-          right: "right",
-          load: "moderate",
-          moves: false,
-          duration: 2,
-        }),
-        act("handsOnHips", { hold: 1.6 }),
-        act("look", { target: point(0, 0.5, 0.35), duration: 1.6 }),
-        act("gesture", { kind: "shrug" }),
+        act("handsOnHips", { hold: 2 }),
       ]),
     ],
-    [{ ...object("sled", "createSled", undefined, 0, 0.35), fixed: true }],
+    [object("sled", "createSled", undefined, 0, 0.35)],
   ),
   scene(
     {
       id: "letting-go",
-      title: "Letting go",
+      title: "Butterfingers",
       summary:
-        "A guest drops one mug, shrugs, drops a second and covers her face.",
+        "A guest's mug slips from her hand and she flinches; she takes the second one carefully, it slips too, and she covers her face.",
       setting: "everyday",
       roles: { gst: "guest" },
       needs: [],
@@ -172,20 +186,26 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         act(
           "stand",
           { hold: 1 },
-          { over: [act("release", { prop: "mug", hand: "right" })] },
+          {
+            anchor: "mug-slip",
+            over: [act("release", { prop: "mug", hand: "right" })],
+          },
+        ),
+        // A mug falls the counter's 0.91 m in sqrt(2h/g) = 0.43 s.
+        act(
+          "startle",
+          {},
+          { sync: { of: "mug-slip", event: "start", offset: 0.5 } },
         ),
         act("look", { target: FLOOR_RIGHT, duration: 1.2 }),
-        act("dontKnow"),
         act("pickUp", { prop: "mug2", handle: "handle", hand: "left" }),
         act(
           "stand",
           { hold: 1 },
           { over: [act("release", { prop: "mug2", hand: "left" })] },
         ),
-        act("look", { target: FLOOR_LEFT, duration: 1.2 }),
+        act("look", { target: FLOOR_LEFT, duration: 1 }),
         act("facepalm"),
-        act("crouch", { hold: 1 }),
-        act("stand", { hold: 0.5 }),
       ]),
     ],
     [
@@ -203,45 +223,62 @@ export const SCENES_INTERACTION: readonly IScene[] = [
   ),
   scene(
     {
-      id: "balance-impulse",
-      title: "Three pushes",
+      id: "pull-test",
+      title: "The pull test",
       summary:
-        "A participant takes pushes from behind, the side and the front, and steps back to his mark.",
+        "An examiner behind a participant gives a small demonstration pull at the shoulders, then a brisk test pull, and the participant recovers with a step back.",
       setting: "gym",
-      roles: { bal: "participant" },
+      roles: { ex: "examiner", par: "participant" },
       needs: [],
       view: "side",
+      bodySwap: false,
     },
-    "balance-impulse",
+    "pull-test",
     [
-      person("bal", "m1", 0, 0, 0, [
-        act("stand", { hold: 0.5 }, { anchor: "bi-start" }),
-        act("perturb"),
-        act("look", {
-          target: point(0, 1.5, -1.5),
-          cue: "signal",
-          duration: 1.2,
-        }),
-        act("gesture", { kind: "squareShoulders" }),
-        act("stand", { hold: 3 }),
+      // MDS-UPDRS 3.12: the participant stands erect, eyes open, feet
+      // comfortably apart; the examiner stands behind and pulls briskly at
+      // the shoulders, enough to need a step.
+      person("par", "m1", 0, 0, 0, [
+        act("stand", { hold: 0.5 }, { anchor: "pt-start" }),
         act(
           "perturb",
           {},
-          { sync: { of: "bi-start", event: "start", offset: PUSHES[1] } },
+          { sync: { of: "pt-start", event: "start", offset: PULLS[0] } },
         ),
-        act("look", {
-          target: point(1.5, 1.5, 0),
-          cue: "signal",
-          duration: 1.4,
-        }),
-        act("stand", { hold: 3 }),
         act(
           "perturb",
           {},
-          { sync: { of: "bi-start", event: "start", offset: PUSHES[2] } },
+          { sync: { of: "pt-start", event: "start", offset: PULLS[1] } },
         ),
         act("step", { direction: "forward", steps: 1 }),
-        act("gesture", { kind: "nod" }),
+      ]),
+      // Far enough back that the forearms clear the participant's back as the
+      // hands reach the shoulders.
+      person("ex", "f1", 0, -0.62, 0, [
+        act("gesture", { kind: "palmsUp" }),
+        act(
+          "touch",
+          {
+            target: at("par", "shoulderLeft"),
+            other: at("par", "shoulderRight"),
+            kind: "hold",
+            effector: "palm",
+            hold: 0.3,
+          },
+          { sync: { of: "pt-start", event: "start", offset: PULLS[0] - 0.4 } },
+        ),
+        act(
+          "touch",
+          {
+            target: at("par", "shoulderLeft"),
+            other: at("par", "shoulderRight"),
+            kind: "hold",
+            effector: "palm",
+            hold: 0.3,
+          },
+          { sync: { of: "pt-start", event: "start", offset: PULLS[1] - 0.4 } },
+        ),
+        act("step", { direction: "back", steps: 1 }),
       ]),
     ],
     [],
@@ -249,23 +286,16 @@ export const SCENES_INTERACTION: readonly IScene[] = [
     [
       {
         kind: "impulse",
-        subject: "bal",
-        at: { type: "region", region: "sternum" },
-        seconds: PUSHES[0],
-        impulse: { x: 0, y: 0, z: 3 },
+        subject: "par",
+        at: { type: "region", region: "upperBack" },
+        seconds: PULLS[0],
+        impulse: { x: 0, y: 0, z: -6 },
       },
       {
         kind: "impulse",
-        subject: "bal",
-        at: { type: "region", region: "sternum" },
-        seconds: PUSHES[1],
-        impulse: { x: -6, y: 0, z: 0 },
-      },
-      {
-        kind: "impulse",
-        subject: "bal",
-        at: { type: "region", region: "sternum" },
-        seconds: PUSHES[2],
+        subject: "par",
+        at: { type: "region", region: "upperBack" },
+        seconds: PULLS[1],
         impulse: { x: 0, y: 0, z: -24 },
       },
     ],

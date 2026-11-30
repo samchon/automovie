@@ -73,12 +73,41 @@ export namespace IAutoMovieMotionHumanBalance {
     centre: IAutoMovieVector3;
     /** The extrapolated centre `x + v / omega`, world metres. */
     extrapolated: IAutoMovieVector3;
-    /** The pendulum's eigenfrequency `sqrt(g / l)`, radians per second, for the leg length `l`. */
+    /**
+     * The linear inverted pendulum's eigenfrequency `sqrt(g / l)`, radians per
+     * second, where `l` is the centre's height above the mean height of the
+     * bearing soles (Kajita et al. 2001).
+     */
     omega: number;
   }
 
+  /** A posture whose balance is measured (`AutoMovieMotionHumanBalance.measure`). */
+  export interface IMeasure {
+    /** The posture, world metres. */
+    posture: IAutoMovieMotionHumanPosture;
+    /** The centre of mass's velocity, world metres per second; at rest when absent. */
+    velocity?: IAutoMovieVector3;
+  }
+
+  /** A posture's balance in one reading. */
+  export interface IMeasured extends ICentred {
+    /** The bearing soles' convex hull seen from above, world metres. */
+    support: IPolygon;
+    /**
+     * Metres from the extrapolated centre to the support's nearest edge,
+     * positive inside and negative outside: the margin of stability (Hof,
+     * Gazendam and Sinke 2005); the static margin at rest.
+     */
+    margin: number;
+    /**
+     * Metres the centre lies ahead of the support's middle along the
+     * posture's heading, negative behind.
+     */
+    offset: number;
+  }
+
   /**
-   * The extrapolated centre kept inside the support over a window.
+   * The extrapolated centre kept inside the support between two instants.
    *
    * @template Instant The instants the phases name.
    */
@@ -91,6 +120,20 @@ export namespace IAutoMovieMotionHumanBalance {
     from: Instant;
     /** The instant it is last kept. */
     to: Instant;
+    /** Never present: an instant window names no declared window. */
+    window?: never;
+  }
+
+  /**
+   * The centre kept over the support across a law's declared physical window
+   * (`IAutoMovieMotionHumanActionLaw.balance` resolved on the occurrence),
+   * with that window's part, weight and ramps.
+   */
+  export interface IKeepWindow {
+    /** The declared window, action seconds; nothing is kept when null. */
+    window: Window;
+    /** Never present: a declared window names no phases. */
+    phases?: never;
   }
 
   /** A force leaned into. */

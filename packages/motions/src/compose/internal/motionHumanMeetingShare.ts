@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -104,7 +104,9 @@ export function motionHumanMeetingShare(
  * `AutoMovieMotionHumanMeeting.wait`: when this action must wait until for a
  * partner's event, in seconds since this action's start: the event's film
  * second, its share of the partner's plan from the partner's start, plus the
- * reaction delay (`partner.reaction` when absent).
+ * reaction delay (the performer's draw of the generic reaction range,
+ * `AutoMovieMotionHumanVariation.reaction`, when absent, keyed by the
+ * partner's event, so waits on two events draw apart).
  */
 export function motionHumanMeetingWait(
   context: IAutoMovieMotionHumanActionContext,
@@ -112,8 +114,9 @@ export function motionHumanMeetingWait(
 ): number {
   const delay: number =
     props.delay ??
-    AutoMovieMotionHumanDefaults.number(context, { key: "partner.reaction" })
-      .value;
+    AutoMovieMotionHumanVariation.reaction(context, {
+      stimulus: `${props.partner}.${props.event}`,
+    }).seconds;
   let partner: IAutoMovieMotionHumanPlacedAction | undefined;
   try {
     partner = context.action(props.partner);

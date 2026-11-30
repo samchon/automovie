@@ -60,6 +60,7 @@ export namespace FamilyCaseKit {
       body: AutoMovieMotionHumanBody.create(
         man.body.skeleton,
         man.body.profile,
+        man.body.anthropometry,
       ),
     };
   }

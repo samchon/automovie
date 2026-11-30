@@ -16,7 +16,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *
  * Scenarios:
  *
- * 1. Overriding the partner's reaction with 0.4 s returns a part with no
+ * 1. Overriding the hand-over overlap with 0.4 s returns a part with no
  *    writers whose one use is the override, cited and overridden; a later
  *    reading in the same occurrence reads 0.4 s with the same basis.
  * 2. Another occurrence's reading still reads the entry.
@@ -34,16 +34,16 @@ export async function test_motions_authoring_defaults_override(): Promise<void> 
   const citation: string = "test: a slower partner";
   const part: IAutoMovieMotionHumanAuthoring.IPart =
     AutoMovieMotionHumanDefaults.override(context, {
-      overrides: [{ key: "partner.reaction", value: 0.4, citation }],
+      overrides: [{ key: "handover.overlap", value: 0.4, citation }],
     });
   const read: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key: "partner.reaction" });
+    AutoMovieMotionHumanDefaults.value(context, { key: "handover.overlap" });
   TestValidator.predicate(
     "the override's part reports it and a later reading takes it",
     part.primitives.length === 0 &&
       part.modifiers.length === 0 &&
       part.defaults.length === 1 &&
-      part.defaults[0]!.key === "partner.reaction" &&
+      part.defaults[0]!.key === "handover.overlap" &&
       part.defaults[0]!.value === 0.4 &&
       part.defaults[0]!.overridden &&
       read.value === 0.4 &&
@@ -53,8 +53,8 @@ export async function test_motions_authoring_defaults_override(): Promise<void> 
   );
   TestValidator.predicate(
     "another occurrence reads the entry",
-    AutoMovieMotionHumanDefaults.value(other, { key: "partner.reaction" })
-      .value === AutoMovieMotionHumanDefaults.ENTRIES["partner.reaction"].value,
+    AutoMovieMotionHumanDefaults.value(other, { key: "handover.overlap" })
+      .value === AutoMovieMotionHumanDefaults.ENTRIES["handover.overlap"].value,
   );
 
   function refused(

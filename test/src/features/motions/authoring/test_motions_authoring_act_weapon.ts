@@ -115,8 +115,8 @@ export async function test_motions_authoring_act_weapon(): Promise<void> {
       phases,
       base,
       parts: [
-        { ...empty(), primitives: [primitive()], modifiers: [ride] },
-        { ...empty(), weapons },
+        AutoMovieMotionHumanAuthoring.part({ primitives: [primitive()], modifiers: [ride] }),
+        AutoMovieMotionHumanAuthoring.part({ weapons }),
       ],
     });
 
@@ -163,21 +163,6 @@ export async function test_motions_authoring_act_weapon(): Promise<void> {
       doubled?.kind === "affordance" &&
       doubled.axis === "weapons",
   );
-}
-
-/*
- * A part that contributes nothing.
- */
-function empty(): IAutoMovieMotionHumanAuthoring.IPart {
-  return {
-    primitives: [],
-    modifiers: [],
-    events: [],
-    claims: [],
-    defaults: [],
-    leans: [],
-    attachments: [],
-  };
 }
 
 /*

@@ -12,6 +12,7 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmClearing } from "../../posture/internal/HumanArmClearing";
 import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
+import { humanLimbGoalClear } from "../../posture/internal/humanLimbGoalClear";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanArmAngles } from "./AutoMovieMotionHumanArmAngles";
@@ -138,7 +139,9 @@ export namespace AutoMovieMotionHumanArmCarryCourse {
           : AutoMovieMotionHumanArmAngles.angles(planning, side);
       const plan: Arm = planning === solved ? plain : blended(aimed);
       const others: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-        limbs[`${side}Arm`]?.clear ?? [];
+        limbs[`${side}Arm`] === undefined
+          ? []
+          : humanLimbGoalClear.clear(limbs[`${side}Arm`]!);
       const posed: Map<number, IAutoMoviePose> = new Map();
       function pose(share: number): IAutoMoviePose {
         let at: IAutoMoviePose | undefined = posed.get(share);

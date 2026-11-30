@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import {
   admittedSupportPosture
-} from "../../../../../packages/motions/src/actions/internal/admittedSupportPosture";
+} from "../../../../../packages/motions/src/compose/locomotion/admittedSupportPosture";
 import { TestValidator } from "@nestia/e2e";
 
 /**

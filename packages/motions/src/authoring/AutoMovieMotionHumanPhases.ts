@@ -39,14 +39,16 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
  * horse's stride, pedalling); or the second the phase must end at
  * (`IAutoMovieMotionPhases.IAt`: a catch's contact at an intercept).
  *
- * Variation: the performer's skill and the film's seed vary every moving
- * phase's length (Wing and Kristofferson 1973 timing variability; a novice
- * slower, an elite faster than the trained performer the lengths are written
- * for) and never make an aimed or transported phase shorter than its own
- * time. A still, fixed, cycle or pinned phase keeps its length, and the phases
- * before a pinned one absorb their variation. The same seed gives the same
- * phases. Progress between instants, an influence's ramps and a shape's
- * spans are minimum-jerk (Flash and Hogan 1985).
+ * Variation: the performer's skill times an aimed or transported phase by
+ * its own Fitts law (`AutoMovieMotionHumanVariation.accuracy` and
+ * `transport`: a novice slower, an elite faster), and a ranged phase is its
+ * range read at the skill with the performer's style and the instance's
+ * scatter (`AutoMovieMotionHumanVariation.quantity`). The manner then scales
+ * every moving phase, a timed one included, by its tempo and stretches the
+ * holds by its hold factor. A still, fixed, cycle or pinned phase keeps its
+ * length, and the phases before a pinned one absorb their variation. The same
+ * seed gives the same phases. Progress between instants, an influence's ramps
+ * and a shape's spans are minimum-jerk (Flash and Hogan 1985).
  */
 export namespace AutoMovieMotionHumanPhases {
   /**
@@ -118,7 +120,7 @@ export namespace AutoMovieMotionHumanPhases {
             retract: release,
           }),
           modifiers,
-          { holds: ["start", "stroke"], ...spans(lengths, seconds) },
+          { holds: ["start", "stroke"], fixed: anchored(lengths) },
         );
       },
       uses,
@@ -146,8 +148,8 @@ export namespace AutoMovieMotionHumanPhases {
    * Use it for every action that is not a single reach. Each phase's name is
    * an instant at its opening second, `start` opens the first and `end` closes
    * the last, so the instants are the running sum of the lengths; mark a
-   * first phase `event: false` so it does not repeat `start` as an event. The manner varies the moving phases as {@link of} does and
-   * never makes a timed phase shorter than its own time; a `still` or `fixed`
+   * first phase `event: false` so it does not repeat `start` as an event. The
+   * manner scales the moving phases as {@link of} does; a `still` or `fixed`
    * phase keeps its length. A phase with `event: false` is an instant but no
    * event, and each of `names` is one more name for its instant.
    *
@@ -226,13 +228,9 @@ export namespace AutoMovieMotionHumanPhases {
             reason: "the phases have no length at all",
             fix: "give at least one phase a positive length in seconds or as a timed movement",
           });
-        const timing: Required<
-          Pick<IAutoMovieMotionManner.ISpans, "fixed" | "least">
-        > = spans(lengths, seconds);
         return motionManner.time(motionClock.sequence(phases), modifiers, {
           holds,
-          fixed: [...fixed, ...timing.fixed],
-          least: timing.least,
+          fixed: [...fixed, ...anchored(lengths)],
         });
       },
       uses,
@@ -652,26 +650,19 @@ function timed(
   return clock;
 }
 /*
- * The manner's spans of the phases: a cycle span, a pinned phase or a ranged
- * one fixed, since the cycle, the pin or the range already times it, and a
- * timed movement bounded below by the performer's own time.
+ * The phases the manner leaves as they are: a cycle span, a pinned phase or a
+ * ranged one, since the cycle, the pin or the range already times it.
  */
-function spans(
-  lengths: readonly IAxis[],
-  seconds: ReadonlyMap<string, number>,
-): Required<Pick<IAutoMovieMotionManner.ISpans, "fixed" | "least">> {
-  const fixed: string[] = [];
-  const least: Record<string, number> = {};
-  for (const axis of lengths)
-    if (typeof axis.length === "object")
-      if (
-        axis.length.type === "cycle" ||
-        axis.length.type === "at" ||
-        axis.length.type === "range"
-      )
-        fixed.push(axis.opening);
-      else least[axis.opening] = seconds.get(axis.opening)!;
-  return { fixed, least };
+function anchored(lengths: readonly IAxis[]): string[] {
+  return lengths
+    .filter(
+      (axis: IAxis): boolean =>
+        typeof axis.length === "object" &&
+        (axis.length.type === "cycle" ||
+          axis.length.type === "at" ||
+          axis.length.type === "range"),
+    )
+    .map((axis: IAxis): string => axis.opening);
 }
 
 /*
@@ -776,7 +767,7 @@ function span(
   if (!Number.isFinite(seconds))
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",
-      axis: axis.axis,
+      axis,
       value: spec,
       reason: `the cycle "${spec.cycle}" of "${spec.entity}" stops before reaching share ${spec.to}`,
       fix: "give the phase in seconds, or end it within the cycle's turning",

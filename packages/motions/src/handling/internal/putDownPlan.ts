@@ -25,6 +25,7 @@ import type {
 
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -40,7 +41,6 @@ import { pickUp } from "./pickUp";
 import { pickUpAdjust } from "./pickUpAdjust";
 import type { pickUpPosture } from "./pickUpPosture";
 import { putDown } from "./putDown";
-import { putDownTarget } from "./putDownTarget";
 import { putDownTravel } from "./putDownTravel";
 import { putDownWrist } from "./putDownWrist";
 

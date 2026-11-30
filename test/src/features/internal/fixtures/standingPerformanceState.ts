@@ -111,6 +111,7 @@ export async function standingPerformanceState(
       performers: [performer],
       people: new Map([[performer.subject, person]]),
       props: propMap,
+      entities: new Map(),
       tethered: HumanPerformanceTether.index(propMap),
       anchors: new Map(),
       grips: new Map(),

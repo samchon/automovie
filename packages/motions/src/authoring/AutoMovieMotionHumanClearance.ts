@@ -1,23 +1,15 @@
-import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanObstacle,
-  IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMoviePhysicalShape,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { motionHumanClearanceSubjects } from "../compose/internal/motionHumanClearanceSubjects";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanBoneGroups } from "../posture/internal/HumanBoneGroups";
 import { HumanColliders } from "../posture/internal/HumanColliders";
 import { poseBones } from "../posture/internal/poseBones";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
@@ -75,13 +67,7 @@ export namespace AutoMovieMotionHumanClearance {
         ): readonly IAutoMovieMotionHumanColliders.IFramed[] =>
           subject.type === "own"
             ? []
-            : subject.type === "obstacles"
-              ? obstacles(context.obstacles(), film)
-              : entity(
-                  context,
-                  subject.type === "entity" ? subject.entity : subject.subject,
-                  film,
-                ),
+            : motionHumanClearanceSubjects.framed(context, subject, film),
       );
     const distances: IAutoMovieMotionHumanClearance.IDistance[] = [];
     for (const part of props.parts) {
@@ -126,8 +112,13 @@ export namespace AutoMovieMotionHumanClearance {
    * restores the margin (`clearance.margin`, or `clearance.partner` for a
    * performer).
    *
-   * Refuses with `reach` (axis `parts`) when no pose within the joint limits
-   * keeps the margin while the act's contacts hold.
+   * An arm is not kept clear here: a modifier after the arm's plan could not
+   * reach the planned trajectory, so the arm keeps its clearance through the
+   * planner, by `AutoMovieMotionHumanReach.arm`'s `keep`.
+   *
+   * Refuses with `parameter` (axis `parts`) for an arm's bone, and with
+   * `reach` (axis `parts`) when no pose within the joint limits keeps the
+   * margin while the act's contacts hold.
    *
    * @param context The occurrence's context.
    * @param props The phases, the parts, the subjects, the margin and the window.
@@ -137,6 +128,17 @@ export namespace AutoMovieMotionHumanClearance {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanClearance.IKeep<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
+    const arm: AutoMovieHumanoidBone | undefined = props.parts.find(
+      (part: AutoMovieHumanoidBone): boolean => HumanBoneGroups.ARMS.has(part),
+    );
+    if (arm !== undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "parts",
+        value: arm,
+        reason: `the ${arm} moves on the arm planner's trajectory, which a clearance modifier after it cannot reach`,
+        fix: "keep the arm clear through `Reach.arm`'s `keep`",
+      });
     return pendingAuthoringMember("AutoMovieMotionHumanClearance.keep", "L39", [context, props]);
   }
 }
@@ -164,133 +166,4 @@ function least(
             ),
           );
   return best;
-}
-
-/*
- * Another entity's colliders at a film second: a performer's posed body, or a
- * prop's shapes at its frame. Refused for an entity with none.
- */
-function entity(
-  context: IAutoMovieMotionHumanActionContext,
-  id: string,
-  film: number,
-): readonly IAutoMovieMotionHumanColliders.IFramed[] {
-  const performer: IAutoMovieMotionHumanPerformerReader | undefined =
-    performerOf(context, id);
-  if (performer !== undefined)
-    return HumanColliders.placed(
-      performer.body,
-      performer.bones(film, HumanColliders.bones(performer.body)),
-    );
-  const prop: IAutoMovieMotionHumanPropReader | undefined = propOf(context, id);
-  const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
-    prop?.snapshot?.(film);
-  const shapes: readonly IAutoMoviePhysicalShape[] | undefined =
-    snapshot?.posed.shapes ?? prop?.prop.shapes;
-  if (prop === undefined || shapes === undefined || shapes.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "participant",
-      axis: "subjects",
-      value: id,
-      reason: `${id} has no colliders the performance places, so no clearance to it can be measured`,
-      fix: "name a performer, or a prop that declares collider shapes",
-    });
-  return [{ pose: snapshot?.frame ?? prop.frame(film), shapes }];
-}
-
-/*
- * The scene's obstacles as convex prisms in the world at a film second: each
- * footprint's corners at its bottom and its top, placed by its motion when it
- * moves.
- */
-function obstacles(
-  scene: readonly IAutoMovieMotionHumanObstacle[],
-  film: number,
-): readonly IAutoMovieMotionHumanColliders.IFramed[] {
-  return scene.map(
-    (
-      obstacle: IAutoMovieMotionHumanObstacle,
-    ): IAutoMovieMotionHumanColliders.IFramed => {
-      const moved: IAutoMovieMotionHumanObstacle.IMotionResult | undefined =
-        obstacle.motion?.(film);
-      const pose: IAutoMovieRigidTransform =
-        moved === undefined
-          ? { position: ORIGIN, rotation: AutoMovieEngineQuaternion.identity() }
-          : {
-              position: moved.position,
-              rotation: yawed(moved.yaw),
-            };
-      const points: IAutoMovieVector3[] = [
-        ...obstacle.footprint.map(
-          (corner: IAutoMovieVector3): IAutoMovieVector3 => ({
-            x: corner.x,
-            y: obstacle.bottom,
-            z: corner.z,
-          }),
-        ),
-        ...obstacle.footprint.map(
-          (corner: IAutoMovieVector3): IAutoMovieVector3 => ({
-            x: corner.x,
-            y: obstacle.top,
-            z: corner.z,
-          }),
-        ),
-      ];
-      return {
-        pose,
-        shapes: [
-          {
-            id: obstacle.subject,
-            material: "obstacle",
-            transform: {
-              position: ORIGIN,
-              rotation: AutoMovieEngineQuaternion.identity(),
-            },
-            kind: "hull",
-            points,
-          },
-        ],
-      };
-    },
-  );
-}
-
-/*
- * The world origin.
- */
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-/*
- * A turn about world +Y, degrees.
- */
-function yawed(degrees: number): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, degrees);
-}
-
-/*
- * A performer the context reads, or none for an id it does not know as one.
- */
-function performerOf(
-  context: IAutoMovieMotionHumanActionContext,
-  id: string,
-): IAutoMovieMotionHumanPerformerReader | undefined {
-  try {
-    return context.performer(id);
-  } catch {
-    return undefined;
-  }
-}
-
-/*
- * A prop the context reads, or none for an id the performance does not place.
- */
-function propOf(
-  context: IAutoMovieMotionHumanActionContext,
-  id: string,
-): IAutoMovieMotionHumanPropReader | undefined {
-  try {
-    return context.prop(id);
-  } catch {
-    return undefined;
-  }
 }

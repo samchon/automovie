@@ -107,7 +107,11 @@ export namespace IAutoMovieMotionHumanBearing {
     type: "stand";
   }
 
-  /** Laid down on the floor. */
+  /**
+   * Laid down on the floor; the borne part then ends the act on a lying base
+   * (`IAutoMovieMotionHumanAuthoring.IPart.ends`), so the next action enters
+   * from the floor.
+   */
   export interface IDownLie {
     /** The variant's tag. */
     type: "lie";
@@ -135,11 +139,16 @@ export namespace IAutoMovieMotionHumanBearing {
    * lone bearer's stance changed least so every hold lies within its arm.
    */
   export interface ICoupleKey {
-    /** The borne region that rests on the bearer. */
-    rests: AutoMovieHumanoidRegion;
+    /**
+     * The borne region that rests on the bearer. Absent only for a hand seat,
+     * whose body rests on the locked hands alone and touches neither bearer's
+     * trunk (a hold's grip names the borne region it closes under with `at`); a
+     * key with neither is refused.
+     */
+    rests?: AutoMovieHumanoidRegion;
 
-    /** The bearer's region it rests on. */
-    on: AutoMovieHumanoidRegion;
+    /** The bearer's region it rests on; absent with `rests`. */
+    on?: AutoMovieHumanoidRegion;
 
     /** The borne heading about +Y relative to the bearer's, degrees. */
     turn: number;
@@ -152,6 +161,17 @@ export namespace IAutoMovieMotionHumanBearing {
 
     /** Whether the borne knees wrap outside the bearer's two sides. */
     straddles?: boolean;
+
+    /**
+     * The borne left and right arms: shoulder flexion, shoulder abduction and
+     * elbow flexion, degrees, as the key places them before any hold is fitted,
+     * such as an arm drawn over the bearer's shoulder for the bearer's hand to
+     * hold; null, or all absent, for an arm hanging at clinical zero.
+     */
+    arms?: readonly [
+      readonly [number, number, number] | null,
+      readonly [number, number, number] | null,
+    ];
 
     /**
      * The bearer's regions the borne left and right wrists go to; null for an
@@ -241,12 +261,16 @@ export namespace IAutoMovieMotionHumanBearing {
   }
 
   /**
-   * What a bearer's hand holds: a region of the borne body, or a region of the
-   * other bearer (a wrist or a forearm), as two bearers clasp each other's
-   * wrists to make a seat (US Army, MD0001 §2-21 two-hand seat and §2-22
-   * four-hand seat).
+   * What a bearer's hand holds: a region of the borne body, a region of the
+   * other bearer, or the bearer's own other wrist, as two bearers lock their
+   * hands into a seat. US Army MD0001 §2-21, the two-hand seat: "Each bearer
+   * passes one arm under the casualty's back and the other arm under the
+   * casualty's thigh … grasp each other's wrists securely." §2-22, the
+   * four-hand seat: "Each bearer grasps his own left wrist with his right hand
+   * and grasps the other bearer's right wrist with his left hand. This forms
+   * the seat (packsaddle)."
    */
-  export type ICoupleGrip = IBorneGrip | IBearerGrip;
+  export type ICoupleGrip = IBorneGrip | IBearerGrip | IOwnGrip;
 
   /** A hand on a region of the borne body. */
   export interface IBorneGrip {
@@ -270,5 +294,31 @@ export namespace IAutoMovieMotionHumanBearing {
 
     /** The other bearer's region the hand holds. */
     region: AutoMovieHumanoidRegion;
+
+    /**
+     * The borne region the clasp closes under: the hand and the clasped wrist
+     * both go to that region's place on the key, palm up beneath it, so the two
+     * bearers' hands meet there. Absent, the hand goes to the other bearer's
+     * region where it lies with that bearer standing.
+     */
+    at?: AutoMovieHumanoidRegion;
+  }
+
+  /**
+   * A hand on the bearer's own other wrist or forearm, as each bearer of a
+   * four-hand seat holds one of its own wrists; never the hand's own wrist.
+   */
+  export interface IOwnGrip {
+    /** The variant's tag. */
+    type: "own";
+
+    /** The bearer's own region the hand holds, on the other arm. */
+    region: AutoMovieHumanoidRegion;
+
+    /**
+     * The borne region the grip closes under, palm up beneath it, as for a
+     * clasp; absent, the region where it lies with the bearer standing.
+     */
+    at?: AutoMovieHumanoidRegion;
   }
 }

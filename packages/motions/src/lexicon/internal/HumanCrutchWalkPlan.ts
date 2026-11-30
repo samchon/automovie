@@ -21,8 +21,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { support } from "../../actions/internal/support";
-import { supportContact } from "../../actions/internal/supportContact";
+import { support } from "../../compose/locomotion/support";
+import { supportContact } from "../../compose/locomotion/supportContact";
 import { getUp } from "../../floor/internal/getUp";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanFoot } from "../../posture/internal/HumanFoot";

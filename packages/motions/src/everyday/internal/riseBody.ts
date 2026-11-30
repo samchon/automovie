@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { stand } from "../../actions/internal/stand";
+import type { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanArmChain } from "../../compose/internal/AutoMovieMotionHumanArmChain";
 import { courseHumanLegs } from "../../compose/internal/courseHumanLegs";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";

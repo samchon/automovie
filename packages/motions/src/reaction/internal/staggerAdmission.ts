@@ -13,13 +13,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { walkFoot } from "../../actions/internal/walkFoot";
-import { walkLeg } from "../../actions/internal/walkLeg";
-import { walkLegCapsules } from "../../actions/internal/walkLegCapsules";
-import { walkReach } from "../../actions/internal/walkReach";
-import { walkReachGround } from "../../actions/internal/walkReachGround";
+import type { walkFoot } from "../../compose/locomotion/walkFoot";
+import { walkLeg } from "../../compose/locomotion/walkLeg";
+import { walkLegCapsules } from "../../compose/locomotion/walkLegCapsules";
+import { walkReach } from "../../compose/locomotion/walkReach";
+import { walkReachGround } from "../../compose/locomotion/walkReachGround";
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { walkLegClearance } from "../../gait/internal/walkLegClearance";
+import { walkLegClearance } from "../../compose/locomotion/walkLegClearance";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { HumanLegChain } from "../../posture/internal/HumanLegChain";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";

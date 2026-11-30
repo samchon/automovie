@@ -37,8 +37,10 @@ import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlaceme
 import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanPinch } from "../posture/internal/HumanPinch";
+import { HumanTyping } from "../posture/internal/HumanTyping";
 import { poseBones } from "../posture/internal/poseBones";
 import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
+import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 
@@ -126,7 +128,7 @@ export namespace AutoMovieMotionHumanHand {
     const bones: readonly AutoMovieHumanoidBone[] = Object.keys(
       target,
     ) as AutoMovieHumanoidBone[];
-    return {
+    return AutoMovieMotionHumanAuthoring.part({
       primitives: [
         {
           channels: [`${props.side}Hand`],
@@ -156,11 +158,7 @@ export namespace AutoMovieMotionHumanHand {
           },
         },
       ],
-      modifiers: [],
-      events: [],
-      claims: [],
-      defaults: [],
-    };
+    });
   }
 
   /**
@@ -419,7 +417,7 @@ export namespace AutoMovieMotionHumanHand {
         start,
       ).joints;
     }
-    return {
+    return AutoMovieMotionHumanAuthoring.part({
       primitives: [
         {
           channels: [`${props.side}Hand`],
@@ -454,16 +452,14 @@ export namespace AutoMovieMotionHumanHand {
           },
         },
       ],
-      modifiers: [],
       events: [
         { name: "gripClosed", share: closed / props.phases.duration },
         ...(props.until === undefined
           ? []
           : [{ name: "gripOpen", share: opened / props.phases.duration }]),
       ],
-      claims: [],
       defaults: uses,
-    };
+    });
   }
 
   /**
@@ -612,7 +608,7 @@ export namespace AutoMovieMotionHumanHand {
       const u: number = Math.min(1, Math.max(0, s));
       return u * u * u * (10 - 15 * u + 6 * u * u);
     }
-    return {
+    return AutoMovieMotionHumanAuthoring.part({
       primitives: [
         {
           channels: [`${props.side}Hand`],
@@ -651,53 +647,89 @@ export namespace AutoMovieMotionHumanHand {
           },
         },
       ],
-      modifiers: [],
       events: [
         { name: "pressed", share: down / props.phases.duration },
         { name: "lifted", share: lifts / props.phases.duration },
       ],
-      claims: [],
       defaults: uses,
-    };
+    });
   }
 
   /**
-   * Chooses which finger plays each note of a piano passage, the fingering a
-   * pianist would most likely use.
+   * Chooses which finger plays each note of a piano passage, or strikes each
+   * key of typed text: the fingering a pianist or a touch typist would use.
    *
-   * Use it before pressing the notes: it says which digit `press` each note
-   * with. It is pure; it plans no motion. It fingers a single melodic line
-   * for one hand; a chord, or a passage with a leap no two fingers span, is
-   * split by the law into calls of its own.
+   * Use it before pressing: it says which hand and digit `press` each note or
+   * key with. It is pure; it plans no motion. A piano passage is a single
+   * melodic line for one hand; a chord, or a passage with a leap no two
+   * fingers span, is split by the law into calls of its own. Typed text
+   * takes both hands at once.
    *
-   * Inputs: `side`, the hand; `notes`, in time order, each with its `pitch`
-   * (a MIDI note number; its pitch class tells a black key from a white one).
+   * Inputs, by `type`:
    *
-   * The fingering is the one of least difficulty under the twelve rules of
-   * Parncutt, Sloboda, Clarke, Raekallio and Desain (1997, Music Perception
-   * 14(4):341-382), ported whole with their spans (Table 1 and the appendix's
-   * matrices) and every rule weighted 1: stretch, small and large span,
-   * position-change count and size, weak finger, three-four-five,
+   * - `piano`: `side`, the hand; `notes`, in time order, each with its
+   *   `pitch` (a MIDI note number; its pitch class tells a black key from a
+   *   white one).
+   * - `typing`: `keystrokes`, in time order, each a lower-case character
+   *   printed on a US QWERTY key, or " " for the space bar, and the instant
+   *   it is struck.
+   *
+   * A piano fingering is the one of least difficulty under the twelve rules
+   * of Parncutt, Sloboda, Clarke, Raekallio and Desain (1997, Music
+   * Perception 14(4):341-382), ported whole with their spans (Table 1 and the
+   * appendix's matrices) and every rule weighted 1: stretch, small and large
+   * span, position-change count and size, weak finger, three-four-five,
    * three-to-four, four-on-black, thumb-on-black, five-on-black and
    * thumb-passing. Consecutive notes take different fingers; the left hand
    * reads the right hand's spans with each interval mirrored. Of equal
    * difficulties the smaller finger is taken, earliest first.
    *
-   * Result: one assignment per note in note order, its digit the finger's tip
-   * (`thumbTip` to `littleTip`). Skill and seed change nothing.
+   * A typing fingering is touch typing's (Feit, Weir and Oulasvirta 2016,
+   * CHI): the fingers rest on `a s d f` and `j k l ;`, each striking the
+   * keyboard column above and below its home key, the index fingers also the
+   * inner column, the little fingers every key outward, a digit key the
+   * column of the letter below and to its right, and the space bar the right
+   * thumb.
+   *
+   * Result: one assignment per note or keystroke in order: its hand, its
+   * digit (the finger's tip, `thumbTip` to `littleTip`) and, for typing, the
+   * finger's home key. Skill and seed change nothing.
    *
    * @param context The occurrence's context.
-   * @param props The hand and the notes.
-   * @returns One assignment per note, in note order.
+   * @param props The passage or the keystrokes.
+   * @returns One assignment per note or keystroke, in order.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `notes[i].pitch` for
    *   a note without a pitch: give every note its MIDI pitch. `parameter` on
    *   `notes`, with the leap's first note, where no two fingers span a leap
    *   within their practical span: split the passage at the leap.
+   *   `parameter` on `keystrokes[i].key` for a key that is not one lower-case
+   *   character of a US QWERTY key or the space bar: type a shifted
+   *   character as its unshifted key.
    */
-  export function fingering(
+  export function fingering<Instant extends string>(
     _context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanHand.IFingering,
+    props: IAutoMovieMotionHumanHand.IFingering<Instant>,
   ): readonly IAutoMovieMotionHumanHand.IAssignment[] {
+    if (props.type === "typing")
+      return props.keystrokes.map(
+        (
+          stroke: IAutoMovieMotionHumanHand.IKeystroke<Instant>,
+          note: number,
+        ): IAutoMovieMotionHumanHand.IAssignment => {
+          const finger: HumanTyping.IFinger | undefined = HumanTyping.finger(
+            stroke.key,
+          );
+          if (finger === undefined)
+            throw new AutoMovieMotionHumanRefusal({
+              kind: "parameter",
+              axis: `keystrokes[${note}].key`,
+              value: stroke.key,
+              reason: "the key is not one lower-case character printed on a US QWERTY key, nor the space bar",
+              fix: "name the unshifted key, one lower-case character, or \" \" for the space bar",
+            });
+          return { note, ...finger };
+        },
+      );
     const pitches: number[] = [];
     props.notes.forEach(
       (note: IAutoMovieMotionHumanHand.INote, i: number): void => {
@@ -742,6 +774,7 @@ export namespace AutoMovieMotionHumanHand {
     return fingered.fingers.map(
       (finger: number, note: number): IAutoMovieMotionHumanHand.IAssignment => ({
         note,
+        side: props.side,
         digit: TIPS[finger - 1]!,
       }),
     );

@@ -311,6 +311,7 @@ const GOAL: Write<IAutoMovieHumanLimbGoal> = fields<IAutoMovieHumanLimbGoal>({
   seed: SEED,
   clear: list(PLACED),
   clearExternal: list(EXTERNAL),
+  clearance: NUMBER,
   rests: list(PLACED),
   restsOwn: list(TEXT),
   clearanceOn: fields<IAutoMovieHumanLimbGoal.IClearance>({

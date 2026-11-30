@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { StandData } from "../../actions/internal/StandData";
+import { StandData } from "../locomotion/StandData";
 import { motionHumanBendChain } from "./motionHumanBendChain";
 import { motionHumanBendSide } from "./motionHumanBendSide";
 import { motionHumanBendStrain } from "./motionHumanBendStrain";
@@ -64,10 +64,33 @@ export namespace AutoMovieMotionHumanBendSearch {
     angles: IAngles;
 
     /*
-     * Degrees out of range plus the forearm's depth inside its clearance of the
-     * body as degrees of upper arm turn; 0 when allowed.
+     * The forearm's world rotation the clearance was read at: the hinge's,
+     * with the twist share of the hand's rotation the engine's fit gives a
+     * distally twisting forearm (`motionHumanBendSweep`); solved when first
+     * read where the clearance did not need it.
+     */
+    forearm: IAutoMovieQuaternion;
+
+    /*
+     * Degrees out of range plus the upper arm's and the forearm's depth in the
+     * trunk and the legs past what the arm's course admits, as degrees of turn
+     * at the shoulder (`motionHumanBendSweep`); 0 when allowed. Read on
+     * demand: the clearance is posed only when it is first read.
      */
     overshoot: number;
+
+    /*
+     * The joints' share of `overshoot`, a certified lower bound of it known
+     * without posing the arm, which a ranking passes on (`IScore.floor`).
+     */
+    floor: number;
+
+    /*
+     * Whether `overshoot` is above 0, learnt from the joints or the
+     * clearance's first excess without reading the whole, which a ranking
+     * passes on (`IScore.positive`).
+     */
+    positive: () => boolean;
 
     /*
      * The strain, unitless; read on demand where `least` is given.
@@ -89,9 +112,23 @@ export namespace AutoMovieMotionHumanBendSearch {
    */
   export interface IScore {
     /*
-     * The first key.
+     * The first key; a getter where `floor` is given, read only where a
+     * comparison needs it.
      */
     overshoot: number;
+
+    /*
+     * A certified lower bound of `overshoot` known without reading it
+     * (`ICandidate.floor`); absent, `overshoot` is read at once.
+     */
+    floor?: number;
+
+    /*
+     * Whether `overshoot` is above 0, agreeing with it, where that is cheaper
+     * to learn (`ICandidate.positive`); absent, legality is read off
+     * `overshoot`.
+     */
+    positive?: () => boolean;
 
     /*
      * The second key, or its certified lower bound where `exact` is given.
@@ -107,16 +144,28 @@ export namespace AutoMovieMotionHumanBendSearch {
 
   /*
    * The ranking `solve` takes: overshoot first, then the strain, deferred to
-   * its certified lower bound where the candidate carries one.
+   * its certified lower bound where the candidate carries one. The overshoot
+   * is passed on unread, bounded by the candidate's `floor`.
    * Parameter candidate: The candidate.
-   * Returns: Its score, whose comparisons are the same as with the strain read
-   * at once.
+   * Returns: Its score, whose comparisons are the same as with the strain and
+   * the overshoot read at once.
    */
   export function strained(candidate: ICandidate): IScore {
     return candidate.least === undefined
-      ? { overshoot: candidate.overshoot, deviation: candidate.strain }
+      ? {
+          get overshoot(): number {
+            return candidate.overshoot;
+          },
+          floor: candidate.floor,
+          positive: candidate.positive,
+          deviation: candidate.strain,
+        }
       : {
-          overshoot: candidate.overshoot,
+          get overshoot(): number {
+            return candidate.overshoot;
+          },
+          floor: candidate.floor,
+          positive: candidate.positive,
           deviation: candidate.least,
           exact: (): number => candidate.strain,
         };

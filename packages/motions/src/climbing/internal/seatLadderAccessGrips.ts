@@ -27,14 +27,14 @@ import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
-import { climbLadderHands } from "./climbLadderHands";
+import { hangHands } from "../../compose/locomotion/hangHands";
 
 /*
  * Seat each ladder grip of the access route on its staged point throughout its
  * window, including while another limb moves, and ease the hand onto and off it
  * over up to `SEAT` seconds outside the window, never past half the gap to that
  * hand's neighbouring grip. A rung grip uses the ladder climb's own hand
- * placement (`climbLadderHands`); a rail grip wraps the upright bar with the
+ * placement (`hangHands`); a rail grip wraps the upright bar with the
  * hand's grip frame, the elbow bent as hanging. A grip held behind the body, as
  * from the landing, keeps the support law's own held-hand fit, which already
  * meets its target; this is decided once per hold, at its middle.
@@ -50,7 +50,7 @@ export function seatLadderAccessGrips(
   plan: IAutoMovieMotionHumanActionPlan,
   grips: readonly ILadderAccessGrip[],
 ): IAutoMovieMotionHumanActionPlan["posture"] {
-  const rung: ReturnType<typeof climbLadderHands> = climbLadderHands(
+  const rung: ReturnType<typeof hangHands> = hangHands(
     body,
     normal,
   );
@@ -165,7 +165,7 @@ export function seatLadderAccessGrips(
         target:
           grip.rung === undefined
             ? rung
-            : climbLadderHands(
+            : hangHands(
                 body,
                 grip.rung.normal,
                 AutoMovieEngineVector3.scale(grip.rung.axis, -1),
@@ -278,7 +278,7 @@ interface ISeat {
   /*
    * The prepared grip writer for this rung.
    */
-  target: ReturnType<typeof climbLadderHands>;
+  target: ReturnType<typeof hangHands>;
 
   /*
    * The grip.

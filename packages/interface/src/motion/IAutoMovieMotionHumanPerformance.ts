@@ -121,8 +121,10 @@ export namespace IAutoMovieMotionHumanPerformance {
     /**
      * Things that move by a law of their own (a horse, a cart, a door on its
      * closer), planned beside the people: each before the performers whose
-     * laws read it, and re-planned once on the cues the people give it. A
-     * prop with no law of its own stays in `props`. None when absent.
+     * laws read it, and re-planned once on the cues the people give it; an
+     * entity a performer leads (one that reads a performer) after the people,
+     * which may then not read it. A prop with no law of its own stays in
+     * `props`. None when absent.
      */
     entities?: readonly IEntity[];
   }

@@ -43,12 +43,15 @@ export namespace HumanArmTrajectoryTerms {
   export const ROTATION: number = 10;
 
   /*
-   * How far a held contact's hand may turn off the attitude its site asks,
-   * degrees: the angle a solver need resolve a joint to
-   * (`AutoMovieEngineRomTolerance`). A held contact fixes the hand's frame and
-   * leaves the arm its swivel, so a turn past this, as a wrist its range
-   * clamps off the asked attitude, fails the waypoint; the swivel circle
-   * (`HumanArmTrajectoryContactCircle`) and the evaluation read it alike.
+   * How far the hand of a site that declares its contact's freedom
+   * (`IAutoMovieHumanLimbGoal.freedom`) may turn off the attitude the site
+   * asks, beyond the free turns, degrees: the angle a solver need resolve a
+   * joint to (`AutoMovieEngineRomTolerance`). Such a contact fixes the hand's
+   * frame in every other turn and leaves the arm its swivel, so a turn past
+   * this, as a wrist its range clamps off the asked attitude, fails the
+   * waypoint; the swivel circle (`HumanArmTrajectoryContactCircle`) and the
+   * evaluation read it alike. A site with no declared freedom weighs its turn
+   * in the objective (`ROTATION`) instead.
    */
   export const TURN: number = AutoMovieEngineRomTolerance;
 

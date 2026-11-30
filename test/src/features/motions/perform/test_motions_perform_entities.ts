@@ -29,11 +29,12 @@ import { HumanPerformanceEntities } from "../../../../../packages/motions/src/pe
  *    second plan reads the track `trot` at 2.5 s and `halt` at 3 s.
  * 3. When the second placement gives other cues, the performance is refused
  *    as `participant` on `cues`.
- * 4. Refused: a cue to an unplaced id (`cues[0].entity`, naming the
- *    performer and action), a cycle of reads (`reads`), an entity reading a
- *    performer or an unknown id (`entities[i].reads`), a repeated id
- *    (`entities[1].id`), and a plan reading an entity it did not declare
- *    (`reads`).
+ * 4. A cart the rider leads is planned after the people, its plan reading the
+ *    rider's reader; a person reading that cart is refused on `reads`.
+ * 5. Refused: a cue to an unplaced id (`cues[0].entity`, naming the
+ *    performer and action), a cycle of reads (`reads`), an entity reading an
+ *    unknown id (`entities[i].reads`), a repeated id (`entities[1].id`),
+ *    and a plan reading an entity it did not declare (`reads`).
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the plan order, the track, the two passes and each refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Resolves probe entities and a probe placement through the planner and reads the calls, the tracks and the refusals.
@@ -117,6 +118,41 @@ export function test_motions_perform_entities(): void {
     }
     return null;
   };
+  // A cart the rider leads is planned after the people, on the rider's
+  // placed reader; a person reading it is refused.
+  log.length = 0;
+  let leader: IAutoMovieMotionEntityReader | undefined;
+  const ledCart: IAutoMovieMotionHumanPerformance.IEntity = {
+    ...cart,
+    reads: ["rider"],
+    plan: (i: IAutoMovieMotionHumanPerformance.IEntityInput): IAutoMovieMotionEntityPlan => {
+      log.push("cart");
+      leader = i.entity("rider");
+      return still(body("cart"));
+    },
+  };
+  let given: ReadonlyMap<string, IAutoMovieMotionEntityReader> = new Map();
+  HumanPerformanceEntities.resolve(input([horse, ledCart]), (entities) => {
+    log.push(`place:${[...entities.keys()].join(",")}`);
+    given = entities;
+    return state([]);
+  });
+  TestValidator.predicate(
+    "a performer-led entity is planned after the people, on the performer's reader",
+    JSON.stringify(log) === JSON.stringify(["horse", "place:cart,horse", "cart"]) &&
+      leader?.entity === "rider" &&
+      given.get("cart")!.root(0).position.x === 0,
+  );
+  const reading = refusal(() =>
+    HumanPerformanceEntities.resolve(input([ledCart]), (entities) => {
+      entities.get("cart")!.root(0);
+      return state([]);
+    }),
+  );
+  TestValidator.predicate(
+    "a person reading an entity a performer leads is refused",
+    reading?.kind === "participant" && reading.axis === "reads",
+  );
   let pass: number = 0;
   const shifting = refusal(() =>
     HumanPerformanceEntities.resolve(input([horse]), () =>
@@ -142,9 +178,6 @@ export function test_motions_perform_entities(): void {
       () => state([]),
     ),
   );
-  const rider = refusal(() =>
-    HumanPerformanceEntities.resolve(input([{ ...horse, reads: ["rider"] }]), () => state([])),
-  );
   const unknown = refusal(() =>
     HumanPerformanceEntities.resolve(input([{ ...horse, reads: ["mule"] }]), () => state([])),
   );
@@ -165,12 +198,12 @@ export function test_motions_perform_entities(): void {
     [
       [stray?.kind, stray?.axis, stray?.performer, stray?.act],
       [loop?.kind, loop?.axis],
-      [rider?.axis, unknown?.axis, twice?.axis, sneaky?.axis],
+      [unknown?.axis, twice?.axis, sneaky?.axis],
     ],
     [
       ["participant", "cues[0].entity", "rider", "wave"],
       ["participant", "reads"],
-      ["entities[0].reads", "entities[0].reads", "entities[1].id", "reads"],
+      ["entities[0].reads", "entities[1].id", "reads"],
     ],
   );
 }
@@ -238,6 +271,7 @@ function state(
       [
         "rider",
         {
+          performer: { subject: "rider", body: {} },
           segments: [
             { name: "wave", start: 2, entryTime: 2, end: 4, plan: { cues } },
           ],

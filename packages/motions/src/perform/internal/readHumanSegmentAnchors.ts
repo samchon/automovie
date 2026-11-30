@@ -1,12 +1,19 @@
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanArmTrajectory,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMovieSwivelSeed,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanArmAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { courseHumanElbowPath } from "../../compose/internal/courseHumanElbowPath";
 import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
 import { HumanMinimumJerkSpline } from "../../posture/internal/HumanMinimumJerkSpline";
 import type { HumanSegmentPoseSeeds } from "./HumanSegmentPoseSeeds";
@@ -172,32 +179,144 @@ export namespace readHumanSegmentAnchors {
   ): IAutoMovieMotionHumanSegment.IAnchorFits[] {
     const spacing: number = 1 / AutoMovieMotionHumanArmPlanned.LEAST;
     const last: number = Math.ceil(segment.plan.duration / spacing - 1e-9);
-    const out: IAutoMovieMotionHumanSegment.IAnchorFits[] = [];
-
-    // The first anchor continues the arms the entry displays (the cut's own
-    // swivel and branch, `HumanLimbFit.seed`), so the anchors leave the cut
-    // where the display showed each arm rather than from a cold fit, which
-    // may take another solution of the same goal.
-    let kept: IAutoMovieMotionHumanSegment.IAnchorFits = entered(
-      person,
-      segment,
+    const body: IAutoMovieMotionHumanSegment.IPerson["performer"]["body"] =
+      person.performer.body;
+    const times: number[] = Array.from(
+      { length: last + 1 },
+      (_: unknown, i: number): number => second(segment, i, spacing),
     );
-    for (let i: number = 0; i <= last; ++i) {
+    function read(
+      t: number,
+      kept: IAutoMovieMotionHumanSegment.IAnchorFits,
+      placed?: ReadonlySet<string>,
+    ): IAnchor {
       const reading: readHumanSegmentLeaf.IReading = readHumanSegmentLeaf(
         person,
         segment,
-        second(segment, i, spacing),
-        { seeds: kept, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION },
+        t,
+        {
+          seeds: kept,
+          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+          ...(placed === undefined ? {} : { placed }),
+        },
         undefined,
         prepared,
       );
       const arms: Map<string, IAutoMovieSwivelSeed | null> = new Map();
       for (const [name, seed] of reading.seeds)
         if (name.endsWith("Arm")) arms.set(name, seed);
-      out.push(arms);
-      kept = arms;
+      return { fits: arms, pose: reading.pose };
     }
-    return out;
+    // The goals a stretch's change of elbow path is planned on: the second's
+    // displayed goals, read without a continuation, which places each arm on
+    // its own and refuses no vanished arc.
+    function goals(t: number): IAutoMovieMotionHumanPosture {
+      return readHumanSegmentLeaf(
+        person,
+        segment,
+        t,
+        undefined,
+        undefined,
+        prepared,
+      ).posture;
+    }
+    function fitsOf(
+      fits: IAutoMovieMotionHumanSegment.IAnchorFits,
+      limb: courseHumanElbowPath.Limb,
+    ): string[] {
+      return [...fits.keys()].filter((name: string): boolean =>
+        name.endsWith(`:${limb}`),
+      );
+    }
+
+    // The first anchor continues the arms the entry displays (the cut's own
+    // swivel and branch, `HumanLimbFit.seed`), so the anchors leave the cut
+    // where the display showed each arm rather than from a cold fit, which
+    // may take another solution of the same goal. Where an arm's admitted arc
+    // vanishes between two anchors while another elbow path takes the hand's
+    // turn, its change of path is planned and the stretch's anchors take the
+    // planned arm (`courseHumanElbowPath.laid`).
+    return courseHumanElbowPath
+      .laid<IAnchor>({
+        body,
+        times,
+        instants: new Set<number>(
+          segment.plan.events.map(
+            (event: IAutoMovieMotionEvent): number =>
+              segment.start + event.share * segment.plan.duration,
+          ),
+        ),
+        posture: goals,
+        first: (): IAnchor => read(times[0]!, entered(person, segment)),
+        next: (k: number, before: IAnchor): IAnchor =>
+          read(times[k]!, before.fits),
+        arm: (
+          knot: IAnchor,
+          _k: number,
+          limb: courseHumanElbowPath.Limb,
+        ): IAutoMovieMotionHumanArmAngles.IAngles =>
+          AutoMovieMotionHumanArmAngles.angles(
+            knot.pose,
+            courseHumanElbowPath.side(limb),
+          ),
+        seed: (
+          knot: IAnchor,
+          limb: courseHumanElbowPath.Limb,
+        ): IAutoMovieSwivelSeed | undefined =>
+          fitsOf(knot.fits, limb)
+            .map((name: string) => knot.fits.get(name))
+            .find(
+              (seed: IAutoMovieSwivelSeed | null | undefined): boolean =>
+                seed !== null && seed !== undefined,
+            ) ?? undefined,
+        planned: (
+          k: number,
+          before: IAnchor,
+          limb: courseHumanElbowPath.Limb,
+          arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
+        ): IAnchor => {
+          const shown: IAutoMovieMotionHumanPosture = goals(times[k]!);
+          const seed: IAutoMovieSwivelSeed | null = courseHumanElbowPath.seed(
+            body,
+            shown,
+            limb,
+            arm,
+          );
+          // The anchor is the same read as every anchor, the planned arm
+          // placed at the plan's seed in closed form, where the plan shows it,
+          // and the other arms continuing their own fits from the anchor
+          // before on that arm.
+          const kept: Map<string, IAutoMovieSwivelSeed | null> = new Map(
+            before.fits,
+          );
+          const names: string[] = fitsOf(kept, limb);
+          for (const name of names) kept.set(name, seed);
+          const reading: IAnchor = read(
+            times[k]!,
+            kept,
+            new Set<string>(names),
+          );
+          const fits: Map<string, IAutoMovieSwivelSeed | null> = reading.fits;
+          for (const name of fitsOf(fits, limb)) fits.set(name, seed);
+          return { fits, pose: reading.pose };
+        },
+      })
+      .map((anchor: IAnchor): IAutoMovieMotionHumanSegment.IAnchorFits => anchor.fits);
+  }
+
+  /*
+   * One anchor of the course: its arm fits and the pose they were read on.
+   */
+  interface IAnchor {
+    /*
+     * The arm fits' seeds, by name.
+     */
+    fits: Map<string, IAutoMovieSwivelSeed | null>;
+
+    /*
+     * The displayed pose the fits were read on.
+     */
+    pose: IAutoMoviePose;
   }
 }
 

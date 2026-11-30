@@ -53,6 +53,67 @@ export namespace IAutoMovieMotionHumanStep {
     at: Instant;
   }
 
+  /**
+   * One fighting-stance step that keeps the stance
+   * (`AutoMovieMotionHumanStep.shuffle`): the foot nearer the direction of
+   * travel moves first, and the other follows it, stepping or dragged, without
+   * crossing (IBA coaching manual pp. 36 to 39).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IShuffle<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /**
+     * How far the stance travels, metres, world; its vertical part is ignored.
+     * Each moving foot ends this far from where it stood, and the root follows
+     * the mean of the two feet's travel, so it stays over the base.
+     */
+    travel: IAutoMovieVector3;
+
+    /**
+     * The foot that moves first; when absent, the foot whose ankle lies
+     * farther along the travel (the lead stepping forward, the rear stepping
+     * back, the near foot stepping sideways).
+     */
+    first?: "left" | "right";
+
+    /** The instant the first foot lifts. */
+    from: Instant;
+
+    /** The instant the first foot lands. */
+    to: Instant;
+
+    /**
+     * How the other foot follows; it stays where it stood when absent, as a
+     * step-in that lengthens the stance does.
+     */
+    follow?: IFollow<Instant>;
+  }
+
+  /**
+   * How the following foot of a shuffle restores the stance.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IFollow<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /**
+     * `step`: lifted clear of the floor by `step.clearance` once the first foot
+     * has landed, so the weight moves to the landed foot before the trailing
+     * one lifts. `drag`: slid along the floor, which may begin while the first
+     * foot is still in the air (the stepping jab's rear-foot drag, from
+     * mid-delivery to mid-return).
+     */
+    type: "step" | "drag";
+
+    /** The instant the foot starts to follow. */
+    from: Instant;
+
+    /** The instant it stands again. */
+    to: Instant;
+  }
+
   /** The base poses to try for a set of goals (`AutoMovieMotionHumanStep.stance`). */
   export interface IStanceProps {
     /** The goals every candidate must bring within reach. */

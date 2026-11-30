@@ -1,38 +1,24 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanActionName,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCrouch,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionManner,
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
-import { walkRoot } from "../../actions/internal/walkRoot";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HumanTrunk } from "./HumanTrunk";
-import { bendLower } from "./bendLower";
-import { braceOnThigh } from "./braceOnThigh";
-import { crouchAngles } from "./crouchAngles";
-import { crouchLegs } from "./crouchLegs";
-import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
 
 /*
  * A crouch or a squat held in place: the hips sink over the planted feet to a
@@ -45,324 +31,291 @@ import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
  * Sports Exerc 33:127) and `full` the deep squat at the knee's range end of 150
  * degrees, inside the 141.6 degrees measured in kneeling (Acker et al. 2011, J
  * Arthroplasty 26:319) and below the 157 +- 6 degrees of a heels-up squat
- * (Hemmerich et al. 2006, J Orthop Res 24:770), which the range table does not
- * reach. The shank tilts forward by the crouching ankle's dorsiflexion
- * (`ANKLE`, within the range table's), plus the heel lift when the heels are up
- * (the foot pivots about its toes' joint, which stays on the floor), and the
- * thigh takes the rest of the knee flexion, so the hip joint's place over the
- * ankle follows from the leg's two lengths. On the way down the shank and the
- * thigh tilt together, each by the descent's share of its own tilt, so the hips
- * follow the leg's arc and the ankle never passes its range: the heel stays
- * down until the ankle reaches the range and then rises by the rest, the
- * heel-off of a range-limited ankle. A depth whose thigh angle and the hip's
- * flexion range leave no room for the trunk is refused with the deepest knee
- * flexion the heels allow: a full squat with flat heels leaves the thigh past
- * the hip's range at the crouching ankle, so it asks for `heels: "up"`.
+ * (Hemmerich et al. 2006, J Orthop Res 24:770). The legs, the hips' place over
+ * the ankles, the heel's rise once the ankle reaches its range and the joints'
+ * measured order on the way down are `AutoMovieMotionHumanTrunk.crouch`'s. A
+ * full squat raises the heels unless the author keeps them flat, and a full
+ * squat with flat heels, whose thighs would pass the hip's flexion range, is
+ * refused on `heels`.
  *
- * The trunk inclines to the squat's measured key (`INCLINE`) by the same share
- * as the legs. When the caller opts into balance, the lumbar joint turns the
- * trunk by the nearest angle that brings the centre of mass over the measured
- * soles. One rigid rotation describes the changed mass points. See Hof,
- * Gazendam and Sinke (2005) for the static support criterion. The inclination
- * is shared by the lumbopelvic rhythm: the pelvis tilts about the hips as far
- * as the folded thighs leave the hip room and the spine flexes for the rest,
- * the rounded back of a deep squat (`HumanTrunk.incline`); the hands rest on
- * the thighs just above the knees, as people support the trunk on the thighs
- * (Kingma, Faber and van Dieen 2016, J Biomech 49:881). The descent takes 1.0 s
- * for a partial squat (half a self-paced repetition, Hannan and King 2022) and
- * that times the square root of the full squat's greater knee travel, about
- * 1.22 s, for a full one (`DESCENT`) at the reference hip (`REFERENCE_HIP`)
- * height, scaled by the square root of the hip height (dynamic similarity,
- * Alexander 1984) and by the manner's tempo, the hold `hold` seconds and the
- * rise as long as the descent. Events: `descend` at the start, `lowest`,
- * `ascend`.
+ * The trunk inclines to the squat's measured key (`INCLINE`), shared by the
+ * lumbopelvic rhythm, and the palms rest on the thighs' fronts half the body's
+ * own hand length above the knees (the place `aboveKnee`), as people support the
+ * trunk on the thighs "just above the knee" (Kingma, Faber and van Dieen 2016,
+ * J Biomech 49:881), bearing there from the lowest pose until the rise starts. The descent takes 1.0 s for a partial
+ * squat (half a self-paced repetition, Hannan and King 2022) and that times
+ * the square root of the full squat's greater knee travel, about 1.22 s, for a
+ * full one (`DESCENT`) at the reference hip height (`REFERENCE_HIP`), scaled
+ * by the square root of the hip height (dynamic similarity, Alexander 1984);
+ * the manner times the moving phases, the hold lasts `hold` seconds and the
+ * rise as long as the descent. An authored balance turns the trunk to keep the
+ * centre over the feet (`AutoMovieMotionHumanBalance.keep`).
+ *
+ * Events: `descend` at the start, `lowest`, `ascend`.
  */
-export namespace crouch {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "crouch";
+export const crouch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCrouch.IParams> =
+  AutoMovieMotionHumanAuthoring.law({
+    name: "crouch",
+    // A crouch stands up at any time, and kneels or handles a low thing from
+    // its lowest pose.
+    interrupts: {
+      stand: [
+        {
+          window: { start: 0, end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        },
+      ],
+      crouch: [
+        { window: { start: "ascend", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
+      kneel: [lowest()],
+      pickUp: [lowest()],
+      putDown: [lowest()],
+    },
+    // The feet carry the body, leaving the resting arms and head to overlays.
+    yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
+    // The trunk's inclination peaks near the deepest posture (Kasahara et al.
+    // 2024), so an authored balance turns the trunk while the low pose holds.
+    balance: { by: "trunk", from: { event: "lowest" }, to: { event: "ascend" } },
+    plan: act,
+  });
 
-  /*
-   * Cancel table: a crouch stands up at any time, and kneels or handles a low
-   * thing from its lowest pose.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    stand: [
-      {
-        window: { start: 0, end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
-      },
-    ],
-    crouch: [
-      { window: { start: "ascend", end: 1 }, kind: "inertialize", entry: 0 },
-    ],
-    kneel: [
-      {
-        window: { start: "lowest", end: "ascend" },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
-      },
-    ],
-    pickUp: [
-      {
-        window: { start: "lowest", end: "ascend" },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
-      },
-    ],
-    putDown: [
-      {
-        window: { start: "lowest", end: "ascend" },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
-      },
-    ],
-  };
+/*
+ * Knee flexion at the lowest pose by depth, degrees (Escamilla 2001; the
+ * range table's end for `full`).
+ */
+const KNEE: Readonly<Record<IAutoMovieMotionHumanCrouch.Depth, number>> = {
+  partial: 100,
+  full: 150,
+};
 
-  /*
-   * Knee flexion at the lowest pose by depth, degrees (Escamilla 2001; the
-   * range table's end for `full`).
-   */
-  export const KNEE: Readonly<
-    Record<IAutoMovieMotionHumanCrouch.Depth, number>
-  > = {
-    partial: 100,
-    full: 150,
-  };
+/*
+ * Forward inclination at the lowest pose, degrees from standing. The parallel
+ * squat takes the measured 34.7 degree mean at 107.2 degrees of knee flexion
+ * (Kasahara et al. 2024, doi:10.5114/jhk/183066). The deep squat takes the 33.2
+ * and 32.6 degree bilateral means of the C7-L5 segment (Endo, Miura and
+ * Sakamoto 2020, Table 1, doi:10.1589/jpts.32.391).
+ */
+const INCLINE: Readonly<Record<IAutoMovieMotionHumanCrouch.Depth, number>> = {
+  partial: 34.7,
+  full: (33.2 + 32.6) / 2,
+};
 
-  /*
-   * The ankle's dorsiflexion in a crouch, degrees: `bendLower.ANKLE`, the most
-   * measured while crouching (Hyodo et al. 2017).
-   */
-  export const ANKLE: number = bendLower.ANKLE;
+/*
+ * Descent seconds by depth at `REFERENCE_HIP`: a partial squat's half of a
+ * self-paced bodyweight squat, 1.92 +- 0.27 s a repetition (Hannan and King
+ * 2022, Int J Sports Phys Ther 17:1075); a full squat's from it by the square
+ * root of the knee's travel, the time of a minimum-jerk movement of bounded
+ * peak acceleration growing with the square root of its amplitude (Flash and
+ * Hogan 1985).
+ */
+const DESCENT: Readonly<Record<IAutoMovieMotionHumanCrouch.Depth, number>> = {
+  partial: 1.0,
+  full: 1.0 * Math.sqrt(KNEE.full / KNEE.partial),
+};
 
-  /*
-   * The heel lift of `heels: "up"`, degrees about the toes' joint: the bend
-   * law's squat lift (`bendLower.HEEL.squat`, no source found).
-   */
-  export const HEEL: number = bendLower.HEEL.squat;
+/*
+ * The hip height `DESCENT` is stated for, metres: Winter's greater-trochanter
+ * height, 0.530 of stature (Winter, Biomechanics and Motor Control of Human
+ * Movement, after Drillis and Contini 1966), of the mean stature of United
+ * States men aged 20 and over, 175.3 cm (Fryar et al. 2021, Vital Health Stat
+ * 3(46), Table 11), the reference every dynamically similar timing is stated
+ * at.
+ */
+const REFERENCE_HIP: number = 0.53 * 1.753;
 
-  /*
-   * Kasahara et al. (2024) observed the trunk's inclination peaking near the
-   * deepest posture. Use the trunk alone while the low pose is held.
-   */
-  export const balance: IAutoMovieMotionHumanBalance = {
-    by: "trunk",
-    from: { event: "lowest" },
-    to: { event: "ascend" },
-  };
-
-  /*
-   * Descent seconds by depth for a `REFERENCE_HIP` hip height: a partial
-   * squat's half of a self-paced bodyweight squat, 1.92 +- 0.27 s a repetition
-   * (Hannan and King 2022, Int J Sports Phys Ther 17:1075), so about 1 s down;
-   * a full squat's from it by the square root of the knee's travel, the time of
-   * a minimum-jerk movement of bounded peak acceleration growing with the
-   * square root of its amplitude (peak acceleration `5.77 D / T^2`, Flash and
-   * Hogan 1985).
-   */
-  export const DESCENT: Readonly<
-    Record<IAutoMovieMotionHumanCrouch.Depth, number>
-  > = {
-    partial: 1.0,
-    full: 1.0 * Math.sqrt(KNEE.full / KNEE.partial),
-  };
-
-  /*
-   * The hip height `DESCENT` is stated for, metres, from which other bodies'
-   * descents scale by its square root: the walk law's reference hip
-   * (`walkRoot.REFERENCE_HIP`), the one every dynamically similar timing is
-   * stated at.
-   */
-  export const REFERENCE_HIP: number = walkRoot.REFERENCE_HIP;
-
-  /*
-   * Plan a crouch.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When the hold is negative, or the depth leaves the
-   * hip's flexion range no room with the heels asked for.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    const body: IAutoMovieMotionHumanBody = context.body;
-    const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-    const depth: IAutoMovieMotionHumanCrouch.Depth =
-      context.params.depth ?? "partial";
-    const heels: IAutoMovieMotionHumanCrouch.Heels =
-      context.params.heels ?? (depth === "full" ? "up" : "flat");
-    const hold: number = context.params.hold ?? 1;
-    HumanBound.least("hold", hold, 0, "s");
-    const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-      context,
-      context.params.manner,
-    );
-
-    // The leg's angles: the shank tilts by the crouching ankle plus the heel
-    // lift, the thigh takes the rest of the knee flexion.
-    const heel: number = heels === "up" ? HEEL : 0;
-    const knee: number = KNEE[depth];
-    const { dorsiflexion, shankTilt, thighTilt }: crouchAngles.IAngles =
-      crouchAngles(knee, ANKLE, heel, depth, heels);
-
-    // The clock: descent, hold, rise.
-    const down: number =
-      DESCENT[depth] * Math.sqrt(m.hipHeight / REFERENCE_HIP);
-    const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock.sequence([
-        { name: "descend", seconds: down },
-        { name: "lowest", seconds: hold },
-        { name: "ascend", seconds: down },
-      ]),
-      modifiers,
-      { holds: ["lowest"] },
-    );
-    const duration: number = clock.duration;
-    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
-      context.params,
-      crouch,
-      context.start,
-      { duration, events: clock.events() },
-      context.instant,
-    );
-    if (window !== null && window.by !== "trunk")
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "balance.by",
-        value: window.by,
-        reason:
-          "a crouch corrects its centre through the lumbar joint above its planted legs",
-        fix: "give trunk for balance.by",
-      });
-    const base: IAutoMovieMotionHumanActionPlan = stand.plan({
-      ...context,
-      params: { hold: duration },
+/*
+ * A crouch's act: descend, hold, rise over a stand; the trunk owner's knee
+ * crouch on the whole window, rising over the descent and falling over the
+ * rise; the palms borne on the thighs while the low pose holds and opening
+ * flat on the way down; a balance kept when the author asks for one.
+ * Parameter context: The authored depth, heels, hold, manner and balance.
+ * Returns: The act.
+ * When the hold is negative, a full squat keeps its heels flat, or the
+ * balance names another part than the trunk.
+ */
+function act(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams>,
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const depth: IAutoMovieMotionHumanCrouch.Depth = context.params.depth ?? "partial";
+  const heels: IAutoMovieMotionHumanCrouch.Heels =
+    context.params.heels ?? (depth === "full" ? "up" : "flat");
+  const hold: number = HumanBound.least("hold", context.params.hold ?? 1, 0, "s");
+  const down: number =
+    DESCENT[depth] * Math.sqrt(context.body.measure.hipHeight / REFERENCE_HIP);
+  const phases: IAutoMovieMotionHumanPhases<CrouchInstant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      ...(context.params.manner === undefined
+        ? {}
+        : { manner: context.params.manner }),
+      phases: [
+        { name: "descend", length: down },
+        { name: "lowest", length: hold, still: true },
+        { name: "ascend", length: down },
+      ],
     });
-    const standing: IAutoMovieMotionHumanPosture = base.posture(0);
-    const yaw: number = standing.yaw;
-    const share: (seconds: number) => number = motionClock.prepareEnvelope(
-      clock,
-      ["descend", "lowest"],
-      ["ascend", "end"],
-    );
-
-    const atShare: crouchLegs.AtShare = crouchLegs({
-      body,
-      m,
-      yaw,
-      heel,
-      dorsiflexion,
-      shankTilt,
-      thighTilt,
-      standing,
+  const lower: IAutoMovieMotionHumanAuthoring.IPart = knees(context, {
+    phases,
+    depth,
+    heels,
+  });
+  // The palm's place on the thigh: the named place on its front, half the
+  // body's own hand length above the knee.
+  function rest(side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart {
+    return AutoMovieMotionHumanBearing.bear(context, {
+      phases,
+      effector: { type: "hand", side, surface: "palm" },
+      target: { type: "place", name: "aboveKnee", side },
+      from: "lowest",
+      to: "ascend",
     });
-    // The measured key applies as far as the lumbar spine can incline
-    // when the pelvis has no room for another turn.
-    const most: number =
-      ((AutoMovieMotionHumanRange.limit("spine", "flexion") ?? 0) *
-        (HumanTrunk.RHYTHM.lumbar + HumanTrunk.RHYTHM.thorax)) /
-      HumanTrunk.RHYTHM.lumbar;
-    const key: number = Math.min(most, INCLINE[depth]);
-    type Correction = ReturnType<typeof prepareHumanTrunkBalance> | undefined;
-    // The trunk's balance is prepared with the plan when a window can apply it.
-    const correct: Correction =
-      window === null ? undefined : prepareHumanTrunkBalance(body);
-
-    const sink: IAutoMovieMotionHumanPrimitive = {
-      channels: ["root", "trunk", "leftLeg", "rightLeg"],
-      reads: ["root", "trunk", "leftLeg", "rightLeg"],
-      from: 0,
-      to: duration,
-      write: (
-        posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
-        _before?: IAutoMovieMotionHumanPrimitive.Reader,
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieMotionHumanPosture => {
-        const read: ReturnType<typeof prepareHumanPoseResolution> =
-          prepareHumanPoseResolution(resolution);
-        const s: number = share(seconds);
-        const placed: IAutoMovieMotionHumanPosture = atShare(posture, s)(
-          key * s,
-          read,
-        );
-        const weight: number = HumanPhysics.weightAt(window, seconds);
-        return weight === 0 || correct === undefined
-          ? placed
-          : correct(placed, weight, read, projection);
-      },
-    };
-    const armSpan: IAutoMovieMotionHumanArmPlanned.ISpan = {
-      start: clock.at("descend"),
-      ready: clock.at("lowest"),
-      relax: clock.at("ascend"),
-      end: duration,
-    };
-    const arms: IAutoMovieMotionHumanArmPlanned.ITogether =
-      AutoMovieMotionHumanArm.together(context.handover, true, context.tempo);
-    function rest(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
-      return braceOnThigh(
-        body,
-        side,
-        AutoMovieMotionHumanArm.angles(context.entry.pose, side),
-        duration,
-        share,
-        armSpan,
-        arms,
-      );
-    }
-
-    // The hands open onto the thighs as the palms come to them: an open
-    // hand lies on the thigh where the standing hand's curled thumb and
-    // fingers went into it.
-    function open(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
-      return AutoMovieMotionHumanHand.shape({
-        side,
-        shape: "flat",
-        from: 0,
-        to: duration,
-        weight: share,
-      });
-    }
-
-    return {
-      ...composeMotionHumanAction({
-        base,
-        clock,
-        contact: "lowest",
-        primitives: [
-          sink,
-          rest("left"),
-          rest("right"),
-          open("left"),
-          open("right"),
-        ],
-      }),
-      ...HumanPhysics.declared(context.params, window),
-      base: { kind: "standing" },
-      // The feet carry the body, leaving the resting arms and head to overlays.
-      yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
-    };
   }
-
-  /*
-   * Forward inclination at the lowest pose, degrees from standing. The parallel
-   * squat takes the measured 34.7° mean at 107.2° knee flexion (Kasahara et al.
-   * 2024, doi:10.5114/jhk/183066). The deep squat takes the 33.2° and 32.6°
-   * bilateral means of the C7–L5 segment (Endo, Miura and Sakamoto 2020, Table
-   * 1, doi:10.1589/jpts.32.391), used as a key for the rig's deeper heels-up
-   * squat.
-   */
-  const INCLINE: Readonly<Record<IAutoMovieMotionHumanCrouch.Depth, number>> = {
-    partial: 34.7,
-    full: (33.2 + 32.6) / 2,
+  // The hands open on the way down and are relaxed again at the end: an open
+  // hand lies on the thigh.
+  function flat(side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart {
+    return AutoMovieMotionHumanHand.shape(context, {
+      phases,
+      side,
+      shape: "flat",
+      from: "descend",
+      to: "end",
+    });
+  }
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.stand(context, { phases }),
+    decisive: "lowest",
+    parts: [
+      lower,
+      rest("left"),
+      rest("right"),
+      flat("left"),
+      flat("right"),
+      ...balanced(context, phases),
+    ],
   };
 }
+
+/*
+ * The trunk owner's knee crouch over the whole act, reaching its depth over
+ * the descent and leaving it over the rise. A knee depth the hip's flexion
+ * range leaves no room for is the author's heels or depth, so the owner's
+ * refusal is restated on the law's own axes, its measurement kept.
+ */
+function knees(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams>,
+  props: {
+    phases: IAutoMovieMotionHumanPhases<CrouchInstant>;
+    depth: IAutoMovieMotionHumanCrouch.Depth;
+    heels: IAutoMovieMotionHumanCrouch.Heels;
+  },
+): IAutoMovieMotionHumanAuthoring.IPart {
+  try {
+    return AutoMovieMotionHumanTrunk.crouch(context, {
+      phases: props.phases,
+      from: "descend",
+      to: "end",
+      rise: props.phases.at("lowest") - props.phases.at("descend"),
+      fall: props.phases.at("end") - props.phases.at("ascend"),
+      depth: { type: "knee", degrees: KNEE[props.depth], heels: props.heels },
+      pitch: INCLINE[props.depth],
+    });
+  } catch (error: unknown) {
+    if (
+      !(error instanceof AutoMovieMotionHumanRefusal) ||
+      error.axis !== "depth.degrees"
+    )
+      throw error;
+    const raise: boolean = props.heels === "flat";
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: raise ? "heels" : "depth",
+      value: raise ? props.heels : props.depth,
+      feasible: {
+        kind: "alternatives",
+        values: raise ? ["up"] : ["partial"],
+      },
+      reason: `a ${props.depth} crouch with the heels ${props.heels} leaves the hip no room: ${error.reason}`,
+      fix: raise
+        ? 'raise the heels (heels: "up") for a full squat, or crouch partial'
+        : "crouch partial",
+    });
+  }
+}
+
+/*
+ * The authored balance, kept by the trunk over the law's window or the
+ * author's own events; none unless the author asks.
+ */
+function balanced(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams>,
+  phases: IAutoMovieMotionHumanPhases<CrouchInstant>,
+): IAutoMovieMotionHumanAuthoring.IPart[] {
+  const balance: IAutoMovieMotionHumanBalance | undefined = context.params.balance;
+  if (balance === undefined) return [];
+  if (balance.by !== undefined && balance.by !== "trunk")
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "balance.by",
+      value: balance.by,
+      feasible: { kind: "alternatives", values: ["trunk"] },
+      reason:
+        "a crouch keeps its centre over the feet through the lumbar joint above its planted legs",
+      fix: 'give "trunk" for balance.by',
+    });
+  return [
+    AutoMovieMotionHumanBalance.keep(context, {
+      phases,
+      by: "trunk",
+      from: bound(balance.from, "lowest", "balance.from"),
+      to: bound(balance.to, "ascend", "balance.to"),
+    }),
+  ];
+}
+
+/*
+ * A balance bound as one of the crouch's instants: its own event, or the
+ * law's default when absent.
+ */
+function bound(
+  value: IAutoMovieMotionHumanBalance.IBound | undefined,
+  fallback: CrouchInstant,
+  axis: string,
+): CrouchInstant {
+  if (value === undefined) return fallback;
+  const own: boolean = value.of === undefined && (value.index ?? 0) === 0;
+  if (own && (INSTANTS as readonly string[]).includes(value.event))
+    return value.event as CrouchInstant;
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis,
+    value: value.event,
+    feasible: { kind: "alternatives", values: [...INSTANTS] },
+    reason: `a crouch's balance is bounded by its own events, and ${value.of === undefined ? "" : `${value.of}'s `}${value.event} is not one`,
+    fix: "bound the balance by one of the crouch's own events",
+  });
+}
+
+/*
+ * A cut to a low-posture action from the lowest pose.
+ */
+function lowest(): IAutoMovieMotionHumanInterruptRow {
+  return {
+    window: { start: "lowest", end: "ascend" },
+    kind: "inertialize",
+    entry: 0,
+    blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+  };
+}
+
+/*
+ * The crouch's instants.
+ */
+const INSTANTS = ["start", "descend", "lowest", "ascend", "end"] as const;
+
+/*
+ * The crouch's instants.
+ */
+type CrouchInstant = (typeof INSTANTS)[number];

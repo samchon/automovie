@@ -379,12 +379,19 @@ export function HumanArmTrajectoryEvaluate(
             placed[a]![k]!.hand,
           );
           objective += T.ROTATION * turned * turned;
-          // A held contact fixes the hand's frame (`T.TURN`): a turn past it
-          // fails the waypoint, read where it moves the hand's far end, a
-          // hand's length out, so its excess is in the model's millimetres
-          // and is refused exactly past `T.TURN`. A site that rides another
-          // arm takes that arm's turn and is not held here.
-          if (site.on === undefined && turned > T.TURN) {
+          // A site that declares its contact's freedom holds the hand's frame
+          // in every other turn (`T.TURN`): a turn past it fails the waypoint,
+          // read where it moves the hand's far end, a hand's length out, so
+          // its excess is in the model's millimetres and is refused exactly
+          // past `T.TURN`. A site with no declared freedom only weighs its
+          // turn in the objective above, as the arm's comfort may trade it.
+          // A site that rides another arm takes that arm's turn and is not
+          // held here.
+          if (
+            site.freedom !== undefined &&
+            site.on === undefined &&
+            turned > T.TURN
+          ) {
             const lever: number =
               ((1000 * c.setups[a]!.body.measure.hand) * Math.PI) / 180;
             note(

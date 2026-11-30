@@ -15,8 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { standRelaxed } from "../../actions/internal/standRelaxed";
-import { standStance } from "../../actions/internal/standStance";
+import { standRelaxed } from "../../compose/locomotion/standRelaxed";
+import { standStance } from "../../compose/locomotion/standStance";
 import { HumanColliderCorners } from "../../posture/internal/HumanColliderCorners";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 import { poseBones } from "../../posture/internal/poseBones";

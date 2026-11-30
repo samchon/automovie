@@ -1,6 +1,6 @@
 import {
   walkLeg
-} from "../../../../../packages/motions/src/actions/internal/walkLeg";
+} from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";

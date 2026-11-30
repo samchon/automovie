@@ -34,28 +34,33 @@ import { nclose } from "../../internal/nclose";
  * from `start` to `end`, with targets 2 m from the eyes' midpoint at its
  * height, read at `contact` on the plateau:
  *
- * 1. A target 90 degrees to the left with the trunk recruited gives the trunk
- *    the yaw beyond the eyes' 15 and the head's 60, 15 degrees, as 9 to the
- *    chest and 6 to the lumbar spine.
+ * 1. A target 90 degrees to the left with the trunk recruited gives the trunk the
+ *    yaw beyond the eyes' 15 and the head's 60, 15 degrees, as 9 to the chest
+ *    and 6 to the lumbar spine.
  * 2. A target 90 degrees to the right mirrors it: -9 and -6.
- * 3. With the head recruited the trunk keeps its angles and the part writes
- *    the head channel only.
- * 4. With the eyes recruited the neck and the head keep their angles too,
- *    while the eyes turn.
+ * 3. With the head recruited the trunk keeps its angles and the part writes the
+ *    head channel only.
+ * 4. With the eyes recruited the neck and the head keep their angles too, while
+ *    the eyes turn.
  * 5. The shift's measure gives the direction (90 degrees yaw, level) and each
- *    part's turn time: the eyes a saccade of twice their 15-degree share,
- *    2.2 x 30 + 21 = 87 ms; the head a turn of its 60 degrees, 0.15 + 0.004 x
- *    60 = 0.39 s; the trunk a turn of its 15, 0.21 s.
- * 6. The window's opening returns the posture unchanged; at the midpoint of
- *    the trunk's own ramp the trunk holds half its turn.
+ *    part's turn time: the eyes a saccade of twice their 15-degree share, 2.2 x
+ *    30 + 21 = 87 ms; the head a turn of its 60 degrees, 0.15 + 0.004 x 60 =
+ *    0.39 s; the trunk a turn of its 15, 0.21 s.
+ * 6. The window's opening returns the posture unchanged; at the midpoint of the
+ *    trunk's own ramp the trunk holds half its turn.
  * 7. The part's `gazeOn` falls when the eyes arrive and its `settled` when the
  *    slowest part, the head, ends its turn.
- * 8. Hanging arms join the modifier's channels when the shift turns the trunk,
- *    and not when only the head may join.
- * 9. A look the head may join reports the defaults `gaze.eyeShare` and
- *    `gaze.headShare`; the eyes alone report none.
- * 10. The part is one `aim`-stage modifier on the head and the trunk, its
- *     influence the window at the asked peak.
+ * 8. With `cue: "seen"`, a target the performer could not foresee, the head and
+ *    the trunk start 0.0325 s after the eyes (the saccade leads the head by 25
+ *    to 40 ms, Zangemeister and Stark 1982): the trunk holds half its turn that
+ *    much later, `gazeOn` stays with the eyes and `settled` falls that much
+ *    later.
+ * 9. Hanging arms join the modifier's channels when the shift turns the trunk, and
+ *    not when only the head may join.
+ * 10. A look the head may join reports the defaults `gaze.eyeShare` and
+ *     `gaze.headShare`; the eyes alone report none.
+ * 11. The part is one `aim`-stage modifier on the head and the trunk, its influence
+ *     the window at the asked peak.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the split, the mirror, each recruit, the ramps and the part's shape.
  * @evidence contracts/development/testing.md#behavioral-verification Builds look parts through the owner and reads their modifiers' postures.
@@ -102,6 +107,7 @@ export async function test_motions_authoring_look_at(): Promise<void> {
     recruit?: IAutoMovieMotionHumanGaze.Recruit,
     peak?: number,
     hanging?: readonly AutoMovieHumanSide[],
+    cue?: "seen" | "signal",
   ): {
     part: IAutoMovieMotionHumanAuthoring.IPart;
     at: (seconds: number) => IAutoMovieMotionHumanPosture;
@@ -115,6 +121,7 @@ export async function test_motions_authoring_look_at(): Promise<void> {
         recruit,
         peak,
         hanging,
+        cue,
       });
     const modifier: IAutoMovieMotionHumanModifier = part.modifiers[0]!;
     modifier.prepare?.({ before });
@@ -213,6 +220,22 @@ export async function test_motions_authoring_look_at(): Promise<void> {
       nclose(event("settled"), headTime, 1e-9),
   );
 
+  // A target the performer could not foresee: the head and the trunk start
+  // 0.0325 s after the eyes.
+  const lag: number = 0.0325;
+  const cued = look(side(1), "trunk", undefined, undefined, "seen");
+  const cuedEvent = (name: string): number =>
+    cued.part.events.find(
+      (e: IAutoMovieMotionEvent): boolean => e.name === name,
+    )!.share * phases.duration;
+  TestValidator.predicate(
+    "a cued look starts the head and the trunk after the eyes",
+    nclose(twist(cued.at(lag + trunkTime / 2), "chest"), 4.5, 1e-6) &&
+      twist(cued.at(trunkTime / 2), "chest") < 4.5 - 0.5 &&
+      nclose(cuedEvent("gazeOn"), eyeTime, 1e-9) &&
+      nclose(cuedEvent("settled"), lag + headTime, 1e-9),
+  );
+
   const hung = look(side(1), "trunk", undefined, ["left", "right"]);
   const unhung = look(side(1), "head", undefined, ["left", "right"]);
   TestValidator.predicate(
@@ -224,7 +247,9 @@ export async function test_motions_authoring_look_at(): Promise<void> {
   );
 
   const reported = (part: IAutoMovieMotionHumanAuthoring.IPart): string[] =>
-    part.defaults.map((use: IAutoMovieMotionHumanDefault.IUse): string => use.key);
+    part.defaults.map(
+      (use: IAutoMovieMotionHumanDefault.IUse): string => use.key,
+    );
   TestValidator.predicate(
     "a look the head may join reports the gaze shares; the eyes alone report none",
     JSON.stringify(reported(headed.part)) ===

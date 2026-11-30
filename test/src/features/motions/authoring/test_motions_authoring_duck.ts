@@ -47,6 +47,9 @@ import { nclose } from "../../internal/nclose";
  * 7. `under` with no margin or lead is one `clear` modifier named
  *    `duck.under` widened by the `duck.lead` default and reporting the
  *    `duck.margin` and `duck.lead` defaults.
+ * 8. `under` with a stated margin, under the low edge of 4, keeps the head the
+ *    margin below the edge, to the contact tolerance, at every 1/30 s sample
+ *    from the root going under to its coming clear.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the bow, the least share, the drop, the refusal, determinism and the part's shape.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner on stored bodies and reads the head's placed colliders on the displayed trunk.
@@ -196,6 +199,48 @@ export async function test_motions_authoring_duck(): Promise<void> {
           (use: IAutoMovieMotionHumanDefault.IUse): string => use.key,
         )) ===
           JSON.stringify(["duck.margin", "duck.lead"]),
+    );
+
+    // Every 1/30 s from the root going under to its coming clear, the
+    // modifier's output keeps the head the stated margin below a low edge.
+    const passing: IAutoMovieMotionHumanModifier = AutoMovieMotionHumanDuck.under(
+      context,
+      {
+        phases,
+        edge: {
+          type: "world",
+          transform: {
+            position: { x: 0, y: low, z: 0 },
+            rotation: { x: 1, y: 0, z: 0, w: 0 },
+          },
+        },
+        from: "contact",
+        to: "release",
+        margin,
+      },
+    ).modifiers[0]!;
+    const samples: number[] = [];
+    for (
+      let seconds: number = phases.at("contact");
+      seconds <= phases.at("release") + EPSILON;
+      seconds += 1 / 30
+    )
+      samples.push(seconds);
+    TestValidator.predicate(
+      `${name}: under keeps the margin at every 1/30 s sample`,
+      samples.every(
+        (seconds: number): boolean =>
+          low -
+            crown(
+              body,
+              passing.write({
+                posture: standing,
+                seconds,
+                before: (): IAutoMovieMotionHumanPosture => standing,
+              }),
+            ) >=
+          margin - HumanDuck.CONTACT,
+      ),
     );
   }
 }

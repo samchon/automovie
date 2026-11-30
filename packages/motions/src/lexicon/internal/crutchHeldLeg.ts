@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkFoot } from "../../actions/internal/walkFoot";
+import { walkFoot } from "../../compose/locomotion/walkFoot";
 import { AutoMovieMotionHumanAuditTangleModel as Tangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HumanArmRefine } from "../../posture/internal/HumanArmRefine";

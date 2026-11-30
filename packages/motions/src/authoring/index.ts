@@ -27,3 +27,4 @@ export * from "./AutoMovieMotionHumanTrace";
 export * from "./AutoMovieMotionHumanTrunk";
 export * from "./AutoMovieMotionHumanVariation";
 export * from "./AutoMovieMotionHumanWarp";
+export * from "./AutoMovieMotionHumanWeapon";

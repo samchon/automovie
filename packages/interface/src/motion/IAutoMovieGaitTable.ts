@@ -55,6 +55,14 @@ export interface IAutoMovieGaitTable<
   explicit?: readonly Gait[];
 
   /**
+   * The explicit gait taken where the course drives the entity backward, its
+   * facing kept: a horse's rein-back, a rearward diagonal two-beat without
+   * suspension (FEI Dressage Judging Manual 2024). Absent, the species does not
+   * back, and a legged law refuses a course leg driven in reverse.
+   */
+  backward?: Gait;
+
+  /**
    * Collected gaits by the ordered gait each is collected out of. Above the
    * collected gait's range but within its parent's, the collected gait keeps
    * its fastest row. Absent, none.

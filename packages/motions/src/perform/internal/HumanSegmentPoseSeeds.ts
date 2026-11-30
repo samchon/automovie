@@ -14,7 +14,9 @@ export namespace HumanSegmentPoseSeeds {
    * The nearby fit a named fit continues: the seed `near` holds under the name,
    * refined to its tolerance; none where it holds none, or no seed. A
    * prescribed near places an arm's fit at its seed; a leg's fit is only
-   * continued from it, since the legs keep their own fits.
+   * continued from it, since the legs keep their own fits. A fit the near
+   * names `placed` is placed at its seed in a near the rest of whose fits
+   * continue.
    * Parameter near: The fits of a nearby second, if any.
    * Parameter name: The fit's name.
    * Returns: The fit to continue, if any.
@@ -29,7 +31,8 @@ export namespace HumanSegmentPoseSeeds {
       : {
           ...seed,
           tolerance: near!.tolerance,
-          ...(near!.prescribed === true && !name.endsWith("Leg")
+          ...((near!.prescribed === true && !name.endsWith("Leg")) ||
+          near!.placed?.has(name) === true
             ? { prescribed: true }
             : {}),
         };
@@ -100,6 +103,13 @@ export namespace HumanSegmentPoseSeeds {
      * display reading its plan's swivel course does.
      */
     prescribed?: boolean;
+
+    /*
+     * The fits placed at their seeds in closed form while the rest continue
+     * theirs: an arm a planned change of elbow path places
+     * (`readHumanSegmentAnchors`); none when absent.
+     */
+    placed?: ReadonlySet<string>;
   }
 
   /*

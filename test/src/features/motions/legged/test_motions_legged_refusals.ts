@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeEquineGait } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeEquineGait,
+  AutoMovieArchetypeQuadrupedGait,
+} from "@automovie/archetypes";
 import { AutoMovieEngineMotionCourse } from "@automovie/engine";
 import type {
   IAutoMovieMotionCourse,
@@ -12,8 +15,12 @@ import { TestValidator } from "@nestia/e2e";
  *
  * Scenarios:
  *
- * 1. A timed course, which has no speed profile, refuses on `course`.
- * 2. A leg driven in reverse refuses on that leg's `reverse`.
+ * 1. A timed course, which has no speed profile, refuses on `course`; a
+ *    jerk-capped course, whose acceleration is no longer piecewise constant,
+ *    refuses on `course.jerk`.
+ * 2. A leg driven in reverse refuses on that leg's `reverse` for a table without a
+ *    backward gait, and a cue commanding another gait there refuses on the
+ *    cue's `gait`.
  * 3. A tempo outside -1 to 1 refuses on `body.tempo` with its range.
  * 4. A table with a mass change rule and no body mass refuses on `body.mass`.
  * 5. A cue naming a gait the table lacks refuses on its `gait`; a cue starting
@@ -45,6 +52,17 @@ export function test_motions_legged_refusals(): void {
     ]);
   if (!timed.success) throw new Error(timed.reason);
   axis("a timed course", { ...base, course: timed.plan }, "course");
+  const capped: IAutoMovieMotionCourse.IResult =
+    AutoMovieEngineMotionCourse.plan({
+      start: { x: 0, z: 0, heading: 0 },
+      legs: [{ kind: "straight", length: 60 }],
+      cruise: 3,
+      acceleration: 1,
+      deceleration: 1,
+      jerk: 2,
+    });
+  if (!capped.success) throw new Error(capped.reason);
+  axis("a jerk-capped course", { ...base, course: capped.plan }, "course.jerk");
 
   const backward: IAutoMovieMotionCourse.IResult =
     AutoMovieEngineMotionCourse.plan({
@@ -55,10 +73,23 @@ export function test_motions_legged_refusals(): void {
       deceleration: 1,
     });
   if (!backward.success) throw new Error(backward.reason);
+  const forward: AutoMovieArchetypeQuadrupedGait.ITable = {
+    ...AutoMovieArchetypeEquineGait.TABLE,
+    backward: undefined,
+  };
   axis(
-    "a reversed leg",
-    { ...base, course: backward.plan },
+    "a reversed leg for a table that does not back",
+    { ...base, table: forward, course: backward.plan },
     "course.legs[0].reverse",
+  );
+  axis(
+    "a cue commanding a trot where the course backs",
+    {
+      ...base,
+      course: backward.plan,
+      cues: [{ from: -1, to: 1_000, gait: "trot" }],
+    },
+    "cues[0].gait",
   );
 
   const tempo: IAutoMovieMotionLegged.IFailure = axis(

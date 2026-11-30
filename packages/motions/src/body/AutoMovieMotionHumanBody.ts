@@ -9,6 +9,7 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
+  IAutoMovieHumanBodyAnthropometry,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalProfile,
@@ -16,9 +17,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../actions/internal/stand";
-import { standRelaxed } from "../actions/internal/standRelaxed";
-import { standUpright } from "../actions/internal/standUpright";
+import { stand } from "../compose/locomotion/stand";
+import { standRelaxed } from "../compose/locomotion/standRelaxed";
+import { standUpright } from "../compose/locomotion/standUpright";
 import { AutoMovieMotionHumanAuditTangleModel } from "../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../compose/internal/AutoMovieMotionHumanBend";
 import { bendFloorThumb } from "../everyday/internal/bendFloorThumb";
@@ -33,6 +34,10 @@ export namespace AutoMovieMotionHumanBody {
    *
    * @param skeleton The canonical rig.
    * @param profile Its physical profile.
+   * @param anthropometry The measures the person's generator resolved that
+   *   the rig cannot give (`IAutoMovieHumanCanonicalBody.IBody.anthropometry`);
+   *   its hand breadth replaces the measure's, which a rig without a human
+   *   identity reads from its hand colliders, about 5 % wide.
    * @returns The body with its measure, surfaces, topology, rest joints, bone
    *   records by name, immutable canonical FK preparation, bone-local mass
    *   model and the bones its colliders ride, and its solved properties: each
@@ -44,6 +49,7 @@ export namespace AutoMovieMotionHumanBody {
   export function create(
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
+    anthropometry?: IAutoMovieHumanBodyAnthropometry,
   ): IAutoMovieMotionHumanBody {
     const rest: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map();
     for (const bone of skeleton.bones)
@@ -141,7 +147,10 @@ export namespace AutoMovieMotionHumanBody {
       return {
         skeleton,
         profile: hulled,
-        measure,
+        measure:
+          anthropometry === undefined
+            ? measure
+            : { ...measure, handBreadth: anthropometry.handBreadth },
         surfaces,
         topology,
         poseResolution,

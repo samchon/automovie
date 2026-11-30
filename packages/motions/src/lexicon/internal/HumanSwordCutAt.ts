@@ -12,8 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { readHumanSegmentLeaf } from "../../perform/internal/readHumanSegmentLeaf";
+import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
@@ -27,7 +26,11 @@ import { turnedHandFrame } from "./turnedHandFrame";
  * Cut along one of the eight lines at a given speed of the striking part: the
  * landing part passes through the target at the decisive instant (`stroke`),
  * edge leading, at that speed. A target beyond the arm with the chosen advance
- * is refused on `target`.
+ * is refused on `target`. The arm is laid from its entry hold through the cut
+ * as one admitted course, and the cut admits its blade leaned about the travel
+ * through the target as far as `HumanSword.CONE` keeps it: the arm planner
+ * chooses the lean (`IAutoMovieMotionHumanStrikingBlade.IFamily`), and where
+ * none is admitted, the chosen landing's refusal stands.
  * Parameter speed: The striking part's peak speed at contact, metres a second, at
  * novice and at elite skill, read on the performer's `speed` skill:
  * `SPEED.cut` for a blade, or a row's own measured band for an implement
@@ -87,102 +90,102 @@ export function HumanSwordCutAt(
           a.posture,
           HumanSword.FIX,
         );
-      // The arm shows the cut on one elbow path, its swivel continued from
-      // the entry frame by frame (`readHumanSegmentLeaf.swivels`), and a
-      // landing whose path loses its admitted arc on the way, the forearm's
-      // twist run out, is refused there. The cut states its edge, so only the
-      // blade's lean is free: the landing chosen first, then leaned about the
-      // travel through the target inside the cone, the nearest first, until
-      // one path continues; where none does, the chosen landing's refusal
-      // stands, the cut's own.
+      // The cut states its edge, so only the blade's lean about its travel
+      // through the target is free, inside the cone (`leanReach`). The arm
+      // is laid from its entry hold through the cut as one admitted course
+      // (`StrikingBlade.coursed`), and the arm planner chooses the lean, the
+      // chosen landing's own preferred (the stroke's `family`); where no lean
+      // is admitted, the chosen landing's refusal stands, the cut's own.
       const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(travel);
       const asked: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(a.target, a.reach),
       );
-      let first: AutoMovieMotionHumanRefusal | undefined;
-      for (const lean of LEANS) {
-        const leant: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-          turnedHandFrame(chosen, a.target, along, lean);
-        if (
-          lean !== 0 &&
-          (Math.acos(
-            Math.min(
-              1,
-              AutoMovieEngineVector3.dot(
-                AutoMovieEngineQuaternion.rotateVector(
-                  leant.rotation,
-                  s.tool.axis,
-                ),
-                asked,
-              ),
-            ),
-          ) *
-            180) /
-            Math.PI >
-            HumanSword.CONE
-        )
-          continue;
-        try {
-          const laid: IAutoMovieMotionHumanActionPlan = lay(leant);
-          readHumanSegmentLeaf.swivels(laid, context.body, context.entry.pose);
-          return laid;
-        } catch (error) {
-          if (
-            !(error instanceof AutoMovieMotionHumanRefusal) ||
-            error.kind !== "reach"
-          )
-            throw error;
-          first ??= error;
-        }
-      }
-      throw first!;
+      const leans: number = leanReach(
+        AutoMovieEngineQuaternion.rotateVector(chosen.rotation, s.tool.axis),
+        along,
+        asked,
+        HumanSword.CONE,
+      );
+      // The chamber: the upper arm along the line of attack and the forearm
+      // square to it, raised toward where the cut comes from.
+      const chamber: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        s.shoulder,
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(a.line, context.body.measure.upperArm),
+          AutoMovieEngineVector3.scale(origin, context.body.measure.forearm),
+        ),
+      );
+      return lay(chosen);
 
+      // The cut's path from the chamber through a landing: the blade turned
+      // back `SWING` about the cut's own axis at the chamber, and past the
+      // target the edge going on the way it came, the second half of the
+      // unit mirroring the first.
+      function pathOf(
+        landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+      ): (progress: number) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+        const about: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.cross(
+            AutoMovieEngineQuaternion.rotateVector(
+              landed.rotation,
+              s.tool.axis,
+            ),
+            travel,
+          ),
+        );
+        return (
+          progress: number,
+        ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
+          rotation: AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.fromAxisAngle(
+              about,
+              -HumanSword.SWING * (1 - progress),
+            ),
+            landed.rotation,
+          ),
+          point:
+            progress <= 1
+              ? AutoMovieEngineVector3.lerp(chamber, landed.point, progress)
+              : AutoMovieEngineVector3.add(
+                  landed.point,
+                  AutoMovieEngineVector3.scale(
+                    AutoMovieEngineVector3.subtract(landed.point, chamber),
+                    progress - 1,
+                  ),
+                ),
+        });
+      }
+
+      // The cut laid from a landing: its path, timing and coursed plan; the
+      // leaned paths keep its timing.
       function lay(
         landed: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
       ): IAutoMovieMotionHumanActionPlan {
-        const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          landed.rotation,
-          s.tool.axis,
-        );
         const about: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.cross(axis, travel),
-        );
-        // The chamber: the upper arm along the line of attack and the forearm
-        // square to it, raised toward where the cut comes from.
-        const chamber: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          s.shoulder,
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(a.line, context.body.measure.upperArm),
-            AutoMovieEngineVector3.scale(origin, context.body.measure.forearm),
+          AutoMovieEngineVector3.cross(
+            AutoMovieEngineQuaternion.rotateVector(
+              landed.rotation,
+              s.tool.axis,
+            ),
+            travel,
           ),
         );
-        function path(
+        const path: (
           progress: number,
-        ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-          return {
-            rotation: AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.fromAxisAngle(
-                about,
-                -HumanSword.SWING * (1 - progress),
-              ),
-              landed.rotation,
-            ),
-            // Past the target the edge goes on the way it came, the second
-            // half of the unit mirroring the first.
-            point:
-              progress <= 1
-                ? AutoMovieEngineVector3.lerp(chamber, landed.point, progress)
-                : AutoMovieEngineVector3.add(
-                    landed.point,
-                    AutoMovieEngineVector3.scale(
-                      AutoMovieEngineVector3.subtract(landed.point, chamber),
-                      progress - 1,
-                    ),
-                  ),
-          };
-        }
+        ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame = pathOf(landed);
         const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
           HumanSword.held(context, s.tool.side);
+        // The arm sets from its entry hold to the chamber over its own
+        // travel there, the hand's or the elbow's
+        // (`HumanSwordTiming.setting`).
+        const armTravel: number = HumanSwordTiming.setting(
+          context,
+          s.tool,
+          entered,
+          path(0),
+          landed,
+          a.posture,
+        );
         // The landing part passes the target at the speed: its velocity per
         // unit of progress at contact, the hand's chord plus the turn's
         // `SWING` (radians) about `about` of the arm from the grip to the
@@ -208,7 +211,7 @@ export function HumanSwordCutAt(
           s.skill(speed),
           1,
           0,
-          HumanSwordTiming.travel(s.tool, entered, path(0)),
+          armTravel,
           HumanSword.taken(context.params)
             ? 0
             : HumanSwordTiming.travel(s.tool, path(2), entered),
@@ -220,12 +223,40 @@ export function HumanSwordCutAt(
           a.target,
           clock.at("stroke"),
         );
-        const planned: IAutoMovieMotionHumanActionPlan = StrikingBlade.plan(
+        return StrikingBlade.coursed(
           context,
           {
             tool: s.tool,
             clock,
             path,
+            // The blade leaned about the travel through the target, either
+            // way as far as the cone admits, resolved to the lean that moves
+            // the hand, as far from the target as the tool holds it, the
+            // model's millimetre (`HumanArmTrajectoryTerms.TOLERANCE`).
+            ...(leans > 0
+              ? {
+                  family: {
+                    key: `swordCut:${s.tool.side}`,
+                    axes: [
+                      {
+                        from: 0,
+                        to: leans,
+                        resolution:
+                          (HumanArmTrajectoryTerms.TOLERANCE /
+                            1000 /
+                            (s.tool.length - back)) *
+                          (180 / Math.PI),
+                        unit: "deg",
+                        symmetric: true as const,
+                      },
+                    ],
+                    path: (values: readonly number[]) =>
+                      pathOf(
+                        turnedHandFrame(landed, a.target, along, values[0]!),
+                      ),
+                  },
+                }
+              : {}),
             back,
             follow: follow.at,
             support: s.support,
@@ -241,15 +272,51 @@ export function HumanSwordCutAt(
               a.line,
             ),
           },
+          armTravel,
         );
-        return planned;
       }
     },
   };
 }
 
 /*
- * The blade's leans about its travel a cut lays, degrees, the chosen landing's
- * own first, then by distance from it; those outside the cone are passed over.
+ * How far a blade may lean either way about a cut's travel and keep its axis
+ * within a cone of the asked direction, degrees: the nearer end of the leans
+ * that keep it, 180 where every lean keeps it, 0 where the blade's own lean is
+ * outside. Turned by λ about the unit travel `k` (Rodrigues), the blade's axis
+ * `d` meets the asked direction `a` at a cosine `P cos λ + Q sin λ + C`, with
+ * `P = a·d − (k·d)(a·k)`, `Q = a·(k × d)` and `C = (k·d)(a·k)`. So the leans
+ * within the cone are one interval about the phase `φ = atan2(Q, P)`, half
+ * `acos((cos cone − C) / √(P² + Q²))` wide.
+ * Parameter axis: The blade's unit axis at the landing, world.
+ * Parameter travel: The cut's unit travel, world.
+ * Parameter asked: The unit direction the cone is about, world.
+ * Parameter cone: The cone's half angle, degrees.
+ * Returns: Degrees, in [0, 180].
  */
-const LEANS: readonly number[] = [0, 10, -10, 20, -20, 30, -30, 40, -40];
+function leanReach(
+  axis: IAutoMovieVector3,
+  travel: IAutoMovieVector3,
+  asked: IAutoMovieVector3,
+  cone: number,
+): number {
+  const kd: number = AutoMovieEngineVector3.dot(travel, axis);
+  const ak: number = AutoMovieEngineVector3.dot(asked, travel);
+  const p: number = AutoMovieEngineVector3.dot(asked, axis) - kd * ak;
+  const q: number = AutoMovieEngineVector3.dot(
+    asked,
+    AutoMovieEngineVector3.cross(travel, axis),
+  );
+  const c: number = kd * ak;
+  const bound: number = Math.cos((cone * Math.PI) / 180);
+  const amplitude: number = Math.hypot(p, q);
+  // A blade along its travel turns into itself: every lean or none.
+  if (amplitude === 0) return c >= bound ? 180 : 0;
+  const ratio: number = (bound - c) / amplitude;
+  if (ratio <= -1) return 180;
+  if (ratio >= 1) return 0;
+  const half: number = Math.acos(ratio);
+  const phase: number = Math.atan2(q, p);
+  const reach: number = (Math.min(phase + half, half - phase) * 180) / Math.PI;
+  return Math.min(180, Math.max(0, reach));
+}

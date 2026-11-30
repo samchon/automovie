@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { stand } from "../../../../../packages/motions/src/actions/internal/stand";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBend";
 import { restCrossedArms } from "../../../../../packages/motions/src/everyday/internal/restCrossedArms";
 import { restElbowSupport } from "../../../../../packages/motions/src/everyday/internal/restElbowSupport";

@@ -9,3 +9,4 @@ export type * from "./IAutoMovieJointLimit";
 export type * from "./IAutoMovieLinkBody";
 export type * from "./IAutoMovieSite";
 export type * from "./IAutoMovieSkeletonProfile";
+export type * from "./IAutoMovieVehicle";

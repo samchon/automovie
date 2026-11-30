@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanOperateDrive,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -23,6 +24,7 @@ import type {
 } from "@automovie/interface";
 
 import { operateDrive } from "../../affordance/internal/operateDrive";
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
@@ -34,7 +36,6 @@ import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
 import { poseBones } from "../../posture/internal/poseBones";
 import { manipulateFacing } from "./manipulateFacing";
 import { manipulateShape } from "./manipulateShape";
-import { prepareZipperPinch } from "./prepareZipperPinch";
 import { zipSites } from "./zipSites";
 
 /*
@@ -176,18 +177,20 @@ function plan(
       normal: bottom.normal,
     };
   }
-  const pinch: ReturnType<typeof prepareZipperPinch> = prepareZipperPinch(
-    context.body,
-    side,
-    gapLength,
-  );
+  // The thumb and index pads opposed across the pull's thickness, wrist-relative
+  // on the neutral wrist (`AutoMovieMotionHumanHand.pinch`).
+  const pinch: IAutoMovieMotionHumanHand.IPinched =
+    AutoMovieMotionHumanHand.pinch(context.body, {
+      side,
+      item: { type: "width", width: gapLength },
+    });
   const shoulder: IAutoMovieVector3 = bones.get(
     `${side}UpperArm`,
   )!.worldPosition;
   function hand(seconds: number): IAutoMovieQuaternion {
     return pinchRotation(
       side,
-      pinch.normal,
+      pinch.axis,
       gap,
       AutoMovieEngineVector3.subtract(working(seconds).point, shoulder),
     );
@@ -289,7 +292,7 @@ function fingers(
   goals: readonly IDigitGoal[],
   shoulder: IAutoMovieVector3,
   arms: IAutoMovieMotionHumanArmPlanned.ITogether,
-  pinch?: ReturnType<typeof prepareZipperPinch>,
+  pinch?: IAutoMovieMotionHumanHand.IPinched,
 ): readonly IAutoMovieMotionHumanPrimitive[] {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const contact: IAutoMovieVector3 =

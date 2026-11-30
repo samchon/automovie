@@ -186,14 +186,22 @@ export async function test_motions_authoring_reach_arm(): Promise<void> {
       leaning.leans[0]!.to === phases.at("end"),
   );
   TestValidator.predicate(
-    "an empty ladder refuses a goal beyond reach",
+    "an empty ladder refuses a goal beyond reach on the posture beneath it",
     refused(
       () =>
-        AutoMovieMotionHumanReach.arm(context, {
-          ...props,
-          stages: [{ type: "goal", goal: far, at: "contact", until: "release" }],
-          recourse: [],
-        }),
+        AutoMovieMotionHumanAuthoring.act(context, {
+          phases,
+          base: AutoMovieMotionHumanBase.entered(context, { phases }),
+          parts: [
+            AutoMovieMotionHumanReach.arm(context, {
+              ...props,
+              stages: [
+                { type: "goal", goal: far, at: "contact", until: "release" },
+              ],
+              recourse: [],
+            }),
+          ],
+        }).posture(phases.at("contact")),
       "reach",
       "stages[0].goal.target",
     ),
