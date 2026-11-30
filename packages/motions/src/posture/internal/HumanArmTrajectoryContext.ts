@@ -351,6 +351,7 @@ function built(
     ...(previous?.beyond === undefined ? {} : { beyond: previous.beyond }),
     setups,
     frames,
+    linkPlacements: new WeakMap(),
     sites,
     rest,
     back,

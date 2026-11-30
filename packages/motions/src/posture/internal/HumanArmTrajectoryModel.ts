@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionContactFreedom,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -10,6 +10,7 @@ import type { HumanArmGeometryTypes } from "./HumanArmGeometryTypes";
 import type { HumanArmSurfaceLift } from "./HumanArmSurfaceLift";
 import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
+import type { HumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
 import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
@@ -245,6 +246,15 @@ export namespace HumanArmTrajectoryModel {
      * Each arm's frame at each waypoint.
      */
     frames: IAutoMovieMotionHumanArmGeometry.IFrame[][];
+    /*
+     * Link geometry shared by pair, overlap and sweep readers at a placement.
+     * A solver window keeps these records with its original frame objects.
+     * A context supplied directly can leave the records unset.
+     */
+    linkPlacements?: WeakMap<
+      IAutoMovieMotionHumanArmGeometry.IPlaced,
+      HumanArmTrajectoryLinks.IPlacement
+    >;
     /*
      * Each arm's site at each waypoint, on the hold.
      */

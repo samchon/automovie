@@ -67,9 +67,29 @@ import { HumanQuadraticWorkspace as Workspace } from "./HumanQuadraticWorkspace"
  * / EQUAL` and takes no part in the step length or the centring; each iteration
  * leaves `EQUAL Delta lambda` of its residual, which the next removes.
  *
- * The solve ends where the three residuals (stationarity, the rows' equations
- * and the mean product) are within `ACCURACY` of their scales, read on the
- * equilibrated data, and have held through one further Newton step. Near the
+ * A hard equation of one variable fixes that variable instead, as Ipopt removes
+ * a fixed variable from the problem by default (`fixed_variable_treatment`
+ * `make_parameter`; Wachter and Biegler 2006, "On the implementation of an
+ * interior-point filter line-search algorithm for large-scale nonlinear
+ * programming", Math Program 106:25): the variable is held at the equation's
+ * value from the start, its row and column of the reduced matrix are the
+ * identity's, so no step moves it, and its row's multiplier is the one that
+ * cancels the variable's stationarity residual. Kept in the reduced matrix as
+ * `a a^T / EQUAL`, its pivot sits beside soft rows whose stiffness grows
+ * without bound near the solution; the factorisation then takes it for a
+ * dependent row and skips it, and the equation's residual stays where it
+ * stood. A variable two such equations fix keeps both as equations.
+ *
+ * The solve ends where the four residuals (stationarity, the rows' equations,
+ * each soft end's weight `w - lambda - nu` and the mean product) are within
+ * `ACCURACY` of their scales, read on the equilibrated data, and have held
+ * through one further Newton step. A soft end's weight residual is the
+ * stationarity of its excess `e`, read against its own terms `w + lambda +
+ * nu`, as Clarabel reads its dual residual against the norms of its linear
+ * term and multipliers (`DefaultInfo::update`,
+ * `src/solver/implementations/default/info.rs`): read against the rows'
+ * values instead, the rounding of a weight past `ACCURACY` over a double's
+ * rounding alone exceeds it, and such a solve never ended. Near the
  * solution the reduced matrix grows rows rounding makes dependent; each such
  * pivot is skipped (`HumanQuadraticCholesky`'s `dependent`, Wright 1999), and
  * where a confirming step is still spoilt by them, or the solve ends short in
@@ -108,10 +128,23 @@ export function HumanQuadraticInterior(
   const s: B.IScaled = Preparation.scaled(problem, session?.scaling, session);
   if (session !== undefined && session.scaling === undefined)
     session.scaling = { d: Float64Array.from(s.d), c: s.c };
-  const { n, m, start, cols, vals, lo, hi, weight }: B.IScaled = s;
+  const { n, m, start, cols, vals, lo, hi, weight, singleton }: B.IScaled = s;
+
+  // The row of a hard equation of one variable that fixes it, by variable:
+  // -1 for none, -2 for a variable two such rows fix, which keep their
+  // equations.
+  const fixing: Int32Array = new Int32Array(n).fill(-1);
+  for (let r: number = 0; r < m; ++r) {
+    const single: number = singleton[r]!;
+    if (single < 0 || weight[r]! >= 0 || lo[r] !== hi[r]) continue;
+    const i: number = cols[single]!;
+    fixing[i] = fixing[i] === -1 ? r : -2;
+  }
+  const fixed: HumanQuadraticInteriorRun.IFixed = fixedOf(s, fixing);
 
   // The ends: 2r is row r's upper end, 2r + 1 its lower. An end is live
-  // when it is finite, its row holds a variable and, soft, it costs.
+  // when it is finite, its row holds a variable and, soft, it costs. A row
+  // fixing its variable has no live end.
   const ends: number = 2 * m;
   const live: Uint8Array = new Uint8Array(ends);
   const soft: Uint8Array = new Uint8Array(ends);
@@ -125,6 +158,7 @@ export function HumanQuadraticInterior(
       continue;
     }
     if (!hard && weight[r] === 0) continue;
+    if (singleton[r]! >= 0 && fixing[cols[singleton[r]!]!] === r) continue;
     if (hard && lo[r] === hi[r]) {
       // An equality: one end with a multiplier of either sign.
       live[2 * r] = 1;
@@ -152,15 +186,22 @@ export function HumanQuadraticInterior(
   const e: Float64Array = new Float64Array(ends);
   const nu: Float64Array = new Float64Array(ends);
 
+  // Each fixed variable at its equation's value, where every start puts it.
+  function hold(): void {
+    for (let f: number = 0; f < fixed.variables.length; ++f)
+      x[fixed.variables[f]!] = fixed.values[f]!;
+  }
+
   // The cold start: the origin, every slack at least a unit, every product
   // at most a unit, so the iterates begin away from every bound in the
-  // equilibrated units.
+  // equilibrated units; each fixed variable at its value.
   function cold(): void {
     x.fill(0);
     t.fill(0);
     lambda.fill(0);
     e.fill(0);
     nu.fill(0);
+    hold();
     for (let j: number = 0; j < ends; ++j) {
       if (live[j] === 0 || free[j] === 1) continue;
       t[j] = Math.max(bound[j]!, 1);
@@ -242,6 +283,7 @@ export function HumanQuadraticInterior(
     rhs,
     dx,
     work,
+    fixed,
   };
   function run(): HumanQuadraticInteriorRun.IResult {
     return HumanQuadraticInteriorRun(scope);
@@ -268,11 +310,43 @@ export function HumanQuadraticInterior(
       value,
     )
   ) {
+    // The point held each fixed variable at its value, up to the rounding
+    // of its unscaling.
+    hold();
     const warmed: IHumanQuadraticInteriorWarmed = run();
     if (warmed.converged) return warmed.state;
   }
   cold();
   return run().state;
+}
+
+/*
+ * The variables a single row fixes (`fixing[i]` that row, at least 0), each
+ * with its row, coefficient and value `b / a`.
+ */
+function fixedOf(
+  s: B.IScaled,
+  fixing: Int32Array,
+): HumanQuadraticInteriorRun.IFixed {
+  let count: number = 0;
+  for (let i: number = 0; i < fixing.length; ++i) if (fixing[i]! >= 0) ++count;
+  const out: HumanQuadraticInteriorRun.IFixed = {
+    variables: new Int32Array(count),
+    rows: new Int32Array(count),
+    coefficients: new Float64Array(count),
+    values: new Float64Array(count),
+  };
+  let f: number = 0;
+  for (let i: number = 0; i < fixing.length; ++i) {
+    const r: number = fixing[i]!;
+    if (r < 0) continue;
+    const coefficient: number = s.vals[s.singleton[r]!]!;
+    out.variables[f] = i;
+    out.rows[f] = r;
+    out.coefficients[f] = coefficient;
+    out.values[f++] = s.hi[r]! / coefficient;
+  }
+  return out;
 }
 
 /*

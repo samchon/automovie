@@ -214,7 +214,7 @@ export namespace HumanArmTrajectoryPairs {
           const least: number = HumanAuditModel.certify(
             link.solids,
             link.offset,
-            AutoMovieEnginePhysics.physicalShapeGjkSolid(s.pose, s.shape),
+            S.fixedSolid(frame, shape),
             floor,
           );
           if (least > floor) {
@@ -482,7 +482,8 @@ export namespace HumanArmTrajectoryPairs {
     site: M.ISite,
     hand: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion | undefined {
-    const asked: IAutoMovieQuaternion | undefined = at.rotation ?? site.rotation;
+    const asked: IAutoMovieQuaternion | undefined =
+      at.rotation ?? site.rotation;
     return asked === undefined
       ? undefined
       : HumanContactFreedom.held(asked, site.freedom, hand);

@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmGeometry as G } from "./HumanArmGeometry";
+import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { HumanArmRefine } from "./HumanArmRefine";
 import { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectory } from "./HumanArmTrajectory";
@@ -223,6 +224,7 @@ export function planHumanArmTrajectory(
 
   // A hold whose hand pose its law prescribes is tracked frame by frame
   // before anything is optimised (`tracked`): it needs no solve.
+  const laidCourse: HumanArmTrajectoryLaid.IAdmitted | undefined = course;
   if (course?.read.evaluation !== undefined) {
     course = tracked(course, course.read.evaluation);
     if (course.admitted)
@@ -268,6 +270,21 @@ export function planHumanArmTrajectory(
     if (Stretch.met(earlier)) return Stretch.played(earlier);
   }
 
+  // Bound the repair from the authored course. A tracking attempt can move
+  // other frames and shift the defects beyond the original neighbourhood.
+  const repaired: HumanArmTrajectory.ISolved | undefined =
+    laidCourse === undefined ||
+    warm !== undefined ||
+    laidCourse.refused === "speed"
+      ? undefined
+      : repair(
+          fine,
+          problem,
+          laidCourse,
+          course === laidCourse ? undefined : course?.read.x,
+        );
+  if (repaired !== undefined) return repaired;
+
   // Establish feasible hold positions before planning a route. The earlier
   // iterate or the laid course supplies seeds for the hold's IK; RRT-Connect
   // supplies the initial route when there is no earlier iterate.
@@ -303,6 +320,115 @@ export function planHumanArmTrajectory(
   }
   return Stretch.played(solved);
 }
+
+/*
+ * Repair interior defects on the laid course's own frame grid. The ends of
+ * each repair keep their original coordinates and their neighbours beyond
+ * them. Every frame of a candidate is admitted again on the original grid,
+ * including the joins and the law's pace.
+ */
+function repair(
+  fine: M.IContext,
+  problem: HumanArmTrajectory.IProblem,
+  course: HumanArmTrajectoryLaid.IAdmitted,
+  tracked: number[][][] | undefined,
+): HumanArmTrajectory.ISolved | undefined {
+  const failed: readonly boolean[] | undefined =
+    course.read.evaluation?.failing;
+  if (failed === undefined || fine.still || failed[0] || failed[fine.n - 1])
+    return undefined;
+
+  type IWindow = { from: number; to: number };
+  // Start with two frames around a defect, leaving a movable neighbour
+  // before the fixed join. A distinct tracked branch can start a wider
+  // final attempt with enough room to join the laid course at both ends.
+  const margins: readonly number[] = tracked === undefined ? [2, 4] : [2, 4, 8];
+  for (const margin of margins) {
+    const windows: IWindow[] = [];
+    for (let k: number = 1; k + 1 < fine.n; ++k) {
+      if (!failed[k]) continue;
+      const from: number = Math.max(0, k - margin);
+      const to: number = Math.min(fine.n - 1, k + margin);
+      const previous: IWindow | undefined = windows.at(-1);
+      if (previous === undefined || previous.to < from)
+        windows.push({ from, to });
+      else previous.to = to;
+    }
+    const frames: number = windows.reduce(
+      (count: number, window: IWindow): number =>
+        count + window.to - window.from + 1,
+      0,
+    );
+    if (frames === 0 || 2 * frames >= fine.n) return undefined;
+
+    const x: number[][][] = course.read.x.map((arm: number[][]): number[][] => [
+      ...arm,
+    ]);
+    let complete: boolean = true;
+    for (const { from, to } of windows) {
+      const selected: number[] = Array.from(
+        { length: to - from + 1 },
+        (_, i: number): number => from + i,
+      );
+      const window: M.IContext | undefined = HumanArmTrajectoryContext.window(
+        fine,
+        selected,
+        false,
+      );
+      if (window === undefined) {
+        complete = false;
+        break;
+      }
+      const local: M.IContext = {
+        ...window,
+        open: false,
+        rest: x.map((arm: number[][]): number[] => arm[from]!),
+        back: x.map((arm: number[][]): number[] => arm[to]!),
+        beyond: {
+          before:
+            from === 0
+              ? fine.beyond?.before
+              : x.map((arm: number[][]): number[] => arm[from - 1]!),
+          after:
+            to === fine.n - 1
+              ? fine.beyond?.after
+              : x.map((arm: number[][]): number[] => arm[to + 1]!),
+        },
+      };
+      const seed: number[][][] =
+        margin === 8 && tracked !== undefined
+          ? x.map((arm: number[][], a: number): number[][] => [
+              arm[from]!,
+              ...tracked[a]!.slice(from + 1, to),
+              arm[to]!,
+            ])
+          : x.map((arm: number[][]): number[][] => arm.slice(from, to + 1));
+      const answer: ReturnType<typeof HumanArmOptimiser.optimise> =
+        HumanArmOptimiser.optimise(local, seed);
+      if (answer.evaluation.worst.value > M.TOLERANCE) {
+        complete = false;
+        break;
+      }
+      for (let a: number = 0; a < x.length; ++a)
+        for (let k: number = from + 1; k < to; ++k)
+          x[a]![k] = answer.x[a]![k - from]!;
+    }
+    if (!complete || M.evaluate(fine, x).worst.value > M.TOLERANCE) continue;
+    const rates: Knots.IRates = Knots.bounded(fine, x);
+    return {
+      trajectories: problem.arms.map(
+        (
+          _: HumanArmTrajectory.IArm,
+          a: number,
+        ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
+          HumanArmTrajectoryPlayback(fine.setups, fine.times, x, a, rates),
+      ),
+      state: { times: [...fine.times], x, penalty: 0 },
+    };
+  }
+  return undefined;
+}
+
 /*
  * The refusal of a span whose fixed first instant, each arm's rest, lies inside
  * a body past what the admission allows: the reading the solve makes at every

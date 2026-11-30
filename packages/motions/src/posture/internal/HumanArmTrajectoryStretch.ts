@@ -16,9 +16,10 @@ import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 /*
  * One stretch of an arm course solved by trajectory optimisation alone:
  * TrajOpt's penalty sequential convex optimisation on a few knots (Schulman et
- * al. 2014, Algorithm 1, `HumanArmOptimiser`), whose own reading of the knots
- * and the intervals between them admits or refuses the path played, knots added
- * only where the course between them fails, with no other start tried. It is
+ * al. 2014, Algorithm 1, `HumanArmOptimiser`), which reads the knots and the
+ * intervals between them; the path played between the knots, read on the frame
+ * grid, admits or refuses the solve, knots added only where the course between
+ * them fails, with no other start tried. It is
  * the solve `planHumanArmTrajectory` runs on a stretch its laid course fails or
  * on a whole span, and the solve a caller runs on a stretch of its own course
  * where the arm's closed-form fit loses its admissible swivel (`plan`).
@@ -184,23 +185,37 @@ export namespace HumanArmTrajectoryStretch {
    * The knots' trajectory solved from a seed, and solved again only where the
    * knots are too few for the course between them.
    *
-   * The knots stay few, TrajOpt's few timesteps: a moving site is held at every
-   * frame through the knots' interpolant, which the optimiser reads and
-   * linearises on the whole grid (`HumanArmTrajectoryKnots`), and the clearance
-   * is read at the knots and through every frame between them
-   * (`HumanArmTrajectoryEvaluate`), so the solve's own last reading admits or
-   * refuses the path played at every instant. Where that reading fails on the
-   * course between knots (a swept reading, or any term at a frame strictly
-   * between two knots), the knots lack the freedom to route the course there:
-   * each such interval is split at its middle frame, and the path is solved on,
-   * warm, from its own solution carried onto the knots
-   * (`HumanArmRefine.hermite`) at the penalty it reached, every other interval
-   * as it was (trajopt subdivides only the interval its longest valid segment
+   * The knots stay few, TrajOpt's few timesteps, and the solver reads them
+   * alone: each convexification evaluates and linearises the model at the
+   * knots, with continuous casts over the intervals between them (TrajOpt's
+   * timesteps and casts, Schulman et al. 2014, section V; drake's
+   * `KinematicTrajectoryOptimization` likewise places its path constraints at
+   * chosen path parameters, `AddPathPositionConstraint(lb, ub, s)` in
+   * `planning/trajectory_optimization/kinematic_trajectory_optimization.cc`
+   * at commit a09e1934c7ef). The course played between the knots is their
+   * quintic interpolant on the rates the playback takes
+   * (`HumanArmTrajectoryKnots.bounded`), read once on the frame grid after
+   * each solve, and that reading admits or refuses the path played at every
+   * instant. Where it fails on the course between knots (a swept reading, or
+   * any term at a frame strictly between two knots), the knots lack the
+   * freedom to route the course there: each such interval is split at its
+   * middle frame, and the path is solved on, warm, from its own played course
+   * carried onto the knots at the penalty it reached, every other interval as
+   * it was (trajopt subdivides only the interval its longest valid segment
    * exceeds; Schulman et al. 2013, section V). A failure at the knots
    * themselves is the problem's, and no knot is added for it. Each pass halves
    * the intervals it splits and an interval of one frame is never split, so the
    * passes are at most the base-two logarithm of the longest interval's
    * frames.
+   *
+   * The casts between two knots read the hull of the two poses, which the
+   * quintic between them can leave; and the knots' rates follow their
+   * positions. Where the knots alone end refused, the solve runs again from
+   * the same seed reading the knots' interpolant on every frame between them
+   * (`HumanArmTrajectoryKnots`: each knot's position, velocity and
+   * acceleration the subproblem's variables, the grid's rows carried onto
+   * them), which admits or refuses the span as the planner did before the
+   * knots were read alone.
    * Parameter grid: The grid.
    * Parameter from: The knots the seed stands on.
    * Parameter seed: Each arm's coordinates at each knot.
@@ -216,27 +231,58 @@ export namespace HumanArmTrajectoryStretch {
     penalty?: number,
     pinned?: HumanArmSeed.IHolds,
   ): ISolved {
+    const alone: ISolved = solve(grid, from, seed, penalty, pinned, false);
+    return met(alone) ? alone : solve(grid, from, seed, penalty, pinned, true);
+  }
+
+  /*
+   * One refinement of a stretch's knots (`optimise`): the solver reading the
+   * knots alone, or the knots' interpolant on every frame of the grid
+   * (`dense`).
+   */
+  function solve(
+    grid: IGrid,
+    from: IKnots,
+    seed: number[][][],
+    penalty: number | undefined,
+    pinned: HumanArmSeed.IHolds | undefined,
+    dense: boolean,
+  ): ISolved {
     let at: IKnots = from;
-    let solved: ReturnType<typeof HumanArmOptimiser.optimise> =
+    // Read alone, the knots' rates are the playback's own, so the course
+    // read on the frame grid is the course played.
+    function knotRates(
+      on: IKnots,
+      answer: ReturnType<typeof HumanArmOptimiser.optimise>,
+    ): ReturnType<typeof HumanArmOptimiser.optimise> {
+      return !dense && !on.context.still && grid.fine.n > on.context.n
+        ? { ...answer, rates: Knots.bounded(on.context, answer.x) }
+        : answer;
+    }
+    let solved: ReturnType<typeof HumanArmOptimiser.optimise> = knotRates(
+      at,
       HumanArmOptimiser.optimise(
         at.context,
         seed,
         penalty,
-        grid.fine,
+        dense ? grid.fine : undefined,
         undefined,
         pinned,
-      );
+      ),
+    );
     let played: Admission.IReading;
     for (;;) {
       const knotted: boolean = !at.context.still && grid.fine.n > at.context.n;
       const x: number[][][] = knotted
         ? Knots.read(at.context.times, grid.fine.times, solved.x, solved.rates)
         : solved.x;
-      // The SQP reads contact pairs only at its knots. Certify the candidate's
-      // point and reverse-corner contacts before admitting it or attributing
-      // the refusal only to its pace.
+      // Read alone, the knots leave the course between them to the frame
+      // grid's reading. Read densely, the solve read the course's terms on
+      // the grid already and only its pairs at the knots: the grid's
+      // reading certifies its point and reverse-corner contacts before it
+      // admits the course or attributes a refusal only to its pace.
       const evaluation: M.IEvaluation =
-        knotted && solved.evaluation.placement.value <= M.TOLERANCE
+        knotted && (!dense || solved.evaluation.placement.value <= M.TOLERANCE)
           ? M.evaluate(grid.fine, x)
           : solved.evaluation;
       played = { x, evaluation };
@@ -258,9 +304,9 @@ export namespace HumanArmTrajectoryStretch {
       });
       if (affected.size === 0) break;
       const next: IKnots = on(grid, HumanArmRefine.split(knots, [...affected]));
-      // The solution carried onto the new knots: each new knot's position,
-      // velocity and acceleration read on the old knots' quintics, so the
-      // course the solve continues from is the one it ended on.
+      // The played course carried onto the new knots: each new knot's
+      // position, velocity and acceleration read on the old knots' quintics,
+      // so the solve continues from the course it ended on.
       const before: readonly number[] = at.context.times;
       const rates: Knots.IRates | undefined = solved.rates;
       const values: number[][][][] = solved.x.map(
@@ -290,22 +336,25 @@ export namespace HumanArmTrajectoryStretch {
       at = next;
       if (pinned !== undefined)
         pinned = HumanArmSeed.holds(at.problem, at.context, carried, pinned);
-      solved = HumanArmOptimiser.optimise(
-        at.context,
-        carried,
-        solved.penalty,
-        grid.fine,
-        rates === undefined
-          ? undefined
-          : {
-              velocities: values.map((arm: number[][][]): number[][] =>
-                arm.map((v: number[][]): number[] => v[1]!),
-              ),
-              accelerations: values.map((arm: number[][][]): number[][] =>
-                arm.map((v: number[][]): number[] => v[2]!),
-              ),
-            },
-        pinned,
+      solved = knotRates(
+        at,
+        HumanArmOptimiser.optimise(
+          at.context,
+          carried,
+          solved.penalty,
+          dense ? grid.fine : undefined,
+          !dense || rates === undefined
+            ? undefined
+            : {
+                velocities: values.map((arm: number[][][]): number[][] =>
+                  arm.map((v: number[][]): number[] => v[1]!),
+                ),
+                accelerations: values.map((arm: number[][][]): number[][] =>
+                  arm.map((v: number[][]): number[] => v[2]!),
+                ),
+              },
+          pinned,
+        ),
       );
     }
     return {

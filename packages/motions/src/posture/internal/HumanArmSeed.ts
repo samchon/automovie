@@ -39,7 +39,11 @@ export namespace HumanArmSeed {
   /*
    * Solve at each hold knot where an arm has a site. Carry the preceding
    * pose into the next solve, and reuse exact poses at existing knots during
-   * refinement.
+   * refinement. A knot whose base and sites are the hold knot's before it
+   * (a still hold) keeps that knot's pose unsolved: a hold instant is read
+   * at its own waypoint alone (`HumanArmSeedInstant`, a still context), so
+   * the pose admitted there is admitted here (`transitions.md`, reuse of a
+   * prepared pose for a hold whose base, goals and contacts are fixed).
    * Parameter problem: The problem.
    * Parameter context: Its context.
    * Parameter from: A proposed course's coordinates at these knots, by arm.
@@ -72,7 +76,9 @@ export namespace HumanArmSeed {
       );
       previous =
         out.get(seconds) ??
-        HumanArmSeedHold(problem, context, k, previous, proposed);
+        (previous !== undefined && still(problem, k - 1, k)
+          ? previous
+          : HumanArmSeedHold(problem, context, k, previous, proposed));
       out.set(seconds, previous);
     }
     return out;
@@ -109,7 +115,15 @@ export namespace HumanArmSeed {
         const start: number[][] = knots[previous]!;
         const route: number[][] = back
           ? path(space, fine, destination, start, begin, end, true)
-          : path(space, fine, start, destination, begin, end, held !== undefined);
+          : path(
+              space,
+              fine,
+              start,
+              destination,
+              begin,
+              end,
+              held !== undefined,
+            );
         for (let j: number = previous + 1; j < k; ++j) {
           const share: number = (times[j]! - begin) / (end - begin);
           knots[j] = Space.split(Space.at(route, share));
@@ -118,9 +132,8 @@ export namespace HumanArmSeed {
       knots[k] = destination;
       previous = k;
     }
-    return context.rest.map(
-      (_: number[], a: number): number[][] =>
-        knots.map((pose: number[][]): number[] => [...pose[a]!]),
+    return context.rest.map((_: number[], a: number): number[][] =>
+      knots.map((pose: number[][]): number[] => [...pose[a]!]),
     );
   }
 
@@ -150,8 +163,8 @@ export namespace HumanArmSeed {
           context,
           k,
           undefined,
-          from.map((arm: readonly (readonly number[])[]): readonly number[] =>
-            arm[k]!,
+          from.map(
+            (arm: readonly (readonly number[])[]): readonly number[] => arm[k]!,
           ),
         );
     return undefined;
@@ -194,6 +207,69 @@ function path(
       seconds: Math.abs(end - begin),
       velocities: from.flatMap((): readonly number[] => RATES),
     }) ?? [start, goal]
+  );
+}
+
+/*
+ * Whether hold knot `k` reads what hold knot `j` read: the same base and every
+ * arm's same site. A share of a grasp's or a rest's depth also changes with
+ * the second wherever an arm is off its site, so such a knot is never still.
+ */
+function still(problem: HumanArmSeed.IProblem, j: number, k: number): boolean {
+  if (
+    problem.share !== undefined &&
+    problem.arms.some(
+      (arm: HumanArmSeed.IProblem["arms"][number]): boolean =>
+        arm.sites[k] === undefined,
+    )
+  )
+    return false;
+  return (
+    same(problem.bases[j], problem.bases[k]) &&
+    problem.arms.every((arm: HumanArmSeed.IProblem["arms"][number]): boolean =>
+      same(arm.sites[j], arm.sites[k]),
+    )
+  );
+}
+
+/*
+ * Structural equality of the plain records a base and a site are made of:
+ * numbers by `Object.is`, arrays and typed arrays element by element, records
+ * key by key; any other value, a function among them, only as itself.
+ */
+function same(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (
+    typeof a !== "object" ||
+    typeof b !== "object" ||
+    a === null ||
+    b === null ||
+    Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)
+  )
+    return false;
+  if (ArrayBuffer.isView(a)) {
+    const x: ArrayLike<unknown> = a as unknown as ArrayLike<unknown>;
+    const y: ArrayLike<unknown> = b as unknown as ArrayLike<unknown>;
+    if (x.length !== y.length) return false;
+    for (let i: number = 0; i < x.length; ++i)
+      if (!Object.is(x[i], y[i])) return false;
+    return true;
+  }
+  if (
+    !Array.isArray(a) &&
+    Object.getPrototypeOf(a) !== Object.prototype &&
+    Object.getPrototypeOf(a) !== null
+  )
+    return false;
+  const keys: string[] = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every(
+    (key: string): boolean =>
+      Object.prototype.hasOwnProperty.call(b, key) &&
+      same(
+        (a as Record<string, unknown>)[key],
+        (b as Record<string, unknown>)[key],
+      ),
   );
 }
 

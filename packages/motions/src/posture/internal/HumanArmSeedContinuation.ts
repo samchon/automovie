@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { HumanArmGeometry as G } from "./HumanArmGeometry";
@@ -50,7 +53,7 @@ export function HumanArmSeedContinuation(
   );
   const steps: number = Math.ceil(1 / HumanArmSeedContinuation.NEEDLE);
   let q: number[][] = rest.map((v: readonly number[]): number[] => [...v]);
-  for (let s: number = 1; s <= steps; ++s) {
+  for (let s: number = 1; s < steps; ++s) {
     const share: number = s / steps;
     const sites: (M.ISite | undefined)[] = goals.map(
       (site: M.ISite | undefined, a: number): M.ISite | undefined => {
@@ -67,7 +70,11 @@ export function HumanArmSeedContinuation(
             : {
                 rotation: AutoMovieEngineQuaternion.slerp(
                   start.rotation,
-                  HumanContactFreedom.held(site.rotation, site.freedom, start.rotation),
+                  HumanContactFreedom.held(
+                    site.rotation,
+                    site.freedom,
+                    start.rotation,
+                  ),
                   share,
                 ),
               }),
@@ -78,7 +85,11 @@ export function HumanArmSeedContinuation(
     if (!step.met) return undefined;
     q = step.x;
   }
-  return q;
+  // The intermediate attitude guides the seed toward a permitted turn.
+  // Close on the original site so its freedom is measured about the
+  // authored rotation, with the original contact and clearance constraints.
+  const closed: ISolved = solve(context, q);
+  return closed.met ? closed.x : undefined;
 }
 /*
  * Step-size parameter for the inverse-kinematics continuation.

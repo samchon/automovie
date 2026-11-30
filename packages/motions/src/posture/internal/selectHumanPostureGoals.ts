@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -27,8 +26,6 @@ export function selectHumanPostureGoals(
     const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
     if (goal !== undefined && !simple(goal, limb.endsWith("Leg"))) return limbs;
   }
-  const byName: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map();
-  for (const bone of body.skeleton.bones) byName.set(bone.bone, bone);
   const ancestors: Set<AutoMovieHumanoidBone> = new Set();
   for (const bone of requested) {
     let current: AutoMovieHumanoidBone | null | undefined = bone;
@@ -38,7 +35,7 @@ export function selectHumanPostureGoals(
       !ancestors.has(current)
     ) {
       ancestors.add(current);
-      current = byName.get(current)?.parent;
+      current = body.bones.get(current)?.parent;
     }
   }
   const selected: IAutoMovieMotionHumanPosture["limbs"] = {};

@@ -1,7 +1,12 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -26,6 +31,8 @@ const POSITION_ROUNDING: number = 4 * Number.EPSILON;
  *    target moves by 0.005 m and the last reaches the requested site. The
  *    corrector's first coordinate increments by one each time.
  * 2. A corrector refusing its second target ends the continuation there.
+ * 3. The final correction reads the authored cone. A pose 15 degrees off a
+ *    10-degree cone cannot be admitted by shifting the cone towards the seed.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines fixed-step contact continuation, reuse of the prior correction and termination on first refusal.
  * @evidence contracts/development/testing.md#behavioral-verification Moves one 0.25 m target via a recording corrector and repeats with a corrector refusing its second call.
@@ -110,5 +117,54 @@ export async function test_motions_posture_arm_seed_continuation(): Promise<void
     "stop at the first impossible continuation",
     [count, refused],
     [2, undefined],
+  );
+
+  const hand: IAutoMovieQuaternion = HumanArmGeometry.placed(
+    c.setups[0]!,
+    c.frames[0]![1]!,
+    c.rest[0]!,
+  ).hand;
+  const axis: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const turn = (degrees: number): IAutoMovieQuaternion =>
+    AutoMovieEngineQuaternion.multiply(
+      hand,
+      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, degrees),
+    );
+  const asked: HumanArmTrajectoryModel.IContext = {
+    ...context,
+    sites: [
+      [
+        undefined,
+        {
+          ...goal,
+          rotation: turn(30),
+          freedom: { type: "cone", axis, from: 0, to: 10 },
+        },
+        undefined,
+      ],
+    ],
+  };
+  let corrections: number = 0;
+  const outside: number[][] | undefined = HumanArmSeedContinuation(
+    asked,
+    c.rest,
+    at,
+    (trial, q) => ({
+      x: q.map((row: readonly number[]): number[] => [...row]),
+      met:
+        ++corrections < 50 ||
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineQuaternion.rotateVector(turn(15), axis),
+          AutoMovieEngineQuaternion.rotateVector(
+            trial.sites[0]![1]!.rotation!,
+            axis,
+          ),
+        ) >= Math.cos((10 * Math.PI) / 180),
+    }),
+  );
+  TestValidator.equals(
+    "the final authored cone rejects the pose 15 degrees off its axis",
+    [corrections, outside],
+    [50, undefined],
   );
 }

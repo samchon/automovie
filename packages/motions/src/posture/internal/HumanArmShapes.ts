@@ -1,5 +1,6 @@
 import {
   AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -395,6 +396,25 @@ export namespace HumanArmShapes {
   }
 
   /*
+   * Read the world support points of a fixed waypoint shape. The prepared
+   * placement owns their lifetime; changing arm coordinates only moves the
+   * opposing solid. Prepare when a certificate first reaches this shape.
+   */
+  export function fixedSolid(
+    frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+    index: number,
+  ): AutoMovieEnginePhysicsGjkTypes.ISolid {
+    const shape: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[index]!;
+    const prior: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
+      FIXED_SOLIDS.get(shape);
+    if (prior !== undefined) return prior;
+    const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
+      AutoMovieEnginePhysics.physicalShapeGjkSolid(shape.pose, shape.shape);
+    FIXED_SOLIDS.set(shape, solid);
+    return solid;
+  }
+
+  /*
    * A point carried from one placement of a shape into another's world frame,
    * holding its coordinates relative to that shape. Both placements must
    * describe the same rigid collider.
@@ -425,6 +445,11 @@ export namespace HumanArmShapes {
     };
   }
 }
+
+const FIXED_SOLIDS: WeakMap<
+  IAutoMovieMotionHumanArmGeometry.IShape,
+  AutoMovieEnginePhysicsGjkTypes.ISolid
+> = new WeakMap();
 
 /*
  * The record of `IRelativeResult`'s site.

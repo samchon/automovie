@@ -54,6 +54,7 @@ export function HumanQuadraticInteriorRun(
     rhs,
     dx,
     work,
+    fixed,
   }: HumanQuadraticInteriorRun.IScope = scope;
 
   /*
@@ -104,6 +105,9 @@ export function HumanQuadraticInteriorRun(
       for (let a: number = start[r]!; a < end; ++a)
         rhs[cols[a]!] = rhs[cols[a]!]! + vals[a]! * push;
     }
+    // A fixed variable's identity row takes no step.
+    for (let f: number = 0; f < fixed.variables.length; ++f)
+      rhs[fixed.variables[f]!] = 0;
     HumanQuadraticSubstitute(factor, rhs, dx);
     products(dx, along);
     for (let j: number = 0; j < ends; ++j) {
@@ -181,6 +185,7 @@ export function HumanQuadraticInteriorRun(
     pulled.fill(0);
     let gap: number = 0;
     let missed: number = 0;
+    let weighed: number = 0;
     let reached: number = 0;
     for (let r: number = 0; r < m; ++r) {
       reached = Math.max(reached, Math.abs(value[r]!));
@@ -200,8 +205,14 @@ export function HumanQuadraticInteriorRun(
         missed = Math.max(missed, Math.abs(primal[j]!));
         gap += lambda[j]! * t[j]!;
         if (soft[j] === 1) {
+          // The excess's stationarity, against its own terms: its
+          // rounding grows with the weight.
           excess[j] = weight[r]! - lambda[j]! - nu[j]!;
-          missed = Math.max(missed, Math.abs(excess[j]!));
+          weighed = Math.max(
+            weighed,
+            Math.abs(excess[j]!) /
+              Math.max(1, weight[r]! + lambda[j]! + nu[j]!),
+          );
           gap += nu[j]! * e[j]!;
         }
         stiff[j] =
@@ -211,6 +222,15 @@ export function HumanQuadraticInteriorRun(
       const end: number = start[r + 1]!;
       for (let a: number = start[r]!; a < end; ++a)
         pulled[cols[a]!] = pulled[cols[a]!]! + vals[a]! * multiplier;
+    }
+    // A fixed variable's row draws what cancels the rest of its
+    // stationarity, its multiplier read from that pull, which joins the
+    // others in the scale stationarity is read against.
+    for (let f: number = 0; f < fixed.variables.length; ++f) {
+      const i: number = fixed.variables[f]!;
+      const pull: number = -(dual[i]! + pulled[i]!);
+      lambda[2 * fixed.rows[f]!] = pull / fixed.coefficients[f]!;
+      pulled[i] = pulled[i]! + pull;
     }
     let stationary: number = 0;
     let drawn: number = 0;
@@ -224,7 +244,10 @@ export function HumanQuadraticInteriorRun(
     // diverged step's own 0 / 0 or Infinity - Infinity stiffness reads no
     // value at all, which this bound refuses as well.
     const readable: boolean =
-      stationary < Infinity && missed < Infinity && mu < Infinity;
+      stationary < Infinity &&
+      missed < Infinity &&
+      weighed < Infinity &&
+      mu < Infinity;
     if (!readable)
       return kept === undefined
         ? { state: undefined, converged: false }
@@ -233,6 +256,7 @@ export function HumanQuadraticInteriorRun(
       return (
         stationary <= accuracy * Math.max(1, curved, drawn, s.qNorm) &&
         missed <= accuracy * Math.max(1, reached) &&
+        weighed <= accuracy &&
         mu <= accuracy
       );
     }
@@ -255,6 +279,16 @@ export function HumanQuadraticInteriorRun(
     for (let r: number = 0; r < m; ++r) {
       const both: number = stiff[2 * r]! + stiff[2 * r + 1]!;
       if (both > 0) HumanQuadraticRow(s, matrices.system, r, both);
+    }
+    // A fixed variable's row and column are the identity's: the factor
+    // keeps them so, and the step leaves the variable where it is held.
+    for (let f: number = 0; f < fixed.variables.length; ++f) {
+      const i: number = fixed.variables[f]!;
+      const row: Float64Array = matrices.system[i]!;
+      row.fill(0);
+      row[0] = 1;
+      for (let j: number = Math.max(0, i - s.band); j < i; ++j)
+        matrices.system[j]![i - j] = 0;
     }
     // A row whose radicand falls under the rounding of its own inner
     // product (Higham 2002, section 3.1: w terms carry w machine epsilons)
@@ -454,6 +488,34 @@ export namespace HumanQuadraticInteriorRun {
      * The scratch.
      */
     work: Workspace.IWork;
+    /*
+     * The variables single hard equations fix, held at their values.
+     */
+    fixed: IFixed;
+  }
+
+  /*
+   * The variables a hard equation of one variable fixes (Ipopt's
+   * `make_parameter`): each such row has no live end, and its multiplier is
+   * read from its variable's stationarity.
+   */
+  export interface IFixed {
+    /*
+     * Each fixed variable.
+     */
+    variables: Int32Array;
+    /*
+     * The row fixing it.
+     */
+    rows: Int32Array;
+    /*
+     * The row's coefficient of it, scaled.
+     */
+    coefficients: Float64Array;
+    /*
+     * Its value, the row's bound over the coefficient, scaled.
+     */
+    values: Float64Array;
   }
 
   /*

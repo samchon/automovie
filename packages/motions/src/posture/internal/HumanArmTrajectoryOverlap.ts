@@ -505,8 +505,7 @@ export namespace HumanArmTrajectoryOverlap {
                   ? "lowerArm"
                   : "hand";
             const rested: boolean = c.lying(a, k, own, s.bone);
-            const allowance: number =
-              s.rigid === true || rested ? 0 : -T.DEPTH;
+            const allowance: number = s.rigid === true || rested ? 0 : -T.DEPTH;
             const known: IEmbedded | undefined = out.get(key);
             const corner: number = frame.body.length + index;
 
@@ -558,7 +557,8 @@ export namespace HumanArmTrajectoryOverlap {
     // corners are not read one by one: the bounding-volume hierarchy's
     // first level. The clusters run over the corners in their order, so the
     // corners read and the pairs found are those of a reading of each.
-    for (const cluster of HumanArmTrajectoryClusters(frame.body)) {
+    const fixed: IReverseFrame = reverseFrame(frame);
+    for (const cluster of fixed.clusters) {
       if (
         !HumanArmTrajectoryClusters.reaches(
           cluster,
@@ -591,14 +591,17 @@ export namespace HumanArmTrajectoryOverlap {
             : [],
         );
         if (candidates.length > 0) {
-          const body: AutoMovieEnginePhysicsGjkTypes.ISolid[] = frame.shapes
-            .filter((shape) => shape.part === part)
-            .map((shape) =>
-              AutoMovieEnginePhysics.physicalShapeGjkSolid(
-                shape.pose,
-                shape.shape,
-              ),
-            );
+          let body:
+            | readonly AutoMovieEnginePhysicsGjkTypes.ISolid[]
+            | undefined = fixed.solids.get(part);
+          if (body === undefined) {
+            const prepared: AutoMovieEnginePhysicsGjkTypes.ISolid[] = [];
+            for (const [index, shape] of frame.shapes.entries())
+              if (shape.part === part)
+                prepared.push(S.fixedSolid(frame, index));
+            fixed.solids.set(part, prepared);
+            body = prepared;
+          }
           for (const j of candidates)
             if (body.length !== 0)
               certificates[j] = Math.min(
@@ -639,6 +642,33 @@ export namespace HumanArmTrajectoryOverlap {
   ): boolean {
     return s.external === true && !c.frames[a]![k]!.resting.has(s.part);
   }
+}
+
+/*
+ * Fixed body corners and obstacle supports belong to the prepared waypoint.
+ * The moving arm's solids and every candidate certificate are still read live.
+ */
+interface IReverseFrame {
+  clusters: readonly HumanArmTrajectoryClusters.ICluster[];
+  solids: Map<number, readonly AutoMovieEnginePhysicsGjkTypes.ISolid[]>;
+}
+
+const REVERSE_FRAMES: WeakMap<
+  IAutoMovieMotionHumanArmGeometry.IFrame,
+  IReverseFrame
+> = new WeakMap();
+
+function reverseFrame(
+  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+): IReverseFrame {
+  const known: IReverseFrame | undefined = REVERSE_FRAMES.get(frame);
+  if (known !== undefined) return known;
+  const fixed: IReverseFrame = {
+    clusters: HumanArmTrajectoryClusters(frame.body),
+    solids: new Map(),
+  };
+  REVERSE_FRAMES.set(frame, fixed);
+  return fixed;
 }
 /*
  * The alternatives of `EmbeddedVisitOwn`'s site.

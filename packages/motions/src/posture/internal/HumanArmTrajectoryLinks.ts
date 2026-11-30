@@ -30,6 +30,10 @@ export function HumanArmTrajectoryLinks(
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
 ): HumanArmTrajectoryLinks.ILink[] {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
+  const cached: HumanArmTrajectoryLinks.IPlacement | undefined =
+    c.linkPlacements?.get(placed);
+  if (cached?.frame === frame) return cached.links;
+
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
     c.setups[a]!.body.tangle;
   const solids: Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> =
@@ -72,7 +76,9 @@ export function HumanArmTrajectoryLinks(
       );
     }
   }
-  return [...links.values()];
+  const result: HumanArmTrajectoryLinks.ILink[] = [...links.values()];
+  c.linkPlacements?.set(placed, { frame, links: result });
+  return result;
 }
 
 /*
@@ -85,6 +91,12 @@ export function HumanArmTrajectoryLinks(
  * read probe by probe.
  */
 export namespace HumanArmTrajectoryLinks {
+  /* One placement's link geometry in its original frame. */
+  export interface IPlacement {
+    frame: IAutoMovieMotionHumanArmGeometry.IFrame;
+    links: ILink[];
+  }
+
   /*
    * An arm segment a collider rides on.
    */
