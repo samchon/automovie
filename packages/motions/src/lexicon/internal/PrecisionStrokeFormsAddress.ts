@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../compose/locomotion/stand";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import type { fitClearArmPose } from "../../compose/internal/fitClearArmPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
@@ -80,7 +80,7 @@ export function PrecisionStrokeFormsAddress(
   );
   const feet: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
-  > = AutoMovieMotionHumanTrunk.footing(props.body, stance);
+  > = HumanTrunkPose.footing(props.body, stance);
   // The stroke's own tool and its hand frame at the contact, as the stroke
   // reads them (`precisionStrokeTool`): the grip lies where the tool's
   // working point meets the ball with its face toward the shot.

@@ -92,24 +92,33 @@ export namespace resolveHumanPosture {
     // The owned route assembles fresh records from the raw demands and fits
     // them in place; a reader lends only exact FK, so it can alias no record
     // of the result.
-    return base === undefined
-      ? resolveHumanPostureSource.owned(
-          body,
-          posture,
-          near,
-          resolution,
-          requested,
-          projection,
-        )
-      : resolveHumanPostureSource(
-          body,
-          posture,
-          base,
-          near,
-          resolution,
-          requested,
-          projection,
-        );
+    const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      base === undefined
+        ? resolveHumanPostureSource.owned(
+            body,
+            posture,
+            near,
+            resolution,
+            requested,
+            projection,
+          )
+        : resolveHumanPostureSource(
+            body,
+            posture,
+            base,
+            near,
+            resolution,
+            requested,
+            projection,
+          );
+    // The chest's compression moves no bone; the pose carries it to the
+    // drawing.
+    return posture.compression === undefined
+      ? seeded
+      : {
+          ...seeded,
+          pose: { ...seeded.pose, compression: posture.compression },
+        };
   }
 
   /*

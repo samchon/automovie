@@ -7,6 +7,7 @@ import type {
 
 import { pickUp } from "./pickUp";
 import { pickUpIntercept } from "./pickUpIntercept";
+import { planPickUpGrasp } from "./planPickUpGrasp";
 
 /*
  * Intercept a mounted prop on a translating support at an authored time. The
@@ -32,5 +33,5 @@ function planPickUpMoving(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUpMoving>,
 ): IAutoMovieMotionHumanActionPlan {
   const { closeAt } = context.params;
-  return pickUp.planGrasp(context, pickUpIntercept(context, closeAt));
+  return planPickUpGrasp(context, pickUpIntercept(context, closeAt));
 }

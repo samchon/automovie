@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { walkReach } from "../../compose/locomotion/walkReach";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import type { StaggerFeet } from "./StaggerFeet";
@@ -143,7 +143,7 @@ export function staggerRocking(
     }
     // The trunk tilts about the hips against the fall (`staggerLean`),
     // so the legs stay on their feet.
-    return AutoMovieMotionHumanLean.pivot(
+    return HumanTrunkPose.pivot(
       body,
       {
         ...posture,

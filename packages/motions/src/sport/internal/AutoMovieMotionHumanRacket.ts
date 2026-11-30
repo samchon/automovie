@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionH
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
@@ -237,7 +237,7 @@ export namespace AutoMovieMotionHumanRacket {
       );
     } else {
       primitives.push(
-        AutoMovieMotionHumanTrunk.crouch({
+        HumanTrunkPose.crouch({
           body,
           standing: entry,
           clock,

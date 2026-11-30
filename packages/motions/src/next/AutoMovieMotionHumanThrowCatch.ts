@@ -214,7 +214,7 @@ export namespace AutoMovieMotionHumanThrowCatch {
    * It is performed over a carrier and claims only that hand's arm. A hand that
    * holds nothing is refused.
    */
-  export import release = releaseLaw;
+  export const release: typeof releaseLaw = releaseLaw;
 
   /**
    * Kicking the ball prop lying beside the support foot with the instep, from

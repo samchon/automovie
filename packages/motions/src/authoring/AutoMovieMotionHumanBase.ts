@@ -29,6 +29,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { motionHumanGetUp } from "../compose/floor/motionHumanGetUp";
 import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
 import { stand as standLaw } from "../compose/locomotion/stand";
 import { support } from "../compose/locomotion/support";
@@ -1046,6 +1047,60 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanActionPlan {
     return motionHumanLieDown(context, props);
   }
+
+  /**
+   * A transition from the floor to standing: the body rises from lying,
+   * kneeling or crouched through stances at the act's instants and stands at
+   * the act's end.
+   *
+   * Use it as the base of an act that gets up off the floor. Name the stances
+   * the way adults rise (VanSant 1988, Phys Ther 68:185): symmetrically from
+   * the back through sitting and a squat (`sit`, `squat`, `stood`), or by a
+   * full rotation, rolling over to face the floor, the palms pressed beside
+   * the chest, onto the hands and knees and through a half kneel (`prone`,
+   * `palmsDown`, `quadruped`, `halfKneel`, `stood`); from the front, the knees
+   * or a crouch start further along that rotation. Read whether a lying body
+   * lies on its back with `AutoMovieMotionHumanPose.lain`.
+   *
+   * Inputs: `phases`; `from`, the instant the body starts up; `route`, the
+   * stances in order, each with the instant it is reached at, the last
+   * `stood`; `lead`, the foot that steps ahead into a half kneel (the right
+   * when absent).
+   *
+   * Result: the whole posture at every second, from the support planner:
+   * each stance rests on what its posture bears on (the seat, the heels and
+   * both hands while sitting up; the feet in the squat and standing; the front
+   * prone; the front and both palms pressing; the hands, knees and toes on
+   * the hands and knees; the trailing knee and both feet in the half kneel),
+   * its key the whole-body fit nearest its posture with those parts on the
+   * floor and the centre of mass over them. A new support is placed before an
+   * old one lets go, the body is carried between keys about a support both
+   * hold, and its colliders rest on the floor at every instant. A rise from
+   * the back that rolls over turns half about the vertical, so the head stays
+   * where it lay. The contact windows are the stances' supports. The plan's
+   * `base` is standing. No event, no defaults.
+   *
+   * Refusals: `base` (axis `base`) when the body enters standing, seated,
+   * hanging or leaning; `parameter` (axis `route`) for a route that does not
+   * end `stood`; and what the support planner refuses.
+   *
+   * Variation: none of its own; the phases time the stances.
+   *
+   * Source: the floor-rise components (VanSant 1988); support transfer
+   * before release (Bouyarmane and Kheddar's multi-contact planning); the
+   * postures' angles are provisional.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the start, the route and the leading foot.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `base` or `parameter`, as above.
+   */
+  export function getUp<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.IGetUp<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    return motionHumanGetUp(context, props);
+  }
 }
 
 /*
@@ -1612,6 +1667,41 @@ function routed(
 }
 
 /*
+ * The entry a travel's walk leaves at its arrival, for the stand that follows
+ * it: the walk's last posture and its solved pose, each foot planted where
+ * the walk put it down, and nothing moving, since a walk ends at rest.
+ */
+function arrived(
+  context: IAutoMovieMotionHumanActionContext,
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieMotionHumanActionContext["entry"] {
+  const entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
+  const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  function foot(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanActionContext["entry"]["feet"][AutoMovieHumanSide] {
+    const leg: IAutoMovieMotionHumanPosture["limbs"]["leftLeg"] =
+      posture.limbs[`${side}Leg`];
+    return {
+      ...entry.feet[side],
+      ankle: leg?.point ?? entry.feet[side].ankle,
+      rotation: leg?.rotation ?? entry.feet[side].rotation,
+      planted: true,
+      velocity: still,
+      acceleration: still,
+      spin: still,
+    };
+  }
+  return {
+    ...entry,
+    posture,
+    pose: resolveHumanPosture(context.body, posture),
+    velocity: { ...entry.velocity, linear: still },
+    feet: { left: foot("left"), right: foot("right") },
+  };
+}
+
+/*
  * The routes each occurrence planned, by route.
  */
 const ROUTED: WeakMap<
@@ -1625,4 +1715,10 @@ const ROUTED: WeakMap<
 function running(
   pace: NonNullable<IAutoMovieMotionHumanBase.IRoute["pace"]>,
 ): pace is IAutoMovieMotionHumanGait.RunPace {
-  return pace === "jog" || pace === "run" || pace === "sprin
+  return pace === "jog" || pace === "run" || pace === "sprint";
+}
+
+/*
+ * A heel strike's event name (`<side>HeelStrike<n>`).
+ */
+const HEEL_STRIKE: RegExp = /HeelStrike\d+$/;

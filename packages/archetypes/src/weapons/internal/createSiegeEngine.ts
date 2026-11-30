@@ -23,7 +23,7 @@ import { SiegeEngineRecipe } from "./SiegeEngineRecipe";
  * arm by two folded sling spans, with no independent sling swing. `pin` is the
  * real release rod, its cocked-tip drawbar and fixed guide/trestle. `winch` is
  * the cross-post windlass with its radial crank and axial grip, turning by its
- * ratio as the arm is wound. `frame` is the base the crew stands on. `throwAt`
+ * ratio as the arm is wound. `frame` is the base the crew stands on. `launch`
  * uses the same source launch law and the current pouch origin. Solid composite
  * mass distribution under the drawn total is separate from that law's
  * provisional armMass/counterweight controls.

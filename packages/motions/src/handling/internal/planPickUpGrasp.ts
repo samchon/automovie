@@ -41,7 +41,6 @@ import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpAlong } from "./pickUpAlong";
 import type { pickUpIntercept } from "./pickUpIntercept";
 import { pickUpLift } from "./pickUpLift";
-import { pickUpOver } from "./pickUpOver";
 import { pickUpPosture } from "./pickUpPosture";
 import type { pickUpSearch } from "./pickUpSearch";
 import { pickUpStance } from "./pickUpStance";
@@ -58,9 +57,6 @@ export function planPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   interception?: ReturnType<typeof pickUpIntercept>,
 ): IAutoMovieMotionHumanActionPlan {
-  // Over a carrier the carrier keeps the body: the reaching arm alone.
-  if (context.carrier !== undefined && interception === undefined)
-    return pickUpOver.plan(context);
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
   const steadied: boolean =
     context.entry.holds[side === "left" ? "right" : "left"] ===
@@ -78,7 +74,7 @@ export function planPickUpGrasp(
     });
   const body: IAutoMovieMotionHumanBody = context.body;
   // The load phase between contact and lift-off (Johansson and Westling 1984).
-  const LOAD: number = AutoMovieMotionHumanDefaults.number(context, {
+  const loading: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "grip.load",
   }).value;
 
@@ -99,7 +95,7 @@ export function planPickUpGrasp(
   const carried: IAutoMovieVector3 | undefined =
     interception === undefined
       ? undefined
-      : AutoMovieEngineVector3.scale(interception.velocity, LOAD / 2);
+      : AutoMovieEngineVector3.scale(interception.velocity, loading / 2);
 
   // The body the grip is taken and the lift made from: the entry's, or the
   // entry lowered, turned or stepped, and how it carries the lift
@@ -290,7 +286,7 @@ export function planPickUpGrasp(
   // A body lowered for the grip, or inclined for the lift, straightens
   // over as long as the reach after the lift, as a bend descends and
   // rises in one time.
-  const liftOff: number = reach + LOAD;
+  const liftOff: number = reach + loading;
   const end: number = liftOff + rise;
   const up: number = lowered === null && !rising ? 0 : reach;
   const duration: number = end + up;
@@ -312,12 +308,12 @@ export function planPickUpGrasp(
     at: number,
   ): IAutoMovieVector3 {
     const elapsed: number = at - reach;
-    const load: number = Math.min(LOAD, elapsed);
+    const load: number = Math.min(loading, elapsed);
     return AutoMovieEngineVector3.scale(
       velocity,
       elapsed < 0
         ? elapsed * AutoMovieMotionInterval.progress(peak, 1, at / reach)
-        : load * (1 - load / (2 * LOAD)),
+        : load * (1 - load / (2 * loading)),
     );
   }
   const shapes: Parameters<typeof HumanPrehension.shape>[0] = {

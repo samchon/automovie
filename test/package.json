@@ -6,7 +6,8 @@
   "main": "src/index.ts",
   "imports": {
     "#scenario-selection/parseScenarioSelection": "./src/parseScenarioSelection.ts",
-    "#scenario-selection/selectScenarioNames": "./src/selectScenarioNames.ts"
+    "#scenario-selection/selectScenarioNames": "./src/selectScenarioNames.ts",
+    "#scenario-selection/skipVanishedEntries": "./src/skipVanishedEntries.ts"
   },
   "scripts": {
     "build": "ttsc --noEmit",

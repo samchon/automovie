@@ -28,7 +28,7 @@ import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -380,7 +380,7 @@ export namespace wireFlight {
             });
           },
         },
-        AutoMovieMotionHumanLean.tilt({
+        HumanTrunkPose.tilt({
           from: 0,
           to: seconds,
           angles: (t: number): IAutoMovieMotionHumanLean.IAngles => ({

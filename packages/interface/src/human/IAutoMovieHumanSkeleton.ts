@@ -24,6 +24,13 @@ export namespace IAutoMovieHumanSkeleton {
      */
     posed: IAutoMovieHumanBonePlacement[];
 
+    /**
+     * The chest wall's compression under the pose, metres along the chest's
+     * inward normal (`IAutoMoviePose.compression`), which a drawing shows as
+     * the chest's deformation; none when absent.
+     */
+    compression?: number;
+
     /** Pose fields whose requested value lay outside the range and was clamped. */
     clamped: IAutoMovieHumanPoseClamp[];
 

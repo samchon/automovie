@@ -28,7 +28,7 @@ import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotion
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -50,7 +50,7 @@ import { baseballGroundBall } from "./baseballGroundBall";
  *   1, https://baseball.ca/?alias=playing-catcher-part-1&lang=english).
  * - Ground ball: a squat to parallel thighs with the trunk inclined, the spine
  *   taking what the folded hips leave the pelvis
- *   (`AutoMovieMotionHumanTrunk.sunk`), until the shoulders stand where the
+ *   (`HumanTrunkPose.sunk`), until the shoulders stand where the
  *   reaching arm takes the glove, which stands on its fingertips on the floor
  *   0.3 of the arm ahead of them, open forward and up, the throwing hand above
  *   it to cover the ball (provisional places).
@@ -187,7 +187,7 @@ export namespace AutoMovieMotionHumanBaseball {
       pitch: number,
       legs?: readonly AutoMovieHumanSide[],
     ): IAutoMovieMotionHumanPrimitive {
-      return AutoMovieMotionHumanTrunk.crouch({
+      return HumanTrunkPose.crouch({
         body,
         standing: entry,
         clock,

@@ -1,5 +1,6 @@
 import { parseScenarioSelection } from "#scenario-selection/parseScenarioSelection";
 import { selectScenarioNames } from "#scenario-selection/selectScenarioNames";
+import { skipVanishedEntries } from "#scenario-selection/skipVanishedEntries";
 import {
   type BuildResult,
   type OnLoadArgs,
@@ -361,6 +362,10 @@ const selected: Set<string> = selectScenarioNames(
       },
 );
 
+// A selected test file another change deletes before esbuild reads it builds
+// as an empty module and leaves the run, instead of failing the whole build.
+const vanished: Set<string> = new Set();
+
 // Build metadata belongs to preparation, not the subsequent test import.
 {
   const built: BuildResult = await build({
@@ -379,7 +384,7 @@ const selected: Set<string> = selectScenarioNames(
     splitting: true,
     format: "esm",
     platform: "node",
-    plugins: [installed, packageLocation],
+    plugins: [skipVanishedEntries(root, vanished), installed, packageLocation],
 
     // The sources are CommonJS and read these two names; an ES module has
     // neither, so each output file defines them from its own location.
@@ -395,6 +400,13 @@ const selected: Set<string> = selectScenarioNames(
     metafile: artifact !== undefined,
   });
 
+  for (const name of vanished) selected.delete(name);
+  if (vanished.size !== 0)
+    console.warn(
+      `Skipped ${vanished.size} selected test file(s) deleted before the build: ${[...vanished].join(", ")}`,
+    );
+  if (selected.size === 0)
+    throw new Error("Every selected test file was deleted before the build.");
   if (artifact !== undefined)
     preserveArtifacts(artifact, built, [...selected], buildOnly);
 }

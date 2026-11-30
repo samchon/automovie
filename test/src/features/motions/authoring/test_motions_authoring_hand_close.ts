@@ -46,19 +46,23 @@ import { nclose } from "../../internal/nclose";
  *    `release`, with `gripClosed` and `gripOpen` events and both defaults
  *    reported.
  * 2. At `contact` the hand holds exactly the angles `closed` gives for the
- *    arm goal's hand and the carton's solids at that second, from the digits
- *    the posture had as closing began.
+ *    hand where the posture shows it (its posed wrist bone) and the carton's
+ *    solids at that second, from the digits the posture had as closing began.
  * 3. Before the window and after it the posture is unchanged.
  * 4. On the performer's own site (the left forearm) the hand holds exactly the
  *    angles `closed` gives on the body's own colliders, the right hand and
  *    forearm left out, as the posture places them.
- * 5. A posture with no right-arm goal refuses on `side`.
+ * 5. A posture whose arm carries no goal (a planned reach bakes its goals into
+ *    the arm's joint angles) closes the digits where its posed hand lies.
  * 6. The same carton stripped of its shapes refuses with `affordance` on
  *    `target` as the part is built.
+ * 7. An act of `Grip.on` on the carton's left handle, composed and sampled at
+ *    the closing instant, closes the left hand's digits: the reach's planner
+ *    removes the arm's goal, and the closure still reads the hand.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the identity with `closed`, the window, the own-body site and the two refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the part through the owner on a stored body and a stock carton and runs its primitive.
- * @evidence contracts/development/testing.md#independent-expectations At the closing instant the minimum-jerk weight is 1, so the blend gives the closure's own angles; outside its window the weight is 0.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the identity with `closed`, the window, the own-body site, the goal-less arm, the refusal and the composed grip.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds the part through the owner on a stored body and a stock carton, runs its primitive, and composes a grip through `act`.
+ * @evidence contracts/development/testing.md#independent-expectations At the closing instant the minimum-jerk weight is 1, so the blend gives the closure's own angles; outside its window the weight is 0; the hand a posture shows is its posed wrist bone.
  */
 export async function test_motions_authoring_hand_close(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -130,11 +134,20 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
   for (const bone of Object.keys(holding.joints) as AutoMovieHumanoidBone[])
     if (/^right(Thumb|Index|Middle|Ring|Little)/.test(bone))
       start[bone] = holding.joints[bone]!;
+  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    poseBones(body, resolveHumanPosture(body, holding));
+  // The hand where a posture shows it: its posed wrist bone.
+  function shown(
+    posed: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  ): IAutoMovieMotionHumanHand.IWrist {
+    const wrist: IAutoMovieResolvedBone = posed.get("rightHand")!;
+    return { point: wrist.worldPosition, rotation: wrist.worldRotation };
+  }
   const expected: IAutoMovieMotionHumanGrip.ICloseResult =
     AutoMovieMotionHumanHand.closed(body, {
       side: "right",
       grip: "power",
-      hand: { point: goal.point, rotation: goal.rotation! },
+      hand: shown(bones),
       colliders: (carton.shapes ?? []).map(
         (
           shape: IAutoMoviePhysicalShape,
@@ -174,8 +187,6 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
       at: "contact",
     },
   ).primitives[0]!;
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, resolveHumanPosture(body, holding));
   const selfColliders: IAutoMovieCurlChainUntilContact.ICollider[] =
     HumanColliderPlacement(body, bones)
       .filter(
@@ -199,7 +210,7 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
     AutoMovieMotionHumanHand.closed(body, {
       side: "right",
       grip: "power",
-      hand: { point: goal.point, rotation: goal.rotation! },
+      hand: shown(bones),
       colliders: selfColliders,
       from: start,
     });
@@ -222,18 +233,40 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
         ),
       ),
   );
-  TestValidator.equals(
-    "a hand with no arm goal refuses on the side",
-    refusal(
-      (): unknown =>
-        AutoMovieMotionHumanHand.close(context, {
-          phases,
-          side: "right",
-          target: { type: "site", entity: "carton", site: "right" },
-          at: "contact",
-        }).primitives[0]!.write(armless, closing, () => armless),
-    ),
-    ["parameter", "side"],
+  const armlessStart: IAutoMovieMotionHumanPosture["joints"] = {};
+  for (const bone of Object.keys(armless.joints) as AutoMovieHumanoidBone[])
+    if (/^right(Thumb|Index|Middle|Ring|Little)/.test(bone))
+      armlessStart[bone] = armless.joints[bone]!;
+  const goalless: IAutoMovieMotionHumanGrip.ICloseResult =
+    AutoMovieMotionHumanHand.closed(body, {
+      side: "right",
+      grip: "power",
+      hand: shown(poseBones(body, resolveHumanPosture(body, armless))),
+      colliders: (carton.shapes ?? []).map(
+        (
+          shape: IAutoMoviePhysicalShape,
+        ): IAutoMovieCurlChainUntilContact.ICollider => ({ shape, frame }),
+      ),
+      from: armlessStart,
+    });
+  const angled: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanHand.close(
+    context,
+    {
+      phases,
+      side: "right",
+      target: { type: "site", entity: "carton", site: "right" },
+      at: "contact",
+    },
+  ).primitives[0]!.write(armless, closing, () => armless);
+  TestValidator.predicate(
+    "an arm with no goal closes the digits where its posed hand lies",
+    (Object.keys(goalless.joints) as AutoMovieHumanoidBone[])
+      .filter((bone: AutoMovieHumanoidBone): boolean => bone.startsWith("right"))
+      .every((bone: AutoMovieHumanoidBone): boolean =>
+        [0, 1, 2].every((axis: number): boolean =>
+          nclose(angled.joints[bone]![axis]!, goalless.joints[bone]![axis]!, 1e-6),
+        ),
+      ),
   );
   const hollow: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
@@ -256,6 +289,46 @@ export async function test_motions_authoring_hand_close(): Promise<void> {
         }),
     ),
     ["affordance", "target"],
+  );
+
+  // A grip composed through the act: the reach's planner writes the arm as
+  // joint angles, and the closure reads the hand those angles place.
+  const gripped: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
+    context,
+    { approach: 0.6, hold: 0.5, release: 0.4 },
+  );
+  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.act(
+    context,
+    {
+      phases: gripped,
+      base: AutoMovieMotionHumanBase.entered(context, { phases: gripped }),
+      parts: [
+        AutoMovieMotionHumanGrip.on(context, {
+          phases: gripped,
+          target: { type: "site", entity: "carton", site: "left" },
+          side: "left",
+          at: "contact",
+          release: "release",
+        }),
+      ],
+    },
+  );
+  let sampled: IAutoMovieMotionHumanPosture | undefined;
+  TestValidator.equals(
+    "an act of Grip.on samples through the closure without a refusal",
+    refusal((): void => {
+      sampled = plan.posture(gripped.at("contact"));
+    }),
+    null,
+  );
+  TestValidator.predicate(
+    "the composed grip closes the left hand's digits at the closing instant",
+    sampled !== undefined &&
+      (["leftIndexProximal", "leftMiddleProximal"] as const).every(
+        (bone: AutoMovieHumanoidBone): boolean =>
+          (sampled!.joints[bone]?.[0] ?? 0) >
+          (entry.joints[bone]?.[0] ?? 0) + 1,
+      ),
   );
 }
 

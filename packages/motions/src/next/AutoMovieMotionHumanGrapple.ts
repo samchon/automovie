@@ -107,7 +107,7 @@ export namespace AutoMovieMotionHumanGrapple {
    *
    * Events: `broken` when the lean is full, `relax` when it starts back.
    */
-  export import kuzushi = kuzushiLaw;
+  export const kuzushi: typeof kuzushiLaw = kuzushiLaw;
 
   /**
    * A lunge that closes both hands on a victim

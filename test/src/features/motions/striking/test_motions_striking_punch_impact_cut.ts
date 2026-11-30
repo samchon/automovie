@@ -24,8 +24,9 @@ import { vclose } from "../../internal/vclose";
  * Scenarios:
  *
  * 1. The jab ends and the cross enters at the jab's exact impact event.
- * 2. Feet and elbows stay continuous on both sides of the cut. The landed and
- *    airborne feet keep their rates and only the landed foot bears.
+ * 2. Feet and elbows stay continuous on both sides of the cut. The cut hands
+ *    the cross one foot in the air, which bears only once the cross sets it
+ *    down; both feet keep their rates.
  * 3. Seeking to a time again yields the same placements.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Explains contact-cut continuity of the visible motion, contact roles and repeated seeking.
@@ -69,15 +70,20 @@ export async function test_motions_striking_punch_impact_cut(): Promise<void> {
       nclose(rear!.entryTime, cut, 1e-12) &&
       rear!.transition?.kind === "inertialize",
   );
+  // The stepping jab lands its lead foot by the impact and still drags its
+  // rear foot there, so the cut hands the cross one foot in the air.
+  const feet = rear!.context.entry.feet;
+  const airborne: readonly ("left" | "right")[] = (["left", "right"] as const).filter(
+    (side) => !feet[side].planted,
+  );
   TestValidator.predicate(
-    "the cross keeps the touching rear foot and gives the airborne foot a landing",
-    rear!.context.entry.feet.right.planted &&
-      !rear!.context.entry.feet.left.planted &&
+    "the cross keeps the touching foot and gives the airborne foot a landing",
+    airborne.length === 1 &&
       rear!.plan.contacts.some(
-        (contact) => contact.part === "leftFoot" && contact.from > 0,
+        (contact) => contact.part === `${airborne[0]}Foot` && contact.from > 0,
       ) &&
       rear!.plan.contacts.every(
-        (contact) => contact.part !== "leftFoot" || contact.from > 0,
+        (contact) => contact.part !== `${airborne[0]}Foot` || contact.from > 0,
       ),
   );
   function read(

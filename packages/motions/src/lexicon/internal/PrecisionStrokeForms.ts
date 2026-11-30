@@ -15,7 +15,7 @@ import type {
 
 import { stand } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { fitClearArmPose } from "../../compose/internal/fitClearArmPose";
 import { motionClock } from "../../compose/internal/motionClock";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -465,7 +465,7 @@ export namespace PrecisionStrokeForms {
       addressPrecisionStroke(
         props.body,
         stance,
-        AutoMovieMotionHumanTrunk.footing(props.body, stance),
+        HumanTrunkPose.footing(props.body, stance),
         props.side,
         path(1).point,
         undefined,

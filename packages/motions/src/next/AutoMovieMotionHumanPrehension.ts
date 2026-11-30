@@ -144,7 +144,7 @@ export namespace AutoMovieMotionHumanPrehension {
    * lowering brings within the arm, or one beyond the arm of a body that is not
    * standing, is refused with the step named.
    */
-  export import pickUp = pickUpLaw;
+  export const pickUp: typeof pickUpLaw = pickUpLaw;
 
   /**
    * Setting a held prop down at a place and letting go.

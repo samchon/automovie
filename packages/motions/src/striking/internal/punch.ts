@@ -91,7 +91,7 @@ function planPunch(
       : AutoMovieMotionHumanFrame.of(context, { target: p.at, facing: "entry" });
   const reach: IAutoMovieMotionHumanReach.IMeasured = AutoMovieMotionHumanReach.measure(
     context,
-    { limb: `${side}Arm`, side, target, seconds: 0 },
+    { limb: `${side}Arm`, side, target, seconds: 0, effector: surface(p.technique, side) },
   );
   const delivery: number = deliver(context, which, reach, stance, target);
   const recovery: number = AutoMovieMotionHumanVariation.quantity(context, {
@@ -281,6 +281,7 @@ function deliver(
     side: stance.rear,
     target,
     seconds: 0,
+    effector: { type: "hand", side: stance.rear, surface: "fist" },
   });
   const lone: number = AutoMovieMotionHumanVariation.quantity(context, {
     range: STRIKING_RANGES.punchDelivery,

@@ -1,6 +1,5 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -16,7 +15,6 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanFoot } from "../../../../../packages/motions/src/posture/internal/HumanFoot";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -46,18 +44,19 @@ const REST: number = 0.5;
  * 1. Route and travel agree: the travel's `lastFootfall` event falls exactly
  *    `route.lastFootfall` after `from`, its `arrive` event exactly
  *    `route.seconds` after `from`, and it has `route.steps` heel strikes.
- * 2. The act opens on the entry posture (no pop at its start), and the body
- *    holds still before `from` and after the arrival: every sample in
- *    `[0, from]` equals the posture at 0 and every sample in `[from +
- *    seconds, duration]` the posture at the end, exactly; samples before 0
- *    and after the duration clamp to the ends.
+ * 2. The act opens on the entry posture and the first step leaves from it
+ *    (no pop at the start or at `from`); every sample before `from` is the
+ *    entry exactly. From the arrival a quiet stand keeps the walk's last
+ *    plants while the pelvis settles over the feet, as the entry's stand held
+ *    it, within the stand's sway. Samples before 0 and after the duration
+ *    clamp to the ends.
  * 3. Shifting `from` by a longer wait shifts the whole walk by the same
  *    seconds: postures at `from + s` and event seconds after `from` agree to
  *    binary64 rounding for two waits (time-shift invariance).
  * 4. Translating the performer and the target by one floor vector translates
  *    every root by that vector and keeps every yaw (translation invariance).
  * 5. The arrival stands on the target: the final yaw is the target's heading
- *    and the middle of the two soles stands on the target's floor point.
+ *    and the ankles' midpoint stands on the target's floor point.
  * 6. Both feet bear from the act's start until the first toe-off and from the
  *    last heel strike to the act's end: a window open at the walk's start or
  *    end stays open to the act's.
@@ -111,16 +110,47 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   const first: string = JSON.stringify(plan.posture(0));
   const last: string = JSON.stringify(plan.posture(plan.duration));
   const arrival: number = from + measured.seconds;
+  const landed = plan.posture(arrival);
   let before: boolean = true;
-  let after: boolean = true;
+  let kept: boolean = true;
   for (let t: number = 0; t <= plan.duration + 1e-12; t += STEP) {
-    if (t <= from) before &&= JSON.stringify(plan.posture(t)) === first;
-    if (t >= arrival) after &&= JSON.stringify(plan.posture(t)) === last;
+    if (t < from) before &&= JSON.stringify(plan.posture(t)) === first;
+    if (t >= arrival) {
+      const p = plan.posture(t);
+      // The stand keeps the walk's flat plants: its leg goals are those
+      // placements, up to binary64 rounding.
+      kept &&=
+        vclose(p.limbs.leftLeg!.point, landed.limbs.leftLeg!.point, 1e-9) &&
+        vclose(p.limbs.rightLeg!.point, landed.limbs.rightLeg!.point, 1e-9);
+    }
   }
-  before &&= JSON.stringify(plan.posture(from)) === first;
-  after &&= JSON.stringify(plan.posture(arrival)) === last;
   TestValidator.predicate("the body holds the entry until from", before);
-  TestValidator.predicate("the body rests on the arrival after it", after);
+  TestValidator.predicate(
+    "after the arrival the feet keep the walk's last plants",
+    kept,
+  );
+  const settled = plan.posture(plan.duration);
+  const feet: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    settled.limbs.leftLeg!.point,
+    settled.limbs.rightLeg!.point,
+    0.5,
+  );
+  const entryFeet: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    context.entry.feet.left.ankle,
+    context.entry.feet.right.ankle,
+    0.5,
+  );
+  const entryOffset: number = Math.hypot(
+    context.entry.posture.root.x - entryFeet.x,
+    context.entry.posture.root.z - entryFeet.z,
+  );
+  TestValidator.predicate(
+    "the stand after the arrival settles the pelvis over the feet",
+    // As the entry's quiet stand holds it, plus the stand's sway: an RMS of
+    // 3 mm for a trained performer, 1 cm bounding its excursion.
+    Math.hypot(settled.root.x - feet.x, settled.root.z - feet.z) <=
+      entryOffset + 0.01,
+  );
   TestValidator.predicate(
     "samples outside the act clamp to its ends",
     JSON.stringify(plan.posture(-0.25)) === first &&
@@ -196,16 +226,16 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
     // the stance's foot-progression rounding.
     nclose(rest.yaw, 30, 0.5),
   );
-  const soles: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-    sole(body, rest.limbs.leftLeg!, "left"),
-    sole(body, rest.limbs.rightLeg!, "right"),
+  const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    rest.limbs.leftLeg!.point,
+    rest.limbs.rightLeg!.point,
     0.5,
   );
   TestValidator.predicate(
-    "the arrival stands the feet's sole midpoint on the target's floor point",
-    // The walk lands its closing footprints about the point; 2 mm bounds the
-    // closing stance's foot-progression turn about each sole.
-    Math.hypot(soles.x - 0.6, soles.z - 2) <= 0.002,
+    "the arrival stands the ankles' midpoint on the target's floor point",
+    // The walk's stop is the feet's midpoint (`IAutoMovieMotionHumanWalkParams.to`),
+    // placed in closed form: binary64 rounding only.
+    nclose(ankles.x, 0.6, 1e-9) && nclose(ankles.z, 2, 1e-9),
   );
 
   // 6: both feet bear before the first toe-off and after the last strike.
@@ -356,11 +386,21 @@ export async function test_motions_authoring_base_travel(): Promise<void> {
   TestValidator.equals("backward samples match", backward, forward);
   TestValidator.equals("shuffled samples match", shuffled, forward);
 
-  // 2, continued: the act opens on the entry, so nothing pops at its start.
+  // 2, continued: the act opens on the entry, and the first step leaves from
+  // it, so nothing pops at the act's start or at `from`.
   TestValidator.predicate(
     "the travel opens on the entry posture",
     vclose(plan.posture(0).root, context.entry.posture.root, 1e-9) &&
       nclose(plan.posture(0).yaw, context.entry.posture.yaw, 1e-9),
+  );
+  TestValidator.predicate(
+    "the first step leaves from the entry posture",
+    vclose(plan.posture(from).root, context.entry.posture.root, 1e-9) &&
+      vclose(
+        plan.posture(from).limbs.leftLeg!.point,
+        context.entry.posture.limbs.leftLeg!.point,
+        1e-9,
+      ),
   );
 }
 
@@ -440,29 +480,6 @@ function eventAt(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
     (e) => e.name === name,
   )?.share;
   return share === undefined ? NaN : share * plan.duration;
-}
-
-/**
- * A leg goal's sole middle on the floor: the ankle plus the goal's rotation
- * applied to the foot's sole offset.
- *
- * @param body The body.
- * @param goal The leg goal.
- * @param side The foot.
- * @returns The sole middle, world metres.
- */
-function sole(
-  body: IAutoMovieMotionHumanBody,
-  goal: IAutoMovieHumanLimbGoal,
-  side: "left" | "right",
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    goal.point,
-    AutoMovieEngineQuaternion.rotateVector(
-      goal.rotation!,
-      HumanFoot.offset(body, side, "sole"),
-    ),
-  );
 }
 
 /**

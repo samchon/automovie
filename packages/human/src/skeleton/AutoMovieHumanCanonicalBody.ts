@@ -226,12 +226,13 @@ export namespace AutoMovieHumanCanonicalBody {
    * @param pose A pose of the body's canonical skeleton, or omit it for the
    *   T-pose.
    * @returns Rest bones with their radii, tips and any stock heel planes, plus
-   *   the current placements.
+   *   the current placements and the pose's chest compression when it has
+   *   one.
    */
   export function display(
     body: IAutoMovieHumanCanonicalBody.IBody,
     pose?: IAutoMoviePose,
-  ): Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed"> {
+  ): Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed" | "compression"> {
     const prepared: IAutoMovieHumanCanonicalBody.IDisplay =
       prepareDisplay(body);
     const posed: IAutoMovieHumanBonePlacement[] =
@@ -244,7 +245,13 @@ export namespace AutoMovieHumanCanonicalBody {
             }),
           )
         : prepared.posed(pose);
-    return { bones: prepared.bones, posed };
+    return {
+      bones: prepared.bones,
+      posed,
+      ...(pose?.compression === undefined
+        ? {}
+        : { compression: pose.compression }),
+    };
   }
 
   /**

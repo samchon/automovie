@@ -81,7 +81,7 @@ export namespace AutoMovieMotionHumanDress {
    * seated, zips and buttons (garment sockets as props), and a watch on the
    * other wrist.
    */
-  export import dress = dressLaw;
+  export const dress: typeof dressLaw = dressLaw;
 
   /**
    * Put coarse stage wearables onto or take them off a real performer.

@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
@@ -141,12 +141,12 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         chest: [
           chest[0],
           chest[1],
-          chest[2] + AutoMovieMotionHumanTrunk.CHEST * turn,
+          chest[2] + HumanTrunkPose.CHEST * turn,
         ],
         spine: [
           spine[0],
           spine[1],
-          spine[2] + (1 - AutoMovieMotionHumanTrunk.CHEST) * turn,
+          spine[2] + (1 - HumanTrunkPose.CHEST) * turn,
         ],
       },
     };

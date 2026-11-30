@@ -7,6 +7,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeExtent } from "../../internal/archetypeExtent";
+import { siegeThrow } from "../../internal/siegeThrow";
 
 /**
  * A siege engine's arm winds, swings and throws as its sources and its own
@@ -23,10 +24,10 @@ import { archetypeExtent } from "../../internal/archetypeExtent";
  *    model.
  * 3. A trebuchet's counterweight stays plumb (within 0.5 degree) at the cocked
  *    travel, level, straight up and the release.
- * 4. After the pin's second the arm rises monotonically from its cocked travel to
- *    the release, which it reaches at the throw's second.
+ * 4. Played by the prop law, after the pin's second the arm rises monotonically
+ *    from its cocked travel to the release, which it reaches at `launch:arm`.
  * 5. The stone leaves at the pouch's velocity: the arm's rate there, read off the
- *    track by a central difference, times the long arm, square to the arm,
+ *    played swing by a central difference, times the long arm, square to the arm,
  *    within the difference's 1e-3 m/s; and from the pouch's place at that
  *    travel.
  *
@@ -100,12 +101,11 @@ export function test_archetype_siege_trebuchet(): void {
             );
         }
       }
-      const shot: AutoMovieArchetypeSiegeEngine.IThrow =
-        AutoMovieArchetypeSiegeEngine.throwAt(engine, 1);
+      const shot: siegeThrow.IThrow = siegeThrow.play(engine, 1);
       let last: number = -Infinity;
       for (let k: number = 0; k <= 50; k++) {
         const second: number = 1 + ((shot.second - 1) * k) / 50;
-        const arm: number = shot.track.travel(second);
+        const arm: number = shot.arm(second);
         if (arm < last - 1e-9)
           findings.push(
             `${label}: the arm falls back before release at ${second}`,
@@ -113,16 +113,15 @@ export function test_archetype_siege_trebuchet(): void {
         last = arm;
       }
       if (
-        !close(shot.track.travel(1), -d.cocked!, 1e-6) ||
-        !close(shot.track.travel(shot.second), d.release!, 1e-6)
+        !close(shot.arm(1), -d.cocked!, 1e-6) ||
+        !close(shot.arm(shot.second), d.release!, 1e-6)
       )
         findings.push(
-          `${label}: the swing runs from ${shot.track.travel(1)} to ${shot.track.travel(shot.second)}`,
+          `${label}: the swing runs from ${shot.arm(1)} to ${shot.arm(shot.second)}`,
         );
       const step: number = 1e-6;
       const rate: number =
-        ((shot.track.travel(shot.second + step) -
-          shot.track.travel(shot.second - step)) /
+        ((shot.arm(shot.second + step) - shot.arm(shot.second - step)) /
           (2 * step)) *
         (Math.PI / 180);
       const a: number = (d.release! * Math.PI) / 180;
@@ -143,9 +142,9 @@ export function test_archetype_siege_trebuchet(): void {
         .affordance("pouch").frame.translation;
       if (
         Math.hypot(
-          pouch.x - shot.origin.x,
-          pouch.y - shot.origin.y,
-          pouch.z - shot.origin.z,
+          pouch.x - shot.launch.origin.x,
+          pouch.y - shot.launch.origin.y,
+          pouch.z - shot.launch.origin.z,
         ) > 1e-9
       )
         findings.push(`${label}: the stone does not leave from the pouch`);

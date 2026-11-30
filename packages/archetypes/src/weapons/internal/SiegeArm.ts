@@ -1,9 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionProfile,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeTrack } from "../../core/AutoMovieArchetypeTrack";
 import type { AutoMovieArchetypeSiegeEngine } from "../AutoMovieArchetypeSiegeEngine";
 import { SiegeClearance } from "./SiegeClearance";
 import { SiegeStructure } from "./SiegeStructure";
@@ -46,7 +48,7 @@ export namespace SiegeArm {
    * Parameter d: The engine's dimensions.
    * Returns: The pendulum.
    */
-  export function pendulum(d: Drawn): AutoMovieArchetypeTrack.IPendulum {
+  export function pendulum(d: Drawn): IAutoMovieMotionProfile.IBody {
     const long: number = d.armLength!;
     const short: number = d.shortArm!;
     const beam: number = d.armMass!;

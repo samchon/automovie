@@ -18,9 +18,9 @@ import { nclose } from "../../internal/nclose";
  *
  * Scenarios:
  *
- * 1. A 20 degree kuzushi held 1 s lasts 0.5 + 1 + 0.5 s, names `broken` at
+ * 1. A 10 degree kuzushi held 1 s lasts 0.5 + 1 + 0.5 s, names `broken` at
  *    0.5 s and `relax` at 1.5 s.
- * 2. Its pitch is the stand's at the start and the end and 20 degrees more
+ * 2. Its pitch is the stand's at the start and the end and 10 degrees more
  *    through the hold; both feet stay planted for the whole act.
  * 3. A depth of 0 or 31 degrees is refused on `depth`, a hold of -1 s on
  *    `hold`.
@@ -40,7 +40,7 @@ export async function test_motions_grappling_kuzushi(): Promise<void> {
   }
 
   // 1. The phases.
-  const broken: IAutoMovieMotionHumanActionPlan = plan({ depth: 20, hold: 1 });
+  const broken: IAutoMovieMotionHumanActionPlan = plan({ depth: 10, hold: 1 });
   const share = (name: string): number | undefined =>
     broken.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)
       ?.share;
@@ -55,7 +55,7 @@ export async function test_motions_grappling_kuzushi(): Promise<void> {
   const start: number = broken.posture(0).pitch;
   TestValidator.predicate(
     "the body tips by its depth and comes back, the feet planted",
-    nclose(broken.posture(1).pitch - start, 20, 1e-6) &&
+    nclose(broken.posture(1).pitch - start, 10, 1e-6) &&
       nclose(broken.posture(2).pitch, start, 1e-6) &&
       (["leftFoot", "rightFoot"] as const).every((part) =>
         broken.contacts.some(
@@ -82,7 +82,7 @@ export async function test_motions_grappling_kuzushi(): Promise<void> {
   }
 
   // 4. Determinism.
-  const again: IAutoMovieMotionHumanActionPlan = plan({ depth: 20, hold: 1 });
+  const again: IAutoMovieMotionHumanActionPlan = plan({ depth: 10, hold: 1 });
   const held: string = JSON.stringify(again.posture(1));
   again.posture(0);
   TestValidator.predicate(

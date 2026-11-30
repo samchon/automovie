@@ -16,12 +16,14 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * Scenarios, on a standing performer at the origin facing +Z, with targets
  * on a 2 m circle at eye height:
  *
- * 1. Uncued targets 59 degrees to either side plan.
- * 2. Uncued targets 61 degrees to either side are refused on `cue`.
- * 3. The 61 degree targets cued by sight and by a signal plan.
+ * 1. Uncued targets 50 degrees to either side of the root plan.
+ * 2. Uncued targets 70 degrees to either side are refused on `cue`.
+ * 3. The 70 degree targets cued by sight and by a signal plan.
  *
- * The edges are taken one degree inside and outside 60 degrees, since the
- * yaw is measured from the eyes' midpoint, a few centimetres off the root.
+ * The bearings are set from the root, 10 degrees inside and outside the 60
+ * degree edge, since the law measures the yaw from the eyes' midpoint, which
+ * stands about a tenth of a metre ahead of the root: at 2 m that adds up to
+ * about 3 degrees.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the field's edges, the refusal axis and the cues that admit a wider turn.
  * @evidence contracts/development/testing.md#behavioral-verification Plans the look law for targets at each side of the field's edge and reads its refusal.
@@ -46,13 +48,13 @@ export async function test_motions_everyday_look(): Promise<void> {
       return error instanceof AutoMovieMotionHumanRefusal ? error.axis : "other";
     }
   }
-  for (const degrees of [-59, 59])
+  for (const degrees of [-50, 50])
     TestValidator.equals(
       `uncued at ${degrees} degrees`,
       refusal({ target: target(degrees) }),
       null,
     );
-  for (const degrees of [-61, 61]) {
+  for (const degrees of [-70, 70]) {
     TestValidator.equals(
       `uncued at ${degrees} degrees`,
       refusal({ target: target(degrees) }),

@@ -16,6 +16,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -54,6 +55,12 @@ const OVER: number = 0.05;
  * pause before a person lets go of a drawn-up cover.
  */
 const BEAT: number = 0.25;
+
+/*
+ * The pace a cover is drawn along the body, metres per second: provisional,
+ * missing the hand speed of a person pulling up a blanket while lying.
+ */
+const DRAW: number = 0.6;
 
 /*
  * Each hand's way up the body, its own side's regions from the thigh to the
@@ -112,14 +119,24 @@ function act(
       ),
     ),
   );
-  const stroke: number = Math.max(length(ways.left), length(ways.right));
+  // The draw lasts as the longer way takes at the drawing pace, never less
+  // than the hand's rate limits allow (`AutoMovieMotionHumanTrace.length`).
+  const stroke: number = Math.max(
+    ...(["left", "right"] as const).map((side: AutoMovieHumanSide): number =>
+      AutoMovieMotionHumanTrace.length(context, {
+        path: { type: "polyline", points: ways[side] },
+        frame: ROOT,
+        speed: DRAW,
+      }),
+    ),
+  );
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "approach", length: { type: "transport", reach }, event: false },
         // The fingers close in the cloth before the draw.
         { name: "ready", length: BEAT, still: true },
-        { name: "gathered", length: { type: "transport", reach: stroke } },
+        { name: "gathered", length: stroke, fixed: true },
         { name: "strokeEnd", length: BEAT, still: true },
         { name: "relax", length: { type: "transport", reach } },
       ],
@@ -223,17 +240,4 @@ function place(position: IAutoMovieVector3): {
  */
 function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-}
-
-/*
- * A polyline's length, metres.
- */
-function length(points: readonly IAutoMovieVector3[]): number {
-  return points
-    .slice(1)
-    .reduce(
-      (sum: number, q: IAutoMovieVector3, i: number): number =>
-        sum + distance(points[i]!, q),
-      0,
-    );
 }

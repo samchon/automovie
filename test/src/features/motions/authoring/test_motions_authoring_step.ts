@@ -44,11 +44,13 @@ import { vclose } from "../../internal/vclose";
  * 2. `toward` refuses a window 1 µs shorter than the steps with `parameter`
  *    (axis `to`), feasible from `from + seconds`, and accepts the exact one.
  * 3. `capture` of a 5 N·s push is absorbed: the part has no primitive and no
- *    event. A 70 N·s forward push steps: the k-th landing `capture<k>` falls
+ *    event. A 1500 N·s push is beyond capture (`base`, axis `impulse`), its
+ *    feasible maximum the largest push caught: 1 µN·s inside it is caught and
+ *    1 µN·s beyond it refused. A forward push of 0.7 of that largest steps:
+ *    the k-th landing `capture<k>` falls
  *    exactly `k` step periods after the push, the root keeps its height, the
  *    root's horizontal change equals the ankles' midpoint's at the end, and
- *    the feet move along the push; the four defaults read are reported. A
- *    1500 N·s push is beyond capture (`base`, axis `impulse`).
+ *    the feet move along the push; the four defaults read are reported.
  * 4. `stance`: a hand goal within reach chooses `stay` at the entry root; a
  *    goal 1.1 m ahead chooses `step`, its root moved toward the goal by
  *    exactly the step `Reach.measure` says it needs; the candidates' order
@@ -150,7 +152,35 @@ export async function test_motions_authoring_step(): Promise<void> {
     "a small push is absorbed without a step",
     absorbed.primitives.length === 0 && absorbed.events.length === 0,
   );
-  const shoved: IAutoMovieMotionHumanAuthoring.IPart = push({ x: 0, y: 0, z: 70 });
+  // The largest push the steps catch, as the refusal of a hopeless one states
+  // it; 0.7 of it steps.
+  const hopeless: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => push({ x: 0, y: 0, z: 1500 }),
+  );
+  TestValidator.predicate(
+    "a push beyond capture is refused on impulse with the largest it catches",
+    hopeless?.kind === "base" &&
+      hopeless.axis === "impulse" &&
+      hopeless.feasible?.kind === "range" &&
+      (hopeless.feasible.maximum ?? 0) > 5,
+  );
+  const largest: number =
+    hopeless?.feasible?.kind === "range" ? hopeless.feasible.maximum ?? 0 : 0;
+  TestValidator.predicate(
+    "a push 1 µN·s inside the largest is caught and one 1 µN·s beyond is refused",
+    captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      push({ x: 0, y: 0, z: largest - 1e-6 }),
+    ) === null &&
+      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        push({ x: 0, y: 0, z: largest + 1e-6 }),
+      )?.axis === "impulse",
+  );
+  const shoved: IAutoMovieMotionHumanAuthoring.IPart = push({
+    x: 0,
+    y: 0,
+    z: 0.7 * largest,
+  });
   const period: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "step.period",
   }).value;
@@ -190,14 +220,6 @@ export async function test_motions_authoring_step(): Promise<void> {
     "capture reports the defaults it read",
     shoved.defaults.map((use) => use.key),
     ["step.length", "step.clearance", "step.period", "balance.margin"],
-  );
-  const hopeless: AutoMovieMotionHumanRefusal | null = captureRefusal(
-    AutoMovieMotionHumanRefusal,
-    () => push({ x: 0, y: 0, z: 1500 }),
-  );
-  TestValidator.predicate(
-    "a push beyond capture is refused on impulse",
-    hopeless?.kind === "base" && hopeless.axis === "impulse",
   );
 
   // 4: stance.

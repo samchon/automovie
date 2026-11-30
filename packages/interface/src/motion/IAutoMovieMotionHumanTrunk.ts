@@ -81,9 +81,11 @@ export namespace IAutoMovieMotionHumanTrunk {
    * - `hips`: the whole body above the hip joints tilts rigidly about them,
    *   and the spine keeps its angles.
    * - `ankles`: the whole body tilts rigidly about the midpoint of the
-   *   planted ankles, the legs keeping their goals: the tip of a body drawn
-   *   off its base (kuzushi), its centre of mass carried past the toes. No
-   *   joint range bounds it.
+   *   planted ankles where the posture at the window's opening plants them,
+   *   the legs keeping their goals (the ankle strategy, an inverted pendulum
+   *   about the ankles): the tip of a body drawn off its base (kuzushi), its
+   *   centre of mass carried past the toes. The ankles' dorsiflexion (forward)
+   *   or plantar flexion (backward) room bounds its part along the facing.
    */
   export type Share = "spine" | "rhythm" | "hips" | "ankles";
 

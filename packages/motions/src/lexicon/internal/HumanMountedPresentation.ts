@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
+import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
 
@@ -17,7 +17,7 @@ import { HumanWeaponPresent } from "./HumanWeaponPresent";
  *
  * A standing presentation reaches `HumanWeaponPresent.TURN` off the heading by
  * the arms alone. In the saddle the trunk adds its own axial rotation, which
- * `StrikingBlade.turned` splits `AutoMovieMotionHumanTrunk.CHEST` to the chest
+ * `StrikingBlade.turned` splits `HumanTrunkPose.CHEST` to the chest
  * and the rest to the lumbar spine, so a rider presents as far off the horse's
  * heading as the chest's and the spine's axial ranges (`AutoMovieEngineDefaultHumanoidRom`,
  * the bound `HumanSupportAim` keeps a moving support's aim within) allow plus
@@ -49,7 +49,7 @@ export namespace HumanMountedPresentation {
   export function range(): IRange {
     const chest: IAutoMovieAngleRange = twist("chest");
     const spine: IAutoMovieAngleRange = twist("spine");
-    const share: number = AutoMovieMotionHumanTrunk.CHEST;
+    const share: number = HumanTrunkPose.CHEST;
     return {
       left: Math.max(0, Math.min(chest.max / share, spine.max / (1 - share))),
       right: Math.min(0, Math.max(chest.min / share, spine.min / (1 - share))),

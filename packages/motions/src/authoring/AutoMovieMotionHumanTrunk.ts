@@ -18,6 +18,7 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -40,6 +41,7 @@ import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { minimizeHumanBrent } from "../posture/internal/minimizeHumanBrent";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 
 /**
  * Moves the body above the legs: a lean, a turn about the vertical, a crouch
@@ -115,7 +117,11 @@ export namespace AutoMovieMotionHumanTrunk {
    *   (fix: give a positive angle and point `toward` where the lean goes), or
    *   when the share's joints cannot take it from the posture at the window's
    *   opening, with `feasible` the largest angle they take along that direction
-   *   (fix: lean less, or use `share: "hips"`).
+   *   (fix: lean less, or use `share: "hips"`); with `share: "ankles"`, when
+   *   the planted ankles' dorsiflexion (forward) or plantar flexion
+   *   (backward) room from that posture is less than the tilt along the
+   *   facing, with `feasible` that room (fix: lean less, or share the lean
+   *   with the hips).
    */
   export function lean<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1212,6 +1218,7 @@ function stated(
     influence.from,
     props.toward.type === "heading" ? props.toward.azimuth : 0,
   );
+  let pivot: IAutoMovieVector3 | undefined;
   return {
     channels:
       props.share !== "hips" &&
@@ -1271,6 +1278,22 @@ function stated(
       );
     },
   };
+}
+
+/*
+ * The planted ankles' midpoint on a posture, world metres: each leg's goal,
+ * which places its ankle, or the entry's plant for a leg the posture leaves
+ * to the base.
+ */
+function ankles(
+  context: IAutoMovieMotionHumanActionContext,
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieVector3 {
+  const left: IAutoMovieVector3 =
+    posture.limbs.leftLeg?.point ?? context.entry.feet.left.ankle;
+  const right: IAutoMovieVector3 =
+    posture.limbs.rightLeg?.point ?? context.entry.feet.right.ankle;
+  return AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(left, right), 0.5);
 }
 
 /*

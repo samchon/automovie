@@ -11,7 +11,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieCurlChainUntilContact,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
@@ -39,8 +38,6 @@ import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { HumanPinch } from "../posture/internal/HumanPinch";
 import { HumanTyping } from "../posture/internal/HumanTyping";
-import { poseBones } from "../posture/internal/poseBones";
-import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -326,11 +323,11 @@ export namespace AutoMovieMotionHumanHand {
    *   `grip.open` (seconds); held to the action's end when absent.
    *
    * The closed angles are solved once, at `at`, by `closed`: the hand where
-   * the arm's goal at `at` puts it (its wrist point and rotation), or where
-   * the arm's joint angles there place it when the arm is written as angles
-   * (a planned reach bakes its goals into them), the site's
-   * solids where they are at that second, and the digits starting from the
-   * angles they had as closing began. The digits blend from the posture
+   * the posture so far shows it at `at` (its posed wrist point and rotation,
+   * whether the arm's goal or the joint angles a planned reach bakes its goals
+   * into put it there, a rotation the wrist's range clamps included), the
+   * site's solids where they are at that second, and the digits starting from
+   * the angles they had as closing began. The digits blend from the posture
    * before the part to those angles and back, joint by joint, by a
    * minimum-jerk weight.
    *
@@ -348,8 +345,7 @@ export namespace AutoMovieMotionHumanHand {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` on `target` for a prop
    *   with no solid: give the prop its shapes, or hold a hand shape with
-   *   `shape`. `parameter` on `side`, when the part is run, where the arm has no
-   *   goal at `at`: place the hand on the site first with a grip or a reach.
+   *   `shape`.
    * @throws {Error} When `entity` names neither a prop nor a performer of the
    *   performance.
    */
@@ -389,34 +385,23 @@ export namespace AutoMovieMotionHumanHand {
         ),
       );
     // The closed angles, solved once on the posture at the closing instant:
-    // the arm's goal there places the hand, or, where the arm is written as
-    // joint angles (a planned trajectory bakes its goals into the arm's
-    // angles), the hand those angles place; the prop's solids are placed at
-    // that second, and the digits start from where they were as closing began.
+    // the hand where that posture shows it, read from its posed hand bone, so
+    // a goal the arm planner baked into joint angles, or a rotation the wrist's
+    // range clamped, closes the digits where the hand really is; the prop's
+    // solids are placed at that second, and the digits start from where they
+    // were as closing began.
+    const wrist: AutoMovieHumanoidBone = `${props.side}Hand`;
+    const reads: ReadonlySet<AutoMovieHumanoidBone> =
+      new Set<AutoMovieHumanoidBone>([wrist]);
     let target: IAutoMovieMotionHumanPosture["joints"] | undefined;
     function solve(before: IAutoMovieMotionHumanPrimitive.Reader): void {
-      const at: IAutoMovieMotionHumanPosture = before(closed);
-      const goal: IAutoMovieHumanLimbGoal | undefined =
-        at.limbs[`${props.side}Arm`];
-      const hand: IAutoMovieMotionHumanHand.IWrist =
-        goal !== undefined
-          ? {
-              point: goal.point,
-              rotation: goal.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
-            }
-          : ((): IAutoMovieMotionHumanHand.IWrist => {
-              const bone: AutoMovieHumanoidBone = `${props.side}Hand`;
-              const placed: IAutoMovieResolvedBone = poseBones(
-                context.body,
-                resolveHumanPosture(context.body, at),
-                undefined,
-                new Set<AutoMovieHumanoidBone>([bone]),
-              ).get(bone)!;
-              return {
-                point: placed.worldPosition,
-                rotation: placed.worldRotation,
-              };
-            })();
+      const placed: IAutoMovieResolvedBone = humanFrameScope
+        .posed(context.body, before(closed), reads)
+        .get(wrist)!;
+      const hand: IAutoMovieMotionHumanHand.IWrist = {
+        point: placed.worldPosition,
+        rotation: placed.worldRotation,
+      };
       const start: IAutoMovieMotionHumanPosture["joints"] = {};
       const begun: IAutoMovieMotionHumanPosture = before(from);
       for (const bone of digits)

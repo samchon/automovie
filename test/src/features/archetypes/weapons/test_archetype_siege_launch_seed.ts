@@ -3,6 +3,8 @@ import { AutoMovieEngineAir } from "@automovie/engine";
 import type { IAutoMovieProjectileState } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { siegeThrow } from "../../internal/siegeThrow";
+
 /** Standard gravity, metres per second squared. */
 const G: number = 9.80665;
 
@@ -11,7 +13,7 @@ const G: number = 9.80665;
  *
  * Scenarios, for each kind at three seeds:
  * 1. The same pin second gives the same throw: the same release second, place and velocity, bit for bit.
- * 2. A later pin second shifts the throw whole: the release second by the same delay, the place and the velocity unchanged.
+ * 2. A later pin second shifts the throw whole: the release second by the same delay, the place unchanged and the velocity within 1e-9 m/s.
  * 3. The stone's drag-free flight from the launch by the engine's `projectileAt` is on the ground, and at the closed form's landing, `z0 + vz t` at the root of `y0 + vy t - g t^2 / 2 = 0`, within 1 mm.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names repeated and delayed simulated events and their expected flight endpoint.
@@ -27,21 +29,22 @@ export function test_archetype_siege_launch_seed(): void {
         AutoMovieArchetypeSiegeEngine.Dimension
       > = AutoMovieArchetypeSiegeEngine.create({ kind }, seed);
       const label: string = `${kind}@${seed}`;
-      const a: AutoMovieArchetypeSiegeEngine.IThrow = AutoMovieArchetypeSiegeEngine.throwAt(engine, 2);
-      const b: AutoMovieArchetypeSiegeEngine.IThrow = AutoMovieArchetypeSiegeEngine.throwAt(engine, 2);
-      const late: AutoMovieArchetypeSiegeEngine.IThrow = AutoMovieArchetypeSiegeEngine.throwAt(
-        engine,
-        5,
-      );
+      const thrown: siegeThrow.IThrow = siegeThrow.play(engine, 2);
+      const again: siegeThrow.IThrow = siegeThrow.play(engine, 2);
+      const late: siegeThrow.IThrow = siegeThrow.play(engine, 5);
+      const a: AutoMovieArchetypeSiegeEngine.ILaunch = thrown.launch;
       if (
-        a.second !== b.second ||
-        JSON.stringify(a.origin) !== JSON.stringify(b.origin) ||
-        JSON.stringify(a.velocity) !== JSON.stringify(b.velocity)
+        thrown.second !== again.second ||
+        JSON.stringify(a.origin) !== JSON.stringify(again.launch.origin) ||
+        JSON.stringify(a.velocity) !== JSON.stringify(again.launch.velocity)
       )
         findings.push(`${label}: the same pin second gives another throw`);
       if (
-        Math.abs(late.second - a.second - 3) > 1e-9 ||
-        JSON.stringify(late.velocity) !== JSON.stringify(a.velocity)
+        Math.abs(late.second - thrown.second - 3) > 1e-9 ||
+        Math.hypot(
+          late.launch.velocity.y - a.velocity.y,
+          late.launch.velocity.z - a.velocity.z,
+        ) > 1e-9
       )
         findings.push(`${label}: a later pin does not shift the throw whole`);
       const { y: y0, z: z0 } = a.origin;

@@ -64,7 +64,7 @@ export function planSelectiveSetDown(
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, start } = context;
   // The load phase between contact and lift-off (Johansson and Westling 1984).
-  const LOAD: number = AutoMovieMotionHumanDefaults.number(context, {
+  const loading: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "grip.load",
   }).value;
   const hand: typeof stage.hand = stage.hand;
@@ -507,7 +507,7 @@ export function planSelectiveSetDown(
   // to grasp (`HumanPrehension.transport`), the hand coming in the last
   // stretch along the approach into the face, and its digits closing on the
   // item as the transport ends (`HumanPrehension.shape`); the closed grip
-  // holds over the load phase (`LOAD`) and lifts the item clear of the
+  // holds over the load phase (`loading`) and lifts the item clear of the
   // table. The first reach comes in from the peak aperture's setback with the
   // open pre-shape (`HumanPreshape`), the second, loaded, from the lift's
   // height with the pinch held, and the placement is a loaded transport onto
@@ -613,7 +613,7 @@ export function planSelectiveSetDown(
     (elapsed: number): IAutoMovieMotionHumanPosture["joints"] =>
       pinching(elapsed / reaching),
   );
-  leg(LOAD, still(atFirst), held(firstDigits));
+  leg(loading, still(atFirst), held(firstDigits));
   const pinchLifted: number = leg(
     rise,
     straight(atFirst, rise),
@@ -661,7 +661,7 @@ export function planSelectiveSetDown(
     (elapsed: number): IAutoMovieMotionHumanPosture["joints"] =>
       palming(elapsed / carrying),
   );
-  leg(LOAD, still(atSecond), held(bothDigits));
+  leg(loading, still(atSecond), held(bothDigits));
   const leaving: number = leg(
     rise,
     straight(atSecond, rise),

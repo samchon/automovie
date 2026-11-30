@@ -46,7 +46,7 @@ import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors
  * placement belongs to the parent.
  */
 export function buildHumanPolygon(
-  output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
+  output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed" | "compression">,
   options: IBuildHumanPolygonOptions = {},
 ): AutoMovieRenderHumanPolygon.IDrawing {
   createHumanPolygonPalette.validate(options.partColors);
@@ -57,6 +57,10 @@ export function buildHumanPolygon(
       throw new Error(`Invalid polygon skeleton bone: ${bone.bone}`);
     bones.set(bone.bone, bone);
   }
+  // The chest's depth a compression flattens, its girth ring's diameter.
+  const chest: IAutoMovieHumanBindBone | undefined = bones.get("chest");
+  const chestDepth: number | undefined =
+    chest === undefined ? undefined : 2 * chest.radius;
   for (const placement of output.posed)
     placements.set(placement.bone, placement);
 
@@ -96,7 +100,7 @@ export function buildHumanPolygon(
 
   // Validate the complete original rig, including custom non-emitted joints,
   // before acquiring drawing materials or mutating a displayed graph.
-  applyHumanPolygonPose(object, bindings, required, output);
+  applyHumanPolygonPose(object, bindings, required, output, chestDepth);
   const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({
     color: 0xc7b6a3,
     roughness: 0.85,
@@ -269,7 +273,7 @@ export function buildHumanPolygon(
         new Set(partMeshes.keys()),
       );
     setPartColors(options.partColors);
-    applyHumanPolygonPose(object, bindings, required, output);
+    applyHumanPolygonPose(object, bindings, required, output, chestDepth);
   } catch (error: unknown) {
     dispose({ error });
     throw error;
@@ -282,13 +286,10 @@ export function buildHumanPolygon(
     bones: groups,
     bindings,
     setPose: (
-      pose: Pick<
-        Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
-        "posed"
-      >,
+      pose: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
     ): void => {
       if (disposed) throw new Error("Polygon drawing is disposed");
-      applyHumanPolygonPose(object, bindings, required, pose);
+      applyHumanPolygonPose(object, bindings, required, pose, chestDepth);
     },
     setPartColors,
     head: {

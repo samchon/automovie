@@ -490,6 +490,31 @@ export namespace IAutoMovieMotionHumanCustody {
     aim: Aim<Instant>;
   }
 
+  /**
+   * A prop loosed from a launcher the hand holds back (an arrow on a drawn
+   * string): it leaves along its own line at the launcher's speed.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ILoose<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The loosed prop. */
+    prop: string;
+    /** The hand that opens on the launcher. */
+    side: AutoMovieHumanSide;
+    /** The loosing instant. */
+    at: Instant;
+    /** The prop's point its line leaves from (the nock). */
+    from: string;
+    /** The prop's point its line runs to (the tip). */
+    to: string;
+    /** Metres per second along the line, not negative. */
+    speed: number;
+  }
+
   /** What a set-down asks of the grip taken earlier. */
   export interface IDemands {
     /** The prop. */

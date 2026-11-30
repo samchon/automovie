@@ -1,77 +1,125 @@
 import type {
-  AutoMovieMotionHumanActionName,
-  IAutoMovieMotionClock,
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRelease,
 } from "@automovie/interface";
 
-import { releasePlan } from "./releasePlan";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Letting go: a hand opens on what it holds, and the held prop leaves it.
  *
- * The hand stays where the hold kept it on the trunk (its grip frame at the
- * entry, read in the chest's frame and carried with the chest the carrier
- * shows), and opens at `open`, the decisive instant, a brief pause
- * (`motionHumanTiming.PAUSES.brief`, provisional) after the entry.
- * Until then its grip window on the prop takes the hand over from the hold; at
- * `open` the prop is launched (`IHumanActionPlan.launches`) with the hand's
- * velocity there, the central difference of the carried grip point at the
- * engine's plan-time step (`AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep()`), so a drop from a
- * still hand falls and one from a moving carrier carries its speed.
+ * The hand stays as the posture beneath carries it, the hold keeping the prop
+ * in it, and opens at `open`, the decisive instant, a brief pause after the
+ * entry (`PAUSE`). At `open` the prop is launched with the hand's own velocity
+ * there (`AutoMovieMotionHumanCustody.launch`, aimed at the held prop's
+ * velocity read on the posture beneath, `AutoMovieMotionHumanFrame.sample`),
+ * so a drop from a still hand falls and one from a moving carrier carries its
+ * speed.
  *
  * A prop that rests on something the hand held back (an arrow on a drawn
- * string) is launched by `launch` instead: along its line from one of its
- * points to another, at the speed the launcher gives (a bow's `launchSpeed` at
- * the string's travel), plus the hand's velocity.
+ * string) is loosed by `launch` instead: along its line from one of its points
+ * to another, at the speed the launcher gives, plus the hand's velocity
+ * (`AutoMovieMotionHumanCustody.loose`).
  *
- * It is performed over a carrier and claims only that hand's arm. A hand that
- * holds nothing is refused.
+ * It is performed over a carrier and claims only that hand. A hand that holds
+ * nothing, with no prop to loose, is refused.
  */
-export namespace release {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "release";
+export const release: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRelease.IParams> =
+  AutoMovieMotionHumanAuthoring.law({
+    name: "release",
+    overlay: true,
+    // Anything may follow once the hand has opened.
+    interrupts: {
+      any: [
+        {
+          window: { start: "open", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: 0.15,
+        },
+      ],
+    },
+    plan: act,
+  });
 
-  /*
-   * Cancel table: anything may follow once the hand has opened.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    any: [
-      {
-        window: { start: "open", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: 0.15,
-      },
-    ],
+/*
+ * The release's act.
+ * Parameter context: The release over its carrier.
+ * Returns: The act.
+ * Refuses a hand that holds nothing when no prop is loosed.
+ */
+function act(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelease.IParams>,
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const side: AutoMovieHumanSide = context.params.hand ?? "right";
+  const held: string | undefined =
+    context.params.prop ?? context.entry.holds[side];
+  const launch: IAutoMovieMotionHumanRelease.IParams["launch"] =
+    context.params.launch;
+  if (held === undefined && launch === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "hand",
+      value: side,
+      reason: `${context.subject}'s ${side} hand holds nothing to let go of`,
+      fix: "take a prop in that hand first, or release the other hand",
+    });
+  const phases: IAutoMovieMotionHumanPhases<"start" | "hold" | "open" | "end"> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "hold", length: PAUSE, event: false },
+        { name: "open", length: PAUSE },
+      ],
+    });
+  const open: number = phases.at("open");
+  const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [];
+  if (held !== undefined && launch?.prop !== held)
+    parts.push(
+      AutoMovieMotionHumanCustody.launch(context, {
+        phases,
+        prop: held,
+        sides: [side],
+        at: "open",
+        aim: {
+          type: "velocity",
+          velocity: AutoMovieMotionHumanFrame.sample(context, {
+            target: { type: "held", prop: held },
+            seconds: open,
+          }).velocity,
+        },
+      }),
+    );
+  if (launch !== undefined)
+    parts.push(
+      AutoMovieMotionHumanCustody.loose(context, {
+        phases,
+        prop: launch.prop,
+        side,
+        at: "open",
+        from: launch.from,
+        to: launch.to,
+        speed: launch.speed,
+      }),
+    );
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts,
   };
-
-  /*
-   * Performed over a carrier: it claims only the opening hand's arm.
-   */
-  export const overlay: boolean = true;
-
-  /*
-   * A release's timetable: the grip held a brief pause, then opened over
-   * another.
-   * Returns: The clock with `hold` and `open`.
-   */
-  export function timetable(): IAutoMovieMotionClock {
-    return releasePlan.timetable();
-  }
-  /*
-   * Plan a release.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When the hand holds nothing and no prop is launched.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelease.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return releasePlan(context, false);
-  }
 }
+
+/*
+ * The seconds the grip holds before it opens, and the opening's: a brief
+ * pause each (provisional, missing: the latency and duration of a voluntary
+ * grip release).
+ */
+const PAUSE: number = 0.15;
