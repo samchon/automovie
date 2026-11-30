@@ -5,11 +5,15 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanGaze,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
@@ -17,19 +21,21 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /**
  * A cue draws a glance while the actor travels, turns and keeps a carried prop.
  *
- * Quick and deliberate looks share one world target. A look to the far rear
- * uses an authored cue and rides a walking carrier. Two grounded quarter turns
- * choose the positive side of 180 degrees, then the same hand carries the
- * carton into the first resumed step. An uncued rear look refuses.
+ * Acoustic and visual cues delay the same eye shift by their own drawn
+ * latencies. A look to the far rear rides a walking carrier. Two grounded
+ * quarter turns choose the positive side of 180 degrees, then the same hand
+ * carries the carton into the first resumed step. An uncued rear look refuses.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the two cue timings, the rear glance, the chosen turn direction, the resumed step and the refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the public motion chain, stock carton, stored performer and placed performance. Compares displayed bones and custody during the overlaid glance, then reads the heading and ground contact on the same clock.
- * @evidence contracts/development/testing.md#independent-expectations The quick look is cued before the deliberate look. The walking carrier preserves the same horizontal route, the authored headings are 90 and 180 degrees, and the same left-hand frame continues to carry the carton.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the two cue latencies, the rear glance, the chosen turn direction, the resumed step and the refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the public look law on a stored performer, then compares displayed bones and custody in a public motion chain with an initially held stock carton.
+ * @evidence contracts/development/testing.md#independent-expectations The uncued plan measures the eye shift, with the acoustic or visual reaction added to it when cued. The carrier preserves its route, reaches the two authored headings and carries the carton in the same hand.
  */
 export async function test_motions_lexicon_look_back(): Promise<void> {
   const body = await humanFixtureBody("m-average");
@@ -45,13 +51,69 @@ export async function test_motions_lexicon_look_back(): Promise<void> {
     frame: "world",
     at: { x: 0.17, y: 1.5, z: 0.6 },
   };
-  const carton = AutoMovieMotionHumanObject.prop(
-    "carton",
-    AutoMovieArchetypeBox.create({ width: 0.43, height: 0.33, depth: 0.36 }),
-    { at: { ...origin, y: 0.73, z: 0.37 }, yaw: 0 },
+  const look = AutoMovieMotionHumanGaze.look;
+  const context = motionActionContext<IAutoMovieMotionHumanLook.IParams>(
+    body,
+    { target: flank, duration: 1.35 },
+    { at: origin, subject: "actor", seed: "return glance" },
   );
+  function seconds(
+    plan: IAutoMovieMotionHumanActionPlan,
+    name: string,
+  ): number {
+    return (
+      (plan.events.find((event) => event.name === name)?.share ?? NaN) *
+      plan.duration
+    );
+  }
+  const willedEyes = seconds(look.plan(context), "gazeOn");
+  for (const [cue, sense, duration] of [
+    ["signal", "heard", 0.85],
+    ["seen", "seen", 1.35],
+  ] as const) {
+    const plan = look.plan({
+      ...context,
+      params: { target: flank, cue, duration },
+    });
+    const reaction = plan.variations?.find(
+      (use) => use.key === `variation.reaction.${sense}`,
+    );
+    const eyes = seconds(plan, "gazeOn");
+    const settled = seconds(plan, "settled");
+    TestValidator.predicate(
+      `the ${sense} cue delays the eye shift before the head settles`,
+      reaction !== undefined &&
+        reaction.value > 0 &&
+        nclose(eyes - willedEyes, reaction.value, 1e-9) &&
+        eyes < settled &&
+        settled < plan.duration &&
+        plan.duration === duration,
+    );
+    const finished = plan.posture(settled);
+    TestValidator.predicate(
+      "the head turns toward the side while the stand keeps its heading",
+      finished.yaw === 0 && (finished.joints.head?.[2] ?? 0) > 20,
+    );
+  }
+  let refused: boolean = false;
+  try {
+    look.plan({ ...context, params: { target: behind } });
+  } catch (error: unknown) {
+    refused =
+      error instanceof AutoMovieMotionHumanRefusal && error.axis === "cue";
+  }
+  TestValidator.predicate("looking far back needs an authored cue", refused);
+
+  const carton: IAutoMovieMotionHumanProp = {
+    ...AutoMovieMotionHumanObject.prop(
+      "carton",
+      AutoMovieArchetypeBox.create({ width: 0.43, height: 0.33, depth: 0.36 }),
+      { at: { ...origin, y: 0.73, z: 0.37 }, yaw: 0 },
+    ),
+    held: { subject: "actor", side: "left", site: "right" },
+  };
   const actor = AutoMovieMotionHumanChain.subject("actor");
-  function take(chain: typeof actor, carries: boolean = false) {
+  function take(chain: typeof actor): AutoMovieMotionHumanPerformance {
     return new AutoMovieMotionHumanPerformance({
       seed: "return glance",
       performers: [
@@ -63,16 +125,10 @@ export async function test_motions_lexicon_look_back(): Promise<void> {
           proficiency: { level: "trained" },
         },
       ],
-      props: carries ? [carton] : [],
+      props: [carton],
       composition: chain.node,
     });
   }
-  const quick = take(
-    actor.look({ target: flank, cue: "signal", duration: 0.85 }, "look"),
-  );
-  const deliberate = take(
-    actor.look({ target: flank, cue: "seen", duration: 1.35 }, "look"),
-  );
   function at(
     scene: AutoMovieMotionHumanPerformance,
     of: string,
@@ -80,34 +136,8 @@ export async function test_motions_lexicon_look_back(): Promise<void> {
   ): number {
     return scene.instant({ of, event });
   }
-  TestValidator.predicate(
-    "the signal draws a quicker response at the same target",
-    at(quick, "look", "gazeOn") < at(deliberate, "look", "gazeOn") &&
-      at(quick, "look", "settled") < at(deliberate, "look", "settled") &&
-      quick.duration < deliberate.duration,
-  );
-  for (const scene of [quick, deliberate]) {
-    const settled = at(scene, "look", "settled");
-    const finished = scene.posture("actor", settled);
-    TestValidator.predicate(
-      "the head turns toward the side while the stand keeps its heading",
-      finished.yaw === 0 && (finished.joints.head?.[2] ?? 0) > 20,
-    );
-  }
-  let refused: boolean = false;
-  try {
-    take(actor.look({ target: behind }, "look"));
-  } catch (error: unknown) {
-    refused =
-      error instanceof AutoMovieMotionHumanRefusal && error.axis === "cue";
-  }
-  TestValidator.predicate("looking far back needs an authored cue", refused);
-
-  const carry = actor
-    .stand({ hold: 0.4 })
-    .pickUp({ prop: "carton", handle: "right", hand: "left" }, "lift")
-    .walk({ to: turnMark }, "out");
-  const control = take(carry, true);
+  const carry = actor.stand({ hold: 0.4 }).walk({ to: turnMark }, "out");
+  const control = take(carry);
   const scene = take(
     carry
       .over((head) =>
@@ -119,7 +149,6 @@ export async function test_motions_lexicon_look_back(): Promise<void> {
       .walk({ to: turnMark, face: 90 }, "quarter")
       .walk({ to: turnMark, face: 180 }, "reverse")
       .walk({ to: { ...origin, z: 0.3 }, face: 180 }, "resume"),
-    true,
   );
   const gazeOn = at(scene, "rear", "gazeOn");
   const settled = at(scene, "rear", "settled");

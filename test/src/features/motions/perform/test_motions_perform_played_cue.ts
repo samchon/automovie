@@ -113,12 +113,40 @@ export async function test_motions_perform_played_cue(): Promise<void> {
   TestValidator.error("the layer cannot start at the abandoned contact", () =>
     HumanPerformanceLayers.window(early, person, scheduled),
   );
+  const authored = { of: "intended-seat", event: "contact" };
   TestValidator.equals(
     "an authored film cue remains available",
     HumanPerformanceLayers.window(early, person, {
       ...scheduled,
-      from: { of: "intended-seat", event: "contact" },
+      from: authored,
     }).from,
     4,
+  );
+
+  // The replacement track has two marks, at 4.25 and 5 seconds. Read it
+  // around the original track and the played contact of another take.
+  const replacement: IAutoMovieMotionHumanPerformanceState = {
+    ...early,
+    cues: {
+      [authored.of]: [
+        { name: authored.event, seconds: 4.25 },
+        { name: authored.event, seconds: 5 },
+      ],
+    },
+  };
+  const second = { ...authored, index: 1, offset: -0.25 };
+  TestValidator.equals(
+    "the replaced authored track keeps its own indexes through seeks",
+    [
+      HumanPerformanceLayers.instant(replacement, second),
+      HumanPerformanceLayers.instant(early, { ...authored, offset: 0.125 }),
+      HumanPerformanceLayers.instant(replacement, {
+        ...authored,
+        offset: 0.25,
+      }),
+      contact(full, 1),
+      HumanPerformanceLayers.instant(replacement, second),
+    ],
+    [4.75, 4.125, 4.5, 5, 4.75],
   );
 }

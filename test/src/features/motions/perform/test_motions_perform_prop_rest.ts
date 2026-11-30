@@ -30,6 +30,7 @@ import { HumanMaterialContact } from "../../../../../packages/motions/src/postur
  * @evidence contracts/development/testing.md#independent-expectations Each layer's start is declared in the fixture, so the last certified second is known before the call.
  */
 export function test_motions_perform_prop_rest(): void {
+  const performer = { subject: "ann" };
   const frame: IAutoMovieRigidTransform = {
     position: { x: 1, y: 0.4, z: -2 },
     rotation: AutoMovieEngineQuaternion.fromAxisAngle(
@@ -57,8 +58,9 @@ export function test_motions_perform_prop_rest(): void {
       props: new Map([["box", box]]),
       people: new Map([
         [
-          "ann",
+          performer.subject,
           {
+            performer,
             segments:
               layers.launch === undefined
                 ? []
@@ -129,7 +131,14 @@ export function test_motions_perform_prop_rest(): void {
   TestValidator.equals(
     "a grip",
     until(
-      state({}, { grips: [{ subject: "ann", side: "right", from: 2, to: 3 }] }),
+      state(
+        {},
+        {
+          grips: [
+            { subject: performer.subject, side: "right", from: 2, to: 3 },
+          ],
+        },
+      ),
     ),
     [true, false],
   );

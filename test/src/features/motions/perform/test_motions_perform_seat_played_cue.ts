@@ -331,13 +331,29 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
         head: headRotation(take, second),
       }),
     );
-    for (const sample of forward.reverse())
+    for (const sample of forward.reverse()) {
+      const offset: number = sample.second - response;
       TestValidator.predicate(
         scene.label + " reverse pose and cue at " + sample.second,
         vclose(seatPoint(body, take, sample.second), sample.seat) &&
           qclose(headRotation(take, sample.second), sample.head) &&
-          nclose(take.instant(TAPE), tapeSecond, CLOCK),
+          nclose(
+            take.instant({ ...TAPE, offset }),
+            tapeSecond + offset,
+            CLOCK,
+          ) &&
+          (scene.cut === "early"
+            ? unplayed(
+                (): number => take.instant({ ...SEAT, offset }),
+                SEAT.event,
+              )
+            : nclose(
+                take.instant({ ...SEAT, offset }),
+                contact + offset,
+                CLOCK,
+              )),
       );
+    }
   }
 
   TestValidator.predicate(
@@ -378,7 +394,7 @@ const CLOCK: number = 2e-9;
 const EARLY: number = 0.3;
 const HOLD: number = 0.5;
 const SEAT: IName = { of: "sit", event: "seatContact" };
-const TAPE: IName = { of: "recorded-cue", event: "arrival" };
+const TAPE: IName = { of: "recorded-cue", event: SEAT.event };
 const TILT: IAutoMovieMotionHumanLayer = {
   name: "head-turn",
   channels: ["head"],

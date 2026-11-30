@@ -20,6 +20,8 @@ import { nclose } from "../../internal/nclose";
  *    separate continuous pose at the played output second.
  * 3. The pose cell carries the cue id, the on-grid frame keeps its legacy instant
  *    label, and the request formats back to its cue keys.
+ * 4. The opening cue uses frame zero, while the terminal cue keeps its own pose
+ *    after the last native frame. A cue just past that second refuses.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names repeated source events, their played entry, the continuous pose and its native neighborhood.
  * @evidence contracts/development/testing.md#behavioral-verification Parses requests through the capture grammar, then checks the planner's ambiguity, retained event metadata, file addresses and legacy beat.
@@ -52,7 +54,13 @@ export function test_render_capture_plan_played_cue(): void {
     drawables: [],
     marks: [],
     instants: [{ seconds: 0.25, label: "legacy beat" }],
-    playedCues: [source, { ...source, entry: 1, globalTime: 1.5000008 }],
+    playedCues: [
+      source,
+      { ...source, entry: 1, globalTime: 1.5000008 },
+      { ...source, id: "seat.open", time: 0, shotTime: 0, globalTime: 0 },
+      { ...source, id: "seat.close", entry: 1, globalTime: 2.5 },
+      { ...source, id: "seat.late", entry: 1, globalTime: 2.5000002 },
+    ],
   };
   function plan(query: string) {
     return AutoMovieRenderCapture.plan({
@@ -122,4 +130,24 @@ export function test_render_capture_plan_played_cue(): void {
     ["entry", "0"],
     ["window", "1"],
   ]);
+
+  const opening = plan("cue=seat.open&window=1");
+  assert.deepEqual(
+    opening.times.map(({ frame }) => frame),
+    [0, 1],
+  );
+  assert.equal(opening.times[0]?.seconds, 0);
+  assert.equal(opening.windows[0]?.clipped, true);
+
+  const closing = plan("cue=seat.close&entry=1&window=1");
+  assert.deepEqual(
+    closing.times.map(({ frame }) => frame),
+    [58, 59, null],
+  );
+  assert.equal(closing.windows[0]?.frame, 59);
+  assert.equal(closing.windows[0]?.clipped, true);
+  assert.equal(closing.times.at(-1)?.seconds, 2.5);
+  assert.equal(closing.cells.at(-1)?.label, "seat.close");
+  assert.match(closing.cells.at(-1)!.name, /-pose-/u);
+  assert.throws(() => plan("cue=seat.late&entry=1"), /invalid source timing/u);
 }

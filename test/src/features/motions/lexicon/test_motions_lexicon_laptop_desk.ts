@@ -9,18 +9,23 @@ import type {
   IAutoMovieComposition,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanGrip,
   AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanOperate,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { vclose } from "../../internal/vclose";
 
 /** Contact tolerance from the staged typing case, metres. */
@@ -63,21 +68,20 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
   } satisfies IAutoMovieMotionHumanObject.Placement;
   const seat = AutoMovieMotionHumanObject.seat(chair, chairAt, "seat", "chair");
   const stagedChair = AutoMovieMotionHumanObject.prop("chair", chair, chairAt);
+  const typingParams = { keyboard: "laptop", text: "fj" };
+  const openingParams: IAutoMovieMotionHumanOperate.IParams = {
+    kind: {
+      kind: "hinge",
+      at: { kind: "prop", subject: "laptop", point: "lid" },
+      swing: -closed,
+    },
+    hand: "right",
+    manner: { pace: 0.7 },
+  };
   const chain = AutoMovieMotionHumanChain.subject("actor")
     .sit({ seat, hold: 0.3 }, "sit")
-    .operate(
-      {
-        kind: {
-          kind: "hinge",
-          at: { kind: "prop", subject: "laptop", point: "lid" },
-          swing: -closed,
-        },
-        hand: "right",
-        manner: { pace: 0.7 },
-      },
-      "opening",
-    )
-    .typeText({ keyboard: "laptop", text: "fj" }, "typing");
+    .operate(openingParams, "opening")
+    .typeText(typingParams, "typing");
   function take(
     props: IAutoMovieMotionHumanProp[],
     composition: IAutoMovieComposition = chain.node,
@@ -227,7 +231,7 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
     "actor",
   )
     .sit({ seat, hold: 0.3 }, "sit")
-    .typeText({ keyboard: "laptop", text: "fj" }, "typing").node;
+    .typeText(typingParams, "typing").node;
   const nearDesk: IAutoMovieMotionHumanProp[] = [stagedChair, desktop(0.0284)];
   const travel: number = closed / 2;
   const partial: AutoMovieMotionHumanPerformance = take(
@@ -257,9 +261,34 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
       ),
   );
 
+  // The refusal cases begin at the seated entry already established above.
+  const [seated, typing] = partial.segments("actor");
+  const entry = {
+    start: typing!.start,
+    subject: "actor",
+    seed: "desk rehearsal",
+  };
+  const closedContext = motionActionContext.after(
+    body,
+    seated!.plan,
+    typingParams,
+    {
+      ...entry,
+      props: [...nearDesk, laptopAt(0.0284, closed)],
+    },
+  );
   let obstructed: boolean = false;
   try {
-    take([...nearDesk, laptopAt(0.0284, closed)], typeOnly);
+    AutoMovieMotionHumanOperate.typeText.plan({
+      ...closedContext,
+      prop: (subject: string): IAutoMovieMotionHumanPropReader => {
+        const read: IAutoMovieMotionHumanPropReader =
+          closedContext.prop(subject);
+        return subject === "laptop"
+          ? { ...read, state: () => ({ hinge: closed }) }
+          : read;
+      },
+    });
   } catch (error: unknown) {
     obstructed =
       error instanceof AutoMovieMotionHumanRefusal &&
@@ -279,11 +308,19 @@ export async function test_motions_lexicon_laptop_desk(): Promise<void> {
   });
   let refused: boolean = false;
   try {
-    take([
-      stagedChair,
-      desktop(0.0284),
-      AutoMovieMotionHumanObject.prop("laptop", fixed, base(0.0284)),
-    ]);
+    const context = motionActionContext.after(
+      body,
+      seated!.plan,
+      openingParams,
+      {
+        ...entry,
+        props: [
+          ...nearDesk,
+          AutoMovieMotionHumanObject.prop("laptop", fixed, base(0.0284)),
+        ],
+      },
+    );
+    AutoMovieMotionHumanGrip.operate(context, openingParams);
   } catch (error: unknown) {
     refused =
       error instanceof AutoMovieMotionHumanRefusal &&
