@@ -1,33 +1,45 @@
 import {
+  AutoMovieEngineMotionChain,
   AutoMovieEngineMotionStack,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
   AutoMovieMotionHumanChannel,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionChain,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionInfluence,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRoot } from "../compose/internal/AutoMovieMotionHumanRoot";
 import { HumanTrunkPose } from "../compose/internal/HumanTrunkPose";
+import { motionHumanChain } from "../compose/internal/motionHumanChain";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFrame } from "../posture/internal/HumanFrame";
+import { authoredHumanTrunkPose } from "../posture/internal/authoredHumanTrunkPose";
+import { poseBones } from "../posture/internal/poseBones";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { minimizeHumanBrent } from "../posture/internal/minimizeHumanBrent";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Moves the body above the legs: a lean, a turn about the vertical, a crouch
@@ -58,10 +70,10 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  *
  * The spine's share of a lean comes from the defaults `trunk.share.lumbar`,
  * `trunk.share.thoracic` and `trunk.share.cervical` (Esola et al. 1996, Spine
- * 21:71), and the reach a goal may use from `reach.margin` when the goal states
- * none; each part reports the defaults it read. The turn's split (0.4 lumbar,
- * 0.6 thoracic) is provisional; missing: a measured split of axial rotation
- * between the lumbar and thoracic spine.
+ * 21:71), a turn's split from `trunk.twist.lumbar` and `trunk.twist.thoracic`,
+ * a knee crouch's ankle, heel lift and joint timing from the `crouch.*` keys,
+ * and the reach a goal may use from `reach.margin` when the goal states none;
+ * each part reports the defaults it read.
  */
 export namespace AutoMovieMotionHumanTrunk {
   /**
@@ -190,12 +202,17 @@ export namespace AutoMovieMotionHumanTrunk {
    * ask for such a lean, give the goals to `lean`'s `within`, or let the
    * reaching part list them. For a stated angle use `lean` with `toward`.
    *
-   * A goal's hinge at a second of its hold is the least that brings its hand
-   * within its margin of the arm's reach (`IAutoMovieMotionGoal.margin`: a
-   * share of the arm's length, or the reach at the elbow's least flexion; the
-   * defaults' `reach.margin` when absent), in closed form on the posture so far
-   * at that second, so the lean follows the goal and straightens as it comes
-   * nearer. Before `at` the goal's hinge is the one at `at`, and after `until`
+   * A hand goal's hinge at a second of its hold is the least that brings its
+   * hand within its margin of the arm's reach (`IAutoMovieMotionGoal.margin`:
+   * a share of the arm's length, or the reach at the elbow's least flexion;
+   * the defaults' `reach.margin` when absent). A head goal's (a peek past a
+   * wall's end) is the least that carries the head point to the goal within
+   * its position tolerance (the defaults' `contact.point` when absent): the
+   * point moves on a circle about the hip axis and the neck is not used, since
+   * a head contact led by the neck is `head`'s. Both are closed forms on the
+   * posture so far at that second, so the lean follows the goal and
+   * straightens as it comes nearer. Before `at` the goal's hinge is the one
+   * at `at`, and after `until`
    * the one at `until`. The hinge at a second is the largest over the goals of
    * each goal's hinge times its weight there: 0 at `from`, rising minimum-jerk
    * to 1 at `at`, 1 until `until`, falling back to 0 at `to`. The weight's rate
@@ -209,17 +226,23 @@ export namespace AutoMovieMotionHumanTrunk {
    *
    * The part is one `aim`-stage modifier on the root and the trunk, named
    * `trunk.within`, and lists no `leans` of its own; it reports the default
-   * `reach.margin` when a goal states no margin, and names no events. A part
-   * with no goals has no modifier.
+   * `reach.margin` when a hand goal states no margin and `contact.point` when
+   * a head goal states no tolerance, and names no events. A part with no goals
+   * has no modifier.
    *
    * @param context The occurrence's context.
    * @param props The goals, each over its window, in part order.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on
-   *   `leans[i].goal.effector` for an effector other than a hand (fix: lean for
-   *   a hand goal, or state the lean with `toward` and `angle`); `reach` on
-   *   `leans[i].goal.target` when no hinge within the hips' remaining flexion
-   *   brings that hand within its reach (fix: step or kneel closer first).
+   *   `leans[i].goal.effector` for an effector other than a hand or a head
+   *   point (fix: lean for a hand or head goal, or state the lean with `toward`
+   *   and `angle`); `reach` on `leans[i].goal.target` when no hinge within the
+   *   hips' remaining flexion (and the hinges the earlier goals admit) reaches
+   *   the goal, with `value` 0 and `feasible` the range up to the largest
+   *   offset, metres along the goal's `approach` (the line from the carried
+   *   shoulder or head point toward the goal when absent), at which the goal
+   *   would be reached at that second: negative when it must come nearer (fix:
+   *   move the goal by that offset, or step or kneel closer first).
    */
   export function within(
     context: IAutoMovieMotionHumanActionContext,
@@ -228,13 +251,16 @@ export namespace AutoMovieMotionHumanTrunk {
     if (props.leans.length === 0) return part({});
     props.leans.forEach(
       (lean: IAutoMovieMotionHumanAuthoring.ILean, i: number): void => {
-        if (lean.goal.effector.type !== "hand")
+        const type: IAutoMovieMotionHumanEffector["type"] =
+          lean.goal.effector.type;
+        if (type !== "hand" && type !== "head")
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: `leans[${i}].goal.effector`,
-            value: lean.goal.effector.type,
-            reason: `the trunk keeps only a hand within reach, not a ${lean.goal.effector.type}`,
-            fix: "lean for a hand goal, or state the lean with toward and angle",
+            value: type,
+            feasible: { kind: "alternatives", values: ["hand", "head"] },
+            reason: `the trunk keeps a hand within reach or carries a head point onto a goal, not a ${type}`,
+            fix: "lean for a hand or head goal, or state the lean with toward and angle",
           });
       },
     );
@@ -255,21 +281,31 @@ export namespace AutoMovieMotionHumanTrunk {
       fall: 0,
       peak: 1,
     };
-    // Each goal's reach is fixed with the plan: its own margin, or the
-    // defaults' least elbow flexion when it gives none.
+    // Each goal's reach is fixed with the plan: a hand's own margin, or the
+    // defaults' least elbow flexion when it gives none; a head point's
+    // tolerance, its own or the defaults' contact point.
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const least: number | undefined = props.leans.some(
       (lean: IAutoMovieMotionHumanAuthoring.ILean): boolean =>
-        lean.goal.margin === undefined,
+        lean.goal.effector.type === "hand" && lean.goal.margin === undefined,
     )
       ? defaulted(context, "reach.margin", uses)
       : undefined;
+    const contact: number | undefined = props.leans.some(
+      (lean: IAutoMovieMotionHumanAuthoring.ILean): boolean =>
+        lean.goal.effector.type === "head" &&
+        lean.goal.tolerance?.position === undefined,
+    )
+      ? defaulted(context, "contact.point", uses)
+      : undefined;
     const reaches: readonly number[] = props.leans.map(
       (lean: IAutoMovieMotionHumanAuthoring.ILean): number =>
-        armReach(
-          context,
-          lean.goal.margin ?? { type: "bend", least: least ?? 0 },
-        ),
+        lean.goal.effector.type === "head"
+          ? headTolerance(lean.goal, contact ?? 0)
+          : armReach(
+              context,
+              lean.goal.margin ?? { type: "bend", least: least ?? 0 },
+            ),
     );
     const modifier: IAutoMovieMotionHumanModifier = {
       name: "trunk.within",
@@ -332,16 +368,16 @@ export namespace AutoMovieMotionHumanTrunk {
    * its feet use a step; for a gaze that recruits the trunk as it needs, use
    * `AutoMovieMotionHumanLook.at`.
    *
-   * The yaw is a twist shared by the lumbar and thoracic joints, 0.4 and 0.6,
-   * each within its range; where one reaches its range, the other takes the
-   * rest. A target's yaw is the azimuth of its origin from the hips' facing,
+   * The yaw is a twist shared by the lumbar and thoracic joints in the
+   * defaults' `trunk.twist.lumbar` and `trunk.twist.thoracic` shares, each
+   * within its range; where one reaches its range, the other takes the rest. A target's yaw is the azimuth of its origin from the hips' facing,
    * read on the posture at the window's opening when `frozen` and at every
    * second when `live`. With `righting`, the neck and the head take the turn
    * back within their ranges, half each, so the head keeps facing where it did
    * (the head-righting reflex).
    *
    * The part is a primitive on the trunk, and on the head with `righting`; it
-   * reports no defaults and names no events.
+   * reports the two twist shares it read and names no events.
    *
    * @param context The occurrence's context.
    * @param props The phases, the window, the yaw or target and the righting.
@@ -363,6 +399,13 @@ export namespace AutoMovieMotionHumanTrunk {
       props.by.type === "yaw" ? undefined : props.by,
       influence.from,
     );
+    // The turn's split between the lumbar and the thoracic spine.
+    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+    const weights: HumanTrunkPose.ISpinal = {
+      lumbar: defaulted(context, "trunk.twist.lumbar", uses),
+      thoracic: defaulted(context, "trunk.twist.thoracic", uses),
+      cervical: 0,
+    };
     function yaw(
       posture: IAutoMovieMotionHumanPosture,
       seconds: number,
@@ -389,7 +432,7 @@ export namespace AutoMovieMotionHumanTrunk {
               body,
               opening,
               Math.sign(asked),
-              TURN,
+              weights,
             );
             if (Math.abs(asked) > room)
               throw new AutoMovieMotionHumanRefusal({
@@ -421,12 +464,13 @@ export namespace AutoMovieMotionHumanTrunk {
                   body,
                   posture,
                   yaw(posture, seconds, before) * weight,
-                  TURN,
+                  weights,
                   righting,
                 );
           },
         },
       ],
+      defaults: uses,
     });
   }
 
@@ -449,20 +493,23 @@ export namespace AutoMovieMotionHumanTrunk {
    *
    * A depth in metres lowers the hips by it and moves them `back`. A knee depth
    * (`IAutoMovieMotionHumanTrunk.IKnee`) tilts the shank by the crouching
-   * ankle's dorsiflexion (28 degrees, Hyodo et al. 2017) plus the heel lift and
-   * the thigh by the rest of the knee flexion, places the hip joints over the
-   * ankles from the leg's two lengths, and on the way down lets the heel rise
+   * ankle's dorsiflexion (the `crouch.ankle` default, 28 degrees, Hyodo et al.
+   * 2017, within the ankle's range) plus the heel lift (`crouch.heel` with
+   * `heels: "up"`) and the thigh by the rest of the knee flexion, places the
+   * hip joints over the ankles from the leg's two lengths, and on the way down
+   * lets the heel rise
    * about the toes' joint once the ankle reaches its range; its inclination
    * stops where the lumbar and thoracic joints' reach ends once the pelvis has
    * no room. Its joints keep the measured order of a bodyweight squat's descent
    * (Zawadka et al. 2020, J Sports Sci Med 19:500): the pelvis reaches its tilt
-   * at 0.66 of the rise and the ankle its dorsiflexion at 0.88, each then
-   * holding, while the knee, the hips and the spine take the whole rise. Every
-   * joint returns over the one fall, since the ascent's order was not
-   * measured.
+   * at the `crouch.pelvisPeak` share of the rise (0.66) and the ankle its
+   * dorsiflexion at `crouch.anklePeak` (0.88), each then holding, while the
+   * knee, the hips and the spine take the whole rise. Every joint returns over
+   * the one fall, since the ascent's order was not measured.
    *
-   * The part is a primitive on the root, the trunk and the planted legs; it
-   * reports no defaults and names no events. A balance shift over the feet is
+   * The part is a primitive on the root, the trunk and the planted legs; a
+   * knee depth reports the `crouch.*` defaults it read, and the part names no
+   * events. A balance shift over the feet is
    * `AutoMovieMotionHumanBalance.keep`'s, added as its own part.
    *
    * @param context The occurrence's context.
@@ -505,13 +552,29 @@ export namespace AutoMovieMotionHumanTrunk {
         });
     if (knee !== undefined) admitKnee(props, knee);
     const legs: readonly AutoMovieHumanSide[] = props.legs ?? ["left", "right"];
+    // A knee depth's ankle, heel lift and joint timing are shared defaults,
+    // read only for a knee depth.
+    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+    const heel: number =
+      knee?.heels === "up" ? defaulted(context, "crouch.heel", uses) : 0;
     // The heel lift and the leg's angles of a knee depth, refused now: they
     // read the range table alone.
-    const heel: number = knee?.heels === "up" ? HumanTrunkPose.CROUCH_HEEL : 0;
     const angles: HumanTrunkPose.IKneeAngles | undefined =
       knee === undefined
         ? undefined
-        : HumanTrunkPose.kneeAngles(knee.degrees, heel, "depth.degrees");
+        : HumanTrunkPose.kneeAngles(
+            knee.degrees,
+            heel,
+            defaulted(context, "crouch.ankle", uses),
+            "depth.degrees",
+          );
+    const peaks: { ankle: number; pelvis: number } | undefined =
+      knee === undefined
+        ? undefined
+        : {
+            ankle: defaulted(context, "crouch.anklePeak", uses),
+            pelvis: defaulted(context, "crouch.pelvisPeak", uses),
+          };
     const pitch: number =
       knee === undefined
         ? props.pitch
@@ -553,11 +616,11 @@ export namespace AutoMovieMotionHumanTrunk {
       // returns on the one fall.
       const ankle: IAutoMovieMotionInfluence = {
         ...influence,
-        rise: influence.rise * HumanTrunkPose.CROUCH_ANKLE_PEAK,
+        rise: influence.rise * peaks!.ankle,
       };
       const pelvis: IAutoMovieMotionInfluence = {
         ...influence,
-        rise: influence.rise * HumanTrunkPose.CROUCH_PELVIS_PEAK,
+        rise: influence.rise * peaks!.pelvis,
       };
       return (
         posture: IAutoMovieMotionHumanPosture,
@@ -600,6 +663,7 @@ export namespace AutoMovieMotionHumanTrunk {
           },
         },
       ],
+      defaults: uses,
     });
   }
 
@@ -613,31 +677,177 @@ export namespace AutoMovieMotionHumanTrunk {
    * `AutoMovieMotionHumanLook.tilt`.
    *
    * The head point is the goal's `IHead` effector (the forehead, the crown, the
-   * mouth, the chin or the back of the head), held to the goal's frame from
-   * `at` to `until`; a site on another performer is read `live`, a reaction
-   * delay earlier. The spine and neck chain is solved under its joints' limits
-   * by a chain reach, cold-started from the posture before it at each second,
-   * and the chain leaves the posture before it from `from` to `at` and returns
-   * to it from `until` to `to` on minimum-jerk ramps. Skill and seed change
-   * nothing here.
+   * mouth, the chin or the back of the head: the body's own surface region of
+   * that name), carried onto the goal's frame, offset by the goal's `offset`.
+   * The goal is read at every second when it is `live` (the default for a site
+   * on another entity), a reaction `delay` earlier until `at`, and once at
+   * `from` when it is `frozen` (the default for any other frame). The chain
+   * from the spine up to the head is solved under each joint's range by the
+   * engine's chain reach (`AutoMovieEngineMotionChain.reach`, FABRIK, Aristidou
+   * and Lasenby 2011), cold-started from the posture before it at each second,
+   * and each joint turns from where that posture holds it toward its solved
+   * rotation by the weight: 0 at `from`, rising minimum-jerk to 1 at `at`, held
+   * to `until` (`at` when absent), falling back to 0 at `to`. The hips and the
+   * legs stay as they are. Skill and seed change nothing here.
    *
-   * The part is a primitive on the trunk and the head.
+   * The part is a primitive on the trunk and the head; it reports the default
+   * `contact.point` it judges the reach by and names no events.
    *
    * @param context The occurrence's context.
    * @param props The phases, the head goal and its instants.
    * @returns The part.
-   * @throws {Error} Always: this member is declared but not implemented, and no
-   *   law may call it.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `goal.effector` for an
+   *   effector other than a head point (fix: bring a hand with
+   *   `AutoMovieMotionHumanReach.arm`, or name a head point); `parameter`, as
+   *   the phases' influence refuses its window, when `at` comes before `from`
+   *   or `to` before `until` (fix: order the instants from, at, until, to);
+   *   `reach` on `goal.target` when, at `at` or at `until`, no pose of the
+   *   spine and the neck within their ranges brings the head point within the
+   *   `contact.point` default of the goal, with `value` the miss in metres
+   *   (fix: bring the target nearer the head, or step or lean closer first).
    */
   export function head<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.IHead<Instant>,
   ): IAutoMovieMotionHumanAuthoring.IPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanTrunk.head (waits on L39's AutoMovieEngineMotionChain.reach)",
-      "M1",
-      [context, props],
+    const effector: IAutoMovieMotionHumanEffectorGoal["effector"] =
+      props.goal.effector;
+    if (effector.type !== "head")
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "goal.effector",
+        value: effector.type,
+        feasible: { kind: "alternatives", values: ["head"] },
+        reason: `the spine and the neck carry a head point, not a ${effector.type}`,
+        fix: "name a head point, or bring a hand with AutoMovieMotionHumanReach.arm",
+      });
+    const at: number = props.phases.at(props.at);
+    const until: number = props.phases.at(props.until ?? props.at);
+    const influence: IAutoMovieMotionInfluence = props.phases.influence({
+      from: props.from,
+      to: props.to,
+      rise: at - props.phases.at(props.from),
+      fall: props.phases.at(props.to) - until,
+    });
+    const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
+    const region: IAutoMovieHumanoidSurfaces.IFrame =
+      body.surfaces.regions[HEAD_REGIONS[effector.point ?? "forehead"]];
+    const chain: motionHumanChain.IPrepared = motionHumanChain.prepare(
+      body,
+      motionHumanChain.between(body, "spine", region.bone) ?? [region.bone],
     );
+    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+    const tolerance: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" });
+    uses.push(tolerance.use);
+    const goal: IAutoMovieMotionHumanEffectorGoal = props.goal;
+    const target: IAutoMovieMotionFrameTarget = goal.target;
+    const live: boolean =
+      goal.track === "live" ||
+      (goal.track === undefined &&
+        "entity" in target &&
+        target.entity !== undefined &&
+        target.entity !== context.subject);
+    function point(
+      seconds: number,
+      before: IAutoMovieMotionHumanPrimitive.Reader | undefined,
+    ): IAutoMovieVector3 {
+      const read: number = live ? seconds : influence.from;
+      const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+        context,
+        {
+          target,
+          seconds: read,
+          before,
+          ...(goal.delay !== undefined && read < at
+            ? { delay: goal.delay }
+            : {}),
+        },
+      );
+      return goal.offset === undefined
+        ? frame.position
+        : AutoMovieEngineVector3.add(
+            frame.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              frame.rotation,
+              goal.offset.position,
+            ),
+          );
+    }
+    function solve(
+      posture: IAutoMovieMotionHumanPosture,
+      seconds: number,
+      before: IAutoMovieMotionHumanPrimitive.Reader | undefined,
+    ): ISolvedHead {
+      const placed: motionHumanChain.IPlaced = motionHumanChain.place(
+        body,
+        chain,
+        posture,
+      );
+      return {
+        placed,
+        result: AutoMovieEngineMotionChain.reach({
+          chain: chain.links,
+          base: placed.base,
+          parent: placed.parent,
+          point: region.point,
+          target: point(seconds, before),
+          solver: HEAD_SOLVER,
+        }),
+      };
+    }
+    return part({
+      primitives: [
+        {
+          channels: ["trunk", "head"],
+          from: influence.from,
+          to: influence.to,
+          prepare: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
+            for (const seconds of until > at ? [at, until] : [at]) {
+              const miss: number = solve(before(seconds), seconds, before)
+                .result.residual;
+              if (miss > tolerance.value)
+                throw new AutoMovieMotionHumanRefusal({
+                  kind: "reach",
+                  axis: "goal.target",
+                  value: miss,
+                  reason: `at ${seconds.toFixed(3)} s the spine and the neck bring the head point no nearer than ${(miss * 1000).toFixed(1)} mm of the goal`,
+                  fix: "bring the target nearer the head, or step or lean closer first",
+                });
+            }
+          },
+          write: (
+            posture: IAutoMovieMotionHumanPosture,
+            seconds: number,
+            before?: IAutoMovieMotionHumanPrimitive.Reader,
+          ): IAutoMovieMotionHumanPosture => {
+            const weight: number = AutoMovieEngineMotionStack.weight(
+              influence,
+              seconds,
+            );
+            if (weight === 0) return posture;
+            const solved: ISolvedHead = solve(posture, seconds, before);
+            return motionHumanChain.write(
+              body,
+              chain,
+              posture,
+              solved.placed,
+              solved.result.rotations.map(
+                (rotation: IAutoMovieQuaternion, i: number): IAutoMovieQuaternion =>
+                  weight === 1
+                    ? rotation
+                    : AutoMovieEngineQuaternion.slerp(
+                        solved.placed.base[i]!,
+                        rotation,
+                        weight,
+                      ),
+              ),
+            );
+          },
+        },
+      ],
+      defaults: uses,
+    });
   }
 
   /**
@@ -790,14 +1000,38 @@ export namespace AutoMovieMotionHumanTrunk {
 }
 
 /*
- * The turn's spine weights: the chest's share of a trunk turn
- * (`HumanTrunkPose.CHEST`, provisional) and the lumbar spine the rest.
+ * The surface region each head point names.
  */
-const TURN: Readonly<HumanTrunkPose.ISpinal> = {
-  lumbar: 1 - HumanTrunkPose.CHEST,
-  thoracic: HumanTrunkPose.CHEST,
-  cervical: 0,
+const HEAD_REGIONS: Readonly<
+  Record<
+    NonNullable<IAutoMovieMotionHumanEffector.IHead["point"]>,
+    AutoMovieHumanoidRegion
+  >
+> = {
+  forehead: "forehead",
+  crown: "crown",
+  mouth: "mouth",
+  chin: "chin",
+  back: "headBack",
 };
+
+/*
+ * The head's chain reach: FABRIK, which spreads the bend along a spine, on the
+ * aim's pass budget, to the engine's reach residual.
+ */
+const HEAD_SOLVER: IAutoMovieMotionChain.IFabrik = {
+  type: "fabrik",
+  iterations: AutoMovieEngineMotionChain.AIM_ITERATIONS,
+  tolerance: AutoMovieEngineMotionChain.REACH_TOLERANCE,
+};
+
+/*
+ * A head goal solved on a posture: the chain as placed, and the reach.
+ */
+interface ISolvedHead {
+  placed: motionHumanChain.IPlaced;
+  result: IAutoMovieMotionChain.IReachResult;
+}
 
 /*
  * How many intervals of a goal's hold `within` reads to bracket the second of
@@ -932,11 +1166,10 @@ function defaulted(
   key: IAutoMovieMotionHumanDefault.Key,
   uses: IAutoMovieMotionHumanDefault.IUse[],
 ): number {
-  const valued: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key });
-  uses.push(valued.use);
-  // Every key read here holds a number; only the recourse ladder holds a list.
-  return typeof valued.value === "number" ? valued.value : 0;
+  const numbered: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key });
+  uses.push(numbered.use);
+  return numbered.value;
 }
 
 /*
@@ -1215,11 +1448,12 @@ function held(
 }
 
 /*
- * A hand goal's wrist as the trunk's hinge reads it at a second: the goal's
- * point on its target, its arm and the reach its margin allows. The hand's
- * goal point stands in for its wrist, which lies within a hand's depth of it;
- * the reach owner's measured wrist replaces it once
- * `AutoMovieMotionHumanReach.measure` lands.
+ * A goal as the trunk's hinge reads it at a second: the goal's point on its
+ * target and the reach it may use, with its approach in the world. For a hand,
+ * the hinge carries the arm's shoulder and the reach is its margin's; the
+ * hand's goal point stands in for its wrist, which lies within a hand's depth
+ * of it. For a head point, the hinge carries that point on the posture so far
+ * and the reach is the goal's tolerance.
  */
 function wrist(
   context: IAutoMovieMotionHumanActionContext,
@@ -1235,8 +1469,25 @@ function wrist(
     { target: lean.goal.target, seconds, before },
   );
   return {
-    // `within` admits hand goals only.
+    // `within` admits hand and head goals only.
     side: effector.type === "hand" ? effector.side : "right",
+    ...(effector.type === "head"
+      ? {
+          from: headPoint(
+            context,
+            before(seconds),
+            effector.point ?? "forehead",
+          ),
+        }
+      : {}),
+    ...(lean.goal.approach === undefined
+      ? {}
+      : {
+          approach: AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            lean.goal.approach,
+          ),
+        }),
     point:
       lean.goal.offset === undefined
         ? frame.position
@@ -1250,6 +1501,50 @@ function wrist(
     rotation: frame.rotation,
     reach,
   };
+}
+
+/*
+ * A head point's world place on a posture: the body's surface region of that
+ * name on its bone, read by forward kinematics of the posture's set joints
+ * (the head rides the trunk, whatever the limb goals do).
+ */
+function headPoint(
+  context: IAutoMovieMotionHumanActionContext,
+  posture: IAutoMovieMotionHumanPosture,
+  point: NonNullable<IAutoMovieMotionHumanEffector.IHead["point"]>,
+): IAutoMovieVector3 {
+  const region: IAutoMovieHumanoidSurfaces.IFrame =
+    context.body.surfaces.regions[HEAD_REGIONS[point]];
+  const bone: IAutoMovieResolvedBone = poseBones(
+    context.body,
+    authoredHumanTrunkPose(context.body, posture, posture.joints),
+    undefined,
+    new Set<AutoMovieHumanoidBone>([region.bone]),
+  ).get(region.bone)!;
+  return AutoMovieEngineVector3.add(
+    bone.worldPosition,
+    AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, region.point),
+  );
+}
+
+/*
+ * How near a head point must come to its goal, metres: the goal's own
+ * position tolerance (a ball's radius, or a box's least half extent), else the
+ * defaults' contact point.
+ */
+function headTolerance(
+  goal: IAutoMovieMotionHumanEffectorGoal,
+  contact: number,
+): number {
+  const position: IAutoMovieMotionGoal.ITolerance["position"] =
+    goal.tolerance?.position;
+  if (position === undefined) return contact;
+  if (position.type === "ball") return position.radius;
+  return Math.min(
+    position.upper.x - position.lower.x,
+    position.upper.y - position.lower.y,
+    position.upper.z - position.lower.z,
+  ) / 2;
 }
 
 /*

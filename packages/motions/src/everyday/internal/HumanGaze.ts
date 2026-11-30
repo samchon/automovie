@@ -91,8 +91,9 @@ export namespace HumanGaze {
    * performer's left.
    * Parameter pitch: Direction from level, degrees, positive down.
    * Parameter recruit: Which segments may join; `auto` is `trunk`.
-   * Parameter shares: The eyes' eccentricity before the head joins and the
-   * head's yaw share, degrees; `EYES` and `HEAD.yaw` when absent.
+   * Parameter shares: The eyes' eccentricity before the head joins, the
+   * head's yaw, down and up shares and the trunk's yaw share, degrees;
+   * `SHARES` when absent.
    * Returns: The split.
    */
   export function split(
@@ -112,14 +113,14 @@ export namespace HumanGaze {
     const headPitch: number = splitShare(
       pitch,
       shares.eyes,
-      HEAD.down,
-      HEAD.up,
+      shares.down,
+      shares.up,
     )[1];
     const beyond: number = yaw - eyeYaw - headYaw;
     const trunk: number =
       recruit === "head"
         ? 0
-        : Math.sign(beyond) * Math.min(Math.abs(beyond), TRUNK);
+        : Math.sign(beyond) * Math.min(Math.abs(beyond), shares.trunk);
     return {
       eyes: { yaw: yaw - headYaw - trunk, pitch: pitch - headPitch },
       head: { yaw: headYaw, pitch: headPitch },
@@ -131,19 +132,24 @@ export namespace HumanGaze {
    * Seconds of a saccade of an amplitude (the main sequence, Bahill et al.
    * 1975).
    * Parameter amplitude: Degrees.
+   * Parameter timing: The main sequence; `TIMING` when absent.
    * Returns: Seconds.
    */
-  export function saccade(amplitude: number): number {
-    return (2.2 * Math.abs(amplitude) + 21) / 1000;
+  export function saccade(
+    amplitude: number,
+    timing: ITiming = TIMING,
+  ): number {
+    return timing.saccadeBase + timing.saccadeRate * Math.abs(amplitude);
   }
 
   /*
    * Seconds of a head or trunk turn of an amplitude (provisional).
    * Parameter amplitude: Degrees.
+   * Parameter timing: The turn law; `TIMING` when absent.
    * Returns: Seconds.
    */
-  export function turn(amplitude: number): number {
-    return 0.15 + 0.004 * Math.abs(amplitude);
+  export function turn(amplitude: number, timing: ITiming = TIMING): number {
+    return timing.turnBase + timing.turnRate * Math.abs(amplitude);
   }
 
   /*
@@ -226,9 +232,14 @@ export namespace HumanGaze {
       ...posture.joints,
     };
 
-    // Trunk: twist added to whatever the action holds, chest 60 %, spine 40 %.
-    addGazeTwist(joints, "chest", 0.6 * parts.trunk * weights.trunk);
-    addGazeTwist(joints, "spine", 0.4 * parts.trunk * weights.trunk);
+    // Trunk: twist added to whatever the action holds, in the chest's and the
+    // lumbar spine's shares.
+    addGazeTwist(
+      joints,
+      "chest",
+      shares.thoracic * parts.trunk * weights.trunk,
+    );
+    addGazeTwist(joints, "spine", shares.lumbar * parts.trunk * weights.trunk);
 
     // Head and neck: the engine's range-aware split of one aim. The split
     // turns the head from where the neck and the head hold it at zero
@@ -348,26 +359,98 @@ export namespace HumanGaze {
   }
 
   /*
-   * A gaze split's yaw shares, degrees: the eyes' eccentricity before the head
-   * joins and the head and neck's comfortable yaw.
+   * A gaze split's shares: the eyes' eccentricity before the head joins, the
+   * head and neck's comfortable yaw, flexion and extension, the trunk's yaw,
+   * and how the chest and the lumbar spine divide the trunk's yaw.
    */
   export interface IShares {
     /*
-     * The eyes' share, degrees (`EYES` by default).
+     * The eyes' share, degrees (`EYES` in `SHARES`).
      */
     eyes: number;
 
     /*
-     * The head and neck's yaw share, degrees (`HEAD.yaw` by default).
+     * The head and neck's yaw share, degrees (`HEAD.yaw` in `SHARES`).
      */
     head: number;
-  }
-}
 
-/*
- * The split's default yaw shares.
- */
-const SHARES: HumanGaze.IShares = { eyes: HumanGaze.EYES, head: HumanGaze.HEAD.yaw };
+    /*
+     * The head and neck's share looking down, degrees (`HEAD.down`).
+     */
+    down: number;
+
+    /*
+     * The head and neck's share looking up, degrees (`HEAD.up`).
+     */
+    up: number;
+
+    /*
+     * The trunk's yaw share, degrees (`TRUNK`).
+     */
+    trunk: number;
+
+    /*
+     * The chest's share of the trunk's yaw (0.6).
+     */
+    thoracic: number;
+
+    /*
+     * The lumbar spine's share of the trunk's yaw (0.4).
+     */
+    lumbar: number;
+  }
+
+  /*
+   * A gaze shift's timing: the saccade's main sequence and the head and trunk
+   * turn time, each an intercept in seconds and a rate in seconds per degree.
+   */
+  export interface ITiming {
+    /*
+     * The saccade's intercept, seconds (0.021).
+     */
+    saccadeBase: number;
+
+    /*
+     * The saccade's rate, seconds per degree (0.0022).
+     */
+    saccadeRate: number;
+
+    /*
+     * A head or trunk turn's intercept, seconds (0.15).
+     */
+    turnBase: number;
+
+    /*
+     * A head or trunk turn's rate, seconds per degree (0.004).
+     */
+    turnRate: number;
+  }
+
+  /*
+   * The shares this helper's own constants give, for readers that do not read
+   * the defaults table.
+   */
+  export const SHARES: Readonly<IShares> = {
+    eyes: EYES,
+    head: HEAD.yaw,
+    down: HEAD.down,
+    up: HEAD.up,
+    trunk: TRUNK,
+    thoracic: 0.6,
+    lumbar: 0.4,
+  };
+
+  /*
+   * The timing of the main sequence and the provisional turn law, for readers
+   * that do not read the defaults table.
+   */
+  export const TIMING: Readonly<ITiming> = {
+    saccadeBase: 0.021,
+    saccadeRate: 0.0022,
+    turnBase: 0.15,
+    turnRate: 0.004,
+  };
+}
 
 /*
  * The record of `IAimFacingTarget`'s site.

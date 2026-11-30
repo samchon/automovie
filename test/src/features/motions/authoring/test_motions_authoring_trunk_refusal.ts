@@ -9,6 +9,7 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -36,7 +37,8 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *    feasible maximum below 170.
  * 7. The act's lean for a foot goal is refused on `leans[0].goal.effector`.
  * 8. The act's lean for a hand goal 3 m away is refused as `reach` on
- *    `leans[0].goal.target`.
+ *    `leans[0].goal.target`, with `value` 0 and a feasible offset along the
+ *    goal's line open below and negative: the goal must come nearer.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each refusal's kind, axis and range.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the refused parts through the owner and reads the refusals.
@@ -68,25 +70,29 @@ export async function test_motions_authoring_trunk_refusal(): Promise<void> {
     kind: string,
     axis: string,
     below?: number,
+    short?: true,
   ): void {
-    let error: unknown = null;
-    try {
-      prepared(build);
-    } catch (thrown) {
-      error = thrown;
-    }
+    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
+      AutoMovieMotionHumanRefusal,
+      () => prepared(build),
+    );
+    TestValidator.equals(title, [error?.kind, error?.axis], [kind, axis]);
     TestValidator.predicate(
-      title,
-      error instanceof AutoMovieMotionHumanRefusal &&
-        error.kind === kind &&
-        error.axis === axis &&
+      `${title}: one fix sentence and the feasible range`,
+      error !== null &&
         error.fix.length > 0 &&
         !error.fix.includes(". ") &&
         (below === undefined ||
           (error.feasible?.kind === "range" &&
             error.feasible.maximum !== null &&
             error.feasible.maximum > 0 &&
-            error.feasible.maximum < below)),
+            error.feasible.maximum < below)) &&
+        (short === undefined ||
+          (error.value === 0 &&
+            error.feasible?.kind === "range" &&
+            error.feasible.minimum === null &&
+            error.feasible.maximum !== null &&
+            error.feasible.maximum < 0)),
     );
   }
   const forward = { type: "heading", azimuth: 0 } as const;
@@ -216,5 +222,7 @@ export async function test_motions_authoring_trunk_refusal(): Promise<void> {
       }),
     "reach",
     "leans[0].goal.target",
+    undefined,
+    true,
   );
 }

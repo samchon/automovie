@@ -16,9 +16,11 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionRide,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
@@ -30,6 +32,8 @@ import { stand as standLaw } from "../compose/locomotion/stand";
 import { support } from "../compose/locomotion/support";
 import { AutoMovieMotionHumanBase as HeldBase } from "../compose/internal/AutoMovieMotionHumanBase";
 import { hangBraced } from "../compose/locomotion/hangBraced";
+import { run as runLaw } from "../compose/locomotion/run";
+import { walk as walkLaw } from "../compose/locomotion/walk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanMinimumJerkSpline } from "../posture/internal/HumanMinimumJerkSpline";
 import { HumanQuinticSegment } from "../posture/internal/HumanQuinticSegment";
@@ -57,7 +61,9 @@ import { humanFrameScope } from "./internal/humanFrameScope";
  * - `settle`: a whole posture reached over a window in a frame that may move
  *   (draped over a saddle, lifted over a carrier);
  * - `ride`: carried by a site that moves (a saddle, a seat, a deck);
- * - `hang`: carried by hand and foot holds (a ladder, a rope, a wall).
+ * - `hang`: carried by hand and foot holds (a ladder, a rope, a wall);
+ * - `travel`: carried across the floor by the feet, walking or running a route
+ *   in whole steps between two instants (measure it first with `route`).
  *
  * A base carries the body; it does not change what carries it. Sitting down,
  * rising, kneeling and lying down are actions of their own: perform one before
@@ -743,8 +749,10 @@ export namespace AutoMovieMotionHumanBase {
         target: IAutoMovieMotionTarget,
         seconds: number,
       ): IAutoMovieMotionHumanPerformanceAim.IResult => {
-        const place: IAutoMovieMotionFrameTarget | undefined =
-          target.kind === "prop" ? staged.get(target.point) : undefined;
+        if (target.kind !== "prop") return context.aim(target, seconds);
+        const place: IAutoMovieMotionFrameTarget | undefined = staged.get(
+          target.point,
+        );
         if (place === undefined) return context.aim(target, seconds);
         // The support law reads one hold at one second many times while it
         // solves its keys; the frame is read once per hold and second.
@@ -787,6 +795,165 @@ export namespace AutoMovieMotionHumanBase {
             : stances,
       },
     }, undefined, props.braced === true);
+  }
+
+  /**
+   * Measure a route before the act's phases are laid out: how long the body
+   * takes to walk or run it in whole steps from the entry stance, and how
+   * many steps it takes.
+   *
+   * Use it to size the phase a `travel` fills: give that phase the measured
+   * `seconds` through `AutoMovieMotionHumanPhases.sequence`, never a guessed
+   * length, because the gait decides the time.
+   *
+   * Inputs: `target`, the arrival frame (its heading is the facing on
+   * arrival), read at the action's start; `via`, frames passed on the way;
+   * `pace`, a walking or a running pace (`normal` when absent); `facing`, where
+   * the chest faces while walking (`path` when absent); `manner`, the
+   * performer's manner the gait steps in (the gait's own when absent).
+   *
+   * Result: `seconds` from the first step to rest on the arrival frame,
+   * `steps`, the heel strikes of both feet with the closing step, and
+   * `lastFootfall`, the seconds to the last heel strike. The same route read by
+   * `travel` from the action's start plans the same walk, so the two agree.
+   *
+   * Refusals: the gait law's own, for a destination it cannot reach in whole
+   * steps.
+   *
+   * Variation: the performer's manner through the gait law.
+   *
+   * Source: the gait laws (`walk`, `run`), which own stepping.
+   *
+   * @param context The occurrence's context.
+   * @param props The route.
+   * @returns The route's measure.
+   */
+  export function route(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.IRoute,
+  ): IAutoMovieMotionHumanBase.IRouted {
+    const walked: IAutoMovieMotionHumanActionPlan = routed(context, props, 0);
+    const footfall: number | undefined = walked.events.find(
+      (event: IAutoMovieMotionHumanActionPlan["events"][number]): boolean =>
+        event.name === "lastFootfall",
+    )?.share;
+    return {
+      seconds: walked.duration,
+      steps: walked.events.filter(
+        (event: IAutoMovieMotionHumanActionPlan["events"][number]): boolean =>
+          HEEL_STRIKE.test(event.name),
+      ).length,
+      lastFootfall: (footfall ?? 1) * walked.duration,
+    };
+  }
+
+  /**
+   * Walk or run a route between two instants of the act: standing still at
+   * the entry until `from`, stepping from `from`, and at rest on the arrival
+   * frame from the route's end to the phases' end.
+   *
+   * Use it as the base of an act that moves the body across the floor (a
+   * carry to a table, a sidestep along cover). Measure the route with `route`
+   * first and size the travel's phase from it.
+   *
+   * Inputs: the route (`target`, `via`, `pace`, `facing`), with the target
+   * read at `from`; `phases`, the act's phases, which the base lasts; `from`,
+   * the instant the first step starts; `to`, the instant by which the body has
+   * arrived.
+   *
+   * Result: the gait law's walk or run shifted to start at `from`, held at its
+   * first posture before and at its last after. Its events (each heel strike,
+   * `lastFootfall`, `arrive`) and contact windows move with it; a foot planted
+   * from the walk's start stays planted from the act's start, and one planted
+   * at the walk's end stays planted to the act's end. The walk's defaults and
+   * variations are reported.
+   *
+   * Refusals: `base` (axis `base`) when the body was not entered standing;
+   * `parameter` (axis `from`) when the route takes longer than the window from
+   * `from` to `to`, with the latest second `from` may open at as the feasible
+   * maximum, or no feasible value when even the act's start is too late (fix:
+   * size the travel's phase by `route`); the gait law's own refusals.
+   *
+   * Variation: the performer's manner through the gait law.
+   *
+   * Source: the gait laws (`walk`, `run`), which own stepping.
+   *
+   * @param context The occurrence's context.
+   * @param props The route, the phases and the window.
+   * @returns The base plan.
+   * @throws {AutoMovieMotionHumanRefusal} `base` or `parameter`, as above.
+   */
+  export function travel<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.ITravel<Instant>,
+  ): IAutoMovieMotionHumanActionPlan {
+    expect(context, "standing");
+    const from: number = props.phases.at(props.from);
+    const to: number = props.phases.at(props.to);
+    const walked: IAutoMovieMotionHumanActionPlan = routed(context, props, from);
+    const seconds: number = walked.duration;
+    if (to - from < seconds - 1e-9)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "from",
+        value: props.from,
+        feasible:
+          to - seconds >= 0
+            ? { kind: "range", minimum: 0, maximum: to - seconds, unit: "s" }
+            : null,
+        reason: `the route takes ${seconds.toFixed(3)} s, but "${String(props.to)}" falls ${(to - from).toFixed(3)} s after "${String(props.from)}"`,
+        fix: "open the travel earlier, or size its phase by AutoMovieMotionHumanBase.route",
+      });
+    const duration: number = props.phases.duration;
+    // A walk share as a share of the act: the walk runs from `from`, and a
+    // window open at the walk's start or end stays open to the act's.
+    function shifted(share: number): number {
+      return (from + share * seconds) / duration;
+    }
+    return {
+      duration,
+      events: walked.events.map(
+        (
+          event: IAutoMovieMotionHumanActionPlan["events"][number],
+        ): IAutoMovieMotionHumanActionPlan["events"][number] => ({
+          ...event,
+          share: shifted(event.share),
+        }),
+      ),
+      contacts: walked.contacts.map(
+        (
+          window: IAutoMovieMotionHumanContactWindow,
+        ): IAutoMovieMotionHumanContactWindow => ({
+          ...window,
+          from: window.from <= 0 ? 0 : shifted(window.from),
+          to: window.to >= 1 ? 1 : shifted(window.to),
+        }),
+      ),
+      base: walked.base ?? { kind: "standing" },
+      ...(walked.defaults === undefined ? {} : { defaults: walked.defaults }),
+      ...(walked.variations === undefined
+        ? {}
+        : { variations: walked.variations }),
+      // A walk that reads other performers (a station kept in a formation)
+      // solves them when the performance prepares the plan.
+      ...(walked.prepare === undefined
+        ? {}
+        : { prepare: (): void => walked.prepare!() }),
+      posture: (
+        at: number,
+        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
+        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+        evaluation?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[4],
+      ): IAutoMovieMotionHumanPosture =>
+        walked.posture(
+          Math.min(seconds, Math.max(0, at - from)),
+          channels,
+          resolution,
+          projection,
+          evaluation,
+        ),
+    };
   }
 }
 
@@ -1168,3 +1335,92 @@ function rideContacts(
       return [];
   }
 }
+
+/*
+ * A route's walk or run as the gait law plans it from the entry, its target
+ * read at `seconds` since the action's start. A law measures the route
+ * (`route`) and then travels it (`travel`), so the plan is kept per occurrence
+ * and route and planned once.
+ */
+function routed(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.IRoute,
+  seconds: number,
+): IAutoMovieMotionHumanActionPlan {
+  function read(target: IAutoMovieMotionFrameTarget): IAutoMovieRigidTransform {
+    return AutoMovieMotionHumanFrame.at(context, { target, seconds });
+  }
+  const arrival: IAutoMovieRigidTransform = read(props.target);
+  const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    arrival.rotation,
+    { x: 0, y: 0, z: 1 },
+  );
+  const via: IAutoMovieVector3[] | undefined = props.via?.map(
+    (target: IAutoMovieMotionFrameTarget): IAutoMovieVector3 =>
+      read(target).position,
+  );
+  const facing: IAutoMovieVector3 | undefined =
+    props.facing === undefined || props.facing === "path"
+      ? undefined
+      : read(props.facing).position;
+  const key: string = JSON.stringify([
+    arrival.position,
+    ahead,
+    via,
+    facing,
+    props.pace,
+    props.manner,
+  ]);
+  const known: Map<string, IAutoMovieMotionHumanActionPlan> =
+    ROUTED.get(context) ?? new Map();
+  ROUTED.set(context, known);
+  const cached: IAutoMovieMotionHumanActionPlan | undefined = known.get(key);
+  if (cached !== undefined) return cached;
+  const common: Pick<
+    IAutoMovieMotionHumanWalkParams,
+    "to" | "face" | "via" | "manner"
+  > = {
+    to: arrival.position,
+    face: (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI,
+    ...(via === undefined ? {} : { via }),
+    ...(props.manner === undefined ? {} : { manner: props.manner }),
+  };
+  const pace: IAutoMovieMotionHumanBase.IRoute["pace"] = props.pace;
+  const plan: IAutoMovieMotionHumanActionPlan =
+    pace !== undefined && running(pace)
+      ? runLaw.plan({ ...context, params: { ...common, pace } })
+      : walkLaw.plan({
+          ...context,
+          params: {
+            ...common,
+            ...(pace === undefined ? {} : { pace }),
+            ...(facing === undefined
+              ? {}
+              : { facing: { type: "toward", toward: facing } }),
+          },
+        });
+  known.set(key, plan);
+  return plan;
+}
+
+/*
+ * The routes each occurrence planned, by route.
+ */
+const ROUTED: WeakMap<
+  IAutoMovieMotionHumanActionContext,
+  Map<string, IAutoMovieMotionHumanActionPlan>
+> = new WeakMap();
+
+/*
+ * Whether a route's pace runs; any other pace walks.
+ */
+function running(
+  pace: NonNullable<IAutoMovieMotionHumanBase.IRoute["pace"]>,
+): pace is IAutoMovieMotionHumanGait.RunPace {
+  return pace === "jog" || pace === "run" || pace === "sprint";
+}
+
+/*
+ * A heel strike's event name (`<side>HeelStrike<n>`).
+ */
+const HEEL_STRIKE: RegExp = /HeelStrike\d+$/;

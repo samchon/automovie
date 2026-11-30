@@ -57,8 +57,10 @@ import { nclose } from "../../internal/nclose";
  *    later.
  * 9. Hanging arms join the modifier's channels when the shift turns the trunk, and
  *    not when only the head may join.
- * 10. A look the head may join reports the defaults `gaze.eyeShare` and
- *     `gaze.headShare`; the eyes alone report none.
+ * 10. A look the head may join reports the defaults `gaze.eyeShare`,
+ *     `gaze.headShare`, `gaze.headDown` and `gaze.headUp` and the timing
+ *     (`gaze.saccadeBase`, `gaze.saccadeRate`, `gaze.turnBase`,
+ *     `gaze.turnRate`); the eyes alone report their share and the timing.
  * 11. The part is one `aim`-stage modifier on the head and the trunk, its influence
  *     the window at the asked peak.
  *
@@ -250,11 +252,27 @@ export async function test_motions_authoring_look_at(): Promise<void> {
     part.defaults.map(
       (use: IAutoMovieMotionHumanDefault.IUse): string => use.key,
     );
-  TestValidator.predicate(
-    "a look the head may join reports the gaze shares; the eyes alone report none",
-    JSON.stringify(reported(headed.part)) ===
-      JSON.stringify(["gaze.eyeShare", "gaze.headShare"]) &&
-      reported(look(side(1), "eyes").part).length === 0,
+  const timing: readonly string[] = [
+    "gaze.saccadeBase",
+    "gaze.saccadeRate",
+    "gaze.turnBase",
+    "gaze.turnRate",
+  ];
+  TestValidator.equals(
+    "a look the head may join reports the eyes', the head's shares and the timing",
+    reported(headed.part),
+    [
+      "gaze.eyeShare",
+      "gaze.headShare",
+      "gaze.headDown",
+      "gaze.headUp",
+      ...timing,
+    ],
+  );
+  TestValidator.equals(
+    "the eyes alone report their share and the timing only",
+    reported(look(side(1), "eyes").part),
+    ["gaze.eyeShare", ...timing],
   );
 
   const halved = look(side(1), undefined, 0.5);
