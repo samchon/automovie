@@ -16,10 +16,6 @@ import { nclose, vclose } from "../../internal/predicates";
  * 1. Overlap unequal boxes at metre scale and at a scale smaller than the EPA
  *    tolerance formerly imposed by its one-metre floor. The depth comes from
  *    the least overlap axis and the witnesses lie on its opposing faces.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the scale, signed depth and surface witnesses being tested.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the public box-pair contact with scaled world poses and dimensions.
- * @evidence contracts/development/testing.md#independent-expectations The three axes require translations of 4, 2.5 and 1.75 scale units to separate the boxes. The closest faces are the upper face of A and lower face of B.
  */
 export function test_engine_physics_shape_pair_contact_scale(): void {
   const origin: IAutoMovieRigidTransform = {

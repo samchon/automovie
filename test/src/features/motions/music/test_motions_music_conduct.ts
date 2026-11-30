@@ -35,7 +35,7 @@ import { vclose } from "../../internal/vclose";
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases identify measured body geometry, figure points, tempo and sample times.
  * @evidence contracts/development/testing.md#behavioral-verification The conducting figure and tip path consume separate typed body and beat fixtures.
- * @evidence contracts/development/testing.md#independent-expectations Measured limb lengths and the prescribed figure coefficients give the expected points. The individually spaced beat intervals and the full rebound supply their midpoints.
+ * @evidence contracts/development/testing.md#independent-expectations Measured limb lengths and the prescribed figure coefficients give the expected points. The half-second beat spacing and rebound supply the midpoint.
  */
 export async function test_motions_music_conduct(): Promise<void> {
   // 1. The figure.

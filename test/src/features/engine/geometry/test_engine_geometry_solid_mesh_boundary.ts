@@ -23,10 +23,6 @@ import { nclose } from "../../internal/predicates";
  * 3. Two constraints cross only after lifting across the phase seam. They are
  *    refused without the intersection's shared vertex and split around it when
  *    it is supplied.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the seam subdivision, the preserved lifts and the invalid cover case.
- * @evidence contracts/development/testing.md#behavioral-verification Plans the supplied polygon occurrences through the public boundary triangulator and reads the returned triangle covers and refusal.
- * @evidence contracts/development/testing.md#independent-expectations The lifted polygon's twice-area divided by the station scale is four less the rise. The diagonal from phase seven to nine intersects the horizontal phase-eight edge at station one.
  */
 export function test_engine_geometry_solid_mesh_boundary(): void {
   const period: number = 8;

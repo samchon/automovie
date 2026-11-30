@@ -28,10 +28,6 @@ import { vclose } from "../../internal/vclose";
 /**
  * A right-hand dribble over a stock walk pushes the held basketball down,
  * bounces it once off the floor and regathers it farther along the walk.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the walk, hand, floor bounce and regained hold.
- * @evidence contracts/development/testing.md#behavioral-verification Plans the shipped walk and dribble over one stored body and consumes the dribble's recorded launch and hold.
- * @evidence contracts/development/testing.md#independent-expectations Uses the displayed wrist and fixed grip to locate the ball, then solves when the sphere first touches the ground and replays the rebound with the stock ball material.
  */
 export async function test_motions_sport_dribble_moving_return(): Promise<void> {
   const zero = { x: 0, y: 0, z: 0 };

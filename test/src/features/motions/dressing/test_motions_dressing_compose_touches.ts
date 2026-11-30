@@ -20,7 +20,7 @@ import { TestValidator } from "@nestia/e2e";
  *    the left palm on partner `b` 's sternum for a partner's tie.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The cases identify subject, hand, surface, motion and cuff hold duration.
- * @evidence contracts/development/testing.md#behavioral-verification Each public composer appends one touch, and the test inspects the complete appended request.
+ * @evidence contracts/development/testing.md#behavioral-verification The helper calls each append one touch, and the test inspects the complete appended request.
  * @evidence contracts/development/testing.md#independent-expectations Each expected intent is written from the declared subject and hand and the composer-specific touch settings.
  */
 export function test_motions_dressing_compose_touches(): void {

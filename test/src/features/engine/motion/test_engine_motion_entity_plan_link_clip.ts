@@ -26,10 +26,6 @@ import { vclose } from "../../internal/vclose";
  * A sedan turns with its front-left hub spinning under the steered knuckle. The
  * declared joint ids scope under the placed car, and both local frames
  * reproduce the posed wheel at two authored shot keys.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the steered parent, spinning child, and the film keys at which playback reproduces them.
- * @evidence contracts/development/testing.md#behavioral-verification Bakes a real sedan drive into two declared prop joints, gates the clip and resolves both nodes through film playback.
- * @evidence contracts/development/testing.md#independent-expectations The engine's posed world frames are the oracle for the separate production hierarchy composition. Shifting the placement cannot change local channels.
  */
 export function test_engine_motion_entity_plan_link_clip(): void {
   const car = AutoMovieArchetypeCar.create({ kind: "sedan" }, 3);

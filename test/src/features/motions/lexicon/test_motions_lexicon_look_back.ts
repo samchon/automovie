@@ -33,9 +33,9 @@ import { vclose } from "../../internal/vclose";
  * quarter turns choose the positive side of 180 degrees, then the same hand
  * carries the carton into the first resumed step. An uncued rear look refuses.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the two cue latencies, the rear glance, the chosen turn direction, the resumed step and the refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public look law on a stored performer, then compares displayed bones and custody in a public motion chain with an initially held stock carton.
- * @evidence contracts/development/testing.md#independent-expectations The uncued plan measures the eye shift, with the acoustic or visual reaction added to it when cued. The carrier preserves its route, reaches the two authored headings and carries the carton in the same hand.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the two cue timings, the rear glance, the chosen turn direction, the resumed step and the refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Uses the public motion chain, stock carton, stored performer and placed performance. Compares displayed bones and custody during the overlaid glance, then reads the heading and ground contact on the same clock.
+ * @evidence contracts/development/testing.md#independent-expectations The quick look is cued before the deliberate look. The walking carrier preserves the same horizontal route, the authored headings are 90 and 180 degrees, and the same left-hand frame continues to carry the carton.
  */
 export async function test_motions_lexicon_look_back(): Promise<void> {
   const body = await humanFixtureBody("m-average");

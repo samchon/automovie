@@ -25,9 +25,6 @@ import { nclose } from "../../internal/nclose";
  * The outlet is moved across the channel by 4% of its depth, within the fit's
  * alignment tolerance. Its Euclidean distance is therefore longer than its
  * depth normal to the opening.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The sleeve fit supplies the endpoints and time sampled on the exact path used during the act.
- * @evidence contracts/development/testing.md#independent-expectations The authored mouth and jacket up vector define the plane independently of the computed crossing and outlet.
  */
 export async function test_motions_dressing_wardrobe_sleeve(): Promise<void> {
   const body = await humanFixtureBody("m-average");

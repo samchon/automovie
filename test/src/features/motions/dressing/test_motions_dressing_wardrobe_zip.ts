@@ -33,9 +33,6 @@ import { nclose } from "../../internal/nclose";
  *    jacket's upper stop. The drive starts at `zipHeld` and ends at
  *    `strokeEnd`.
  * 2. The displayed grip follows the pull as the jacket tilts.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The public wardrobe law drives and samples a moving jacket, including the actor's displayed socket.
- * @evidence contracts/development/testing.md#independent-expectations The jacket places the pull along its local up axis. Its world frame and requested travel define the expected contact independently of the arm plan.
  */
 export async function test_motions_dressing_wardrobe_zip(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

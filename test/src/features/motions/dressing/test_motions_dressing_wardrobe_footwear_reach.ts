@@ -23,9 +23,6 @@ import { motionActionContext } from "../../internal/motionActionContext";
 /**
  * Refuse removing a left shoe with the opposite hand when the seated body
  * cannot reach the heel counter within its spine and shoulder limits.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public wardrobe law with a stock shoe on a planted, seated stock body and checks the typed reach refusal.
- * @evidence contracts/development/testing.md#independent-expectations The declared seat, planted ankles and cross-body hand leave the heel counter at least 50 mm beyond the permitted reach.
  */
 export async function test_motions_dressing_wardrobe_footwear_reach(): Promise<void> {
   const body = await humanFixtureBody("f-small");

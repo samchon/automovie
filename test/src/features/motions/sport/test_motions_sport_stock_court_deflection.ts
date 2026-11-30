@@ -26,10 +26,6 @@ import { vclose } from "../../internal/vclose";
  *    the receiver. Both declaration orders show the same path and reject the
  *    attempted catch because the reflected pass is out of reach. The catch
  *    reads the prepared flight of each placed observer.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the successful reflected catch, the late left-hand deflection and the reach refusal in both declaration orders.
- * @evidence contracts/development/testing.md#behavioral-verification Reads actual flight contacts, capture times and sampled frames in both orders, then calls the registered catch on each prepared late deflection.
- * @evidence contracts/development/testing.md#independent-expectations The authored 0.4 s reception sets the expected catch time. The physical flight's contact names the defender's raised left hand, and the late interception must fail on reach.
  */
 export async function test_motions_sport_stock_court_deflection(): Promise<void> {
   const { ball, cast, chestPass, receive, catchParams } =
