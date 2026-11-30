@@ -1,19 +1,21 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLogRoll,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanBody,
+  AutoMovieMotionHumanPose,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { lieDown } from "../../../../../packages/motions/src/floor/internal/lieDown";
 import { logRoll } from "../../../../../packages/motions/src/floor/internal/logRoll";
-import { logRollTurns } from "../../../../../packages/motions/src/floor/internal/logRollTurns";
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
@@ -21,49 +23,55 @@ import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
-/** Rounding of Ramanujan's formula, metres. */
-const ROUNDING: number = 1e-12;
-
 /**
- * Check the turn count and displayed floor support of a log roll.
+ * Check the count, the advance, the end position and the floor support of a
+ * log roll.
  *
  * Scenarios:
  *
- * 1. Compare the estimated torso perimeter and distance-to-turn conversions with
- *    ellipse geometry, including an explicit count, short travel and a return
- *    to the starting lying orientation.
- * 2. Read a fitted two-half-turn route out of order on both sides of the halfway
- *    point. The lowest exterior stays on the floor.
+ * 1. Roll two half turns to the left from supine: the body ends supine again,
+ *    and the pelvis advances along the left by the chest ellipse's perimeter
+ *    (Ramanujan's approximation), half of it per half turn.
+ * 2. Roll to a place one metre to the left, then to the same place ending
+ *    supine: the place gives three half turns, and the parity rounds them to
+ *    two.
+ * 3. Refuse a zero count, a place too near, and both a count and a place.
+ * 4. Read the two-half-turn roll out of order on both sides of the halfway
+ *    point: the lowest displayed collider stays on the floor.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish turn selection from displayed contact with the floor.
- * @evidence contracts/development/testing.md#behavioral-verification The test exercises analytical turn selection and floor contact on the posed exterior.
- * @evidence contracts/development/testing.md#independent-expectations The fixture computes an ellipse perimeter from its axes and measures floor height from displayed colliders after fitting.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish the count, the advance, the parity and the displayed contact.
+ * @evidence contracts/development/testing.md#behavioral-verification The checks read the composed plan's displayed pelvis, attitude and colliders, and the law's refusals.
+ * @evidence contracts/development/testing.md#independent-expectations The advance is the ellipse perimeter computed here from the body's chest axes and the floor is y = 0.
  */
 export async function test_motions_floor_log_roll(): Promise<void> {
-  const a: number = 0.16;
-  const b: number = 0.11;
-  TestValidator.predicate(
-    "Ramanujan's perimeter",
-    nclose(
-      logRollTurns.perimeter({ chestBreadth: 0.32, chestDepth: 0.22 }),
-      Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b))),
-      ROUNDING,
-    ),
+  const fixture: Awaited<ReturnType<typeof humanFixture>> =
+    await humanFixture("f-small");
+  const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
+    fixture.skeleton,
+    fixture.profile,
   );
-  for (const scale of [1e-200, 1e3, 1e200])
-    TestValidator.predicate(
-      `circle perimeter at scale ${scale}`,
-      nclose(
-        logRollTurns.perimeter({
-          chestBreadth: 2 * scale,
-          chestDepth: 2 * scale,
-        }) / scale,
-        2 * Math.PI,
-        ROUNDING,
-      ),
+  const yaw: number = 31;
+  const entry: IAutoMovieMotionHumanPosture = {
+    ...lieDown.POSES.supine,
+    ...AutoMovieMotionHumanPose.lying({ yaw, turn: 0 }),
+    root: { x: 0.3, y: 0, z: -0.7 },
+    limbs: {},
+  };
+  function planned(
+    params: IAutoMovieMotionHumanLogRoll,
+  ): IAutoMovieMotionHumanActionPlan {
+    return logRoll.plan(
+      motionActionContext<IAutoMovieMotionHumanLogRoll>(body, params, {
+        posture: entry,
+        base: { kind: "lying" },
+      }),
     );
-  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const travel: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+  }
+  function bones(
+    posture: IAutoMovieMotionHumanPosture,
+  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+    return poseBones(body, resolveHumanPosture.seeded(body, posture).pose);
+  }
   function refused(run: () => unknown, axis: string): boolean {
     try {
       run();
@@ -74,107 +82,111 @@ export async function test_motions_floor_log_roll(): Promise<void> {
     }
     return false;
   }
-  TestValidator.equals(
-    "asked",
-    logRollTurns.count(
-      { type: "halfTurns", halfTurns: 3 },
-      0,
-      0.4,
-      origin,
-      travel,
-    ),
-    3,
+
+  // The supine body's left, and the chest ellipse's perimeter.
+  const left: IAutoMovieVector3 = {
+    x: Math.cos((yaw * Math.PI) / 180),
+    y: 0,
+    z: -Math.sin((yaw * Math.PI) / 180),
+  };
+  const a: number = body.measure.chestBreadth / 2;
+  const b: number = body.measure.chestDepth / 2;
+  const perimeter: number =
+    Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+  const start: IAutoMovieVector3 = bones(entry).get("hips")!.worldPosition;
+
+  const two: IAutoMovieMotionHumanActionPlan = planned({
+    toward: "left",
+    type: "halfTurns",
+    halfTurns: 2,
+  });
+  const end: IAutoMovieMotionHumanPosture = two.posture(two.duration);
+  const pelvis: IAutoMovieVector3 = bones(end).get("hips")!.worldPosition;
+  TestValidator.predicate(
+    "two half turns end supine",
+    nclose(AutoMovieMotionHumanPose.lain(end).turn, 0, 1e-6),
   );
   TestValidator.predicate(
-    "none asked",
-    refused(
-      () =>
-        logRollTurns.count(
-          { type: "halfTurns", halfTurns: 0 },
-          0,
-          0.4,
-          origin,
-          travel,
-        ),
-      "halfTurns",
-    ),
-  );
-  const to: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  TestValidator.equals(
-    "to a place",
-    [
-      logRollTurns.count({ type: "to", to }, 0, 0.4, origin, travel),
-      logRollTurns.count(
-        { type: "to", to, end: "supine" },
+    "the pelvis advances one perimeter to the left",
+    nclose(
+      (pelvis.x - start.x) * left.x + (pelvis.z - start.z) * left.z,
+      perimeter,
+      1e-9,
+    ) &&
+      nclose(
+        (pelvis.x - start.x) * left.z - (pelvis.z - start.z) * left.x,
         0,
-        0.4,
-        origin,
-        travel,
+        1e-9,
       ),
-    ],
-    [3, 2],
   );
+
+  const to: IAutoMovieVector3 = {
+    x: start.x + left.x * 1.5 * perimeter,
+    y: 0,
+    z: start.z + left.z * 1.5 * perimeter,
+  };
+  const free: IAutoMovieMotionHumanActionPlan = planned({
+    toward: "left",
+    type: "to",
+    to,
+  });
+  const supine: IAutoMovieMotionHumanActionPlan = planned({
+    toward: "left",
+    type: "to",
+    to,
+    end: "supine",
+  });
   TestValidator.predicate(
-    "too near",
+    "a place gives three half turns and the parity two",
+    nclose(
+      Math.abs(AutoMovieMotionHumanPose.lain(free.posture(free.duration)).turn),
+      180,
+      1e-6,
+    ) &&
+      nclose(
+        AutoMovieMotionHumanPose.lain(supine.posture(supine.duration)).turn,
+        0,
+        1e-6,
+      ),
+  );
+
+  TestValidator.predicate(
+    "refusals",
     refused(
-      () =>
-        logRollTurns.count(
-          { type: "to", to: { x: 0.1, y: 0, z: 0 } },
-          0,
-          0.4,
-          origin,
-          travel,
-        ),
-      "to",
-    ),
-  );
-  TestValidator.predicate(
-    "saved count and destination inputs normalize at the law",
-    logRollTurns.admit({ toward: "left", halfTurns: 2 }).type === "halfTurns" &&
-      logRollTurns.admit({ toward: "right", to }).type === "to" &&
+      () => planned({ toward: "left", type: "halfTurns", halfTurns: 0 }),
+      "halfTurns",
+    ) &&
       refused(
-        () => logRollTurns.admit({ toward: "left", halfTurns: 2, to }),
-        "halfTurns",
+        () =>
+          planned({
+            toward: "left",
+            type: "to",
+            to: {
+              x: start.x + left.x * 0.1 * perimeter,
+              y: 0,
+              z: start.z + left.z * 0.1 * perimeter,
+            },
+          }),
+        "to",
       ) &&
       refused(
-        () => logRollTurns.admit({ toward: "left", type: "to", halfTurns: 2 }),
+        () =>
+          planned({
+            toward: "left",
+            halfTurns: 2,
+            to,
+          } as unknown as IAutoMovieMotionHumanLogRoll),
         "halfTurns",
       ),
   );
-  const fixture: Awaited<ReturnType<typeof humanFixture>> =
-    await humanFixture("f-small");
-  const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
-    fixture.skeleton,
-    fixture.profile,
-  );
-  const entry: IAutoMovieMotionHumanPosture = {
-    ...lieDown.POSES.supine,
-    root: { x: 0.3, y: 0, z: -0.7 },
-    pitch: -90,
-    yaw: 31,
-    limbs: {},
-  };
-  const plan: IAutoMovieMotionHumanActionPlan = logRoll.plan(
-    motionActionContext<IAutoMovieMotionHumanLogRoll>(
-      body,
-      { toward: "left", type: "halfTurns", halfTurns: 2 },
-      { posture: entry, base: { kind: "lying" } },
-    ),
-  );
-  for (const share of [0.82, 0.499, 0.5, 1, 0.501, 0.82]) {
-    const posture: IAutoMovieMotionHumanPosture = plan.posture(
-      plan.duration * share,
-    );
+
+  for (const share of [0.82, 0.499, 0.5, 1, 0.501, 0.82])
     TestValidator.predicate(
       `floor contact at ${share} of a roll`,
       nclose(
-        HumanColliders.lowest(
-          body,
-          poseBones(body, resolveHumanPosture.seeded(body, posture).pose),
-        ),
+        HumanColliders.lowest(body, bones(two.posture(two.duration * share))),
         0,
         1e-9,
       ),
     );
-  }
 }

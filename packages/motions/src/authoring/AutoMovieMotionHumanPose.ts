@@ -28,6 +28,8 @@ import { HumanQuinticSegment } from "../posture/internal/HumanQuinticSegment";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { minimizeHumanBrent } from "../posture/internal/minimizeHumanBrent";
 import { prepareHumanFloorRest } from "../posture/internal/prepareHumanFloorRest";
+import type { prepareHumanPoseResolution } from "../posture/internal/prepareHumanPoseResolution";
+import type { prepareHumanPostureProjection } from "../posture/internal/prepareHumanPostureProjection";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 
 /**
@@ -197,8 +199,8 @@ export namespace AutoMovieMotionHumanPose {
             _posture: IAutoMovieMotionHumanPosture,
             seconds: number,
             before?: IAutoMovieMotionHumanPrimitive.Reader,
-            resolution?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[3],
-            projection?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[4],
+            resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
+            projection?: ReturnType<typeof prepareHumanPostureProjection>,
           ): IAutoMovieMotionHumanPosture => {
             const x: number[] = spline(seconds);
             const joints: IAutoMovieMotionHumanPosture["joints"] = {};

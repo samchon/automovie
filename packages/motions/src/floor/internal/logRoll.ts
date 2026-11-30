@@ -120,11 +120,13 @@ function act(
       ...(p.manner === undefined ? {} : { manner: p.manner }),
       phases: [
         { name: "rolling", length: HALF },
-        ...instants.map((name: string) => ({
-          name,
-          length: HALF,
-          event: false,
-        })),
+        ...instants.map(
+          (name: string): IAutoMovieMotionHumanPhases.IPhase<string> => ({
+            name,
+            length: HALF,
+            event: false,
+          }),
+        ),
         { name: "rolled", length: 0 },
         { name: "settled", length: 0, still: true },
       ],
