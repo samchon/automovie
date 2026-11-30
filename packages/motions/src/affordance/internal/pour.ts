@@ -6,12 +6,10 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPour,
@@ -26,14 +24,14 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { pourLipCourse } from "./pourLipCourse";
 
 /*
  * A stationary-base pour: the held source is brought with its lip above a
  * fixed recipient's mouth, tipped about the lip, held while it flows, righted
- * and carried back, the grip kept throughout (`AutoMovieMotionHumanReach.arm`
- * with the held lip as the effector, `AutoMovieMotionHumanCustody.carry`).
+ * and carried back. The arm follows the prepared lip course and custody keeps
+ * its grip throughout (`AutoMovieMotionHumanCustody.carry`).
  * EPIC-KITCHENS-100 provides observational action context (Damen et al.,
  * 2021, https://arxiv.org/abs/2006.13256). The stage lengths, the tilt and the
  * gap are the author's; the stages share the performance's tempo scale.
@@ -60,12 +58,6 @@ export const pour: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPour.IPar
   }),
   liquid,
 };
-
-/*
- * The cone the held vessel's axis keeps about the asked attitude, degrees: the
- * 10 degrees the staged pour admitted at its sampled poses, provisional.
- */
-const TIP_CONE: number = 10;
 
 /*
  * The cosine of the 5 degrees of staged placement error an upright vessel or
@@ -147,76 +139,12 @@ function act(
       p.source,
       "the held vessel needs an upright axis and a lip off its axis",
     );
-  const radians: number = (p.tilt * Math.PI) / 180;
-  const tipped: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.scale(UP, Math.cos(radians)),
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.normalize(radial),
-      Math.sin(radians),
-    ),
-  );
-  const aboveMouth: IAutoMovieMotionFrameTarget.IOffset = {
-    type: "offset",
-    of: { type: "site", entity: p.target, site: "mouth" },
-    transform: {
-      position: { x: 0, y: p.gap, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
-    },
-    axes: "world",
-  };
-  // The recipient's root and sites may be placed by the performance. Bind
-  // the admitted mouth only when that placement is certified for every stage.
-  const above: IAutoMovieMotionFrameTarget =
-    receiving.reader.restsThrough?.(context.start + phases.duration) === true
-      ? {
-          type: "world",
-          transform: AutoMovieMotionHumanFrame.at(context, {
-            target: {
-              ...aboveMouth,
-              of: { type: "world", transform: receiving.opening },
-            },
-            seconds: 0,
-          }),
-        }
-      : aboveMouth;
-  const held = (
-    attitude: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanEffectorGoal => ({
-    effector: { type: "held", prop: p.source, site: "lip" },
-    target: above,
-    align: "frame",
-    tolerance: {
-      rotation: { type: "cone", axis: UP, target: attitude, degrees: TIP_CONE },
-    },
-  });
   return {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "flowStart",
     parts: [
-      AutoMovieMotionHumanReach.arm(context, {
-        phases,
-        side,
-        from: "start",
-        stages: [
-          { type: "goal", goal: held(UP), at: "tipStart", until: "tipStart" },
-          {
-            type: "goal",
-            goal: held(tipped),
-            at: "flowStart",
-            until: "flowEnd",
-          },
-          {
-            type: "goal",
-            goal: held(UP),
-            at: "retreatStart",
-            until: "retreatStart",
-          },
-        ],
-        back: "end",
-        // The pour is placed by its vessels; the body stays on its feet.
-        recourse: [],
-      }),
+      pourLipCourse(context, { phases, side, lip, outward, receiving }),
       AutoMovieMotionHumanCustody.carry(context, {
         phases,
         prop: p.source,

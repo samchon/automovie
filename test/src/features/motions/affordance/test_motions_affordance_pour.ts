@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
@@ -10,6 +13,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanFrame,
@@ -31,16 +35,19 @@ const ROUNDING: number = 1e-9;
  * tipped, held while it flows, righted and carried back, the grip kept; the
  * liquid is accounted between the flow events.
  *
- * The average man stands holding a jug upright in his right hand; a glass
- * stands fixed 0.35 m ahead of him at waist height. Stages of 1, 0.5, 2, 0.5
- * and 1 s, a 60 degree tilt and an 8 cm gap; 500 ml in the jug, 200 ml poured
- * into an empty 300 ml glass.
+ * The performer holds a small jug upright in his right hand with the spout
+ * toward his centreline. The fixed glass's mouth is 14 cm forward, 3.5 cm
+ * toward the centre and 4 cm down from the entry lip. Stages of 1.4, 0.9, 1,
+ * 0.9 and 1.4 s, a 45 degree tilt and an 8 cm gap; 500 ml in the jug, 200 ml
+ * poured into an empty 300 ml glass.
  *
  * Scenarios:
  *
- * 1. A 1.5 tempo scales the stage openings and transfer over the resulting 7.5 s.
+ * 1. A 1.5 tempo scales the stage openings and transfer over the resulting 8.4 s.
  *    `flowStart` is decisive and the right hand keeps the jug's grip. After
- *    seeking backwards the mid-flow posture replays exactly.
+ *    seeking backwards the mid-flow posture replays exactly. The displayed jug
+ *    tips toward its spout through 22.5 to 45 degrees and rights again, its lip
+ *    staying within a millimetre of the point above the mouth.
  * 2. At mid-flow 400 ml are left, 100 ml are caught and none spills. A glass
  *    already at 250 ml overflows by 150 ml at the end of that transfer.
  * 3. Refusals, each before any planning and on its typed axis: a 0.1 s stage or a
@@ -51,30 +58,32 @@ const ROUNDING: number = 1e-9;
  * 4. A certified recipient mouth is read once. Without the full rest proof, an
  *    out-of-reach later placement is reported at its approach stage.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the stage events, the decisive instant, the grip, the liquid balance, each refusal axis, the receiver proof and the replayed posture.
- * @evidence contracts/development/testing.md#behavioral-verification Plans the registered law on a stored body with in-memory vessels and reads its events, contacts, postures and liquid balance.
- * @evidence contracts/development/testing.md#independent-expectations Events use the authored stage prefix sums, and liquid follows the declared flow interval and capacity.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the events, grip, lip placement, tilt, liquid balance, refusal axes, receiver proof and replayed posture.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans the registered law on a stored body with in-memory vessels and inspects the displayed lip, grip, attitude, events, refusals and liquid balance.
+ * @evidence contracts/development/testing.md#independent-expectations The lip is reconstructed from the displayed wrist and the authored attachment; expected attitudes follow the fixture's spout direction and stage angles; the clock and liquid follow the authored times and capacity.
  */
 export async function test_motions_affordance_pour(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  // The jug rides the hand upright: its rotation in the hand undoes the
-  // entry hand's world rotation.
+  // The jug rides the hand upright with its spout facing world +X.
   const hand: IAutoMovieQuaternion = AutoMovieMotionHumanFrame.at(
     motionActionContext(body, {}),
     { target: { type: "link", link: "rightHand" }, seconds: 0 },
   ).rotation;
   const grip: IAutoMovieRigidTransform = {
     position: { x: 0, y: -0.04, z: 0.03 },
-    rotation: AutoMovieEngineQuaternion.inverse(hand),
+    rotation: AutoMovieEngineQuaternion.multiply(
+      AutoMovieEngineQuaternion.inverse(hand),
+      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
+    ),
   };
   const pour: typeof AutoMovieMotionHumanOperate.pour =
     AutoMovieMotionHumanOperate.pour;
   const params: IAutoMovieMotionHumanPour.IParams = {
     source: "jug",
     target: "glass",
-    tilt: 60,
+    tilt: 45,
     gap: 0.08,
-    timing: { approach: 1, tip: 0.5, flow: 2, right: 0.5, retreat: 1 },
+    timing: { approach: 1.4, tip: 0.9, flow: 1, right: 0.9, retreat: 1.4 },
     sourceMl: 500,
     targetMl: 0,
     capacityMl: 300,
@@ -105,14 +114,26 @@ export async function test_motions_affordance_pour(): Promise<void> {
 
   // 1. The stages, the decisive instant and the grip.
   const scale: number = 1.5;
-  const scaled = context(params, { tempo: scale });
+  const duration: number = 5.6 * scale;
+  const entered: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    context(params),
+    { target: { type: "site", entity: "jug", site: "lip" }, seconds: 0 },
+  );
+  const mouth: IAutoMovieRigidTransform = {
+    position: AutoMovieEngineVector3.add(entered.position, {
+      x: 0.035,
+      y: -0.04,
+      z: 0.14,
+    }),
+    rotation: AutoMovieEngineQuaternion.identity(),
+  };
+  const scaled = context(params, {
+    tempo: scale,
+    glass: glass(mouth.position),
+  });
   const original: IAutoMovieMotionHumanPropReader = scaled.prop("glass");
   const mouthReads: number[] = [];
   const proofEnds: number[] = [];
-  const mouth: IAutoMovieRigidTransform = {
-    position: { x: -0.2, y: 0.95, z: 0.35 },
-    rotation: AutoMovieEngineQuaternion.identity(),
-  };
   const destination: IAutoMovieMotionHumanPropReader = {
     ...original,
     site: (_site, seconds) => {
@@ -121,7 +142,7 @@ export async function test_motions_affordance_pour(): Promise<void> {
     },
     restsThrough: (seconds) => {
       proofEnds.push(seconds);
-      return seconds <= scaled.start + 5 * scale;
+      return seconds <= scaled.start + duration + ROUNDING;
     },
   };
   const occurrence = (
@@ -135,14 +156,14 @@ export async function test_motions_affordance_pour(): Promise<void> {
   );
   const opening: [string, number][] = [
     ["approachStart", 0],
-    ["tipStart", 1],
-    ["flowStart", 1.5],
-    ["flowEnd", 3.5],
-    ["retreatStart", 4],
+    ["tipStart", 1.4],
+    ["flowStart", 2.3],
+    ["flowEnd", 3.3],
+    ["retreatStart", 4.2],
   ];
   TestValidator.predicate(
     "each stage opens at its scaled prefix sum",
-    nclose(plan.duration, 5 * scale, ROUNDING) &&
+    nclose(plan.duration, duration, ROUNDING) &&
       opening.every(([name, seconds]: [string, number]): boolean =>
         plan.events.some(
           (event: IAutoMovieMotionEvent): boolean =>
@@ -163,16 +184,66 @@ export async function test_motions_affordance_pour(): Promise<void> {
       ),
   );
 
+  const intendedLip: IAutoMovieVector3 = {
+    ...mouth.position,
+    y: mouth.position.y + params.gap,
+  };
+  for (const [seconds, degrees] of [
+    [1.4, 0],
+    [1.85, 22.5],
+    [2.3, 45],
+    [2.8, 45],
+    [3.3, 45],
+    [3.75, 22.5],
+    [4.2, 0],
+  ] as const) {
+    const wrist: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+      scaled,
+      {
+        target: { type: "link", link: "rightHand" },
+        seconds: seconds * scale,
+        before: plan.posture,
+      },
+    );
+    const orientation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.multiply(wrist.rotation, grip.rotation);
+    const lip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      wrist.position,
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineQuaternion.rotateVector(wrist.rotation, grip.position),
+        AutoMovieEngineQuaternion.rotateVector(orientation, LIP),
+      ),
+    );
+    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      orientation,
+      { x: 0, y: 1, z: 0 },
+    );
+    const spout: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      orientation,
+      { x: 0, y: 0, z: 1 },
+    );
+    const radians: number = (degrees * Math.PI) / 180;
+    const allowance: number = degrees === 0 ? 10 : 1;
+    TestValidator.predicate(
+      `at ${seconds}s the jug tips by ${degrees}° with its lip 8 cm over the glass`,
+      AutoMovieEngineVector3.distance(lip, intendedLip) <= 0.001 &&
+        up.x * Math.sin(radians) + up.y * Math.cos(radians) >=
+          Math.cos((allowance * Math.PI) / 180) &&
+        (degrees === 0 || spout.y <= -Math.sin(radians - Math.PI / 180)),
+    );
+  }
+
   // 2. The liquid balance.
+  const midFlow: number = 2.8 * scale;
   const middle: IAutoMovieMotionHumanPour.ILiquid = pour.liquid(
     params,
     plan,
-    2.5 * scale,
+    midFlow,
   );
   const brimming: IAutoMovieMotionHumanPour.ILiquid = pour.liquid(
     { ...params, targetMl: 250 },
     plan,
-    5 * scale,
+    duration,
   );
   TestValidator.predicate(
     "half moved mid-flow, and a nearly full glass overflows",
@@ -237,20 +308,19 @@ export async function test_motions_affordance_pour(): Promise<void> {
     );
 
   // 4. Replay and recipient placement.
-  const flow: number = 2.5 * scale;
-  const tipped = plan.posture(flow);
-  plan.posture(5 * scale);
+  const tipped = plan.posture(midFlow);
+  plan.posture(duration);
   plan.posture(0);
   TestValidator.predicate(
     "out-of-order reads replay the same posture",
-    JSON.stringify(tipped) === JSON.stringify(plan.posture(flow)),
+    JSON.stringify(tipped) === JSON.stringify(plan.posture(midFlow)),
   );
   TestValidator.predicate(
     `the fixed recipient's mouth is bound once (read ${mouthReads.length} times)`,
     mouthReads.length === 1 &&
       mouthReads[0] === scaled.start &&
       proofEnds.length === 1 &&
-      nclose(proofEnds[0]!, scaled.start + 5 * scale, ROUNDING),
+      nclose(proofEnds[0]!, scaled.start + duration, ROUNDING),
   );
   const laterPlacement: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
@@ -280,9 +350,9 @@ interface IFixture {
   tempo?: number;
 }
 
-/*
- * A movable jug with a rim lip 5 cm off its axis, 20 cm up.
- */
+/* A compact jug's spout 4 cm off its axis and 8 cm up. */
+const LIP: IAutoMovieVector3 = { x: 0, y: 0.08, z: 0.04 };
+
 function jug(): IAutoMovieMotionHumanProp {
   return {
     subject: "jug",
@@ -292,20 +362,21 @@ function jug(): IAutoMovieMotionHumanProp {
     },
     points: {},
     shapes: [],
-    affordances: [site("lip", "ledge", 0, 0.2, 0.05)],
+    affordances: [site("lip", "ledge", LIP.x, LIP.y, LIP.z)],
   };
 }
 
 /*
- * A fixed glass 0.35 m ahead at waist height, its mouth 10 cm up and its rim
- * 3.5 cm from the mouth's centre.
+ * A fixed glass with its mouth 10 cm up and its rim 3.5 cm from the mouth.
  */
-function glass(): IAutoMovieMotionHumanProp {
+function glass(
+  at: IAutoMovieVector3 = { x: -0.2, y: 0.95, z: 0.35 },
+): IAutoMovieMotionHumanProp {
   return {
     subject: "glass",
     fixed: true,
     frame: {
-      position: { x: -0.2, y: 0.85, z: 0.35 },
+      position: { ...at, y: at.y - 0.1 },
       rotation: AutoMovieEngineQuaternion.identity(),
     },
     points: {},
