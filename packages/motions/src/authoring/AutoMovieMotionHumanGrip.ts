@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineAffordanceArticulation,
   AutoMovieEngineMotionProfile,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
@@ -15,11 +16,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGrip,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanModifier,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
@@ -71,10 +72,10 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 export namespace AutoMovieMotionHumanGrip {
   /**
    * Bind one hand's grip socket for a round handle whose world frame changes
-   * during an action. The handle wraps along local +X and faces along local
-   * -Y. The grip meets the centre, or the shoulder's closest point along the
-   * finite bar when `slide` is supplied. The returned target retains roll
-   * about the bar when the fitted wrist cannot match the requested rotation.
+   * during an action. The handle wraps along local +X and faces along local -Y.
+   * The grip meets the centre, or the shoulder's closest point along the finite
+   * bar when `slide` is supplied. The returned target retains roll about the
+   * bar when the fitted wrist cannot match the requested rotation.
    *
    * Prepare once, then pass the handle's current centre and rotation for each
    * sample. This supplies wrist geometry for a limb goal. The caller chooses
@@ -82,7 +83,8 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * @param body The performer's body with its anatomical grip socket.
    * @param side The holding hand.
-   * @returns A reader for a live handle's world centre, rotation and optional slide.
+   * @returns A reader for a live handle's world centre, rotation and optional
+   *   slide.
    */
   export function prepareCylinder(
     body: IAutoMovieMotionHumanBody,
@@ -239,7 +241,8 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * @param context The occurrence's context.
    * @param props The site, the hand, the instants, the stages and the options.
-   * @param options Fit the aperture and closure to the given reach when requested.
+   * @param options Fit the aperture and closure to the given reach when
+   *   requested.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `reach` on `affordance` as `at`
    *   refuses a prop site (an affordance the prop does not declare, a prop with
@@ -423,7 +426,9 @@ export namespace AutoMovieMotionHumanGrip {
           at: props.at,
           ...(props.release === undefined ? {} : { until: props.release }),
         },
-        options?.fitDigits ? { from: start, peak, joints: grasp.open } : undefined,
+        options?.fitDigits
+          ? { from: start, peak, joints: grasp.open }
+          : undefined,
       );
     const site: string = props.target.site;
     const entity: string = props.target.entity ?? context.subject;
@@ -962,13 +967,15 @@ export namespace AutoMovieMotionHumanGrip {
       at,
       until,
     );
-    const motion: (value: number) => IMotion = moved(
+    const linear: ((value: number, seconds: number) => IMotion) | undefined =
+      straight(context, props, driven, amount, at);
+    const motion: (value: number, seconds: number) => IMotion = moved(
       context,
       props.mechanism,
       site,
       driven,
       at,
-      straight(context, props, driven, amount),
+      linear,
     );
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
@@ -997,7 +1004,14 @@ export namespace AutoMovieMotionHumanGrip {
           posture: IAutoMovieMotionHumanPosture,
           seconds: number,
         ): IAutoMovieHumanLimbGoal =>
-          carry(motion(travel(seconds)), nominal(posture, seconds)),
+          carry(
+            motion(travel(seconds), seconds),
+            // The drive already follows the prop once the grip closes.
+            nominal(
+              posture,
+              linear === undefined ? seconds : Math.min(at, seconds),
+            ),
+          ),
         weight: (seconds: number): number => {
           if (seconds <= start) return 0;
           if (seconds < at)
@@ -1076,25 +1090,24 @@ export namespace AutoMovieMotionHumanGrip {
   /**
    * Prepares a complete reach, operation and release with one operating hand.
    *
-   * Use it for the stock approach and return around a button, knob, slider
-   * or hinge stroke. Use {@link drive} to put a mechanism on an act's own
-   * clock. For insertion, the held tool follows the socket's axis. A deep
-   * insertion regrips when the holding hand would meet the socket's mouth.
+   * Use it for the stock approach and return around a button, knob, slider or
+   * hinge stroke. Use {@link drive} to put a mechanism on an act's own clock.
+   * For insertion, the held tool follows the socket's axis. A deep insertion
+   * regrips when the holding hand would meet the socket's mouth.
    *
    * Use the target, travel and hinge conventions in
-   * `IAutoMovieMotionHumanOperate.IParams`. Travels are in metres, turns
-   * and swings in degrees. An omitted button travel is 5 mm. The right hand
+   * `IAutoMovieMotionHumanOperate.IParams`. Travels are in metres, turns and
+   * swings in degrees. An omitted button travel is 5 mm. The right hand
    * operates unless `hand` is given. A standalone operation can lean to reach
    * its target. Over a carrier, the carrier keeps its trunk. `manner` scales
-   * the phrase timing without changing the mechanism's travel or contacts.
-   * When `manner.variation` is positive, skill and seed vary that timing.
+   * the phrase timing without changing the mechanism's travel or contacts. When
+   * `manner.variation` is positive, skill and seed vary that timing.
    *
-   * The plan includes `ready`, `strokeStart`, `stroke`, `strokeEnd` and
-   * `relax` for a one-hand stroke. A driven articulation stays at its final
-   * travel after release. A deep insertion reports its own regrip events.
-   * The stock approach uses the aimed movement time of McIntosh et al.
-   * (2018). Knob turns are centred in the forearm's pronation range
-   * (Magermans et al. 2005).
+   * The plan includes `ready`, `strokeStart`, `stroke`, `strokeEnd` and `relax`
+   * for a one-hand stroke. A driven articulation stays at its final travel
+   * after release. A deep insertion reports its own regrip events. The stock
+   * approach uses the aimed movement time of McIntosh et al. (2018). Knob turns
+   * are centred in the forearm's pronation range (Magermans et al. 2005).
    *
    * @param context The occurrence's entering body and placed entities.
    * @param props The mechanism, hand and manner, with optional balance.
@@ -1103,9 +1116,9 @@ export namespace AutoMovieMotionHumanGrip {
    *   without a hinge. Name its hinge point or a handle that rides a hinge.
    *   `reach` on `target` when the mechanism exceeds the arm's supported lean,
    *   or on `at` when the carrier keeps a needed lean. Move nearer first or
-   *   operate without the carrier. `parameter` on
-   *   `mechanism.depth` when neither the insertion nor the socket gives a
-   *   depth. Supply one or use a socket that declares it.
+   *   operate without the carrier. `parameter` on `mechanism.depth` when
+   *   neither the insertion nor the socket gives a depth. Supply one or use a
+   *   socket that declares it.
    */
   export function operate(
     context: IAutoMovieMotionHumanActionContext,
@@ -1313,7 +1326,14 @@ function affordance<Instant extends string>(
     });
   // The grasp the arm reaches best among those the affordance's shape (and
   // a later use) admits (`motionHumanGripChoice`), so the hand's attitude on
-  // the site is one the wrist can hold.
+  // the site is one the wrist can hold, at the closure and at every fixed
+  // place a later stage lays the prop on.
+  const rides: IAutoMovieRigidTransform[] = placements(
+    context,
+    props,
+    prop,
+    seconds,
+  );
   const chosen: motionHumanGripChoice.IChosen = motionHumanGripChoice(context, {
     prop,
     site: props.target.site,
@@ -1321,6 +1341,7 @@ function affordance<Instant extends string>(
     ...(props.grip === undefined ? {} : { grip: props.grip }),
     ...(props.use === undefined ? {} : { use: props.use }),
     seconds,
+    ...(rides.length === 0 ? {} : { rides }),
   });
   const closure: IAutoMovieMotionHumanGrip.ICloseResult =
     AutoMovieMotionHumanHand.closed(context.body, {
@@ -1547,6 +1568,63 @@ function body<Instant extends string>(
     open: HumanHand.shape(props.side, "flat"),
     fingers: undefined,
   };
+}
+
+/**
+ * The world motions of the prop just gripped to each later stage that lays it
+ * on a fixed world frame: the frame the stage lays its point on, behind the
+ * opposition a contact takes, less that point at the closure. The hand rides
+ * each rigidly (`rigid`), so the grasp is chosen where the arm also holds the
+ * hand at every one of them, as a lift's raised place.
+ */
+function placements<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  prop: string,
+  seconds: number,
+): IAutoMovieRigidTransform[] {
+  const motions: IAutoMovieRigidTransform[] = [];
+  for (const stage of props.stages ?? []) {
+    if (stage.type !== "goal" || props.phases.at(stage.at) < seconds) continue;
+    const goal: IAutoMovieMotionHumanEffectorGoal = stage.goal;
+    const effector: IAutoMovieMotionHumanEffectorGoal["effector"] =
+      goal.effector;
+    if (
+      effector.type !== "held" ||
+      effector.prop !== prop ||
+      effector.axis !== undefined ||
+      goal.target.type !== "world"
+    )
+      continue;
+    const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+      context,
+      {
+        target:
+          effector.site === undefined
+            ? { type: "root", entity: prop }
+            : { type: "site", entity: prop, site: effector.site },
+        seconds,
+      },
+    );
+    const contact: boolean = (goal.align ?? "frame") === "contact";
+    const laid: IAutoMovieRigidTransform = HumanPropFrame.compose(
+      HumanPropFrame.compose(goal.target.transform, goal.offset ?? IDENTITY),
+      contact ? OPPOSED : IDENTITY,
+    );
+    const motion: IAutoMovieRigidTransform = HumanPropFrame.compose(
+      laid,
+      HumanPropFrame.relative(point, IDENTITY),
+    );
+    // A stage that keeps the prop where it was closed on (a load phase's
+    // hold) asks nothing of the grasp beyond its closure.
+    if (
+      AutoMovieEngineVector3.length(motion.position) > STILL_PLACE ||
+      AutoMovieEngineQuaternion.angle(motion.rotation, IDENTITY.rotation) >
+        STILL_TURN
+    )
+      motions.push(motion);
+  }
+  return motions;
 }
 
 /**
@@ -1922,19 +2000,20 @@ interface IMotion {
 }
 
 /**
- * The shift a straight driven articulation (a press's button, a slide's slider)
- * gives its contact at a travel, in the world: the contact's place on the prop
- * posed at that travel less its place at rest (`operateDrive.part`), so the
- * hand follows the articulation's own line whatever way the contact's frame
- * faces. None for a turn or a swing, a target no articulation drives, or a move
- * of no travel.
+ * The rigid motion from a straight drive's closure to its driven contact. Bind
+ * the rest frame once. Read the current prop on its parent and pose the
+ * articulation at the commanded travel, as Godot's slider composes its saved
+ * joint frame with the current body transform. The hand rides that same frame.
+ * The contact's frame on the prop is prepared once over the travel (`knotted`)
+ * unless another articulation of live state also moves it (`ridden`).
  */
 function straight<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
   driven: IDriven | undefined,
   amount: number,
-): ((value: number) => IAutoMovieVector3) | undefined {
+  at: number,
+): ((value: number, seconds: number) => IMotion) | undefined {
   const type: IAutoMovieMotionHumanGrip.Mechanism["type"] =
     props.mechanism.type;
   if (
@@ -1944,18 +2023,176 @@ function straight<Instant extends string>(
     props.target.type !== "site"
   )
     return undefined;
-  const stroke: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
-    operateDrive.part(
-      context,
-      { kind: "prop", subject: driven.prop, point: props.target.site },
-      amount,
-      MECHANISMS[type],
-    );
+  const stroke: operateDrive.IPart | undefined = operateDrive.part(
+    context,
+    { kind: "prop", subject: driven.prop, point: props.target.site },
+    amount,
+    MECHANISMS[type],
+  );
   if (stroke === undefined) return undefined;
-  const rest: IAutoMovieVector3 = stroke.place(0).point;
-  return (value: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.subtract(stroke.place(value / amount).point, rest);
+  // Where no other articulation can move the contact, its frame on the prop
+  // is a function of the travel alone: prepare it once on knots and compose
+  // it with the prop's live frame at each second. Otherwise the contact rides
+  // a live articulation state, which each second reads.
+  const reader: IAutoMovieMotionHumanPropReader = context.prop(driven.prop);
+  const origin: IAutoMovieRigidTransform = reader.frame(context.start);
+  const local: ((progress: number) => IAutoMovieRigidTransform) | undefined =
+    ridden(reader, props.target.site, stroke.articulation)
+      ? undefined
+      : knotted(
+          (progress: number): IAutoMovieRigidTransform =>
+            HumanPropFrame.relative(origin, stroke.frame(progress)),
+        );
+  function frame(progress: number, film: number): IAutoMovieRigidTransform {
+    return local === undefined || progress < 0 || progress > 1
+      ? stroke!.frame(progress, film)
+      : HumanPropFrame.compose(reader.frame(film), local(progress));
+  }
+  const rest: IAutoMovieRigidTransform = frame(0, context.start + at);
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    rest.rotation,
+  );
+  const still: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  return (value: number, seconds: number): IMotion => {
+    const live: IAutoMovieRigidTransform = frame(
+      value / amount,
+      context.start + Math.max(at, seconds),
+    );
+    const turning: boolean =
+      live.rotation.x !== rest.rotation.x ||
+      live.rotation.y !== rest.rotation.y ||
+      live.rotation.z !== rest.rotation.z ||
+      live.rotation.w !== rest.rotation.w;
+    return {
+      rotation: turning
+        ? AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(live.rotation, inverse),
+          )
+        : still,
+      pivot: turning ? rest.position : zero,
+      shift: AutoMovieEngineVector3.subtract(live.position, rest.position),
+    };
+  };
 }
+
+/**
+ * Whether a contact rides an articulation other than the driven one that the
+ * prop's live state can move: a leader up the chain the contact rides other
+ * than the driven degree's own, as `operateDrive.part` reads those each second.
+ * A prop whose context tracks no state has none.
+ */
+function ridden(
+  reader: IAutoMovieMotionHumanPropReader,
+  site: string,
+  articulation: string,
+): boolean {
+  if (reader.state === undefined) return false;
+  const byId: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
+    (reader.prop.affordances ?? []).map(
+      (a: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [a.id, a],
+    ),
+  );
+  const degree: string =
+    AutoMovieEngineAffordanceArticulation.leader(byId, articulation) ??
+    articulation;
+  const seen: Set<string> = new Set();
+  let link: IAutoMovieAffordance | undefined = byId.get(site);
+  while (link !== undefined && !seen.has(link.id)) {
+    seen.add(link.id);
+    const leader: string | null = AutoMovieEngineAffordanceArticulation.leader(
+      byId,
+      link.id,
+    );
+    if (leader !== null && leader !== degree) return true;
+    link = link.rides === undefined ? undefined : byId.get(link.rides);
+  }
+  return false;
+}
+
+/**
+ * A rigid frame along a progress from 0 to 1, prepared on knots and read by
+ * interpolation. The ends are always knots; an interval is halved only where
+ * the frame interpolated at its middle misses the exact one by more than
+ * `KNOT_PLACE` or `KNOT_TURN`, the error-bounded refinement of AutoKnots
+ * (Vitenti et al. 2024), to at most `KNOT_DEPTH` halvings. A read lerps the
+ * position and slerps the rotation between the knots around its progress, as
+ * Godot reads a baked transform track (`scene/animation/animation_mixer.cpp`,
+ * 7c97c29). A straight drive's contact needs two knots.
+ */
+function knotted(
+  exact: (progress: number) => IAutoMovieRigidTransform,
+): (progress: number) => IAutoMovieRigidTransform {
+  const shares: number[] = [];
+  const frames: IAutoMovieRigidTransform[] = [];
+  function between(
+    a: IAutoMovieRigidTransform,
+    b: IAutoMovieRigidTransform,
+    w: number,
+  ): IAutoMovieRigidTransform {
+    return {
+      position: AutoMovieEngineVector3.lerp(a.position, b.position, w),
+      rotation: AutoMovieEngineQuaternion.slerp(a.rotation, b.rotation, w),
+    };
+  }
+  function refine(
+    from: number,
+    start: IAutoMovieRigidTransform,
+    to: number,
+    end: IAutoMovieRigidTransform,
+    depth: number,
+  ): void {
+    const middle: number = (from + to) / 2;
+    const truth: IAutoMovieRigidTransform = exact(middle);
+    const guess: IAutoMovieRigidTransform = between(start, end, 0.5);
+    if (
+      depth < KNOT_DEPTH &&
+      (AutoMovieEngineVector3.distance(guess.position, truth.position) >
+        KNOT_PLACE ||
+        AutoMovieEngineQuaternion.angle(guess.rotation, truth.rotation) >
+          KNOT_TURN)
+    ) {
+      refine(from, start, middle, truth, depth + 1);
+      refine(middle, truth, to, end, depth + 1);
+      return;
+    }
+    shares.push(from);
+    frames.push(start);
+  }
+  const last: IAutoMovieRigidTransform = exact(1);
+  refine(0, exact(0), 1, last, 0);
+  shares.push(1);
+  frames.push(last);
+  return (progress: number): IAutoMovieRigidTransform => {
+    let low: number = 0;
+    let high: number = shares.length - 1;
+    while (high - low > 1) {
+      const middle: number = (low + high) >> 1;
+      if (shares[middle]! <= progress) low = middle;
+      else high = middle;
+    }
+    return between(
+      frames[low]!,
+      frames[high]!,
+      (progress - shares[low]!) / (shares[high]! - shares[low]!),
+    );
+  };
+}
+
+/** The largest move of a held prop that leaves it still, metres. */
+const STILL_PLACE: number = 1e-9;
+
+/** The largest turn of a held prop that leaves it still, degrees. */
+const STILL_TURN: number = 1e-7;
+
+/** The most a prepared contact frame strays in place between knots, metres. */
+const KNOT_PLACE: number = 1e-6;
+
+/** The most a prepared contact frame strays in turn between knots, degrees. */
+const KNOT_TURN: number = 1e-4;
+
+/** The most halvings of a prepared frame's progress: 1024 intervals. */
+const KNOT_DEPTH: number = 10;
 
 /**
  * The mechanism's rigid motion at a travel, in the world: a press pushes in
@@ -1969,22 +2206,14 @@ function moved(
   site: IAutoMovieRigidTransform,
   driven: IDriven | undefined,
   at: number,
-  along: ((value: number) => IAutoMovieVector3) | undefined,
-): (value: number) => IMotion {
+  along: ((value: number, seconds: number) => IMotion) | undefined,
+): (value: number, seconds: number) => IMotion {
+  if (along !== undefined) return along;
   const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   function axis(local: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(site.rotation, local);
   }
-  if (
-    along !== undefined &&
-    (mechanism.type === "press" || mechanism.type === "slide")
-  )
-    return (value: number): IMotion => ({
-      rotation: still,
-      pivot: zero,
-      shift: along(value),
-    });
   switch (mechanism.type) {
     case "press": {
       const down: IAutoMovieVector3 = axis({ x: 0, y: -1, z: 0 });

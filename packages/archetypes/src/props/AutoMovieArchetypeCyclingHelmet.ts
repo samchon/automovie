@@ -7,9 +7,9 @@ export namespace AutoMovieArchetypeCyclingHelmet {
   /**
    * Build a cycling helmet with its rim at model Y zero and front along `+Z`.
    *
-   * The `hold` faces up at the right rim (`-X`), with its grasp span read from
-   * shell geometry. The `wear` socket faces down from the inside crown, 0.02
-   * metres below the shell top.
+   * The `hold` faces outward from the lower shell at the right rim (`-X`). Its
+   * grasp span crosses the wall along that surface's normal. The `wear` socket
+   * faces down from the inside crown, 0.02 metres below the shell top.
    *
    * @param params Optional ID and shell width, depth, height or mass admitted
    *   by the bands. The default ID is `wearable`.

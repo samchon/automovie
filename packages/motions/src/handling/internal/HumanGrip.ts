@@ -489,11 +489,15 @@ export namespace HumanGrip {
  * first meets the face's plane. The far face is the one farther from the
  * wrist. The region is a hand's length thick and reaches a hand's length past
  * the slab's other faces, since no digit reaches farther from the wrist.
+ * A slab is a plate: thin across one axis alone. A box no broader than a
+ * phalanx across a second axis too (a die, a stick) has no back for the digits
+ * to stay on; they pinch or wrap it across its sides, so it gets no stop.
  * Parameter colliders: The object's colliders in the rest hand's frame.
  * Parameter wrist: The rest hand's wrist joint, same frame.
  * Parameter radius: The thickest closing phalanx's radius, metres.
  * Parameter hand: The hand's length, metres.
- * Returns: One stop per box thinner than the phalanx's diameter.
+ * Returns: One stop per box thinner than the phalanx's diameter across exactly
+ * one axis.
  */
 function farFaces(
   colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
@@ -526,7 +530,10 @@ function farFaces(
           : half.y <= half.z
             ? "y"
             : "z";
-      if (half[thin] >= radius) return [];
+      const across: number = (["x", "y", "z"] as const).filter(
+        (axis: FarFacesAxis): boolean => half[axis] < radius,
+      ).length;
+      if (across !== 1) return [];
       const unit: IAutoMovieVector3 = {
         x: thin === "x" ? 1 : 0,
         y: thin === "y" ? 1 : 0,

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -19,6 +22,7 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 
 /*
  * Brace a fixed garment's rim with the index finger while the opposite thumb
@@ -225,10 +229,16 @@ function admitGarment(
   const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     opening.frame.rotation,
   );
+  const projected: IAutoMovieMotionHumanPropReader["prop"]["articulateSite"] =
+    AutoMovieMotionHumanObject.articulateSite(model);
   function posed(travel: number, id: string): IAutoMovieAffordance {
-    return site(
-      model.articulate!({ ...state, [slider!.id]: travel }).affordances ?? [],
-      id,
+    const travels: Readonly<Record<string, number>> = {
+      ...state,
+      [slider!.id]: travel,
+    };
+    return (
+      projected?.(id, travels) ??
+      site(model.articulate!(travels).affordances ?? [], id)
     );
   }
   function local(point: IAutoMovieVector3): IAutoMovieVector3 {
@@ -237,7 +247,9 @@ function admitGarment(
       AutoMovieEngineVector3.subtract(point, opening.frame.translation),
     );
   }
-  const start: IAutoMovieVector3 = local(posed(base, center.id).frame.translation);
+  const start: IAutoMovieVector3 = local(
+    posed(base, center.id).frame.translation,
+  );
   const end: IAutoMovieVector3 = local(
     posed(base + p.travel, center.id).frame.translation,
   );
@@ -273,7 +285,10 @@ function admitGarment(
   // The thumb's site lies on the button's trailing face, within its sphere,
   // and faces back along the travel toward the approaching hand.
   const face: IAutoMovieAffordance = posed(base, push.id);
-  const advance: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(end, start);
+  const advance: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    end,
+    start,
+  );
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     local(face.frame.translation),
     start,

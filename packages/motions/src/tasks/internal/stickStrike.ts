@@ -11,6 +11,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
@@ -84,17 +85,23 @@ export function stickStrike(
     entity: struck.subject,
     site: struck.site,
   };
-  // The surface's contact frame faces straight up (`struckSurface`), so its
-  // +Y is the stroke's height above it.
+  // `struckSurface` admits a fixed upright frame. Bind the shared raised point
+  // for the travel measure, the throw and the rebound.
   const height: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: HEIGHT });
   const raised: IAutoMovieMotionFrameTarget = {
-    type: "offset",
-    of: surface,
-    transform: {
-      position: { x: 0, y: height.value, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
+    type: "world",
+    transform: AutoMovieMotionHumanFrame.at(context, {
+      target: {
+        type: "offset",
+        of: surface,
+        transform: {
+          position: { x: 0, y: height.value, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      seconds: 0,
+    }),
   };
   const travel: number = AutoMovieMotionHumanReach.measure(context, {
     limb: hand === "left" ? "leftArm" : "rightArm",
@@ -132,7 +139,11 @@ export function stickStrike(
         phases,
         side: hand,
         stages: [
-          { type: "goal", goal: { effector: face, target: raised }, at: "ready" },
+          {
+            type: "goal",
+            goal: { effector: face, target: raised },
+            at: "ready",
+          },
           {
             type: "goal",
             goal: { effector: face, target: surface },

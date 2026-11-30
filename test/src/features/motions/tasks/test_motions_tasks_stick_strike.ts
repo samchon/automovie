@@ -37,12 +37,13 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * 1. The plan names `ready`, `contact1` and `recover` in that order, with
  *    `contact1` decisive.
  * 2. At `contact1` the face lies on the head within 10 mm.
- * 3. At `ready` and at `recover` the face stands above the head (its height
- *    over the head's plane more than 0.1 m) and over it (within 10 mm across
- *    the head's plane), so the stroke falls straight onto the head.
+ * 3. At `ready` and at `recover` the face stands above the head (its height over
+ *    the head's plane more than 0.1 m) and over it (within 10 mm across the
+ *    head's plane), so the stroke falls straight onto the head.
  * 4. The hand keeps the stick and the act wields it with its `face` as the tip.
  * 5. The same plan twice gives the same samples.
- * 6. An empty stick refuses on `stick`; a drum tilted 10 degrees refuses on
+ * 6. An empty stick refuses on `stick`; a stick the hand does not hold refuses its
+ *    held effector on `goal.effector.prop`; a drum tilted 10 degrees refuses on
  *    `drum`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the stroke's instants, where the face is at each and the stroke's refusals.
@@ -98,7 +99,11 @@ export async function test_motions_tasks_stick_strike(): Promise<void> {
     "keeps the stick",
     (plan.holds ?? []).some((h) => h.prop === "stick" && h.side === "right"),
   );
-  TestValidator.equals("wields the stick by its face", plan.wields?.tip, "face");
+  TestValidator.equals(
+    "wields the stick by its face",
+    plan.wields?.tip,
+    "face",
+  );
 
   const again: IAutoMovieMotionHumanActionPlan = sideDrumStrike.plan(context);
   const samples = (p: IAutoMovieMotionHumanActionPlan): string =>
@@ -115,6 +120,17 @@ export async function test_motions_tasks_stick_strike(): Promise<void> {
       ),
     ),
     "stick",
+  );
+  TestValidator.equals(
+    "an unheld stick refuses the held effector",
+    refusal(() =>
+      sideDrumStrike.plan(
+        motionActionContext(body, context.params, {
+          props: [stick(), drum(level)],
+        }),
+      ),
+    ),
+    "goal.effector.prop",
   );
   TestValidator.equals(
     "tilted drum refuses",
@@ -177,8 +193,16 @@ function face(
   offset: IAutoMovieRigidTransform,
   seconds: number,
 ): IAutoMovieVector3 {
-  const bones = poseBones(body, resolveHumanPosture(body, plan.posture(seconds)));
-  const grip: IAutoMovieVector3 = HumanHand.frame(body, bones, "right", "grip").point;
+  const bones = poseBones(
+    body,
+    resolveHumanPosture(body, plan.posture(seconds)),
+  );
+  const grip: IAutoMovieVector3 = HumanHand.frame(
+    body,
+    bones,
+    "right",
+    "grip",
+  ).point;
   const hand: IAutoMovieQuaternion = bones.get("rightHand")!.worldRotation;
   const position: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     grip,

@@ -3,6 +3,7 @@ import {
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieColor,
@@ -145,24 +146,36 @@ export function test_archetype_cycling_helmet_shell(): void {
     const wear: ReturnType<typeof model.affordance> = model.affordance("wear");
     const marker: IAutoMovieVector3 = hold.frame.translation;
     const aperture: number = hold.aperture ?? Number.NaN;
-    const bottom: number = marker.y - aperture / 2;
-    const top: number = marker.y + aperture / 2;
+    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      hold.frame.rotation,
+      UP,
+    );
+    function chord(offset: number): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.addScaled(marker, normal, offset);
+    }
     TestValidator.predicate(
       label + " publishes the actual right-rim grip and downward wear socket",
       hold.kind === "handle" &&
         hold.grip === "power" &&
         aperture > 0 &&
         aperture < height &&
-        nclose(marker.x, -width / 2 + 0.01) &&
+        marker.x < 0 &&
         nclose(marker.z, 0) &&
-        nclose(bottom, 0) &&
-        nclose(separation(shapes, { ...marker, y: bottom }), 0) &&
-        nclose(separation(shapes, { ...marker, y: top }), 0) &&
-        separation(shapes, { ...marker, y: bottom - 0.001 }) > 0 &&
-        separation(shapes, { ...marker, y: top + 0.001 }) > 0 &&
+        normal.x < 0 &&
+        normal.y > 0 &&
+        nclose(normal.z, 0) &&
+        nclose(separation(shapes, marker), 0) &&
+        nclose(separation(shapes, chord(-aperture / 2)), 0) &&
+        nclose(separation(shapes, chord(aperture / 2)), 0) &&
+        separation(shapes, chord(-aperture / 2 - 0.001)) > 0 &&
+        separation(shapes, chord(aperture / 2 + 0.001)) > 0 &&
         vclose(
-          AutoMovieEngineQuaternion.rotateVector(hold.frame.rotation, UP),
-          UP,
+          AutoMovieEngineQuaternion.rotateVector(hold.frame.rotation, {
+            x: 1,
+            y: 0,
+            z: 0,
+          }),
+          { x: 0, y: 0, z: 1 },
         ) &&
         wear.kind === "socket" &&
         vclose(wear.frame.translation, { x: 0, y: roof, z: 0 }) &&

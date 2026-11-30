@@ -602,6 +602,15 @@ function plan(
   if (preparedDigits === undefined) return coursed;
   const fit = preparedDigits;
   const handBone: AutoMovieHumanoidBone = `${side}Hand`;
+  const wristDemand: ReadonlySet<AutoMovieHumanoidBone> = new Set([handBone]);
+  const handDemand: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+    handBone,
+    ...(["Thumb", "Index", "Middle", "Ring", "Little"] as const).flatMap(
+      (digit) => HumanGrip.bones(side, digit),
+    ),
+  ]);
+  const readWrist = poseBones.prepare(body, wristDemand);
+  const readHand = poseBones.prepare(body, handDemand);
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     seconds,
     channels,
@@ -640,11 +649,19 @@ function plan(
     prepare: () => {
       coursed.prepare?.();
       digitCourse = undefined;
-      function world(share: number) {
-        return poseBones(
+      // The fit samples the admitted wrist and the sweep measures its digits.
+      // Resolve those observations through the body's bound readers.
+      function world(share: number, wristOnly = false) {
+        const demand = wristOnly ? wristDemand : handDemand;
+        const at = resolveHumanPosture.seeded(
           body,
-          resolveHumanPosture(body, posture(share * reach)),
-        );
+          posture(share * reach),
+          undefined,
+          undefined,
+          undefined,
+          demand,
+        ).pose;
+        return (wristOnly ? readWrist : readHand)(at);
       }
       const cache = new Map<number, IAutoMovieMotionHumanHand.IWrist>();
       const frames = fit.course({
@@ -655,7 +672,7 @@ function plan(
         wrist: (share) => {
           const old = cache.get(share);
           if (old !== undefined) return old;
-          const hand = world(share).get(handBone)!;
+          const hand = world(share, true).get(handBone)!;
           const at = {
             point: hand.worldPosition,
             rotation: hand.worldRotation,

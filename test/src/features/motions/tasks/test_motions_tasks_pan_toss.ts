@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPanToss,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -16,6 +17,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanCustody } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanDefaults } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanDefaults";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
@@ -27,16 +30,18 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * A pan toss pushes the held pan forward, flicks its far lip up and pulls it
  * back level to catch, the pan riding the hand that holds its handle.
  *
- * On an m-average performer holding a pan in the right hand, the pan's frame
- * read as the hand's displayed grip frame times the hold's offset:
+ * On an m-average performer holding a pan in the right hand, the relaxed upper
+ * arm hanging and the elbow flexed by the `carry.elbow` default so the pan is
+ * ahead of the body, the pan's frame read as the hand's displayed grip frame
+ * times the hold's offset:
  *
- * 1. The plan names `shake`, `push1`, `flick1`, `catch1`, `push2`, `flick2`
- *    and `catch2` in order for two tosses.
- * 2. At `flick1` the pan stands 0.15 m ahead of where it was held, within
- *    10 mm, and level within 3 degrees.
- * 3. At `catch1` it is turned 25 degrees about the performer's left-right
- *    axis, far edge up, within 3 degrees, and stands 0.07 m ahead and 0.04 m
- *    up of where it was held, within 10 mm.
+ * 1. The plan names `shake`, `push1`, `flick1`, `catch1`, `push2`, `flick2` and
+ *    `catch2` in order for two tosses.
+ * 2. At `flick1` the pan stands 0.15 m ahead of where it was held, within 10 mm,
+ *    and level within 3 degrees.
+ * 3. At `catch1` it is turned 25 degrees about the performer's left-right axis,
+ *    far edge up, within 3 degrees, and stands 0.07 m ahead and 0.04 m up of
+ *    where it was held, within 10 mm.
  * 4. At the end it is back where it was held, within 10 mm and 3 degrees.
  * 5. The hand keeps the pan through the action and after it.
  *
@@ -54,7 +59,12 @@ export async function test_motions_tasks_pan_toss(): Promise<void> {
     motionActionContext(
       body,
       { prop: "pan", tosses: 2 },
-      { props: [pan()], holds: { right: "pan" }, carried: { right: carried } },
+      {
+        posture: carrying(body),
+        props: [pan()],
+        holds: { right: "pan" },
+        carried: { right: carried },
+      },
     );
   const offset: IAutoMovieRigidTransform = AutoMovieMotionHumanCustody.held(
     context,
@@ -63,9 +73,20 @@ export async function test_motions_tasks_pan_toss(): Promise<void> {
   const plan: IAutoMovieMotionHumanActionPlan = panToss.plan(context);
   const names: string[] = plan.events
     .filter((e: IAutoMovieMotionEvent): boolean =>
-      ["shake", "push1", "flick1", "catch1", "push2", "flick2", "catch2"].includes(e.name),
+      [
+        "shake",
+        "push1",
+        "flick1",
+        "catch1",
+        "push2",
+        "flick2",
+        "catch2",
+      ].includes(e.name),
     )
-    .sort((a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number => a.share - b.share)
+    .sort(
+      (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
+        a.share - b.share,
+    )
     .map((e: IAutoMovieMotionEvent): string => e.name);
   TestValidator.equals("instants in order", names, [
     "shake",
@@ -79,13 +100,23 @@ export async function test_motions_tasks_pan_toss(): Promise<void> {
 
   const rest: IAutoMovieRigidTransform = shown(body, plan, offset, 0);
   const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-  const pushed: IAutoMovieRigidTransform = shown(body, plan, offset, instant(plan, "flick1"));
+  const pushed: IAutoMovieRigidTransform = shown(
+    body,
+    plan,
+    offset,
+    instant(plan, "flick1"),
+  );
   TestValidator.predicate(
     "pushed ahead",
     distance(pushed.position, shift(rest.position, yaw, 0, 0.15)) < 0.01 &&
       angle(pushed.rotation, rest.rotation) < 3,
   );
-  const flicked: IAutoMovieRigidTransform = shown(body, plan, offset, instant(plan, "catch1"));
+  const flicked: IAutoMovieRigidTransform = shown(
+    body,
+    plan,
+    offset,
+    instant(plan, "catch1"),
+  );
   TestValidator.predicate(
     "far lip up",
     angle(
@@ -97,7 +128,12 @@ export async function test_motions_tasks_pan_toss(): Promise<void> {
     ) < 3 &&
       distance(flicked.position, shift(rest.position, yaw, 0.04, 0.07)) < 0.01,
   );
-  const back: IAutoMovieRigidTransform = shown(body, plan, offset, plan.duration);
+  const back: IAutoMovieRigidTransform = shown(
+    body,
+    plan,
+    offset,
+    plan.duration,
+  );
   TestValidator.predicate(
     "back level",
     distance(back.position, rest.position) < 0.01 &&
@@ -110,6 +146,22 @@ export async function test_motions_tasks_pan_toss(): Promise<void> {
 }
 
 /*
+ * Standing with the right arm carrying: the relaxed upper arm hanging clear of
+ * the trunk, the elbow flexed by the `carry.elbow` default and the forearm
+ * ahead, so the pan rides ahead of the body as a cook holds it over the hob.
+ */
+function carrying(
+  body: IAutoMovieMotionHumanBody,
+): IAutoMovieMotionHumanPosture {
+  const arms = stand.relaxed(body);
+  const elbow = AutoMovieMotionHumanDefaults.ENTRIES["carry.elbow"].value;
+  return stand.stance(body, { x: 0, y: 0, z: 0 }, 0, {
+    ...arms,
+    rightLowerArm: [typeof elbow === "number" ? elbow : 0, 0, 0],
+  });
+}
+
+/*
  * The pan's displayed frame: the hand's grip frame on the resolved posture
  * times the stored offset.
  */
@@ -119,8 +171,16 @@ function shown(
   offset: IAutoMovieRigidTransform,
   seconds: number,
 ): IAutoMovieRigidTransform {
-  const bones = poseBones(body, resolveHumanPosture(body, plan.posture(seconds)));
-  const grip: IAutoMovieVector3 = HumanHand.frame(body, bones, "right", "grip").point;
+  const bones = poseBones(
+    body,
+    resolveHumanPosture(body, plan.posture(seconds)),
+  );
+  const grip: IAutoMovieVector3 = HumanHand.frame(
+    body,
+    bones,
+    "right",
+    "grip",
+  ).point;
   const hand: IAutoMovieQuaternion = bones.get("rightHand")!.worldRotation;
   return {
     position: AutoMovieEngineVector3.add(

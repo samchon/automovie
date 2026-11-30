@@ -17,12 +17,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
 import { putDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanGrasp } from "./HumanGrasp";
+import { HumanGraspSearch } from "./HumanGraspSearch";
 import { pickUpPosture } from "./pickUpPosture";
 import { putDown } from "./putDown";
 
@@ -34,7 +34,7 @@ import { putDown } from "./putDown";
  * (`AutoMovieMotionHumanArmReach.attitude`); a placement on the performer's
  * bone or another prop's socket is laid on that frame; a free placement keeps
  * an authored heading, or rests at whichever heading the arm can lay it down at
- * exactly (`HumanGrasp.reachable` over `putDown.HEADINGS`).
+ * exactly (`HumanGraspSearch` over `putDown.HEADINGS`).
  * Parameter context: The put down's context.
  * Parameter side: The holding hand.
  * Parameter body: The performer's body.
@@ -199,23 +199,21 @@ export function putDownWrist(
             };
           })()
         : context.params.yaw === undefined
-          ? HumanGrasp.reachable(
-              body,
-              held,
-              side,
-              bend,
-              (turn: number): IAutoMovieMotionHumanHand.IWrist =>
-                holding(heading(prop.rotation) + turn),
-              undefined,
-              undefined,
-              // The heading is free the whole way round, so every one is
-              // the arm's to choose from, nearest the prop's own first.
-              putDown.HEADINGS,
-              undefined,
-              // A turn that puts the wrist beyond the arm, which the reach
-              // below refuses, is tried only when every turn does.
-              pickUpPosture.reaches(context, side),
-            ).wrist
+          ? ((): IAutoMovieMotionHumanHand.IWrist => {
+              const carriedHeading: number = heading(prop.rotation);
+              // Each heading changes only the wrist goal. The search can
+              // bind the fixed posture and observe only the working arm.
+              return HumanGraspSearch(body, held, side, bend, true)(
+                (turn: number) => holding(carriedHeading + turn),
+                [0],
+                undefined,
+                // Every heading is available, nearest the prop's own first.
+                putDown.HEADINGS,
+                undefined,
+                // A turn outside the arm is tried only if every turn is.
+                pickUpPosture.reaches(context, side),
+              ).wrist;
+            })()
           : holding(context.params.yaw);
   return { hand, offset, bend, on, onto, attitude, chosen };
 }

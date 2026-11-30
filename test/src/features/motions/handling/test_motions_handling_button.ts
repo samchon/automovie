@@ -132,6 +132,24 @@ export async function test_motions_handling_button(): Promise<void> {
     }
   }
 
+  const prop = garment(1);
+  const narrow: IAutoMovieMotionHumanProp = {
+    ...prop,
+    affordances: prop.affordances!.map((site) =>
+      site.id === motion.opening ? { ...site, width: 2 * motion.radius } : site,
+    ),
+  };
+  assert.throws(
+    () => button.plan(motionActionContext(body, motion, { props: [narrow] })),
+    (error: unknown): boolean =>
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === "affordance" &&
+      error.axis === "garment" &&
+      error.value === motion.garment &&
+      error.reason.includes("does not clear both faces"),
+    "the button needs clearance beyond its diameter",
+  );
+
   const invalid = [0, -0];
   for (const field of ["travel", "radius", "thickness", "duration"] as const)
     for (const value of field === "travel"
@@ -156,7 +174,7 @@ export async function test_motions_handling_button(): Promise<void> {
       );
 }
 
-/** One straight slider crossing the panel in the requested direction. */
+/** One straight slider, with a contact reader on the forward stroke. */
 function garment(direction: 1 | -1): IAutoMovieMotionHumanProp {
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const center: IAutoMovieVector3 = { x: 0, y: 0.03, z: -direction * 0.025 };
@@ -183,6 +201,21 @@ function garment(direction: 1 | -1): IAutoMovieMotionHumanProp {
       parts: ["button"],
     }),
   ];
+  function posed(
+    site: IAutoMovieAffordance,
+    travel: number,
+  ): IAutoMovieAffordance {
+    return {
+      ...site,
+      frame: {
+        ...site.frame,
+        translation: {
+          ...site.frame.translation,
+          z: site.frame.translation.z + travel,
+        },
+      },
+    };
+  }
   return {
     subject: "garment",
     fixed: true,
@@ -196,20 +229,24 @@ function garment(direction: 1 | -1): IAutoMovieMotionHumanProp {
       return {
         affordances: [
           ...fixed,
-          ...moving.map(
-            (site): IAutoMovieAffordance => ({
-              ...site,
-              frame: {
-                ...site.frame,
-                translation: {
-                  ...site.frame.translation,
-                  z: site.frame.translation.z + (state.slider ?? 0),
-                },
-              },
-            }),
-          ),
+          ...moving.map((site) => posed(site, state.slider ?? 0)),
         ],
       };
     },
+    ...(direction === 1
+      ? {
+          articulateSite(
+            id: string,
+            state: Readonly<Record<string, number>>,
+          ): IAutoMovieAffordance | undefined {
+            const site: IAutoMovieAffordance | undefined = moving.find(
+              (part) => part.id === id,
+            );
+            return site === undefined
+              ? undefined
+              : posed(site, state.slider ?? 0);
+          },
+        }
+      : {}),
   };
 }

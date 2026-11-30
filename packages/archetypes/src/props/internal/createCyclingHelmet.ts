@@ -87,18 +87,20 @@ export function createCyclingHelmet(
     }
   }
 
-  // The right rim marker's vertical chord ends where the first exterior slope
-  // reaches its inset. Centering the grip on the chord gives the hand the
-  // local opening it spans even though the shell has several wall pieces.
-  const aperture: number =
-    (LOWER_RISE * d.height * RIM_INSET) / ((1 - LOWER_SCALE) * halfWidth);
+  // At the right rim the outer panel runs inward as it rises. Center the
+  // grip between the wall faces, with its approach on the panel normal
+  // and its wrapped line on the rim tangent.
+  const slope: number =
+    ((1 - LOWER_SCALE) * halfWidth) / (LOWER_RISE * d.height);
+  const rise: number = RIM_INSET / (2 * slope);
+  const aperture: number = wall / Math.hypot(1, slope);
   builder.affordance({
     id: "hold",
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      { x: -halfWidth + RIM_INSET, y: aperture / 2, z: 0 },
-      { x: 0, y: 1, z: 0 },
+      { x: -halfWidth + slope * rise + wall / 2, y: rise, z: 0 },
+      { x: -1, y: slope, z: 0 },
       { x: 0, y: 0, z: 1 },
     ),
     extent: null,

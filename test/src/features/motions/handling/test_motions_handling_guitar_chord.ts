@@ -30,11 +30,11 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios:
  *
- * 1. Stop at 0.4 s, sweep 0.75 to 1.5 s, release 1.75 s of 2 s, down: the
- *    events fall at those times, with `string3` crossed at 1 s and `string2` at
- *    1.25 s, and `string3` is decisive; up reverses the crossings.
- * 2. At the first crossing the right index tip is over the first string's
- *    pluck, and the left index and middle tips are on their stops.
+ * 1. Stop at 0.4 s, sweep 0.75 to 1.5 s, release 1.75 s of 2 s, down: the events
+ *    fall at those times, with `string3` crossed at 1 s and `string2` at 1.25
+ *    s, and `string3` is decisive; up reverses the crossings.
+ * 2. At the first crossing the right index tip is over the first string's pluck,
+ *    and the left index and middle tips are on their stops.
  * 3. The same chord planned twice samples identically.
  * 4. A sweep before the stop is refused on `stopAt`, a sweep one ulp wide on
  *    `sweepStartAt`, a sideways sweep on `direction`, a held hand on `hands`
@@ -76,8 +76,15 @@ export async function test_motions_handling_guitar_chord(): Promise<void> {
       nclose(at(plan, "sweepEnd"), 1.5, 1e-9) &&
       nclose(at(plan, "release"), 1.75, 1e-9),
   );
-  TestValidator.equals("the first crossing is decisive", plan.contact, "string3");
-  const up = guitarChord.plan({ ...context, params: { ...chord, direction: "up" } });
+  TestValidator.equals(
+    "the first crossing is decisive",
+    plan.contact,
+    "string3",
+  );
+  const up = guitarChord.plan({
+    ...context,
+    params: { ...chord, direction: "up" },
+  });
   TestValidator.predicate(
     "an upstroke crosses string2 first",
     nclose(at(up, "string2"), 1, 1e-9) && nclose(at(up, "string3"), 1.25, 1e-9),
@@ -92,25 +99,58 @@ export async function test_motions_handling_guitar_chord(): Promise<void> {
   const played = poseBones(body, resolveHumanPosture(body, plan.posture(1)));
   const tip = (
     region: "indexTipRight" | "indexTipLeft" | "middleTipLeft",
+    bones: ReturnType<typeof poseBones> = played,
   ): IAutoMovieVector3 => {
     const surface = body.surfaces.regions[region];
     return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
       surface,
-      played.get(surface.bone)!,
+      bones.get(surface.bone)!,
     ).point;
   };
   // 5 mm: the arm planner's contact tolerance on the wrist goal plus the
   // tip's offset, and the 2 mm the fretted strings are pressed down.
   TestValidator.predicate(
     "the right index crosses string3 over the soundboard",
-    vclose(tip("indexTipRight"), AutoMovieEngineVector3.add(origin, index.pluck), 0.005),
+    vclose(
+      tip("indexTipRight"),
+      AutoMovieEngineVector3.add(origin, index.pluck),
+      0.005,
+    ),
   );
   const gapOf = (a: IAutoMovieVector3, b: IAutoMovieVector3): string =>
-    (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) * 1000).toFixed(1);
+    (
+      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) *
+      1000
+    ).toFixed(1);
   TestValidator.predicate(
     `the left index and middle fret their strings ${gapOf(tip("indexTipLeft"), AutoMovieEngineVector3.add(origin, index.stop))} ${gapOf(tip("middleTipLeft"), AutoMovieEngineVector3.add(origin, middle.stop))} ${JSON.stringify(tip("middleTipLeft"))} ${JSON.stringify(AutoMovieEngineVector3.add(origin, middle.stop))}`,
-    vclose(tip("indexTipLeft"), AutoMovieEngineVector3.add(origin, index.stop), 0.005) &&
-      vclose(tip("middleTipLeft"), AutoMovieEngineVector3.add(origin, middle.stop), 0.005),
+    vclose(
+      tip("indexTipLeft"),
+      AutoMovieEngineVector3.add(origin, index.stop),
+      0.005,
+    ) &&
+      vclose(
+        tip("middleTipLeft"),
+        AutoMovieEngineVector3.add(origin, middle.stop),
+        0.005,
+      ),
+  );
+  const second = poseBones(
+    body,
+    resolveHumanPosture(body, plan.posture(at(plan, "string2"))),
+  );
+  TestValidator.predicate(
+    "the chord remains fretted at the second crossing",
+    vclose(
+      tip("indexTipLeft", second),
+      AutoMovieEngineVector3.add(origin, index.stop),
+      0.005,
+    ) &&
+      vclose(
+        tip("middleTipLeft", second),
+        AutoMovieEngineVector3.add(origin, middle.stop),
+        0.005,
+      ),
   );
 
   // 3. Determinism.
@@ -130,7 +170,9 @@ export async function test_motions_handling_guitar_chord(): Promise<void> {
       guitarChord.plan(staged);
       return undefined;
     } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal ? error.axis : undefined;
+      return error instanceof AutoMovieMotionHumanRefusal
+        ? error.axis
+        : undefined;
     }
   };
   const loose: IAutoMovieMotionHumanProp = { ...guitar, fixed: false };
@@ -146,7 +188,10 @@ export async function test_motions_handling_guitar_chord(): Promise<void> {
         ...context,
         params: { ...chord, direction: "sideways" as "down" },
       }),
-      refused({ ...context, entry: { ...context.entry, holds: { right: "pick" } } }),
+      refused({
+        ...context,
+        entry: { ...context.entry, holds: { right: "pick" } },
+      }),
       refused(motionActionContext(body, chord, { props: [loose] })),
     ],
     ["stopAt", "sweepStartAt", "direction", "hands", "prop"],

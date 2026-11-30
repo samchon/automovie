@@ -165,16 +165,20 @@ export function HumanGraspSearch(
     const fittedCandidates: ICandidate[] = [];
     const pending: IPlacement[] = [];
 
-    // The candidates the caller can take, or every one when it can take none.
-    // In the general query each goal is built immediately before its fit, so a
-    // goal callback that changes the posture it is fitted on is seen by that
-    // fit; admission therefore asks the goal separately.
+    // With a fixed posture and no later keys or requirements, the grasp floor
+    // is the final score. Admission can stop at the first valid candidate in
+    // score order. Other queries admit up front, and a general goal callback
+    // still builds the wrist immediately before fitting it.
+    const orderedAdmission =
+      fixedPosture && stroke === undefined && required === undefined
+        ? admits
+        : undefined;
     const pairs: [number, number][] = turns.flatMap(
       (turn: number): [number, number][] =>
         tilts.map((tilt: number): [number, number] => [turn, tilt]),
     );
     const taken: [number, number][] =
-      admits === undefined
+      admits === undefined || orderedAdmission !== undefined
         ? pairs
         : pairs.filter(([turn, tilt]: [number, number]): boolean =>
             admits(goal(turn, tilt)),
@@ -225,7 +229,25 @@ export function HumanGraspSearch(
       );
       yield* fittedCandidates;
     }
-    for (const { turn, tilt, wrist, grasp, preference, floor } of ordered()) {
+    function* firstAdmitted(
+      accepts: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean,
+    ): Generator<ICandidate> {
+      let fallback: ICandidate | undefined;
+      for (const candidate of ordered()) {
+        fallback ??= candidate;
+        if (accepts(candidate.wrist)) {
+          yield candidate;
+          return;
+        }
+      }
+      // The unrestricted best grasp is used when none passes admission.
+      if (fallback !== undefined) yield fallback;
+    }
+    const choices: Generator<ICandidate> =
+      orderedAdmission === undefined
+        ? ordered()
+        : firstAdmitted(orderedAdmission);
+    for (const { turn, tilt, wrist, grasp, preference, floor } of choices) {
       if (held && floor >= least) break;
       const reference: IAutoMovieHumanLimbReference = HumanLimbFit.reference(
         grasp.pose,

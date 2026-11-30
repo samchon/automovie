@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
   AutoMovieEngineKinematicsChains,
   AutoMovieEngineMath,
   AutoMovieEnginePhysics,
@@ -93,6 +94,7 @@ export function prepareSelectiveSetDownGrip(
   };
   const pinch: IPinch | undefined = opposedPads(body, side, selected, flat);
   if (pinch === undefined) return undefined;
+  const pinchedPose: IAutoMoviePose = pinch.pose;
   // While the pinch works alone, the idle ulnar fingers tuck out of its way, as
   // a precision grip keeps them (`HumanGrip.TUCKED`): each curls until it
   // meets the pinched item or its own range ends.
@@ -159,6 +161,13 @@ export function prepareSelectiveSetDownGrip(
       { normal: X, forward: Y },
       { normal: palm.normal, forward: radial },
     );
+  const ringBones: ReadonlySet<AutoMovieHumanoidBone> = new Set(
+    HumanGrip.bones(side, "Ring"),
+  );
+  const ringPose = poseBones.prepare(body, ringBones);
+  const ringPlacement = HumanColliderPlacement.preparePlaced(body, ringBones);
+  const ringThickness: number =
+    2 * capsule(body, rest, `${side}RingDistal`).radius;
   // The stored item's depth along the palm, a share from the palm's centre (0)
   // to the bases (1): the bases first, the distal palm the item is stored in
   // (Exner 1992), then toward the centre, coarse to fine nearest the bases
@@ -167,17 +176,23 @@ export function prepareSelectiveSetDownGrip(
   // thinner than another reaches the item only nearer the palm's centre.
   const storedAt = (
     depth: number,
+    acrossPalm: number,
   ): prepareSelectiveSetDownGrip.IGrip | undefined => {
     const stored: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
       palm.point,
       bases,
       depth,
     );
+    const pocket: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      stored,
+      radial,
+      acrossPalm,
+    );
     const withPalm: IAutoMovieRigidTransform | undefined = touchPalm(
       HumanPropFrame.compose(
         wrist,
         HumanPropFrame.parent(
-          { position: stored, rotation: retainedRotation },
+          { position: pocket, rotation: retainedRotation },
           retained.transform,
         ),
       ),
@@ -205,51 +220,38 @@ export function prepareSelectiveSetDownGrip(
       retained.halfExtents.x,
     );
     // The ring pad on the middle of the far face's half toward the thumb, its
-    // own side, lifted off the face by the least opening at which its distal
-    // phalanx clears the box: the pad's fit meets its point, but a distal
-    // phalanx it cannot lay square to the face dips into the box, so the opening
-    // is bisected, as the pinch's is, from the face to the phalanx's thickness
-    // off it, until the phalanx just touches.
-    const half: number = retained.halfExtents.y / 2;
-    const ulnar: readonly ["Ring", number][] = [["Ring", half]];
-    const seat: IAutoMovieRigidTransform = withPalm;
-    let held: IAutoMoviePose = pinch.pose;
-    for (const [digit, lateral] of ulnar) {
-      const distal: AutoMovieHumanoidBone = `${side}${digit}Distal`;
-      const before: IAutoMoviePose = held;
-      function laid(opening: number): IAutoMoviePose {
-        return HumanDigitFit.fitted(body, before, {
-          [`${side}${digit}`]: {
-            point: AutoMovieEngineVector3.addScaled(
-              AutoMovieEngineVector3.addScaled(face, across, lateral),
-              out,
-              opening,
-            ),
-            normal: out,
-            surface: "pad",
-            contact: true,
-          },
-        } satisfies Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>>);
-      }
-      function sunk(opening: number): boolean {
-        return HumanColliderPlacement(body, poseBones(body, laid(opening))).some(
-          (part: HumanColliderPlacement.IPlaced): boolean =>
-            part.bone === distal && gap(part, seat, retained) < 0,
-        );
-      }
-      const thickness: number = 2 * capsule(body, rest, distal).radius;
-      if (sunk(thickness)) return undefined;
-      held = laid(
-        sunk(0)
-          ? AutoMovieEngineMath.bracketedBisection(
-              sunk,
-              0,
-              thickness,
-              prepareSelectiveSetDownGrip.CONTACT / 2,
-            )
-          : 0,
+    // own side. Find the exterior of the ring's solid at that face. The
+    // nominal target can leave it short of the face, and an intermediate
+    // phalanx can meet the box before the distal one.
+    const spot: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      face,
+      across,
+      retained.halfExtents.y / 2,
+    );
+    function laid(opening: number): IAutoMoviePose {
+      return HumanDigitFit.fitted(body, pinchedPose, {
+        [`${side}Ring`]: {
+          point: AutoMovieEngineVector3.addScaled(spot, out, opening),
+          normal: out,
+          surface: "pad",
+          contact: true,
+        },
+      } satisfies Partial<
+        Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>
+      >);
+    }
+    function sunk(opening: number): boolean {
+      return ringPlacement(ringPose(laid(opening))).some(
+        (part: HumanColliderPlacement.IPlaced): boolean =>
+          gap(part, withPalm!, retained) < 0,
       );
     }
+    if (sunk(ringThickness)) return undefined;
+    const held: IAutoMoviePose = laid(
+      sunk(-ringThickness)
+        ? exterior(sunk, -ringThickness, ringThickness)
+        : -ringThickness,
+    );
     const closed: IAutoMovieCurlChainUntilContact.IResult =
       AutoMovieEngineKinematicsChains.curlChainUntilContact({
         skeleton: body.skeleton,
@@ -270,7 +272,11 @@ export function prepareSelectiveSetDownGrip(
         restFrames: AutoMovieEngineHumanoidRestFrame,
       });
     const measure: prepareSelectiveSetDownGrip.IMeasure =
-      prepareSelectiveSetDownGrip.measure(body, side, poseBones(body, closed.pose));
+      prepareSelectiveSetDownGrip.measure(
+        body,
+        side,
+        poseBones(body, closed.pose),
+      );
     if (
       !measure.selected(selected, pinch.frame) ||
       !measure.retained(retained, withPalm) ||
@@ -294,12 +300,22 @@ export function prepareSelectiveSetDownGrip(
         ),
       ),
     };
-
   };
   const grips: Map<number, prepareSelectiveSetDownGrip.IGrip | undefined> =
     new Map();
-  function gripAt(depth: number): prepareSelectiveSetDownGrip.IGrip | undefined {
-    if (!grips.has(depth)) grips.set(depth, storedAt(depth));
+  function gripAt(
+    depth: number,
+  ): prepareSelectiveSetDownGrip.IGrip | undefined {
+    if (!grips.has(depth)) {
+      // Prefer the centre line, then move across the palm up to the box's
+      // width. A candidate must still touch the palm and the ring pad.
+      let candidate: prepareSelectiveSetDownGrip.IGrip | undefined;
+      for (const share of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2]) {
+        candidate = storedAt(depth, share * retained.halfExtents.y);
+        if (candidate !== undefined) break;
+      }
+      grips.set(depth, candidate);
+    }
     return grips.get(depth);
   }
   const depth: IAutoMovieHumanLimbGoal.IAxis.IRange = {
@@ -467,29 +483,121 @@ function opposedPads(
       side,
       item: { type: "width", width },
     });
+  const first: IPinch | undefined = fitOpposed(
+    body,
+    side,
+    selected,
+    flat,
+    seed,
+  );
+  if (first !== undefined) return first;
+
+  // A tightly folded index can occlude the faces its distal pad reaches.
+  // Anchor the index at another legal bend and fit the thumb opposite it.
+  const [proximal, intermediate] = HumanGrip.bones(side, "Index");
+  const bends: [number, number][] = [];
+  for (const base of samples(proximal!))
+    for (const middle of samples(intermediate!)) bends.push([base, middle]);
+  const base: number = seed.joints[proximal!]?.[0] ?? 0;
+  const middle: number = seed.joints[intermediate!]?.[0] ?? 0;
+  bends.sort(
+    (a, b) =>
+      Math.hypot(a[0] - base, a[1] - middle) -
+      Math.hypot(b[0] - base, b[1] - middle),
+  );
+  for (const bend of bends) {
+    const fit: IPinch | undefined = fitOpposed(
+      body,
+      side,
+      selected,
+      flat,
+      seed,
+      bend,
+    );
+    if (fit !== undefined) return fit;
+  }
+  return undefined;
+
+  function samples(bone: AutoMovieHumanoidBone): number[] {
+    const joint = body.skeleton.bones.find((record) => record.bone === bone);
+    const flexion = AutoMovieEngineKinematics.getConstraint(
+      bone,
+      joint?.constraint ?? null,
+    )?.flexion;
+    if (flexion === undefined || flexion === null) return [];
+    // The coarse search initializes a fit. Admission uses the exact
+    // contact and collider checks for each candidate.
+    const step: number = 5;
+    const lower: number = Math.ceil(flexion.min / step);
+    const upper: number = Math.floor(flexion.max / step);
+    return Array.from(
+      { length: upper - lower + 1 },
+      (_, i) => (lower + i) * step,
+    );
+  }
+}
+
+function fitOpposed(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  selected: prepareSelectiveSetDownGrip.IBox,
+  flat: IAutoMoviePose,
+  seed: IAutoMovieMotionHumanHand.IPinched,
+  bend?: readonly [number, number],
+): IPinch | undefined {
+  const width: number = 2 * selected.halfExtents.x;
+  const indexBones: readonly AutoMovieHumanoidBone[] = HumanGrip.bones(
+    side,
+    "Index",
+  );
   const pinchBones: ReadonlySet<AutoMovieHumanoidBone> = new Set([
     ...HumanGrip.bones(side, "Thumb"),
-    ...HumanGrip.bones(side, "Index"),
+    ...indexBones,
   ]);
+  const digits: IAutoMovieJointPose[] = joints(seed.joints).filter(
+    (joint): boolean => pinchBones.has(joint.bone),
+  );
+  if (bend !== undefined) {
+    const flexions: readonly number[] = [
+      ...bend,
+      bend[1] * HumanDigitFit.COUPLING,
+    ];
+    for (const [i, bone] of indexBones.entries())
+      digits.find((joint) => joint.bone === bone)!.flexion = flexions[i]!;
+  }
   const start: IAutoMoviePose = {
     ...flat,
-    joints: merged(
-      flat.joints,
-      joints(seed.joints).filter((joint: IAutoMovieJointPose): boolean =>
-        pinchBones.has(joint.bone),
-      ),
-    ),
+    joints: merged(flat.joints, digits),
   };
+  const startBones = poseBones(body, start);
   const wrist: IAutoMovieRigidTransform = HumanPropFrame.bone(
-    poseBones(body, start).get(`${side}Hand`)!,
+    startBones.get(`${side}Hand`)!,
   );
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+  let axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(wrist.rotation, seed.axis),
   );
-  const centre: IAutoMovieVector3 = HumanPropFrame.compose(wrist, {
+  let centre: IAutoMovieVector3 = HumanPropFrame.compose(wrist, {
     position: seed.contact,
     rotation: AutoMovieEngineQuaternion.identity(),
   }).position;
+  if (bend !== undefined) {
+    const pad =
+      body.surfaces.regions[
+        side === "right" ? "indexPadRight" : "indexPadLeft"
+      ];
+    const bone: IAutoMovieRigidTransform = HumanPropFrame.bone(
+      startBones.get(pad.bone)!,
+    );
+    axis = AutoMovieEngineQuaternion.rotateVector(bone.rotation, pad.normal);
+    centre = AutoMovieEngineVector3.addScaled(
+      HumanPropFrame.compose(bone, {
+        position: pad.point,
+        rotation: AutoMovieEngineQuaternion.identity(),
+      }).position,
+      axis,
+      width / 2,
+    );
+  }
 
   // The pads asked `opening` beyond the box's half width on either side, each
   // facing against its face's outward normal, and the distance between the
@@ -504,7 +612,7 @@ function opposedPads(
         point: AutoMovieEngineVector3.addScaled(
           centre,
           normal,
-          width / 2 + opening,
+          width / 2 + opening * (bend === undefined ? 1 : 2),
         ),
         normal,
         surface: "pad",
@@ -513,7 +621,7 @@ function opposedPads(
     }
     const pose: IAutoMoviePose = HumanDigitFit.fitted(body, start, {
       [`${side}Thumb`]: on(1),
-      [`${side}Index`]: on(-1),
+      ...(bend === undefined ? { [`${side}Index`]: on(-1) } : {}),
     } satisfies Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>>);
     const posed: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
       poseBones(body, pose);
@@ -775,17 +883,31 @@ function touchPalm(
     };
   }
   let inside: number = -length;
-  let outside: number = length;
+  const outside: number = length;
   if (gap(palm, at(inside), shape) > 0) inside = 0;
   if (gap(palm, at(inside), shape) > 0 || gap(palm, at(outside), shape) <= 0)
     return undefined;
-  // Retain the first exterior pose. The exact palm solid sets the seat depth.
-  for (let i: number = 0; i < 32; ++i) {
+  return at(
+    exterior(
+      (distance) => gap(palm, at(distance), shape) <= 0,
+      inside,
+      outside,
+    ),
+  );
+}
+
+/* Retain the non-intersecting endpoint while bisecting a contact. */
+function exterior(
+  sunk: (opening: number) => boolean,
+  inside: number,
+  outside: number,
+): number {
+  for (let i: number = 0; i < 24; ++i) {
     const middle: number = (inside + outside) / 2;
-    if (gap(palm, at(middle), shape) <= 0) inside = middle;
+    if (sunk(middle)) inside = middle;
     else outside = middle;
   }
-  return at(outside);
+  return outside;
 }
 
 function gap(

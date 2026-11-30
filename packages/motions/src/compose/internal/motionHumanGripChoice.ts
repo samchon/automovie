@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -15,6 +16,7 @@ import { HumanGrasp } from "../../handling/internal/HumanGrasp";
 import { HumanGraspSearch } from "../../handling/internal/HumanGraspSearch";
 import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { AutoMovieMotionHumanContact } from "./AutoMovieMotionHumanContact";
@@ -26,7 +28,8 @@ import { AutoMovieMotionHumanGripCandidates } from "./AutoMovieMotionHumanGripCa
  * (`HumanGrasp.reachable`: the arm's fit error over the grasp and its keys,
  * the grasps ranked by reachability as Miller et al. 2003 rank a part's
  * symmetric grasps), each admitted only where its closure ends clear of the
- * part (Miller and Allen 2004).
+ * part (Miller and Allen 2004). The keys are the later fixed placements the
+ * prop rides to in the hand (`rides`) and any use's presentation.
  *
  * The grasps tried: without a use, the turns about the wrapped axis its
  * symmetry allows and, for a round part in a power grip, the tilts to the
@@ -51,7 +54,9 @@ export function motionHumanGripChoice(
   const grip: AutoMovieGripKind = props.grip ?? target.grip;
   const affordance: IAutoMovieAffordance | undefined = context
     .prop(props.prop)
-    .prop.affordances?.find((a: IAutoMovieAffordance): boolean => a.id === props.site);
+    .prop.affordances?.find(
+      (a: IAutoMovieAffordance): boolean => a.id === props.site,
+    );
   const family: AutoMovieMotionHumanGripCandidates.IFamily =
     AutoMovieMotionHumanGripCandidates.of(context.body, {
       target,
@@ -63,7 +68,10 @@ export function motionHumanGripChoice(
     props.use === undefined ? family.turns : HumanGraspUse.AROUND;
   const tilts: readonly number[] =
     props.use === undefined ? family.tilts : HumanGraspUse.OBLIQUE;
-  function wristAt(turn: number, tilt: number): IAutoMovieMotionHumanHand.IWrist {
+  function wristAt(
+    turn: number,
+    tilt: number,
+  ): IAutoMovieMotionHumanHand.IWrist {
     return HumanGrasp.hand(
       context.body,
       props.side,
@@ -71,7 +79,10 @@ export function motionHumanGripChoice(
       tilt,
     );
   }
-  function chosen(turn: number, wrist: IAutoMovieMotionHumanHand.IWrist): motionHumanGripChoice.IChosen {
+  function chosen(
+    turn: number,
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+  ): motionHumanGripChoice.IChosen {
     return {
       wrist,
       approach: HumanGrasp.around(target, turn).approach,
@@ -103,7 +114,9 @@ export function motionHumanGripChoice(
     props.side,
   );
   const present:
-    | ((wrist: IAutoMovieMotionHumanHand.IWrist) => IAutoMovieMotionHumanGrasp.IKey)
+    | ((
+        wrist: IAutoMovieMotionHumanHand.IWrist,
+      ) => IAutoMovieMotionHumanGrasp.IKey)
     | undefined =
     props.use === undefined
       ? undefined
@@ -133,7 +146,10 @@ export function motionHumanGripChoice(
                   ? worst
                   : Math.max(
                       worst,
-                      j / (bounds[i] === Infinity ? StrikingRoll.MISS : bounds[i]!),
+                      j /
+                        (bounds[i] === Infinity
+                          ? StrikingRoll.MISS
+                          : bounds[i]!),
                     ),
               0,
             ),
@@ -145,6 +161,36 @@ export function motionHumanGripChoice(
     bend,
     true,
   );
+  const rides: readonly IAutoMovieRigidTransform[] = props.rides ?? [];
+  const stroke:
+    | ((
+        wrist: IAutoMovieMotionHumanHand.IWrist,
+        shown: IAutoMovieMotionHumanHand.IWrist,
+      ) => Generator<IAutoMovieMotionHumanGrasp.IKey>)
+    | undefined =
+    present === undefined && rides.length === 0
+      ? undefined
+      : function* (
+          wrist: IAutoMovieMotionHumanHand.IWrist,
+          shown: IAutoMovieMotionHumanHand.IWrist,
+        ): Generator<IAutoMovieMotionHumanGrasp.IKey> {
+          // The prop rides the asked wrist rigidly to each later placement,
+          // as an attached body rides its link (MoveIt `AttachedBody`): the
+          // same grasp must hold the hand there too.
+          for (const ride of rides) {
+            const carried: IAutoMovieRigidTransform = HumanPropFrame.compose(
+              ride,
+              { position: wrist.point, rotation: wrist.rotation },
+            );
+            yield {
+              posture,
+              wrist: { point: carried.position, rotation: carried.rotation },
+              bend,
+            };
+          }
+          // The tool is rigid in the hand the arm shows at the grasp.
+          if (present !== undefined) yield present(shown);
+        };
   function rank(
     tried: readonly number[],
     turned: readonly number[],
@@ -152,36 +198,65 @@ export function motionHumanGripChoice(
     return search(
       wristAt,
       tried,
-      function* (
-        _wrist: IAutoMovieMotionHumanHand.IWrist,
-        shown: IAutoMovieMotionHumanHand.IWrist,
-      ): Generator<IAutoMovieMotionHumanGrasp.IKey> {
-        // The tool is rigid in the hand the arm shows at the grasp.
-        if (present !== undefined) yield present(shown);
-      },
+      stroke,
       turned,
       required,
       (wrist: IAutoMovieMotionHumanHand.IWrist): boolean =>
         family.closed(wrist) !== null,
     );
   }
-  // Without a use, the grasp as declared is taken where the arm holds it to
-  // the planner's own tolerances (a millimetre, and the angle a joint is
-  // resolved to), and the family is searched only where it does not: the
-  // declared grip first, as a pick-up takes it, every turn and tilt fitted
-  // only for a grip the wrist cannot hold as declared.
+  // Without a use, the grasp as declared is taken where the arm holds it, and
+  // every later placement it rides to, to the planner's own tolerances (a
+  // millimetre, and the angle a joint is resolved to), and the family is
+  // searched only where it does not: the declared grip first, as a pick-up
+  // takes it, every turn and tilt fitted only for a grip the wrist cannot
+  // hold as declared.
+  const tolerance: number =
+    HumanArmTrajectoryTerms.TOLERANCE + HumanArmTrajectoryTerms.TURN;
   const declared: IAutoMovieMotionHumanGrasp.IReach | undefined =
     present === undefined ? rank([0], [0]) : undefined;
   const reached: IAutoMovieMotionHumanGrasp.IReach =
-    declared !== undefined &&
-    declared.miss <= HumanArmTrajectoryTerms.TOLERANCE + HumanArmTrajectoryTerms.TURN &&
+    (declared !== undefined &&
+    declared.miss <= tolerance &&
     family.closed(declared.wrist) !== null
       ? declared
-      : rank(tilts, turns);
+      : nearest()) ?? rank(tilts, turns);
+  // A grasp the later placements turn away from its declared one: the
+  // candidates nearest the declared grasp first, the first whose closure ends
+  // clear and whose arm holds the grasp and every placement to the same
+  // tolerances taken, as GraspIt takes the first reachable grasp of its
+  // ranked list (`src/EGPlanner/onLineGraspInterface.cpp`, 83a6d4c). The
+  // whole family is ranked by cost only when none holds.
+  function nearest(): IAutoMovieMotionHumanGrasp.IReach | undefined {
+    if (present !== undefined || rides.length === 0) return undefined;
+    const order: [number, number][] = turns
+      .flatMap((turn: number): [number, number][] =>
+        tilts.map((tilt: number): [number, number] => [turn, tilt]),
+      )
+      .filter(
+        ([turn, tilt]: [number, number]): boolean => turn !== 0 || tilt !== 0,
+      )
+      .sort(
+        (a: [number, number], b: [number, number]): number =>
+          Math.abs(a[0]) + Math.abs(a[1]) - (Math.abs(b[0]) + Math.abs(b[1])),
+      );
+    for (const [turn, tilt] of order) {
+      if (family.closed(wristAt(turn, tilt)) === null) continue;
+      const reach: IAutoMovieMotionHumanGrasp.IReach = search(
+        wristAt,
+        [tilt],
+        stroke,
+        [turn],
+      );
+      if (reach.miss <= tolerance) return reach;
+    }
+    return undefined;
+  }
   if (
     required !== undefined &&
     props.use !== undefined &&
-    required.measure(reached.keys, reached.judged, reached.bounds) > required.bound
+    required.measure(reached.keys, reached.judged, reached.bounds) >
+      required.bound
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -206,6 +281,13 @@ export namespace motionHumanGripChoice {
     grip?: AutoMovieGripKind;
     use?: IAutoMovieMotionHumanGraspUse.IUse;
     seconds: number;
+    /*
+     * The world motions the gripped prop makes after the closure to fixed
+     * placements, each from its frame at the closure to its frame there.
+     * The hand rides each rigidly, so the grasp is judged there too. None
+     * when absent.
+     */
+    rides?: readonly IAutoMovieRigidTransform[];
   }
 
   /*

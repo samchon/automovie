@@ -200,6 +200,17 @@ function planPickUp(
           type: "goal",
           goal: {
             effector: { type: "held", prop: params.prop, site: params.handle },
+            // The load phase holds the prop on its support: it leaves it
+            // only at the lift-off.
+            target: { type: "world", transform: taken },
+            align: "frame",
+          },
+          at: "liftOff",
+        },
+        {
+          type: "goal",
+          goal: {
+            effector: { type: "held", prop: params.prop, site: params.handle },
             // Straight up, the grip's attitude kept.
             target: {
               type: "world",

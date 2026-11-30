@@ -2,13 +2,20 @@ import {
   AutoMovieArchetypeBag,
   AutoMovieArchetypeFeedingBottle,
 } from "@automovie/archetypes";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieIntent,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionPropHold,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,
@@ -18,12 +25,14 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPrehension,
   AutoMovieMotionHumanSearch,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { compositionIntents } from "../../internal/compositionIntents";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -35,9 +44,10 @@ import { vclose } from "../../internal/vclose";
  * 1. An authored miss appends one touch of its bag and no pickup.
  * 2. A found search keeps its touch and pickup, right-handed by default.
  * 3. A retry after the miss touches a second bag and alone picks up.
- * 4. Staged with two totes, the played miss leaves the bottle on its support and
+ * 4. The pickup law alone lifts the stock bottle's origin to the opening.
+ * 5. Staged with two totes, the played miss leaves the bottle on its support and
  *    the hand empty, and the retry lifts it to the bag's opening.
- * 5. The same seed replays the lift second and final frame, and another seed keeps
+ * 6. The same seed replays the lift second and final frame, and another seed keeps
  *    the authored outcome and phases.
  */
 export async function test_motions_lexicon_search_bag_outcome(): Promise<void> {
@@ -85,6 +95,7 @@ interface IOutcome {
 
 const HEIGHT: number = 0.27;
 const BASE: number = 0.98;
+const OPENING_TOLERANCE: number = 0.01;
 
 function intents(chain: AutoMovieMotionHumanChain): unknown[] {
   return compositionIntents(chain.node).map(
@@ -132,6 +143,8 @@ async function verifyPlacedSearch(): Promise<void> {
     AutoMovieArchetypeFeedingBottle.create(),
     { at, yaw: 0 },
   );
+  const opening: IAutoMovieVector3 = { ...at, y: at.y + HEIGHT };
+  verifyBottleLift(body, bottle, opening);
   const miss: AutoMovieMotionHumanChain = AutoMovieMotionHumanSearch.searchBag(
     AutoMovieMotionHumanChain.subject("actor").stand({ hold: 0.4 }),
     { type: "no-find", bag: "empty" },
@@ -192,13 +205,18 @@ async function verifyPlacedSearch(): Promise<void> {
           event.name !== "gripClosed" && event.name !== "lifted",
       ),
     );
-    TestValidator.predicate(
-      "only the retry leaves a bottle in the hand",
-      (attempt.plan.holds ?? []).length === 0 &&
-        taking.plan.holds?.some(
-          (hold: IAutoMovieMotionPropHold): boolean =>
-            hold.prop === "bottle" && hold.side === "left",
-        ) === true,
+    TestValidator.equals(
+      "the miss takes no hold",
+      attempt.plan.holds ?? [],
+      [],
+    );
+    TestValidator.equals(
+      "the retry leaves one left-hand bottle hold",
+      taking.plan.holds?.map((hold: IAutoMovieMotionPropHold) => ({
+        prop: hold.prop,
+        side: hold.side,
+      })),
+      [{ prop: "bottle", side: "left" }],
     );
     const lift: number = scene.schedule.entries
       .find(
@@ -214,11 +232,7 @@ async function verifyPlacedSearch(): Promise<void> {
     );
     TestValidator.predicate(
       "the played lift carries the bottle origin to the bag opening",
-      vclose(
-        scene.prop("bottle", lift).position,
-        { ...at, y: at.y + HEIGHT },
-        0.01,
-      ),
+      vclose(scene.prop("bottle", lift).position, opening, OPENING_TOLERANCE),
     );
     return { lift, final: scene.prop("bottle", scene.duration) };
   }
@@ -231,4 +245,48 @@ async function verifyPlacedSearch(): Promise<void> {
       vclose(first.final.position, again.final.position),
   );
   outcome("search-variant");
+}
+
+/** The pickup law lifts the same rigid body with no search or placement. */
+function verifyBottleLift(
+  body: IAutoMovieMotionHumanBody,
+  bottle: IAutoMovieMotionHumanProp,
+  opening: IAutoMovieVector3,
+): void {
+  const plan: IAutoMovieMotionHumanActionPlan =
+    AutoMovieMotionHumanPrehension.pickUp.plan(
+      motionActionContext<IAutoMovieMotionHumanPickUp.IParams>(
+        body,
+        { prop: bottle.subject, handle: "grip", hand: "left", lift: HEIGHT },
+        { props: [bottle], seed: "search", subject: "actor" },
+      ),
+    );
+  function handAt(name: "gripClosed" | "lifted"): IAutoMovieResolvedBone {
+    const event: IAutoMovieMotionEvent = plan.events.find(
+      (cue: IAutoMovieMotionEvent): boolean => cue.name === name,
+    )!;
+    return motionActionContext
+      .display(body, plan.posture(event.share * plan.duration))
+      .bones.get("leftHand")!;
+  }
+  const raised: IAutoMovieResolvedBone = handAt("lifted");
+  const taken: IAutoMovieResolvedBone = handAt("gripClosed");
+  const turn = AutoMovieEngineQuaternion.multiply(
+    raised.worldRotation,
+    AutoMovieEngineQuaternion.inverse(taken.worldRotation),
+  );
+  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    raised.worldPosition,
+    AutoMovieEngineQuaternion.rotateVector(
+      turn,
+      AutoMovieEngineVector3.subtract(
+        bottle.frame.position,
+        taken.worldPosition,
+      ),
+    ),
+  );
+  TestValidator.predicate(
+    "the pickup law lifts the bottle origin to the opening",
+    vclose(origin, opening, OPENING_TOLERANCE),
+  );
 }

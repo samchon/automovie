@@ -31,9 +31,10 @@ export namespace AutoMovieArchetypeHoseLine {
    * The affordance ids. The line runs along `+Z` from its tail at the origin to
    * the nozzle's tip 3 m away:
    *
-   * - `nozzle`: the nozzle operator's grip on the nozzle's body, 0.15 m behind
-   *   the tip, a 0.1 m handle held in a power grip round its 7 cm, with `+Y` up
-   *   and `+X` along `+Z`; any turn about it is the same grasp.
+   * - `nozzle`: the nozzle operator's grip on the nozzle's body, 0.2 m behind the
+   *   tip, a 0.1 m handle held in a power grip round its 7 cm, with `+Y` up and
+   *   `+X` along `+Z`; any turn about it is the same grasp. The holding hand
+   *   ends clear behind the bail.
    * - `bail`: the shut-off bail's hinge on top of the nozzle, 8 cm behind the
    *   tip, its `+Y` axis along `X`. Swinging it back toward the operator by up
    *   to 90 degrees opens the flow.
@@ -44,7 +45,7 @@ export namespace AutoMovieArchetypeHoseLine {
    *   `flexPitch`.
    * - `tip`: the nozzle's outlet, a socket whose `+Y` is the stream's direction
    *   along `+Z`.
-   * - `flex`: the line's bend at the operator's hold, 0.15 m behind the tip, an
+   * - `flex`: the line's bend at the operator's hold, 0.2 m behind the tip, an
    *   articulation that turns the run behind it about the vertical, up to 45
    *   degrees either way.
    * - `flexPitch`: the same bend's tilt about a level axis along `X`, up to 45

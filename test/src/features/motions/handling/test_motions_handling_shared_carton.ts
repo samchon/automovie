@@ -35,6 +35,16 @@ const SEED = "joint-approach-by-role";
  * settles, and continue with an ordinary pickup, socket mount or launch of that
  * carton.
  *
+ * Scenarios:
+ *
+ * 1. The first hand grips its rail while the other is still approaching.
+ * 2. Both hands keep their own rails through the lift and shallow turn.
+ * 3. The carton settles on the bench before either release, stays there as one
+ *    hand leaves, and remains on the bench after both hands open.
+ * 4. Later ordinary pickup, mounting, and launch each take back custody.
+ * 5. The same roles walk to a second bench. Unreachable, duplicate, and
+ *    unsupported setups refuse.
+ *
  * @evidence contracts/development/common.md#meaningful-documentation Names the late grip, grounded rigid turn, finite bench, one-sided release, and the subsequent ordinary grip, mount and launch.
  * @evidence contracts/development/testing.md#behavioral-verification Uses the stock shared-carry API, real capsule rails, two timed roles and the finite workbench. Reads prepared cue instants and actual displayed hands and carton, then runs an ordinary pickup, receiver mount and launch with that same prop.
  * @evidence contracts/development/testing.md#independent-expectations The authored second wait differs by 0.78 seconds, and the settled frame is 24 mm forward and turned 1.5 degrees. The four bottom corners lie on the 0.9 m horizontal workbench. The 400 ms release separation and subsequent lift, receiver frame, and flight expose which custody rule supplies the displayed prop.
@@ -129,10 +139,45 @@ export function test_motions_handling_shared_carton(): void {
   const settled = film.instant({ of: "checkout/first", event: "settled" });
   const firstOpen = film.instant({ of: "checkout/first", event: "release" });
   const finalOpen = film.instant({ of: "checkout/second", event: "release" });
+  const withdrawn = film.instant({ of: "checkout/second", event: "relax" });
   function visible(time: number) {
     return film.prop("carton", time);
   }
   const distance = AutoMovieEngineVector3.distance;
+  for (const [performer, hand, handle, close, open] of [
+    [first, "left", "right", firstGrip, firstOpen],
+    [second, "right", "left", secondGrip, finalOpen],
+  ] as const) {
+    const segment = film
+      .segments(performer.subject)
+      .find((part) => part.id === `checkout/${performer.subject}`)!;
+    TestValidator.predicate(
+      `${performer.subject} keeps custody of its named rail until release`,
+      segment.plan.contacts.some(
+        (contact) =>
+          contact.part === `${hand}Hand` &&
+          contact.kind === "grip" &&
+          contact.support.kind === "prop" &&
+          contact.support.subject === "carton" &&
+          contact.support.point === handle &&
+          nclose(segment.start + contact.from * segment.plan.duration, close) &&
+          nclose(segment.start + contact.to * segment.plan.duration, open),
+      ),
+    );
+  }
+  const pads = ["indexPad", "middlePad"] as const;
+  const waiting = (firstGrip + secondGrip) / 2;
+  TestValidator.predicate(
+    "the first hand takes its rail while the carton still bears on the bench",
+    pads.every(
+      (pad) =>
+        Math.abs(padAt(film, first, "left", firstGrip, -0.28, pad)) < 0.004,
+    ) &&
+      pads.every(
+        (pad) => padAt(film, second, "right", waiting, 0.28, pad) > 0.004,
+      ) &&
+      nclose(visible(firstGrip).position.y, BENCH_HEIGHT),
+  );
   TestValidator.predicate(
     "a late role takes its material grip before lift",
     secondGrip - firstGrip > 0.7 &&
@@ -149,7 +194,7 @@ export function test_motions_handling_shared_carton(): void {
       [second, "right", 0.28],
     ] as const) {
       const bones = film.bones(performer.subject, time);
-      for (const pad of ["indexPad", "middlePad"] as const)
+      for (const pad of pads)
         TestValidator.predicate(
           performer.subject + " keeps " + pad + " on its own rail",
           Math.abs(
@@ -215,11 +260,25 @@ export function test_motions_handling_shared_carton(): void {
       Math.abs(padAt(film, second, "right", between, 0.28)) < 0.004 &&
       distance(visible(between).position, rest.position) < 1e-7,
   );
+  TestValidator.predicate(
+    "the last hand leaves both pads clear and the carton keeps its settled frame",
+    withdrawn > finalOpen &&
+      pads.every(
+        (pad) =>
+          Math.abs(padAt(film, second, "right", finalOpen - 1e-6, 0.28, pad)) <
+            0.004 && padAt(film, second, "right", withdrawn, 0.28, pad) > 0.004,
+      ) &&
+      distance(visible(withdrawn).position, rest.position) < 1e-7 &&
+      AutoMovieEngineQuaternion.angle(
+        visible(withdrawn).rotation,
+        rest.rotation,
+      ) < 1e-7,
+  );
   const takeAgain = film.instant({ of: "takeAgain", event: "gripClosed" });
   const lifted = film.instant({ of: "takeAgain", event: "lifted" });
   TestValidator.predicate(
     "the following ordinary grip takes the actual settled carton",
-    takeAgain > finalOpen &&
+    takeAgain > withdrawn &&
       distance(
         visible(takeAgain - 0.00005).position,
         visible(takeAgain + 0.00005).position,
@@ -382,12 +441,13 @@ function padAt(
   side: AutoMovieHumanSide,
   time: number,
   x: number,
+  region: "indexPad" | "middlePad" = "indexPad",
 ): number {
   const pad = HumanHand.frame(
     performer.body,
     film.bones(performer.subject, time),
     side,
-    "indexPad",
+    region,
   ).point;
   return railGap(film.prop("carton", time), x, pad);
 }

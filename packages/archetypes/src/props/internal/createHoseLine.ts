@@ -50,7 +50,10 @@ export function createHoseLine(
   // The line bends where the operator holds it: the run behind the nozzle
   // turns on the `flex` joint there, so the nozzle sweeps while the run
   // behind, and the backup's grip on it, stays where the backup holds it.
-  const bend: number = tip - 0.15;
+  // The hold is the nozzle's rear 0.1 m, so the holding hand's breadth ends
+  // clear behind the bail the free hand hooks, opened or shut.
+  const hold: number = tip - SIZE.nozzle + 0.05;
+  const bend: number = hold;
   builder.rod("hose", SIZE.outer / 2, v(0, 0, 0), v(0, 0, bend), {
     color: "#d8c9a3",
   });
@@ -93,7 +96,7 @@ export function createHoseLine(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      v(0, 0, tip - 0.15),
+      v(0, 0, hold),
       v(0, 1, 0),
       v(0, 0, 1),
     ),

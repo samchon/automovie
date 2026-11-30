@@ -19,6 +19,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
@@ -77,9 +78,15 @@ function act(
   const affordances: readonly IAutoMovieAffordance[] =
     context.prop(p.prop).prop.affordances ?? [];
   const index: ReturnType<typeof resolveGuitarStringContact> =
-    resolveGuitarStringContact({ fret: "fret4", string: "string3" }, affordances);
+    resolveGuitarStringContact(
+      { fret: "fret4", string: "string3" },
+      affordances,
+    );
   const middle: ReturnType<typeof resolveGuitarStringContact> =
-    resolveGuitarStringContact({ fret: "fret5", string: "string2" }, affordances);
+    resolveGuitarStringContact(
+      { fret: "fret5", string: "string2" },
+      affordances,
+    );
   // The soundboard's frame turns every target: its +Y the board's normal.
   const board: IAutoMovieQuaternion = affordances.find(
     (a: IAutoMovieAffordance): boolean => a.id === "body",
@@ -92,6 +99,16 @@ function act(
       type: "offset",
       of: { type: "root", entity: p.prop },
       transform: { position: point, rotation },
+    };
+  }
+  // The guitar is fixed. Bind the press targets and the sweep's endpoints.
+  function fixedKey(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+    return {
+      type: "world",
+      transform: AutoMovieMotionHumanFrame.at(context, {
+        target: on(point),
+        seconds: 0,
+      }),
     };
   }
   // The fretting hand's frame turns about the board's normal so its X runs
@@ -137,7 +154,8 @@ function act(
       kind: "affordance",
       axis: "strings",
       value: ["string3", "string2"],
-      reason: "the two crossings need room to clear before the neighbouring strings",
+      reason:
+        "the two crossings need room to clear before the neighbouring strings",
       fix: "use the adjacent, separately spaced guitar strings",
     });
 
@@ -186,8 +204,16 @@ function act(
         phases,
         side: "left",
         keys: [
-          { digit: "indexTip", target: on(index.stop), travel: fretted.value },
-          { digit: "middleTip", target: on(middle.stop), travel: fretted.value },
+          {
+            digit: "indexTip",
+            target: fixedKey(index.stop),
+            travel: fretted.value,
+          },
+          {
+            digit: "middleTip",
+            target: fixedKey(middle.stop),
+            travel: fretted.value,
+          },
         ],
         from: "stop",
         at: "sweepStart",
@@ -203,7 +229,7 @@ function act(
             type: "goal",
             goal: {
               effector: { type: "hand", side: "right", surface: "indexTip" },
-              target: on(AutoMovieEngineVector3.subtract(first, overrun)),
+              target: fixedKey(AutoMovieEngineVector3.subtract(first, overrun)),
               align: "contact",
               setback: lift,
             },
@@ -213,7 +239,7 @@ function act(
             type: "goal",
             goal: {
               effector: { type: "hand", side: "right", surface: "indexTip" },
-              target: on(AutoMovieEngineVector3.add(second, overrun)),
+              target: fixedKey(AutoMovieEngineVector3.add(second, overrun)),
               align: "contact",
             },
             at: "sweepEnd",
@@ -252,12 +278,15 @@ function admit(
       reason: "the fretting, sweep and release need ordered times",
       fix: "give 0 < stopAt < sweepStartAt < sweepEndAt < releaseAt < duration",
     });
-  if (!(p.sweepStartAt < firstAt && firstAt < secondAt && secondAt < p.sweepEndAt))
+  if (
+    !(p.sweepStartAt < firstAt && firstAt < secondAt && secondAt < p.sweepEndAt)
+  )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "sweepStartAt",
       value: [p.stopAt, p.sweepStartAt, p.sweepEndAt, p.duration],
-      reason: "the preparation and both crossings need distinct representable times",
+      reason:
+        "the preparation and both crossings need distinct representable times",
       fix: "give the hand preparation and sweep wider time intervals",
     });
   if (p.direction !== "down" && p.direction !== "up")
@@ -278,7 +307,9 @@ function admit(
       reason: "the chord uses both hands",
       fix: "free both hands and support the guitar independently",
     });
-  const model: IAutoMovieMotionHumanPropReader["prop"] = context.prop(p.prop).prop;
+  const model: IAutoMovieMotionHumanPropReader["prop"] = context.prop(
+    p.prop,
+  ).prop;
   if (
     model.fixed !== true ||
     model.motion !== undefined ||

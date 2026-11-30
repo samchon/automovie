@@ -38,11 +38,11 @@ const ROUNDING: number = 1e-12;
  *
  * Scenarios:
  *
- * 1. On a guitar lying on its back on a table, neck to the performer's left,
- *    the note lasts its authored duration and its events fall at the authored
- *    stop, pluck and release.
- * 2. At the pluck the left index tip is on the stop and the right index tip on
- *    the string over the soundboard's centre.
+ * 1. On a guitar lying on its back on a table, neck to the performer's left, the
+ *    note lasts its authored duration and its events fall at the authored stop,
+ *    pluck and release.
+ * 2. At the pluck the left index tip is on the stop and the right index tip on the
+ *    string over the soundboard's centre.
  * 3. The same note planned twice samples identically.
  * 4. A pluck before the stop is refused on `stopAt` as a parameter, a hand that
  *    holds something on `hands` as a channel, and a guitar that is not fixed on
@@ -98,22 +98,45 @@ export async function test_motions_handling_guitar_note(): Promise<void> {
     body,
     resolveHumanPosture(body, plan.posture(note.pluckAt)),
   );
-  const tip = (region: "indexTipLeft" | "indexTipRight"): IAutoMovieVector3 => {
+  const tip = (
+    region: "indexTipLeft" | "indexTipRight",
+    bones: ReturnType<typeof poseBones> = played,
+  ): IAutoMovieVector3 => {
     const surface = body.surfaces.regions[region];
     return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
       surface,
-      played.get(surface.bone)!,
+      bones.get(surface.bone)!,
     ).point;
   };
   // 5 mm: the arm planner's contact tolerance on the wrist goal plus the
   // pointing hand's tip offset, against strings about 7 mm apart.
   TestValidator.predicate(
     "the left index tip stops the string at the fret",
-    vclose(tip("indexTipLeft"), AutoMovieEngineVector3.add(origin, sites.stop), 0.005),
+    vclose(
+      tip("indexTipLeft"),
+      AutoMovieEngineVector3.add(origin, sites.stop),
+      0.005,
+    ),
   );
   TestValidator.predicate(
     "the right index tip crosses the string over the soundboard",
-    vclose(tip("indexTipRight"), AutoMovieEngineVector3.add(origin, sites.pluck), 0.005),
+    vclose(
+      tip("indexTipRight"),
+      AutoMovieEngineVector3.add(origin, sites.pluck),
+      0.005,
+    ),
+  );
+  const fretted = poseBones(
+    body,
+    resolveHumanPosture(body, plan.posture(note.releaseAt - 0.05)),
+  );
+  TestValidator.predicate(
+    "the fret remains stopped after the pluck until release",
+    vclose(
+      tip("indexTipLeft", fretted),
+      AutoMovieEngineVector3.add(origin, sites.stop),
+      0.005,
+    ),
   );
 
   // 3. Determinism.
@@ -130,7 +153,12 @@ export async function test_motions_handling_guitar_note(): Promise<void> {
   // 4. Admission refusals.
   const loose: IAutoMovieMotionHumanProp = { ...guitar, fixed: false };
   for (const [label, staged, kind, axis] of [
-    ["a pluck before the stop", { ...context, params: { ...note, pluckAt: 0.6 } }, "parameter", "stopAt"],
+    [
+      "a pluck before the stop",
+      { ...context, params: { ...note, pluckAt: 0.6 } },
+      "parameter",
+      "stopAt",
+    ],
     [
       "a held hand",
       { ...context, entry: { ...context.entry, holds: { left: "pick" } } },

@@ -356,7 +356,9 @@ export function planSelectiveSetDown(
     symmetric: true,
     periodic: true,
   };
-  function indices(list: readonly IWay[]): IAutoMovieHumanLimbGoal.IAxis.IValues {
+  function indices(
+    list: readonly IWay[],
+  ): IAutoMovieHumanLimbGoal.IAxis.IValues {
     return {
       values: list.map((_: IWay, i: number): number => i),
       unit: "turn",
@@ -371,8 +373,10 @@ export function planSelectiveSetDown(
     );
   }
   // The palm grip's turns for a pinch: those that keep the pinched item clear
-  // of the table as the palm closes on the retained one, nearest the pinch's
-  // turn first; none refuses.
+  // of the table as the palm closes on the retained one, and the retained one
+  // clear of it as the pinched one lands, nearest the pinch's turn first; none
+  // refuses. The landing's heading turns about the table's normal, so it moves
+  // neither item's height: the pinch and the palm grip alone decide both.
   const palmOffset: IAutoMovieRigidTransform = grip.retained;
   const palmed: Map<string, IWay[]> = new Map();
   function palms(choice: IChoice): IWay[] {
@@ -389,12 +393,20 @@ export function planSelectiveSetDown(
             HumanPropFrame.compose(candidate.wrist, offset),
             chosen.shape,
             face!,
+          ) > GAP &&
+          planeGap(
+            HumanPropFrame.compose(
+              landing(offset, candidate.wrist, 0),
+              candidate.offset,
+            ),
+            keeper.shape,
+            face!,
           ) > GAP,
       );
       if (found.length === 0)
         throw refusal(
           "retained.grip",
-          "the first item must remain above the table when the second grip closes",
+          "the first item must remain above the table when the second grip closes, and the second when the first lands",
         );
       palmed.set(key, found);
     }
@@ -466,20 +478,11 @@ export function planSelectiveSetDown(
       destination: landing(offset, palm.wrist, choice.heading),
     };
   }
+  // Every palm grip offered keeps the retained item clear of the table at the
+  // landing (`palms`), the preferred one too.
   const choice: IChoice = { pinch: 0, spin: 0, palm: 0, heading: 0 };
   const preferred: IKeys = keysAt(choice);
   const second: IAutoMovieRigidTransform = preferred.second;
-  if (
-    planeGap(
-      HumanPropFrame.compose(preferred.destination, palms(choice)[0]!.offset),
-      keeper.shape,
-      face,
-    ) <= GAP
-  )
-    throw refusal(
-      "selected.release",
-      "give the selected item a flush landing with the other item clear of the table",
-    );
 
   // A mark past the arm's reach takes the body too, as a pick up's lift does
   // (`pickUpLift.raise`): the trunk inclines toward the landing wrist by the
@@ -566,13 +569,13 @@ export function planSelectiveSetDown(
       };
     };
   }
-  function still(
-    at: (keys: IKeys) => IAutoMovieRigidTransform,
-  ): ILeg["wrist"] {
+  function still(at: (keys: IKeys) => IAutoMovieRigidTransform): ILeg["wrist"] {
     return (_elapsed: number, keys: IKeys): IAutoMovieRigidTransform =>
       at(keys);
   }
-  function held(joints: IAutoMovieMotionHumanPosture["joints"]): ILeg["joints"] {
+  function held(
+    joints: IAutoMovieMotionHumanPosture["joints"],
+  ): ILeg["joints"] {
     return (): IAutoMovieMotionHumanPosture["joints"] => joints;
   }
   const atFirst = (keys: IKeys): IAutoMovieRigidTransform => keys.first;
@@ -662,11 +665,7 @@ export function planSelectiveSetDown(
       palming(elapsed / carrying),
   );
   leg(loading, still(atSecond), held(bothDigits));
-  const leaving: number = leg(
-    rise,
-    straight(atSecond, rise),
-    held(bothDigits),
-  );
+  const leaving: number = leg(rise, straight(atSecond, rise), held(bothDigits));
 
   const placing: number = HumanPrehension.carry(
     AutoMovieEngineVector3.distance(
@@ -1017,7 +1016,10 @@ function turnsOnto(
   ];
   const back: IAutoMovieRigidTransform = HumanPropFrame.relative(
     shape.transform,
-    { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+    {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
   );
   const out: IAutoMovieRigidTransform[] = [];
   for (const pitch of CUBE_PITCHES)

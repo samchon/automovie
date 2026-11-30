@@ -14,6 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -78,10 +79,21 @@ function act(
       transform: { position: point, rotation: board },
     };
   }
+  // The sweep's endpoints stay fixed on the soundboard.
+  function waypoint(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+    return {
+      type: "world",
+      transform: AutoMovieMotionHumanFrame.at(context, {
+        target: on(point),
+        seconds: 0,
+      }),
+    };
+  }
 
   // The sweep is centred on the pluck and as long as the shorter of the
   // stretches to the stop and to the release.
-  const half: number = Math.min(p.pluckAt - p.stopAt, p.releaseAt - p.pluckAt) / 2;
+  const half: number =
+    Math.min(p.pluckAt - p.stopAt, p.releaseAt - p.pluckAt) / 2;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -132,7 +144,9 @@ function act(
             type: "goal",
             goal: {
               effector: { type: "hand", side: "right", surface: "indexTip" },
-              target: on(AutoMovieEngineVector3.subtract(sites.pluck, sites.sweep)),
+              target: waypoint(
+                AutoMovieEngineVector3.subtract(sites.pluck, sites.sweep),
+              ),
               align: "contact",
               setback: lift,
             },
@@ -142,7 +156,9 @@ function act(
             type: "goal",
             goal: {
               effector: { type: "hand", side: "right", surface: "indexTip" },
-              target: on(AutoMovieEngineVector3.add(sites.pluck, sites.sweep)),
+              target: waypoint(
+                AutoMovieEngineVector3.add(sites.pluck, sites.sweep),
+              ),
               align: "contact",
             },
             at: "cleared",
@@ -163,13 +179,19 @@ function admit(
 ): void {
   const { stopAt, pluckAt, releaseAt, duration, prop } = context.params;
   if (
-    !(0 < stopAt && stopAt < pluckAt && pluckAt < releaseAt && releaseAt < duration)
+    !(
+      0 < stopAt &&
+      stopAt < pluckAt &&
+      pluckAt < releaseAt &&
+      releaseAt < duration
+    )
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "stopAt",
       value: [stopAt, pluckAt, releaseAt, duration],
-      reason: "the note needs strictly increasing times from entry to clearance",
+      reason:
+        "the note needs strictly increasing times from entry to clearance",
       fix: "give 0 < stopAt < pluckAt < releaseAt < duration in seconds",
     });
   const holds: IAutoMovieMotionHumanActionContext["entry"]["holds"] =
@@ -182,7 +204,8 @@ function admit(
       reason: "the stopped note uses both index fingers",
       fix: "place the guitar on a support and free both hands before the note",
     });
-  const model: IAutoMovieMotionHumanPropReader["prop"] = context.prop(prop).prop;
+  const model: IAutoMovieMotionHumanPropReader["prop"] =
+    context.prop(prop).prop;
   if (
     model.fixed !== true ||
     model.motion !== undefined ||
