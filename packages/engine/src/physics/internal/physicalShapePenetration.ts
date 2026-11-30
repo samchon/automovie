@@ -82,11 +82,17 @@ export function physicalShapePenetration(
   // core): their support along a face's normal is one of finitely many
   // vertices, and once those beyond the nearest face are in the hull the gap
   // is rounding, far below `1e-10` times the difference's scale.
+  // Jolt's EPAConvexHullBuilder keeps reusable horizon and triangle storage.
+  // Alternate the face lists while keeping this solver's existing order.
+  let next: IFace[] = [];
+  let horizon: Uint16Array | undefined;
   let nearest: IFace | null = null;
   while (faces.length > 0) {
-    nearest = faces.reduce(
-      (best: IFace, f: IFace): IFace => (f.distance < best.distance ? f : best),
-    );
+    nearest = faces[0]!;
+    for (let i: number = 1; i < faces.length; ++i) {
+      const candidate: IFace = faces[i]!;
+      if (candidate.distance < nearest.distance) nearest = candidate;
+    }
     const v: IVertex = support(nearest.normal);
     if (
       AutoMovieEngineVector3.dot(v.p, nearest.normal) - nearest.distance <
@@ -95,45 +101,43 @@ export function physicalShapePenetration(
     )
       break;
     const index: number = vertices.push(v) - 1;
-    const visible: IFace[] = faces.filter(
-      (f: IFace): boolean =>
-        AutoMovieEngineVector3.dot(
-          f.normal,
-          AutoMovieEngineVector3.subtract(v.p, vertices[f.a]!.p),
-        ) > 0,
-    );
-    const edges: [number, number][] = [];
-    for (const f of visible)
-      for (const [i, j] of [
-        [f.a, f.b],
-        [f.b, f.c],
-        [f.c, f.a],
-      ] as const) {
-        const twin: number = edges.findIndex(
-          ([p, q]: [number, number]): boolean => p === j && q === i,
-        );
-        if (twin >= 0) edges.splice(twin, 1);
-        else edges.push([i, j]);
-      }
-    if (edges.length > MAXIMUM_EDGES) break;
-    const added: IFace[] = [];
+    // Three edges per face can be pending until opposite edges cancel.
+    horizon ??= new Uint16Array(6 * MAXIMUM_FACES);
+    let edgeCount: number = 0;
+    let faceCount: number = 0;
+    for (const f of faces) {
+      const from: IAutoMovieVector3 = vertices[f.a]!.p;
+      const facing: number =
+        f.normal.x * (v.p.x - from.x) +
+        f.normal.y * (v.p.y - from.y) +
+        f.normal.z * (v.p.z - from.z);
+      if (facing > 0) {
+        edgeCount = edge(horizon, edgeCount, f.a, f.b);
+        edgeCount = edge(horizon, edgeCount, f.b, f.c);
+        edgeCount = edge(horizon, edgeCount, f.c, f.a);
+      } else next[faceCount++] = f;
+    }
+    if (edgeCount > MAXIMUM_EDGES) break;
     let defect: boolean = false;
-    for (const [i, j] of edges) {
-      const f: IFace | null = face(vertices, i, j, index);
+    for (let i: number = 0; i < edgeCount; ++i) {
+      const f: IFace | null = face(
+        vertices,
+        horizon[2 * i]!,
+        horizon[2 * i + 1]!,
+        index,
+      );
       if (f === null) continue;
       if (f.distance < 0) {
         defect = true;
         break;
       }
-      added.push(f);
+      next[faceCount++] = f;
     }
-    if (defect) break;
-    const next: IFace[] = [
-      ...faces.filter((f: IFace): boolean => !visible.includes(f)),
-      ...added,
-    ];
-    if (next.length > MAXIMUM_FACES) break;
+    if (defect || faceCount > MAXIMUM_FACES) break;
+    next.length = faceCount;
+    const previous: IFace[] = faces;
     faces = next;
+    next = previous;
   }
   if (nearest === null) return null;
 
@@ -256,6 +260,25 @@ const MAXIMUM_FACES: number = 256;
  * The longest horizon one new point may open, as Jolt's `cMaxEdgeLength`.
  */
 const MAXIMUM_EDGES: number = 128;
+
+/*
+ * Add one directed edge or remove its opposite while preserving boundary order.
+ */
+function edge(
+  horizon: Uint16Array,
+  count: number,
+  from: number,
+  to: number,
+): number {
+  for (let i: number = 0; i < count; ++i)
+    if (horizon[2 * i] === to && horizon[2 * i + 1] === from) {
+      horizon.copyWithin(2 * i, 2 * (i + 1), 2 * count);
+      return count - 1;
+    }
+  horizon[2 * count] = from;
+  horizon[2 * count + 1] = to;
+  return count + 1;
+}
 
 /*
  * A face on three vertices as wound, its unit normal by the right-hand rule and
