@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ToolCycleData } from "../../compose/tool/ToolCycleData";
 import { HumanToolWork } from "./HumanToolWork";
-import { useTool } from "./useTool";
 
 /*
  * The hand at a phase of the work, 0 at a contact and periodic in 1: a hammer's
@@ -15,7 +15,7 @@ import { useTool } from "./useTool";
  * running a quarter of the forearm either way of the work point (Starke and
  * Baber 2017, experiment 5), and each other kind's own stroke.
  *
- * Part of `useTool.plan`, which prepares it once per plan.
+ * Part of `the tool planner`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.
  * Returns: The plan's `cycle`.
  */
@@ -24,7 +24,7 @@ export function useToolCycle(
 ): (
   phase: number,
   amplitude?: number,
-) => Pick<useTool.IWork, useToolCycle.PlanCycle> {
+) => Pick<ToolCycleData.IWork, useToolCycle.PlanCycle> {
   const { kind, turn, pose, m, work, forward, left }: useToolCycle.IPrepared =
     prepared;
   // `amplitude` scales a free stroke's excursion about its contact, where
@@ -35,7 +35,7 @@ export function useToolCycle(
       case "hammer": {
         // The head rises about the wrist and comes down on the work.
         const c: number = 0.5 - 0.5 * Math.cos(2 * Math.PI * phase);
-        return turn!(-useTool.RAISE * amplitude * c);
+        return turn!(-ToolCycleData.RAISE * amplitude * c);
       }
       case "saw":
         // The teeth run a quarter of the forearm either way of the work
@@ -66,13 +66,15 @@ export function useToolCycle(
         };
       }
       case "screwdriver":
-        return turn!(useTool.TURN * amplitude * Math.sin(2 * Math.PI * phase));
+        return turn!(
+          ToolCycleData.TURN * amplitude * Math.sin(2 * Math.PI * phase),
+        );
     }
   };
 }
 
 /*
- * The `cycle` of `useTool.plan`, built from what that plan prepared.
+ * The `cycle` of `the tool planner`, built from what that plan prepared.
  */
 export namespace useToolCycle {
   /*
@@ -86,23 +88,25 @@ export namespace useToolCycle {
   export type PlanTurn = "grip" | "rotation";
 
   /*
-   * What `useTool.plan` prepared for its `cycle`.
+   * What `the tool planner` prepared for its `cycle`.
    */
   export interface IPrepared {
     /*
-     * The `kind` `useTool.plan` prepared.
+     * The `kind` `the tool planner` prepared.
      */
     kind: IAutoMovieMotionHumanToolWork.Kind;
 
     /*
-     * The `turn` `useTool.plan` prepared.
+     * The `turn` `the tool planner` prepared.
      */
-    turn: ((degrees: number) => Pick<useTool.IWork, PlanTurn>) | undefined;
+    turn:
+      | ((degrees: number) => Pick<ToolCycleData.IWork, PlanTurn>)
+      | undefined;
 
     /*
-     * The `pose` `useTool.plan` prepared.
+     * The `pose` `the tool planner` prepared.
      */
-    pose: useTool.IWork;
+    pose: ToolCycleData.IWork;
 
     /*
      * The body's forearm length, metres.
@@ -110,17 +114,17 @@ export namespace useToolCycle {
     m: Pick<IAutoMovieMotionHumanBody["measure"], "forearm">;
 
     /*
-     * The `work` `useTool.plan` prepared.
+     * The `work` `the tool planner` prepared.
      */
     work: HumanToolWork.IWork;
 
     /*
-     * The `forward` `useTool.plan` prepared.
+     * The `forward` `the tool planner` prepared.
      */
     forward: IAutoMovieVector3;
 
     /*
-     * The `left` `useTool.plan` prepared.
+     * The `left` `the tool planner` prepared.
      */
     left: IAutoMovieVector3;
   }

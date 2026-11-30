@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -25,10 +26,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -191,6 +192,8 @@ function planWrite(
   }
   const first: IVertex = vertices[0]!;
   const last: IVertex = vertices.at(-1)!;
+  const strokeAt: (distance: number) => IAutoMovieVector3 =
+    strokePoint(vertices);
 
   // A rigid hold composes the wrist rotation before the stored prop turn.
   // The working point is the carried tip, measured from the wrist joint.
@@ -346,7 +349,7 @@ function planWrite(
       seconds: number,
     ): IAutoMovieHumanLimbGoal => ({
       point: AutoMovieEngineVector3.subtract(
-        strokePoint(vertices, last.length * ((seconds - ready) / writing)),
+        strokeAt(last.length * ((seconds - ready) / writing)),
         lever,
       ),
       rotation: holding,
@@ -438,22 +441,27 @@ function planWrite(
  */
 function strokePoint(
   path: readonly IVertex[],
-  distance: number,
-): IAutoMovieVector3 {
-  let first: number = 0;
-  let last: number = path.length - 1;
-  if (distance <= 0) return path[first]!.point;
-  if (distance >= path[last]!.length) return path[last]!.point;
-  while (last - first > 1) {
-    const middle: number = Math.floor((first + last) / 2);
-    if (path[middle]!.length <= distance) first = middle;
-    else last = middle;
+): (distance: number) => IAutoMovieVector3 {
+  const first: IVertex = path[0]!;
+  const last: IVertex = path.at(-1)!;
+  function length(index: number): number {
+    return path[index]!.length;
   }
-  const a: IVertex = path[first]!;
-  const b: IVertex = path[last]!;
-  return AutoMovieEngineVector3.lerp(
-    a.point,
-    b.point,
-    AutoMovieMotionInterval.progress(a.length, b.length, distance),
-  );
+  return (distance: number): IAutoMovieVector3 => {
+    if (distance <= 0) return first.point;
+    if (distance >= last.length) return last.point;
+    const index: number = AutoMovieEngineKeyframeSearch.segment(
+      path.length,
+      length,
+      distance,
+      "next",
+    );
+    const a: IVertex = path[index]!;
+    const b: IVertex = path[index + 1]!;
+    return AutoMovieEngineVector3.lerp(
+      a.point,
+      b.point,
+      AutoMovieMotionInterval.progress(a.length, b.length, distance),
+    );
+  };
 }

@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { useTool } from "./useTool";
+import { ToolCycleData } from "../../compose/tool/ToolCycleData";
 
 /*
  * The hand's working pose on the tool for the work's kind: the arm's bend
@@ -17,11 +17,13 @@ import { useTool } from "./useTool";
  * a hammer or a screwdriver, downward for stirring, and along the stroke for a
  * saw.
  *
- * Part of `useTool.plan`, which prepares it once per plan.
+ * Part of `the tool planner`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.
  * Returns: The plan's `pose`.
  */
-export function useToolPose(prepared: useToolPose.IPrepared): useTool.IWork {
+export function useToolPose(
+  prepared: useToolPose.IPrepared,
+): ToolCycleData.IWork {
   const {
     kind,
     posed,
@@ -33,7 +35,7 @@ export function useToolPose(prepared: useToolPose.IPrepared): useTool.IWork {
     up,
     strain,
   }: useToolPose.IPrepared = prepared;
-  return ((): useTool.IWork => {
+  return ((): ToolCycleData.IWork => {
     switch (kind) {
       case "hammer":
       case "screwdriver":
@@ -47,8 +49,8 @@ export function useToolPose(prepared: useToolPose.IPrepared): useTool.IWork {
             posture: context.entry.posture,
             side,
           });
-        const poses: useTool.IWork[] = useTool.SLOPES.map(
-          (degrees: number): useTool.IWork => {
+        const poses: ToolCycleData.IWork[] = ToolCycleData.SLOPES.map(
+          (degrees: number): ToolCycleData.IWork => {
             const slope: number = (degrees * Math.PI) / 180;
             return posed(
               AutoMovieEngineVector3.subtract(
@@ -59,7 +61,7 @@ export function useToolPose(prepared: useToolPose.IPrepared): useTool.IWork {
           },
         );
         const strains: number[] = poses.map(
-          (candidate: useTool.IWork): number => strain(candidate, bends),
+          (candidate: ToolCycleData.IWork): number => strain(candidate, bends),
         );
         return poses[strains.indexOf(Math.min(...strains))]!;
       }
@@ -68,58 +70,58 @@ export function useToolPose(prepared: useToolPose.IPrepared): useTool.IWork {
 }
 
 /*
- * The `pose` of `useTool.plan`, built from what that plan prepared.
+ * The `pose` of `the tool planner`, built from what that plan prepared.
  */
 export namespace useToolPose {
   /*
-   * What `useTool.plan` prepared for its `pose`.
+   * What `the tool planner` prepared for its `pose`.
    */
   export interface IPrepared {
     /*
-     * The `kind` `useTool.plan` prepared.
+     * The `kind` `the tool planner` prepared.
      */
     kind: IAutoMovieMotionHumanToolWork.Kind;
 
     /*
-     * The `posed` `useTool.plan` prepared.
+     * The `posed` `the tool planner` prepared.
      */
-    posed: (axis: IAutoMovieVector3) => useTool.IWork;
+    posed: (axis: IAutoMovieVector3) => ToolCycleData.IWork;
 
     /*
-     * The `forward` `useTool.plan` prepared.
+     * The `forward` `the tool planner` prepared.
      */
     forward: IAutoMovieVector3;
 
     /*
-     * The `down` `useTool.plan` prepared.
+     * The `down` `the tool planner` prepared.
      */
     down: IAutoMovieVector3;
 
     /*
-     * The `body` `useTool.plan` prepared.
+     * The `body` `the tool planner` prepared.
      */
     body: IAutoMovieMotionHumanBody;
 
     /*
-     * The `context` `useTool.plan` prepared.
+     * The `context` `the tool planner` prepared.
      */
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams>;
 
     /*
-     * The `side` `useTool.plan` prepared.
+     * The `side` `the tool planner` prepared.
      */
     side: AutoMovieHumanSide;
 
     /*
-     * The `up` `useTool.plan` prepared.
+     * The `up` `the tool planner` prepared.
      */
     up: IAutoMovieVector3;
 
     /*
-     * The `strain` `useTool.plan` prepared.
+     * The `strain` `the tool planner` prepared.
      */
     strain: (
-      pose: useTool.IWork,
+      pose: ToolCycleData.IWork,
       bends: ReturnType<typeof AutoMovieMotionHumanBend.prepare>,
     ) => number;
   }

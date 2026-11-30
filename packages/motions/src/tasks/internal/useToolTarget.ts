@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { ToolCycleData } from "../../compose/tool/ToolCycleData";
 import { HumanMinimumJerkSpline } from "../../posture/internal/HumanMinimumJerkSpline";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { useTool } from "./useTool";
 import { useToolCycle } from "./useToolCycle";
 
 /*
@@ -40,7 +40,7 @@ export function useToolTarget(
     ready,
     recover,
     edge,
-    strokePeriod,
+    phaseAt,
     body,
     side,
     gripOffset,
@@ -86,9 +86,7 @@ export function useToolTarget(
     seconds: number,
   ): IAutoMovieMotionHumanArmTarget.ITarget => {
     const working: boolean = seconds > ready && seconds < recover;
-    const phase: number = working
-      ? ((seconds - ready) / strokePeriod + 0.5) % 1
-      : 0.5;
+    const phase: number = phaseAt(seconds);
     const at: ReturnType<useToolTarget.IPrepared["cycle"]> = working
       ? cycle(phase, amplitude(seconds))
       : edge;
@@ -103,11 +101,11 @@ export function useToolTarget(
 }
 
 /*
- * The `target` of `useTool.plan`, built from what that plan prepared.
+ * The `target` of `the tool planner`, built from what that plan prepared.
  */
 export namespace useToolTarget {
   /*
-   * What `useTool.plan` prepared for its `target`.
+   * What `the tool planner` prepared for its `target`.
    */
   export interface IPrepared {
     /*
@@ -117,7 +115,7 @@ export namespace useToolTarget {
     cycle: (
       phase: number,
       amplitude?: number,
-    ) => Pick<useTool.IWork, useToolCycle.PlanCycle>;
+    ) => Pick<ToolCycleData.IWork, useToolCycle.PlanCycle>;
 
     /*
      * The stroke amplitude at a second of the work, 1 at its two ends.
@@ -140,9 +138,9 @@ export namespace useToolTarget {
     edge: ReturnType<IPrepared["cycle"]>;
 
     /*
-     * Seconds of one stroke.
+     * The work's phase at an action second, held at its edge outside the work.
      */
-    strokePeriod: number;
+    phaseAt: (seconds: number) => number;
 
     /*
      * The body.

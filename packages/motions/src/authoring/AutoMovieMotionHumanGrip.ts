@@ -13,12 +13,14 @@ import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanModifier,
+  IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -37,6 +39,7 @@ import { AutoMovieMotionHumanArm } from "../compose/internal/AutoMovieMotionHuma
 import { AutoMovieMotionHumanGripOn } from "../compose/internal/AutoMovieMotionHumanGripOn";
 import { HumanCustody } from "../compose/internal/HumanCustody";
 import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
+import { motionHumanOperate } from "../compose/internal/motionHumanOperate";
 import { motionHumanReachCourse } from "../compose/internal/motionHumanReachCourse";
 import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
@@ -978,6 +981,47 @@ export namespace AutoMovieMotionHumanGrip {
       );
     }
     return merged(parts);
+  }
+
+  /**
+   * Prepares a complete reach, operation and release with one operating hand.
+   *
+   * Use it for the stock approach and return around a button, knob, slider
+   * or hinge stroke. Use {@link drive} to put a mechanism on an act's own
+   * clock. For insertion, the held tool follows the socket's axis. A deep
+   * insertion regrips when the holding hand would meet the socket's mouth.
+   *
+   * Use the target, travel and hinge conventions in
+   * `IAutoMovieMotionHumanOperate.IParams`. Travels are in metres, turns
+   * and swings in degrees. An omitted button travel is 5 mm. The right hand
+   * operates unless `hand` is given. A standalone operation can lean to reach
+   * its target. Over a carrier, the carrier keeps its trunk. `manner` scales
+   * the phrase timing without changing the mechanism's travel or contacts.
+   * When `manner.variation` is positive, skill and seed vary that timing.
+   *
+   * The plan includes `ready`, `strokeStart`, `stroke`, `strokeEnd` and
+   * `relax` for a one-hand stroke. A driven articulation stays at its final
+   * travel after release. A deep insertion reports its own regrip events.
+   * The stock approach uses the aimed movement time of McIntosh et al.
+   * (2018). Knob turns are centred in the forearm's pronation range
+   * (Magermans et al. 2005).
+   *
+   * @param context The occurrence's entering body and placed entities.
+   * @param props The mechanism, hand and manner, with optional balance.
+   * @returns The complete action plan, ready to return from a law's `plan`.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `kind` for a swing
+   *   without a hinge. Name its hinge point or a handle that rides a hinge.
+   *   `reach` on `target` when the mechanism exceeds the arm's supported lean,
+   *   or on `at` when the carrier keeps a needed lean. Move nearer first or
+   *   operate without the carrier. `parameter` on
+   *   `mechanism.depth` when neither the insertion nor the socket gives a
+   *   depth. Supply one or use a socket that declares it.
+   */
+  export function operate(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanOperate.IParams,
+  ): IAutoMovieMotionHumanActionPlan {
+    return motionHumanOperate.plan({ ...context, params: props });
   }
 
   /**

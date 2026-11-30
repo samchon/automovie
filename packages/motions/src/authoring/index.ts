@@ -26,6 +26,7 @@ export * from "./AutoMovieMotionHumanRepeat";
 export * from "./AutoMovieMotionHumanSecondary";
 export * from "./AutoMovieMotionHumanSlot";
 export * from "./AutoMovieMotionHumanStep";
+export * from "./AutoMovieMotionHumanTool";
 export * from "./AutoMovieMotionHumanTrace";
 export * from "./AutoMovieMotionHumanTrunk";
 export * from "./AutoMovieMotionHumanVariation";

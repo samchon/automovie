@@ -129,11 +129,11 @@ export namespace AutoMovieMotionHumanOperate {
    *
    * Author the tilt (35 to 90 degrees from upright), the gap (0.04 to 0.18 m
    * above the mouth), five stage lengths (0.2 to 3 s each, at most 10 s after
-   * scaling), and liquid volumes in millilitres. Playback tempo scales all
-   * five stages together. Seed and skill leave the authored tilt, gap and
-   * transfer volume fixed. The grip is kept from approach to retreat.
-   * `flowStart` is decisive and `flowEnd` ends the transfer. Use `pour.liquid`
-   * to read the balance at an action-relative second.
+   * scaling), and liquid volumes in millilitres. Playback tempo scales all five
+   * stages together. Seed and skill leave the authored tilt, gap and transfer
+   * volume fixed. The grip is kept from approach to retreat. `flowStart` is
+   * decisive and `flowEnd` ends the transfer. Use `pour.liquid` to read the
+   * balance at an action-relative second.
    *
    * A `parameter` refusal reports a stage, tilt, gap or transfer amount outside
    * the stated bounds. A `base` refusal means the performer must stand on both
@@ -171,7 +171,8 @@ export namespace AutoMovieMotionHumanOperate {
    * the chain's `useTool`.
    *
    * The tool is the prop the hand already holds; its `face` contact is the
-   * working point, and its line runs from its `grip` to its `face`.
+   * working point, and its line runs from its `grip` to its `face`. Use
+   * `AutoMovieMotionHumanTool.cycles` to plan this work in a new law.
    */
   export import useTool = AutoMovieMotionHumanOperateLaws.useTool;
 
@@ -179,7 +180,8 @@ export namespace AutoMovieMotionHumanOperate {
    * Working with a long tool in two hands, standing, in cycles at a work point
    * (`IAutoMovieMotionHumanLongTool`): the trailing hand holds the tool near
    * the shaft's end and the lead hand closes on the shaft further along, so a
-   * swung stroke (a chop, a side swing) or a straight one meets the work.
+   * swung stroke (a chop, a side swing) or a straight one meets the work. Use
+   * `AutoMovieMotionHumanTool.twoHanded` to plan this work in a new law.
    */
   export import longTool = AutoMovieMotionHumanOperateLaws.longTool;
 
@@ -200,10 +202,10 @@ export namespace AutoMovieMotionHumanOperate {
    * right. `count` must be a whole number of at least one, defaulting to
    * `wipe.count` (three). The radius starts at `wipe.radiusShare` of the
    * forearm's length (one quarter). Skill and seed vary the radius through
-   * `trace.amplitude`, with less scatter at higher
-   * skill. The palm stays on the surface from `ready` (`strokeStart`) to
-   * `relax` (`strokeEnd`). An optional balance shift uses those same instants
-   * unless `balance` names other events of this wipe.
+   * `trace.amplitude`, with less scatter at higher skill. The palm stays on the
+   * surface from `ready` (`strokeStart`) to `relax` (`strokeEnd`). An optional
+   * balance shift uses those same instants unless `balance` names other events
+   * of this wipe.
    *
    * A `parameter` refusal on `count` or a balance bound asks for a whole count
    * or an event of this wipe. A `reach` refusal means the surface must be

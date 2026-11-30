@@ -131,6 +131,10 @@ export function operateHand(
           : (upright ? (side === "left" ? 90 : -90) : 0) +
               (rolls ? mechanism.turn / 2 - now.roll : 0),
       );
+    // A flat button's face has no tangent in the direction of world up.
+    const flat: boolean =
+      mechanism.kind === "button" &&
+      Math.hypot(now.normal.x, now.normal.z) < 1e-9;
     return {
       place: upright
         ? {
@@ -140,7 +144,9 @@ export function operateHand(
         : now,
       forward:
         mechanism.kind === "button"
-          ? up
+          ? flat
+            ? ahead
+            : up
           : upright
             ? AutoMovieEngineQuaternion.rotateVector(
                 spin,
