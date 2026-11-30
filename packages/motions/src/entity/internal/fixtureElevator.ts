@@ -56,6 +56,7 @@ export function fixtureElevator<Link extends string>(
     ) ??
     fixtureAdmission.landing("landing", props.landing, props.landings.length);
   if (caps !== null) return caps;
+  const initialHeight: number = props.landings[props.landing]!;
   for (const [i, door] of (props.doors ?? []).entries()) {
     const refused: IAutoMovieMotionFixture.IFailure | null =
       fixtureAdmission.slide(props.entity, door.link, `doors[${i}].link`);
@@ -110,10 +111,7 @@ export function fixtureElevator<Link extends string>(
     ready = move.end + props.doorTime;
   }
   function car(seconds: number): number {
-    return (
-      latestMotion(moves, seconds)?.at(seconds).value ??
-      props.landings[props.landing]!
-    );
+    return latestMotion(moves, seconds)?.at(seconds).value ?? initialHeight;
   }
   function door(seconds: number): number {
     const move: IDoorMove | undefined = latestMotion(doors, seconds);

@@ -23,7 +23,7 @@ import type {
 
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanSupportAim } from "./HumanSupportAim";
-import { HumanSupportFrame, readHumanSupportFrame } from "./HumanSupportFrame";
+import { HumanSupportFrame } from "./HumanSupportFrame";
 
 /*
  * The carry from a start to a second of a support whose frame a function gives.
@@ -306,7 +306,7 @@ export namespace HumanSupportCarry {
     if (HumanSupportFrame.entered(context).kind === "ground")
       return { ...plan, channels };
     function frame(seconds: number): IAutoMovieRigidTransform {
-      return readHumanSupportFrame(context, seconds);
+      return HumanSupportFrame.placement(context, seconds);
     }
     function carryAt(
       seconds: number,

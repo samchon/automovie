@@ -28,6 +28,7 @@ import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { admitWallTop } from "./admitWallTop";
 
 /*
  * Using a wall's face as a brief foot support: a wall step plants one foot on
@@ -58,41 +59,6 @@ export const wallRun: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWallRu
     yields: [],
     plan: act,
   });
-
-/*
- * Require a wall's top to be in reach of the hands from the first wall step.
- * Parameter worldHeight: The top's height, world metres.
- * Parameter floor: The floor's height, world metres.
- * Parameter measure: The body's heights and arm.
- * Parameter first: The first wall step's toe height, hip heights.
- * Parameter id: The top's affordance id.
- * When the top lies beyond the reach.
- */
-export function admitWallTop(
-  worldHeight: number,
-  floor: number,
-  measure: Pick<
-    IAutoMovieMotionHumanBody["measure"],
-    "hipHeight" | "shoulderHeight" | "upperArm" | "forearm"
-  >,
-  first: number,
-  id: string,
-): void {
-  const reach: number =
-    first * measure.hipHeight +
-    measure.shoulderHeight +
-    measure.upperArm +
-    measure.forearm;
-  if (worldHeight > floor + reach)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "top",
-      value: id,
-      feasible: { kind: "range", minimum: 0, maximum: reach, unit: "m" },
-      reason: `the wall's top is ${(worldHeight - floor - reach).toFixed(3)} m beyond the hands' reach from the wall step`,
-      fix: "run at a lower wall",
-    });
-}
 
 /*
  * A wall step's or run's act.

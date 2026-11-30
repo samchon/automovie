@@ -52,7 +52,7 @@ import { HumanBound } from "../law/internal/HumanBound";
  */
 export namespace stand {
   /** The registered action name. */
-  export const name: "stand" = "stand";
+  export const name = "stand" as const;
 
   /** Every action can cut into the stand at any point in its duration. */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {

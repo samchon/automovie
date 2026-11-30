@@ -1,7 +1,7 @@
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { admitWallTop } from "../../../../../packages/motions/src/terrain/internal/wallRun";
+import { admitWallTop } from "../../../../../packages/motions/src/terrain/internal/admitWallTop";
 import { nclose } from "../../internal/nclose";
 
 /** Four positive terms below 3 m require at most 8 binary64 rounding units. */

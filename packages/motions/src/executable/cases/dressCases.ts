@@ -108,10 +108,9 @@ export function dressCases(
         side: AutoMovieHumanSide,
       ): IAutoMovieVector3 {
         const Side: "Left" | "Right" = side === "left" ? "Left" : "Right";
-        const frame =
-          who.body.surfaces.regions[
-            item === "hat" ? `temple${Side}` : `ear${Side}`
-          ];
+        const region: AutoMovieHumanoidRegion =
+          item === "hat" ? `temple${Side}` : `ear${Side}`;
+        const frame = who.body.surfaces.regions[region];
         return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
           bones.get(frame.bone)!,

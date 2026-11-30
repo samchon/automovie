@@ -284,29 +284,29 @@ export namespace HumanSupportFrame {
       acceleration,
     };
   }
-}
 
-/* Read the bearing frame without sampling its derivatives. */
-export function readHumanSupportFrame(
-  context: HumanSupportFrame.IAtContext,
-  seconds: number,
-): IAutoMovieRigidTransform {
-  const support: IAutoMovieMotionHumanContactWindow.Support =
-    HumanSupportFrame.entered(context);
-  if (support.kind === "ground")
+  /** Resolve the bearing frame at a film second without sampling derivatives. */
+  export function placement(
+    context: IAtContext,
+    seconds: number,
+  ): IAutoMovieRigidTransform {
+    const support: IAutoMovieMotionHumanContactWindow.Support =
+      entered(context);
+    if (support.kind === "ground")
+      return {
+        position: { x: 0, y: support.height ?? 0, z: 0 },
+        rotation: AutoMovieEngineQuaternion.identity(),
+      };
+    const frame: IAutoMovieRigidTransform = movingFrame(
+      context,
+      support,
+      seconds,
+    );
     return {
-      position: { x: 0, y: support.height ?? 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      position: frame.position,
+      rotation: AutoMovieEngineQuaternion.normalize(frame.rotation),
     };
-  const frame: IAutoMovieRigidTransform = movingFrame(
-    context,
-    support,
-    seconds,
-  );
-  return {
-    position: frame.position,
-    rotation: AutoMovieEngineQuaternion.normalize(frame.rotation),
-  };
+  }
 }
 
 /* Place a prop or person support at its film second. */
