@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -8,8 +11,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
+import { stand } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { handReach } from "../../../../../packages/motions/src/everyday/internal/handReach";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { captureRefusal } from "../../internal/captureRefusal";
@@ -25,22 +28,22 @@ import { vclose } from "../../internal/vclose";
  *
  * Scenarios, on each stored person standing:
  *
- * 1. `behindHead`: a flat hand laid on each palm's place (fingers along its
- *    +Z, palm against its +Y) reaches the midline through the `headBack`
- *    region within 1 mm and no farther (`handReach`, read on the hand's own
+ * 1. `behindHead`: a flat hand laid on each palm's place (fingers along its +Z,
+ *    palm against its +Y) reaches the midline through the `headBack` region
+ *    within 1 mm and no farther (`handReach`, read on the hand's own
  *    colliders), so the two hands' fingertips meet there; each place lies
  *    behind the head link on its own side, +Y pointing back (against the body's
  *    heading) and +Z toward the midline and up the head (its link's +Y).
- * 2. `chinOnFists`: the right fist's place is the `chin` region's point with
- *    its normal; the left's lies one hand breadth straight below it, +Y down.
- * 3. `aboveKnee`: the place lies half the body's hand length above the knee
- *    along the thigh, on its front (+Y ahead), +Z running toward the knee;
- *    with `normal` `up` it is the same point with +Y world up.
- * 4. The places ride the body: with the posture so far crouched (hips and
- *    knees flexed), `aboveKnee` follows the bent thigh, still half a hand
- *    length above its knee.
- * 5. A place with no side is refused on `target.side`, and a leg taking a
- *    hand's place on `target.limb`.
+ * 2. `chinOnFists`: the right fist's place is the `chin` region's point with its
+ *    normal; the left's lies one hand breadth straight below it, +Y down.
+ * 3. `aboveKnee`: the place lies half the body's hand length above the knee along
+ *    the thigh, on its front (+Y ahead), +Z running toward the knee; with
+ *    `normal` `up` it is the same point with +Y world up.
+ * 4. The places ride the body: with the posture so far crouched (hips and knees
+ *    flexed), `aboveKnee` follows the bent thigh, still half a hand length
+ *    above its knee.
+ * 5. A place with no side is refused on `target.side`, and a leg taking a hand's
+ *    place on `target.limb`.
  * 6. Reading the places again, in reverse order, gives the same frames.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each place's frame, its riding of the body and the refusals.
@@ -70,7 +73,8 @@ export async function test_motions_authoring_frame_place_body(): Promise<void> {
     const axis = (
       frame: IAutoMovieRigidTransform,
       v: IAutoMovieVector3,
-    ): IAutoMovieVector3 => AutoMovieEngineQuaternion.rotateVector(frame.rotation, v);
+    ): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, v);
     const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
     const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
@@ -119,15 +123,10 @@ export async function test_motions_authoring_frame_place_body(): Promise<void> {
         )
       );
     };
-    const overs: number[] = [
-      past("left", leftHead),
-      past("right", rightHead),
-    ];
+    const overs: number[] = [past("left", leftHead), past("right", rightHead)];
     TestValidator.predicate(
       `${name}: each hand behind the head reaches the midline and no farther (${overs.map((over: number): string => (over * 1000).toFixed(2)).join(", ")} mm past it)`,
-      overs.every(
-        (over: number): boolean => over <= 0.001 && over > -0.001,
-      ) &&
+      overs.every((over: number): boolean => over <= 0.001 && over > -0.001) &&
         [leftHead, rightHead].every(
           (frame: IAutoMovieRigidTransform): boolean =>
             frame.position.z < head.position.z &&
@@ -137,7 +136,10 @@ export async function test_motions_authoring_frame_place_body(): Promise<void> {
         AutoMovieEngineVector3.dot(axis(leftHead, Z), axis(head, X)) < 0 &&
         AutoMovieEngineVector3.dot(axis(rightHead, Z), axis(head, X)) > 0 &&
         AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(leftHead.position, rightHead.position),
+          AutoMovieEngineVector3.subtract(
+            leftHead.position,
+            rightHead.position,
+          ),
           axis(head, X),
         ) > 0,
     );
@@ -251,26 +253,38 @@ export async function test_motions_authoring_frame_place_body(): Promise<void> {
     // 6. Order independence.
     const names = ["aboveKnee", "chinOnFists", "behindHead"] as const;
     const first: string[] = names.map((place) =>
-      JSON.stringify(read({ type: "place", name: place, side: "left" }, crouched)),
+      JSON.stringify(
+        read({ type: "place", name: place, side: "left" }, crouched),
+      ),
     );
     const reversed: string[] = [...names]
       .reverse()
       .map((place) =>
-        JSON.stringify(read({ type: "place", name: place, side: "left" }, crouched)),
+        JSON.stringify(
+          read({ type: "place", name: place, side: "left" }, crouched),
+        ),
       )
       .reverse();
-    TestValidator.equals(`${name}: reads do not depend on order`, reversed, first);
+    TestValidator.equals(
+      `${name}: reads do not depend on order`,
+      reversed,
+      first,
+    );
 
     // 5. Refusals.
     const refused = (axisName: string, run: () => unknown): boolean =>
       captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axisName;
     TestValidator.predicate(
       `${name}: a sideless body place and a leg at a hand's place are refused`,
-      refused("target.side", () => read({ type: "place", name: "behindHead" })) &&
+      refused("target.side", () =>
+        read({ type: "place", name: "behindHead" }),
+      ) &&
         refused("target.side", () =>
           read({ type: "place", name: "chinOnFists" }),
         ) &&
-        refused("target.side", () => read({ type: "place", name: "aboveKnee" })) &&
+        refused("target.side", () =>
+          read({ type: "place", name: "aboveKnee" }),
+        ) &&
         refused("target.limb", () =>
           read({ type: "place", name: "aboveKnee", side: "left", limb: "leg" }),
         ),
