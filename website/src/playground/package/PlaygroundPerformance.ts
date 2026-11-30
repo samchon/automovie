@@ -90,7 +90,7 @@ export namespace PlaygroundPerformance {
           return {
             subject: performer.subject,
             body: prepared.body,
-            at: { x: performer.x, y: 0, z: performer.z },
+            at: { x: performer.x, y: performer.y ?? 0, z: performer.z },
             yaw: performer.yaw,
             proficiency: { level: performer.proficiency },
           };

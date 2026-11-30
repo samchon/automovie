@@ -291,6 +291,13 @@ export namespace IPlaygroundComposition {
     /** Starting floor point, world metres: z forward. */
     z: number;
 
+    /**
+     * Height of the starting floor point above the stage floor, world metres:
+     * the top of a raised surface the person starts on, such as a pool's deck
+     * or starting block above the water; 0 (the floor) when absent.
+     */
+    y?: number;
+
     /** Starting heading about +Y, degrees; 0 faces +Z. */
     yaw: number;
 

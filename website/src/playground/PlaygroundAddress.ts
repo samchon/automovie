@@ -408,6 +408,7 @@ export namespace PlaygroundAddress {
       typeof value.body === "string" &&
       typeof value.x === "number" &&
       typeof value.z === "number" &&
+      (value.y === undefined || typeof value.y === "number") &&
       typeof value.yaw === "number" &&
       typeof value.proficiency === "string" &&
       Array.isArray(value.actions) &&
