@@ -38,13 +38,13 @@ export function physicalShapePenetration(
   poseB: IAutoMovieRigidTransform,
   shapeB: IAutoMoviePhysicalShape,
 ): physicalShapePenetration.IResult | null {
+  const readA: ReturnType<typeof physicalShapeSupport.prepare> =
+    physicalShapeSupport.prepare(poseA, shapeA);
+  const readB: ReturnType<typeof physicalShapeSupport.prepare> =
+    physicalShapeSupport.prepare(poseB, shapeB);
   function support(d: IAutoMovieVector3): IVertex {
-    const a: IAutoMovieVector3 = physicalShapeSupport(poseA, shapeA, d);
-    const b: IAutoMovieVector3 = physicalShapeSupport(
-      poseB,
-      shapeB,
-      AutoMovieEngineVector3.scale(d, -1),
-    );
+    const a: IAutoMovieVector3 = readA(d);
+    const b: IAutoMovieVector3 = readB(AutoMovieEngineVector3.scale(d, -1));
     return { p: AutoMovieEngineVector3.subtract(a, b), a, b };
   }
   const simplex: IVertex[] | null = enclose(support);

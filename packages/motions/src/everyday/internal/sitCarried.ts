@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -146,7 +147,7 @@ export namespace sitCarried {
               ground.find((item) => item.from === 0);
             return {
               limb: `${side}Leg`,
-              ground,
+              grounded: prepareGroundWindows(ground, duration),
               ...(window === undefined ||
               id === undefined ||
               frame === undefined
@@ -174,16 +175,11 @@ export namespace sitCarried {
         origin,
         now,
       );
-      for (const { limb, ground, part } of feet) {
+      for (const { limb, grounded, part } of feet) {
         const raw: IAutoMovieHumanLimbGoal | undefined = source.limbs[limb];
         const rigid: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
         if (raw === undefined || rigid === undefined) continue;
-        if (
-          ground.some(
-            (window) =>
-              t >= window.from * duration && t <= window.to * duration,
-          )
-        ) {
+        if (grounded(t)) {
           posture.limbs[limb] = raw;
           continue;
         }
@@ -270,6 +266,52 @@ export namespace sitCarried {
 }
 
 /*
+ * Prepare a foot's closed floor windows on the action clock. Once starts are
+ * ordered, a window whose end does not advance is covered by an earlier one.
+ */
+function prepareGroundWindows(
+  windows: readonly IAutoMovieMotionHumanContactWindow[],
+  duration: number,
+): (seconds: number) => boolean {
+  const ordered: IGroundWindow[] = windows
+    .map(
+      (window: IAutoMovieMotionHumanContactWindow): IGroundWindow => ({
+        from: window.from * duration,
+        to: window.to * duration,
+      }),
+    )
+    .filter((window: IGroundWindow): boolean => window.from <= window.to)
+    .sort((a: IGroundWindow, b: IGroundWindow): number => a.from - b.from);
+  const reaching: IGroundWindow[] = [];
+  for (const window of ordered) {
+    const last: IGroundWindow | undefined = reaching[reaching.length - 1];
+    if (last === undefined || window.to > last.to) reaching.push(window);
+  }
+  if (reaching.length <= 1) {
+    const only: IGroundWindow | undefined = reaching[0];
+    return (seconds: number): boolean =>
+      only !== undefined && seconds >= only.from && seconds <= only.to;
+  }
+  function endAt(index: number): number {
+    return reaching[index]!.to;
+  }
+  return (seconds: number): boolean => {
+    const index: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+      reaching.length,
+      endAt,
+      seconds,
+    );
+    const window: IGroundWindow | undefined = reaching[index];
+    return window !== undefined && seconds >= window.from;
+  };
+}
+
+interface IGroundWindow {
+  from: number;
+  to: number;
+}
+
+/*
  * The context of the seat's carrier and film clock.
  */
 type SitCarriedContext = Pick<
@@ -289,7 +331,7 @@ interface IFootSupport {
   /*
    * Windows in which the leg keeps its original world goal on the floor.
    */
-  ground: readonly IAutoMovieMotionHumanContactWindow[];
+  grounded: (seconds: number) => boolean;
 
   /*
    * The moving footrest, when the seat names one that supplies a frame.

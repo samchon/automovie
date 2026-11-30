@@ -17,7 +17,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  * A sphere's is its centre plus its radius along the direction; a capsule's the
  * axis end farther along it plus the radius; a box's the corner whose signs
  * match the direction's in the box frame; a hull's the vertex of greatest dot
- * product. A zero direction returns the shape's centre.
+ * product. Zero directions follow the same sign and tie choices.
  * Parameter pose: The shape's parent pose, world metres.
  * Parameter shape: The shape.
  * Parameter direction: A world direction; its length is not used.
@@ -28,43 +28,90 @@ export function physicalShapeSupport(
   shape: IAutoMoviePhysicalShape,
   direction: IAutoMovieVector3,
 ): IAutoMovieVector3 {
+  return read(frame(pose, shape), shape, direction);
+}
+
+export namespace physicalShapeSupport {
+  /*
+   * Godot's MinkowskiDiff fixes both transforms before reading GJK/EPA
+   * support. Jolt's GetSupportFunction likewise binds one collider.
+   */
+  export function prepare(
+    pose: IAutoMovieRigidTransform,
+    shape: IAutoMoviePhysicalShape,
+  ): (direction: IAutoMovieVector3) => IAutoMovieVector3 {
+    const placed: IFrame = frame(pose, shape);
+    return (direction: IAutoMovieVector3): IAutoMovieVector3 =>
+      read(placed, shape, direction);
+  }
+}
+
+interface IFrame {
+  rotation: IAutoMovieQuaternion;
+  centre: IAutoMovieVector3;
+  inverse: IAutoMovieQuaternion;
+}
+
+function frame(
+  pose: IAutoMovieRigidTransform,
+  shape: IAutoMoviePhysicalShape,
+): IFrame {
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     pose.rotation,
     shape.transform.rotation,
   );
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     pose.position,
-    AutoMovieEngineQuaternion.rotateVector(pose.rotation, shape.transform.position),
+    AutoMovieEngineQuaternion.rotateVector(
+      pose.rotation,
+      shape.transform.position,
+    ),
   );
+  return {
+    rotation,
+    centre,
+    inverse: AutoMovieEngineQuaternion.inverse(rotation),
+  };
+}
+
+function read(
+  placed: IFrame,
+  shape: IAutoMoviePhysicalShape,
+  direction: IAutoMovieVector3,
+): IAutoMovieVector3 {
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(rotation),
+    placed.inverse,
     direction,
   );
-  const length: number = AutoMovieEngineVector3.length(local);
-  const unit: IAutoMovieVector3 =
-    length > 0
-      ? { x: local.x / length, y: local.y / length, z: local.z / length }
-      : { x: 0, y: 0, z: 0 };
   let point: IAutoMovieVector3;
-  if (shape.kind === "sphere") point = AutoMovieEngineVector3.scale(unit, shape.radius);
-  else if (shape.kind === "capsule")
-    point = {
-      x: unit.x * shape.radius,
-      y:
-        (unit.y >= 0 ? shape.halfLength : -shape.halfLength) +
-        unit.y * shape.radius,
-      z: unit.z * shape.radius,
-    };
-  else if (shape.kind === "box")
+  if (shape.kind === "sphere" || shape.kind === "capsule") {
+    const length: number = AutoMovieEngineVector3.length(local);
+    const unit: IAutoMovieVector3 =
+      length > 0
+        ? { x: local.x / length, y: local.y / length, z: local.z / length }
+        : { x: 0, y: 0, z: 0 };
+    point =
+      shape.kind === "sphere"
+        ? AutoMovieEngineVector3.scale(unit, shape.radius)
+        : {
+            x: unit.x * shape.radius,
+            y:
+              (unit.y >= 0 ? shape.halfLength : -shape.halfLength) +
+              unit.y * shape.radius,
+            z: unit.z * shape.radius,
+          };
+  } else if (shape.kind === "box")
     point = {
       x: local.x >= 0 ? shape.halfExtents.x : -shape.halfExtents.x,
       y: local.y >= 0 ? shape.halfExtents.y : -shape.halfExtents.y,
       z: local.z >= 0 ? shape.halfExtents.z : -shape.halfExtents.z,
     };
   else if (shape.kind === "hull") {
-    point = shape.points[0]!;
+    const points: readonly IAutoMovieVector3[] = shape.points;
+    point = points[0]!;
     let best: number = AutoMovieEngineVector3.dot(point, local);
-    for (const candidate of shape.points) {
+    for (let i: number = 1; i < points.length; ++i) {
+      const candidate: IAutoMovieVector3 = points[i]!;
       const dot: number = AutoMovieEngineVector3.dot(candidate, local);
       if (dot > best) {
         best = dot;
@@ -75,5 +122,8 @@ export function physicalShapeSupport(
     shape satisfies never;
     throw new Error("Unknown physical shape kind");
   }
-  return AutoMovieEngineVector3.add(centre, AutoMovieEngineQuaternion.rotateVector(rotation, point));
+  return AutoMovieEngineVector3.add(
+    placed.centre,
+    AutoMovieEngineQuaternion.rotateVector(placed.rotation, point),
+  );
 }

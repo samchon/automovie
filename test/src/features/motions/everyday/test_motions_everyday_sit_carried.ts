@@ -9,11 +9,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  sitCarried
-} from "../../../../../packages/motions/src/everyday/internal/sitCarried";
 import { TestValidator } from "@nestia/e2e";
 
+import { sitCarried } from "../../../../../packages/motions/src/everyday/internal/sitCarried";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 
@@ -54,8 +52,7 @@ function point(
 ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined {
   const t: number = film - START;
   const x: number = frame(film).position.x;
-  if (id === "seat")
-    return { point: { x, y: 2 + t / 4, z: 3 }, normal: UP };
+  if (id === "seat") return { point: { x, y: 2 + t / 4, z: 3 }, normal: UP };
   if (id === "stirrup")
     return {
       point: { x: x - 1, y: 1 + t / 2, z: 3 },
@@ -69,18 +66,20 @@ function point(
 }
 
 /**
- * A mount changes supports on its local clock while the carrier and the
- * stirrup move on the film clock.
+ * A mount changes supports on its local clock while the carrier and the stirrup
+ * move on the film clock.
  *
  * Scenarios:
  *
- * 1. The foot holds its original goal through floor release, with the
- *    quintic's one-sided bound immediately afterwards. The seat already
- *    follows its own rise above the translating carrier.
+ * 1. The foot holds its original goal through floor release, with the quintic's
+ *    one-sided bound immediately afterwards. The seat already follows its own
+ *    rise above the translating carrier.
  * 2. A quarter of the way from release to landing, the ankle takes the
  *    minimum-jerk share of the stirrup's moving-frame goal.
- * 3. At bearing and the final sample, the stirrup takes the ankle's offset
- *    and rotation. Re-reading an earlier second still holds the floor.
+ * 3. At bearing and the final sample, the stirrup takes the ankle's offset and
+ *    rotation. Re-reading an earlier second still holds the floor.
+ * 4. Later floor windows can arrive out of order and share their end. The last
+ *    representable sample in the shaved window still holds the floor.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The mount moves from the floor to a stirrup while the seat and tread follow their film-clock motion.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the carried contact readers at departure, approach, and bearing against a moving seat and stirrup fixture.
@@ -105,12 +104,27 @@ export function test_motions_everyday_sit_carried(): void {
     carrier: "carrier",
     point: "seat",
   };
+  const shaved: number = 5 / 8 - Number.EPSILON;
   const windows: readonly IAutoMovieMotionHumanContactWindow[] = [
+    {
+      part: "rightFoot",
+      kind: "plant",
+      from: 19 / 32,
+      to: shaved,
+      support: { kind: "ground" },
+    },
     {
       part: "rightFoot",
       kind: "plant",
       from: 0,
       to: 1 / 4,
+      support: { kind: "ground" },
+    },
+    {
+      part: "rightFoot",
+      kind: "plant",
+      from: 9 / 16,
+      to: shaved,
       support: { kind: "ground" },
     },
     {
@@ -143,9 +157,27 @@ export function test_motions_everyday_sit_carried(): void {
   );
   const final: IAutoMovieMotionHumanPosture = sample(source, 4);
   const release: IAutoMovieMotionHumanPosture = sample(source, 1);
-  const justFree: IAutoMovieMotionHumanPosture = sample(source, 1 + AFTER_RELEASE);
+  const justFree: IAutoMovieMotionHumanPosture = sample(
+    source,
+    1 + AFTER_RELEASE,
+  );
   const bearing: IAutoMovieMotionHumanPosture = sample(source, 3);
   const approach: IAutoMovieMotionHumanPosture = sample(source, 1.5);
+  const floorPoint: IAutoMovieVector3 = source.limbs.rightLeg!.point;
+  TestValidator.predicate(
+    "later floor windows keep their exact, rounded boundary",
+    vclose(sample(source, 9 / 4).limbs.rightLeg!.point, floorPoint, ROUNDING) &&
+      vclose(
+        sample(source, shaved * 4).limbs.rightLeg!.point,
+        floorPoint,
+        ROUNDING,
+      ) &&
+      !vclose(
+        sample(source, 5 / 2).limbs.rightLeg!.point,
+        floorPoint,
+        ROUNDING,
+      ),
+  );
   TestValidator.predicate(
     "the seat follows its own rise while the foot still holds the floor",
     vclose(release.root, { x: 7, y: 1.25, z: 3 }, ROUNDING) &&
@@ -157,7 +189,11 @@ export function test_motions_everyday_sit_carried(): void {
   TestValidator.predicate(
     "the free ankle and bend begin at their ground goals",
     justFree.limbs.rightLeg !== undefined &&
-      vclose(justFree.limbs.rightLeg.point, { x: 4, y: 1, z: 4 }, RELEASE_LIMIT) &&
+      vclose(
+        justFree.limbs.rightLeg.point,
+        { x: 4, y: 1, z: 4 },
+        RELEASE_LIMIT,
+      ) &&
       vclose(justFree.limbs.rightLeg.bend, { x: 4, y: 2, z: 4 }, RELEASE_LIMIT),
   );
 

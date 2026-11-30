@@ -73,9 +73,6 @@ export function embraceTrunkClear(
       HumanColliders.placed(partner.body, partner.bones(t, requested)),
   );
   return (posture: IAutoMovieMotionHumanPosture, head: boolean): number[] => {
-    function read(bone: AutoMovieHumanoidBone): boolean {
-      return !ARMS.test(M.group(bone)) && (head || !HEAD.test(bone));
-    }
     const segments: IAutoMovieMotionHumanColliders.IPlaced[] =
       HumanColliders.placed(
         body,
@@ -92,11 +89,29 @@ export function embraceTrunkClear(
       const k: number = own.get(a)! * count + other.get(b)!;
       deepest[k] = Math.max(deepest[k]!, depth);
     }
+
+    // Gate the embrace's excluded segments before shape queries, as Godot's
+    // _can_collide_with does for collision layers. The full depth matrix keeps
+    // its row order for the solver, with zero in pairs outside this mask.
+    const enabled: boolean[] = segments.map(
+      ({ bone }): boolean =>
+        !ARMS.test(M.group(bone)) && (head || !HEAD.test(bone)),
+    );
+    function heard(): void {}
+    const incoming: NonNullable<Parameters<typeof Margin.entering>[4]> = {
+      due: (index: number): boolean => enabled[index % segments.length] === true,
+      heard,
+    };
     for (const frame of placed) {
-      for (const pair of Margin.entering(mine, segments, theirs, frame))
-        if (read(pair.a)) record(pair.a, pair.b, pair.depth);
-      for (const pair of Margin.entering(theirs, frame, mine, segments))
-        if (read(pair.b)) record(pair.b, pair.a, pair.depth);
+      const outgoing: NonNullable<Parameters<typeof Margin.entering>[4]> = {
+        due: (index: number): boolean =>
+          enabled[Math.floor(index / frame.length)] === true,
+        heard,
+      };
+      for (const pair of Margin.entering(mine, segments, theirs, frame, outgoing))
+        record(pair.a, pair.b, pair.depth);
+      for (const pair of Margin.entering(theirs, frame, mine, segments, incoming))
+        record(pair.b, pair.a, pair.depth);
     }
     return deepest;
   };
