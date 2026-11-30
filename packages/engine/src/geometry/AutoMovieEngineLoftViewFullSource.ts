@@ -42,6 +42,10 @@ export namespace AutoMovieEngineLoftViewFullSource {
     const axis: IAutoMovieLoftViewFullSource.IInput["axis"] = input.axis;
     const reliefs: NonNullable<IAutoMovieLoftViewFullSource.IInput["reliefs"]> =
       [...(input.reliefs ?? [])];
+    const worldJet: ReturnType<typeof loftViewWorldJet.prepare> =
+      loftViewWorldJet.prepare(source, axis);
+    let pointStation: number | undefined;
+    let pointSection: PointReader | null = null;
 
     /*
      * Each capability admits the actual owned physical domain before reading.
@@ -58,34 +62,38 @@ export namespace AutoMovieEngineLoftViewFullSource {
      */
     function pointAt(s: number): (t: number) => V {
       admit(s);
-      const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> =
-        AutoMovieEngineLoftViewRead.values(source, s);
-      if (!reading.success)
+      const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues> | null =
+        Object.is(pointStation, s)
+          ? null
+          : AutoMovieEngineLoftViewRead.values(source, s);
+      if (reading !== null && !reading.success)
         throw new AutoMovieEngineLoftAdmissionError(reading.reason);
-      const values: IAutoMovieLoftViewRead.IValues = reading.value;
+      let read: PointReader | null = pointSection;
       const frame: IAutoMovieLoftSectionFrame = axis.at(s);
-
-      const pole: boolean = source.caps.some(
-        (cap: IAutoMovieLoftViewSource.ISource["caps"][number]): boolean =>
-          cap.pole === s,
-      );
-      if (
-        pole &&
-        !values.extents.every((extent: number): boolean => extent === 0)
-      )
-        throw new AutoMovieEngineLoftAdmissionError(
-          "The original cap tip differs from its actual collapsed source.",
+      if (reading !== null) {
+        const values: IAutoMovieLoftViewRead.IValues = reading.value;
+        const pole: boolean = source.caps.some(
+          (cap: IAutoMovieLoftViewSource.ISource["caps"][number]): boolean =>
+            cap.pole === s,
         );
-      const sample: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> | null =
-        pole ? null : AutoMovieEngineLoftSectionNative.point(values);
+        if (
+          pole &&
+          !values.extents.every((extent: number): boolean => extent === 0)
+        )
+          throw new AutoMovieEngineLoftAdmissionError(
+            "The original cap tip differs from its actual collapsed source.",
+          );
+        read = pole ? null : AutoMovieEngineLoftSectionNative.point(values);
+        pointStation = s;
+        pointSection = read;
+      }
       return (t: number): V => {
-        const local: [number, number] | null =
-          sample === null ? null : sample(t);
+        const local: [number, number] | null = read === null ? null : read(t);
         const p: V =
           local === null
             ? [...frame.origin]
             : AutoMovieEngineLoftFrame.place(frame, local[0], local[1]);
-        AutoMovieEngineLoftReliefCompose.point(p, reliefs, s, t, pole);
+        AutoMovieEngineLoftReliefCompose.point(p, reliefs, s, t, read === null);
         return p;
       };
     }
@@ -106,7 +114,7 @@ export namespace AutoMovieEngineLoftViewFullSource {
             "The collapsed original pole has no regular physical2 chart.",
           );
         const original: IAutoMovieResult<IAutoMovieSolidSurface.IJet> =
-          loftViewWorldJet(source, axis, s, t);
+          worldJet(s, t);
         if (!original.success)
           throw new AutoMovieEngineLoftAdmissionError(original.reason);
         const bare: IAutoMovieSolidSurface.IJet = original.value;
@@ -136,3 +144,9 @@ export namespace AutoMovieEngineLoftViewFullSource {
  * A fresh world coordinate or derivative vector.
  */
 type V = AutoMovieVector3Tuple;
+
+/*
+ * A local section retains one station's conic data independently of its axis.
+ * A collapsed pole has no local reader.
+ */
+type PointReader = ReturnType<typeof AutoMovieEngineLoftSectionNative.point>;

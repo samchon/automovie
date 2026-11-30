@@ -47,6 +47,7 @@ export function prepareSupportHeldFrames(
   limbs: readonly prepareSupportHeldFrames.IHeld[],
   place: (
     contact: IAutoMovieMotionHumanSupport.IContact,
+    index: number,
   ) => IAutoMovieVector3 | null,
   read: ReturnType<typeof prepareHumanPoseResolution>,
   project: ReturnType<typeof prepareHumanPostureProjection>,
@@ -60,12 +61,13 @@ export function prepareSupportHeldFrames(
     limbs.map(
       (
         limb: prepareSupportHeldFrames.IHeld,
+        index: number,
       ): IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined => {
         requested.add(limb.end);
         requested.add(limb.middle);
         const contact: ReturnType<typeof form> = form(
           limb.contact,
-          place(limb.contact),
+          place(limb.contact, index),
         );
         if (contact.bearing !== undefined) return undefined;
         requested.add(contact.target.bone);

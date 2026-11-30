@@ -67,6 +67,10 @@ export function AquaticSailPosture(
     carrier,
     shouldersAt,
   }: AquaticSailPosture.IPrepared = prepared;
+  const grips = controls.map((control) => ({
+    ...control,
+    grip: AquaticProp.prepareGrip(body, control.side),
+  }));
   return {
     duration,
     contacts,
@@ -258,15 +262,13 @@ export function AquaticSailPosture(
         );
         // Each hand's goal is the handle where the drives put it; the arm's
         // course to it and along it is planned once (`courseArmGoal`).
-        for (const control of controls) {
+        for (const control of grips) {
           const placed: AquaticProp.IContact = rig.require(
             control.handle,
             "handle",
           );
-          posture.limbs[`${control.side}Arm`] = AquaticProp.hold(
-            body,
+          posture.limbs[`${control.side}Arm`] = control.grip.hold(
             posture,
-            control.side,
             placed.world,
             {
               shoulder: shouldersAt(posture).get(`${control.side}UpperArm`)!

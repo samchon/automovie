@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -12,7 +16,6 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanGrip,
-  AutoMovieMotionHumanOperate,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -22,7 +25,20 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
-/** The shared complete operation keeps the stock stroke and drive contract. */
+/**
+ * Read a mechanism's stroke, grip and drive through the authoring command.
+ *
+ * Scenarios:
+ *
+ * 1. A button, knob, slider and hinge declare their stroke timing and contact; a
+ *    hinge without a line is refused.
+ * 2. The displayed hand follows a fixed upright slider's 40 mm travel.
+ * 3. An articulated slider advances from its existing state on the same clock.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the timed, fixed and articulated mechanism cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads mechanism clocks, the displayed hand and the articulated drive through the direct authoring command.
+ * @evidence contracts/development/testing.md#independent-expectations Derives durations from the stated paces, grip positions from the fixed slider's world travel and the drive from the supplied prior joint state.
+ */
 export async function test_motions_authoring_grip_operate(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const at: IAutoMovieMotionTarget = {
@@ -48,10 +64,6 @@ export async function test_motions_authoring_grip_operate(): Promise<void> {
     const props: IAutoMovieMotionHumanOperate.IParams = {
       kind: example.mechanism,
     };
-    const stock: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanOperate.operate.plan(
-        motionActionContext(body, props),
-      );
     const shared: IAutoMovieMotionHumanActionPlan =
       AutoMovieMotionHumanGrip.operate(motionActionContext(body, {}), props);
     const start: number = second(shared, "strokeStart");
@@ -64,14 +76,6 @@ export async function test_motions_authoring_grip_operate(): Promise<void> {
         end < second(shared, "relax") &&
         shared.contacts.some((entry) => entry.kind === "grip"),
     );
-    TestValidator.equals(`${name} event order`, stock.events, shared.events);
-    TestValidator.equals(`${name} contacts`, stock.contacts, shared.contacts);
-    for (const sample of [end, start, shared.duration, (start + end) / 2, end])
-      TestValidator.equals(
-        `${name} posture at ${sample}`,
-        stock.posture(sample),
-        shared.posture(sample),
-      );
   }
 
   assert.throws(
@@ -84,6 +88,7 @@ export async function test_motions_authoring_grip_operate(): Promise<void> {
       error.kind === "affordance" &&
       error.axis === "kind",
   );
+  checkFixedSlider(body);
   checkDrive(body);
 }
 
@@ -95,6 +100,52 @@ interface ICase {
 function second(plan: IAutoMovieMotionHumanActionPlan, event: string): number {
   return (
     plan.events.find((entry) => entry.name === event)!.share * plan.duration
+  );
+}
+
+function checkFixedSlider(body: IAutoMovieMotionHumanBody): void {
+  const point: IAutoMovieVector3 = { x: -0.27, y: 1.24, z: 0.35 };
+  const travel: number = 0.04;
+  const plan: IAutoMovieMotionHumanActionPlan =
+    AutoMovieMotionHumanGrip.operate(
+      {
+        ...motionActionContext(body, {}),
+        aim: () => ({ point, normal: { x: 0, y: 0, z: 1 } }),
+      },
+      {
+        kind: {
+          kind: "slider",
+          at: { kind: "point", frame: "world", at: point },
+          travel,
+        },
+      },
+    );
+  const start: number = second(plan, "strokeStart");
+  const end: number = second(plan, "strokeEnd");
+  TestValidator.predicate(
+    "the displayed grip follows the fixed slider when read out of order",
+    [1, 0, 0.5, 1].every((share: number): boolean => {
+      const { bones }: ReturnType<typeof motionActionContext.display> =
+        motionActionContext.display(
+          body,
+          plan.posture(start + (end - start) * share),
+        );
+      const wrist: NonNullable<ReturnType<typeof bones.get>> =
+        bones.get("rightHand")!;
+      const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        wrist.worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(
+          wrist.worldRotation,
+          body.surfaces.sockets.gripRight.point,
+        ),
+      );
+      return (
+        AutoMovieEngineVector3.distance(grip, {
+          ...point,
+          z: point.z + travel * share,
+        }) <= 2e-5
+      );
+    }),
   );
 }
 

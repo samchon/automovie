@@ -504,7 +504,7 @@ export namespace AutoMovieEngineConstruction {
     station: number,
     phase: number,
   ): IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
-    return loftViewWorldJetImplementation(source, axis, station, phase);
+    return loftViewWorldJetImplementation.at(source, axis, station, phase);
   }
 
   /**

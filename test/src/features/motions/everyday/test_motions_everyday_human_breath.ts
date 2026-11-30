@@ -2,13 +2,18 @@ import { AutoMovieEngineRandom } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBreath,
+  IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPosture,
   IAutoMovieRandom,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanExpression } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanBreath } from "../../../../../packages/motions/src/perform/expression/HumanBreath";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+
+import HumanBreath = AutoMovieMotionHumanExpression.Breath;
 
 namespace part_human_breath_add {
   /** Rounding of one product and sum per angle, degrees. */
@@ -221,4 +226,60 @@ namespace part_human_breath_state {
 export async function test_motions_everyday_human_breath(): Promise<void> {
   part_human_breath_add.verify();
   part_human_breath_state.verify();
+  await verifyPreparedLayer();
+}
+
+/* Check an exertion crossing inside a phase, both tails, and shuffled reads. */
+async function verifyPreparedLayer(): Promise<void> {
+  const body = await humanFixtureBody("m-average");
+  const base = motionActionContext(body, {});
+  const context: IAutoMovieMotionHumanLayer.IContext = {
+    ...base,
+    action: () => undefined,
+  };
+  const posture: IAutoMovieMotionHumanPosture = base.entry.posture;
+  const layer: IAutoMovieMotionHumanLayer =
+    AutoMovieMotionHumanExpression.breath({
+      rate: 15,
+      exertion: [
+        { at: 0, level: 1, recovery: 10 },
+        { at: 10, level: 0.125, recovery: 10 },
+      ],
+    });
+  const phase0: number = context.random("breath.phase").float(0);
+  const sigh: IAutoMovieRandom = context.random("breath.sigh");
+  const original: number = posture.joints.chest?.[0] ?? 0;
+  // Before zero the first bout dominates at full drive. The cube-root
+  // envelope then falls from 1 to 0.5 over five seconds, stays there to 10 s,
+  // and falls to 0 over the next ten seconds.
+  for (const [seconds, drive, area] of [
+    [8, 0.125, 2.71875],
+    [-2, 1, -2],
+    [30, 0, 3.28125],
+    [0, 1, 0],
+    [5, 0.125, 2.34375],
+    [15, 0.015625, 3.26171875],
+    [8, 0.125, 2.71875],
+  ] as const) {
+    const phase: number = phase0 + (15 * seconds + 28 * area) / 60;
+    const f: number = phase - Math.floor(phase);
+    const inwards: boolean = f < 0.42;
+    const share: number = inwards ? f / 0.42 : (f - 0.42) / 0.58;
+    const ramp: number = share ** 3 * (10 + share * (-15 + 6 * share));
+    const sighs: boolean =
+      sigh.float(Math.max(0, Math.floor(phase))) < 60 / (15 + 28 * drive) / 300;
+    const volume: number =
+      (inwards ? ramp : 1 - ramp) * (1 + 4 * drive) * (sighs ? 2.5 : 1);
+    const applied: IAutoMovieMotionHumanPosture = layer.apply(
+      posture,
+      seconds,
+      context,
+    );
+    TestValidator.predicate(
+      `prepared breath at ${seconds} s`,
+      nclose(applied.joints.chest![0], original - 1.5 * volume, 1e-10) &&
+        applied.root === posture.root &&
+        applied.limbs === posture.limbs,
+    );
+  }
 }

@@ -29,6 +29,10 @@ import { nclose } from "../../internal/nclose";
 export async function test_motions_sport_ball_court_chamber(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const radius: number = 0.12;
+  const chamber: ReturnType<typeof ballCourtChamber> = ballCourtChamber(
+    body,
+    radius,
+  );
   const posture: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: body.measure.hipHeight, z: 0 },
     yaw: 0,
@@ -68,15 +72,7 @@ export async function test_motions_sport_ball_court_chamber(): Promise<void> {
     y: -0.12,
     z: 0,
   });
-  const held: number = ballCourtChamber(
-    body,
-    posture,
-    undefined,
-    chest,
-    forward,
-    0,
-    radius,
-  );
+  const held: number = chamber(posture, undefined, chest, forward, 0);
   TestValidator.predicate(
     "the held sphere touches no trunk collider",
     gap(chest, held) >= -1e-6,
@@ -95,22 +91,14 @@ export async function test_motions_sport_ball_court_chamber(): Promise<void> {
   TestValidator.predicate(
     "a free sphere keeps the smooth maximum of its reach and zero",
     nclose(
-      ballCourtChamber(body, posture, undefined, above, forward, 0.25, radius),
+      chamber(posture, undefined, above, forward, 0.25),
       (0.25 + Math.hypot(0.25, radius)) / 2,
       1e-12,
     ),
   );
 
   // 3. Far ahead, the blend adds at most radius² / (4 (reach - least)).
-  const far: number = ballCourtChamber(
-    body,
-    posture,
-    undefined,
-    chest,
-    forward,
-    1,
-    radius,
-  );
+  const far: number = chamber(posture, undefined, chest, forward, 1);
   TestValidator.predicate(
     "a distant reach is kept within the blend's bound",
     far >= 1 && far - 1 <= (radius * radius) / (4 * (1 - held)),

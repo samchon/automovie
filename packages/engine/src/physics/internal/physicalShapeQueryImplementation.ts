@@ -248,6 +248,7 @@ function query(
   const dx: number = lb.x - la.x;
   const dy: number = lb.y - la.y;
   const dz: number = lb.z - la.z;
+  const point: boolean = la.x === lb.x && la.y === lb.y && la.z === lb.z;
   // The segment search, its probes and the final contact share one hull.
   const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
     shape.kind === "hull"
@@ -288,9 +289,21 @@ function query(
 
   // The search consumes only a scalar. The same shape owner computes it;
   // point and normal construction belongs to the final contact reading.
+  let hullDistance: IFrame["hullDistance"] = frame.hullDistance;
   let roundAxis: IAutoMovieVector3 | undefined;
   function distance(p: IAutoMovieVector3): number {
-    if (hull !== undefined) return readPhysicalHullFacesPoint(hull, p, false);
+    if (hull !== undefined) {
+      if (hullDistance !== undefined) return hullDistance(p);
+      if (frame.hull === undefined && (point || taper === undefined))
+        return readPhysicalHullFacesPoint(hull, p, false);
+
+      // GodotConvexPolygonShape3D::_setup keeps invariant faces available
+      // for every closest-point query. Bind ours and reuse the plane-distance
+      // scratch across taper probes and across reads of an already fixed hull.
+      hullDistance = readPhysicalHullFacesPoint.prepare(hull);
+      if (frame.hull !== undefined) frame.hullDistance = hullDistance;
+      return hullDistance(p);
+    }
     if (shape.kind === "box") return boxNearest(shape.halfExtents, p, false);
     if (shape.kind === "sphere" || shape.kind === "capsule") {
       if (roundAxis === undefined) roundAxis = { x: 0, y: 0, z: 0 };
@@ -305,7 +318,6 @@ function query(
     return local(p).distance;
   }
   let parameter: number = 0;
-  const point: boolean = la.x === lb.x && la.y === lb.y && la.z === lb.z;
   if (!point && hull !== undefined && taper === undefined)
     parameter = physicalHullFacesSegment(hull, la, lb);
   else if (!point) {
@@ -523,6 +535,11 @@ interface IFrame {
    * Prepared shape-local hull shared across the reader's queries.
    */
   hull?: IAutoMoviePhysicalHullFaces.IHull;
+
+  /*
+   * Scalar reads for the fixed hull, bound only when a query needs them.
+   */
+  hullDistance?: ReturnType<typeof readPhysicalHullFacesPoint.prepare>;
 }
 
 interface IPhysicalShapeQueryImplementation {

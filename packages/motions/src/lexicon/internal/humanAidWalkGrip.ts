@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanBody,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanMountRider,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -23,6 +25,8 @@ import type {
 
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
+import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import type { HumanRideHands } from "./HumanRideHands";
@@ -132,6 +136,71 @@ export namespace humanAidWalkGrip {
   }
 
   /*
+   * Observe the palm for one synchronous candidate search. A leg with a world
+   * goal is fitted before the arms in the ordinary solve, so every candidate
+   * can start from that exact placed stance when no other limb couples it.
+   */
+  export function preparePalm(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    arm: IAutoMovieHumanLimbGoal,
+  ) => IAutoMovieResolvedBone {
+    const hand: AutoMovieHumanoidBone = `${side}Hand`;
+    const place: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+      body,
+      new Set([hand]),
+    );
+    const read: ReturnType<typeof prepareHumanPoseResolution> =
+      prepareHumanPoseResolution();
+    const stances: WeakMap<IAutoMovieMotionHumanPosture, IAutoMoviePose> =
+      new WeakMap();
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      arm: IAutoMovieHumanLimbGoal,
+    ): IAutoMovieResolvedBone => {
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = posture.limbs;
+      let pose: IAutoMoviePose;
+      if (
+        posture.rotation === undefined &&
+        posture.digits === undefined &&
+        limbs.leftArm === undefined &&
+        limbs.rightArm === undefined &&
+        limbs.leftLeg?.on === undefined &&
+        limbs.rightLeg?.on === undefined
+      ) {
+        let stance: IAutoMoviePose | undefined = stances.get(posture);
+        if (stance === undefined) {
+          stance = resolveHumanPosture.seeded(
+            body,
+            posture,
+            undefined,
+            undefined,
+            read,
+          ).pose;
+          stances.set(posture, stance);
+        }
+        pose = refitHumanPosture(
+          body,
+          stance,
+          { [`${side}Arm`]: arm },
+          {},
+          read,
+        ).pose;
+      } else
+        pose = resolveHumanPosture.seeded(
+          body,
+          { ...posture, limbs: { ...limbs, [`${side}Arm`]: arm } },
+          undefined,
+          undefined,
+          read,
+        ).pose;
+      return place(pose, read()).get(hand)!;
+    };
+  }
+
+  /*
    * Select a sustainable approach and close the fingers over the model solid.
    */
   export function fit(
@@ -196,9 +265,14 @@ export namespace humanAidWalkGrip {
       );
       if (solid === undefined)
         return refuse(id, subject, "the grip has no physical rod");
-      const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-        palm.bone,
-      ]);
+      const placePalm: ReturnType<typeof preparePalm> = preparePalm(body, side);
+      const distances: ShapeDistance[] = stations.map(
+        (station: IStation): ShapeDistance =>
+          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+            station.frame,
+            solid,
+          ),
+      );
       // Keep the admitted approach whose worst station misses least, not the
       // first admitted: an approach that only just stays within `GRIP_GAP`
       // shows the palm off the rod wherever the walk is hardest. Until one is
@@ -210,7 +284,7 @@ export namespace humanAidWalkGrip {
         for (const angle of angles) {
           const limit: number = best?.worst ?? GRIP_GAP;
           let worst: number = 0;
-          for (const station of stations) {
+          for (const [index, station] of stations.entries()) {
             const selected: IAutoMovieMotionHumanMountRider.IHoldGrip = target(
               affordance,
               station.frame,
@@ -220,16 +294,7 @@ export namespace humanAidWalkGrip {
             );
             const { arm }: IAutoMovieMotionHumanMountRider.IHoldResult =
               HumanMountRider.hold(body, side, station.body, selected, 1, {});
-            const posed: IAutoMovieMotionHumanPosture = {
-              ...station.body,
-              limbs: { ...station.body.limbs, [`${side}Arm`]: arm },
-            };
-            const wrist: IAutoMovieResolvedBone = poseBones(
-              body,
-              resolveHumanPosture(body, posed),
-              undefined,
-              requested,
-            ).get(`${side}Hand`)!;
+            const wrist: IAutoMovieResolvedBone = placePalm(station.body, arm);
             const contact: IAutoMovieVector3 =
               AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
                 palm,
@@ -237,14 +302,7 @@ export namespace humanAidWalkGrip {
               );
             worst = Math.max(
               worst,
-              Math.abs(
-                AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-                  station.frame,
-                  solid,
-                  contact,
-                  contact,
-                ),
-              ),
+              Math.abs(distances[index]!(contact, contact)),
             );
             if (worst > limit) break;
           }
@@ -276,6 +334,10 @@ export namespace humanAidWalkGrip {
     });
   }
 }
+
+type ShapeDistance = ReturnType<
+  typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+>;
 
 /*
  * One admitted grip approach and the largest palm-to-rod miss over its walk.

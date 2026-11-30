@@ -22,8 +22,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
 import { courseArmGoal } from "../../compose/internal/courseArmGoal";
 import { seated } from "../../everyday/internal/seated";
@@ -202,6 +202,10 @@ export namespace AquaticScull {
     function handleAt(live: AquaticProp.IContacts, title: "Left" | "Right") {
       return live.require(`${station}${title}Handle`, "handle").world;
     }
+    const handGrips: Record<AutoMovieHumanSide, AquaticProp.IGrip> = {
+      left: AquaticProp.prepareGrip(body, "left"),
+      right: AquaticProp.prepareGrip(body, "right"),
+    };
     function shaped(
       t: number,
       phase: IStroke,
@@ -258,10 +262,8 @@ export namespace AquaticScull {
           // the course takes that swivel through the finish rather than
           // carrying the catch's.
           const grip: AquaticProp.IContact["world"] = handleAt(live, title);
-          const held: IAutoMovieHumanLimbGoal = AquaticProp.hold(
-            body,
+          const held: IAutoMovieHumanLimbGoal = handGrips[side].hold(
             posture,
-            side,
             grip,
           );
           posture.limbs[`${side}Arm`] = {
@@ -394,8 +396,8 @@ export namespace AquaticScull {
     const fastest: number = precisionStrokePeak.paired(duration, (seconds) => {
       const live: AquaticProp.IContacts = contactsAt(seconds, phaseAt(seconds));
       return [
-        AquaticProp.wrist(body, "left", handleAt(live, "Left")).point,
-        AquaticProp.wrist(body, "right", handleAt(live, "Right")).point,
+        handGrips.left.wrist(handleAt(live, "Left")).point,
+        handGrips.right.wrist(handleAt(live, "Right")).point,
       ];
     });
     return { plan: written, pace: fastest };

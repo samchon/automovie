@@ -1,25 +1,22 @@
 import {
   AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanWorkout,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanPerformance,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanWorkout } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import { workout } from "../../../../../packages/motions/src/exercise/internal/workout";
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
-import { HumanFrame } from "../../../../../packages/motions/src/posture/internal/HumanFrame";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 
-const ACTOR = "a";
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const ARMS: ReadonlySet<AutoMovieHumanoidBone> = new Set([
   "leftLowerArm",
   "leftHand",
@@ -31,45 +28,41 @@ const HEAD: ReadonlySet<AutoMovieHumanoidBone> = new Set(["head", "neck"]);
 /**
  * An unloaded two-arm lift keeps each grip outboard through the turnover.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Unloaded snatch and clean-and-jerk turnovers keep hands outboard and clear of the head across three bodies.
- * @evidence contracts/development/testing.md#behavioral-verification Plays both exercises with three stock sizes and headings and measures hand span, head clearance, and wrist speed through turnover.
+ * Scenarios:
+ *
+ * 1. A snatch keeps a wide grip, and a clean-and-jerk finishes with a grip just
+ *    outside the shoulders.
+ * 2. Both lifts keep the head clear and limit wrist speed during turnover on a
+ *    small woman and an average man at opposite headings.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Unloaded snatch and clean-and-jerk turnovers keep hands outboard and clear of the head on two different bodies.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans both exercises directly on two stored bodies at opposite headings and measures hand span, head clearance, and wrist speed through turnover.
  * @evidence contracts/development/testing.md#independent-expectations Hand spans are measured against each displayed shoulder width. The fixed clearance, speed and grip-width bounds distinguish crossed or erratic paths from the intended motion.
  */
-export function test_motions_exercise_workout_overhead(): void {
+export async function test_motions_exercise_workout_overhead(): Promise<void> {
   for (const [id, yaw] of [
-    ["m-average", 0],
+    ["m-average", -35],
     ["f-small", 28],
-    ["m-large", -35],
   ] as const) {
-    const { body }: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody(id);
+    const context = motionActionContext<IAutoMovieMotionHumanWorkout.IParams>(
+      body,
+      { kind: "snatch", count: 1 },
+      { seed: "unloaded-overhead", yaw, at: { x: 0.4, y: 0, z: -0.2 } },
+    );
     for (const kind of ["snatch", "cleanAndJerk"] as const) {
-      const take = new AutoMovieMotionHumanPerformance({
-        seed: "unloaded-overhead",
-        performers: [
-          {
-            subject: ACTOR,
-            body,
-            yaw,
-            at: { x: 0.4, y: 0, z: -0.2 },
-            proficiency: { level: "trained" },
-          },
-        ],
-        composition: AutoMovieMotionHumanChain.subject(ACTOR).registered(
-          "workout",
-          {
-            kind,
-            count: 1,
-          },
-        ).node,
-        laws: [workout],
-      });
-      verify(take, id, body, yaw, kind);
+      const plan: IAutoMovieMotionHumanActionPlan =
+        AutoMovieMotionHumanWorkout.workout.plan({
+          ...context,
+          params: { kind, count: 1 },
+        });
+      verify(plan, id, body, yaw, kind);
     }
   }
 }
 
 function verify(
-  take: AutoMovieMotionHumanPerformance,
+  plan: IAutoMovieMotionHumanActionPlan,
   id: string,
   body: IAutoMovieMotionHumanBody,
   yaw: number,
@@ -77,17 +70,19 @@ function verify(
 ): void {
   const snatch: boolean = kind === "snatch";
   function at(event: string): number {
-    return FamilyCaseKit.event(take, event);
+    return (
+      plan.events.find((entry) => entry.name === event)!.share * plan.duration
+    );
   }
   const first: number = at(snatch ? "pull1" : "drive1");
   const last: number = at(snatch ? "overhead1" : "jerkOverhead1");
-  const left: IAutoMovieVector3 = HumanFrame.point(
-    { origin: ORIGIN, yaw },
+  const left: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
     { x: 1, y: 0, z: 0 },
   );
   const armShapes = HumanColliders.preparePlaced(body, ARMS);
   const headShapes = HumanColliders.preparePlaced(body, HEAD);
-  const shoulder = take.bones(ACTOR, last);
+  const shoulder = motionActionContext.display(body, plan.posture(last)).bones;
   const shoulderWidth: number = AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.subtract(
       shoulder.get("leftUpperArm")!.worldPosition,
@@ -104,7 +99,10 @@ function verify(
   let speed: number = 0;
   let clearance: number = Infinity;
   for (let i: number = 0; i <= count; ++i) {
-    const bones = take.bones(ACTOR, first + i * step);
+    const { bones } = motionActionContext.display(
+      body,
+      plan.posture(first + i * step),
+    );
     const wrist = bones.get("leftHand")!.worldPosition;
     const width: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(

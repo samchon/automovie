@@ -8,6 +8,7 @@ import type {
 
 import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanColliderDistance } from "../../posture/internal/HumanColliderDistance";
 import { HumanColliders } from "../../posture/internal/HumanColliders";
 
 /*
@@ -20,34 +21,54 @@ import { HumanColliders } from "../../posture/internal/HumanColliders";
  * radius, so the hands change speed over about one radius of travel instead of
  * at a corner. The blend only ever adds clearance.
  * Parameter body: The body whose colliders the sphere must clear.
- * Parameter posture: The posture written so far, with the trunk and head placed.
- * Parameter resolution: The FK source borrowed by the current evaluation.
- * Parameter origin: The sphere's centre at zero forward reach, world metres.
- * Parameter forward: The performer's unit heading.
- * Parameter reach: The phrase's own forward reach of the centre, metres.
  * Parameter radius: The sphere's radius, metres.
- * Returns: The forward reach to place the centre at, metres.
+ * Returns: A reader of the required forward reach from the current posture.
  */
 export function ballCourtChamber(
   body: IAutoMovieMotionHumanBody,
+  radius: number,
+): Chamber {
+  const bones: ReturnType<typeof HumanTrunk.prepareResolve> =
+    HumanTrunk.prepareResolve(body, TRUNK);
+  const place: ReturnType<typeof HumanColliders.preparePlaced> =
+    HumanColliders.preparePlaced(body, TRUNK);
+  return (posture, resolution, origin, forward, reach): number =>
+    chamber(
+      HumanColliderDistance.prepare(place(bones(posture, resolution))),
+      body.measure.stature,
+      origin,
+      forward,
+      reach,
+      radius,
+    );
+}
+
+/*
+ * A read on the current trunk and head, borrowing the current FK workspace.
+ * The origin is the sphere's centre at zero forward reach, in world metres.
+ */
+type Chamber = (
   posture: IAutoMovieMotionHumanPosture,
-  resolution: Parameters<typeof HumanTrunk.prepare>[3],
+  resolution: Parameters<ReturnType<typeof HumanTrunk.prepareResolve>>[1],
+  origin: IAutoMovieVector3,
+  forward: IAutoMovieVector3,
+  reach: number,
+) => number;
+
+function chamber(
+  distanceAt: ReturnType<typeof HumanColliderDistance.prepare>,
+  stature: number,
   origin: IAutoMovieVector3,
   forward: IAutoMovieVector3,
   reach: number,
   radius: number,
 ): number {
-  const reading: ReturnType<typeof HumanColliders.reading> =
-    HumanColliders.reading(
-      body,
-      HumanTrunk.prepare(body, posture, TRUNK, resolution).bones,
-    );
   function clear(distance: number): boolean {
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       origin,
       AutoMovieEngineVector3.scale(forward, distance),
     );
-    return reading.segment(centre, centre).distance >= radius;
+    return distanceAt(centre, centre).distance >= radius;
   }
 
   /*
@@ -62,7 +83,7 @@ export function ballCourtChamber(
     while (!clear(outside)) {
       inside = outside;
       outside *= 2;
-      if (outside > body.measure.stature)
+      if (outside > stature)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "ball",

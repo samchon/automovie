@@ -18,8 +18,9 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * carrier that yields its head. Hadar, Steiner and Clifford Rose (1985, J
  * Nonverbal Behav 9:214) observed single-direction head movements during
  * conversational listening. The 20 degree cap and the default 0.9 second
- * phrase divided into thirds are provisional, missing: the amplitude and
- * duration of a listener's lateral head tilt. The 0.6 second minimum leaves 0.2
+ * phrase divided into thirds are provisional, missing the amplitude and
+ * duration of a listener's lateral head tilt. Optional dwell variation uses
+ * the shared manner's timing scatter. The 0.6 second minimum leaves 0.2
  * seconds for the carrier's fade at each end.
  * @see https://doi.org/10.1007/BF00986881
  */
@@ -38,9 +39,8 @@ export const headTilt: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHeadT
 
 /*
  * One lateral roll with its peak at `stroke`, held, and returned from `relax`:
- * the phrase in thirds, 0.9 seconds when unstated and at least 0.6, with the
- * phrase's instants as events (`ready` and `strokeStart` at the start,
- * `stroke`, `strokeEnd` and `relax` at two thirds).
+ * rise, hold and return take equal thirds of a stated duration. Without a
+ * stated duration, both ramps take 0.3 seconds and manner may vary the hold.
  * Parameter context: The authored roll, duration and posture underneath.
  * Returns: The head-only act over the base.
  * If `degrees` is outside [-20, 20] or the duration is below 0.6 seconds.
@@ -48,6 +48,7 @@ export const headTilt: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHeadT
 function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeadTilt>,
 ): IAutoMovieMotionHumanAuthoring.IAct {
+  const { duration, manner } = context.params;
   const degrees: number = HumanBound.within(
     "degrees",
     context.params.degrees,
@@ -56,9 +57,10 @@ function act(
     "degrees",
   );
   const third: number =
-    HumanBound.least("seconds", context.params.duration ?? 0.9, 0.6, "s") / 3;
+    HumanBound.least("seconds", duration ?? 0.9, 0.6, "s") / 3;
   const phases: IAutoMovieMotionHumanPhases<TiltInstant | "ready" | "relax"> =
     AutoMovieMotionHumanPhases.sequence(context, {
+      ...(duration === undefined && manner !== undefined ? { manner } : {}),
       phases: [
         { name: "strokeStart", length: third, fixed: true },
         { name: "stroke", length: third, still: true },

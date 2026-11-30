@@ -95,6 +95,8 @@ function gram(u: readonly (readonly number[])[]): number[][] {
  *    textbook recurrence's over every term to the bit. In [[4, -2, 0], [-2, 5,
  *    -0], [0, -0, 3]] the entry U(1, 2) is (-0 - (-1)(+0)) / 2 = +0, the sign
  *    only the full sum gives.
+ * 5. A diagonally dominant wide band with a contiguous run starting at offset 2
+ *    gives the same factor and forward copies as the full recurrence.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines in-place upper-band factorization, packed forward rows and dependent-pivot behavior.
  * @evidence contracts/development/testing.md#behavioral-verification Factors exact tridiagonal, chosen half-bandwidth and singular matrices under ordinary and dependent modes.
@@ -201,6 +203,36 @@ export function test_motions_posture_quadratic_cholesky(): void {
         ),
       ).system[1]![1],
       0,
+    ),
+  );
+
+  // 5. A contiguous run that starts after a zero in the band.
+  const width: number = 28;
+  const contiguous: number[][] = Array.from(
+    { length: width },
+    (_: unknown, i: number): number[] =>
+      Array.from({ length: width }, (__: unknown, j: number): number => {
+        if (i === j) return width + i / width;
+        if (i + j === 1) return 0;
+        return (i + j) % 2 === 0 ? 0.5 : -0.75;
+      }),
+  );
+  const updated: IFactor = HumanQuadraticCholesky(
+    banded(contiguous, width - 1),
+  );
+  const expected: number[][] = recurrence(contiguous, width - 1);
+  TestValidator.predicate(
+    "wide contiguous updates match both copies of the full recurrence",
+    updated.system.every((row: Float64Array, i: number): boolean =>
+      row.every(
+        (value: number, j: number): boolean =>
+          Object.is(value, expected[i]![i + j]!) &&
+          (j === 0 ||
+            Object.is(
+              value,
+              updated.forward[updated.forwardStart[i + j]! + i],
+            )),
+      ),
     ),
   );
 }

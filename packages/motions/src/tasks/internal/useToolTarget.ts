@@ -1,13 +1,10 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanBend,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import type { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { ToolCycleData } from "../../compose/tool/ToolCycleData";
 import { HumanMinimumJerkSpline } from "../../posture/internal/HumanMinimumJerkSpline";
 import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
@@ -41,30 +38,22 @@ export function useToolTarget(
     recover,
     edge,
     phaseAt,
-    body,
-    side,
+    bends,
     gripOffset,
-    entry,
   }: useToolTarget.IPrepared = prepared;
 
   // The bend at each knot, solved once on the entry's trunk.
-  const trunk: ReturnType<typeof AutoMovieMotionHumanBend.prepare> =
-    AutoMovieMotionHumanBend.prepare({ body, posture: entry, side });
   const solved: IAutoMovieVector3[] = Array.from(
     { length: useToolTarget.KNOTS },
     (_: unknown, j: number): IAutoMovieVector3 => {
       const at: ReturnType<useToolTarget.IPrepared["cycle"]> = cycle(
         j / useToolTarget.KNOTS,
       );
-      const wrist: IAutoMovieMotionHumanBend.ISolve = {
-        body,
-        posture: entry,
-        side,
+      return bends.solve({
         point: placeHumanHandSurface(gripOffset, at.grip, at.rotation).point,
         rotation: at.rotation,
         fallback: "hang",
-      };
-      return trunk.solve(wrist);
+      });
     },
   );
   const h: number = 1 / useToolTarget.KNOTS;
@@ -143,24 +132,14 @@ export namespace useToolTarget {
     phaseAt: (seconds: number) => number;
 
     /*
-     * The body.
+     * The elbow search on the entry trunk, also used to choose the saw slope.
      */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The working arm's side.
-     */
-    side: AutoMovieHumanSide;
+    bends: ReturnType<typeof AutoMovieMotionHumanBend.prepare>;
 
     /*
      * The grip's offset in the hand's frame.
      */
     gripOffset: IAutoMovieVector3;
-
-    /*
-     * The posture the work is entered in, whose trunk the bends are solved on.
-     */
-    entry: IAutoMovieMotionHumanPosture;
   }
 
   /*

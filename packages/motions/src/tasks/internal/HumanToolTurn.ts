@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -22,23 +25,21 @@ export function HumanToolTurn(
 ): (degrees: number) => IHumanToolTurnResult {
   const turning: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
     AutoMovieEngineQuaternion.prepareAxisAngle(axis);
-  return (degrees: number): IHumanToolTurnResult2 => {
+  const orbit: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    pose.grip,
+    about,
+  );
+  return (degrees: number): IHumanToolTurnResult => {
     const turn: IAutoMovieQuaternion = turning(degrees);
-    const orbit: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(pose.grip, about);
     return {
-      grip: AutoMovieEngineVector3.add(about, AutoMovieEngineQuaternion.rotateVector(turn, orbit)),
+      grip: AutoMovieEngineVector3.add(
+        about,
+        AutoMovieEngineQuaternion.rotateVector(turn, orbit),
+      ),
       rotation: AutoMovieEngineQuaternion.multiply(turn, pose.rotation),
     };
   };
 }
-
-/*
- * The record of `IHumanToolTurnResult2`'s site.
- */
-type IHumanToolTurnResult2 = {
-  grip: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-};
 
 /*
  * The record of `IHumanToolTurnResult`'s site.

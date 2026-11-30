@@ -5,8 +5,8 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionContactFreedom,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
@@ -168,102 +168,130 @@ export namespace AquaticProp {
     handle: IContact["world"],
     reach?: IReach,
   ): IAutoMovieHumanLimbGoal {
-    const wrist: IWrist = AquaticProp.wrist(body, side, handle, reach);
-    return {
-      ...wrist,
-      bend: AutoMovieEngineVector3.add(
-        wrist.point,
-        AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), {
-          x: side === "left" ? 0.24 : -0.24,
-          y: -0.22,
-          z: -0.14,
-        }),
-      ),
-    };
-  }
-
-  /*
-   * Place the wrist so the body's grip socket meets the handle in world space.
-   * A long handle can also supply the shoulder and section the hand may slide on.
-   */
-  export function wrist(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    handle: IContact["world"],
-    reach?: IReach,
-  ): IWrist {
-    // A hand may take a long round handle anywhere along it: it slides to
-    // the point of the handle nearest the shoulder.
-    if (reach !== undefined) {
-      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        handle.rotation,
-        {
-          x: 1,
-          y: 0,
-          z: 0,
-        },
-      );
-      const along: number = Math.max(
-        -reach.length / 2,
-        Math.min(
-          reach.length / 2,
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(reach.shoulder, handle.translation),
-            axis,
-          ),
-        ),
-      );
-      handle = {
-        ...handle,
-        translation: AutoMovieEngineVector3.add(
-          handle.translation,
-          AutoMovieEngineVector3.scale(axis, along),
-        ),
-      };
-    }
     const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
       body,
       side,
       "grip",
     );
-    const rotation: IAutoMovieQuaternion = HumanHand.align(grip, {
-      normal: AutoMovieEngineQuaternion.rotateVector(handle.rotation, {
-        x: 0,
-        y: -1,
-        z: 0,
-      }),
-      forward: AutoMovieEngineQuaternion.rotateVector(handle.rotation, {
-        x: 1,
-        y: 0,
-        z: 0,
-      }),
-    });
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      handle.translation,
-      AutoMovieEngineQuaternion.rotateVector(rotation, grip.point),
+    return gripBend(
+      posture,
+      side,
+      gripWrist(handle, reach, grip.point, (world) =>
+        HumanHand.align(grip, world),
+      ),
     );
+  }
+
+  /*
+   * Prepare the body's grip frame once for a moving or driven handle.
+   */
+  export function prepareGrip(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+  ): IGrip {
+    const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+      body,
+      side,
+      "grip",
+    );
+    const align = HumanHand.prepareAlignment(grip);
+    function wrist(handle: IContact["world"], reach?: IReach): IWrist {
+      return gripWrist(handle, reach, grip.point, align);
+    }
     return {
-      point,
-      rotation,
-      contact: grip.point,
-      // A power grip wraps a round handle alike at any roll, so the hand is
-      // free to turn about the handle's bar (`IAutoMovieHumanLimbGoal.freedom`,
-      // a cylinder's).
-      freedom: {
-        type: "cylinder",
-        axis: AutoMovieEngineVector3.normalize(
-          AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.inverse(rotation),
-            AutoMovieEngineQuaternion.rotateVector(handle.rotation, {
-              x: 1,
-              y: 0,
-              z: 0,
-            }),
-          ),
-        ),
+      wrist,
+      hold(posture, handle, reach) {
+        return gripBend(posture, side, wrist(handle, reach));
       },
     };
   }
+
+  export interface IGrip {
+    wrist(handle: IContact["world"], reach?: IReach): IWrist;
+
+    hold(
+      posture: IAutoMovieMotionHumanPosture,
+      handle: IContact["world"],
+      reach?: IReach,
+    ): IAutoMovieHumanLimbGoal;
+  }
+}
+
+/*
+ * Place the wrist so the grip socket meets the current handle. On a long
+ * handle, the hand slides to the point of the bar nearest the shoulder.
+ */
+function gripWrist(
+  handle: AquaticProp.IContact["world"],
+  reach: AquaticProp.IReach | undefined,
+  contact: IAutoMovieVector3,
+  align: ReturnType<typeof HumanHand.prepareAlignment>,
+): IWrist {
+  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    handle.rotation,
+    { x: 1, y: 0, z: 0 },
+  );
+  let target: IAutoMovieVector3 = handle.translation;
+  if (reach !== undefined) {
+    const along: number = Math.max(
+      -reach.length / 2,
+      Math.min(
+        reach.length / 2,
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(reach.shoulder, target),
+          axis,
+        ),
+      ),
+    );
+    target = AutoMovieEngineVector3.add(
+      target,
+      AutoMovieEngineVector3.scale(axis, along),
+    );
+  }
+  const rotation: IAutoMovieQuaternion = align({
+    normal: AutoMovieEngineQuaternion.rotateVector(handle.rotation, {
+      x: 0,
+      y: -1,
+      z: 0,
+    }),
+    forward: axis,
+  });
+  return {
+    point: AutoMovieEngineVector3.subtract(
+      target,
+      AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+    ),
+    rotation,
+    contact,
+    // A power grip leaves the hand free to turn about the handle's bar.
+    freedom: {
+      type: "cylinder",
+      axis: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(rotation),
+          axis,
+        ),
+      ),
+    },
+  };
+}
+
+function gripBend(
+  posture: IAutoMovieMotionHumanPosture,
+  side: AutoMovieHumanSide,
+  wrist: IWrist,
+): IAutoMovieHumanLimbGoal {
+  return {
+    ...wrist,
+    bend: AutoMovieEngineVector3.add(
+      wrist.point,
+      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), {
+        x: side === "left" ? 0.24 : -0.24,
+        y: -0.22,
+        z: -0.14,
+      }),
+    ),
+  };
 }
 
 /*

@@ -4,21 +4,20 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanWorkout,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanPerformance,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanWorkout } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { workout } from "../../../../../packages/motions/src/exercise/internal/workout";
 import { workoutWallSit } from "../../../../../packages/motions/src/exercise/workout/workoutWallSit";
 import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -35,7 +34,7 @@ import { nclose } from "../../internal/nclose";
  * 4. A reversed normal refuses that same wall.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Wall sits use a horizontal wall reaction and respect the floor-friction boundary and panel orientation.
- * @evidence contracts/development/testing.md#behavioral-verification Calls static wall equilibrium at adjacent friction values, then runs a stock posture against a finite panel and its reversed normal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls static wall equilibrium at adjacent friction values, then plans one action with a stored body and a finite panel, including the panel's reversed normal.
  * @evidence contracts/development/testing.md#independent-expectations The stated moment arms give wall reaction and floor tangent equal to a quarter of body weight. That fixes the 0.25 friction boundary independently of the pose solve.
  */
 export async function test_motions_exercise_wall_sit(): Promise<void> {
@@ -50,34 +49,25 @@ export async function test_motions_exercise_wall_sit(): Promise<void> {
   );
 
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const chain = AutoMovieMotionHumanChain.extend({ workout });
-  function build(
+  function plan(
     prop?: IAutoMovieMotionHumanProp,
-  ): AutoMovieMotionHumanPerformance {
-    return new AutoMovieMotionHumanPerformance({
-      seed: "wall sit",
-      performers: [
+  ): IAutoMovieMotionHumanActionPlan {
+    return AutoMovieMotionHumanWorkout.workout.plan(
+      motionActionContext<IAutoMovieMotionHumanWorkout.IParams>(
+        body,
         {
-          subject: "actor",
-          body,
-          at: { x: 0, y: 0, z: 0 },
-          yaw: 0,
-          proficiency: { level: "trained" },
+          kind: "wallSit",
+          hold: 1.5,
+          floorFriction: 1,
+          ...(prop === undefined
+            ? {}
+            : { on: { prop: "wall", affordance: "face" } }),
         },
-      ],
-      laws: [workout],
-      props: prop === undefined ? [] : [prop],
-      composition: chain.subject("actor").workout({
-        kind: "wallSit",
-        hold: 1.5,
-        floorFriction: 1,
-        ...(prop === undefined
-          ? {}
-          : { on: { prop: "wall", affordance: "face" } }),
-      }).node,
-    });
+        { seed: "wall sit", props: prop === undefined ? [] : [prop] },
+      ),
+    );
   }
-  const unloaded: AutoMovieMotionHumanPerformance = build();
+  const unloaded: IAutoMovieMotionHumanActionPlan = plan();
   const sample: number = 1.6;
   const rear: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
   const torso: ReadonlySet<AutoMovieHumanoidBone> = new Set([
@@ -85,9 +75,10 @@ export async function test_motions_exercise_wall_sit(): Promise<void> {
     "spine",
     "chest",
   ]);
-  function outside(film: AutoMovieMotionHumanPerformance): number {
+  function outside(action: IAutoMovieMotionHumanActionPlan): number {
+    const { bones } = motionActionContext.display(body, action.posture(sample));
     return Math.min(
-      ...HumanColliders.placed(body, film.bones("actor", sample))
+      ...HumanColliders.placed(body, bones)
         .filter(({ bone }): boolean => torso.has(bone))
         .flatMap(({ pose, shapes }) =>
           shapes.map(
@@ -129,10 +120,9 @@ export async function test_motions_exercise_wall_sit(): Promise<void> {
       ],
     };
   }
-  const loaded: AutoMovieMotionHumanPerformance = build(panel(90));
-  const contact: IAutoMovieMotionHumanContactWindow | undefined = loaded
-    .segments("actor")[0]!
-    .plan.contacts.find((item): boolean => item.part === "back");
+  const loaded: IAutoMovieMotionHumanActionPlan = plan(panel(90));
+  const contact: IAutoMovieMotionHumanContactWindow | undefined =
+    loaded.contacts.find((item): boolean => item.part === "back");
   TestValidator.predicate(
     "displayed back meets the wall and carries horizontal force only",
     contact?.material !== undefined &&
@@ -143,7 +133,7 @@ export async function test_motions_exercise_wall_sit(): Promise<void> {
   );
   let reversed: boolean = false;
   try {
-    build(panel(-90));
+    plan(panel(-90));
   } catch (error: unknown) {
     reversed = String(error).includes("upright and face");
   }

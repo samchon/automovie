@@ -166,6 +166,8 @@ function planPickUp(
             key: "grip.load",
           }).value,
           still: true,
+          // Grip.on publishes the closure; the clock only places it.
+          event: false,
         },
         ...(!lifting
           ? []

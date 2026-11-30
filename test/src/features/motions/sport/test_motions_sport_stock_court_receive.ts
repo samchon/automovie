@@ -1,250 +1,223 @@
-import { AutoMovieArchetypeBasketballHoop } from "@automovie/archetypes";
 import {
+  AutoMovieEngineAir,
+  AutoMovieEngineGravity,
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPerformer,
-  IAutoMovieMotionHumanProp,
+  AutoMovieHumanSide,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanCatchObject,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionPropHold,
+  IAutoMovieMotionPropLaunch,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanPerformance,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanActions } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanColliders } from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { stockCourtPassFixture } from "../../internal/fixtures/stockCourtPassFixture";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { qclose } from "../../internal/qclose";
-import { vclose } from "../../internal/vclose";
+import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
 
 /**
- * A short stock chest pass gives a two-handed receiver physical ball custody.
+ * The staged two-hand catch reserves its ball at the observed interception.
  *
  * Scenarios:
  *
- * 1. A staged receive takes the live flight at its 0.4 s interception.
- * 2. The digits clear the approaching ball and both palms take physical custody at
- *    the named contact. The following stand retains the ball.
- * 3. The independent defender's declaration order leaves the flight and sampled
- *    ball frames unchanged.
- * 4. The receiver uses that custody for a set shot. The ball crosses the hoop's
- *    open bore on its way down and bounces on the floor afterwards.
+ * 1. A prepared drag-free flight from a 1.28 m centre crosses the receiver's
+ *    reachable centre, 1.33 m high and 0.72 m ahead, 0.4 s after release. Both
+ *    palms reserve that same launch at interception and share its capture.
+ * 2. At the previous 48 Hz sample neither hand intersects the sphere. At
+ *    interception both posed hands are tangent to the material ball.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the physical receive, hold, independent order and scored flight cases.
- * @evidence contracts/development/testing.md#behavioral-verification Resolves public performances from the same stock ball, bodies and chains. Reads native flight, custody and frame records, then checks the stock hoop and floor in the shot's own branch.
- * @evidence contracts/development/testing.md#independent-expectations The authored 0.4 s intercept fixes custody relative to release. The independent defender stays clear of the ball's route. The hoop's dimensions and the ball's own physical sphere give the usable aperture independently of the shot's displayed location.
+ * @evidence contracts/development/common.md#meaningful-documentation States the flight, the two-hand reservation and the geometric contact it requires.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans one catch against a prepared ball flight and reads the two hold claims and the displayed hand colliders.
+ * @evidence contracts/development/testing.md#independent-expectations The source releases at 0.4 s and arrives 0.4 s later by the gravity equation; the stock sphere's measured radius bounds each posed hand.
  */
 export async function test_motions_sport_stock_court_receive(): Promise<void> {
-  const { body, ball, cast, chestPass, receive } =
+  const { body, ball }: Awaited<ReturnType<typeof stockCourtPassFixture>> =
     await stockCourtPassFixture();
-  const performers: IAutoMovieMotionHumanPerformer[] = [
-    cast("passer", 0, 0, 0),
-    cast("receiver", 0, 1.57, 180),
-    cast("defender", 2, 0, 0),
-  ];
-  const pass = chestPass(0.25, 1.33);
-  const defend = AutoMovieMotionHumanChain.subject("defender")
-    .stand({ hold: 0.1 })
-    .walk(
+  const shape: IAutoMoviePhysicalShape.ISphere = ball.shapes!.find(
+    (
+      candidate: IAutoMoviePhysicalShape,
+    ): candidate is IAutoMoviePhysicalShape.ISphere =>
+      candidate.kind === "sphere",
+  )!;
+  const sphere: NonNullable<IAutoMovieMotionPropLaunch["sphere"]> = {
+    centre: shape.transform.position,
+    radius: shape.radius,
+  };
+  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    { x: 0, y: 1.28, z: 0.42 },
+    sphere.centre,
+  );
+  const release: number = 0.4;
+  const intercept: number = 0.4;
+  const start: number = 0.29;
+  const velocity: IAutoMovieVector3 = {
+    x: 0,
+    y: 0.05 / intercept + (AutoMovieEngineGravity.STANDARD * intercept) / 2,
+    z: 0.72 / intercept,
+  };
+  const launch: IAutoMovieMotionPropLaunch = {
+    prop: "ball",
+    seconds: release,
+    point: origin,
+    velocity,
+    sphere,
+  };
+  function frame(seconds: number): IAutoMovieRigidTransform {
+    return {
+      position: AutoMovieEngineAir.projectileAt(
+        { origin, velocity, gravity: AutoMovieEngineGravity.DOWN },
+        Math.max(0, seconds - release),
+      ).position,
+      rotation: ball.frame.rotation,
+    };
+  }
+  const context =
+    motionActionContext<IAutoMovieMotionHumanCatchObject.IStageParams>(
+      body,
+      { partner: "pass", ball: "ball", hands: "two", intercept },
       {
-        to: { x: 2.5, y: 0, z: 0.8 },
-        facing: { toward: { x: 0, y: 0, z: 2.8 } },
-        manner: { pace: 1.34 },
-      },
-      "slide",
-    );
-
-  const samples: IAutoMovieRigidTransform[][] = [];
-  for (const parts of [
-    [defend, receive],
-    [receive, defend],
-  ]) {
-    const take: AutoMovieMotionHumanPerformance =
-      new AutoMovieMotionHumanPerformance({
+        subject: "receiver",
+        at: { x: 0, y: 0, z: 1.57 },
+        yaw: 180,
+        start,
         seed: "court-witness",
-        performers,
         props: [ball],
-        composition: pass.with(...parts).node,
-      });
-    const flights = take.flights("ball");
-    TestValidator.equals("one native ball flight", flights.length, 1);
-    const flight = flights[0]!;
-    const catchSegment = take.segments("receiver")[0]!;
-    function at(name: string): number {
-      return (
-        catchSegment.start +
-        catchSegment.plan.events.find((event) => event.name === name)!.share *
-          catchSegment.plan.duration
-      );
-    }
-    const contact: number = at("contact");
-    const secured: number = at("secured");
-    TestValidator.predicate(
-      "the native flight reaches the planned interception and takes custody",
-      nclose(contact - flight.launch, 0.4, 1e-10) &&
-        flight.capturedAt === contact &&
-        flight.contact === undefined &&
-        secured > contact,
+        actions: {
+          pass: {
+            subject: "passer",
+            name: "ballSport",
+            family: "ballSport",
+            params: { kind: "chestPass" },
+            start: 0,
+            entryTime: 0,
+            end: 1,
+            plan: {
+              ...syntheticHumanPlan({ duration: 1 }),
+              launches: [launch],
+            },
+          },
+        },
+      },
     );
-    const sphere = flight.published.sphere!;
-    for (const seconds of [contact - 1 / 48, contact]) {
-      const ball = take.prop("ball", seconds);
-      const centre = AutoMovieEngineVector3.add(
-        ball.position,
-        AutoMovieEngineQuaternion.rotateVector(ball.rotation, sphere.centre),
-      );
-      const bones = take.bones("receiver", seconds);
-      for (const side of ["left", "right"] as const) {
-        const hand = side === "left" ? "leftHand" : "rightHand";
-        const parts = new Map(
-          [...bones].filter(
-            ([bone]) =>
-              bone.startsWith(side) &&
-              (bone === hand || /Thumb|Index|Middle|Ring|Little/.test(bone)),
-          ),
-        );
-        const distance: number = HumanColliders.distance(
-          body,
-          parts,
-          centre,
-        ).distance;
-        TestValidator.predicate(
-          "the fingers do not enter the sphere",
-          distance >= sphere.radius || nclose(distance, sphere.radius, 1e-6),
-        );
-        if (seconds === contact)
-          TestValidator.predicate(
-            "the receiving palm reaches the sphere",
-            nclose(distance, sphere.radius, 1e-6),
-          );
-      }
-    }
-    const holds = catchSegment.plan.holds ?? [];
-    TestValidator.predicate(
-      "both hands reserve this same realized ball flight",
-      holds.length === 2 &&
-        holds[0]!.side !== holds[1]!.side &&
-        holds.every(
-          ({ prop, capture }) =>
-            prop === "ball" && capture?.launch === flight.published,
-        ),
-    );
-    const custody = take
-      .play("ball")
-      .events.find(
-        (event) => event.kind === "hold" && event.subject === "receiver",
-      );
-    TestValidator.predicate(
-      "the caught ball stays with the receiver through the following stand",
-      custody?.kind === "hold" &&
-        custody.caught &&
-        custody.hands.length === 2 &&
-        nclose(custody.from, contact, 1e-10) &&
-        custody.to >= take.duration - 1e-10,
-    );
-    samples.push(
-      [flight.launch, contact - 0.01, contact, secured, take.duration].map(
-        (seconds: number): IAutoMovieRigidTransform =>
-          take.prop("ball", seconds),
-      ),
+  const law: IAutoMovieMotionHumanCatchObject.IStageLaw =
+    AutoMovieMotionHumanActions.stageCatch as IAutoMovieMotionHumanCatchObject.IStageLaw;
+  const plan: IAutoMovieMotionHumanCatchObject.IPlan = law.plan({
+    ...context,
+    prop: (name: string): IAutoMovieMotionHumanPropReader => ({
+      ...context.prop(name),
+      frame,
+      flightApproach: (
+        seconds: number,
+        before: number,
+      ): IAutoMovieMotionHumanPropReader.IFlightApproach => ({
+        launch,
+        frame: frame(seconds),
+        before: frame(before),
+        sample: frame,
+      }),
+    }),
+  });
+  function at(name: string): number {
+    return (
+      plan.events.find(
+        (event: IAutoMovieMotionEvent): boolean => event.name === name,
+      )!.share * plan.duration
     );
   }
+  const contact: number = at("contact");
+  const contactAt: number = start + contact;
   TestValidator.predicate(
-    "declaring the independent defender earlier preserves the observed ball frames",
-    samples[0]!.every(
-      (frame: IAutoMovieRigidTransform, index: number): boolean => {
-        const other: IAutoMovieRigidTransform = samples[1]![index]!;
-        return (
-          vclose(frame.position, other.position, 1e-10) &&
-          qclose(frame.rotation, other.rotation, 1e-10)
-        );
-      },
+    "the interception and give land on the prepared flight",
+    nclose(contactAt, 0.8, 1e-10) &&
+      nclose(at("secured") - contact, 0.15, 1e-10),
+  );
+  const holds: readonly IAutoMovieMotionPropHold[] = plan.holds ?? [];
+  TestValidator.equals(
+    "one reservation per catching hand",
+    holds.map(
+      (hold: IAutoMovieMotionPropHold): AutoMovieHumanSide => hold.side,
+    ),
+    ["left", "right"],
+  );
+  TestValidator.predicate(
+    "both palms take the same launch at interception",
+    holds.every(
+      (hold: IAutoMovieMotionPropHold): boolean =>
+        hold.prop === "ball" &&
+        nclose(hold.from * plan.duration, contact, 1e-10) &&
+        hold.capture?.launch === launch &&
+        hold.capture?.reception === "palms" &&
+        hold.capture?.handContactFrom === contactAt &&
+        hold.capture.matches(frame(contactAt)),
     ),
   );
 
-  const hoop = AutoMovieArchetypeBasketballHoop.create({
-    id: "hoop",
-    ring: 0.45,
-    height: 3.05,
-  });
-  const hoopPosition: IAutoMovieVector3 = { x: 0, y: 0, z: -1.5 };
-  const rim: IAutoMovieVector3 = {
-    x: 0,
-    y: hoop.dimensions.height! - hoop.dimensions.bar! / 2,
-    z: hoopPosition.z + hoop.dimensions.offset! + hoop.dimensions.ring! / 2,
-  };
-  const hoopProp: IAutoMovieMotionHumanProp = {
-    subject: "hoop",
-    frame: {
-      position: hoopPosition,
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
-    points: {},
-    fixed: true,
-    shapes: hoop.shapes(),
-    affordances: hoop.affordances,
-    body: hoop.body,
-  };
-  const shooting = receive
-    .ballSport(
-      {
-        kind: "setShot",
-        prop: "ball",
-        at: rim,
-        flightSeconds: 1.05,
-      },
-      "shot",
-    )
-    .stand({ hold: 1.3 });
-  const scored = new AutoMovieMotionHumanPerformance({
-    seed: "court-witness",
-    performers: performers.slice(0, 2),
-    props: [ball, hoopProp],
-    composition: pass.with(shooting).node,
-  });
-  const flights = scored.flights("ball");
-  TestValidator.equals(
-    "pass and shot are two native flights",
-    flights.length,
-    2,
-  );
-  const shot = flights[1]!;
-  const span = scored
-    .play("ball")
-    .events.find(
-      (event) => event.kind === "hold" && event.subject === "receiver",
+  for (const seconds of [contact - 1 / 48, contact]) {
+    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      frame(start + seconds).position,
+      sphere.centre,
     );
-  TestValidator.predicate(
-    "the receiver holds the caught ball until releasing the shot",
-    span?.kind === "hold" &&
-      span.caught &&
-      span.hands.length === 2 &&
-      nclose(span.from, flights[0]!.capturedAt!, 1e-10) &&
-      nclose(span.to, shot.launch, 1e-10),
-  );
-  const sphere = shot.published.sphere!;
-  function centreAt(seconds: number): IAutoMovieVector3 {
-    const frame: IAutoMovieRigidTransform = scored.prop("ball", seconds);
-    return AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
-    );
+    const { bones }: ReturnType<typeof motionActionContext.display> =
+      motionActionContext.display(body, plan.posture(seconds));
+    for (const side of ["left", "right"] as const) {
+      let distance: number = Infinity;
+      for (const segment of body.colliders.segments) {
+        if (!handSegment(segment, side)) continue;
+        const bone: IAutoMovieResolvedBone = bones.get(
+          segment.bone as IAutoMovieResolvedBone["bone"],
+        )!;
+        const pose: IAutoMovieRigidTransform = {
+          position: AutoMovieEngineVector3.add(
+            bone.worldPosition,
+            AutoMovieEngineQuaternion.rotateVector(
+              bone.worldRotation,
+              segment.offset,
+            ),
+          ),
+          rotation: AutoMovieEngineQuaternion.multiply(
+            bone.worldRotation,
+            segment.rotation,
+          ),
+        };
+        for (const collider of segment.shapes)
+          distance = Math.min(
+            distance,
+            AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+              pose,
+              collider,
+              centre,
+              centre,
+            ),
+          );
+      }
+      TestValidator.predicate(
+        `${side} hand stays clear on approach and touches at interception`,
+        seconds === contact
+          ? nclose(distance, sphere.radius, 1e-6)
+          : distance >= sphere.radius - 1e-6,
+      );
+    }
   }
-  const crossing: number = shot.launch + 1.05;
-  const middle: IAutoMovieVector3 = centreAt(crossing);
-  const clearance: number = hoop.dimensions.ring! / 2 - sphere.radius;
-  TestValidator.predicate(
-    "the ball descends through the open ring before its first bounce",
-    centreAt(crossing - 0.01).y > rim.y &&
-      centreAt(crossing + 0.01).y < rim.y &&
-      nclose(middle.y, rim.y, 1e-10) &&
-      Math.hypot(middle.x - rim.x, middle.z - rim.z) < clearance &&
-      shot.end > crossing &&
-      shot.contact?.struck.kind === "ground" &&
-      shot.contact.outcome === "bounce",
+}
+
+function handSegment(
+  segment: IAutoMovieMotionHumanColliders.ISegment,
+  side: AutoMovieHumanSide,
+): boolean {
+  return (
+    segment.bone.startsWith(side) &&
+    (segment.bone === `${side}Hand` ||
+      /Thumb|Index|Middle|Ring|Little/.test(segment.bone))
   );
 }

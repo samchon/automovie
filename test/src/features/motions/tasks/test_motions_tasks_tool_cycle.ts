@@ -91,6 +91,19 @@ export function test_motions_tasks_tool_cycle(): void {
       vclose(face(driver(0), FORWARD), FORWARD, ROUNDING),
   );
 
+  const orbit: ReturnType<typeof HumanToolTurn> = HumanToolTurn(
+    { grip: { x: 1, y: 2, z: 4 }, rotation: IDENTITY },
+    { x: 0, y: 2, z: 0 },
+    { x: 1, y: 2, z: 3 },
+  );
+  TestValidator.predicate(
+    "a tool grip orbits its fixed pivot in any read order",
+    vclose(orbit(90).grip, { x: 2, y: 2, z: 3 }, ROUNDING) &&
+      vclose(orbit(-90).grip, { x: 0, y: 2, z: 3 }, ROUNDING) &&
+      vclose(orbit(0).grip, { x: 1, y: 2, z: 4 }, ROUNDING) &&
+      vclose(orbit(90).grip, { x: 2, y: 2, z: 3 }, ROUNDING),
+  );
+
   // Inside radius 0.1 m, floor at 0.8 m and rim at 1 m, centered at (1, 2).
   const stir = useToolCycle({
     kind: "stir",

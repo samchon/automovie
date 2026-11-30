@@ -13,8 +13,10 @@ import type { HumanQuadraticWorkspace as Work } from "./HumanQuadraticWorkspace"
  * matrix within its band. Each coefficient still subtracts its products in
  * increasing pivot order, then divides by the corresponding pivot. Paired
  * nonzero entries suffice in the sparse reduced systems: subtracting a zero
- * product cannot change a nonzero or +0 residual. Off-diagonal inputs of -0
- * use the inner-product traversal below to preserve their signed-zero sums.
+ * product cannot change a nonzero or +0 residual. A wide contiguous run of
+ * those entries can update the trailing rows directly from the pivot row.
+ * Off-diagonal inputs of -0 use the inner-product traversal below to preserve
+ * their signed-zero sums.
  * Each finalized off-diagonal value also goes into the packed forward rows.
  *
  * The inherited 1e-300 diagonal-radicand floor is unchanged. It does not
@@ -85,6 +87,11 @@ export function HumanQuadraticCholesky(
           target[to - from] = target[to - from]! - right * row[from]!;
         }
       }
+    } else if (
+      count >= CONTIGUOUS_TERMS &&
+      offsets[count - 1]! - offsets[0]! + 1 === count
+    ) {
+      updateContiguous(k, row, i, offsets[0]!, offsets[count - 1]! + 1);
     } else {
       for (let x: number = 0; x < count; ++x) {
         const from: number = offsets[x]!;
@@ -98,6 +105,22 @@ export function HumanQuadraticCholesky(
     }
   }
   return matrices;
+}
+
+/* The same trailing update over consecutive nonzero offsets. */
+function updateContiguous(
+  system: readonly Float64Array[],
+  row: Float64Array,
+  pivot: number,
+  first: number,
+  end: number,
+): void {
+  for (let d: number = first; d < end; ++d) {
+    const target: Float64Array = system[pivot + d]!;
+    const left: number = row[d]!;
+    for (let offset: number = 0; offset < end - d; ++offset)
+      target[offset] = target[offset]! - row[d + offset]! * left;
+  }
 }
 
 /* Inner products for systems with negative zero in the off-diagonal band. */
@@ -152,3 +175,6 @@ function factorWithSignedZeros(
  * 1e64: its factor entries and its step's component vanish to rounding.
  */
 const SKIP: number = 1e32;
+
+/* Narrow runs keep the packed update. */
+const CONTIGUOUS_TERMS: number = 24;

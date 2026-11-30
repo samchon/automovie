@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -44,7 +45,6 @@ export function HumanArmTrajectoryLinks(
         probes: [],
         centre: { x: 0, y: 0, z: 0 },
         radius: 0,
-        reach: 0,
         offset: model.parts[part]!.offset,
         solids: solids.get(part) ?? [],
       };
@@ -64,25 +64,13 @@ export function HumanArmTrajectoryLinks(
     }
     const count: number = link.probes.length;
     link.centre = { x: x / count, y: y / count, z: z / count };
-    const origin: IAutoMovieVector3 =
-      HumanArmTrajectoryLinks.origins(placed)[link.owner];
     for (const probe of link.probes) {
       const p: IAutoMovieVector3 = placed.probes[probe]![0];
       link.radius = Math.max(
         link.radius,
         AutoMovieEngineVector3.distance(p, link.centre),
       );
-      link.reach = Math.max(
-        link.reach,
-        AutoMovieEngineVector3.distance(p, origin),
-      );
     }
-    for (const solid of link.solids)
-      for (const p of solid.points)
-        link.reach = Math.max(
-          link.reach,
-          AutoMovieEngineVector3.distance(p, origin) + solid.radius,
-        );
   }
   return [...links.values()];
 }
@@ -90,12 +78,11 @@ export function HumanArmTrajectoryLinks(
 /*
  * An arm's audit parts as link pairs read them (`HumanAuditModel.certify`):
  * each part's probes, the sphere about them, its own collider shapes as convex
- * solids, how far its probes lie outside them, and how far any point of it lies
- * from its arm segment's origin, the lever its segment's turn moves it by. A
- * pair of a part and a shape is read first as one GJK between the part's solids
- * and the shape, at the waypoint and as casts over the intervals to its
- * neighbouring read waypoints (trajopt's link pairs and cast hulls), and only a
- * pair that reading leaves is read probe by probe.
+ * solids, and how far its probes lie outside them. A pair of a part and a shape
+ * is read first as one GJK between the part's solids and the shape, at the
+ * waypoint and as casts over the intervals to its neighbouring read waypoints
+ * (trajopt's link pairs and cast hulls), and only a pair that reading leaves is
+ * read probe by probe.
  */
 export namespace HumanArmTrajectoryLinks {
   /*
@@ -133,12 +120,6 @@ export namespace HumanArmTrajectoryLinks {
     radius: number;
 
     /*
-     * How far any of its probes, or any point of its shapes, lies from its arm
-     * segment's origin, metres.
-     */
-    reach: number;
-
-    /*
      * How far its probes lie outside its own shapes, at most, metres
      * (`IAutoMovieMotionHumanAuditTangleModel.IPart.offset`).
      */
@@ -162,14 +143,16 @@ export namespace HumanArmTrajectoryLinks {
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
   ): Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> {
     const out: Map<number, AutoMovieEnginePhysicsGjkTypes.ISolid[]> = new Map();
-    for (const shape of S.colliders(frame, placed)) {
+    for (const collider of frame.colliders) {
+      const pose: IAutoMovieMotionHumanColliders.IPlaced["pose"] =
+        S.colliderPose(collider, placed);
       let list: AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined = out.get(
-        shape.part,
+        collider.part,
       );
-      if (list === undefined) out.set(shape.part, (list = []));
-      list.push(
-        AutoMovieEnginePhysics.physicalShapeGjkSolid(shape.pose, shape.shape),
-      );
+      for (const shape of collider.shapes) {
+        if (list === undefined) out.set(collider.part, (list = []));
+        list.push(AutoMovieEnginePhysics.physicalShapeGjkSolid(pose, shape));
+      }
     }
     return out;
   }
@@ -284,16 +267,5 @@ export namespace HumanArmTrajectoryLinks {
       if (bound.lower < margin) return false;
     }
     return true;
-  }
-
-  /*
-   * An arm's segments' origins at a placement.
-   * Parameter placed: The arm placed.
-   * Returns: Each segment's origin.
-   */
-  export function origins(
-    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  ): Record<Owner, IAutoMovieVector3> {
-    return { upper: placed.shoulder, lower: placed.elbow, hand: placed.wrist };
   }
 }

@@ -144,30 +144,46 @@ export namespace HumanArmShapes {
   ): IAutoMovieMotionHumanArmGeometry.IShape[] {
     const out: IAutoMovieMotionHumanArmGeometry.IShape[] = [];
     for (const c of at.colliders) {
-      const o: IAutoMovieVector3 =
-        c.owner === "upper"
-          ? placed.shoulder
-          : c.owner === "lower"
-            ? placed.elbow
-            : placed.wrist;
-      const w: IAutoMovieQuaternion =
-        c.owner === "upper"
-          ? placed.upper
-          : c.owner === "lower"
-            ? placed.lower
-            : placed.hand;
-      const pose: IAutoMovieMotionHumanColliders.IPlaced["pose"] = {
-        ...c.pose,
-        position: AutoMovieEngineVector3.add(
-          o,
-          AutoMovieEngineQuaternion.rotateVector(w, c.pose.position),
-        ),
-        rotation: AutoMovieEngineQuaternion.multiply(w, c.pose.rotation),
-      };
+      const pose: IAutoMovieMotionHumanColliders.IPlaced["pose"] = colliderPose(
+        c,
+        placed,
+      );
       for (const shape of c.shapes)
         out.push(bounded(c.bone, c.part, pose, shape));
     }
     return out;
+  }
+
+  /*
+   * Place the collider in its carrying segment's world frame.
+   * Parameter collider: The collider in segment-local coordinates.
+   * Parameter placed: The arm placed.
+   * Returns: The collider's world pose.
+   */
+  export function colliderPose(
+    collider: IAutoMovieMotionHumanArmGeometry.IFrameCollider,
+    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  ): IAutoMovieMotionHumanColliders.IPlaced["pose"] {
+    const o: IAutoMovieVector3 =
+      collider.owner === "upper"
+        ? placed.shoulder
+        : collider.owner === "lower"
+          ? placed.elbow
+          : placed.wrist;
+    const w: IAutoMovieQuaternion =
+      collider.owner === "upper"
+        ? placed.upper
+        : collider.owner === "lower"
+          ? placed.lower
+          : placed.hand;
+    return {
+      ...collider.pose,
+      position: AutoMovieEngineVector3.add(
+        o,
+        AutoMovieEngineQuaternion.rotateVector(w, collider.pose.position),
+      ),
+      rotation: AutoMovieEngineQuaternion.multiply(w, collider.pose.rotation),
+    };
   }
 
   /*

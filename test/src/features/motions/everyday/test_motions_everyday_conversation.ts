@@ -1,5 +1,4 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import type {
   IAutoMovieMotionHumanConversation,
   IAutoMovieMotionHumanGaze,
@@ -7,11 +6,15 @@ import type {
   IAutoMovieRandom,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanConversation } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanConversation,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
+import { vclose } from "../../internal/vclose";
 
 /**
  * `conversation`'s unit contract: its gaze and turn shares.
@@ -23,6 +26,8 @@ import { throwsError } from "../../internal/throwsError";
  *   al.
  * - `conversation_group_gaze`: `AutoMovieMotionHumanConversation.groupGaze` plans
  *   a participant's gaze over authored turns in a group:
+ * - `anchored_turns`: either reader replays the isolated turn after earlier
+ *   edits.
  * - `conversation_share`: `AutoMovieMotionHumanConversation.share` is the share
  *   of a film span the gaze requests spend on a person's face:
  *
@@ -33,7 +38,78 @@ import { throwsError } from "../../internal/throwsError";
 export async function test_motions_everyday_conversation(): Promise<void> {
   part_conversation_gaze.verify();
   part_conversation_group_gaze.verify();
+  verifyAnchoredTurns();
   part_conversation_share.verify();
+}
+
+/* An anchored reply keeps its exact start and random draws with either reader. */
+function verifyAnchoredTurns(): void {
+  type Turn = IAutoMovieMotionHumanConversation.IGroupTurn;
+  type Glance = IAutoMovieMotionHumanGaze.ILayer;
+  const intro: Turn = { speaker: "b", addressee: "a", from: 0, to: 6 };
+  const reply: Turn = {
+    speaker: "a",
+    addressee: "b",
+    from: 6,
+    to: 18,
+    anchor: "reply",
+  };
+  const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
+    AutoMovieEngineRandom.deriveSeed("anchored-conversation"),
+  );
+  for (const grouped of [false, true]) {
+    function read(turns: readonly Turn[]): Glance[] {
+      const shared = { subject: "a", turns, random, eyes: 1.6 };
+      return grouped
+        ? AutoMovieMotionHumanConversation.groupGaze({
+            ...shared,
+            participants: ["a", "b"],
+          })
+        : AutoMovieMotionHumanConversation.gaze({ ...shared, partner: "b" });
+    }
+    const isolated: Glance[] = read([reply]);
+    const edited: Glance[] = read([intro, reply]).filter(
+      (glance: Glance): boolean => glance.from >= reply.from,
+    );
+    const other: Glance[] = read([{ ...reply, anchor: "alternate-reply" }]);
+    TestValidator.predicate(
+      `the ${grouped ? "group" : "dyadic"} reply replays after an edit`,
+      isolated.length > 1 &&
+        other.length > 1 &&
+        !nclose(isolated[1]!.from, other[1]!.from, 1e-12) &&
+        isolated.length === edited.length &&
+        isolated[0]!.from === reply.from &&
+        (grouped
+          ? isolated.at(-1)!.to === reply.to
+          : isolated.at(-1)!.to === undefined) &&
+        isolated.every((glance: Glance, i: number): boolean => {
+          const changed: Glance = edited[i]!;
+          const a: IAutoMovieMotionTarget = glance.target;
+          const b: IAutoMovieMotionTarget = changed.target;
+          return (
+            nclose(glance.from, changed.from, 1e-12) &&
+            glance.to === changed.to &&
+            (a.kind === "person" && b.kind === "person"
+              ? a.subject === b.subject
+              : a.kind === "point" &&
+                b.kind === "point" &&
+                vclose(a.at, b.at, 1e-12))
+          );
+        }),
+    );
+    let axis: string | undefined;
+    try {
+      read([{ ...intro, anchor: reply.anchor! }, reply]);
+    } catch (error: unknown) {
+      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      axis = error.axis;
+    }
+    TestValidator.equals(
+      "the turn anchor identifies one turn",
+      axis,
+      "turns.anchor",
+    );
+  }
 }
 
 namespace part_conversation_gaze {
@@ -63,7 +139,9 @@ namespace part_conversation_gaze {
         subject: "a",
         partner: "b",
         turns,
-        random: AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed("talk", seed)),
+        random: AutoMovieEngineRandom.createRandom(
+          AutoMovieEngineRandom.deriveSeed("talk", seed),
+        ),
         eyes: EYES,
       });
     }
@@ -143,7 +221,9 @@ namespace part_conversation_gaze {
           subject: "a",
           partner: "b",
           turns: [{ speaker: "a", from: 2, to: 1 }],
-          random: AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed("x")),
+          random: AutoMovieEngineRandom.createRandom(
+            AutoMovieEngineRandom.deriveSeed("x"),
+          ),
           eyes: EYES,
         }),
       ),
@@ -249,7 +329,8 @@ namespace part_conversation_group_gaze {
         },
       ),
     );
-    const held: IAutoMovieRandom = AutoMovieEngineRandom.createRandom("000000000000000a");
+    const held: IAutoMovieRandom =
+      AutoMovieEngineRandom.createRandom("000000000000000a");
     TestValidator.predicate(
       "three of four seconds on a face",
       nclose(

@@ -29,14 +29,15 @@ export namespace AutoMovieMotionHumanConversation {
   /**
    * A participant's gaze requests through a conversation with one partner: the
    * glance model of {@link Model} (Acarturk et al. 2021, Table 3 and Table 5)
-   * applied to the same partner on every turn.
+   * applied to the same partner on every turn. A turn anchor keeps its seeded
+   * glances replayable after edits to other turns.
    *
    * @param params The participant, the partner's subject id, the turns in time
    *   order, the participant's stream and the eye height in metres.
    * @returns Gaze layer requests in time order.
    * @throws {AutoMovieMotionHumanRefusal} For a turn that does not start at a
    *   finite film second, at least 0, or does not end at a finite second after
-   *   its start.
+   *   its start, or on an empty or repeated turn anchor.
    */
   export const gaze: typeof conversationGazeLaw = conversationGazeLaw;
 
@@ -49,7 +50,8 @@ export namespace AutoMovieMotionHumanConversation {
    * interaction. Holler and Kendrick (2015, doi:10.3389/fpsyg.2015.00098)
    * observed unaddressed listeners shifting to the incoming speaker in
    * questions and replies. Here each change starts on the authored boundary.
-   * Consecutive spans with one speaker can redirect their address.
+   * Consecutive spans with one speaker can redirect their address. A turn
+   * anchor keeps its seeded glances replayable after edits to other turns.
    *
    * @param params The participant, the distinct nonempty subject ids including
    *   silent listeners, the ordered non-overlapping speaking spans in film
@@ -57,7 +59,7 @@ export namespace AutoMovieMotionHumanConversation {
    * @returns Requests for HumanGaze.layer. The last request of each span
    *   releases at its end.
    * @throws When a subject, span, or eye height falls outside the stated
-   *   bounds.
+   *   bounds, or on an empty or repeated turn anchor.
    */
   export const groupGaze: typeof conversationGroupGazeLaw =
     conversationGroupGazeLaw;

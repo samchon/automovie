@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLongTool,
   IAutoMovieMotionHumanProp,
@@ -14,7 +13,6 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanOperate,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanTool,
 } from "@automovie/motions";
@@ -27,10 +25,17 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /**
- * Reuse one-hand and two-hand tool planning through the installed commands. A
- * saw reaches the work point on each half-second contact. Its clock and posture
- * agree with stock and replay in reverse order. A rake outside the trailing
- * arm's reach has the stock refusal.
+ * Check tool timing and reach through the direct authoring commands.
+ *
+ * Scenarios:
+ *
+ * 1. A held saw reaches the world work point every half second, even when its
+ *    contact postures are read in reverse order.
+ * 2. A two-hand rake beyond the trailing arm's reach refuses the work point.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the stored-body tool scenarios, contact timing and refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples the saw plan at authored contact times and calls the two-hand owner with an out-of-reach point.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the supplied world work point, the half-second saw clock and the reach refusal for a point metres from the hand.
  */
 export async function test_motions_authoring_tool_cycles(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -87,14 +92,14 @@ export async function test_motions_authoring_tool_cycles(): Promise<void> {
   });
   const single: IAutoMovieMotionHumanUseTool.IPlan =
     AutoMovieMotionHumanTool.cycles(sawing, saw);
-  same(single, AutoMovieMotionHumanOperate.useTool.plan(sawing));
   const contacts: number[] = single.events
     .filter((event) => /^contact\d+$/u.test(event.name))
     .map((event) => event.share * single.duration);
   TestValidator.predicate(
     "the saw reaches the same work point on its fixed clock",
     contacts.length === 3 &&
-      contacts.every((seconds, index) => {
+      [2, 1, 0].every((index: number): boolean => {
+        const seconds: number = contacts[index]!;
         const hand = single.posture(seconds).limbs.rightArm!;
         const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           hand.point,
@@ -135,31 +140,6 @@ export async function test_motions_authoring_tool_cycles(): Promise<void> {
     () => AutoMovieMotionHumanTool.twoHanded(raking, rake),
     outsideReach,
   );
-  assert.throws(
-    () => AutoMovieMotionHumanOperate.longTool.plan(raking),
-    outsideReach,
-  );
-}
-
-function same(
-  owner: IAutoMovieMotionHumanActionPlan,
-  stock: IAutoMovieMotionHumanActionPlan,
-): void {
-  const times: number[] = Array.from(
-    { length: 13 },
-    (_, index) => (owner.duration * index) / 12,
-  );
-  TestValidator.equals("clock", owner.events, stock.events);
-  TestValidator.equals("contact windows", owner.contacts, stock.contacts);
-  const samples = times.map((time) => owner.posture(time));
-  for (const [index, time] of times.entries())
-    TestValidator.equals("stock sample", samples[index], stock.posture(time));
-  for (const [index, time] of [...times].reverse().entries())
-    TestValidator.equals(
-      "a reverse read matches the first sample",
-      samples[samples.length - 1 - index],
-      owner.posture(time),
-    );
 }
 
 const IDENTITY: IAutoMovieRigidTransform["rotation"] = {

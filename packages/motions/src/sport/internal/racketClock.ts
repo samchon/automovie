@@ -1,11 +1,10 @@
 import type {
-  IAutoMovieMotionClock,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRacket,
-  IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { motionManner } from "../../compose/internal/motionManner";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 
 /*
  * A solo racket or golf position's timetable: into the position in 0.6 s, the
@@ -13,27 +12,29 @@ import { motionManner } from "../../compose/internal/motionManner";
  * position's 0.3 s), the held position and the 0.6 s return. The manner's hold
  * scales the held span and its tempo the rest, except a split step's hop, whose
  * flight the tempo cannot slow.
+ * Parameter context: The occurrence and its manner.
  * Parameter kind: The position.
  * Parameter hold: Seconds the position is held.
- * Parameter modifiers: The manner's timing.
- * Returns: The phrase clock.
+ * Returns: The named phases.
  */
 export function racketClock(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRacket.IParams>,
   kind: IAutoMovieMotionHumanRacket.Position,
   hold: number,
-  modifiers: IAutoMovieMotionManner.IModifiers,
-): IAutoMovieMotionClock {
-  return motionManner.time(
-    motionClock.phrase({
-      prepare: 0.6,
-      attack: kind === "golfAddress" ? 1.2 : 0.3,
-      hold,
-      retract: 0.6,
-    }),
-    modifiers,
-    {
-      holds: ["strokeEnd"],
-      fixed: kind === "splitStep" ? ["strokeStart"] : [],
-    },
-  );
+): IAutoMovieMotionHumanPhases<string> {
+  return AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "preparation", length: 0.6, event: false },
+      { name: "ready", length: 0 },
+      {
+        name: "strokeStart",
+        length: kind === "golfAddress" ? 1.2 : 0.3,
+        fixed: kind === "splitStep",
+      },
+      { name: "stroke", length: 0 },
+      { name: "strokeEnd", length: hold, still: true },
+      { name: "relax", length: 0.6 },
+    ],
+    manner: context.params.manner,
+  });
 }

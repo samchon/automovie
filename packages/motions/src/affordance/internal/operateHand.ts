@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanOperateDrive,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieMotionHumanTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -52,12 +53,11 @@ export function operateHand(
       ): IAutoMovieVector3 => insertion.wrist(posture, progress).point,
     };
   }
-  const hand: ReturnType<typeof HumanHandTarget.prepareMoving> =
-    HumanHandTarget.prepareMoving(context.body, side, {
-      surface: mechanism.kind === "button" ? "indexTip" : "grip",
-      shape: mechanism.kind === "button" ? "point" : "relaxed",
-      curl: mechanism.kind === "button" ? 0 : 40,
-    });
+  const options: IAutoMovieMotionHumanTarget.IHand = {
+    surface: mechanism.kind === "button" ? "indexTip" : "grip",
+    shape: mechanism.kind === "button" ? "point" : "relaxed",
+    curl: mechanism.kind === "button" ? 0 : 40,
+  };
   // A rigid prop's part moves by the mechanism's own geometry, prepared once
   // for the plan; an articulated one is posed by the prop.
   const rigid: ReturnType<typeof operateState.prepare> | undefined =
@@ -132,9 +132,7 @@ export function operateHand(
               (rolls ? mechanism.turn / 2 - now.roll : 0),
       );
     // A flat button's face has no tangent in the direction of world up.
-    const flat: boolean =
-      mechanism.kind === "button" &&
-      Math.hypot(now.normal.x, now.normal.z) < 1e-9;
+    const flat: boolean = mechanism.kind === "button" && flatButton(now.normal);
     return {
       place: upright
         ? {
@@ -168,6 +166,46 @@ export function operateHand(
                 ),
     };
   }
+  if (
+    rigid !== undefined &&
+    (mechanism.kind === "button" || mechanism.kind === "slider")
+  ) {
+    const axis: IAutoMovieVector3 = rigid(0).normal;
+    // The goal's point translates, while a facing button's or an upright
+    // slider's hand orientation depends only on the rigid part.
+    if (
+      mechanism.kind === "button"
+        ? !flatButton(axis)
+        : Math.abs(axis.y) < props.upright
+    ) {
+      const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+      const fixed: IOperateHandFrame = frame(entry, 0);
+      const contact: IAutoMovieMotionHumanTarget.IHand = {
+        ...options,
+        forward: fixed.forward,
+      };
+      const target: ReturnType<typeof HumanHandTarget.prepare> =
+        HumanHandTarget.prepare(
+          context.body,
+          side,
+          fixed.place.normal,
+          contact,
+        );
+      const wrist: ReturnType<ReturnType<typeof HumanHandTarget.prepareFrame>> =
+        HumanHandTarget.prepareFrame(
+          context.body,
+          side,
+          fixed.place.normal,
+          contact,
+        )(entry);
+      return {
+        target: (posture, progress) => target(posture, rigid(progress).point),
+        wrist: (_posture, progress) => wrist.place(rigid(progress).point).point,
+      };
+    }
+  }
+  const hand: ReturnType<typeof HumanHandTarget.prepareMoving> =
+    HumanHandTarget.prepareMoving(context.body, side, options);
   return {
     target: (
       posture: IAutoMovieMotionHumanPosture,
@@ -194,6 +232,11 @@ export function operateHand(
       return hand.wrist(posture, current.place, current.forward).point;
     },
   };
+}
+
+/* A flat button reads the actual heading for its forward direction. */
+function flatButton(normal: IAutoMovieVector3): boolean {
+  return Math.hypot(normal.x, normal.z) < 1e-9;
 }
 
 /*

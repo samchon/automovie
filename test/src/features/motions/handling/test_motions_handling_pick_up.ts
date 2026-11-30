@@ -26,7 +26,8 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * On an m-average performer before a carton with side handles on a table:
  *
  * 1. Picking the right handle up with the right hand names `gripClosed`,
- *    `liftOff`, `lifted` and `upright` in clock order, `upright` at the end.
+ *    `liftOff`, `lifted` and `upright` once each, in clock order, with `upright`
+ *    at the end and `grip` at the closure.
  * 2. The hand grips the carton from `gripClosed` to the end and holds it from
  *    `gripClosed` past the act.
  * 3. The same pick up twice gives the same samples, and another seed changes
@@ -71,6 +72,7 @@ export async function test_motions_handling_pick_up(): Promise<void> {
     shares.every((s: number, i: number): boolean => i === 0 || shares[i - 1]! < s) &&
       shares[3] === 1,
   );
+  TestValidator.equals("grip names the closure", share(plan, "grip"), shares[0]);
   const grip: IAutoMovieMotionHumanContactWindow | undefined = plan.contacts.find(
     (c: IAutoMovieMotionHumanContactWindow): boolean =>
       c.kind === "grip" &&
@@ -128,11 +130,11 @@ export async function test_motions_handling_pick_up(): Promise<void> {
  * A plan event's share.
  */
 function share(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
-  const event: IAutoMovieMotionEvent | undefined = plan.events.find(
+  const events: IAutoMovieMotionEvent[] = plan.events.filter(
     (e: IAutoMovieMotionEvent): boolean => e.name === name,
   );
-  if (event === undefined) throw new Error(`The plan names no ${name}`);
-  return event.share;
+  TestValidator.equals(`${name} declared once`, events.length, 1);
+  return events[0]!.share;
 }
 
 /*

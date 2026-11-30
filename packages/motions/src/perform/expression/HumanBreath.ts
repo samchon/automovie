@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBound } from "../../law/internal/HumanBound";
+import { PreparedHumanIntervals } from "../internal/PreparedHumanIntervals";
 
 /*
  * Breathing as an additive layer: the chest, the upper chest and the lumbar
@@ -163,48 +164,14 @@ export namespace HumanBreath {
     sigh: IAutoMovieRandom,
   ): IAutoMovieMotionHumanBreath.IStateResult {
     HumanBound.above("rate", rate, 0, "breaths per minute");
-    const bouts: IBout[] = exertion.map(
-      (bout: IAutoMovieMotionHumanBreath.IExertion): IBout => {
-        HumanBound.within("exertion.level", bout.level, 0, 1);
-        const recovery: number = bout.recovery ?? RECOVERY;
-        HumanBound.above("exertion.recovery", recovery, 0, "s");
-        if (bout.from !== undefined)
-          HumanBound.least("exertion.at", bout.at, bout.from, "s");
-        return {
-          weight: Math.cbrt(bout.level),
-          from: bout.from ?? -Infinity,
-          at: bout.at,
-          recovery,
-        };
-      },
-    );
-
-    // The hardest bout's drive at this second, and its integral since film
-    // second 0: the rate's excess integrates to the phase.
-    const drive: number = envelope(bouts, seconds) ** 3;
-    const driven: number =
-      seconds >= 0 ? integral(bouts, 0, seconds) : -integral(bouts, seconds, 0);
-    const perMinute: number = rate + (EXERTION_RATE - rate) * drive;
-    const cycles: number =
-      phase0 + (rate * seconds + (EXERTION_RATE - rate) * driven) / 60;
-    const amplitude: number = 1 + (EXERTION_AMPLITUDE - 1) * drive;
-    const cycle: number = Math.floor(cycles);
-    const f: number = cycles - cycle;
-    const shape: number =
-      f < INSPIRATION
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(f / INSPIRATION)
-        : 1 -
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (f - INSPIRATION) / (1 - INSPIRATION),
-          );
-    const period: number = 60 / perMinute;
-    const sighs: boolean =
-      sigh.float(Math.max(0, cycle)) < period / SIGH_INTERVAL;
-    return {
-      rate: perMinute,
-      phase: cycles,
-      volume: shape * amplitude * (sighs ? SIGH : 1),
-    };
+    const bouts: IBout[] = admitExertion(exertion);
+    return readState(seconds, rate, phase0, sigh, {
+      drive: envelope(bouts, seconds) ** 3,
+      driven:
+        seconds >= 0
+          ? integral(bouts, 0, seconds)
+          : -integral(bouts, seconds, 0),
+    });
   }
 
   /*
@@ -215,6 +182,9 @@ export namespace HumanBreath {
   export function layer(
     options: IAutoMovieMotionHumanBreath.IOptions = {},
   ): IAutoMovieMotionHumanLayer {
+    const exertion: (seconds: number) => IExertionRead = prepareExertion(
+      admitExertion(options.exertion ?? []),
+    );
     const layer: IAutoMovieMotionHumanLayer = {
       name: "breath",
 
@@ -230,13 +200,14 @@ export namespace HumanBreath {
       ): IAutoMovieMotionHumanPosture => {
         const rate: number =
           options.rate ?? restingRate(context.random("breath.rate"));
+        HumanBound.above("rate", rate, 0, "breaths per minute");
         const phase0: number = context.random("breath.phase").float(0);
-        const volume: number = HumanBreath.state(
+        const volume: number = readState(
           seconds,
           rate,
-          options.exertion ?? [],
           phase0,
           context.random("breath.sigh"),
+          exertion(seconds),
         ).volume;
         return add(posture, volume);
       },
@@ -278,6 +249,61 @@ export namespace HumanBreath {
     }
     return { ...posture, joints };
   }
+}
+
+interface IExertionRead {
+  /* Hardest current drive and its signed integral from film second zero. */
+  drive: number;
+  driven: number;
+}
+
+function readState(
+  seconds: number,
+  rate: number,
+  phase0: number,
+  sigh: IAutoMovieRandom,
+  { drive, driven }: IExertionRead,
+): IAutoMovieMotionHumanBreath.IStateResult {
+  const excess: number = HumanBreath.EXERTION_RATE - rate;
+  const perMinute: number = rate + excess * drive;
+  const cycles: number = phase0 + (rate * seconds + excess * driven) / 60;
+  const amplitude: number = 1 + (HumanBreath.EXERTION_AMPLITUDE - 1) * drive;
+  const cycle: number = Math.floor(cycles);
+  const f: number = cycles - cycle;
+  const inhalation: number = HumanBreath.INSPIRATION;
+  const shape: number =
+    f < inhalation
+      ? AutoMovieEngineMotionSampling.minimumJerkShare(f / inhalation)
+      : 1 -
+        AutoMovieEngineMotionSampling.minimumJerkShare(
+          (f - inhalation) / (1 - inhalation),
+        );
+  const period: number = 60 / perMinute;
+  const sighs: boolean =
+    sigh.float(Math.max(0, cycle)) < period / HumanBreath.SIGH_INTERVAL;
+  return {
+    rate: perMinute,
+    phase: cycles,
+    volume: shape * amplitude * (sighs ? HumanBreath.SIGH : 1),
+  };
+}
+
+function admitExertion(
+  exertion: readonly IAutoMovieMotionHumanBreath.IExertion[],
+): IBout[] {
+  return exertion.map((bout: IAutoMovieMotionHumanBreath.IExertion): IBout => {
+    HumanBound.within("exertion.level", bout.level, 0, 1);
+    const recovery: number = bout.recovery ?? HumanBreath.RECOVERY;
+    HumanBound.above("exertion.recovery", recovery, 0, "s");
+    if (bout.from !== undefined)
+      HumanBound.least("exertion.at", bout.at, bout.from, "s");
+    return {
+      weight: Math.cbrt(bout.level),
+      from: bout.from ?? -Infinity,
+      at: bout.at,
+      recovery,
+    };
+  });
 }
 
 /*
@@ -343,7 +369,23 @@ function envelope(bouts: readonly IBout[], t: number): number {
  */
 function integral(bouts: readonly IBout[], lo: number, hi: number): number {
   if (bouts.length === 0 || hi <= lo) return 0;
-  const knots: number[] = [lo, hi];
+  const cuts: number[] = exertionCuts(bouts, lo, hi);
+  let total: number = 0;
+  for (let i: number = 1; i < cuts.length; ++i) {
+    const a: number = cuts[i - 1]!;
+    const b: number = cuts[i]!;
+    total += cubicArea(b - a, envelope(bouts, a), envelope(bouts, b));
+  }
+  return total;
+}
+
+/* The analytic envelope is linear between these knots and pairwise crossings. */
+function exertionCuts(
+  bouts: readonly IBout[],
+  lo: number,
+  hi: number,
+): number[] {
+  const knots: number[] = lo === -Infinity && hi === Infinity ? [0] : [lo, hi];
   for (const bout of bouts) {
     const own: number[] = [
       bout.from,
@@ -356,14 +398,14 @@ function integral(bouts: readonly IBout[], lo: number, hi: number): number {
     for (const t of own) if (t > lo && t < hi) knots.push(t);
   }
   knots.sort((a: number, b: number): number => a - b);
-  let total: number = 0;
+  const cuts: number[] = [knots[0]!];
   for (let k: number = 1; k < knots.length; k++) {
     const a: number = knots[k - 1]!;
     const b: number = knots[k]!;
     if (b <= a) continue;
 
     // Where two bouts' lines cross inside this span, the envelope changes line.
-    const cuts: number[] = [a, b];
+    const crossings: number[] = [b];
     for (let i: number = 0; i < bouts.length; i++)
       for (let j: number = i + 1; j < bouts.length; j++) {
         const da: number =
@@ -372,20 +414,53 @@ function integral(bouts: readonly IBout[], lo: number, hi: number): number {
         const db: number =
           bouts[i]!.weight * share(bouts[i]!, b) -
           bouts[j]!.weight * share(bouts[j]!, b);
-        if (da * db < 0) cuts.push(a + ((b - a) * da) / (da - db));
+        if (da * db < 0) crossings.push(a + ((b - a) * da) / (da - db));
       }
-    cuts.sort((x: number, y: number): number => x - y);
-    for (let c: number = 1; c < cuts.length; c++) {
-      const p: number = cuts[c - 1]!;
-      const q: number = cuts[c]!;
-      const vp: number = envelope(bouts, p);
-      const vq: number = envelope(bouts, q);
-      total +=
-        ((q - p) * (vp ** 3 + vp * vp * vq + vp * vq * vq + vq ** 3)) / 4;
-    }
+    crossings.sort((x: number, y: number): number => x - y);
+    cuts.push(...crossings);
   }
-  return total;
+  return cuts;
 }
+
+/* Store each cut's signed area from zero and integrate only the requested remainder. */
+function prepareExertion(
+  bouts: readonly IBout[],
+): (seconds: number) => IExertionRead {
+  if (bouts.length === 0) return () => RESTING_EXERTION;
+  const times: number[] = exertionCuts(bouts, -Infinity, Infinity);
+  const values: number[] = times.map((t: number): number => envelope(bouts, t));
+  const areas: number[] = times.map((_: number): number => 0);
+  const zero: number = times.indexOf(0);
+  const timeAt = (index: number): number => times[index]!;
+  for (let i: number = zero + 1; i < times.length; ++i)
+    areas[i] =
+      areas[i - 1]! +
+      cubicArea(times[i]! - times[i - 1]!, values[i - 1]!, values[i]!);
+  for (let i: number = zero - 1; i >= 0; --i)
+    areas[i] =
+      areas[i + 1]! +
+      cubicArea(times[i]! - times[i + 1]!, values[i + 1]!, values[i]!);
+
+  return (seconds: number): IExertionRead => {
+    const boundary: number =
+      seconds >= 0
+        ? PreparedHumanIntervals.upperBound(times.length, timeAt, seconds) - 1
+        : PreparedHumanIntervals.lowerBound(times.length, timeAt, seconds);
+    const value: number = envelope(bouts, seconds);
+    return {
+      drive: value ** 3,
+      driven:
+        areas[boundary]! +
+        cubicArea(seconds - times[boundary]!, values[boundary]!, value),
+    };
+  };
+}
+
+function cubicArea(seconds: number, a: number, b: number): number {
+  return (seconds * (a ** 3 + a * a * b + a * b * b + b ** 3)) / 4;
+}
+
+const RESTING_EXERTION: IExertionRead = { drive: 0, driven: 0 };
 
 /*
  * The tidal angle table's entries, listed once.

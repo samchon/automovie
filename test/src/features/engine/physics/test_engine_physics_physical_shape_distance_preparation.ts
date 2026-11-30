@@ -1,4 +1,7 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalHullFaces,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -20,9 +23,11 @@ import { TestValidator } from "@nestia/e2e";
  * 4. A tapered segment beside a raw cube reads 1/8 m. A direct search reads its
  *    input points once, and a prepared reader uses the same hull for each
  *    query.
+ * 5. A hull saved without packed planes prepares them once per tapered search or
+ *    once across repeated scalar queries of the prepared reader.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Explains that preparing a shape distance reader fixes the composed world frame before queries, including a later parent mutation.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares a capsule reader, mutates its parent, and asks the same reader for point, tapered-segment and reversed reads.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares a capsule reader, mutates its parent, and asks the same reader for point, tapered-segment and reversed reads. It counts packed-plane lookups on an unpacked cube during a direct search and across prepared queries.
  * @evidence contracts/development/testing.md#independent-expectations The initial composed center is y = 2.5, the cap axis reaches y = 3.5 and the radius is 1/4. Those lengths give 1/4 for the bare query, 5/8 for the tapered query and -1/4 at center.
  */
 export function test_engine_physics_physical_shape_distance_preparation(): void {
@@ -105,5 +110,42 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
       cube(end, start) === 0.25 &&
       cube(identity.position, identity.position) === -0.5 &&
       pointReads === 1,
+  );
+
+  let planeReads: number = 0;
+  const unpacked: IAutoMoviePhysicalShape.IHull = {
+    ...raw,
+    hull: {
+      ...AutoMovieEnginePhysicalHullFaces.build(points),
+      get flat(): undefined {
+        ++planeReads;
+        return undefined;
+      },
+    },
+  };
+  TestValidator.predicate(
+    "direct taper prepares the unpacked cube once",
+    AutoMovieEnginePhysics.physicalShapeSegmentDistance(
+      identity,
+      unpacked,
+      start,
+      end,
+      taper,
+    ) === 0.125 && planeReads === 1,
+  );
+  planeReads = 0;
+  const unpackedRead: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+  > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+    identity,
+    unpacked,
+  );
+  TestValidator.predicate(
+    "shuffled prepared queries share the packed cube",
+    unpackedRead(start, end, taper) === 0.125 &&
+      unpackedRead(identity.position, identity.position) === -0.5 &&
+      unpackedRead(end, start) === 0.25 &&
+      unpackedRead(start, end, taper) === 0.125 &&
+      planeReads === 1,
   );
 }

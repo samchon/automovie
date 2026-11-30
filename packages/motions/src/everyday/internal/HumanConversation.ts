@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanProxemics } from "./HumanProxemics";
 
@@ -64,7 +65,8 @@ export namespace HumanConversation {
    * selected face: the speaker's and the listener's cadence (`GLANCES`) and the
    * speaker's aversions (`AVERSIONS`), drawn from the participant's stream.
    * On `turns.to` for a span that does not end at a
-   * finite second after its start.
+   * finite second after its start, or on `turns.anchor` for an empty or
+   * repeated anchor.
    */
   export function glances<Turn extends IAutoMovieMotionHumanConversation.ITurn>(
     subject: string,
@@ -157,6 +159,8 @@ type IPlanGlancesMean = { on: number; away: number };
  */
 type PlanGlancesRole = "speaking" | "listening";
 
+type GlanceDraw = "duration" | "direction" | "side";
+
 /*
  * Apply the shared speaker/listener cadence to each span's selected face.
  */
@@ -169,13 +173,38 @@ function planGlances<Turn extends IAutoMovieMotionHumanConversation.ITurn>(
   release: boolean = false,
 ): IAutoMovieMotionHumanGaze.ILayer[] {
   const out: IAutoMovieMotionHumanGaze.ILayer[] = [];
+  const anchors: Set<string> = new Set();
   let draw: number = 0;
-  function exponential(mean: number): number {
-    return -mean * Math.log(Math.max(1e-12, 1 - random.float(draw++)));
-  }
   for (const turn of turns) {
     // A span must end: its glances are drawn until its end.
     HumanBound.within("turns.to", turn.to, turn.from, Infinity, "s", "both");
+    const anchor: string | undefined = turn.anchor;
+    let streams: Record<GlanceDraw, IAutoMovieRandom> | undefined;
+    if (anchor !== undefined) {
+      if (anchor.length === 0 || anchors.has(anchor))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "turns.anchor",
+          value: anchor,
+          reason:
+            "a turn anchor must be nonempty and unique within the conversation",
+          fix: "give this turn a distinct anchor",
+        });
+      anchors.add(anchor);
+      const stream: IAutoMovieRandom = random.stream(
+        "conversation.gaze",
+        subject,
+        anchor,
+      );
+      streams = {
+        duration: stream.stream("duration"),
+        direction: stream.stream("direction"),
+        side: stream.stream("side"),
+      };
+    }
+    function sample(channel: GlanceDraw, index: number): number {
+      return streams?.[channel].float(index) ?? random.float(draw++);
+    }
     const role: PlanGlancesRole =
       turn.speaker === subject ? "speaking" : "listening";
     const mean: IPlanGlancesMean = HumanConversation.GLANCES[role];
@@ -186,15 +215,20 @@ function planGlances<Turn extends IAutoMovieMotionHumanConversation.ITurn>(
     };
     let t: number = turn.from;
     let on: boolean = true;
-    while (t < turn.to) {
+    for (let index: number = 0; t < turn.to; ++index) {
       const target: IAutoMovieMotionTarget = on
         ? face
         : away(
             eyes,
-            role === "listening" ? "diagonal" : aversion(random.float(draw++)),
-            random.float(draw++) < 0.5 ? 1 : -1,
+            role === "listening"
+              ? "diagonal"
+              : aversion(sample("direction", index)),
+            sample("side", index) < 0.5 ? 1 : -1,
           );
-      const next: number = t + exponential(on ? mean.on : mean.away);
+      const wait: number =
+        -(on ? mean.on : mean.away) *
+        Math.log(Math.max(1e-12, 1 - sample("duration", index)));
+      const next: number = t + wait;
 
       // If rounding makes a draw shorter than the clock can express,
       // hold the request to the span end to keep its starts strictly ordered.

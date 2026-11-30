@@ -174,6 +174,23 @@ export function motionHumanLongTool(
       support: { kind: "prop", subject: params.prop, carries: false },
     },
   ];
+  const trailGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+    body,
+    trail,
+    "grip",
+  );
+  const leadGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+    body,
+    lead,
+    "grip",
+  );
+  const alignLead: ReturnType<typeof HumanHand.prepareAlignment> =
+    HumanHand.prepareAlignment(leadGrip);
+  const leftFoot: ReturnType<typeof AutoMovieMotionHumanLeg.prepareGoal> =
+    AutoMovieMotionHumanLeg.prepareGoal(body, "left", entry.feet.left, true);
+  const rightFoot: ReturnType<typeof AutoMovieMotionHumanLeg.prepareGoal> =
+    AutoMovieMotionHumanLeg.prepareGoal(body, "right", entry.feet.right, true);
+
   function posture(seconds: number): IAutoMovieMotionHumanPosture {
     const pose: LongToolStroke.IPose = stroke.pose(phaseAt(seconds));
     const bow: number = BOW * down * pose.reach;
@@ -186,37 +203,26 @@ export function motionHumanLongTool(
       pitch: entry.posture.pitch + bow,
       limbs: { ...entry.posture.limbs },
     };
-    for (const side of ["left", "right"] as const)
-      shaped.limbs[`${side}Leg`] = AutoMovieMotionHumanLeg.goal(
-        body,
-        shaped,
-        side,
-        entry.feet[side],
-        true,
-      );
+    shaped.limbs.leftLeg = leftFoot(shaped);
+    shaped.limbs.rightLeg = rightFoot(shaped);
     // The trailing hand holds the tool laid on the stroke's line.
     const rotation: IAutoMovieQuaternion = align({
       normal: pose.line,
       forward: pose.facing,
     });
-    const gripFrame: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
-      body,
-      trail,
-      "grip",
-    );
     shaped.limbs[`${trail}Arm`] = {
       point: AutoMovieEngineVector3.subtract(
         pose.grip,
-        AutoMovieEngineQuaternion.rotateVector(rotation, gripFrame.point),
+        AutoMovieEngineQuaternion.rotateVector(rotation, trailGrip.point),
       ),
       rotation,
-      contact: gripFrame.point,
+      contact: trailGrip.point,
       bend: elbow(pose.grip, shoulder(trail), stroke.leadward),
     };
     // The lead hand closes on the line at its slide, from the body's side.
     shaped.limbs[`${lead}Arm`] = closed(
-      body,
-      lead,
+      leadGrip.point,
+      alignLead,
       AutoMovieEngineVector3.add(
         pose.grip,
         AutoMovieEngineVector3.scale(pose.line, pose.slide),
@@ -254,8 +260,8 @@ export function motionHumanLongTool(
  * side.
  */
 function closed(
-  body: IAutoMovieMotionHumanActionContext["body"],
-  side: AutoMovieHumanSide,
+  contact: IAutoMovieVector3,
+  align: ReturnType<typeof HumanHand.prepareAlignment>,
   point: IAutoMovieVector3,
   line: IAutoMovieVector3,
   chest: IAutoMovieVector3,
@@ -273,23 +279,15 @@ function closed(
       ),
     ),
   );
-  const frame: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
-    body,
-    side,
-    "grip",
-  );
-  const rotation: IAutoMovieQuaternion = HumanHand.align(frame, {
-    normal,
-    forward: line,
-  });
+  const rotation: IAutoMovieQuaternion = align({ normal, forward: line });
   const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     point,
-    AutoMovieEngineQuaternion.rotateVector(rotation, frame.point),
+    AutoMovieEngineQuaternion.rotateVector(rotation, contact),
   );
   return {
     point: wrist,
     rotation,
-    contact: frame.point,
+    contact,
     bend: AutoMovieEngineVector3.add(
       wrist,
       AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(normal, -0.2), {

@@ -1,11 +1,19 @@
 import type {
   IAutoMovieMotionHumanBallPlay,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionPropHold,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import {
+  type AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanThrowCatch,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanBallPlay } from "../../../../../packages/motions/src/sport/internal/HumanBallPlay";
+import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
@@ -43,12 +51,15 @@ function flying(
  * 2. One 0.3 m aside misses the disc but passes the rectangle.
  * 3. A window that ends before the crossing sees none; an empty window is a
  *    caller's defect and throws.
+ * 4. Two caught hands keep one possession across adjoining prepared grips during a
+ *    stand and a shot. The next launch starts where possession ends.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Defines scored gate crossing by time, signed plane and finite disc or rectangle footprint.
- * @evidence contracts/development/testing.md#behavioral-verification Queries a known ball path on-axis and 0.3 m aside through both gate shapes, then supplies a too-short and empty window.
- * @evidence contracts/development/testing.md#independent-expectations The center path intersects the plane at 0.5 s. Lateral 0.3 m exceeds the disc radius 0.25 but lies within the rectangle's 0.5 m half-width.
+ * @evidence contracts/development/testing.md#behavioral-verification Queries a known ball path through both gate shapes, then reads a typed sequence of one capture, adjoining grip spans and a later launch.
+ * @evidence contracts/development/testing.md#independent-expectations The center path crosses at 0.5 s. Lateral 0.3 m exceeds the disc radius but lies within the rectangle. Touching intervals [1.4, 2] and [2, 3] give one two-hand possession from interception until the launch at 3.
  */
-export function test_motions_sport_human_ball_play(): void {
+export async function test_motions_sport_human_ball_play(): Promise<void> {
+  const { crossing, read } = AutoMovieMotionHumanThrowCatch.BallPlay;
   const disc: IAutoMovieMotionHumanBallPlay.Gate = {
     kind: "disc",
     centre: { x: 0, y: 1, z: 1 },
@@ -63,8 +74,13 @@ export function test_motions_sport_human_ball_play(): void {
     halfWidth: 0.5,
     halfHeight: 0.3,
   };
-  const scored: IAutoMovieMotionHumanBallPlay.ICrossing | undefined =
-    HumanBallPlay.crossing(flying(0), "ball", disc, 0, 1);
+  const scored: IAutoMovieMotionHumanBallPlay.ICrossing | undefined = crossing(
+    flying(0),
+    "ball",
+    disc,
+    0,
+    1,
+  );
   TestValidator.predicate(
     "through the disc's centre",
     scored !== undefined &&
@@ -73,13 +89,70 @@ export function test_motions_sport_human_ball_play(): void {
   );
   TestValidator.predicate(
     "beside the disc, inside the rectangle",
-    HumanBallPlay.crossing(flying(0.3), "ball", disc, 0, 1) === undefined &&
-      HumanBallPlay.crossing(flying(0.3), "ball", rectangle, 0, 1) !==
-        undefined,
+    crossing(flying(0.3), "ball", disc, 0, 1) === undefined &&
+      crossing(flying(0.3), "ball", rectangle, 0, 1) !== undefined,
   );
   TestValidator.predicate(
     "too soon, or no window",
-    HumanBallPlay.crossing(flying(0), "ball", disc, 0, 0.4) === undefined &&
-      throwsError(() => HumanBallPlay.crossing(flying(0), "ball", disc, 1, 1)),
+    crossing(flying(0), "ball", disc, 0, 0.4) === undefined &&
+      throwsError(() => crossing(flying(0), "ball", disc, 1, 1)),
+  );
+
+  const { state }: standingPerformanceState.IResult =
+    await standingPerformanceState();
+  const segment: IAutoMovieMotionHumanSegment =
+    state.people.get("actor")!.segments[0]!;
+  const origin: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+  const pass: IAutoMovieMotionHumanPropFlight.IFlight = {
+    prop: "ball",
+    launch: 1,
+    end: 1.4,
+    capturedAt: 1.4,
+    source: { ...segment, subject: "passer" },
+    published: { prop: "ball", seconds: 0, point: origin, velocity },
+    projectile: { origin, velocity, gravity: { x: 0, y: 0, z: 0 } },
+  };
+  const shot: IAutoMovieMotionHumanPropFlight.IFlight = {
+    prop: "ball",
+    launch: 3,
+    end: 4,
+    source: { ...segment, subject: "receiver" },
+    published: { prop: "ball", seconds: 0, point: origin, velocity },
+    projectile: pass.projectile,
+  };
+  const capture: IAutoMovieMotionPropHold.ICapture = {
+    launch: pass.published,
+    matches: (): boolean => true,
+  };
+  const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] = [
+    { subject: "receiver", side: "right", from: 1.4, to: 2, capture },
+    { subject: "receiver", side: "left", from: 1.4, to: 2, capture },
+    { subject: "receiver", side: "right", from: 2, to: 3 },
+    { subject: "receiver", side: "left", from: 2, to: 3 },
+  ];
+  const { events }: IAutoMovieMotionHumanBallPlay = read(
+    {
+      ...state,
+      grips: new Map([["ball", grips]]),
+      flights: new Map([["ball", [pass, shot]]]),
+    },
+    "ball",
+  );
+  const possession: IAutoMovieMotionHumanBallPlay.Event | undefined = events[1];
+  const release: IAutoMovieMotionHumanBallPlay.Event | undefined = events[2];
+  TestValidator.predicate(
+    "one captured possession lasts through both grip spans until the shot",
+    events.length === 3 &&
+      events[0]?.kind === "launch" &&
+      possession?.kind === "hold" &&
+      possession.subject === "receiver" &&
+      possession.caught &&
+      possession.hands.join() === "left,right" &&
+      possession.from === 1.4 &&
+      possession.to === 3 &&
+      release?.kind === "launch" &&
+      release.subject === "receiver" &&
+      release.seconds === 3,
   );
 }

@@ -15,11 +15,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../internal/AutoMovieMotionHumanArmCourse";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
+import { AutoMovieMotionHumanArmCourse } from "../internal/AutoMovieMotionHumanArmCourse";
 import { PrepareSupportIntervalData } from "./PrepareSupportIntervalData";
 import { prepareSupportHeldFrames } from "./prepareSupportHeldFrames";
 import { prepareSupportHeldLegs } from "./prepareSupportHeldLegs";
@@ -61,8 +61,8 @@ import { supportKey } from "./supportKey";
  * Parameter bind: The exact reader of a shared contact's named material, when
  * given.
  * Parameter floor: The unchanged body's prepared floor bound, shared by the plan.
- * Returns: The interior writer and invalidation of its target observations at
- * plan settlement.
+ * Returns: The interior writer and refresh of its target observations at plan
+ * settlement.
  */
 export function prepareSupportInterval(
   body: IAutoMovieMotionHumanBody,
@@ -73,7 +73,9 @@ export function prepareSupportInterval(
   ) => IAutoMovieVector3 | null,
   socket?: prepareSupportHeldFrames.Socket,
   bind?: prepareSupportInterval.Material,
-  floor: ReturnType<typeof prepareHumanFloorRest.height> = prepareHumanFloorRest.height(body),
+  floor: ReturnType<
+    typeof prepareHumanFloorRest.height
+  > = prepareHumanFloorRest.height(body),
 ): IInterval {
   const blend: ReturnType<typeof supportKey.prepareBlended> =
     supportKey.prepareBlended(body, a.posture, b.posture);
@@ -98,19 +100,27 @@ export function prepareSupportInterval(
     AutoMovieMotionHumanArmCourse.STEP /
     Math.max(span, AutoMovieMotionHumanArmCourse.STEP);
   const posed: IPosed = { body, blend, floor };
-  // The target-dependent constants: the pin's achieved points, the held
-  // limbs' frames, the held legs' chains, their sinks and end swivels and the
-  // lift course, prepared as the interval is planned and again once when the
-  // schedule settles the observations they read.
-  function prepare(): IPrepared {
+  // Observe again at settlement so scheduling records reads on a cache hit.
+  // A material binder can change the path between keys with equal targets.
+  function observe(): Targets | undefined {
+    if (bind !== undefined || pin === undefined) return undefined;
+    return [
+      observePoint(pin),
+      ...limbs.map(({ contact }) => observePoint(contact)),
+    ];
+  }
+  function observePoint(contact: IAutoMovieMotionHumanSupport.IContact): Point {
+    const at: Point = place(contact);
+    return at === null ? null : { x: at.x, y: at.y, z: at.z };
+  }
+  // Prepare the pin, retained-limb frames and lift from one set of observations.
+  function prepare(targets: Targets | undefined): IPrepared {
+    if (pin === undefined) return {};
     const read: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution();
     const project: ReturnType<typeof prepareHumanPostureProjection> =
       prepareHumanPostureProjection(body);
-    if (pin === undefined) return {};
-    const target: IAutoMovieVector3 | null = place(pin);
-    const aimed: IAutoMovieVector3 | null =
-      target === null ? null : { ...target };
+    const aimed: Point = targets === undefined ? observePoint(pin) : targets[0];
     const point: ReturnType<typeof supportContact.preparePoints> =
       supportContact.preparePoints(body, [{ contact: pin, at: aimed }]);
     const sites: prepareSupportInterval.Site[] = [];
@@ -148,7 +158,12 @@ export function prepareSupportInterval(
         a.posture,
         b.posture,
         limbs,
-        place,
+        targets === undefined
+          ? place
+          : (
+              _contact: IAutoMovieMotionHumanSupport.IContact,
+              index: number,
+            ): Point => targets[index + 1]!,
         read,
         project,
         socket,
@@ -235,12 +250,13 @@ export function prepareSupportInterval(
     // alone, not at every displayed second.
     return { pinned, lifts: prepareSupportLiftCourse(least, exact) };
   }
-  const write: IInterval["write"] = (
+  function write(
+    prepared: IPrepared,
     w: number,
     seconds: number,
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IAutoMovieMotionHumanPosture => {
+  ): IAutoMovieMotionHumanPosture {
     const read: ReturnType<typeof prepareHumanPoseResolution> =
       prepareHumanPoseResolution(resolution);
     const project: ReturnType<typeof prepareHumanPostureProjection> =
@@ -278,27 +294,45 @@ export function prepareSupportInterval(
               ),
           },
         };
-  };
+  }
   // A stationary key keeps the same planted goals through compositing: its
   // one posture is written once with each preparation.
-  function still(): IAutoMovieMotionHumanPosture | undefined {
+  function still(
+    prepared: IPrepared,
+  ): IAutoMovieMotionHumanPosture | undefined {
     return a.posture === b.posture && (prepared.pinned?.sites.length ?? 0) === 0
-      ? write(0, a.seconds)
+      ? write(prepared, 0, a.seconds)
       : undefined;
   }
-  let prepared: IPrepared = prepare();
-  let stationary: IAutoMovieMotionHumanPosture | undefined = still();
+  let targets: Targets | undefined = observe();
+  let prepared: IPrepared = prepare(targets);
+  let stationary: IAutoMovieMotionHumanPosture | undefined = still(prepared);
+  let revision: number = 0;
   return {
+    get revision(): number {
+      return revision;
+    },
     write: (
       w: number,
       seconds: number,
       resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
       projection?: ReturnType<typeof prepareHumanPostureProjection>,
     ): IAutoMovieMotionHumanPosture =>
-      stationary ?? write(w, seconds, resolution, projection),
+      stationary ?? write(prepared, w, seconds, resolution, projection),
     prepare: (): void => {
-      prepared = prepare();
-      stationary = still();
+      if (pin === undefined) return;
+      const next: Targets | undefined = observe();
+      if (
+        next !== undefined &&
+        targets !== undefined &&
+        sameTargets(targets, next)
+      )
+        return;
+      const rebuilt: IPrepared = prepare(next);
+      stationary = still(rebuilt);
+      prepared = rebuilt;
+      targets = next;
+      ++revision;
     },
   };
 }
@@ -586,6 +620,9 @@ interface IKey {
  * One interval's writer and standard scheduling invalidation boundary.
  */
 interface IInterval {
+  /* The current prepared state of the interval and any dependent curves. */
+  readonly revision: number;
+
   /*
    * Read the interior progress and the material at the action's actual second.
    */
@@ -606,6 +643,22 @@ interface IInterval {
  * A contact the root can keep through an interval.
  */
 type Pin = IAutoMovieMotionHumanSupport.IContact | undefined;
+
+/* The pin's observation followed by the retained limbs' observations. */
+type Point = IAutoMovieVector3 | null;
+type Targets = readonly [Point, ...Point[]];
+
+/* The interval's body, keys and sockets are unchanged; compare its target values. */
+function sameTargets(a: Targets, b: Targets): boolean {
+  return a.every((left: Point, index: number): boolean => {
+    const right: Point = b[index]!;
+    return left === null || right === null
+      ? left === right
+      : Object.is(left.x, right.x) &&
+          Object.is(left.y, right.y) &&
+          Object.is(left.z, right.z);
+  });
+}
 /*
  * What a share's bounded posture reads of its interval.
  */

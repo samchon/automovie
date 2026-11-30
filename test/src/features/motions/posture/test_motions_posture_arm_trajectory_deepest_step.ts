@@ -131,7 +131,6 @@ export async function test_motions_posture_arm_trajectory_deepest_step(): Promis
     probes: [0],
     centre: world({ x: 0, y: 0, z: 0 }),
     radius: 0,
-    reach: 0,
     offset: 0,
     // The probe alone is read: the part places no collider solids.
     solids: [],

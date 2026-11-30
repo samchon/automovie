@@ -15,6 +15,39 @@ import { AutoMovieEngineLoftViewRead } from "../../AutoMovieEngineLoftViewRead";
 import { loftWorldJet } from "./loftWorldJet";
 
 /*
+ * Read an original positive section's world total2 before lofting.
+ */
+export namespace loftViewWorldJet {
+  export function at(
+    source: IAutoMovieLoftViewSource.ISource,
+    axis: IAutoMovieAxis,
+    station: number,
+    phase: number,
+  ): IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
+    return read(source, axis, station, phase);
+  }
+
+  /*
+   * Bind the immutable source and retain its last prepared numeric section.
+   * The axis remains a separate callback for each world jet.
+   */
+  export function prepare(
+    source: IAutoMovieLoftViewSource.ISource,
+    axis: IAutoMovieAxis,
+  ): (
+    station: number,
+    phase: number,
+  ) => IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
+    const cache: ISectionCache = {};
+    return (
+      station: number,
+      phase: number,
+    ): IAutoMovieResult<IAutoMovieSolidSurface.IJet> =>
+      read(source, axis, station, phase, cache);
+  }
+}
+
+/*
  * Read an original positive section's world total2 without first lofting it.
  *
  * Source and axis must belong to the same immutable original part. The axis's
@@ -25,11 +58,12 @@ import { loftWorldJet } from "./loftWorldJet";
  * named string. Exceptions from the actual axis callback or its returned
  * getters keep their identity.
  */
-export function loftViewWorldJet(
+function read(
   source: IAutoMovieLoftViewSource.ISource,
   axis: IAutoMovieAxis,
   station: number,
   phase: number,
+  cache?: ISectionCache,
 ): IAutoMovieResult<IAutoMovieSolidSurface.IJet> {
   const readAxis: IAutoMovieAxis["jet"] = axis.jet;
   if (readAxis === undefined)
@@ -38,8 +72,14 @@ export function loftViewWorldJet(
       reason:
         "Original view world2 requires actual axis2, not frame values alone.",
     };
-  const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets> =
-    AutoMovieEngineLoftViewRead.jets(source, station);
+  const previous: SectionReader | undefined =
+    cache !== undefined && Object.is(cache.station, station)
+      ? cache.read
+      : undefined;
+  const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets | SectionReader> =
+    previous === undefined
+      ? AutoMovieEngineLoftViewRead.jets(source, station)
+      : { success: true, value: previous };
   if (!inputs.success)
     return { success: false, reason: `Original view world2: ${inputs.reason}` };
 
@@ -51,10 +91,18 @@ export function loftViewWorldJet(
     };
   const rows: number[][] = frameRows(frame);
 
-  // Both callees below read only the freshly owned numeric arrays above.
+  // Preparation owns the station's scalars, while frame rows come from this read.
   try {
-    const local: IAutoMovieLoftSectionJet =
-      AutoMovieEngineLoftSectionNative.jet(inputs.value)(phase);
+    let sample: SectionReader;
+    if (typeof inputs.value === "function") sample = inputs.value;
+    else {
+      sample = AutoMovieEngineLoftSectionNative.jet(inputs.value);
+      if (cache !== undefined) {
+        cache.station = station;
+        cache.read = sample;
+      }
+    }
+    const local: IAutoMovieLoftSectionJet = sample(phase);
     const world: IAutoMovieLoftWorldJetWorld = loftWorldJet(local, rows);
     return {
       success: true,
@@ -73,6 +121,16 @@ export function loftViewWorldJet(
       reason: `Original view world2: ${error instanceof Error ? error.message : String(error)}`,
     };
   }
+}
+
+/*
+ * A private numeric section prepared at one physical station.
+ */
+type SectionReader = (phase: number) => IAutoMovieLoftSectionJet;
+
+interface ISectionCache {
+  station?: number;
+  read?: SectionReader;
 }
 
 /*

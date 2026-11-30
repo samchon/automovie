@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
@@ -154,27 +153,25 @@ export function motionHumanToolCycles(
       rotation,
     };
   }
-  function strain(
-    pose: ToolCycleData.IWork,
-    bends: ReturnType<typeof AutoMovieMotionHumanBend.prepare>,
-  ): number {
-    const props: IAutoMovieMotionHumanBend.ISolve = {
+  const bends: ReturnType<typeof AutoMovieMotionHumanBend.prepare> =
+    AutoMovieMotionHumanBend.prepare({
       body,
       posture: context.entry.posture,
       side,
+    });
+  function strain(pose: ToolCycleData.IWork): number {
+    const goal: Parameters<typeof bends.solve>[0] = {
       point: placeHumanHandSurface(gripOffset, pose.grip, pose.rotation).point,
       rotation: pose.rotation,
+      fallback: "hang",
     };
-    return bends.strain(props, bends.solve({ ...props, fallback: "hang" }));
+    return bends.strain(goal, bends.solve(goal));
   }
   const pose: ToolCycleData.IWork = useToolPose({
     kind,
     posed,
     forward,
     down,
-    body,
-    context,
-    side,
     up,
     strain,
   });
@@ -303,10 +300,8 @@ export function motionHumanToolCycles(
     recover,
     edge,
     phaseAt,
-    body,
-    side,
+    bends,
     gripOffset,
-    entry: context.entry.posture,
   });
   const hand: IAutoMovieMotionHumanArmTarget.Frame = (posture, seconds) =>
     target(posture, seconds);

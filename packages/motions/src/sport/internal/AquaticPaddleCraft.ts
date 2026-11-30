@@ -71,6 +71,10 @@ export namespace AquaticPaddleCraft {
     for (const hand of SIDES) rest.require(names[hand], "handle");
     if (canoe) rest.require("bladeTip", "surface");
     else for (const hand of SIDES) rest.require(`${hand}Tip`, "surface");
+    const grips: Record<AutoMovieHumanSide, AquaticProp.IGrip> = {
+      left: AquaticProp.prepareGrip(body, "left"),
+      right: AquaticProp.prepareGrip(body, "right"),
+    };
 
     return {
       lead: canoe ? 0.28 : 0,
@@ -90,10 +94,8 @@ export namespace AquaticPaddleCraft {
           start + seconds,
         );
         for (const hand of SIDES)
-          posture.limbs[`${hand}Arm`] = AquaticProp.hold(
-            body,
+          posture.limbs[`${hand}Arm`] = grips[hand].hold(
             posture,
-            hand,
             current.require(names[hand], "handle").world,
           );
         return posture;

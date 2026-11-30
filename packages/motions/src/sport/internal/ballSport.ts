@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBallSport,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -16,14 +17,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -187,16 +188,23 @@ export namespace ballSport {
         : p.kind === "throwIn"
           ? 0.35
           : 0.25;
-    const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock.phrase({
-        prepare: p.kind === "throwIn" ? 0.7 : READY,
-        attack,
-        follow: 0.2,
-        hold: 0.2,
-        retract: READY,
-      }),
-      modifiers,
-    );
+    const phases: IAutoMovieMotionHumanPhases<string> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          {
+            name: "preparation",
+            length: p.kind === "throwIn" ? 0.7 : READY,
+            event: false,
+          },
+          { name: "ready", length: 0, still: true },
+          { name: "strokeStart", length: attack },
+          { name: "stroke", length: 0.2 },
+          { name: "strokeEnd", length: 0.2, still: true },
+          { name: "relax", length: READY },
+        ],
+        manner: p.manner,
+      });
+    const clock: IAutoMovieMotionClock = phases.clock;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     function into(s: number): number {
       return clock.envelope(["start", "ready"], ["relax", "end"], s);
@@ -492,16 +500,19 @@ export namespace ballSport {
         break;
       }
     }
-    const planned: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(
-        clock.duration,
-        entry,
-        AutoMovieMotionHumanBase.plants(),
-      ),
-      clock,
-      primitives,
-      contact: "stroke",
-    });
+    const planned: IAutoMovieMotionHumanActionPlan = {
+      ...composeMotionHumanAction({
+        base: AutoMovieMotionHumanBase.still(
+          clock.duration,
+          entry,
+          AutoMovieMotionHumanBase.plants(),
+        ),
+        clock,
+        primitives,
+        contact: "stroke",
+      }),
+      events: phases.events(),
+    };
     return thrown === undefined
       ? planned
       : {

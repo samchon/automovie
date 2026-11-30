@@ -1,14 +1,23 @@
 import {
   AutoMovieArchetypeBasketballHoop,
   AutoMovieArchetypePuttingGreen,
+  AutoMovieArchetypeSphericalBall,
 } from "@automovie/archetypes";
 import {
+  AutoMovieEngineAir,
+  AutoMovieEngineGravity,
+  AutoMovieEnginePhysicalProjectile,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieHit,
   IAutoMovieMotionHumanBallPlay,
+  IAutoMoviePhysicalShape,
+  IAutoMovieProjectile,
+  IAutoMovieProjectileContinue,
+  IAutoMovieProjectileFirstContact,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanThrowCatch } from "@automovie/motions";
@@ -28,9 +37,12 @@ import { vclose } from "../../internal/vclose";
  *    less the ball's.
  * 2. The front `rim` grasp and a putting cup are no scoring opening, and a ball
  *    wider than the clear opening is refused.
+ * 3. A launched stock basketball crosses the placed opening downward at 1.05 s and
+ *    first hits the floor, where it rebounds. A distant defender leaves the
+ *    collision and its time unchanged in either sweep order.
  */
 export function test_motions_sport_ball_play_opening(): void {
-  const { opening } = AutoMovieMotionHumanThrowCatch.BallPlay;
+  const { crossing, opening } = AutoMovieMotionHumanThrowCatch.BallPlay;
   const hoop: ReturnType<typeof AutoMovieArchetypeBasketballHoop.create> =
     AutoMovieArchetypeBasketballHoop.create({ ring: 0.45, bar: 0.016 }, 0);
   const frame: IAutoMovieRigidTransform = {
@@ -68,4 +80,115 @@ export function test_motions_sport_ball_play_opening(): void {
       throwsError(() => opening(cup, frame, 0.02)) &&
       throwsError(() => opening(aperture, frame, 0.3)),
   );
+
+  const ball: ReturnType<typeof AutoMovieArchetypeSphericalBall.create> =
+    AutoMovieArchetypeSphericalBall.create({ kind: "basketball" }, 0);
+  const shape: IAutoMoviePhysicalShape.ISphere = ball
+    .shapes()
+    .find(
+      (
+        candidate: IAutoMoviePhysicalShape,
+      ): candidate is IAutoMoviePhysicalShape.ISphere =>
+        candidate.kind === "sphere",
+    )!;
+  const shotGate: IAutoMovieMotionHumanBallPlay.IDisc = opening(
+    aperture,
+    frame,
+    shape.radius,
+  );
+  const origin: IAutoMovieProjectile["origin"] = {
+    x: shotGate.centre.x + 1.4,
+    y: 1.95,
+    z: shotGate.centre.z,
+  };
+  const g: number = AutoMovieEngineGravity.STANDARD;
+  const seconds: number = 1.05;
+  const shot: IAutoMovieProjectile = {
+    origin,
+    velocity: {
+      x: -1.4 / seconds,
+      y: (shotGate.centre.y - origin.y) / seconds + (g * seconds) / 2,
+      z: 0,
+    },
+    gravity: AutoMovieEngineGravity.DOWN,
+  };
+  const score: IAutoMovieMotionHumanBallPlay.ICrossing | undefined = crossing(
+    {
+      prop: (_subject: string, t: number): IAutoMovieRigidTransform => ({
+        position: AutoMovieEngineAir.projectileAt(shot, t).position,
+        rotation: frame.rotation,
+      }),
+    },
+    "ball",
+    shotGate,
+    0,
+    2,
+  );
+  TestValidator.predicate(
+    "the whole stock ball descends through the rim opening",
+    score !== undefined &&
+      nclose(score.seconds, seconds, 1e-12) &&
+      vclose(score.point, shotGate.centre, 1e-12) &&
+      AutoMovieEngineAir.projectileAt(shot, seconds).velocity.y < 0,
+  );
+
+  const projectile: typeof AutoMovieEnginePhysicalProjectile =
+    AutoMovieEnginePhysicalProjectile;
+  const floor: IAutoMovieProjectileFirstContact.ICollider =
+    projectile.planeCollider(
+      "floor",
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+    );
+  const defender: IAutoMovieProjectileFirstContact.ICollider =
+    projectile.shapeCollider("defender", shape, {
+      position: { x: 8, y: 1, z: 0 },
+      rotation: frame.rotation,
+    });
+  const rim: IAutoMovieProjectileFirstContact.ICollider[] = hoop
+    .shapes()
+    .map(
+      (
+        collider: IAutoMoviePhysicalShape,
+      ): IAutoMovieProjectileFirstContact.ICollider =>
+        projectile.shapeCollider(collider.id, collider, frame),
+    );
+  const contactTime: number =
+    (shot.velocity.y +
+      Math.sqrt(shot.velocity.y ** 2 + 2 * g * (origin.y - shape.radius))) /
+    g;
+  for (const scene of [
+    [defender, ...rim, floor],
+    [floor, ...rim, defender],
+  ]) {
+    const hit: IAutoMovieHit | null = projectile.firstContact(
+      shot,
+      scene,
+      { from: 0, to: 2 },
+      { radius: shape.radius, thickness: 0.016 },
+    );
+    TestValidator.predicate(
+      "the floor is the first contact after scoring in either sweep order",
+      hit?.collider === "floor" &&
+        hit.time > seconds &&
+        nclose(hit.time, contactTime, 1e-5),
+    );
+    const restitution: number = ball.body!.restitution!;
+    const bounced: IAutoMovieProjectileContinue.Segment =
+      projectile.continueFlight(shot, hit!, {
+        kind: "bounce",
+        restitution,
+        friction: 0,
+      });
+    TestValidator.predicate(
+      "the stock ball rebounds from the floor",
+      bounced.kind === "flight" &&
+        bounced.projectile.velocity.y > 0 &&
+        nclose(
+          bounced.projectile.velocity.y,
+          -(shot.velocity.y - g * hit!.time) * restitution,
+          1e-10,
+        ),
+    );
+  }
 }

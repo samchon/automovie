@@ -114,11 +114,13 @@ export function ballCourt(
   const radius: number = ball?.sphere.radius ?? 0;
   // Both palms carry the sphere ahead of the trunk, so its own surface must
   // clear the chest and the face through the chamber and the stroke.
-  const chambered: boolean =
+  const chamber: ReturnType<typeof ballCourtChamber> | undefined =
     ball !== undefined &&
     (kind === "chestPass" || kind === "bouncePass" || kind === "setShot") &&
     context.entry.holds.left === prop &&
-    context.entry.holds.right === prop;
+    context.entry.holds.right === prop
+      ? ballCourtChamber(body, radius)
+      : undefined;
   const primitives: IAutoMovieMotionHumanPrimitive[] = [
     HumanTrunkPose.crouch({
       body,
@@ -158,20 +160,19 @@ export function ballCourt(
     );
     // The palms stay either side of the sphere, so its centre shares their
     // height and forward reach on the midline.
-    const reach: number = chambered
-      ? ballCourtChamber(
-          body,
-          posture,
-          resolution,
-          AutoMovieEngineVector3.add(
-            shoulders,
-            turn(yaw, { x: 0, y: offset.y, z: 0 }),
-          ),
-          turn(yaw, { x: 0, y: 0, z: 1 }),
-          offset.z,
-          radius,
-        )
-      : offset.z;
+    const reach: number =
+      chamber !== undefined
+        ? chamber(
+            posture,
+            resolution,
+            AutoMovieEngineVector3.add(
+              shoulders,
+              turn(yaw, { x: 0, y: offset.y, z: 0 }),
+            ),
+            turn(yaw, { x: 0, y: 0, z: 1 }),
+            offset.z,
+          )
+        : offset.z;
     return {
       point: AutoMovieEngineVector3.add(
         shoulders,

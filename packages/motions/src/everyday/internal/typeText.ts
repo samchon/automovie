@@ -24,17 +24,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanArmChain } from "../../compose/internal/AutoMovieMotionHumanArmChain";
 import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { typeTextPresses } from "./typeTextPresses";
+import { typeTextTiming } from "./typeTextTiming";
 
 /*
  * Typing a text on a keyboard from the posture the performer is in (seated at a
@@ -305,24 +305,10 @@ export namespace typeText {
       home,
     );
 
-    // Presses on the skill's interval with timing variability.
-    const interval: number = HumanSkill.quantity(
-      context.skill,
-      "speed",
-      60 / (WPM.slowest * CHARACTERS),
-      60 / (WPM.fastest * CHARACTERS),
+    const { duration, events, interval, times, use } = typeTextTiming(
+      context,
+      keys.length,
     );
-    const times: number[] = [];
-    let clock: number = LEAD;
-    for (let i: number = 0; i < keys.length; i++) {
-      times.push(clock);
-      clock += HumanSkill.jitter(
-        context.skill,
-        context.random(`key${i}`),
-        interval,
-      );
-    }
-    const duration: number = clock;
 
     // Where each fingertip is at a second: on its current key, travelling
     // between keys in the hover plane, or pressing.
@@ -436,12 +422,8 @@ export namespace typeText {
       );
     return {
       duration,
-      events: times.map(
-        (t: number, i: number): IPlanResult => ({
-          name: `press${i + 1}`,
-          share: t / duration,
-        }),
-      ),
+      events,
+      variations: [use],
       contacts,
       posture: (seconds: number): IAutoMovieMotionHumanPosture =>
         typing(seconds),
@@ -461,12 +443,6 @@ export namespace typeText {
   const HEIGHT: number = 0.15;
 
   /*
-   * Seconds before the first press, the time to reach the first key from where
-   * the hands are (provisional).
-   */
-  const LEAD: number = 0.3;
-
-  /*
    * Vertical drop per horizontal metre along the typing fingers (provisional).
    */
   const FINGER_SLOPE: number = -0.5;
@@ -476,21 +452,6 @@ export namespace typeText {
    * share (provisional).
    */
   const OUT: number = 0.1;
-
-  /*
-   * The slowest and fastest everyday typists' words a minute (Feit, Weir and
-   * Oulasvirta 2016, CHI '16, How We Type, figure 3).
-   */
-  const WPM: Readonly<Record<WPMEntryItem, number>> = {
-    slowest: 34,
-    fastest: 79,
-  };
-
-  /*
-   * Characters a word in a words-a-minute rate, the typing-test convention Feit
-   * et al. 2016 count by.
-   */
-  const CHARACTERS: number = 5;
 }
 
 function requireKeyboardClearance(
@@ -574,19 +535,9 @@ interface IKeyboardStroke {
 }
 
 /*
- * The record of `IPlanResult`'s site.
- */
-type IPlanResult = { name: string; share: number };
-
-/*
  * The record of `IROWSItem`'s site.
  */
 type IROWSItem = { keys: string; stagger: number };
-
-/*
- * The alternatives of `WPMEntryItem`'s site.
- */
-type WPMEntryItem = "slowest" | "fastest";
 
 /*
  * The alternatives of `BoardContext`'s site.

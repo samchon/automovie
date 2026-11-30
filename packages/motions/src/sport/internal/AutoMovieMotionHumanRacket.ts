@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanRacket,
@@ -19,9 +20,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
 import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
 import { HumanTrunkPose } from "../../compose/internal/HumanTrunkPose";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -115,7 +116,12 @@ export namespace AutoMovieMotionHumanRacket {
     );
     const side: AutoMovieHumanSide = p.hand ?? "right";
     const other: AutoMovieHumanSide = side === "right" ? "left" : "right";
-    const clock: IAutoMovieMotionClock = racketClock(p.kind, hold, modifiers);
+    const phases: IAutoMovieMotionHumanPhases<string> = racketClock(
+      context,
+      p.kind,
+      hold,
+    );
+    const clock: IAutoMovieMotionClock = phases.clock;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     function into(s: number): number {
       return clock.envelope(["start", "ready"], ["relax", "end"], s);
@@ -247,13 +253,12 @@ export namespace AutoMovieMotionHumanRacket {
           pitch: 35 * modifiers.extent,
         }),
       );
-      function waggle(s: number): number {
-        return (
-          0.05 *
-          arm *
-          motionClock.wave(clock, ["strokeStart", "strokeEnd"], 2, s)
-        );
-      }
+      const wave: (seconds: number) => number = motionClock.prepareWave(
+        clock,
+        ["strokeStart", "strokeEnd"],
+        2,
+      );
+      const waggle: number = 0.05 * arm;
       for (const hand of ["left", "right"] as const)
         primitives.push(
           ...grip(
@@ -265,7 +270,7 @@ export namespace AutoMovieMotionHumanRacket {
               return AutoMovieEngineVector3.add(
                 { x: shoulder.x, y: shoulder.y - arm * HANG, z: shoulder.z },
                 AutoMovieEngineVector3.add(
-                  local(posture, { x: 0, y: 0, z: waggle(s) }),
+                  local(posture, { x: 0, y: 0, z: waggle * wave(s) }),
                   local(posture, {
                     x: (hand === "left" ? 0.5 : -0.5) * m.hand * 0.3,
                     y: hand === side ? -m.hand * 0.4 : 0,
@@ -278,12 +283,15 @@ export namespace AutoMovieMotionHumanRacket {
           ),
         );
     }
-    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(clock.duration, entry, contacts),
-      clock,
-      primitives,
-      contact: "stroke",
-    });
+    const plan: IAutoMovieMotionHumanActionPlan = {
+      ...composeMotionHumanAction({
+        base: AutoMovieMotionHumanBase.still(clock.duration, entry, contacts),
+        clock,
+        primitives,
+        contact: "stroke",
+      }),
+      events: phases.events(),
+    };
     return held === undefined
       ? plan
       : {

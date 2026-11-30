@@ -16,10 +16,10 @@ import type {
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { poseBones } from "../../posture/internal/poseBones";
+import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "./prepareSupportInterval";
 import { supportBalance } from "./supportBalance";
@@ -196,8 +196,7 @@ export function supportPlan(
         ),
       ),
   );
-  const armCourse: Array<ReturnType<typeof HumanArmSwing.course> | undefined> =
-    [];
+  const armCourse: Array<IArmCourse | undefined> = [];
 
   /*
    * Carry a support interval, its hanging arms let out of the legs and trunk
@@ -232,7 +231,7 @@ export function supportPlan(
           projection,
           undefined,
           undefined,
-          armCourse[index]?.(seconds),
+          armCourse[index]?.read(seconds),
         );
   }
 
@@ -307,15 +306,25 @@ export function supportPlan(
         free.forEach((sides: AutoMovieHumanSide[], index: number): void => {
           const from: number = keys[index]!.seconds;
           const to: number = keys[index + 1]?.seconds ?? duration;
-          if (sides.length !== 0 && from < to)
-            armCourse[index] = HumanArmSwing.course(
-              body,
-              from,
-              to,
-              (second: number): IAutoMovieMotionHumanPosture =>
-                interval(index, second),
-              sides,
-            );
+          // The body's fixed keys and foot writers can change this curve
+          // only through the interval's prepared observations.
+          const revision: number = intervals[index]!.revision;
+          if (
+            sides.length !== 0 &&
+            from < to &&
+            armCourse[index]?.revision !== revision
+          )
+            armCourse[index] = {
+              revision,
+              read: HumanArmSwing.course(
+                body,
+                from,
+                to,
+                (second: number): IAutoMovieMotionHumanPosture =>
+                  interval(index, second),
+                sides,
+              ),
+            };
         });
     },
     posture: (
@@ -414,6 +423,12 @@ export namespace supportPlan {
  * The record of `IOfUnbalancedResult`'s site.
  */
 type IOfUnbalancedResult = { name: string; share: number };
+
+/* A free arm curve on one prepared state of its support interval. */
+interface IArmCourse {
+  revision: number;
+  read: ReturnType<typeof HumanArmSwing.course>;
+}
 
 /*
  * A leg a step swings.

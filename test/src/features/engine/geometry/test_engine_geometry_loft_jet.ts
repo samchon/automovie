@@ -2,10 +2,17 @@ import {
   AutoMovieEngineLoftChain,
   AutoMovieEngineLoftJet,
   AutoMovieEngineLoftPoint,
+  AutoMovieEngineLoftViewFullSource,
 } from "@automovie/engine";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSurfaceJet,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewAxisJet,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -36,15 +43,17 @@ import { nclose } from "../../internal/predicates";
  * 3. `AutoMovieEngineLoftChain.point` and `AutoMovieEngineLoftPoint.point` equal
  *    the closed point, and `AutoMovieEngineLoftPoint.sampler` of a station at
  *    several phases gives the same points as `point`.
+ * 4. Original-source reads agree with the same closed form across repeated and
+ *    shuffled stations. A retained point reader keeps its station, and direct
+ *    reads continue to obtain their own world axis.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names full second-order jets, knot brackets and consistent point/sampler routes.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the six derivative vectors and public samplers on a polynomial-radius chain at authored and interior stations.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the six derivative vectors and public samplers on a polynomial-radius chain and its original source at authored and interior stations. The source case shuffles stations, retains a point reader, and counts calls to the supplied world axis.
  * @evidence contracts/development/testing.md#independent-expectations Differentiating (r cos φ, y, r sin φ) with r = 3+y+y² gives the six expected vectors. The three stated layer stations separately determine the two brackets.
  */
 export function test_engine_geometry_loft_jet(): void {
-  const chain: IAutoMovieLoftChain = Made.chain(
-    Made.source("circle", 64, 40, 0),
-  );
+  const source: IAutoMovieViewPart = Made.source("circle", 64, 40, 0);
+  const chain: IAutoMovieLoftChain = Made.chain(source);
   function near(
     actual: readonly number[],
     expected: readonly number[],
@@ -109,4 +118,57 @@ export function test_engine_geometry_loft_jet(): void {
         AutoMovieEngineLoftPoint.point(chain, s, phi),
       );
   }
+
+  let valueReads: number = 0;
+  let jetReads: number = 0;
+  const reader: IAutoMovieLoftViewFullSource.IReader =
+    AutoMovieEngineLoftViewFullSource.create({
+      ...source,
+      axis: {
+        at: (s: number): IAutoMovieLoftSectionFrame => {
+          ++valueReads;
+          return source.axis.at(s);
+        },
+        jet: (s: number): IAutoMovieViewAxisJet.IJet | null => {
+          ++jetReads;
+          return source.axis.jet!(s);
+        },
+      },
+    });
+  const held: (phase: number) => AutoMovieVector3Tuple = reader.pointAt(0.5);
+  const queries: [number, number][] = [
+    [0.5, 0.77],
+    [0.5, -0.31],
+    [0.125, 3.7],
+    [0.5, 0.77],
+  ];
+  for (const [s, phase] of queries) {
+    const expected: IAutoMovieLoftSurfaceJet = Made.oracle(s, phase, 1);
+    const actual: IAutoMovieSolidSurface.IJet = reader.jet(s, phase);
+    const vectors: readonly AutoMovieVector3Tuple[] = [
+      actual.p,
+      actual.u,
+      actual.v,
+      actual.uu,
+      actual.uv,
+      actual.vv,
+    ];
+    for (const [index, key] of keys.entries())
+      TestValidator.predicate(
+        `original jet ${key} at ${s}/${phase}`,
+        near(vectors[index]!, expected[key]),
+      );
+    TestValidator.predicate(
+      `original point at ${s}/${phase}`,
+      near(reader.point(s, phase), expected.p),
+    );
+    // A caller can edit a returned vector without affecting later samples.
+    actual.p[0] = -100;
+  }
+  TestValidator.predicate(
+    "retained original point",
+    near(held(0.77), Made.oracle(0.5, 0.77, 1).p),
+  );
+  TestValidator.equals("axis values read", valueReads, queries.length + 1);
+  TestValidator.equals("axis jets read", jetReads, queries.length);
 }
