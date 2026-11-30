@@ -97,7 +97,8 @@ export namespace seatedHands {
    * contain placed legs and directly authored hanging arms; share is zero
    * hanging to one bearing, and armrest coordinates are world metres. A palm
    * on a thigh keeps the given slide along it where one is given
-   * (`seatedHandsThighs.entered`).
+   * (`seatedHandsThighs.entered`), and reads the flat palm and the thigh skin
+   * prepared once for the caller's law where given (`prepareSeatedPalms`).
    */
   export function rested(
     body: IAutoMovieMotionHumanBody,
@@ -108,6 +109,7 @@ export namespace seatedHands {
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
     kept?: seatedHandsThighs.Slides,
+    palms?: seatedHandsThighs.PalmRests,
   ): IAutoMovieMotionHumanPosture {
     if (share <= 0) return posture;
     const read: ReturnType<typeof prepareHumanPoseResolution> =
@@ -118,7 +120,7 @@ export namespace seatedHands {
       rests === undefined ||
       (rests.left === undefined && rests.right === undefined)
     )
-      return arms(body, posture, share, read, project, undefined, kept);
+      return arms(body, posture, share, read, project, palms, kept);
     const sides: AutoMovieHumanSide[] = SIDES.filter(
       (side: AutoMovieHumanSide): boolean => rests[side] === undefined,
     );
@@ -143,7 +145,7 @@ export namespace seatedHands {
           bones,
           undefined,
           undefined,
-          undefined,
+          palms,
           kept,
         ),
         rests,
@@ -162,7 +164,7 @@ export namespace seatedHands {
         undefined,
         read,
         project,
-        undefined,
+        palms,
         kept,
       ),
       rests,

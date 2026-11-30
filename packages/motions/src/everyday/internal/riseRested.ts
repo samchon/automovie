@@ -28,6 +28,9 @@ import type { seatedHandsThighs } from "./seatedHandsThighs";
  * Parameter kept: Each palm's slide along its thigh the rise keeps from where
  * it rested (`seated.entered`), so a bearing hand stays where it rests as the
  * trunk leans over it.
+ * Parameter palms: The flat palms and the thigh skin the rise prepared once
+ * (`prepareSeatedPalms`): the palm's reach is its flat shape's alone and the
+ * skin rides its thigh, so no read measures either again.
  * Returns: The same canonical lowered and hand-rested posture as the two
  * original operations.
  */
@@ -40,6 +43,7 @@ export function riseRested(
   resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
   projection?: ReturnType<typeof prepareHumanPostureProjection>,
   kept?: seatedHandsThighs.Slides,
+  palms?: seatedHandsThighs.PalmRests,
 ): IAutoMovieMotionHumanPosture {
   if (share <= 0)
     return lowerHumanPosture(body, posture, undefined, resolution);
@@ -56,5 +60,6 @@ export function riseRested(
     read,
     project,
     kept,
+    palms,
   );
 }

@@ -21,13 +21,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../compose/locomotion/stand";
-import { standUpright } from "../../compose/locomotion/standUpright";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
+import { stand } from "../../compose/locomotion/stand";
+import { standUpright } from "../../compose/locomotion/standUpright";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanMountOff } from "../../lexicon/internal/HumanMountOff";
 import { HumanFrame } from "../../posture/internal/HumanFrame";
@@ -423,6 +423,7 @@ export namespace rise {
       begin,
       goal,
       drawn,
+      swings,
       prepared,
       away,
       rising,

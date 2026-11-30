@@ -16,12 +16,16 @@ import { AutoMovieMotionHumanArmChain } from "../../compose/internal/AutoMovieMo
 import { courseHumanLegs } from "../../compose/internal/courseHumanLegs";
 import type { stand } from "../../compose/locomotion/stand";
 import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { poseBones } from "../../posture/internal/poseBones";
+import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanTrunk } from "./HumanTrunk";
 import type { prepareRiseFeet } from "./prepareRiseFeet";
 import { prepareRisePalmRoll } from "./prepareRisePalmRoll";
+import { prepareSeatedPalms } from "./prepareSeatedPalms";
 import type { prepareSeatedRoot } from "./prepareSeatedRoot";
 import { riseRested } from "./riseRested";
 import { seated } from "./seated";
+import { seatedHands } from "./seatedHands";
 import type { seatedHandsThighs } from "./seatedHandsThighs";
 
 /*
@@ -53,6 +57,7 @@ export function riseBody(
     begin,
     goal,
     drawn,
+    swings,
     prepared,
     away,
     rising,
@@ -142,10 +147,112 @@ export function riseBody(
   // The palms bear where they lie as the rise begins (`seated.entered`) and
   // stay there as the trunk leans over them: a bearing hand does not slide
   // along its thigh.
-  const kept: seatedHandsThighs.Slides = {};
+  const entered: seatedHandsThighs.Slides = {};
   for (const side of ["left", "right"] as const)
     if (rests?.[side] === undefined)
-      kept[side] = Math.max(0, seated.entered(body, context.entry.pose, side));
+      entered[side] = Math.max(
+        0,
+        seated.entered(body, context.entry.pose, side),
+      );
+  // A palm resting on its thigh is laid where its flat hand reaches past the
+  // palm toward the thigh, and that reach is the flat shape's alone; the
+  // thigh's skin rides its bone. Both are measured once for the rise, as a
+  // bone attachment keeps its local frame and only the bone moves (Godot
+  // `BoneAttachment3D`), so a read of a second places them on the thighs it
+  // reads and resolves no hand.
+  const palms: seatedHandsThighs.PalmRests | undefined =
+    entered.left === undefined && entered.right === undefined
+      ? undefined
+      : prepareSeatedPalms(body, context.entry.posture);
+  // A palm kept where it rested leaves its arm's reach when the drawn foot
+  // lowers the knee under it: the arm straightens and the hand stands off the
+  // thigh until the trunk leans over it. Each palm therefore slides back along
+  // its thigh over its own foot's swing, to the farthest slide whose wrist
+  // lies within the arm's softened reach of its shoulder: the shoulder-to-
+  // elbow and elbow-to-wrist lengths summed and scaled by the soften ratio at
+  // which a two-bone chain starts falling behind its target before it goes
+  // flat (`SOFTEN`; ozz-animation `IKTwoBoneJob::soften`), so the arm bears
+  // bent, never locked straight. The slide is found once, on the body with its
+  // feet drawn (`prepared`), before the trunk leans.
+  const reached: seatedHandsThighs.Slides = reachable();
+  function reachable(): seatedHandsThighs.Slides {
+    const out: seatedHandsThighs.Slides = { ...entered };
+    const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
+      (side: AutoMovieHumanSide): boolean => (entered[side] ?? 0) > 0,
+    );
+    if (sides.length === 0) return out;
+    const lowered: IAutoMovieMotionHumanPosture = riseRested(
+      body,
+      legs(bodyAt(prepared), prepared),
+      rests,
+      yaw,
+      0,
+    );
+    const drawnBones: ReturnType<typeof poseBones> = poseBones(
+      body,
+      resolveHumanPosture(body, lowered),
+    );
+    for (const side of sides) {
+      const shoulder: IAutoMovieVector3 = drawnBones.get(
+        `${side}UpperArm`,
+      )!.worldPosition;
+      const elbow: IAutoMovieVector3 = drawnBones.get(
+        `${side}LowerArm`,
+      )!.worldPosition;
+      const span: number =
+        SOFTEN *
+        (AutoMovieEngineVector3.distance(shoulder, elbow) +
+          AutoMovieEngineVector3.distance(
+            elbow,
+            drawnBones.get(`${side}Hand`)!.worldPosition,
+          ));
+      // Whether the wrist laid at a slide lies beyond the softened reach.
+      const far = (slide: number): boolean =>
+        AutoMovieEngineVector3.distance(
+          seatedHands.hands(body, lowered, side, undefined, undefined, palms, {
+            [side]: slide,
+          })[`${side}Arm`]!.point,
+          shoulder,
+        ) > span;
+      let near: number = 0;
+      let beyond: number = entered[side]!;
+      if (!far(beyond)) continue;
+      if (far(near)) {
+        out[side] = 0;
+        continue;
+      }
+      while (beyond - near > SLIDE_RESOLUTION) {
+        const middle: number = (near + beyond) / 2;
+        if (far(middle)) beyond = middle;
+        else near = middle;
+      }
+      out[side] = near;
+    }
+    return out;
+  }
+  // Each palm's slide at a second: where it rested, eased over its own foot's
+  // swing to the slide its arm reaches.
+  function kept(t: number): seatedHandsThighs.Slides {
+    const out: seatedHandsThighs.Slides = {};
+    for (const side of ["left", "right"] as const) {
+      const from: number | undefined = entered[side];
+      if (from === undefined) continue;
+      const to: number = reached[side] ?? from;
+      const [start, end]: readonly [number, number] = swings[side] ?? [
+        0,
+        prepared,
+      ];
+      out[side] =
+        to === from || end <= start
+          ? from
+          : from +
+            (to - from) *
+              AutoMovieEngineMotionSampling.minimumJerkShare(
+                (t - start) / (end - start),
+              );
+    }
+    return out;
+  }
   function risingPosture(seconds: number): IAutoMovieMotionHumanPosture {
     const t: number = Math.min(duration, Math.max(0, seconds));
     return riseRested(
@@ -161,7 +268,8 @@ export function riseBody(
             ),
       undefined,
       undefined,
-      kept,
+      kept(t),
+      palms,
     );
   }
   const palmRoll: ReturnType<typeof prepareRisePalmRoll> = prepareRisePalmRoll(
@@ -293,6 +401,12 @@ export namespace riseBody {
     drawn: Record<AutoMovieHumanSide, IAutoMovieVector3>;
 
     /*
+     * Each drawn foot's swing back, seconds; none for a foot left where it
+     * was.
+     */
+    swings: Partial<Record<AutoMovieHumanSide, readonly [number, number]>>;
+
+    /*
      * The seconds before the rise, edging and drawing the feet.
      */
     prepared: number;
@@ -356,3 +470,18 @@ export namespace riseBody {
     LAG: number;
   }
 }
+
+/*
+ * The resolution a palm's reachable slide is found to, metres: a millimetre,
+ * the hand's tolerance on its rest.
+ */
+const SLIDE_RESOLUTION: number = 0.001;
+
+/*
+ * The share of a two-bone chain's length past which its reach is softened: the
+ * ratio ozz-animation's two-bone IK sample runs with (`soften_ = .97f`,
+ * `samples/two_bone_ik/sample_two_bone_ik.cc` at 744eb9d99f60), the job
+ * letting the chain fall behind its target from there so it never snaps flat
+ * (`include/ozz/animation/runtime/ik_two_bone_job.h`, `soften`).
+ */
+const SOFTEN: number = 0.97;

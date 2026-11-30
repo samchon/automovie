@@ -389,6 +389,9 @@ export namespace seated {
    * Parameter kept: Each palm's slide along its thigh, metres, for a caller
    * that keeps a palm where it already lies (`entered`); the thigh's front
    * region otherwise.
+   * Parameter palms: The flat palms and the thigh skin prepared once for the
+   * caller's law (`prepareSeatedPalms`), as `arms` reads them; absent, each
+   * read measures them.
    * Returns: The posture with arm goals, or unchanged at 0; a hand on an
    * armrest bears once it is down.
    */
@@ -401,6 +404,7 @@ export namespace seated {
     resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
     projection?: ReturnType<typeof prepareHumanPostureProjection>,
     kept?: seatedHandsThighs.Slides,
+    palms?: ReturnType<typeof prepareSeatedPalms>,
   ): IAutoMovieMotionHumanPosture {
     return seatedHands.rested(
       body,
@@ -411,6 +415,7 @@ export namespace seated {
       resolution,
       projection,
       kept,
+      palms,
     );
   }
 
