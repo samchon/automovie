@@ -418,8 +418,10 @@ export namespace FamilyConicFit {
     const train: IRow[] = rows.filter((row: IRow): boolean => !row.heldout);
     // The sections' own seeds, in station order, their feature lines tracked along the stations (`FamilyConicSection.seedAll`). A feature's
     // heading is an angle read on each section alone; carried along the stations it is unwrapped onto one branch, so the projection onto
-    // the knots does not average two readings a turn apart.
-    const seeds: number[][] = ownSeeds(train, layout, margin);
+    // the knots does not average two readings a turn apart. A fit given its start (`initial`) reads none of them unless `--seeds` asks:
+    // read anyway, every growth and prune trial converted all its sections first, and the nose's 14 prune trials, each refused at its
+    // given start, cost 50 to 90 s apiece and the whole fit 32 minutes.
+    const seeds: number[][] = initial === undefined || process.argv.includes("--seeds") ? ownSeeds(train, layout, margin) : train.map((): number[] => []);
     for (let f: number = 0; f < F; ++f) {
       if (units[f] !== "angle") continue;
       for (let i: number = 1; i < seeds.length; ++i) {
@@ -432,7 +434,7 @@ export namespace FamilyConicFit {
     // `--adaptive-knots`: the start's knots placed from the data (`adaptiveKnots`), and a section whose own seed is refused left out of the
     // projection as an outlier.
     const seedWeights: number[] = seeds.map((t: number[]): number =>
-      !ADAPTIVE || C.chain(t, layout).fault === null ? 1 : 0,
+      !ADAPTIVE || t.length === 0 || C.chain(t, layout).fault === null ? 1 : 0,
     );
     const knots: number[] =
       ADAPTIVE && initial === undefined
@@ -569,7 +571,8 @@ export namespace FamilyConicFit {
       );
     }
 
-    // Start from each section's own geometric reading, projected onto the shared knots by linear least squares.
+    // Start from each section's own geometric reading, projected onto the shared knots by linear least squares. A given start replaces
+    // it below; its knots are still checked for the stations' support, the projection's own system with no seeds read.
     const gram: number[][] = zeros(M, M);
     B.forEach((b: number[], i: number): void => {
       for (let m: number = 0; m < M; ++m)
@@ -581,7 +584,7 @@ export namespace FamilyConicFit {
       const right: number[] = new Array<number>(M).fill(0);
       for (let i: number = 0; i < train.length; ++i)
         for (let m: number = 0; m < M; ++m)
-          right[m]! += seedWeights[i]! * B[i]![m]! * seeds[i]![f]!;
+          right[m]! += seedWeights[i]! * B[i]![m]! * (initial === undefined ? seeds[i]![f]! : 0);
       const solved: number[] | null = solve(
         gram.map((r: number[]): number[] => [...r]),
         right,
