@@ -35,6 +35,8 @@ import { vclose } from "../internal/vclose";
  *    course rigidly, within 1e-6 m.
  * 7. Course reads at the same off-grid time and after a seek own their position
  *    and velocity, even after the caller mutates an earlier read.
+ * 8. Repeated corners at the start, turn and destination preserve the L-shaped
+ *    route, and a route of only repeated corners stays at rest.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs the pass and reads its courses at every step: overlap, a wrong side, an agent that never arrives, an order-dependent sum, a moving obstacle entered, or a frame-dependent law is caught.
  * @evidence contracts/development/testing.md#independent-expectations Non-penetration and arrival are the requirement; the head-on side change and the order and frame invariances follow from the law's symmetry; the close-call comparison is the paper's qualitative finding against a non-interacting control, since the force scale is uncalibrated.
@@ -314,6 +316,17 @@ export function test_engine_steer_crowd(): void {
   );
   const baseline: IAutoMovieCrowdAgent.ICourse = course(waypoints);
   const samePath: IAutoMovieCrowdAgent.ICourse = course(decorated);
+  const repeated: IAutoMovieCrowdAgent.ICourse = course([
+    point(0, 0),
+    waypoints[0]!,
+    waypoints[0]!,
+    waypoints[1]!,
+    waypoints[1]!,
+  ]);
+  const still: IAutoMovieCrowdAgent.ICourse = course([
+    point(0, 0),
+    point(0, 0),
+  ]);
   const destination: IAutoMovieVector3 = point(0, 2);
   const direct: IAutoMovieCrowdAgent.ICourse = course(destination);
   const single: IAutoMovieCrowdAgent.ICourse = course([destination]);
@@ -329,6 +342,24 @@ export function test_engine_steer_crowd(): void {
     TestValidator.predicate(
       "one waypoint and a direct goal agree",
       vclose(direct.at(seconds).position, single.at(seconds).position, 1e-10),
+    );
+    TestValidator.predicate(
+      "repeated corners preserve the route and velocity",
+      vclose(
+        baseline.at(seconds).position,
+        repeated.at(seconds).position,
+        1e-10,
+      ) &&
+        vclose(
+          baseline.at(seconds).velocity,
+          repeated.at(seconds).velocity,
+          1e-10,
+        ),
+    );
+    TestValidator.predicate(
+      "coincident waypoints stay at rest",
+      vclose(still.at(seconds).position, point(0, 0), 1e-10) &&
+        vclose(still.at(seconds).velocity, point(0, 0), 1e-10),
     );
   }
   TestValidator.equals(

@@ -112,7 +112,14 @@ export namespace vehicleChain {
         windows.push({ from, to, target: left ? 0 : 180 });
       }
     }
-    const still: vehicleWindows.IWindow[] = vehicleWindows.merge(windows);
+    // The roll at each coast or corner boundary is fixed. Keep it ready for
+    // crank sampling and for the inverse searches that locate its instants.
+    const still: IStill[] = vehicleWindows
+      .merge(windows)
+      .map((window: vehicleWindows.IWindow): IStill => {
+        const startRoll: number = roll(window.from);
+        return { ...window, startRoll, distance: roll(window.to) - startRoll };
+      });
     function stopped(seconds: number): boolean {
       return still.some(
         (window: vehicleWindows.IWindow): boolean =>
@@ -120,10 +127,12 @@ export namespace vehicleChain {
       );
     }
     function pedalled(seconds: number): number {
-      let total: number = roll(seconds);
+      const current: number = roll(seconds);
+      let total: number = current;
       for (const window of still)
         if (seconds > window.from)
-          total -= roll(Math.min(seconds, window.to)) - roll(window.from);
+          total -=
+            seconds < window.to ? current - window.startRoll : window.distance;
       return total;
     }
 
@@ -150,12 +159,15 @@ export namespace vehicleChain {
     shifts.sort((a: number, b: number): number => a - b);
     const segments: ISegment[] = [];
     let base: number = 0;
+    let at: number = pedalled(start);
     for (const [i, from] of [start, ...shifts].entries()) {
       const to: number = shifts[i] ?? end;
       const middle: number = (from + to) / 2;
       const development: number = developments[gear(speed(middle))]!;
-      segments.push({ from, development, base, at: pedalled(from) });
-      base += (pedalled(to) - pedalled(from)) / development;
+      segments.push({ from, development, base, at });
+      const endRoll: number = pedalled(to);
+      base += (endRoll - at) / development;
+      at = endRoll;
     }
     function turns(seconds: number): number {
       const time: number = Math.min(end, Math.max(start, seconds));
@@ -233,6 +245,12 @@ export namespace vehicleChain {
       instants,
     };
   }
+}
+
+/* Wheel roll at the start of and across a stretch without pedalling. */
+interface IStill extends vehicleWindows.IWindow {
+  startRoll: number;
+  distance: number;
 }
 
 /* A stretch pedalled in one gear. */

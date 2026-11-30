@@ -244,27 +244,18 @@ export function wardrobeFoot(
     const crossing: IAutoMovieRigidTransform = remove
       ? removalGrip
       : fit(seated);
-    const terminal: IAutoMovieRigidTransform = remove ? beside : fit(seated);
+    const terminal: IAutoMovieRigidTransform = remove ? beside : crossing;
+    const approach = wardrobeHands.preparePath(resting, taking);
+    const pass = wardrobeHands.preparePath(taking, crossing);
+    const finishGrip = wardrobeHands.preparePath(crossing, terminal);
+    const returnGrip = wardrobeHands.preparePath(terminal, resting);
     function target(seconds: number): IAutoMovieRigidTransform {
-      if (seconds <= gripTime)
-        return wardrobeHands.path(resting, taking, seconds / gripTime);
+      if (seconds <= gripTime) return approach(seconds / gripTime);
       if (seconds <= passTime)
-        return wardrobeHands.path(
-          taking,
-          crossing,
-          (seconds - gripTime) / (passTime - gripTime),
-        );
+        return pass((seconds - gripTime) / (passTime - gripTime));
       if (seconds <= finish)
-        return wardrobeHands.path(
-          crossing,
-          terminal,
-          (seconds - passTime) / (finish - passTime),
-        );
-      return wardrobeHands.path(
-        terminal,
-        resting,
-        (seconds - finish) / (base.duration - finish),
-      );
+        return finishGrip((seconds - passTime) / (finish - passTime));
+      return returnGrip((seconds - finish) / (base.duration - finish));
     }
     // A demand that leaves the arm out (`courseArmGoal`, the arm on its
     // course) takes no goal of it (`wardrobeHands.arm`).

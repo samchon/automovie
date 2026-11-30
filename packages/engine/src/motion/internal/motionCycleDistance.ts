@@ -18,8 +18,8 @@ import type {
  * / u^2`, the logarithmic form of the integral rearranged so that it stays
  * accurate as the slope `c` vanishes (then `g = 1/2` and the turns are `(v1^2 -
  * v0^2) / (2 a L0)`). A phase of constant speed turns `v Δt / L(v)`. Turns are
- * accumulated per phase once, at preparation, and a read adds only the
- * partial phase it falls in, so a read costs one phase's pieces.
+ * accumulated at each phase and stride-row crossing during preparation. A
+ * read adds only the partial piece at its current speed.
  */
 export namespace motionCycleDistance {
   /* A distance cycle made ready to read. */
@@ -27,8 +27,9 @@ export namespace motionCycleDistance {
     /* The profile read. */
     profile: IAutoMovieSpeedProfile.IProfile;
 
-    /* The stride table. */
+    /* The stride table and its prepared integration spans. */
     strides: readonly IAutoMovieMotionCycle.IStride[];
+    spans: readonly ISpan[];
 
     /* Turns completed at each phase's start, one more entry for the end. */
     before: readonly number[];
@@ -54,12 +55,16 @@ export namespace motionCycleDistance {
         );
     });
     const before: number[] = [0];
-    for (const phase of profile.phases)
+    const spans: ISpan[] = [];
+    for (const phase of profile.phases) {
+      const baked: ISpan = bake(strides, phase);
+      spans.push(baked);
       before.push(
         before[before.length - 1]! +
-          span(strides, phase, phase.end - phase.start),
+          span(strides, baked, phase.end - phase.start),
       );
-    return { profile, strides, before };
+    }
+    return { profile, strides, spans, before };
   }
 
   /*
@@ -74,7 +79,7 @@ export namespace motionCycleDistance {
     const phase: IAutoMovieSpeedProfile.IPhase = phases[index]!;
     return (
       prepared.before[index]! +
-      span(prepared.strides, phase, seconds - phase.start)
+      span(prepared.strides, prepared.spans[index]!, seconds - phase.start)
     );
   }
 
@@ -127,12 +132,68 @@ export namespace motionCycleDistance {
       return { base: strides[0]!.length, slope: 0 };
     if (speed >= strides[last]!.speed)
       return { base: strides[last]!.length, slope: 0 };
-    let k: number = 0;
-    while (strides[k + 1]!.speed <= speed) k++;
-    const p: IAutoMovieMotionCycle.IStride = strides[k]!;
-    const q: IAutoMovieMotionCycle.IStride = strides[k + 1]!;
+    let low: number = 0;
+    let high: number = last;
+    while (high - low > 1) {
+      const middle: number = (low + high) >>> 1;
+      if (strides[middle]!.speed <= speed) low = middle;
+      else high = middle;
+    }
+    const p: IAutoMovieMotionCycle.IStride = strides[low]!;
+    const q: IAutoMovieMotionCycle.IStride = strides[low + 1]!;
     const slope: number = (q.length - p.length) / (q.speed - p.speed);
     return { base: p.length - slope * p.speed, slope };
+  }
+
+  interface ISpan {
+    acceleration: number;
+    constantLength: number;
+    marks: readonly IMark[];
+  }
+
+  interface IMark {
+    speed: number;
+    turns: number;
+  }
+
+  /*
+   * Like Godot's Curve3D::_bake, keep the ordered breakpoints and their
+   * cumulative measure so sampling can bisect them without rebuilding them.
+   */
+  function bake(
+    strides: readonly IAutoMovieMotionCycle.IStride[],
+    phase: IAutoMovieSpeedProfile.IPhase,
+  ): ISpan {
+    const acceleration: number = phase.acceleration;
+    const duration: number = phase.end - phase.start;
+    // A braking phase is anchored at its end, where `speed` is read.
+    const start: number =
+      phase.anchor === "end"
+        ? phase.speed - acceleration * duration
+        : phase.speed;
+    const marks: IMark[] = [{ speed: start, turns: 0 }];
+    if (acceleration === 0)
+      return {
+        acceleration,
+        constantLength: start === 0 ? 0 : length(strides, start),
+        marks,
+      };
+
+    const end: number = Math.max(0, start + acceleration * duration);
+    const rising: boolean = end > start;
+    const minimum: number = Math.min(start, end);
+    const maximum: number = Math.max(start, end);
+    for (let i: number = 0; i < strides.length; i++) {
+      const speed: number = strides[rising ? i : strides.length - 1 - i]!.speed;
+      if (!(speed > minimum && speed < maximum)) continue;
+      const from: IMark = marks[marks.length - 1]!;
+      marks.push({
+        speed,
+        turns:
+          from.turns + turnsBetween(strides, from.speed, speed, acceleration),
+      });
+    }
+    return { acceleration, constantLength: 0, marks };
   }
 
   /*
@@ -140,39 +201,37 @@ export namespace motionCycleDistance {
    */
   function span(
     strides: readonly IAutoMovieMotionCycle.IStride[],
-    phase: IAutoMovieSpeedProfile.IPhase,
+    baked: ISpan,
     elapsed: number,
   ): number {
     if (elapsed <= 0) return 0;
-    const a: number = phase.acceleration;
-    // A braking phase is anchored at its end, where `speed` is read.
-    const v0: number =
-      phase.anchor === "end"
-        ? phase.speed - a * (phase.end - phase.start)
-        : phase.speed;
-    if (a === 0) return v0 === 0 ? 0 : (v0 * elapsed) / length(strides, v0);
-    const v1: number = Math.max(0, v0 + a * elapsed);
-
-    // Split at every table row the speed crosses, in the order it crosses them.
-    const cuts: number[] = [v0];
-    const rising: boolean = v1 > v0;
-    const rows: number[] = strides
-      .map((row: IAutoMovieMotionCycle.IStride): number => row.speed)
-      .filter(
-        (speed: number): boolean =>
-          speed > Math.min(v0, v1) && speed < Math.max(v0, v1),
-      );
-    if (!rising) rows.reverse();
-    cuts.push(...rows, v1);
-    let total: number = 0;
-    for (let k: number = 0; k + 1 < cuts.length; k++) {
-      const from: number = cuts[k]!;
-      const to: number = cuts[k + 1]!;
-      // The piece between two cuts: its midpoint lies strictly inside one table piece.
-      const affine: IAffine = piece(strides, (from + to) / 2);
-      total += affineTurns(affine, from, to, a);
+    const { acceleration, constantLength, marks }: ISpan = baked;
+    const start: number = marks[0]!.speed;
+    if (acceleration === 0)
+      return start === 0 ? 0 : (start * elapsed) / constantLength;
+    const speed: number = Math.max(0, start + acceleration * elapsed);
+    const rising: boolean = speed > start;
+    let low: number = 0;
+    let high: number = marks.length;
+    while (high - low > 1) {
+      const middle: number = (low + high) >>> 1;
+      const cutoff: number = marks[middle]!.speed;
+      // A sample on a crossing uses the preceding piece.
+      if (rising ? cutoff < speed : cutoff > speed) low = middle;
+      else high = middle;
     }
-    return total;
+    const from: IMark = marks[low]!;
+    return from.turns + turnsBetween(strides, from.speed, speed, acceleration);
+  }
+
+  /* The midpoint selects the affine piece between adjacent cuts. */
+  function turnsBetween(
+    strides: readonly IAutoMovieMotionCycle.IStride[],
+    from: number,
+    to: number,
+    acceleration: number,
+  ): number {
+    return affineTurns(piece(strides, (from + to) / 2), from, to, acceleration);
   }
 
   /*

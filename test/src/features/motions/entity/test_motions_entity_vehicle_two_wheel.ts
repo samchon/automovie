@@ -33,7 +33,8 @@ import { vehicleEntities } from "../../internal/vehicleEntities";
  * 4. The crank is `360 s / (2π r · 34 / 17)` degrees; each top dead centre instant
  *    falls where the crank reaches a multiple of 180 degrees, the left arm's at
  *    whole turns, and the crank cycle has turned that many halves.
- * 5. Through a coast the crank holds its value at the coast's start.
+ * 5. Through a coast the crank holds its value at the coast's start, resumes from
+ *    that value, and reads no fixed coast boundaries while sampling.
  * 6. A reversed leg under a chain is refused at the leg's `reverse`.
  * 7. A bend too tight for the lean limit at the cruising speed is refused at its
  *    radius, with `v² / (g tan 50°)` as the least radius.
@@ -182,18 +183,41 @@ export function test_motions_entity_vehicle_two_wheel(): void {
   );
 
   // 5. A coast.
+  const coastStart: number = course.when(20);
+  const coastEnd: number = course.when(30);
+  let boundaryReads: number = 0;
   const coasting: IAutoMovieMotionEntityPlan = drive({
     entity,
     vehicle,
-    course,
+    course: {
+      ...course,
+      at: (seconds: number): IAutoMovieMotionCourse.IState => {
+        if (seconds === coastStart || seconds === coastEnd) ++boundaryReads;
+        return course.at(seconds);
+      },
+    },
     coasts: [{ from: 20, to: 30 }],
   });
-  const held: number = coasting.pose(course.when(20)).travels.crank!;
+  const held: number = coasting.pose(coastStart).travels.crank!;
+  boundaryReads = 0;
   for (const metres of [21, 25, 29.9])
     TestValidator.predicate(
       `crank holds through the coast at ${metres} m`,
       nclose(coasting.pose(course.when(metres)).travels.crank!, held, 1e-9),
     );
+  TestValidator.predicate(
+    "crank resumes from its parked angle after covering a metre",
+    nclose(
+      coasting.pose(course.when(31)).travels.crank!,
+      held + 360 / development,
+      1e-9,
+    ),
+  );
+  TestValidator.equals(
+    "sampling reuses coast boundary rolls",
+    boundaryReads,
+    0,
+  );
 
   // 6. A reversed leg.
   const backward: IAutoMovieMotionVehicleDrive.IResult =

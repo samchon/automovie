@@ -159,21 +159,19 @@ function jacket(
   const durationSeconds: number =
     finish + wardrobeHands.duration(kept, carrying);
 
+  const bring = wardrobeHands.preparePath(carrying, kept);
+  const returnCarry = wardrobeHands.preparePath(kept, carrying);
   function holding(t: number): IAutoMovieRigidTransform {
     return t < finish
-      ? wardrobeHands.path(carrying, kept, t / arrival)
-      : wardrobeHands.path(
-          kept,
-          carrying,
-          (t - finish) / (durationSeconds - finish),
-        );
+      ? bring(t / arrival)
+      : returnCarry((t - finish) / (durationSeconds - finish));
   }
 
   // The free hand waits above the opening before the axial sleeve crossing.
+  const approach = wardrobeHands.preparePath(free, reach.before);
+  const pass = wardrobeHands.preparePath(reach.before, reach.after);
   function inSleeve(t: number): IAutoMovieRigidTransform {
-    return t <= arrival
-      ? wardrobeHands.path(free, reach.before, t / arrival)
-      : wardrobeHands.path(reach.before, reach.after, (t - arrival) / across);
+    return t <= arrival ? approach(t / arrival) : pass((t - arrival) / across);
   }
   function baseAt(): IAutoMovieMotionHumanPosture {
     return entry.posture;
@@ -325,6 +323,8 @@ function thread(
   // A demand that leaves the arm out (`courseArmGoal`, the arm on its
   // course) takes no goal of it (`wardrobeHands.arm`). After the hold the
   // plan's goal is the entry grip, the course's return's end.
+  const approach = wardrobeHands.preparePath(home, first);
+  const pass = wardrobeHands.preparePath(first, last);
   function posture(
     t: number,
     channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
@@ -336,8 +336,8 @@ function thread(
       t > total
         ? home
         : t <= prepare
-          ? wardrobeHands.path(home, first, t / prepare)
-          : wardrobeHands.path(first, last, (t - prepare) / across),
+          ? approach(t / prepare)
+          : pass((t - prepare) / across),
       channels,
     );
   }

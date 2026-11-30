@@ -183,19 +183,22 @@ export namespace wardrobeHands {
   }
 
   /*
-   * Move one grip over a clamped minimum-jerk path between admitted keys.
+   * Bind two admitted grip keys, following Godot Curve3D's separation of
+   * prepared position and orientation data from sampling. Both reads use
+   * the same clamped minimum-jerk progress.
    */
-  export function path(
+  export function preparePath(
     from: IAutoMovieRigidTransform,
     to: IAutoMovieRigidTransform,
-    fraction: number,
-  ): IAutoMovieRigidTransform {
-    const u: number = AutoMovieEngineMotionSampling.minimumJerk(
-      Math.min(1, Math.max(0, fraction)),
-    ).s;
-    return {
-      position: AutoMovieEngineVector3.lerp(from.position, to.position, u),
-      rotation: AutoMovieEngineQuaternion.slerp(from.rotation, to.rotation, u),
+  ): (fraction: number) => IAutoMovieRigidTransform {
+    const position: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+      AutoMovieEngineVector3.prepareLerp(from.position, to.position);
+    const rotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
+      AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
+    return (fraction: number): IAutoMovieRigidTransform => {
+      const u: number =
+        AutoMovieEngineMotionSampling.minimumJerkShare(fraction);
+      return { position: position(u), rotation: rotation(u) };
     };
   }
 

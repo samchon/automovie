@@ -27,8 +27,8 @@ import { nclose } from "../../internal/nclose";
  *    v1)/(L0 + c v0))]` phase by phase.
  * 4. A slope of 1e-12 m per m/s agrees with the constant stride to 1e-9 turns, so
  *    the closed form does not cancel as the slope vanishes.
- * 5. A three-row table is continuous where speed crosses its middle row, the
- *    period is `L(v) / v`, and `when` inverts `turns` to 1e-9 s.
+ * 5. A three-row table is continuous at its middle row while accelerating or
+ *    braking, the period is `L(v) / v`, and `when` inverts `turns` to 1e-9 s.
  * 6. `fromTurns` publishes a caller's turns with the same phase and count.
  * 7. Turns read in shuffled order give the same bits; an empty or unordered table
  *    and a nonpositive frequency throw.
@@ -147,13 +147,20 @@ export function test_engine_motion_cycle(): void {
       ],
       offset: 0.5,
     });
-  // Speed reaches 2 m/s after 1 s of acceleration at 2 m/s^2.
-  const crossing: number = 0.5 + 1;
-  const left: number = table.turns(crossing - 1e-9);
-  const right: number = table.turns(crossing + 1e-9);
-  if (!(right >= left) || right - left > 2e-9 * (2 / 1.5) * 1.01)
-    findings.push(`the table jumps at its middle row: ${left} to ${right}`);
-  close(table.period(crossing), 1.5 / 2, 1e-12, "period at the middle row");
+  // Speed reaches 2 m/s one second after departure and 2/3 s before stopping.
+  for (const crossing of [0.5 + 1, profile.end - 2 / 3]) {
+    const left: number = table.turns(crossing - 1e-9);
+    const right: number = table.turns(crossing + 1e-9);
+    if (!(right >= left) || right - left > 2e-9 * (2 / 1.5) * 1.01)
+      findings.push(`the table jumps at its middle row: ${left} to ${right}`);
+    close(table.period(crossing), 1.5 / 2, 1e-12, "period at the middle row");
+    close(
+      table.when(table.turns(crossing)),
+      crossing,
+      1e-9,
+      "inverse at the middle row",
+    );
+  }
   if (table.period(0.5) !== Infinity)
     findings.push("a stride at rest has a period");
   for (let k: number = 1; k < 40; k++) {

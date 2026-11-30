@@ -28,7 +28,8 @@ const SHORTEST: number = 0.23;
  * 1. Admit a collar reach at 0.12 m. Reject a farther reach, an occupied hand,
  *    wrong or missing sites and an opening without width.
  * 2. Read the turned collar and mirrored opening centres. Blend frames along
- *    minimum jerk and translate a frame while keeping its rotation.
+ *    minimum jerk for out-of-order times, and translate a frame while keeping
+ *    its rotation.
  * 3. Check carrying and steadying grip windows, four typed refusal categories, and
  *    transport timing across a metre and at rest.
  *
@@ -162,9 +163,13 @@ export function test_motions_dressing_wardrobe(): void {
   };
   const to: IAutoMovieRigidTransform = {
     position: { x: 1, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
+    // This sign encodes the same turn as positive 90 degrees about world up.
+    rotation: { x: 0, y: -Math.SQRT1_2, z: 0, w: -Math.SQRT1_2 },
   };
-  const half: IAutoMovieRigidTransform = wardrobeHands.path(from, to, 0.5);
+  const path = wardrobeHands.preparePath(from, to);
+  const half: IAutoMovieRigidTransform = path(0.5);
+  const beyond: IAutoMovieRigidTransform = path(2);
+  const early: IAutoMovieRigidTransform = path(0.25);
   TestValidator.predicate(
     "the path",
     vclose(half.position, { x: 0.5, y: 0, z: 0 }, ROUNDING) &&
@@ -173,17 +178,18 @@ export function test_motions_dressing_wardrobe(): void {
         AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 45),
         ROUNDING,
       ) &&
-      vclose(
-        wardrobeHands.path(from, to, 0.25).position,
-        { x: 0.103515625, y: 0, z: 0 },
+      vclose(early.position, { x: 0.103515625, y: 0, z: 0 }, ROUNDING) &&
+      qclose(
+        early.rotation,
+        AutoMovieEngineQuaternion.fromAxisAngle(
+          { x: 0, y: 1, z: 0 },
+          9.31640625,
+        ),
         ROUNDING,
       ) &&
-      vclose(
-        wardrobeHands.path(from, to, -1).position,
-        from.position,
-        ROUNDING,
-      ) &&
-      vclose(wardrobeHands.path(from, to, 2).position, to.position, ROUNDING),
+      vclose(path(-1).position, from.position, ROUNDING) &&
+      vclose(beyond.position, to.position, ROUNDING) &&
+      qclose(beyond.rotation, to.rotation, ROUNDING),
   );
 
   // 6. A displacement.
