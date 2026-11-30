@@ -1,29 +1,45 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHookSet,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
-import { hookSetTip } from "./hookSetTip";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { HumanBound } from "../../law/internal/HumanBound";
 
 /*
- * Set the hook. The hand holding the rod turns it about the grip, the tip
- * rising by the authored angle on a minimum-jerk course in the authored time (a
- * sharp lift), about the horizontal axis square to the rod; the grip stays
- * where it is, so the rod turns in the hand's own rotation and the arm follows
- * the hand's goal. The set is held a beat. A rod not held, a lift outside 0 to
- * `hookSetTip.LIFT` or a time of no length is refused; a grip the arm cannot
- * keep is refused by the reach check.
+ * Set the hook: the hand holding the rod lifts its tip sharply by the authored
+ * angle in the authored time, turning the rod about the hand's grip on it,
+ * about the horizontal axis square to the rod (a positive turn about
+ * `along × up` carries the rod toward up); the set is held a beat to feel the
+ * fish. The rod stays in the hand (`AutoMovieMotionHumanCustody.move`, the
+ * hand rigid on it), its set pose given in the performer's own frame from
+ * where it is held as the action enters, minimum-jerk from there.
+ *
+ * Events: `set` as the lift ends, `relax` at the action's end.
+ *
+ * Refusals: `parameter` on `angle` outside 0 to `LIFT` degrees and on
+ * `duration` below 1 ms; `affordance` on `prop` for a rod the hand does not
+ * hold (`AutoMovieMotionHumanCustody.move`).
  */
 export const hookSet: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHookSet> =
-  {
+  AutoMovieMotionHumanAuthoring.law({
     name: "hookSet",
     interrupts: {
       any: [
@@ -31,70 +47,94 @@ export const hookSet: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHookSe
       ],
     },
     plan: planHookSet,
-  };
+  });
 
 /*
- * Set the hook. The hand holding the rod turns it about the grip, the tip
- * rising by the authored angle on a minimum-jerk course in the authored time (a
- * sharp lift), about the horizontal axis square to the rod; the grip stays
- * where it is, so the rod turns in the hand's own rotation and the arm follows
- * the hand's goal. The set is held a beat. A rod not held, a lift outside 0 to
- * `hookSetTip.LIFT` or a time of no length is refused; a grip the arm cannot
- * keep is refused by the reach check.
+ * How long the set tip is held, seconds (provisional, missing: how long an
+ * angler holds a hook set before playing the fish).
  */
+const HOLD: number = 0.3;
+
+/*
+ * The most a hook set lifts the tip, degrees: from a rod held level to
+ * upright.
+ */
+const LIFT: number = 90;
+
 function planHookSet(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHookSet>,
-): IAutoMovieMotionHumanActionPlan {
-  const { body, entry, params }: typeof context = context;
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const params: IAutoMovieMotionHumanHookSet = context.params;
+  HumanBound.within("angle", params.angle, 0, LIFT, "deg");
+  HumanBound.least("duration", params.duration, 1e-3, "s");
   const hand: AutoMovieHumanSide =
-    params.hand ?? (entry.holds.right === params.rod ? "right" : "left");
-  const held: ReturnType<typeof motionHumanHeld> = motionHumanHeld(
+    params.hand ??
+    (context.entry.holds.right === params.rod ? "right" : "left");
+  // The performer's own frame: +X its left, +Y up, +Z ahead.
+  const frame: IAutoMovieMotionFrameTarget = { type: "root" };
+  const rest: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.relative(
     context,
-    hand,
-    params.rod,
+    { target: { type: "root", entity: params.rod }, in: frame, seconds: 0 },
   );
-  const grip: IAutoMovieRigidTransform = wardrobeHands.grip(
-    body,
-    entry.posture,
-    hand,
+  // The hand's grip on the rod, in the rod's own frame: the inverse of the
+  // rod's offset in the hand, stored when the hand closed on it.
+  const custody: IAutoMovieMotionHumanCustody.ICustody | null =
+    AutoMovieMotionHumanCustody.held(context, { prop: params.rod, seconds: 0 });
+  const offset: IAutoMovieRigidTransform = custody?.offset ?? {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: AutoMovieEngineQuaternion.identity(),
+  };
+  const grip: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.inverse(offset.rotation),
+    AutoMovieEngineVector3.scale(offset.position, -1),
   );
-  const tip: hookSetTip.ITip = hookSetTip(
-    context.prop(params.rod).frame(context.start).rotation,
-    grip,
-    params,
+  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    rest.position,
+    AutoMovieEngineQuaternion.rotateVector(rest.rotation, grip),
   );
-  const duration: number = tip.duration;
-  const turned: (t: number) => IAutoMovieRigidTransform = tip.turned;
-  const arm: ReturnType<typeof wardrobeHands.prepareArm> =
-    wardrobeHands.prepareArm(
-      body,
-      () => entry.posture,
-      hand,
-      turned,
-      duration,
-      [params.duration],
-    );
-  function posture(t: number): IAutoMovieMotionHumanPosture {
-    return arm(entry.posture, t);
-  }
-  wardrobeHands.verify(
-    context,
-    posture(params.duration),
-    hand,
-    turned(params.duration),
-    wardrobeHands.MISS,
+  // The rod's +Y runs along it.
+  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rest.rotation,
+    { x: 0, y: 1, z: 0 },
   );
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
-    context,
-    duration,
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.cross(along, { x: 0, y: 1, z: 0 }),
+    ),
+    params.angle,
   );
+  const set: IAutoMovieRigidTransform = {
+    position: AutoMovieEngineVector3.add(
+      pivot,
+      AutoMovieEngineQuaternion.rotateVector(
+        turn,
+        AutoMovieEngineVector3.subtract(rest.position, pivot),
+      ),
+    ),
+    rotation: AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(turn, rest.rotation),
+    ),
+  };
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "lift", length: params.duration, event: false, fixed: true },
+        { name: "set", length: HOLD, still: true },
+      ],
+      names: { end: "relax" },
+    });
   return {
-    ...base,
-    // The rod hand takes the rod's hold over and leaves it held.
-    contacts: [...base.contacts, motionHumanHeld.grip(held)],
-    holds: [motionHumanHeld.hold(context, held)],
-    events: tip.events,
-    hands: [hand],
-    posture,
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanCustody.move(context, {
+        phases,
+        prop: params.rod,
+        path: [{ at: "set", pose: set }],
+        frame,
+        lead: hand,
+      }),
+    ],
+    decisive: "set",
   };
 }

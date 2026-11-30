@@ -1,0 +1,184 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { struckSurface } from "./struckSurface";
+
+/*
+ * One full stroke of a held stick on a fixed, upward-facing surface (a drum's
+ * head, a cymbal's edge), as the full stroke is taught (Vic Firth, Drumset
+ * Lessons 1-2): the stick's face is raised to the stroke's height above the
+ * surface, thrown down onto it, and rebounds to the same height, where it was
+ * thrown from; the arm then returns to rest. The face is the held effector of
+ * one arm (`AutoMovieMotionHumanReach.arm`), whose trajectory runs through the
+ * raised point, the surface and the raised point again as one course, so the
+ * face reverses at the surface without stopping before it; the stick stays in
+ * the hand (`AutoMovieMotionHumanCustody.carry`) and is the act's tool, its
+ * face the working point (`AutoMovieMotionHumanCustody.tool`). The raise and
+ * the return are free-space movements timed over the face's travel.
+ *
+ * Events: `ready` with the face raised, `contact1` as it meets the surface,
+ * `recover` as the arm starts back; `contact1` is decisive.
+ *
+ * Refusals: `parameter` on `stick` or the surface's axis for an empty subject;
+ * `affordance` on the surface's axis for a surface that is not fixed, still
+ * and facing straight up; `affordance` on `prop` when the hand does not hold
+ * the stick (`AutoMovieMotionHumanCustody.carry`); `affordance` on `point` for
+ * a stick without `grip` and `face` sites (`AutoMovieMotionHumanCustody.tool`).
+ */
+export function stickStrike(
+  context: IAutoMovieMotionHumanActionContext,
+  props: stickStrike.IProps,
+): IAutoMovieMotionHumanAuthoring.IAct {
+  const { hand, stick, struck } = props;
+  if (stick.length === 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "stick",
+      value: stick,
+      reason: "the stroke requires a drumstick subject",
+      fix: "name the held drumstick",
+    });
+  if (struck.subject.length === 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: struck.axis,
+      value: struck.subject,
+      reason: `the stroke requires a ${struck.axis} subject`,
+      fix: `name the fixed ${struck.axis}`,
+    });
+  if (
+    struckSurface(context.prop(struck.subject), context.start, struck.site) ===
+    undefined
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: struck.axis,
+      value: struck.subject,
+      reason: `the stroke requires a fixed, still, upward-facing ${struck.site} surface`,
+      fix: `stage an upright ${struck.axis} as a fixed prop`,
+    });
+  const face: IAutoMovieMotionHumanEffector = {
+    type: "held",
+    prop: stick,
+    site: "face",
+  };
+  const surface: IAutoMovieMotionFrameTarget = {
+    type: "site",
+    entity: struck.subject,
+    site: struck.site,
+  };
+  // The surface's contact frame faces straight up (`struckSurface`), so its
+  // +Y is the stroke's height above it.
+  const raised: IAutoMovieMotionFrameTarget = {
+    type: "offset",
+    of: surface,
+    transform: {
+      position: { x: 0, y: HEIGHT, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  };
+  const travel: number = AutoMovieMotionHumanReach.measure(context, {
+    limb: hand === "left" ? "leftArm" : "rightArm",
+    side: hand,
+    target: raised,
+    seconds: 0,
+    effector: face,
+  }).travel;
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        {
+          name: "raise",
+          length: { type: "transport", reach: travel },
+          event: false,
+        },
+        { name: "ready", length: DOWN },
+        { name: "contact1", length: UP },
+        { name: "recover", length: { type: "transport", reach: travel } },
+      ],
+    });
+  return {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
+        side: hand,
+        stages: [
+          { type: "goal", goal: { effector: face, target: raised }, at: "ready" },
+          {
+            type: "goal",
+            goal: { effector: face, target: surface },
+            at: "contact1",
+          },
+          {
+            type: "goal",
+            goal: { effector: face, target: raised },
+            at: "recover",
+          },
+        ],
+        back: "end",
+      }),
+      AutoMovieMotionHumanCustody.carry(context, {
+        phases,
+        prop: stick,
+        sides: [hand],
+        from: "start",
+        to: "end",
+      }),
+      AutoMovieMotionHumanCustody.tool(context, {
+        prop: stick,
+        side: hand,
+        tip: "face",
+        from: "grip",
+      }),
+    ],
+    decisive: "contact1",
+  };
+}
+export namespace stickStrike {
+  /** What one stroke strikes, with what. */
+  export interface IProps {
+    /** The hand that already grips the stick. */
+    hand: AutoMovieHumanSide;
+    /** The held stick's subject, declaring `grip` and `face` sites. */
+    stick: string;
+    /** The struck prop. */
+    struck: IStruck;
+  }
+
+  /** The fixed prop a stroke strikes and its upward-facing surface. */
+  export interface IStruck {
+    /** The prop's subject. */
+    subject: string;
+    /** Its surface contact's id (`head`, `edge`). */
+    site: string;
+    /** The parameter naming the prop, for refusals (`drum`, `cymbal`). */
+    axis: string;
+  }
+}
+
+/*
+ * The face's height above the surface at the top of a full stroke, metres
+ * (provisional, missing: a measured stick-tip height of a snare full stroke).
+ */
+const HEIGHT: number = 0.25;
+
+/*
+ * The throw down from the top onto the surface and the rebound back up to it,
+ * seconds (provisional, missing: measured down- and upstroke times of a single
+ * full stroke; together a beat at 120 beats per minute).
+ */
+const DOWN: number = 0.2;
+const UP: number = 0.3;

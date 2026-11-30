@@ -36,6 +36,7 @@ export function test_motions_handling_receive_hook_continuity(): void {
   const body = AutoMovieMotionHumanBody.create(
     canonical.skeleton,
     canonical.profile,
+    canonical.anthropometry,
   );
   const spacing =
     AutoMovieMotionHumanHandover.handshake.gap(body, body) +

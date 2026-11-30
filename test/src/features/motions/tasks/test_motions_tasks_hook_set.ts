@@ -1,69 +1,212 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHookSet,
+  IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  hookSetTip
-} from "../../../../../packages/motions/src/tasks/internal/hookSetTip";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanCustody } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanCustody";
+import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
+import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { hookSet } from "../../../../../packages/motions/src/tasks/internal/hookSet";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { throwsError } from "../../internal/throwsError";
-import { vclose } from "../../internal/vclose";
 
-/** A rod lying ahead: its +Y turned a quarter about +X onto +Z. */
+/**
+ * A hook set turns the held rod about the hand's grip, its tip rising by the
+ * angle in the authored time, then holds the set a beat.
+ *
+ * On an m-average performer holding a rod lying level ahead in the right hand,
+ * its grip at the rod's origin, the rod's frame read as the hand's displayed
+ * grip frame times the hold's offset:
+ *
+ * 1. Set 60 degrees over 0.5 s, the act lasts 0.8 s (the lift and the 0.3 s
+ *    hold), `set` at 0.625 of it and `relax` at its end.
+ * 2. At `set` the rod's +Y is turned 60 degrees from where it lay about the
+ *    horizontal axis square to it, toward up, within 3 degrees; the grip stays
+ *    where it was within 10 mm.
+ * 3. The hand keeps the rod after the act.
+ * 4. A lift of 100 degrees refuses on `angle`; a lift of no time refuses on
+ *    `duration`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the set's angle, its timing, the kept grip and the refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans the law on a stored body and reads the displayed rod through the holding hand.
+ * @evidence contracts/development/testing.md#independent-expectations A rod lying along +Z turned 60 degrees up about the horizontal axis square to it points along (0, sin 60, cos 60); 0.5 s plus 0.3 s is 0.8 s, and 0.5 / 0.8 is 0.625.
+ */
+export async function test_motions_tasks_hook_set(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHookSet> =
+    contextFor(body, { rod: "rod", angle: 60, duration: 0.5, hand: "right" });
+  const offset: IAutoMovieRigidTransform = AutoMovieMotionHumanCustody.held(
+    context,
+    { prop: "rod", seconds: 0 },
+  )!.offset;
+  const plan: IAutoMovieMotionHumanActionPlan = hookSet.plan(context);
+  TestValidator.predicate("lasts the lift and the hold", nclose(plan.duration, 0.8, 1e-9));
+  TestValidator.predicate("set at 0.625", nclose(share(plan, "set"), 0.625, 1e-9));
+  TestValidator.equals("relax at the end", share(plan, "relax"), 1);
+
+  const entered: IAutoMovieRigidTransform = shown(body, plan, offset, 0);
+  const set: IAutoMovieRigidTransform = shown(body, plan, offset, 0.5);
+  // The rod as it entered, turned 60 degrees about the horizontal axis square
+  // to it, toward up.
+  const lay: IAutoMovieVector3 = along(entered.rotation);
+  const raised: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieEngineQuaternion.fromAxisAngle(
+      AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.cross(lay, { x: 0, y: 1, z: 0 }),
+      ),
+      60,
+    ),
+    lay,
+  );
+  TestValidator.predicate(
+    "the tip raised 60 degrees at the set",
+    degrees(along(set.rotation), raised) < 3,
+  );
+  TestValidator.predicate(
+    "the grip kept",
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(set.position, entered.position),
+    ) < 0.01,
+  );
+  TestValidator.predicate("rises toward up", along(set.rotation).y > lay.y);
+  TestValidator.predicate(
+    "keeps the rod",
+    (plan.holds ?? []).some((h) => h.prop === "rod" && h.side === "right"),
+  );
+  TestValidator.equals(
+    "too far",
+    refusal(() =>
+      hookSet.plan(contextFor(body, { rod: "rod", angle: 100, duration: 0.5 })),
+    ),
+    "angle",
+  );
+  TestValidator.equals(
+    "no time",
+    refusal(() =>
+      hookSet.plan(contextFor(body, { rod: "rod", angle: 60, duration: 0 })),
+    ),
+    "duration",
+  );
+}
+
+/*
+ * A performer holding a rod lying level ahead in the right hand, the rod's
+ * origin at the hand's grip.
+ */
+function contextFor(
+  body: IAutoMovieMotionHumanBody,
+  params: IAutoMovieMotionHumanHookSet,
+): IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHookSet> {
+  return motionActionContext(body, params, {
+    props: [rod()],
+    holds: { right: "rod" },
+    carried: {
+      right: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: AHEAD,
+      },
+    },
+  });
+}
+
+/*
+ * The rod's turn in the hand: its +Y laid onto the hand's +Z.
+ */
 const AHEAD: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
   { x: 1, y: 0, z: 0 },
   90,
 );
 
-/**
- * The hook set's own logic: the rod turns about the horizontal axis square to
- * it on a minimum-jerk course, its tip rising, the grip kept, then holds `HOLD`
- * (0.3 s).
- *
- * Scenarios:
- *
- * 1. A rod lying ahead set 60 degrees over 0.5 s points `(0, sin 60, cos 60)` at
- *    the set, the grip at (0, 1, 0.3) unmoved, and lasts 0.8 s with `set` at
- *    0.625 of it.
- * 2. At the start the grip is unturned.
- * 3. A lift past `LIFT` (90 degrees), or a set of no time, is refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines the animated rod rotation around a fixed grip, held finish and invalid nominal rotation or timing.
- * @evidence contracts/development/testing.md#behavioral-verification Samples the neutral and fully raised frames for a 0.5 s set, then tries excessive lift and zero duration.
- * @evidence contracts/development/testing.md#independent-expectations A 60° rotation gives (0, sin 60°, cos 60°). With a 0.3 s hold total time is 0.8 s and the set cue is 0.625 of that span.
+/*
+ * The rod's displayed frame: the hand's grip frame on the resolved posture
+ * times the stored offset.
  */
-export function test_motions_tasks_hook_set(): void {
-  const grip: IAutoMovieRigidTransform = {
-    position: { x: 0, y: 1, z: 0.3 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
+function shown(
+  body: IAutoMovieMotionHumanBody,
+  plan: IAutoMovieMotionHumanActionPlan,
+  offset: IAutoMovieRigidTransform,
+  seconds: number,
+): IAutoMovieRigidTransform {
+  const bones = poseBones(body, resolveHumanPosture(body, plan.posture(seconds)));
+  const grip: IAutoMovieVector3 = HumanHand.frame(body, bones, "right", "grip").point;
+  const hand: IAutoMovieQuaternion = bones.get("rightHand")!.worldRotation;
+  return {
+    position: AutoMovieEngineVector3.add(
+      grip,
+      AutoMovieEngineQuaternion.rotateVector(hand, offset.position),
+    ),
+    rotation: AutoMovieEngineQuaternion.multiply(hand, offset.rotation),
   };
-  const tip: hookSetTip.ITip = hookSetTip(AHEAD, grip, {
-    angle: 60,
-    duration: 0.5,
-  });
-  const r: number = Math.PI / 3;
-  TestValidator.predicate(
-    "the tip raised at the set",
-    vclose(
-      AutoMovieEngineQuaternion.rotateVector(tip.turned(0.5).rotation, { x: 0, y: 0, z: 1 }),
-      { x: 0, y: Math.sin(r), z: Math.cos(r) },
-      1e-12,
-    ) &&
-      vclose(tip.turned(0.5).position, grip.position, 0) &&
-      vclose(
-        AutoMovieEngineQuaternion.rotateVector(tip.turned(0).rotation, { x: 0, y: 0, z: 1 }),
-        { x: 0, y: 0, z: 1 },
-        1e-12,
-      ) &&
-      nclose(tip.duration, 0.8, 1e-12) &&
-      nclose(tip.events[0]!.share, 0.625, 1e-12),
+}
+
+/*
+ * The rod's +Y, along it.
+ */
+function along(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
+  return AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+}
+
+/*
+ * The angle between two directions, degrees.
+ */
+function degrees(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  const cos: number =
+    AutoMovieEngineVector3.dot(a, b) /
+    (AutoMovieEngineVector3.length(a) * AutoMovieEngineVector3.length(b));
+  return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI;
+}
+
+/*
+ * A plan event's share.
+ */
+function share(plan: IAutoMovieMotionHumanActionPlan, name: string): number {
+  const event: IAutoMovieMotionEvent | undefined = plan.events.find(
+    (e: IAutoMovieMotionEvent): boolean => e.name === name,
   );
-  TestValidator.predicate(
-    "too far, or no time",
-    throwsError(() => hookSetTip(AHEAD, grip, { angle: 100, duration: 0.5 })) &&
-      throwsError(() => hookSetTip(AHEAD, grip, { angle: 60, duration: 0 })),
-  );
+  if (event === undefined) throw new Error(`The plan names no ${name}`);
+  return event.share;
+}
+
+/*
+ * The axis a plan refuses on, or none when it plans.
+ */
+function refusal(run: () => unknown): string | undefined {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
+    throw error;
+  }
+  return undefined;
+}
+
+/*
+ * A fishing rod, its grip at its origin, its +Y along it.
+ */
+function rod(): IAutoMovieMotionHumanProp {
+  return {
+    subject: "rod",
+    frame: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
+    points: {},
+    shapes: [],
+    affordances: [],
+  };
 }
