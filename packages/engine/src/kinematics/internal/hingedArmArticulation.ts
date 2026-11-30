@@ -44,11 +44,11 @@ import { refineHingedSwivel } from "./refineHingedSwivel";
  * `overshoot` (legal, zero, ahead of any other exactly; two positive ones tied
  * within the decomposition's rounding, 1e-9 degree), then the least
  * `deviation`, both from `score`. Every local minimum of a sweep is then
- * refined between its neighbouring steps by golden-section search under the
- * same ordering, and the best of the sweeps and the refinements is returned. A
- * pass whose two probes tie closes the bracket onto both, so a request mirrored
- * left to right, whose probes are the same two exchanged, refines to the
- * mirrored swivel. So the chosen pose follows a moving target continuously
+ * refined between its neighbouring steps by Brent's method under the same
+ * ordering (`refineHingedSwivel`), to the width golden-section search leaves
+ * after `REFINEMENTS` passes, and the best of the sweeps and the refinements
+ * is returned; a request mirrored left to right refines to the mirrored
+ * swivel within that width. So the chosen pose follows a moving target continuously
  * rather than in swivel steps, a legal interval narrower than one step is still
  * found from the dip it leaves in the sweep, and between two basins the truly
  * better one wins rather than the one a sample happened to fall nearer the
@@ -96,7 +96,7 @@ import { refineHingedSwivel } from "./refineHingedSwivel";
  * A caller continuing a fit of a nearby target (`near`) skips the sweep: a
  * `closed` candidate less than a step from the seed answers when legal and met
  * (`hingedSwivelNear`), and otherwise the seed's branch, its swivel refined
- * within one step either way by the same golden-section search under the same
+ * within one step either way by the same Brent search under the same
  * ordering, to the seed's `tolerance` (`IAutoMovieSwivelNear`). Every result
  * names its branch and swivel, the seed a nearby fit continues from. If
  * dividing a positive subnormal tolerance by the initial bracket width

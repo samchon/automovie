@@ -40,11 +40,13 @@ export namespace AutoMovieEngineHingedArmSwivel {
   export const GOLDEN: number = (Math.sqrt(5) - 1) / 2;
 
   /**
-   * Golden-section passes refining the swivel inside the two-step bracket
-   * around each local minimum of the sweep: the fewest that shrink the bracket,
-   * `2 STEP`, by `GOLDEN` a pass to within the joint's tolerance
-   * (`AutoMovieEngineRomTolerance`), since a swivel turns the chain root's
-   * joint by itself and a solver need resolve a joint's angle no finer.
+   * Golden-section passes whose bracket width the swivel's refinement reaches
+   * inside the two-step bracket around each local minimum of the sweep: the
+   * fewest that shrink the bracket, `2 STEP`, by `GOLDEN` a pass to within the
+   * joint's tolerance (`AutoMovieEngineRomTolerance`), since a swivel turns the
+   * chain root's joint by itself and a solver need resolve a joint's angle no
+   * finer. The refinement is Brent's method (Brent 1973), which reaches that
+   * width in fewer probes where the score is smooth in the swivel.
    */
   export const REFINEMENTS: number = Math.ceil(
     Math.log(AutoMovieEngineRomTolerance / (2 * STEP)) / Math.log(GOLDEN),

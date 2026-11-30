@@ -1,14 +1,15 @@
 import type { IAutoMovieSwivelNear } from "@automovie/interface";
 
 import { AutoMovieEngineHingedArmSwivel } from "../AutoMovieEngineHingedArmSwivel";
+import type { hingedSwivelBounded } from "./hingedSwivelBounded";
 import { refineHingedSwivel } from "./refineHingedSwivel";
 
 /*
  * The swivel of a hinged chain continued from the seed of a nearby fit
  * (`IAutoMovieSwivelNear`), on the seed's branch: a closed-form candidate
  * inside the start's bracket when one answers, else the start refined within
- * one step either way by the golden-section search to the seed's tolerance. The
- * start is the seed, or where the caller knows the swivels at which its
+ * one step either way by Brent's method (`refineHingedSwivel`) to the seed's
+ * tolerance. The start is the seed, or where the caller knows the swivels at which its
  * requested term can be met as intervals in closed form, the swivel the caller
  * continues the seed's admissible interval to (the seed itself while the
  * interval holds it): a target that moved that interval past the seed is
@@ -34,7 +35,7 @@ import { refineHingedSwivel } from "./refineHingedSwivel";
  * caller has them, and the acceptance of a candidate.
  * Returns: The chosen candidate.
  */
-export function hingedSwivelNear<T extends { overshoot: number }>(
+export function hingedSwivelNear<T extends hingedSwivelBounded.IScore>(
   props: IHingedSwivelNearProps<T>,
 ): T {
   const near: IAutoMovieSwivelNear = props.near;
@@ -87,7 +88,7 @@ export function hingedSwivelNear<T extends { overshoot: number }>(
  */
 const STEP: number = AutoMovieEngineHingedArmSwivel.STEP;
 
-interface IHingedSwivelNearProps<T extends { overshoot: number }> {
+interface IHingedSwivelNearProps<T extends hingedSwivelBounded.IScore> {
   /*
    * The seed's branch's scored candidate at a swivel, degrees.
    */

@@ -1,57 +1,51 @@
+import { bracketedMinimum } from "../../math/internal/bracketedMinimum";
 import { AutoMovieEngineHingedArmSwivel } from "../AutoMovieEngineHingedArmSwivel";
+import { hingedSwivelAhead } from "./hingedSwivelAhead";
+import type { hingedSwivelBounded } from "./hingedSwivelBounded";
 
 /*
- * Refine one swivel bracket by the articulation's original golden-section
- * search (Kiefer 1953), preserving the caller's complete candidate ordering. A
- * tie closes onto both probes so mirrored equal probes keep mirrored brackets.
- * The returned candidate is one of the last two actual probes. If both finite
- * probe angles become bit-identical, their next tie collapses both ends to that
- * number and every later probe is identical. Return their original final
- * comparison instead of repeating guaranteed-identical work.
+ * Refine one swivel bracket, a step either way of `angle`, by Brent's method
+ * for a bracketed one-dimensional extremum (Brent 1973, "Algorithms for
+ * Minimization without Derivatives", chapter 5, `localmin`;
+ * `bracketedMinimum.ordered`), under the caller's complete candidate order.
+ *
+ * Brent keeps the bracket by the order's comparisons, so on a swivel score
+ * that is unimodal in the bracket it holds the same least candidate golden
+ * section does, and its parabolic proposals, fitted through each candidate's
+ * exact deviation where it is legal and its overshoot past every deviation
+ * where it is not, reach it in fewer probes where the score is smooth; where
+ * it is not, Brent takes golden steps. It stops when the bracket is no wider
+ * than golden section's after `passes` passes, `2 STEP GOLDEN^passes`, so the
+ * answer lies as near the least candidate as golden section's did. The
+ * returned candidate is one of the probes.
  * Parameter probe: Actual scorer at a swivel angle, degrees.
  * Parameter better: Whether the first candidate is strictly ahead of the second.
  * Parameter angle: Centre of the two-step bracket, degrees.
- * Parameter passes: Original refinement count, including a near fit's
- * tolerance-derived count.
- * Returns: The strictly better final probe, or the first on a complete tie.
+ * Parameter passes: The golden-section passes whose bracket width the search
+ * reaches, including a near fit's tolerance-derived count.
+ * Returns: The best candidate probed.
  */
-export function refineHingedSwivel<T>(
+export function refineHingedSwivel<T extends hingedSwivelBounded.IScore>(
   probe: (angle: number) => T,
   better: (a: T, b: T) => boolean,
   angle: number,
   passes: number,
 ): T {
-  let low: number = angle - STEP;
-  let high: number = angle + STEP;
-  let inner: number = high - GOLDEN * (high - low);
-  let outer: number = low + GOLDEN * (high - low);
-  let atInner: T = probe(inner);
-  let atOuter: T = probe(outer);
-  for (let pass: number = 0; pass < passes; ++pass) {
-    if (Object.is(inner, outer))
-      return better(atOuter, atInner) ? atOuter : atInner;
-    if (better(atInner, atOuter)) {
-      high = outer;
-      outer = inner;
-      atOuter = atInner;
-      inner = high - GOLDEN * (high - low);
-      atInner = probe(inner);
-    } else if (better(atOuter, atInner)) {
-      low = inner;
-      inner = outer;
-      atInner = atOuter;
-      outer = low + GOLDEN * (high - low);
-      atOuter = probe(outer);
-    } else {
-      low = inner;
-      high = outer;
-      inner = high - GOLDEN * (high - low);
-      outer = low + GOLDEN * (high - low);
-      atInner = probe(inner);
-      atOuter = probe(outer);
-    }
-  }
-  return better(atOuter, atInner) ? atOuter : atInner;
+  // Brent's search stops once its bracket is at most four times its
+  // tolerance, so a quarter of golden section's final width keeps it no wider.
+  const width: number = 2 * STEP * GOLDEN ** passes;
+  return bracketedMinimum.ordered<T>({
+    probe,
+    better,
+    value: (candidate: T): number =>
+      hingedSwivelAhead.legal(candidate)
+        ? hingedSwivelAhead.exact(candidate)
+        : ILLEGAL + candidate.overshoot,
+    low: angle - STEP,
+    high: angle + STEP,
+    tolerance: width / 4,
+    limit: LIMIT,
+  });
 }
 
 /*
@@ -60,6 +54,19 @@ export function refineHingedSwivel<T>(
 const STEP: number = AutoMovieEngineHingedArmSwivel.STEP;
 
 /*
- * The original golden-section contraction factor.
+ * The golden-section contraction factor of the passes a caller counts.
  */
 const GOLDEN: number = AutoMovieEngineHingedArmSwivel.GOLDEN;
+
+/*
+ * Where an illegal candidate's proposal value starts: above any deviation, so
+ * a parabola through legal candidates never prefers an illegal one.
+ */
+const ILLEGAL: number = 1e9;
+
+/*
+ * The most probes of one refinement: Brent takes at most about twice golden
+ * section's probes to the same width, and golden section's own count for the
+ * deepest tolerance a near fit asks is far below this.
+ */
+const LIMIT: number = 200;
