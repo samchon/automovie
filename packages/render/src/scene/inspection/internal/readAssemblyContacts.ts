@@ -114,7 +114,12 @@ function touching(
   const found: Set<string> = new Set();
   for (let i: number = 0; i < boxes.length; ++i)
     for (let j: number = i + 1; j < boxes.length; ++j) {
-      if (!AutoMovieEngineGeometry.subjectBoxesOverlap(boxes[i]!.box, boxes[j]!.box))
+      if (
+        !AutoMovieEngineGeometry.subjectBoxesOverlap(
+          boxes[i]!.box,
+          boxes[j]!.box,
+        )
+      )
         continue;
       const outcome: findCollisionWitness.IOutcome = findCollisionWitness({
         pair: { first: boxes[i]!.id, second: boxes[j]!.id },

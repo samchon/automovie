@@ -151,16 +151,7 @@ export function observeCollisionMotionImplementation(
             : finish.kind === "limit"
               ? finish
               : bisect(
-                  {
-                    id,
-                    a,
-                    b,
-                    at,
-                    exact,
-                    budget,
-                    depth: props.limits.depth,
-                    resolved: props.limits.resolved === true,
-                  },
+                  { id, a, b, at, exact, budget, depth: props.limits.depth },
                   from,
                   to,
                 );
@@ -236,10 +227,9 @@ interface ILayerState {
 }
 
 /*
- * Every kind of work an observation may spend: the limits that count work, not
- * the `resolved` flag.
+ * Every kind of work an observation may spend.
  */
-const LIMIT_KINDS: readonly Exclude<keyof ILimits, "resolved">[] = [
+const LIMIT_KINDS: readonly (keyof ILimits)[] = [
   "placements",
   "depth",
   "comparisons",
@@ -379,12 +369,11 @@ function bisect(pair: IBisectPair, from: number, to: number): IOutcome {
     if (begin === "budget" || end === "budget")
       return { kind: "limit", reason: "motion-placement-limit" };
     if (!needsSplit(pair, begin, end)) continue;
-    if (span.depth >= pair.depth) {
-      // At the film's resolution a span still moving is one no frame shows a
-      // crossing in.
-      if (pair.resolved) continue;
+    // A span still moving at the depth limit is unproven: it is reported as
+    // deferred coverage, never as clear, so the resolution and every interval
+    // it leaves open are stated.
+    if (span.depth >= pair.depth)
       return { kind: "limit", reason: "motion-subdivision-limit" };
-    }
     const middle: number = (span.from + span.to) / 2;
     if (middle <= span.from || middle >= span.to) continue;
     const placed: IInstant | "budget" = pair.at(middle);
@@ -564,7 +553,6 @@ interface IBisectPair {
   exact: (state: ILayerState) => ILayerState | "budget" | undefined;
   budget: ILimits;
   depth: number;
-  resolved: boolean;
 }
 
 interface IBisectSpan {

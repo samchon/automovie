@@ -180,10 +180,11 @@ const COLLISION_LIMITS: Record<
 /**
  * Motion work per placed sample. Interactive playback places a few extra
  * instants and defers a crossing it cannot settle. A capture or delivery
- * subdivides each frame interval at most twice, into quarters: a film shows
- * frames, so a crossing that only a finer subdivision would find is one no
- * frame of the film shows, and a thin part (a goal net's twine) no longer
- * holds every nearby pair to a billion steps.
+ * subdivides each frame interval at most twice, into quarters, and reports a
+ * pair still moving past its half-thickness in a quarter as deferred coverage
+ * (`motion-subdivision-limit`), which states that interval unproven without
+ * blocking delivery: a thin part (a goal net's twine) no longer holds every
+ * nearby pair to a billion steps, and no unproven interval reads as clear.
  */
 const MOTION_LIMITS: Record<
   IAutoMovieRenderDrawScene.IPlacedSample["mode"],
@@ -199,18 +200,8 @@ const MOTION_LIMITS: Record<
     surfaceTriangles: 2_000,
     parts: 400,
   },
-  capture: {
-    ...SETTLED,
-    placements: Number.MAX_SAFE_INTEGER,
-    depth: 2,
-    resolved: true,
-  },
-  delivery: {
-    ...SETTLED,
-    placements: Number.MAX_SAFE_INTEGER,
-    depth: 2,
-    resolved: true,
-  },
+  capture: { ...SETTLED, placements: Number.MAX_SAFE_INTEGER, depth: 2 },
+  delivery: { ...SETTLED, placements: Number.MAX_SAFE_INTEGER, depth: 2 },
 };
 
 /**
