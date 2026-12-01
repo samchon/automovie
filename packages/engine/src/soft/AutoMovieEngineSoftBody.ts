@@ -537,7 +537,7 @@ export namespace AutoMovieEngineSoftBody {
           ),
           ...(skin === null
             ? {}
-            : { bones: skinPose(actors, skin.actor, skinBones, index) }),
+            : { bones: skinPose(frame.actors, skin.actor, skinBones, index) }),
         };
       },
     );
@@ -2215,9 +2215,12 @@ export namespace AutoMovieEngineSoftBody {
       state,
     );
     for (const anchor of domain.anchors) {
-      const moved: IAutoMovieVector3 | undefined = poses.findLast(
-        (pose): boolean => pose.anchor === anchor.id,
-      )?.position;
+      const moved: IAutoMovieVector3 | undefined = poses
+        .filter(
+          (pose: IAutoMovieSoftAnchorPose): boolean =>
+            pose.anchor === anchor.id,
+        )
+        .at(-1)?.position;
       const target: IAutoMovieVector3 = moved ??
         anchor.position ?? {
           x: domain.rest[anchor.particle * 3],

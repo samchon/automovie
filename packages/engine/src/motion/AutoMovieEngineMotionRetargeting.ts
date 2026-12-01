@@ -529,7 +529,7 @@ function resolvableWindow(
 ): boolean {
   return [chain.effector, chain.upper, chain.lower].every(
     (bone: AutoMovieHumanoidBone): boolean =>
-      topology.reached[AutoMovieEngineBoneIndex[bone]] === true,
+      topology.reachableBones.includes(bone),
   );
 }
 
@@ -714,10 +714,11 @@ function validateSkeleton(
 ): boolean {
   const previousFindings: number = collector.items.length;
   const path: string = `$input.${label}`;
+  const names: readonly (AutoMovieHumanoidBone | null)[] = skeleton.bones.map(
+    (bone: IAutoMovieBone): IAutoMovieBone["bone"] => bone.bone,
+  );
   function placeOf(name: AutoMovieHumanoidBone): number {
-    return skeleton.bones.findLastIndex(
-      (bone: IAutoMovieBone): boolean => bone.bone === name,
-    );
+    return names.lastIndexOf(name);
   }
 
   skeleton.bones.forEach((bone: IAutoMovieBone, i: number): void => {

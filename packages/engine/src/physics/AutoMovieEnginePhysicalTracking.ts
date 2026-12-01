@@ -172,10 +172,14 @@ export namespace AutoMovieEnginePhysicalTracking {
           2 *
           Math.atan2(Math.hypot(delta.x, delta.y, delta.z), Math.abs(delta.w));
         const saturated: IAutoMoviePhysicalSimulationInput.IDiagnostic["saturated"] =
-          forecasts.findLast(
-            (entry: IAutoMoviePhysicalSimulationInput.IDiagnostic): boolean =>
-              entry.body === body.id && entry.joint === joint.id,
-          )?.saturated ?? [];
+          forecasts
+            .filter(
+              (
+                entry: IAutoMoviePhysicalSimulationInput.IDiagnostic,
+              ): boolean =>
+                entry.body === body.id && entry.joint === joint.id,
+            )
+            .at(-1)?.saturated ?? [];
         result.push({
           seconds,
           body: body.id,

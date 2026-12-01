@@ -1,4 +1,7 @@
-import type { IAutoMovieContactReceipt } from "@automovie/interface";
+import type {
+  IAutoMovieContactReceipt,
+  IAutoMoviePhysicalHandoff,
+} from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { IAutoMovieEnginePhysicalSimulationCheckpointCapture } from "../IAutoMovieEnginePhysicalSimulationCheckpointCapture";
@@ -69,12 +72,23 @@ export function capturePhysicalSimulationCheckpoint(
       (_: string, body: number): boolean => bound.released[body] === true,
     ),
     contactReleased: [...bound.contactReleased],
-    balanceTargets: structuredClone(byBody(bound.ids, bound.planned)),
-    supportTargets: structuredClone(byBody(bound.ids, bound.supportPlanned)),
-    contactTargets: structuredClone(byBody(bound.ids, bound.contactTargets)),
-    handoffs: structuredClone(byBody(bound.ids, bound.handoffs)),
+    balanceTargets: structuredClone(byName(bound.ids, bound.planned)),
+    supportTargets: structuredClone(byName(bound.ids, bound.supportPlanned)),
+    contactTargets: structuredClone(byName(bound.ids, bound.contactTargets)),
+    handoffs: structuredClone(
+      byName(
+        bound.ids,
+        bound.handoffs.map(
+          (
+            transitions,
+            body,
+          ): Record<string, IAutoMoviePhysicalHandoff> | undefined =>
+            transitions && byName(bound.bones[body]!, transitions),
+        ),
+      ),
+    ),
     ownershipCount: cache.ownership.length,
-    settled: structuredClone(byBody(bound.ids, bound.settled)),
+    settled: structuredClone(byName(bound.ids, bound.settled)),
     still: bound.ids.flatMap((id: string, body: number): [string, number][] =>
       bound.still[body]! > 0 ? [[id, bound.still[body]!]] : [],
     ),
@@ -83,9 +97,9 @@ export function capturePhysicalSimulationCheckpoint(
 }
 
 /*
- * The values that are present, as the checkpoint's record by body id.
+ * The values that are present, as the checkpoint's record by body id or bone.
  */
-function byBody<Value>(
+function byName<Value>(
   ids: readonly string[],
   values: readonly (Value | undefined)[],
 ): Record<string, Value> {

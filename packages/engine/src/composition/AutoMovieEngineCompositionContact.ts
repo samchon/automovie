@@ -440,12 +440,14 @@ export namespace AutoMovieEngineCompositionContact {
      */
     function dynamic(body: string, bone: string, seconds: number): boolean {
       return (
-        props.ownership?.findLast(
-          (event: IAutoMoviePhysicalOwnershipEvent): boolean =>
-            event.body === body &&
-            event.bone === bone &&
-            event.seconds <= seconds + 1e-9,
-        )?.kind === "dynamic"
+        props.ownership
+          ?.filter(
+            (event: IAutoMoviePhysicalOwnershipEvent): boolean =>
+              event.body === body &&
+              event.bone === bone &&
+              event.seconds <= seconds + 1e-9,
+          )
+          .at(-1)?.kind === "dynamic"
       );
     }
   }
@@ -508,9 +510,12 @@ export namespace AutoMovieEngineCompositionContact {
 
     const marks: IAutoMovieMark[] = [];
     for (const body of bodies) {
-      const wrench: IAutoMoviePhysicalSupportWrench = past.findLast(
-        (candidate): boolean => candidate.body === body,
-      )!;
+      const wrench: IAutoMoviePhysicalSupportWrench = past
+        .filter(
+          (candidate: IAutoMoviePhysicalSupportWrench): boolean =>
+            candidate.body === body,
+        )
+        .at(-1)!;
       if (props.seconds - wrench.seconds >= props.interval) continue;
       const allocated: IAutoMovieVector3 = wrench.allocated.force;
       const tip: IAutoMovieVector3 = {

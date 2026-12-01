@@ -247,8 +247,7 @@ function physicalShapeGjk(
 
   // The query owns its simplex and the reduction state on it; Jolt keeps
   // its simplex in fixed arrays the same way (`mY`).
-  const simplex: ISimplex = distanceSimplex;
-  simplex.count = 0;
+  const simplex: ISimplex = createSimplex();
   append(simplex, vx, vy, vz, undefined);
   let squared: number = vx * vx + vy * vy + vz * vz;
   for (;;) {
@@ -279,8 +278,6 @@ function physicalShapeGjk(
     squared = after;
   }
 }
-
-
 
 /*
  * A rotated offset added to its centre.

@@ -2,7 +2,7 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 
-function solveXpbdSupportComplementarityImplementation(
+export function solveXpbdSupportComplementarityImplementation(
   input: AutoMovieEngineXpbdSupportRows.IComplementarityInput,
 ): number[] | null {
   const { k, u, set }: AutoMovieEngineXpbdSupportRows.IComplementarityInput =

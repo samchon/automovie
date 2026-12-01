@@ -15,7 +15,7 @@ export namespace readXpbdArticulationSupportRows {
     torsion: boolean = false,
   ): AutoMovieEngineXpbdArticulation.ISet {
     function stateOf(body: AutoMovieEngineXpbdBody): number | undefined {
-      const at: number = tree.states.findLastIndex(
+      const at: number = tree.states.findIndex(
         (state: AutoMovieEngineXpbdArticulation.IState): boolean =>
           state.body.dynamic && state.body === body,
       );

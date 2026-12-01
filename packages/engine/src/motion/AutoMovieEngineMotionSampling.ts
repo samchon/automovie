@@ -1491,9 +1491,9 @@ function lastJoint(
   pose: IAutoMoviePose,
   bone: AutoMovieHumanoidBone,
 ): IAutoMovieJointPose | undefined {
-  return pose.joints.findLast(
-    (joint: IAutoMovieJointPose): boolean => joint.bone === bone,
-  );
+  return pose.joints
+    .filter((joint: IAutoMovieJointPose): boolean => joint.bone === bone)
+    .at(-1);
 }
 
 /*

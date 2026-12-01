@@ -3,7 +3,7 @@ import { solveXpbdSupportLevels } from "./solveXpbdSupportLevels";
 import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 
-function solveXpbdSupportCascadeImplementation(
+export function solveXpbdSupportCascadeImplementation(
   input: AutoMovieEngineXpbdSupportRows.IInput,
 ): number[] | null {
   return cascade(input, false) ?? cascade(input, true);

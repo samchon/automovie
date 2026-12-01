@@ -26,7 +26,7 @@ export namespace physicalBalanceStance {
   export const TIP: number = 0.5;
 }
 
-function physicalBalanceStanceImplementation(
+export function physicalBalanceStanceImplementation(
   input: AutoMovieEnginePhysicalBalance.IStanceInput,
 ): AutoMovieEnginePhysicalBalance.IStance {
   const { state, sense } = input;

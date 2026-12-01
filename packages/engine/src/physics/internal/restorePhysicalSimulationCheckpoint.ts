@@ -58,9 +58,9 @@ export function restorePhysicalSimulationCheckpoint(
       control.contactCount,
     )) {
       const episode: (typeof control.episodes)[number] | undefined =
-        control.episodes.findLast(
-          (open): boolean => open.receipt.id === receipt.id,
-        );
+        control.episodes
+          .filter((open): boolean => open.receipt.id === receipt.id)
+          .at(-1);
       cache.contacts.push(
         episode
           ? {

@@ -351,7 +351,7 @@ export namespace AutoMovieEngineMotionClip {
   export function sequenceMotion(
     id: string,
     parts: IAutoMovieMotion[],
-    loop?: boolean,
+    loop: boolean = false,
   ): IAutoMovieMotion {
     if (parts.length === 0) throw new Error("sequence parts must not be empty");
 
@@ -833,7 +833,10 @@ export namespace AutoMovieEngineMotionClip {
     push: IAutoMovieRecoilPush,
     chain: AutoMovieHumanoidBone[],
     duration: number,
-    peak?: number,
+    // The default peak scales down for a quick flinch: a fixed 0.16 s would
+    // reject every legitimate sub-0.16 s duration outright (peak >= duration),
+    // while durations >= 0.4 s keep the exact 0.16 s snap.
+    peak: number = Math.min(0.16, duration * 0.4),
   ): IAutoMovieMotion {
     if (duration <= 0) throw new Error("react duration must be positive");
     if (peak <= 0) throw new Error("react peak must be positive");

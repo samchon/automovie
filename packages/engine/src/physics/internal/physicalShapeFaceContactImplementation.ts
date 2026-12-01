@@ -463,7 +463,7 @@ function roundPrism(
     64 * Number.EPSILON * Math.max(1, Math.abs(bottom), Math.abs(top));
   function intersects(
     height: number,
-  ): ReturnType<typeof physicalShapeGjkWitnessPhysics> {
+  ): AutoMovieEnginePhysics.IPhysicalShapeGjkWitnessResult {
     return AutoMovieEnginePhysics.physicalShapeGjkWitness(
       support,
       (direction: IAutoMovieVector3): IAutoMovieVector3 => {

@@ -304,7 +304,7 @@ function solve(
   if (top.body.dynamic) bodyNode(top.body, -1);
   order.forEach((v: solveXpbdJointTree.IVisit, j: number): void => {
     const r: solveXpbdJointTree.IJointRows = rows[j]!;
-    const found: number = nodes.findLastIndex(
+    const found: number = nodes.findIndex(
       (node: INode): boolean => node.body === v.parent,
     );
     const up: number | undefined = found < 0 ? undefined : found;

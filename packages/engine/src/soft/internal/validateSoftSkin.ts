@@ -1,6 +1,5 @@
 import {
   AutoMovieHumanoidBone,
-  IAutoMovieSoftAnchor,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftSkin,
   IAutoMovieSoftTethers,

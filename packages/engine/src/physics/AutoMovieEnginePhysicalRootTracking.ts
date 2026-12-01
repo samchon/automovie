@@ -208,7 +208,7 @@ export namespace AutoMovieEnginePhysicalRootTracking {
     /** Admitted provider and controller. */ body: IAutoMoviePhysicalSimulationInput.IBody;
     /** Transient native maps and prediction destination. */ bound: Pick<
       IAutoMovieEnginePhysicalBinding,
-      "segments" | "order" | "supportWrenches"
+      "ids" | "bones" | "segments" | "joints" | "order" | "supportWrenches"
     >;
     /** Native root wrapper. */ base: AutoMovieEngineXpbdBody;
     /** Whether the root is currently dynamically owned. */ rootDynamic: boolean;

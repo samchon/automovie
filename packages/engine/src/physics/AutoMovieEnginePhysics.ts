@@ -73,7 +73,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { readRotatedVector } from "../math/internal/readRotatedVector";
+
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalJointChart } from "./AutoMovieEnginePhysicalJointChart";
 import type { AutoMovieEnginePhysicsContactTypes } from "./AutoMovieEnginePhysicsContactTypes";
@@ -89,6 +89,10 @@ import {
 } from "./IAutoMovieEnginePhysicalBinding";
 import type { IPhysicalContactTargetSeed } from "./internal/IPhysicalContactTargetSeed";
 import { hasPhysicalHandoff } from "./internal/hasPhysicalHandoff";
+import {
+  tagPhysicalMotionAnchor,
+  type TaggedPhysicalMotionAnchor,
+} from "./internal/measurePhysicalMotionConstraint";
 import { physicalShapeBoundsImplementation } from "./internal/physicalShapeBoundsImplementation";
 import { physicalShapeFaceContactImplementation } from "./internal/physicalShapeFaceContactImplementation";
 import { physicalShapeGjkImplementation } from "./internal/physicalShapeGjkImplementation";
@@ -933,7 +937,10 @@ export namespace AutoMovieEnginePhysics {
               z: local.z + (d.z / length) * radius,
             }
           : local;
-      return readRotatedVector(rotation, widened, placedRecord, centre);
+      return AutoMovieEngineVector3.add(
+        centre,
+        AutoMovieEngineQuaternion.rotateVector(rotation, widened),
+      );
     };
   }
 
@@ -2111,9 +2118,11 @@ export namespace AutoMovieEnginePhysics {
       }
     }
     function parentOf(bone: string): string | undefined {
-      return profile.joints.findLast(
-        (joint: IAutoMoviePhysicalJoint): boolean => joint.child === bone,
-      )?.parent;
+      return profile.joints
+        .filter(
+          (joint: IAutoMoviePhysicalJoint): boolean => joint.child === bone,
+        )
+        .at(-1)?.parent;
     }
     const roots: string[] = bones.filter(
       (bone: string): boolean => parentOf(bone) === undefined,
@@ -3331,10 +3340,12 @@ export namespace AutoMovieEnginePhysics {
     for (const body of input.bodies) {
       const target: IAutoMoviePhysicalSimulationInput.ITarget =
         body.targets[step]!;
-      const coupled: IAutoMoviePoses | undefined = fits?.findLast(
-        (fit: ReturnType<typeof fitPhysicalCoupledTargetGroup>): boolean =>
-          Object.hasOwn(fit.targets, body.id),
-      )?.targets[body.id];
+      const coupled: IAutoMoviePoses | undefined = fits
+        ?.filter(
+          (fit: ReturnType<typeof fitPhysicalCoupledTargetGroup>): boolean =>
+            Object.hasOwn(fit.targets, body.id),
+        )
+        .at(-1)?.targets[body.id];
       if (target.coupledGroup !== undefined && coupled === undefined)
         throw new AutoMovieEnginePhysicalCoupledTargetError({
           step,
@@ -4104,8 +4115,8 @@ export namespace AutoMovieEnginePhysics {
       const frame: IAutoMoviePhysicalSegmentState | undefined =
         states[anchor.bone];
       if (!frame) throw new Error(`Motion audit point missing: ${anchor.bone}`);
-      const source: measurePhysicalMotionConstraint.IAnchor =
-        measurePhysicalMotionConstraint.anchor(anchor);
+      const source: TaggedPhysicalMotionAnchor =
+        tagPhysicalMotionAnchor(anchor);
       if (source.type === "blend") {
         const other: IAutoMoviePhysicalSegmentState | undefined =
           states[source.blend.other];
@@ -4669,9 +4680,11 @@ export namespace AutoMovieEnginePhysics {
     const endpoint: string = input.chain.at(-1)!;
     const joints: IAutoMoviePhysicalJoint[] = input.chain
       .map((bone: string): IAutoMoviePhysicalJoint | undefined =>
-        input.profile.joints.findLast(
-          (joint: IAutoMoviePhysicalJoint): boolean => joint.child === bone,
-        ),
+        input.profile.joints
+          .filter(
+            (joint: IAutoMoviePhysicalJoint): boolean => joint.child === bone,
+          )
+          .at(-1),
       )
       .flatMap(
         (
@@ -4848,7 +4861,7 @@ export namespace AutoMovieEnginePhysics {
       for (const bone of descendants[joints.indexOf(joint)]!)
         if (!owned.includes(bone)) {
           targets[bone] = { ...targets[bone]! };
-          owned.add(bone);
+          owned.push(bone);
         }
       AutoMovieEnginePhysics.setPhysicalTargetJointRotation(
         targets,
@@ -8599,8 +8612,9 @@ export namespace AutoMovieEnginePhysics {
      * external reference. The shape direction is converted from world to bone-local
      * coordinates.
      */
-    const source: physicalPointProjection.IReference =
-      physicalPointProjection.reference(bound.reference);
+    const source: TaggedPhysicalPointReference = tagPhysicalPointReference(
+      bound.reference,
+    );
     const reference: IAutoMovieRigidTransform | undefined =
       source.body === body
         ? poses[source.bone]
@@ -8729,8 +8743,8 @@ export namespace AutoMovieEnginePhysics {
     const at: number = input.bound.ids.indexOf(input.body.id);
     const segments: readonly AutoMovieEngineXpbdBody[] =
       input.bound.segments[at]!;
-    const transitions: Record<string, IAutoMoviePhysicalHandoff> =
-      input.bound.handoffs[at] ?? {};
+    const transitions: (IAutoMoviePhysicalHandoff | undefined)[] =
+      input.bound.handoffs[at] ?? segments.map((): undefined => undefined);
     input.bound.handoffs[at] = transitions;
     const previous: string[] = input.bound.dynamic[at]!;
     const ordered: readonly number[] = input.bound.order[at]!;
@@ -8751,72 +8765,49 @@ export namespace AutoMovieEnginePhysics {
         if (!selected.includes(bones[segment]!)) author(segment);
       return selected;
     }
-    const actual: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
-      Object.fromEntries(
-        segments.map(
-          (
-            rigid: AutoMovieEngineXpbdBody,
-            segment: number,
-          ): [string, IAutoMovieSamplePhysicalTarget.IResult] => [
-            bones[segment]!,
-            {
-              pose: {
-                position: rigid.translation(),
-                rotation: rigid.rotation(),
-              },
-              velocity: rigid.velocityAtPoint(rigid.translation()),
-              angularVelocity: rigid.angvel(),
-            },
-          ],
-        ),
-      );
+    // Every segment's solved state as this pass found it, by segment.
+    const actual: IAutoMovieSamplePhysicalTarget.IResult[] = segments.map(
+      (
+        rigid: AutoMovieEngineXpbdBody,
+      ): IAutoMovieSamplePhysicalTarget.IResult => ({
+        pose: {
+          position: rigid.translation(),
+          rotation: rigid.rotation(),
+        },
+        velocity: rigid.velocityAtPoint(rigid.translation()),
+        angularVelocity: rigid.angvel(),
+      }),
+    );
     const authored: Record<string, IAutoMovieSamplePhysicalTarget.IResult> = {
       ...input.goals,
     };
-    const entering: string[] = [];
-    for (const segment of ordered)
-      if (
-        !selected.includes(bones[segment]!) &&
-        segments[segment]!.isDynamic()
-      ) {
-        if (!entering.includes(bones[segment]!)) entering.push(bones[segment]!);
-        const link: IAutoMovieEnginePhysicalBinding.ILink | undefined =
-          links[carriers[segment]!];
-        if (link && !entering.includes(bones[link.parent]!))
-          entering.push(bones[link.parent]!);
-      }
-    const before: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
-      Object.fromEntries(
-        entering.map(
-          (bone: string): [string, IAutoMovieSamplePhysicalTarget.IResult] => {
-            const goal: IAutoMovieSamplePhysicalTarget.IResult =
-              authored[bone]!;
-            return [
-              bone,
-              {
-                ...goal,
-                pose: {
-                  position: AutoMovieEngineVector3.subtract(
-                    goal.pose.position,
-                    AutoMovieEngineVector3.scale(goal.velocity, dt),
-                  ),
-                  rotation: AutoMovieEngineQuaternion.multiply(
-                    AutoMovieEnginePhysicalRotationVector.exp(
-                      AutoMovieEngineVector3.scale(goal.angularVelocity, -dt),
-                    ),
-                    goal.pose.rotation,
-                  ),
-                },
-              },
-            ];
-          },
-        ),
-      );
+    /*
+     * A bone's authored goal one substep before this tick, which a returning
+     * segment's correction is measured from.
+     */
+    function before(bone: string): IAutoMovieSamplePhysicalTarget.IResult {
+      const goal: IAutoMovieSamplePhysicalTarget.IResult = authored[bone]!;
+      return {
+        ...goal,
+        pose: {
+          position: AutoMovieEngineVector3.subtract(
+            goal.pose.position,
+            AutoMovieEngineVector3.scale(goal.velocity, dt),
+          ),
+          rotation: AutoMovieEngineQuaternion.multiply(
+            AutoMovieEnginePhysicalRotationVector.exp(
+              AutoMovieEngineVector3.scale(goal.angularVelocity, -dt),
+            ),
+            goal.pose.rotation,
+          ),
+        },
+      };
+    }
     for (const segment of ordered) {
       const bone: string = bones[segment]!;
       const rigid: AutoMovieEngineXpbdBody = segments[segment]!;
       if (selected.includes(bone)) {
-        delete transitions[bone];
+        transitions[segment] = undefined;
         if (!rigid.isDynamic()) {
           const velocity: IAutoMovieVector3 = rigid.linvel();
           const angular: IAutoMovieVector3 = rigid.angvel();
@@ -8838,8 +8829,8 @@ export namespace AutoMovieEnginePhysics {
       writable(bone);
       if (rigid.isDynamic()) {
         const drifted: IAutoMovieSamplePhysicalTarget.IResult = relative(
-          actual[bone]!,
-          parent ? actual[parent]! : undefined,
+          actual[segment]!,
+          parent ? actual[links[carriers[segment]!]!.parent]! : undefined,
         );
 
         // The return starts from the solved state post-stabilized onto the
@@ -8849,8 +8840,8 @@ export namespace AutoMovieEnginePhysics {
         const solved: IAutoMovieSamplePhysicalTarget.IResult =
           stabilized.result;
         const intended: IAutoMovieSamplePhysicalTarget.IResult = relative(
-          before[bone]!,
-          parent ? before[parent]! : undefined,
+          before(bone),
+          parent ? before(parent) : undefined,
         );
         const difference: IAutoMovieRigidTransform["rotation"] =
           AutoMovieEngineQuaternion.multiply(
@@ -8886,7 +8877,7 @@ export namespace AutoMovieEnginePhysics {
               ),
             )
           : AutoMovieEngineVector3.subtract(solved.velocity, intended.velocity);
-        transitions[bone] = {
+        transitions[segment] = {
           tick: input.tick - 1,
           duration: input.body.handoffSeconds ?? 0.2,
           position,
@@ -8912,9 +8903,9 @@ export namespace AutoMovieEnginePhysics {
           ...(joint === undefined ? {} : { stabilization: stabilized.angle }),
         });
       }
-      if (transitions[bone]?.completed) delete transitions[bone];
+      if (transitions[segment]?.completed) transitions[segment] = undefined;
       const transition: IAutoMoviePhysicalHandoff | undefined =
-        transitions[bone];
+        transitions[segment];
       if (transition) {
         const fraction: number = Math.min(
           1,

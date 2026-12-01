@@ -200,7 +200,7 @@ function respond(
   }
   const states: number[] = impulses.map(
     (impulse: AutoMovieEngineXpbdWorld.IPointImpulse, i: number): number =>
-      ready[i]!.tree.states.findLastIndex(
+      ready[i]!.tree.states.findIndex(
         (state: AutoMovieEngineXpbdArticulation.IState): boolean =>
           state.body === impulse.body,
       ),

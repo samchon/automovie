@@ -241,7 +241,7 @@ export namespace settlePhysicalBodies {
       bound.still[at] = count;
       fewest[name] = Math.min(fewest[name] ?? count, count);
     }
-    for (const [at, body] of input.bodies.entries()) {
+    for (const at of input.bodies.keys()) {
       const name: number | undefined = island[at];
       if (
         name === undefined ||

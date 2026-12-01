@@ -197,12 +197,11 @@ export class AutoMovieEnginePhysicalSimulation {
   }
 
   /**
-   * Inspect run-owned transitions without allocating a key array on each native
-   * tick.
+   * Inspect run-owned transitions by segment.
    */
   public static hasHandoff(
     transitions:
-      | Readonly<Record<string, IAutoMoviePhysicalHandoff>>
+      | readonly (IAutoMoviePhysicalHandoff | undefined)[]
       | undefined,
   ): boolean {
     return hasPhysicalHandoff(transitions);
@@ -641,10 +640,13 @@ export class AutoMovieEnginePhysicalSimulation {
       const resumed: IAutoMoviePhysicalControllerCheckpoint | undefined =
         previous?.cache.controllerCheckpoints[start];
       if (start > 0)
-        for (const [id, state] of Object.entries(
-          resumed!.handoffs ?? {},
-        ))
-          bound.handoffs[bound.ids.indexOf(id)] = structuredClone(state);
+        for (const [id, state] of Object.entries(resumed!.handoffs ?? {})) {
+          const body: number = bound.ids.indexOf(id);
+          bound.handoffs[body] = bound.bones[body]!.map(
+            (bone: string): IAutoMoviePhysicalHandoff | undefined =>
+              structuredClone(state[bone]),
+          );
+        }
       if (start > 0)
         for (const id of resumed!.released ?? [])
           bound.released[bound.ids.indexOf(id)] = true;

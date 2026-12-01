@@ -9,7 +9,7 @@ import { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalanc
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
-function physicalBalanceSettleImplementation(
+export function physicalBalanceSettleImplementation(
   input: AutoMovieEnginePhysicalBalance.ISettleInput,
 ): AutoMovieEnginePhysicalBalance.ISettleResult {
   const { sense } = input;

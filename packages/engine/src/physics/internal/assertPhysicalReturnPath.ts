@@ -16,6 +16,7 @@ import type {
 } from "../IAutoMovieEnginePhysicalBinding";
 import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
 
 /*
  * Reject an obstructed C1 return before advancing native bodies. This checks
@@ -32,8 +33,9 @@ export function assertPhysicalReturnPath(
 ): void {
   if (
     !bound.handoffs.some(
-      (state: Record<string, unknown> | undefined): boolean =>
-        state !== undefined && Object.keys(state).length > 0,
+      (
+        state: readonly (IAutoMoviePhysicalHandoff | undefined)[] | undefined,
+      ): boolean => hasPhysicalHandoff(state),
     )
   )
     return;
@@ -94,11 +96,13 @@ export function assertPhysicalReturnPath(
         ),
     );
   for (const [at, body] of input.bodies.entries()) {
-    const transitions: Record<string, IAutoMoviePhysicalHandoff> =
-      bound.handoffs[at] ?? {};
-    if (!Object.keys(transitions).length) continue;
-    for (const [index, joint] of body.profile.joints.entries())
-      if (transitions[joint.child] || transitions[joint.parent]) {
+    const transitions: readonly (IAutoMoviePhysicalHandoff | undefined)[] =
+      bound.handoffs[at] ?? [];
+    if (!hasPhysicalHandoff(transitions)) continue;
+    for (const [index, joint] of body.profile.joints.entries()) {
+      const link: IAutoMovieEnginePhysicalBinding.ILink =
+        bound.links[at]![index]!;
+      if (transitions[link.child] || transitions[link.parent]) {
         if (
           phase === "before" &&
           (bound.joints[at]![index]!.parent.isDynamic() ||
@@ -106,7 +110,7 @@ export function assertPhysicalReturnPath(
         )
           continue;
         const transition: IAutoMoviePhysicalHandoff | undefined =
-          transitions[joint.child] ?? transitions[joint.parent];
+          transitions[link.child] ?? transitions[link.parent];
         if (!transition) continue;
         const fraction: number = Math.min(
           1,
@@ -138,7 +142,7 @@ export function assertPhysicalReturnPath(
         // h00 decreases on [0,1]; the remaining maximum of h10 is 4/27 until
         // s=1/3, then h10(s). Their triangle bound never increases and preserves
         // the measured native entry displacement and velocity without a snap.
-        const inherited: number = transitions[joint.child]
+        const inherited: number = transitions[link.child]
           ? AutoMovieEngineVector3.length(transition.position) * fade +
             AutoMovieEngineVector3.length(transition.velocity) *
               transition.duration *
@@ -169,7 +173,7 @@ export function assertPhysicalReturnPath(
         if (
           error >
           body.handoffLimits!.maximumJointViolation *
-            (transitions[joint.child] ? fade : 1) +
+            (transitions[link.child] ? fade : 1) +
             // 64 ulps of the composed rotations' float64 rounding.
             64 * Number.EPSILON
         )
@@ -177,10 +181,15 @@ export function assertPhysicalReturnPath(
             `Physical return violates joint limit envelope: ${body.id}/${joint.id} at ${seconds}: ${error} rad`,
           );
       }
+    }
     if (phase === "after") continue;
     for (const source of shapes)
-      if (source.body === body.id && transitions[source.bone]) {
-        const transition: IAutoMoviePhysicalHandoff = transitions[source.bone]!;
+      if (
+        source.body === body.id &&
+        transitions[bound.bones[at]!.indexOf(source.bone)]
+      ) {
+        const transition: IAutoMoviePhysicalHandoff =
+          transitions[bound.bones[at]!.indexOf(source.bone)]!;
         const fraction: number = Math.min(
           1,
           Math.max(

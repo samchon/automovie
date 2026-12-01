@@ -320,10 +320,12 @@ export function importedNodeClipToMotion(
               AutoMovieEngineQuaternion.multiply(
                 rests[index]!,
                 AutoMovieEngineKinematics.jointToQuaternion(
-                  pose.joints.findLast(
-                    (joint: IAutoMovieJointPose): boolean =>
-                      joint.bone === entry.bone,
-                  )!,
+                  pose.joints
+                    .filter(
+                      (joint: IAutoMovieJointPose): boolean =>
+                        joint.bone === entry.bone,
+                    )
+                    .at(-1)!,
                   axes(entry.bone),
                   frame(entry.bone),
                 ),

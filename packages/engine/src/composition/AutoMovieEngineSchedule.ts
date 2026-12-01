@@ -174,7 +174,11 @@ export namespace AutoMovieEngineSchedule {
     for (const [at, action] of actions.entries()) {
       const previous: IAutoMovieScheduleEntry | undefined = actions
         .slice(0, at)
-        .findLast((earlier): boolean => earlier.subject === action.subject);
+        .filter(
+          (earlier: IAutoMovieScheduleEntry): boolean =>
+            earlier.subject === action.subject,
+        )
+        .at(-1);
       if (previous !== undefined && action.start - previous.end <= gap)
         combined++;
     }

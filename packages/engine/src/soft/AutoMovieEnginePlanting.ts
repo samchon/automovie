@@ -26,9 +26,6 @@ import {
   type IAutoMovieViolationCollector,
   type IAutoMovieFluidDomain,
   type IAutoMovieBuiltSpace,
-  type IAutoMovieBuiltElement,
-  type IAutoMovieBuiltBoundary,
-  type IAutoMovieBuiltSurface,
   type IAutoMoviePlantingInstallation,
   type IAutoMoviePlantingSupport,
   type IAutoMoviePlantingIrrigation,
@@ -1104,9 +1101,12 @@ export namespace AutoMovieEnginePlanting {
             installation.environment,
           );
 
-        const space: IAutoMovieBuiltSpace | undefined = environment.spaces.findLast(
-          (candidate): boolean => candidate.id === installation.space,
-        );
+        const space: IAutoMovieBuiltSpace | undefined = environment.spaces
+          .filter(
+            (candidate: IAutoMovieBuiltSpace): boolean =>
+              candidate.id === installation.space,
+          )
+          .at(-1);
         if (space === undefined)
           out.push(
             "type",
@@ -1192,9 +1192,12 @@ export namespace AutoMovieEnginePlanting {
             submerged,
           );
         const water: IAutoMovieFluidDomain | undefined =
-          submerged === null ? undefined : props.fluidDomains?.findLast(
-                (domain): boolean => domain.id === submerged,
-              );
+          submerged === null ? undefined : props.fluidDomains
+                ?.filter(
+                  (domain: IAutoMovieFluidDomain): boolean =>
+                    domain.id === submerged,
+                )
+                .at(-1);
         if (submerged !== null && water === undefined)
           out.push(
             "type",
@@ -1217,9 +1220,12 @@ export namespace AutoMovieEnginePlanting {
             installation.cluster,
           );
 
-        const cluster: IAutoMoviePlantingCluster | undefined = clusters.findLast(
-          (candidate): boolean => candidate.id === installation.cluster,
-        );
+        const cluster: IAutoMoviePlantingCluster | undefined = clusters
+          .filter(
+            (candidate: IAutoMoviePlantingCluster): boolean =>
+              candidate.id === installation.cluster,
+          )
+          .at(-1);
         if (cluster === undefined) {
           out.push(
             "type",
@@ -1237,9 +1243,12 @@ export namespace AutoMovieEnginePlanting {
         // exactly the collision this binding exists to catch, and testing one point
         // per member would report it clean. The recipe is derived once and its
         // corner box is carried through each member's own transform.
-        const recipe: IAutoMoviePlantingDomain | undefined = domains.findLast(
-          (candidate): boolean => candidate.id === cluster.domain,
-        );
+        const recipe: IAutoMoviePlantingDomain | undefined = domains
+          .filter(
+            (candidate: IAutoMoviePlantingDomain): boolean =>
+              candidate.id === cluster.domain,
+          )
+          .at(-1);
         const canopy: IAutoMovieSoftBounds | null =
           recipe !== undefined &&
           validatePlantingDomain({ domain: recipe }).success === true
@@ -1299,18 +1308,6 @@ export namespace AutoMovieEnginePlanting {
 
     return out.toValidation();
   }
-}
-
-/*
- * The uniform-grid key one ground position falls in.
- *
- * The neighbourhood walk offsets the two integer indices rather than the two
- * coordinates: `floor((x + side)/side)` and `floor(x/side) + 1` are the same
- * rational number and not always the same double, and a neighbourhood that
- * misses a cell is a spacing rule that silently stops holding.
- */
-function cell(side: number, x: number, z: number): [number, number] {
-  return [Math.floor(x / side), Math.floor(z / side)];
 }
 
 /*

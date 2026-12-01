@@ -66,11 +66,8 @@ export function checkpointPhysicalSimulation(
       break;
     }
   }
-  return Math.max(
-    0,
-    previous.cache.checkpoints.findLastIndex(
-      (bytes: Uint8Array | undefined, step: number): boolean =>
-        bytes !== undefined && step < first,
-    ),
-  );
+  // The last step before the edit a checkpoint was kept at.
+  let kept: number = Math.min(first, previous.cache.checkpoints.length) - 1;
+  while (kept > 0 && previous.cache.checkpoints[kept] === undefined) kept--;
+  return Math.max(0, kept);
 }

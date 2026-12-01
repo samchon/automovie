@@ -10,7 +10,6 @@ import {
   type IAutoMovieSoftNamedState,
   type IAutoMovieViolationCollector,
   type IAutoMovieBuiltSpace,
-  type IAutoMovieBuiltElement,
   type IAutoMovieSoftBodyDomain,
 } from "@automovie/interface";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
@@ -233,9 +232,12 @@ export namespace AutoMovieEngineSoftFurnishing {
             furnishing.environment,
           );
 
-        const space: IAutoMovieBuiltSpace | undefined = environment.spaces.findLast(
-          (candidate): boolean => candidate.id === furnishing.space,
-        );
+        const space: IAutoMovieBuiltSpace | undefined = environment.spaces
+          .filter(
+            (candidate: IAutoMovieBuiltSpace): boolean =>
+              candidate.id === furnishing.space,
+          )
+          .at(-1);
         if (space === undefined)
           out.push(
             "type",
@@ -262,9 +264,12 @@ export namespace AutoMovieEngineSoftFurnishing {
 
         });
 
-        const domain: IAutoMovieSoftBodyDomain | undefined = domains.findLast(
-          (candidate): boolean => candidate.id === furnishing.domain,
-        );
+        const domain: IAutoMovieSoftBodyDomain | undefined = domains
+          .filter(
+            (candidate: IAutoMovieSoftBodyDomain): boolean =>
+              candidate.id === furnishing.domain,
+          )
+          .at(-1);
         if (domain === undefined) {
           out.push(
             "type",

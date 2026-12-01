@@ -291,7 +291,7 @@ export namespace solveXpbdArticulationTask {
     stance: readonly AutoMovieEngineXpbdBody[],
   ): IActuator[] {
     function into(state: number): number {
-      return tree.edges.findLastIndex(
+      return tree.edges.findIndex(
         (edge: AutoMovieEngineXpbdArticulation.IEdge): boolean =>
           edge.child === state,
       );

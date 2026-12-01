@@ -1,5 +1,4 @@
 import type {
-  AutoMovieClinicalAxis,
   IAutoMovieJointPose,
   IAutoMovieRestFrame,
 } from "@automovie/interface";

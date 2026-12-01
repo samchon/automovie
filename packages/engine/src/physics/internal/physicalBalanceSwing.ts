@@ -11,7 +11,7 @@ import { AutoMovieEnginePhysicalStanceSwing } from "../AutoMovieEnginePhysicalSt
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { physicalSegmentIndex } from "./physicalSegmentIndex";
 
-function physicalBalanceSwingImplementation(
+export function physicalBalanceSwingImplementation(
   input: AutoMovieEnginePhysicalBalance.ISwingInput,
 ): AutoMovieEnginePhysicalBalance.ISwingResult {
   const { sense } = input;

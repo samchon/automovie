@@ -85,9 +85,9 @@ export interface IAutoMovieEnginePhysicalBinding {
 
   /**
    * Each body's serialized relative pose/velocity corrections during return
-   * to authored motion.
+   * to authored motion, by segment.
    */
-  handoffs: (Record<string, IAutoMoviePhysicalHandoff> | undefined)[];
+  handoffs: ((IAutoMoviePhysicalHandoff | undefined)[] | undefined)[];
 
   /** Actual ownership transitions, shared with the replay cache. */
   ownership: IAutoMoviePhysicalOwnershipEvent[];

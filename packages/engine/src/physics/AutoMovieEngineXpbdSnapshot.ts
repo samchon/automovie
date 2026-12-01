@@ -275,7 +275,7 @@ export namespace AutoMovieEngineXpbdSnapshot {
       world.adoptJoint(joint);
     }
     function colliderOf(handle: number): AutoMovieEngineXpbdCollider {
-      return world.colliders.findLast(
+      return world.colliders.find(
         (collider: AutoMovieEngineXpbdCollider): boolean =>
           collider.handle === handle,
       )!;

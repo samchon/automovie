@@ -12,7 +12,8 @@ import {
   AutoMovieEnginePhysicalGeometry,
 } from "./AutoMovieEnginePhysicalGeometry";
 import {
-  measurePhysicalMotionConstraint,
+  tagPhysicalMotionAnchor,
+  type TaggedPhysicalMotionAnchor,
 } from "./internal/measurePhysicalMotionConstraint";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
@@ -340,8 +341,8 @@ export namespace AutoMovieEngineMotionAudit {
               ? [constraint.from, constraint.to]
               : [constraint.from, constraint.pivot, constraint.to];
         for (const input of anchors) {
-          const anchor: measurePhysicalMotionConstraint.IAnchor =
-            measurePhysicalMotionConstraint.anchor(input);
+          const anchor: TaggedPhysicalMotionAnchor =
+            tagPhysicalMotionAnchor(input);
           if (!bones.includes(anchor.bone))
             throw new Error("Invalid motion audit point witness");
           if (

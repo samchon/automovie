@@ -14,7 +14,7 @@ import {
 } from "../AutoMovieEnginePhysicalSupportSpanContacts";
 import { physicalAuthoredCapture } from "./physicalAuthoredCapture";
 
-function physicalBalancePlanImplementation(
+export function physicalBalancePlanImplementation(
   input: AutoMovieEnginePhysicalBalance.IPlanInput,
 ): AutoMovieEnginePhysicalBalance.IPlanResult {
   const { sense, stance } = input;
