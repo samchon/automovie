@@ -523,6 +523,10 @@ export namespace AutoMovieHumanF1Placing {
     },
     breastRoot: { frame: "breast", local: [-30.000000000000014, 0, 0] },
     breastTip: { frame: "breast", local: [7.995185221288199, 0, 0] },
+    fissureRoot: { frame: "eye", local: [5, -3.2, -1.4] },
+    fissureTip: { frame: "eye", local: [35, -3.2, -1.4] },
+    globeRoot: { frame: "eye", local: [-3, 0, 0] },
+    globeTip: { frame: "eye", local: [14.4, 0, 0] },
     nostrilRoot: {
       frame: "nose",
       local: [6.690624149534474, 1.872417819202348, 7.7],
@@ -838,6 +842,8 @@ export namespace AutoMovieHumanF1Placing {
       local: [-0.1775537855637081, 0.9841110980128186, 0],
     },
     "axilla.up": { frame: "thorax", local: [0, 1, 0] },
+    "fissure.up": { frame: "eye", local: [0, 1, 0] },
+    "globe.up": { frame: "eye", local: [0, 1, 0] },
     "nostril.up": {
       frame: "nose",
       local: [0.996815278536125, -0.07974522228289005, 0],
@@ -856,6 +862,8 @@ export namespace AutoMovieHumanF1Placing {
     auricle: ["auricle.0", "auricle.1"],
     nose: ["noseRoot", "noseTip"],
     breast: ["breastRoot", "breastTip"],
+    fissure: ["fissureRoot", "fissureTip"],
+    globe: ["globeRoot", "globeTip"],
     nostril: ["nostrilRoot", "nostrilTip"],
     axilla: ["axilla.0", "axilla.1", "axilla.2", "axilla.3"],
     vault: ["vault.0", "vault.1"],

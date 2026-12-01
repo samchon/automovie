@@ -124,6 +124,15 @@ export namespace IAutoMovieHumanF1 {
     /** `DIGITS` at the pose. */
     digits: IDigit[];
 
+    /** The eye at the pose: the lids' opening, a cutter, and the globe in it. */
+    eye: {
+      /** The palpebral fissure's cutter. */
+      fissure: IAutoMovieHumanConicLoft.IFamily;
+
+      /** The globe. */
+      globe: IAutoMovieHumanConicLoft.IFamily;
+    };
+
     /** The nostril's cutter at the pose, as stored, before `CUTTERS`' `cut`. */
     nostril: IAutoMovieHumanConicLoft.IFamily;
 

@@ -54,6 +54,7 @@ import { AutoMovieHumanF1FingerThumb } from "./f1/AutoMovieHumanF1FingerThumb";
 import { AutoMovieHumanF1Hand } from "./f1/AutoMovieHumanF1Hand";
 import { AutoMovieHumanF1Leg } from "./f1/AutoMovieHumanF1Leg";
 import { AutoMovieHumanF1Nose } from "./f1/AutoMovieHumanF1Nose";
+import { AutoMovieHumanF1Eye } from "./f1/AutoMovieHumanF1Eye";
 import { AutoMovieHumanF1Nostril } from "./f1/AutoMovieHumanF1Nostril";
 import { AutoMovieHumanF1RootControls } from "./f1/AutoMovieHumanF1RootControls";
 import { AutoMovieHumanF1ToeBig } from "./f1/AutoMovieHumanF1ToeBig";
@@ -448,12 +449,17 @@ export namespace AutoMovieHumanF1 {
     const nostril: IAutoMovieHumanConicLoft.IFamily = place(
       AutoMovieHumanF1Nostril,
     );
+    const eye: IAutoMovieHumanF1.IAssembly["eye"] = {
+      fissure: place(AutoMovieHumanF1Eye.FISSURE),
+      globe: place(AutoMovieHumanF1Eye.GLOBE),
+    };
     const assembled: IAutoMovieHumanF1.IAssembly = {
       crotchProfile: CROTCH,
       frames,
       roots: AutoMovieHumanF1RootControls,
       body,
       digits,
+      eye,
       nostril,
       families: [
         ...Object.values(body),
@@ -461,6 +467,8 @@ export namespace AutoMovieHumanF1 {
           (digit: IAutoMovieHumanF1.IDigit): IAutoMovieHumanConicLoft.IFamily =>
             digit.family,
         ),
+        eye.fissure,
+        eye.globe,
         nostril,
       ],
       reference: (name: string): IAutoMovieHumanConicLoft.IFamily => {
@@ -1019,6 +1027,18 @@ export namespace AutoMovieHumanF1 {
    * edge.
    */
   const NOSTRIL_RIM_MM: number = 1.5;
+
+  /**
+   * The eye's blends, mm: the lid margin's edge either side of its curve and
+   * the fornix's, where the lid's wall meets the globe; the columns round each
+   * and the spacing of the cutter's and the globe's layers.
+   */
+  const EYE: { lid: number; fornix: number; count: number; layer: number } = {
+    lid: 0.5,
+    fornix: 0.2,
+    count: 96,
+    layer: 0.5,
+  };
 
   /**
    * Columns round a nostril's blend and rows across it. An edge with a roll is
@@ -2823,6 +2843,45 @@ export namespace AutoMovieHumanF1 {
         tolerance: 1e-12,
         grazing: 0.05,
       };
+    }
+    // Each eye: the lids' opening is cut out of the head, and the globe is merged into the bowl the cut leaves.
+    for (const side of [1, -1] as const) {
+      const [fissure, globe]: IAutoMovieHumanConicLoft.IFamily[] = [
+        placed.eye.fissure,
+        placed.eye.globe,
+      ].map(
+        (
+          family: IAutoMovieHumanConicLoft.IFamily,
+        ): IAutoMovieHumanConicLoft.IFamily =>
+          side > 0 ? family : twin(family),
+      );
+      for (const [kind, part, hostFace, rim] of [
+        ["diff", fissure!, trunk, EYE.lid],
+        ["merge", globe!, fissure!.name, EYE.fornix],
+      ] as const)
+        root = {
+          type: "join",
+          kind,
+          name: "cut." + part.name,
+          host: root,
+          part: leaf(part, Infinity, EYE.layer),
+          seed: {
+            type: "search",
+            partFace: part.name,
+            hostFace,
+            phase: 0,
+            from: 0,
+            to: 1,
+          },
+          parameter: { type: "phase" },
+          partWidth: { type: "chord", value: rim / 1000 },
+          hostWidth: { type: "chord", value: rim / 1000 },
+          continuity: "G2",
+          count: EYE.count,
+          rows: 4,
+          tolerance: 1e-12,
+          grazing: 0.05,
+        };
     }
     const breastFan: [number, number, number] = placed.point("breastFan");
     const fills: IAutoMovieConstructionFill[] = [1, -1].map(

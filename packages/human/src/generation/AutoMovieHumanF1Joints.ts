@@ -240,6 +240,22 @@ export namespace AutoMovieHumanF1Joints {
   export const breastTip: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("breastTip");
 
+  /** Where the palpebral fissure's course starts, inside the globe, under the middle of the opening. */
+  export const fissureRoot: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("fissureRoot");
+
+  /** Where the fissure's course ends, forward along the eye's axis in front of the lids. */
+  export const fissureTip: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("fissureTip");
+
+  /** Where the globe's course starts, 3 mm behind its centre. */
+  export const globeRoot: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("globeRoot");
+
+  /** Where the globe's course ends, at its front pole. */
+  export const globeTip: AutoMovieVector3Tuple =
+    AutoMovieHumanF1Placement.point("globeTip");
+
   /** Where a nostril's course starts, below the nose under the middle of the nostril's mouth. */
   export const nostrilRoot: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("nostrilRoot");

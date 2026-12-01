@@ -473,6 +473,10 @@ export namespace AutoMovieHumanF1NativeBuild {
       );
     }
     generated.set("ear", headGroup(original.body.ear, bone.body.ear));
+    const eye: IAutoMovieHumanF1.IAssembly["eye"] = {
+      fissure: headGroup(original.eye.fissure, bone.eye.fissure),
+      globe: headGroup(original.eye.globe, bone.eye.globe),
+    };
     const nostril: IAutoMovieHumanConicLoft.IFamily = make(
       original.nostril,
       bone.nostril,
@@ -567,6 +571,7 @@ export namespace AutoMovieHumanF1NativeBuild {
         direction: bone.direction,
         body,
         digits,
+        eye,
         nostril,
         roots,
         nativePorts: rootPorts,
@@ -580,6 +585,8 @@ export namespace AutoMovieHumanF1NativeBuild {
               digit: IAutoMovieHumanF1.IDigit,
             ): IAutoMovieHumanConicLoft.IFamily => digit.family,
           ),
+          eye.fissure,
+          eye.globe,
           nostril,
         ],
         station: (name: string, from: number, length?: number): number => {

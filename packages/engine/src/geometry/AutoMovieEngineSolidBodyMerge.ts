@@ -71,9 +71,14 @@ export namespace AutoMovieEngineSolidBodyMerge {
       index,
       atlas: {
         name: body.name,
-        faces: index.map(
-          (k: number): IAutoMovieSolidSurface => body.faces[k]!.surface,
-        ),
+        // A cut's wall stands in the body the other way out: outside it is the cutter's own inside.
+        faces: index.map((k: number): IAutoMovieSolidSurface => {
+          const { surface, inverted }: IAutoMovieSolidBody.IFace =
+            body.faces[k]!;
+          return inverted === true
+            ? { ...surface, orientation: surface.orientation === 1 ? -1 : 1 }
+            : surface;
+        }),
         kept: (i: number, u: number, v: number): boolean => kept(face(i), u, v),
         across: (
           i: number,
