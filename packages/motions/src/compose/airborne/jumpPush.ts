@@ -82,7 +82,7 @@ export function jumpPush(props: IJumpPushProps): IJumpPushPush {
     spinAxis === undefined
       ? undefined
       : AutoMovieEngineQuaternion.prepareAxisAngle(spinAxis);
-  const reachingPoint: ReturnType<typeof humanFramePreparePoint> =
+  const reachingPoint: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
     humanFramePreparePoint(heading, tuck);
   // The reaching foot's velocity and spin are one rigid motion, carried for
   // no longer than brings a sole point to the floor: a point `h` above it

@@ -36,7 +36,7 @@ export function climbStairsProfile(
       else high = middle;
     }
     for (let i: number = low; i < edges.length; i++) {
-      const edge: (typeof edges)[number] = edges[i]!;
+      const edge: IClimbStairsProfileEdgesItem = edges[i]!;
       if (Math.abs(z - edge.z) <= near) height = Math.max(height, edge.height);
       else if (edge.z > z) break;
     }

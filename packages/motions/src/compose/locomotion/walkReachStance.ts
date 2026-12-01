@@ -32,6 +32,7 @@ import { WALK_LEG_ANKLE } from "./walkLeg";
 import { WALK_LEG_PLANTAR } from "./walkLeg";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
 /*
  * A planted foot of a stepping gait as its leg can hold it under a hip
@@ -174,7 +175,7 @@ export function prepareWalkReachStance(
   dorsal: number = AutoMovieEngineAnkleDorsiflexion.unloaded,
 ): (hip: IAutoMovieVector3, solved?: number) => IPrepareResult {
   const initial: IAutoMovieMotionHumanFoot.IPlacement = foot.placement;
-  const direction: ReturnType<typeof humanFootHeadingPitch> =
+  const direction: IHumanFootHeadingPitch =
     humanFootHeadingPitch(initial.rotation);
   const heading: number = direction.heading;
   const starting: number = direction.pitch;

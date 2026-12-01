@@ -19,6 +19,7 @@ import type { IJumpStateState } from "./jumpState";
 import { JUMP_JOINTS_LANDING } from "./jumpJoints";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IJumpPushProps } from "./jumpPush";
 
 /*
  * Resolve phase values before solving flight time and launch velocity.
@@ -31,7 +32,19 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
  * Returns: The two achieved canonical boundary states.
  */
 export function jumpEndpoints(
-  props: Parameters<typeof jumpPushEnd>[0],
+  props: Pick<
+    IJumpPushProps,
+    | "body"
+    | "takeoff"
+    | "reaching"
+    | "supportPitch"
+    | "supportHeading"
+    | "ball"
+    | "upright"
+    | "heading"
+    | "tuck"
+    | "knee"
+  >,
   rootT: IAutoMovieVector3,
   rootL: IAutoMovieVector3,
   landing: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,

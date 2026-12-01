@@ -31,9 +31,9 @@ export function prepareStandingLegs(
    */
   function foot(side: AutoMovieHumanSide): IFootResult {
     const heading: number = yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT);
-    const rest: ReturnType<typeof humanFramePreparePoint> =
+    const rest: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
       humanFramePreparePoint(yaw, body.rest.get(`${side}LowerLeg`)!);
-    const ahead: ReturnType<typeof humanFramePreparePoint> =
+    const ahead: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
       humanFramePreparePoint(heading, { x: 0, y: 0, z: 1 });
     return {
       yaw: heading,

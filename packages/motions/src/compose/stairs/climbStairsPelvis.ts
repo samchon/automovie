@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionClock } from "../internal/motionClock";
+import { prepareMotionClock } from "../internal/prepareMotionClock";
 
 /*
  * The pelvis's path.

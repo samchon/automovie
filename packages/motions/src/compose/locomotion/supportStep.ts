@@ -33,6 +33,7 @@ import type { ISupportTrajectoryLeg } from "./supportTrajectory";
 import type { ISupportPlanKey } from "./supportPlan";
 import type { ISupportTrajectoryTrajectory } from "./supportTrajectory";
 import type { ISupportContactForm } from "./supportContact";
+import type { ISupportContactPoint } from "./supportContact";
 
 /*
  * The keys of one step: the stepping limbs let go and swing while the rest
@@ -402,7 +403,7 @@ export const SUPPORT_STEP_DORSAL_MARGIN: number = 3;
  * A contact to read on a posture, with its target or null for an unnamed
  * floor place (`supportContact.points`).
  */
-export type SupportStepAnchor = Parameters<typeof supportContactPoints>[2][number];
+export type SupportStepAnchor = readonly ISupportContactPoint[][number];
 
 /*
  * A contact's place lookup.

@@ -11,6 +11,7 @@ import type {
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootPitch } from "../../posture/internal/HumanFoot";
+import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 /*
  * Keep both soles fixed while a standing body lowers before it lies down. Each
@@ -115,7 +116,7 @@ export function prepareLieDownFootPins(
 /*
  * Posed bones of the ankles, knees and actual sole sockets.
  */
-type Bones = Parameters<typeof humanFootSockets>[1];
+type Bones = Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
 
 /*
  * One retained point of a sole, selected by the posture it bears on.

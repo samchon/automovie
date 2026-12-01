@@ -44,7 +44,7 @@ import { prepareFloorArmRoom } from "./floorArmRoom";
 import { floorArmRoomCount } from "./floorArmRoom";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import type { IPrepareHumanPostureTrajectoryKnot } from "../../posture/internal/IPrepareHumanPostureTrajectoryKnot";
-import { prepareMotionClock } from "../internal/motionClock";
+import { prepareMotionClock } from "../internal/prepareMotionClock";
 import type { IFloorEntryStart } from "./floorEntry";
 import type { FloorSeatKind } from "./floorSeat";
 import type { LieDownPelvisFeet } from "./lieDownPelvis";

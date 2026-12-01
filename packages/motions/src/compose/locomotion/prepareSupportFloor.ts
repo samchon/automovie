@@ -57,7 +57,7 @@ export function prepareSupportFloor(
       body,
       posture,
       added.map(
-        (item: (typeof added)[number]): IAutoMovieMotionHumanSupport.Part =>
+        (item: IFloorDatum): IAutoMovieMotionHumanSupport.Part =>
           item.part,
       ),
     );
@@ -104,7 +104,7 @@ export function prepareSupportFloor(
       named.push({ contact, at: target, ground });
   }
   const datum: IAutoMovieVector3[] = supportContactPoints(body, entry, named);
-  named.forEach((observation: (typeof named)[number], index: number): void => {
+  named.forEach((observation: IPrepareSupportFloorNamedItem, index: number): void => {
     const achieved: IAutoMovieVector3 = datum[index]!;
     const target: IAutoMovieVector3 = observation.at;
     if (

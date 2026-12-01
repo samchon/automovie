@@ -16,6 +16,7 @@ import { walkLegDorsal } from "../locomotion/walkLeg";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
 /*
  * A stair climb's toe extension at each second: as the other foot takes the
@@ -173,7 +174,7 @@ export function placeClimbStairsToes(
   flexion: number,
 ): IAutoMovieMotionHumanFoot.IPlacement {
   if (flexion === 0) return scheduled;
-  const turned: ReturnType<typeof humanFootHeadingPitch> =
+  const turned: IHumanFootHeadingPitch =
     humanFootHeadingPitch(scheduled.rotation);
   return humanFootPivot(
     body,

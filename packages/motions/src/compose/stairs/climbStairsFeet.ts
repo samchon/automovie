@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
-import { prepareMotionClock } from "../internal/motionClock";
+import { prepareMotionClock } from "../internal/prepareMotionClock";
 
 /*
  * Prepare each stair foot's timed swings and select its active interval.
@@ -47,7 +47,7 @@ export function climbStairsFeet(
     side: AutoMovieHumanSide,
     seconds: number,
   ): IClimbStairsFeetResult2 => {
-    const own: (typeof intervals)["left"] = intervals[side];
+    const own: (Record<AutoMovieHumanSide, IIntervalsItemEntry[]>)["left"] = intervals[side];
     let low: number = 0;
     let high: number = own.length;
     while (low < high) {

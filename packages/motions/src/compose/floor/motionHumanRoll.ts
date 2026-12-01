@@ -200,7 +200,7 @@ export function planHumanRoll<Instant extends string>(
   function posed(
     share: number,
     turn: number,
-    blend: typeof joints = joints,
+    blend: (share: number) => IAutoMovieMotionHumanPosture["joints"] = joints,
   ): IAutoMovieMotionHumanPosture {
     return {
       ...entry,
@@ -230,7 +230,7 @@ export function planHumanRoll<Instant extends string>(
   function crouched(
     share: number,
     at: IAutoMovieVector3,
-    blend?: typeof joints,
+    blend?: (share: number) => IAutoMovieMotionHumanPosture["joints"],
     observe?: Parameters<typeof ankleMid>[1],
   ): IAutoMovieMotionHumanPosture {
     const posture: IAutoMovieMotionHumanPosture = posed(share, 0, blend);
@@ -262,7 +262,7 @@ export function planHumanRoll<Instant extends string>(
   const start: IAutoMovieVector3 = crouched(1, ankles).root;
   function rolled(
     turn: number,
-    blend?: typeof joints,
+    blend?: (share: number) => IAutoMovieMotionHumanPosture["joints"],
   ): IAutoMovieMotionHumanPosture {
     const posture: IAutoMovieMotionHumanPosture = posed(1, turn, blend);
     const along: number = table(travels, turn);

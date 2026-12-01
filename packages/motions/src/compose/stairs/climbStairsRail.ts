@@ -28,12 +28,12 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
-import { motionHumanArmJointCarry } from "../internal/motionHumanArmJointCarry";
 import { climbStairsRailLine } from "./climbStairsRailLine";
 import type { IHumanArmJointTrajectoryCarrier } from "../internal/IHumanArmJointTrajectoryCarrier";
 import { humanArmJointTrajectoryCarrier } from "../internal/humanArmJointTrajectoryCarrier";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 import type { IClimbStairsRailLineLine } from "./climbStairsRailLine";
+import type { IAutoMovieMotionHumanArmAngles } from "@automovie/interface";
 
 /*
  * Carry a stance hand along a fixed rail on the stair's existing clock. The
@@ -99,7 +99,9 @@ export function climbStairsRail(
         side === "left" ? AutoMovieEngineVector3.scale(along, -1) : along,
     });
   const offset: IAutoMovieVector3 = HumanHand.offset(body, side, "grip").point;
-  const entry: Parameters<typeof motionHumanArmJointCarry>[2] = {
+  const entry: Partial<
+    Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
+  > = {
     [side]: humanArmAnglesAngles(context.entry.pose, side),
   };
 

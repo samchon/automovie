@@ -19,6 +19,7 @@ import { WALK_REACH_SHORT_KNEE } from "./walkReachShort";
 import { WALK_REACH_STANCE_SIDE } from "./walkReachStance";
 import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
 import type { IPrepareWalkReachSwingReached } from "./prepareWalkReachSwing";
+import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
 /*
  * Makes every foot goal of a stepping gait reachable on the actual pelvis, the
@@ -249,7 +250,7 @@ export function walkReachTurn(
     const w: number = walkReachWeight(feet[side]);
     if (w <= 0) continue;
     const rotation: IAutoMovieQuaternion = feet[side].placement.rotation;
-    const direction: ReturnType<typeof humanFootHeadingPitch> =
+    const direction: IHumanFootHeadingPitch =
       humanFootHeadingPitch(rotation);
     const heading: number = direction.heading;
     pivots[side] = pivot(planned, direction);
@@ -345,7 +346,7 @@ export function walkReachPrepareSwing(
  */
 function pivot(
   planned: number,
-  direction: ReturnType<typeof humanFootHeadingPitch>,
+  direction: IHumanFootHeadingPitch,
 ): number {
   const off: number = AutoMovieEngineMath.wrapDegrees(planned - direction.heading);
   const excess: number =

@@ -15,7 +15,6 @@ import type {
 import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { jumpEndpoints } from "./jumpEndpoints";
 import { jumpLanding } from "./jumpLanding";
-import type { jumpPushEnd } from "./jumpPushEnd";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { jumpFlightSolve } from "./jumpFlight";
@@ -190,7 +189,16 @@ export interface IJumpCaptureScope {
   /*
    * The push's terminal writer's props.
    */
-  endProps: Parameters<typeof jumpPushEnd>[0];
+  endProps: Pick<IJumpPushProps, | "body"
+    | "takeoff"
+    | "reaching"
+    | "supportPitch"
+    | "supportHeading"
+    | "ball"
+    | "upright"
+    | "heading"
+    | "tuck"
+    | "knee">;
 
   /*
    * The take-off root.

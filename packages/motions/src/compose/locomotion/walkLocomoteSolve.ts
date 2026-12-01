@@ -11,7 +11,6 @@ import type {
 
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { walkPosture } from "./walkPosture";
 import { walkSwing } from "./walkSwing";
 import { walkReachPrepareSwing } from "./walkReach";
 import { prepareWalkReachSwingPrepareFlexion } from "./prepareWalkReachSwing";
@@ -24,6 +23,7 @@ import { WALK_REACH_FADE } from "./walkReach";
 import type { IWalkPostureSettled } from "./walkPosture";
 import type { IWalkReachGround } from "./walkReach";
 import type { IWalkFootEnd } from "./walkFoot";
+import type { IPrepareWalkReachSwingReached } from "./prepareWalkReachSwing";
 
 /*
  * A stepping gait's legs at a second: the pelvis settled against the stances
@@ -71,7 +71,14 @@ export interface IWalkLocomoteSolveContext {
 /*
  * A leg's swing kept inside its ranges under a settled pelvis.
  */
-type Ranged = ReturnType<typeof walkReachPrepareSwing>;
+type Ranged = (
+  settled: IWalkReachGround,
+  foot: IAutoMovieMotionHumanWalkFoot.IFoot,
+  share?: number,
+  leaving?: IAutoMovieVector3,
+  given?: number,
+  flexion?: number,
+) => IPrepareWalkReachSwingReached;
 
 /*
  * A running swing's prepared departure excess.
@@ -104,7 +111,13 @@ function leaving(
 export function prepareWalkLocomoteSolve(
   context: IWalkLocomoteSolveContext,
   swings: readonly IWalkLocomoteSwingsSwing[],
-): Parameters<typeof walkPosture>[5] {
+): (
+  seconds: number,
+  legs: readonly AutoMovieHumanSide[],
+  phase: number,
+  amount: number,
+  resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+) => IWalkPostureSettled {
   const { body, gait, steps }: IWalkLocomoteSolveContext = context;
   const ranged: Record<AutoMovieHumanSide, Ranged> = {
     left: walkReachPrepareSwing(body, "left"),

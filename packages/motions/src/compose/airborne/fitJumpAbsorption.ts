@@ -21,6 +21,7 @@ import type { IJumpLandingLanding } from "./jumpLanding";
 import type { IJumpStateState } from "./jumpState";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 /*
  * Fit a rotating floor landing's absorption to its planted soles.
@@ -106,7 +107,7 @@ export function fitJumpAbsorption(
       );
       const placed: ReturnType<typeof bones> = bones(posed.pose, read());
       for (const side of ["left", "right"] as const) {
-        const sole: ReturnType<typeof humanFootSockets> = humanFootSockets(
+        const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
           body,
           placed,
           side,

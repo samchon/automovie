@@ -17,6 +17,7 @@ import type { IWalkFootTakeoffDeparture } from "./walkFootTakeoff";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
 /*
  * One foot of a stepping gait at an instant: the rockers of its stance on a
@@ -200,9 +201,9 @@ export function prepareWalkFootSwing(
       : Math.asin(
           Math.sqrt(HUMAN_FOOT_BEARING / height),
         ) / Math.PI;
-  const fromAngles: ReturnType<typeof humanFootHeadingPitch> =
+  const fromAngles: IHumanFootHeadingPitch =
     humanFootHeadingPitch(props.from.rotation);
-  const toAngles: ReturnType<typeof humanFootHeadingPitch> =
+  const toAngles: IHumanFootHeadingPitch =
     humanFootHeadingPitch(props.to.rotation);
   const leaving: number = fromAngles.heading;
   const headingDelta: number = AutoMovieEngineMath.wrapDegrees(toAngles.heading - leaving);

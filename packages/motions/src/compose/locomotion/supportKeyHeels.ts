@@ -19,6 +19,7 @@ import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture"
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { humanFootSockets } from "../../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 /*
  * Keep the horizontal heel datum of a foot already on an unnamed floor
@@ -92,7 +93,7 @@ import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
         bones.get(foot.frame.bone)!,
       );
     const toes: IAutoMovieVector3 = bones.get(foot.toes)!.worldPosition;
-    const current: ReturnType<typeof humanFootSockets> = humanFootSockets(
+    const current: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
       body,
       bones,
       foot.side,
@@ -106,7 +107,7 @@ import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
       );
     // A retained floor target carries its actual bearing surface forward.
     // A requested new foot placement uses the preferred posture's sole.
-    const sole: ReturnType<typeof humanFootSockets> =
+    const sole: IAutoMovieMotionHumanFoot.ISocket[] =
       planted || intended === bones
         ? current
         : humanFootSockets(body, intended, foot.side);

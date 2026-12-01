@@ -16,6 +16,7 @@ import { WALK_LEG_ROCKER } from "./walkLeg";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootPivot } from "../../posture/internal/humanFootPivot";
 import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
 /*
  * Keep the forefoot on its authored path as the heel rises within the ankle's
@@ -44,7 +45,7 @@ export function rangeSteppingFoot(
     ankle: goal.point,
     rotation: goal.rotation!,
   };
-  const direction: ReturnType<typeof humanFootHeadingPitch> =
+  const direction: IHumanFootHeadingPitch =
     humanFootHeadingPitch(placement.rotation);
   const forefoot: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")(placement);
   const pitch: number =
@@ -132,7 +133,7 @@ export function rangeSteppingFootPitch(
     ankle: goal.point,
     rotation: goal.rotation!,
   };
-  const direction: ReturnType<typeof humanFootHeadingPitch> =
+  const direction: IHumanFootHeadingPitch =
     humanFootHeadingPitch(placement.rotation);
   return walkLegHeelRise(
     body,

@@ -260,14 +260,23 @@ export function motionHumanLieOn<Instant extends string>(
         ): ((weight: number) => IAutoMovieMotionHumanPosture["joints"]) =>
           prepareHumanShapeBlend(keys[i]!.pose.joints, k.pose.joints),
       );
-  const exterior: ReturnType<typeof humanMaterialContactPreparePosture> =
+  const exterior: (
+    posture: IAutoMovieMotionHumanPosture,
+    face: IHumanMaterialContactFace,
+  ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
     humanMaterialContactPreparePosture(body);
-  const torso: ReturnType<typeof humanMaterialContactPreparePosture> =
+  const torso: (
+    posture: IAutoMovieMotionHumanPosture,
+    face: IHumanMaterialContactFace,
+  ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
     humanMaterialContactPreparePosture(
       body,
       new Set<AutoMovieHumanoidBone>(["hips", "spine", "chest"]),
     );
-  const headContact: ReturnType<typeof humanMaterialContactPreparePosture> =
+  const headContact: (
+    posture: IAutoMovieMotionHumanPosture,
+    face: IHumanMaterialContactFace,
+  ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
     humanMaterialContactPreparePosture(
       body,
       new Set<AutoMovieHumanoidBone>(["head"]),

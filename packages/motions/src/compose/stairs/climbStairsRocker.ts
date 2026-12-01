@@ -9,6 +9,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { prepareWalkLegHeelRise } from "../locomotion/walkLeg";
 import { WALK_LEG_ROCKER } from "../locomotion/walkLeg";
 import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
 /*
  * Bind rigid stair rocker geometry to each material footprint.
@@ -33,7 +34,7 @@ export function climbStairsRocker(
     side: AutoMovieHumanSide,
     placement: IAutoMovieMotionHumanFoot.IPlacement,
   ): AutoMovieClimbStairsRockerSource {
-    const { heading, pitch }: ReturnType<typeof humanFootHeadingPitch> =
+    const { heading, pitch }: IHumanFootHeadingPitch =
       humanFootHeadingPitch(placement.rotation);
     const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "mtp")(placement);
     const rise: (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number =

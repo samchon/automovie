@@ -20,6 +20,7 @@ import { prepareWalkLegLeanBounded } from "./prepareWalkLegLean";
 import { WALK_LEG_RISE_REACHED } from "./walkLegRise";
 import { humanFramePoint } from "../../posture/internal/HumanFrame";
 import { humanFootHeadingPitch } from "../../posture/internal/HumanFoot";
+import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
 /*
  * The two-bone geometry of a stepping leg, read without solving it: where the
@@ -178,7 +179,7 @@ export function prepareWalkLegAnkleRange(
     ankle: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion => {
-    const direction: ReturnType<typeof humanFootHeadingPitch> =
+    const direction: IHumanFootHeadingPitch =
       humanFootHeadingPitch(rotation);
     return ankleRangeAt(
       hip,
@@ -311,7 +312,7 @@ function ankleRangeAt(
   hip: IAutoMovieVector3,
   ankle: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
-  direction: ReturnType<typeof humanFootHeadingPitch>,
+  direction: IHumanFootHeadingPitch,
   lean: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
 ): IAutoMovieQuaternion {
   const shank: number = lean(hip, ankle);

@@ -20,7 +20,6 @@ import { jumpEndpoints } from "./jumpEndpoints";
 import { jumpLanding } from "./jumpLanding";
 import { jumpLandingHeading } from "./jumpLandingHeading";
 import { jumpPhases } from "./jumpPhases";
-import type { jumpPushEnd } from "./jumpPushEnd";
 import { jumpTakeoff } from "./jumpTakeoff";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
@@ -252,7 +251,19 @@ export function planJump(
           landingYaw.right,
         ]);
 
-  const endProps: Parameters<typeof jumpPushEnd>[0] = {
+  const endProps: Pick<
+    IJumpPushProps,
+    | "body"
+    | "takeoff"
+    | "reaching"
+    | "supportPitch"
+    | "supportHeading"
+    | "ball"
+    | "upright"
+    | "heading"
+    | "tuck"
+    | "knee"
+  > = {
     body,
     takeoff,
     reaching,

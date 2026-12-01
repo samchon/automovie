@@ -372,7 +372,7 @@ export function supportKeyPreferred(
     anchors,
   );
   for (let i: number = 0; i < anchors.length; ++i) {
-    const a: (typeof anchors)[number] = anchors[i]!;
+    const a: IPreferredAnchorsItem = anchors[i]!;
     const now: IAutoMovieVector3 = points[i]!;
     dx += (a.at.x - now.x) / anchors.length;
     if (a.at.y > 0) dy += (a.at.y - now.y) / anchors.length;

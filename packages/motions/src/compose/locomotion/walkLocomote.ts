@@ -51,6 +51,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
 import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
+import type { AutoMovieMotionHumanChannel } from "@automovie/interface";
 
 /*
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
@@ -204,7 +205,12 @@ export function walkLocomote(
   // A swing joins the stance it left and the stance it lands in, each
   // settled at the swing's own two ends: constants of the step, settled once
   // for the plan, as its descent and its flight are.
-  const unswung: ReturnType<typeof walkPosture> = walkPosture(
+  const unswung: (
+    seconds: number,
+    legs?: readonly AutoMovieHumanSide[],
+    channels?: readonly AutoMovieMotionHumanChannel[],
+    resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
+  ) => IAutoMovieMotionHumanPosture = walkPosture(
     body,
     gait,
     arms,

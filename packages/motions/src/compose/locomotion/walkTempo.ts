@@ -183,7 +183,7 @@ function makeClock(
   function toPlan(seconds: number): number {
     if (seconds <= steps[0]!.film) return seconds;
     if (seconds >= end.film) return end.plan + (seconds - end.film);
-    const step: (typeof steps)[number] = steps[within("film", seconds)]!;
+    const step: IMakeClockStepsItem = steps[within("film", seconds)]!;
     return step.plan + gone(step, (seconds - step.film) / step.lasts);
   }
 
@@ -191,7 +191,7 @@ function makeClock(
   function toFilm(seconds: number): number {
     if (seconds <= steps[0]!.plan) return seconds;
     if (seconds >= end.plan) return end.film + (seconds - end.plan);
-    const step: (typeof steps)[number] = steps[within("plan", seconds)]!;
+    const step: IMakeClockStepsItem = steps[within("plan", seconds)]!;
     if (seconds === step.plan) return step.film;
     let low: number = 0;
     let high: number = 1;

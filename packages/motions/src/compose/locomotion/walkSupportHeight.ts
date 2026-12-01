@@ -9,6 +9,7 @@ import { walkReachPelvis } from "./walkReach";
 import { walkRootDistalShare } from "./walkRoot";
 import type { IWalkReachPelvis } from "./walkReach";
 import { WALK_LEG_ROCKER } from "./walkLeg";
+import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 
 /*
  * Limit the walking pelvis's rise above the two adjacent double-support
@@ -25,7 +26,7 @@ export function walkSupportHeight(
   plan: IAutoMovieMotionHumanWalkSteps.IPlan,
   body: IAutoMovieMotionHumanBody,
   lift: number,
-  pelvis: (seconds: number) => Parameters<typeof walkReachPelvis>[3],
+  pelvis: (seconds: number) => readonly [number, number, number],
   claim: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
 ): ISupport {
   const times: number[] = plan.stances
@@ -44,12 +45,14 @@ export function walkSupportHeight(
     (0.04 + 0.05) / 2 -
     walkRootDistalShare(body) * lift * body.measure.hipHeight;
   function support(seconds: number): number {
-    const feet: Parameters<typeof walkReachPelvis>[4] = {
+    const feet: Readonly<
+      Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>
+    > = {
       left: plan.foot("left", seconds),
       right: plan.foot("right", seconds),
     };
     const raw: IAutoMovieVector3 = plan.root(seconds);
-    const hips: Parameters<typeof walkReachPelvis>[3] = pelvis(seconds);
+    const hips: readonly [number, number, number] = pelvis(seconds);
     const frame: IWalkReachPelvis = walkReachPelvis(
       body,
       raw,
@@ -107,7 +110,9 @@ export function walkSupportHeight(
   };
   for (const stance of plan.stances) {
     if (stance.from <= 0) continue;
-    const feet: Parameters<typeof walkReachPelvis>[4] = {
+    const feet: Readonly<
+      Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>
+    > = {
       left: plan.foot("left", stance.from),
       right: plan.foot("right", stance.from),
     };

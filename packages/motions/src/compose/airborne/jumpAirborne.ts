@@ -155,18 +155,18 @@ export function jumpAirborneKnee(
 ) => IAutoMovieVector3 {
   const lower: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof humanFramePreparePoint>
+    (origin: IAutoMovieVector3) => IAutoMovieVector3
   > = {
     left: humanFramePreparePoint(heading, body.rest.get("leftLowerLeg")!),
     right: humanFramePreparePoint(heading, body.rest.get("rightLowerLeg")!),
   };
   const poles: (readonly [
     number,
-    ReturnType<typeof humanFramePreparePoint>,
+    (origin: IAutoMovieVector3) => IAutoMovieVector3,
   ])[] = poleHeadings.map(
     (
       yaw: number,
-    ): readonly [number, ReturnType<typeof humanFramePreparePoint>] => [
+    ): readonly [number, (origin: IAutoMovieVector3) => IAutoMovieVector3] => [
       yaw,
       humanFramePreparePoint(yaw, { x: 0, y: 0, z: 1 }),
     ],
@@ -239,7 +239,11 @@ export function prepareJumpAirborne(shape: IJumpAirborneShape): IJumpAirbornePre
   };
   const points: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof humanFramePrepareLerp>
+    (
+      share: number,
+      origin?: IAutoMovieVector3,
+      liftY?: number,
+    ) => IAutoMovieVector3
   > = {
     left: humanFramePrepareLerp(
       frame,
@@ -254,7 +258,11 @@ export function prepareJumpAirborne(shape: IJumpAirborneShape): IJumpAirbornePre
   };
   const bends: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof humanFramePrepareLerp>
+    (
+      share: number,
+      origin?: IAutoMovieVector3,
+      liftY?: number,
+    ) => IAutoMovieVector3
   > = {
     left: humanFramePrepareLerp(
       frame,
